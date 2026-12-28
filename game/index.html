@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primordial: first trilobite</title>
+<meta name="claude:search" content="Primordial, an early playable test of a 3D game set in the Cambrian sea. You guide the trilobite Olenoides across a dim sea floor of sponges and microbial mats: walk, dig into the mud and make short swims.">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="A trilobite on the Cambrian sea floor"></canvas>
+<main id="title">
+  <h1>Primordial</h1>
+  <p class="when">The Burgess Shale sea floor, about 505 million years ago</p>
+  <p>You are <i>Olenoides</i>, a trilobite. This is the first test of the look and the movement.</p>
+  <button id="start">Start</button>
+  <div id="load"><div id="bar"></div></div>
+  <p id="status" role="status">Loading</p>
+</main>
+<div id="hud">
+  <div id="help" class="keys"><span><b>W A S D</b> walk</span><span><b>Shift</b> hurry</span><span><b>E</b> dig</span><span><b>Space</b> swim</span><span><b>Drag</b> look</span><span><b>Scroll</b> zoom</span><span><b>H</b> hide this</span></div>
+  <div id="tools"><button id="lamp" aria-pressed="true">Lamp</button><button id="sound" aria-pressed="true">Sound</button><button id="quality">Graphics</button></div>
+  <div id="effort" aria-hidden="true"><div id="stamina"></div></div>
+  <div id="touch"><div id="stick"><div></div></div><div><button id="dig">Dig</button><button id="swim">Swim</button></div></div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

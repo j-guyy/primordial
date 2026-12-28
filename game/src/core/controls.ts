@@ -1,0 +1,88 @@
+import * as THREE from 'three/webgpu';
+import { clamp, damp, lerp } from './noise.ts';
+import type { Ground, Input } from '../creature/trilobite.ts';
+
+/** Keyboard, mouse and touch, plus the follow camera. */
+export class Controls {
+  yaw = 2.5; pitch = 0.3; distance = 15; enabled = false;
+  private keys = new Set<string>(); private stick = new THREE.Vector2(); private held = new Set<string>();
+  private look = new THREE.Vector3(); private far = 15; private idle = 0; private fresh = true; private shift = 1; private near = 15; private lift = 0;
+
+  constructor(canvas: HTMLElement, stick: HTMLElement, onKey: (code: string) => void) {
+    addEventListener('keydown', (e) => {
+      if (!this.enabled || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+      if (!e.repeat) onKey(e.code); this.keys.add(e.code);
+    });
+    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('blur', () => { this.keys.clear(); this.held.clear(); this.stick.set(0, 0); });
+
+    const touches = new Map<number, [number, number]>();
+    canvas.addEventListener('pointerdown', (e) => { touches.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', (e) => {
+      const p = touches.get(e.pointerId); if (!p || !this.enabled) return;
+      if (touches.size === 2) {
+        const other = [...touches].find(([id]) => id !== e.pointerId)![1];
+        const before = Math.hypot(p[0] - other[0], p[1] - other[1]), now = Math.hypot(e.clientX - other[0], e.clientY - other[1]);
+        this.far = clamp(this.far * (before / Math.max(1, now)), 6, 34);
+      } else { this.yaw -= (e.clientX - p[0]) * 0.0052; this.pitch = clamp(this.pitch + (e.clientY - p[1]) * 0.004, -0.04, 1.25); this.idle = 0; }
+      touches.set(e.pointerId, [e.clientX, e.clientY]);
+    });
+    for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, (e) => touches.delete((e as PointerEvent).pointerId));
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.far = clamp(this.far * Math.exp(e.deltaY * 0.0011), 6, 34); }, { passive: false });
+
+    const knob = stick.firstElementChild as HTMLElement;
+    const move = (e: PointerEvent) => {
+      const r = stick.getBoundingClientRect(), v = new THREE.Vector2(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2).divideScalar(r.width / 2);
+      if (v.length() > 1) v.normalize(); this.stick.copy(v); knob.style.transform = `translate(${v.x * 34}px, ${v.y * 34}px)`;
+    };
+    stick.addEventListener('pointerdown', (e) => { stick.setPointerCapture(e.pointerId); move(e); });
+    stick.addEventListener('pointermove', (e) => { if (stick.hasPointerCapture(e.pointerId)) move(e); });
+    for (const n of ['pointerup', 'pointercancel']) stick.addEventListener(n, () => { this.stick.set(0, 0); knob.style.transform = ''; });
+  }
+
+  /** Makes an on-screen button act while held. */
+  hold(el: HTMLElement, name: string): void {
+    el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); this.held.add(name); });
+    for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => this.held.delete(name));
+  }
+
+  read(): Input {
+    if (!this.enabled) return { x: 0, z: 0, run: false, swim: false, dig: false };
+    const k = (...c: string[]) => (c.some((x) => this.keys.has(x)) ? 1 : 0);
+    const sx = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + this.stick.x, sy = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') - this.stick.y;
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), l = Math.max(1, Math.hypot(sx, sy));
+    // The camera sits at +yaw from the animal, so "up" on the keys points away from it.
+    return { x: (-s * sy + c * sx) / l, z: (-c * sy - s * sx) / l, run: !!k('ShiftLeft', 'ShiftRight') || this.stick.length() > 0.95, swim: !!k('Space') || this.held.has('swim'), dig: !!k('KeyE') || this.held.has('dig') };
+  }
+
+  update(dt: number, camera: THREE.PerspectiveCamera, target: THREE.Vector3, heading: number, moving: boolean, ground: Ground, blockers: { x: number; z: number; r: number; h: number }[]): void {
+    this.idle += dt; this.distance = damp(this.distance, this.far, 6, dt);
+    if (!this.enabled) this.yaw += dt * 0.09;
+    else if (moving && this.idle > 1.6) {
+      const want = heading + Math.PI, d = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw));
+      this.yaw += clamp(d, -1, 1) * dt * 0.55 * (Math.abs(d) > 2.4 ? 0 : 1); // drift round behind, but never fight someone walking at the lens
+    }
+    const aim = target.clone(); aim.y += 0.5;
+    if (this.fresh) { this.look.copy(aim); this.fresh = false; } else this.look.lerp(aim, 1 - Math.exp(-9 * dt));
+    const c = Math.cos(this.pitch);
+    // Come closer when a sponge would stand between the lens and the animal.
+    const ux = Math.sin(this.yaw) * c, uy = Math.sin(this.pitch), uz = Math.cos(this.yaw) * c; let clear = this.distance;
+    for (const o of blockers) {
+      const dx = o.x - this.look.x, dz = o.z - this.look.z, along = (dx * ux + dz * uz) / (c * c), miss = Math.hypot(dx - ux * along, dz - uz * along);
+      if (along > 3 && along < clear + 2 && miss < o.r + 0.5 && this.look.y + uy * along < ground.height(o.x, o.z) + o.h) clear = Math.max(5, along - o.r - 1.6);
+    }
+    this.near = damp(this.near, clear, clear < this.near ? 10 : 2.5, dt);
+    const at = new THREE.Vector3(Math.sin(this.yaw) * c, Math.sin(this.pitch), Math.cos(this.yaw) * c).multiplyScalar(this.near).add(this.look);
+    at.y = Math.max(at.y, ground.height(at.x, at.z) + 1.1);
+    // Rise over any hump that would hide the animal, easing so that small bumps do not shake the picture.
+    let need = at.y;
+    for (let t = 0.25; t < 1; t += 0.125) need = Math.max(need, this.look.y + (ground.height(lerp(this.look.x, at.x, t), lerp(this.look.z, at.z, t)) + 0.5 - this.look.y) / t);
+    this.lift = damp(this.lift, Math.min(need - at.y, this.near), 5, dt); at.y += this.lift;
+    camera.position.copy(at); camera.lookAt(this.look);
+    // Behind the title, keep the animal clear of the words.
+    this.shift = damp(this.shift, this.enabled ? 0 : 1, 2.5, dt);
+    const w = innerWidth, h = innerHeight, wide = w > h;
+    camera.setViewOffset(w, h, wide ? -w * 0.17 * this.shift : 0, wide ? 0 : h * 0.16 * this.shift, w, h);
+  }
+}

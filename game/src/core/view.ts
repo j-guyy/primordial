@@ -1,0 +1,43 @@
+import * as THREE from 'three/webgpu';
+import { mrt, normalView, output, pass, renderOutput, screenUV, uniform, vec3, vec4, float, mix, rand, time, dot, smoothstep } from 'three/tsl';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
+import { smaa } from 'three/addons/tsl/display/SMAANode.js';
+
+export type Quality = 'high' | 'low';
+export interface Preset { ratio: number; shadow: number; texture: number; density: number; snow: number }
+export const PRESETS: Record<Quality, Preset> = {
+  high: { ratio: 2, shadow: 2048, texture: 1024, density: 1, snow: 2600 },
+  low: { ratio: 1.25, shadow: 1024, texture: 512, density: 0.45, snow: 900 },
+};
+
+/** The camera "film stock": contact shading, shallow focus, soft highlights, grade, vignette and grain. */
+export class View {
+  readonly focus = uniform(14);
+  private pipeline: THREE.RenderPipeline;
+
+  constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, quality: Quality) {
+    const p = new THREE.RenderPipeline(renderer), shot = pass(scene, camera, { samples: 0 });
+    let image: any;
+    if (quality === 'high') {
+      shot.setMRT(mrt({ output, normal: vec4(normalView, 1) }));
+      const colour = shot.getTextureNode('output'), depth = shot.getTextureNode('depth'), normal = shot.getTextureNode('normal');
+      const shade = ao(depth, normal as any, camera);
+      shade.radius.value = 1.1; shade.resolutionScale = 0.5;
+      const lit = colour.mul(vec4(vec3(mix(float(1), shade.getTextureNode().r, 0.85)), 1));
+      image = dof(lit as any, shot.getViewZNode(), this.focus, 11, 1.7);
+    } else image = shot.getTextureNode('output');
+    image = image.add(bloom(image, 0.22, 0.65, 0.75));
+    const grey = dot(image.rgb, vec3(0.2126, 0.7152, 0.0722));
+    let c: any = mix(vec3(grey), image.rgb, 1.12);
+    c = c.mul(mix(vec3(0.9, 1.02, 1.08), vec3(1.05, 1, 0.95), smoothstep(0.02, 0.5, grey)));
+    c = c.mul(float(1).sub(smoothstep(0.32, 0.95, screenUV.sub(0.5).length()).mul(0.62)));
+    let final: any = renderOutput(vec4(c, 1));
+    final = smaa(final);
+    p.outputColorTransform = false;
+    p.outputNode = vec4(final.rgb.add(rand(screenUV.add(time.fract())).sub(0.5).mul(0.022)), 1);
+    this.pipeline = p;
+  }
+  render(): void { this.pipeline.render(); }
+}
