@@ -75,7 +75,7 @@ function waptia(k: Kit): Kit {
   return k;
 }
 
-/** Metaspriggina walcotti: an early fish with big eyes that look up and ahead, seven pairs of gill bars and W-shaped muscle blocks. */
+/** Metaspriggina walcotti: an early fish with big eyes that look ahead and to the sides, seven pairs of gill bars and W-shaped muscle blocks. */
 function metaspriggina(k: Kit): Kit {
   const h = (t: number) => 0.073 * Math.pow(Math.sin(Math.PI * Math.pow(clamp(t * 0.985 + 0.012), 0.62)), 0.75), w = (t: number) => h(t) * lerp(0.62, 0.42, t), sway = (t: number) => 0.012 + 0.075 * t * t;
   const back: P3 = [0.085, 0.115, 0.1], flank: P3 = [0.36, 0.4, 0.36], belly: P3 = [0.6, 0.57, 0.5];
@@ -142,11 +142,11 @@ function haplophrentis(k: Kit): Kit {
   const hinge: P3 = [0, 0.1, lip - 0.02], OPEN = 0.8;
   k.surface(8, 16, (u, v) => { const q = v * Math.PI * 2, c = Math.cos(q); const x = Math.sin(q) * 0.114 * u * (1 - 0.18 * Math.max(0, c)), y = (c > 0 ? c * 0.107 : c * 0.066) * u - hinge[1], z = 0.03 + 0.018 * (1 - u * u); return [x, hinge[1] + y * Math.cos(OPEN) + z * Math.sin(OPEN), hinge[2] - y * Math.sin(OPEN) + z * Math.cos(OPEN)]; }, { color: (u) => mix3([0.46, 0.38, 0.27], [0.22, 0.14, 0.1], 0.6 * Math.pow(Math.abs(Math.sin(u * 11)), 4)), pivot: hinge, axis: X, swing: 0.03, act: OPEN }); // built open; the special movement shuts it
   both((s) => k.tube([[s * 0.085, -0.02, lip - 0.01], [s * 0.21, -0.055, lip + 0.03], [s * 0.33, -0.085, lip - 0.05], [s * 0.38, -0.1, lip - 0.2]], (t) => lerp(0.0165, 0.006, t), { color: (t) => mix3([0.42, 0.34, 0.24], [0.2, 0.13, 0.09], 0.5 * Math.pow(Math.abs(Math.sin(t * 26)), 4)), pivot: [s * 0.085, -0.02, lip], axis: Y, swing: s * 0.03 }, 18, 7, 0.6));
-  for (let i = 0; i < 14; i++) { const q = (i / 13 - 0.5) * 2.6, x = Math.sin(q), y = Math.cos(q) * 0.55 - 0.42; k.tube([[x * 0.03, y * 0.06 - 0.01, lip - 0.02], [x * 0.07, y * 0.12, lip + 0.05], [x * 0.115, y * 0.17 + 0.005, lip + 0.085], [x * 0.15, y * 0.17 - 0.012, lip + 0.1]], point(0.0062, 0.35), { color: [0.62, 0.36, 0.3], thin: 1, pivot: [0, -0.015, lip - 0.06], axis: X, swing: (t) => 0.16 * t, lag: i * 0.55, act: 2.9 }, 10, 5); }
+  for (let i = 0; i < 12; i++) { const q = (i / 11 - 0.5) * 2.6, x = Math.sin(q), y = Math.cos(q) * 0.55 - 0.42; k.tube([[x * 0.03, y * 0.06 - 0.01, lip - 0.02], [x * 0.07, y * 0.12, lip + 0.05], [x * 0.115, y * 0.17 + 0.005, lip + 0.085], [x * 0.15, y * 0.17 - 0.012, lip + 0.1]], point(0.0062, 0.35), { color: [0.62, 0.36, 0.3], thin: 1, pivot: [0, -0.015, lip - 0.06], axis: X, swing: (t) => 0.16 * t, lag: i * 0.55, act: 2.9 }, 10, 5); }
   return k;
 }
 
-/** Sanctacaris uncata: a broad head shield over five pairs of spiny grasping limbs, eleven trunk segments and a paddle tail. */
+/** Sanctacaris uncata: a broad head shield over five pairs of spiny grasping limbs and a sixth pair like feelers, eleven trunk segments and a paddle tail. */
 function sanctacaris(k: Kit): Kit {
   const back: P3 = [0.34, 0.1, 0.05], edge: P3 = [0.55, 0.3, 0.13], leg: P3 = [0.52, 0.27, 0.15], z0 = 0.2, step = 0.05, w = (i: number) => lerp(0.15, 0.072, Math.pow(i / 10, 1.25));
   k.surface(18, 24, (u, v) => { const q = (v - 0.5) * Math.PI, a = u * Math.PI, r = Math.sin(a * 0.5); return [Math.sin(q) * 0.172 * r * (1 - 0.1 * u), 0.012 + 0.06 * Math.cos(a * 0.5) * 1 + 0.012 * Math.cos(q), lerp(0.33, v < 0 ? 0 : 0.33 + 0.165 * Math.cos(q) * 1, r) - 0.09 * r * Math.sin(Math.abs(q)) ** 6]; }, { color: (u) => mix3(back, edge, smooth(0.75, 1, u) * 0.8) }); // front of the shield
@@ -155,6 +155,11 @@ function sanctacaris(k: Kit): Kit {
   trunk(k, 0.3, -0.36, (t) => lerp(0.1, 0.045, t), (t) => lerp(0.028, 0.014, t), () => -0.008, { color: [0.42, 0.24, 0.15], lift: 0.006 }, 24, 12);
   k.surface(10, 12, (u, v) => { const x = (v - 0.5) * 2, half = 0.045 + 0.062 * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.62); return [x * half * Math.sqrt(1 - Math.pow(u, 7)), 0.012 * (1 - x * x) + 0.004, -0.34 - u * 0.16]; }, { color: (u, v) => mix3(back, edge, clamp(u * 0.5 + Math.abs(v - 0.5))), pivot: [0, 0, -0.34], axis: X, swing: 0.16, act: 0.4 });
   both((s) => {
+    { // the sixth pair: a long outer branch like a feeler, and a short inner one
+      const a: P3 = [s * 0.118, -0.012, 0.31], o = { pivot: a, axis: Y, lag: 2.6 };
+      k.tube([a, [s * 0.2, 0, 0.4], [s * 0.255, 0.012, 0.53], [s * 0.285, 0, 0.68]], (t) => lerp(0.0075, 0.0018, t) * (0.92 + 0.12 * Math.sin(t * 60)), { color: edge, ...o, swing: (t) => s * 0.16 * t }, 22, 5);
+      k.tube([a, [s * 0.15, -0.045, 0.345], [s * 0.162, -0.072, 0.4]], point(0.0075, 0.25), { color: leg, ...o, swing: s * 0.08 }, 6, 5);
+    }
     k.ball([s * 0.142, 0.022, 0.37], [0.016, 0.018, 0.024], { color: [0.02, 0.018, 0.022] }, 8, 10);
     for (let i = 0; i < 5; i++) {
       const x = 0.026 + i * 0.021, L = 0.15 + i * 0.012, z = 0.42 - i * 0.022, a: P3 = [s * x, -0.02, z], o = { pivot: a, axis: X, act: 0.75, swing: 0.1, lag: i * 0.5 };

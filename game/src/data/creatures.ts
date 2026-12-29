@@ -24,17 +24,19 @@ const wiki = (page: string): [string, string] => ['Wikipedia', `https://en.wikip
 export const CREATURES: Creature[] = [
   {
     id: 'olenoides', name: 'Olenoides', full: 'Olenoides serratus', kind: 'Trilobite', size: 'Up to 9 cm long', lengthCm: 9, ready: true,
-    intro: 'A trilobite with a hard shell on its back, a pair of legs under every segment, and feelers at both ends.',
+    intro: 'A trilobite with a hard shell on its back, pairs of legs all along the body, and feelers at both ends.',
     toObserve: 'Dig up a meal and eat it.', toUnderstand: 'Survive a moult until your new shell has hardened.',
     lived: [
-      { text: 'It walked over the sea floor, dug into the mud and could probably make short swims.', evidence: 'inferred', source: LEGS },
+      { text: 'It walked over the sea floor and could probably make short swims.', evidence: 'inferred', source: ROM('olenoides-serratus') },
+      { text: 'It could probably dig into the mud with its legs. How far they could bend was measured in 28 fossils.', evidence: 'inferred', source: LEGS },
       { text: 'It ate soft food. The spines at the base of its legs are long and thin, and a computer model shows they were poor at crushing shell.', evidence: 'inferred', source: LIMBS },
       { text: 'Some Cambrian trilobites hunted worms. In Sweden, their digging traces run straight down onto worm burrows, too often to be chance. We do not know that Olenoides did the same.', evidence: 'fossil', source: TRACE },
       { text: 'Like crabs today, it had to shed its whole shell to grow, and was soft until the new one hardened.', evidence: 'inferred', source: HURT },
     ],
     known: [
       { text: 'Shells are common, but the Burgess Shale also kept legs, feelers and gills. That is how we know what was under the shell.', evidence: 'fossil', source: ROM('olenoides-serratus') },
-      { text: 'Some specimens carry bite-shaped gaps that had begun to heal, with new spines growing. Those animals were attacked, got away and moulted again.', evidence: 'fossil', source: HURT },
+      { text: 'Some specimens carry bite-shaped gaps that had begun to heal, with new spines growing. Those animals were probably attacked, got away and moulted again.', evidence: 'fossil', source: HURT },
+      { text: 'Still argued about: how many legs it had under its head. A 2024 study argues for four pairs, not three, and the model here follows it.', evidence: 'inferred', source: ['Hou and Hopkins, 2024', 'https://doi.org/10.1111/pala.12723'] },
       { text: 'Still argued about: who did the biting. Your scar in the game comes from Sidneyia, but no fossil proves it.', evidence: 'guess' },
       { text: 'Family: an arthropod, like insects, crabs and spiders. Trilobites lasted more than 250 million years and left no living descendants.', source: wiki('Trilobite') },
     ],
@@ -51,7 +53,7 @@ export const CREATURES: Creature[] = [
     ],
     known: [
       { text: 'Broken shell collected in a pocket near the end of its gut. Reading that pocket is like reading a menu 505 million years old.', evidence: 'fossil', source: ZACAI },
-      { text: 'That is why Sidneyia is the main hunter of trilobites here: young trilobites are found inside this animal.', evidence: 'fossil', source: ZACAI },
+      { text: 'That is why Sidneyia is the main hunter of trilobites here: small trilobites are found inside this animal. They belong to small kinds, not to Olenoides.', evidence: 'fossil', source: ZACAI },
       { text: 'Still argued about: how much of its food it caught alive, and how much was already dead.', evidence: 'inferred', source: ZACAI },
       { text: 'Family: an early arthropod on a branch close to the trilobites, but without their hard, mineral shell.', source: wiki('Sidneyia') },
     ],
@@ -62,12 +64,12 @@ export const CREATURES: Creature[] = [
     toObserve: 'Eat one.', toUnderstand: 'Eat five.',
     lived: [
       { text: 'It lived in the mud and moved around in it.', evidence: 'inferred', source: ROM('ottoia-prolifica') },
-      { text: 'It was a hunter too. Small cone-shaped animals called hyoliths are often found in its gut, swallowed whole.', evidence: 'fossil', source: ROM('ottoia-prolifica') },
-      { text: 'It also ate the dead: one slab holds nine of them around the body of a Sidneyia.', evidence: 'fossil', source: ROM('ottoia-prolifica') },
+      { text: 'Small cone-shaped animals called hyoliths are often found in its gut, swallowed whole. Small trilobites have been found there too.', evidence: 'fossil', source: ROM('ottoia-prolifica') },
+      { text: 'It probably hunted, and it ate the dead too. One slab holds at least five of them around the body of a Sidneyia, and a second slab shows four.', evidence: 'inferred', source: ['Vannier, 2012', 'https://doi.org/10.1371/journal.pone.0052200'] },
       { text: 'Trilobites eating it is our guess. Worm-hunting trilobites are known from Cambrian traces elsewhere, and the prey there may have been this kind of worm.', evidence: 'guess', source: TRACE },
     ],
     known: [
-      { text: 'Thousands of fossils are known, most of them curled into a U. A dark line down the middle is the gut, still full of mud.', evidence: 'fossil', source: ROM('ottoia-prolifica') },
+      { text: 'Thousands of fossils are known, most of them curled into a U. A dark line down the middle is the gut, sometimes still holding mud or a last meal.', evidence: 'fossil', source: ROM('ottoia-prolifica') },
       { text: 'The smallest are about 1 cm long and look like small adults, so they probably did not change shape much as they grew.', evidence: 'inferred', source: ROM('ottoia-prolifica') },
       { text: 'Family: a priapulid. A few kinds of priapulid worm still burrow in sea mud today.', source: wiki('Priapulida') },
     ],
@@ -77,30 +79,30 @@ export const CREATURES: Creature[] = [
     intro: 'A thin, flat swimmer with two small feelers and no eyes. It is one of the oldest known relatives of animals with a backbone, and that includes you.',
     toObserve: 'Feed as one, or catch one.', toUnderstand: 'Live as one until it is fully grown.',
     lived: [
-      { text: 'It swam by bending its body from side to side, using rows of muscle blocks. Its muscles seem to have been the slow kind, so it was no sprinter.', evidence: 'inferred', source: wiki('Pikaia') },
+      { text: 'It swam by bending its body from side to side, using rows of muscle blocks. Its muscles seem to have been the slow kind, so it was no sprinter.', evidence: 'inferred', source: ['Lacalli, 2012', 'https://doi.org/10.1186/2041-9139-3-12'] },
       { text: 'Mud in its gut suggests that it fed on bits of food in the mud. It could swim freely but probably spent time on the bottom too.', evidence: 'inferred', source: ROM('pikaia-gracilens') },
       { text: 'It was rare. It makes up only about 3 in every 10,000 animals collected from its rock layer.', evidence: 'fossil', source: ROM('pikaia-gracilens') },
       { text: 'Living in small groups, hiding among sponges and being hunted by Anomalocaris are choices for the game. No fossil shows any of them.', evidence: 'guess' },
     ],
     known: [
       { text: 'A study of 114 specimens counted about 100 muscle blocks, a head with two lobes and two feelers, and at least nine pairs of small growths behind the head. It found no eyes.', evidence: 'fossil', source: ['Conway Morris and Caron, 2012', 'https://doi.org/10.1111/j.1469-185X.2012.00220.x'] },
-      { text: 'For years it was drawn upside down. In 2024 a study recognised its gut and a nerve cord, and turned it over. You are playing the new version.', evidence: 'inferred', source: ['Mussini and others, 2024', 'https://doi.org/10.1016/j.cub.2024.05.026'] },
+      { text: 'A 2024 study argued that it had been drawn upside down for years. It recognised a gut and a nerve cord, and turned the animal over. You are playing the new version.', evidence: 'inferred', source: ['Mussini and others, 2024', 'https://doi.org/10.1016/j.cub.2024.05.026'] },
       { text: 'Family: the branch that leads to all chordates, the group of fish, frogs, birds and people. It is a side branch, not our direct ancestor.', evidence: 'inferred', source: ['Mussini and others, 2024', 'https://doi.org/10.1016/j.cub.2024.05.026'] },
     ],
   },
   {
     id: 'anomalocaris', name: 'Anomalocaris', full: 'Anomalocaris canadensis', kind: 'Radiodont', size: 'About 34 to 38 cm long, not counting front limbs and tail fan', lengthCm: 38, ready: true,
-    intro: 'The giant of its sea. It swam with rows of side flaps, saw with large eyes on stalks, and seized food with two spiny limbs.',
+    intro: 'One of the giants of its sea. It swam with rows of side flaps, saw with large eyes on stalks, and seized food with two spiny limbs.',
     toObserve: 'Be hunted by one, or make a catch as one.', toUnderstand: 'As one, find out which food its limbs cannot handle.',
     lived: [
       { text: 'Its front limbs were built for speed and soft prey. In a computer model they could snap out quickly, but hard shell would have damaged them.', evidence: 'inferred', source: PREY },
       { text: 'It probably chased soft swimmers in bright, open water, with the limbs stretched out in front to slip through the water.', evidence: 'inferred', source: PREY },
-      { text: 'Its fan-shaped tail suited it to quick turns more than to steady cruising.', evidence: 'inferred', source: ['Sheppard and others, 2018', 'https://doi.org/10.1093/icb/icy014'] },
+      { text: 'Tests on a model suggest that its fan-shaped tail helped it to turn quickly.', evidence: 'inferred', source: ['Sheppard and others, 2018', 'https://doi.org/10.1093/icb/icy014'] },
       { text: 'Its speed, how long it lasts without food, and its taste for Pikaia and fresh-moulted trilobites are chosen for the game.', evidence: 'guess' },
     ],
     known: [
       { text: 'Its name means strange shrimp. The first fossils found were loose front limbs, and they were taken for the bodies of shrimps.', evidence: 'fossil', source: wiki('Anomalocaris') },
-      { text: 'A close relative from Australia had more than 24,000 lenses in each eye, among the sharpest eyes of its time.', evidence: 'fossil', source: ['Paterson and others, 2020', 'https://doi.org/10.1126/sciadv.abc6721'] },
+      { text: 'A close relative from Australia had an estimated 24,000 or more lenses in each eye, among the sharpest eyes of its time.', evidence: 'inferred', source: ['Paterson and others, 2020', 'https://doi.org/10.1126/sciadv.abc6721'] },
       { text: 'Still argued about: whether it ever ate trilobites. Healed bites were long blamed on it, but the 2023 model of its limbs says hard shell was beyond it.', evidence: 'inferred', source: PREY },
       { text: 'Family: a radiodont, an early branch on the way to arthropods such as insects and crabs. None are alive today.', source: wiki('Radiodonta') },
     ],

@@ -6,7 +6,7 @@ import { clamp, smooth } from '../core/noise.ts';
  */
 export type Act = 'none' | 'rumble' | 'flow' | 'under' | 'years' | 'reveal';
 export const AGE = 505e6, RUMBLE = 3.2, UNDER = 4.5, YEARS = 17;
-/** How far off the front starts and how fast it comes, in cm for a full-size trilobite. Real slurries were surely faster; this gives you time to look. */
+/** How far off the front starts and how fast it comes, in cm for a full-size trilobite. No source gives a measured speed. A tank experiment of 2021 used 40 cm/s (doi.org/10.1038/s43247-021-00176-w). */
 export const START = 260, SPEED = 46;
 
 /** What happens to the mud and the rock, each with the point in the count (0 to 1) where it is shown. */
@@ -15,7 +15,7 @@ export const EPOCHS: [number, string][] = [
   [0.2, 'More mud piles on top. Your body is pressed flat, until only a dark film, far thinner than a hair, is left.'],
   [0.42, 'The mud hardens into shale.'],
   [0.64, 'The old sea floor is squeezed and lifted into the Rocky Mountains.'],
-  [0.82, '30 August 1909. Charles Walcott, riding along a ridge in British Columbia, finds the first of these fossils.'],
+  [0.82, '30 August 1909. Charles Walcott, riding along a ridge in British Columbia, finds the first of the fossils on this ridge.'],
 ];
 export const epoch = (part: number): string => EPOCHS.filter(([at]) => at <= part).pop()![1];
 /** The date shown at this point in the count: it races through the middle, stops at the discovery, and ends today. */

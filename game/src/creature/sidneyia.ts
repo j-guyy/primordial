@@ -10,7 +10,7 @@ import type { Anatomy } from './walker.ts';
  */
 const HALF = SIDNEYIA.bodyLength.value / 2, HEAD_BACK = HALF - 1.6;
 const N = SIDNEYIA.thoraxSegments.value, SEG = 0.93, THORAX_BACK = HEAD_BACK - N * SEG;
-const RINGS = SIDNEYIA.abdomenSegments.value, RING = 0.92, FAN = THORAX_BACK - RINGS * RING;
+const RINGS = SIDNEYIA.abdomenSegments.value, RING = 1.84 / RINGS, FAN = THORAX_BACK - RINGS * RING;
 const ABDOMEN = (RINGS * RING) / SIDNEYIA.abdomenLengthToWidth.value / 2;
 const WIDTHS = [2.28, 2.52, 2.66, 2.7, 2.62, 2.44, 2.18, 1.86, 1.5];
 const BASE = new THREE.Color(0x5e3525), DARK = new THREE.Color(0x1a0d09), PALE = new THREE.Color(0xb08560);

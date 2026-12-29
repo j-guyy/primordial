@@ -11,10 +11,11 @@ import type { Bulk, Solids } from './solid.ts';
 export const SIZE: Record<string, number> = { marrella: 2, waptia: 5, metaspriggina: 6, opabinia: 6, sanctacaris: 8, hallucigenia: 2.6, wiwaxia: 3.6, haplophrentis: 3 };
 /** Thick shell or stiff spines: ruinous for the thin limbs of Anomalocaris. */
 export const ARMOURED = new Set(['hallucigenia', 'wiwaxia', 'haplophrentis']);
+// How many of each there are is a guess, chosen so that the sea feels alive; Metaspriggina was very rare at the main quarry.
 const SWARMS: Record<string, { count: number; groups: number; style: Style }> = {
   marrella: { count: 26, groups: 2, style: { cruise: 2.2, flee: 7, dart: 13, low: 0.7, band: 2.4, spread: 7, full: 2, beat: 2.4, bulk: { front: 0.55, back: 0.45, wide: 0.2, tall: 0.09 } } },
   waptia: { count: 9, groups: 2, style: { cruise: 3.4, flee: 9, dart: 26, low: 1.6, band: 4, spread: 9, full: 5, beat: 2, bulk: { front: 0.7, back: 0.5, wide: 0.12, tall: 0.09 } } }, // a flick of the tail sends it off
-  metaspriggina: { count: 12, groups: 2, style: { cruise: 5, flee: 13, dart: 22, low: 4, band: 6, spread: 6, full: 6, beat: 1.5, bulk: { front: 0.5, back: 0.5, wide: 0.045, tall: 0.07 } } },
+  metaspriggina: { count: 6, groups: 2, style: { cruise: 5, flee: 13, dart: 22, low: 4, band: 6, spread: 6, full: 6, beat: 1.5, bulk: { front: 0.5, back: 0.5, wide: 0.045, tall: 0.07 } } },
 };
 const LONERS: Record<string, number> = { opabinia: 2, sanctacaris: 1, hallucigenia: 5, wiwaxia: 5, haplophrentis: 6 };
 
@@ -43,15 +44,15 @@ export class Community {
 
   private settle(l: Loner, x: number, z: number, near: number, far: number): void {
     l.gone = 0; l.act = 0; l.mood = 'go'; l.timer = 1 + Math.random() * 6; l.path = []; l.speed = 0;
-    if (l.id === 'hallucigenia' && l.i % 5 < 4 && this.climb(l, x, z, near, far)) return; // most are on sponges, as many fossils are
+    if (l.id === 'hallucigenia' && l.i % 5 < 2 && this.climb(l, x, z, near, far)) return; // some are on sponges: a few fossils lie beside Vauxia
     for (let k = 0; k < 20; k++) { const a = Math.random() * 6.28, r = near + Math.random() * (far - near), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, d = Math.max(1, Math.hypot(X, Z) / this.edge); l.x = X / d; l.z = Z / d; if (!this.rocks.some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.wide + l.length)) break; }
     l.yaw = l.goal = Math.random() * 6.28; l.y = this.terrain.height(l.x, l.z) + (l.id === 'sanctacaris' ? 5 : l.id === 'opabinia' ? 3 : 0); l.pitch = 0;
   }
   /** Puts a Hallucigenia on the side of a sponge and works out a line for it to climb along. */
   private climb(l: Loner, x: number, z: number, near: number, far: number): boolean {
-    const all = this.rocks.filter((o) => { const d = Math.hypot(o.x - x, o.z - z); return d > near && d < far; });
-    for (let k = 0; k < 10 && all.length; k++) {
-      const o = all[Math.floor(Math.random() * all.length)], a = Math.random() * 6.28, low = this.terrain.height(o.x, o.z) + 0.9 + Math.random() * 1.2, path: Loner['path'] = [];
+    const all = this.rocks.filter((o) => { const d = Math.hypot(o.x - x, o.z - z); return d > near && d < far; }), thin = all.filter((o) => o.slim);
+    for (let k = 0; k < 16 && all.length; k++) {
+      const from = k < 8 && thin.length ? thin : all, o = from[Math.floor(Math.random() * from.length)], a = Math.random() * 6.28, low = this.terrain.height(o.x, o.z) + 0.9 + Math.random() * 1.2, path: Loner['path'] = [];
       for (let i = 0; i < 6; i++) { const p = this.stem(o, a, low + i * 0.4), last = path[path.length - 1]; if (!p || (last && Math.hypot(p.x - last.x, p.z - last.z) > 0.42)) break; path.push({ x: p.x, y: p.y, z: p.z, yaw: a + Math.PI }); }
       if (path.length < 3) continue; l.path = path;
       // Only where there is room for its body between the branches, all the way along.

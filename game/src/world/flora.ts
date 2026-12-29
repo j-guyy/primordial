@@ -7,12 +7,12 @@ import { Solids } from './solid.ts';
 import type { Stem } from './community.ts';
 import type { Terrain } from './terrain.ts';
 
-/** `r` is the base; `wide` is how far the lowest branches reach, which is what stops an animal on the sea floor. */
-export interface Obstacle { x: number; z: number; r: number; wide: number; h: number; top: number }
+/** `r` is the base; `wide` is how far the lowest branches reach, which is what stops an animal on the sea floor. `slim` marks the thin branches of Vauxia. */
+export interface Obstacle { x: number; z: number; r: number; wide: number; h: number; top: number; slim: boolean }
 
 const START_CLEAR = 9, CELL = 48;
 
-/** Vauxia: a branching sponge made of slim, open-ended tubes. */
+/** Vauxia: a branching sponge made of slim, open-ended tubes. Rare here, and no taller than 8 cm. */
 function vauxia(seed: number): THREE.BufferGeometry {
   const lumps: number[] = [], rand = rng(seed), parts: THREE.BufferGeometry[] = [];
   const branch = (from: THREE.Vector3, dir: THREE.Vector3, length: number, radius: number, depth: number) => {
@@ -47,20 +47,57 @@ function vauxia(seed: number): THREE.BufferGeometry {
     const q = rand() * 6.28;
     branch(new THREE.Vector3(Math.cos(q) * 0.3 * i, -0.4, Math.sin(q) * 0.3 * i), new THREE.Vector3(Math.cos(q) * 0.3, 1, Math.sin(q) * 0.3).normalize(), 2.6 + rand() * 1.3, 0.52, 2);
   }
-  const all = mergeGeometries(parts); all.userData.lumps = lumps; return all;
+  return sized(parts, lumps, true);
+}
+
+/** Joins the parts of one sponge and notes its shape for collisions and how tall it stands, so that it can be scaled to a size in cm. */
+function sized(parts: THREE.BufferGeometry[], lumps: number[], slim: boolean): THREE.BufferGeometry {
+  const all = mergeGeometries(parts); all.computeBoundingBox(); Object.assign(all.userData, { lumps, tall: all.boundingBox!.max.y, slim }); return all;
+}
+
+/**
+ * Hazelia: the commonest sponge of the main quarry. Thin-walled cups and cones, single or as lobes from one base, up to 15 cm tall.
+ * The exact outline of each one here is ours.
+ */
+function hazelia(seed: number, lobes: number): THREE.BufferGeometry {
+  const rand = rng(seed), lumps: number[] = [], parts: THREE.BufferGeometry[] = [], turn = rand() * 6.28, sides = 30, outer = 22, inner = 14;
+  for (let l = 0; l < lobes; l++) {
+    const q = turn + (l / lobes) * 6.28 + (rand() - 0.5) * 0.7, away = lobes > 1 ? 0.3 + rand() * 0.16 : 0.08, height = (l ? 0.55 + rand() * 0.3 : 1) * 7, mouth = height * lerp(0.17, 0.25, rand()) * (lobes > 2 ? 0.85 : 1), foot = 0.42 + rand() * 0.12, flare = 0.75 + rand() * 0.7, wall = 0.16;
+    const dx = Math.cos(q) * away, dz = Math.sin(q) * away, bend = (rand() - 0.5) * 0.9, wave = 2 + Math.floor(rand() * 3), f1 = rand() * 6.28, f2 = rand() * 6.28;
+    const axis = new THREE.CatmullRomCurve3([[0, -0.5], [0.24, height * 0.22], [0.6, height * 0.6], [1, height]].map(([t, y]) => new THREE.Vector3(dx * height * t * t * 0.9 + dx * 0.9, y, dz * height * t * t * 0.9 + dz * 0.9 + bend * t * t)));
+    const radius = (t: number) => lerp(foot, mouth, Math.pow(smooth(0.02, 1, t), flare)), pos: number[] = [], uvs: number[] = [], idx: number[] = [], c = new THREE.Vector3();
+    // Up the outside, over the lip and down the inside.
+    const rows = [...Array.from({ length: outer + 1 }, (_, i) => [i / outer, 0]), ...Array.from({ length: inner }, (_, i) => [1 - ((i + 1) / inner) * 0.78, 1])]; let run = 0;
+    rows.forEach(([t, inside], i) => {
+      axis.getPointAt(t, c); const r = radius(t); if (i) run += height / outer;
+      for (let k = 0; k <= sides; k++) {
+        const a = (k / sides) * 6.2832, ripple = 1 + smooth(0.25, 1, t) * (0.09 * Math.sin(a * wave + f1) + 0.045 * Math.sin(a * 5 + f2 + t * 3)) + 0.03 * Math.sin(t * 17 + a * 2 + f1), R = Math.max(0.03, r * ripple - inside * wall), lip = smooth(0.75, 1, t) * (0.05 * Math.sin(a * wave + f2) + 0.012 * Math.sin(a * 5 + f1)) * height;
+        pos.push(c.x + Math.cos(a) * R, c.y + lip, c.z + Math.sin(a) * R); uvs.push((k / sides) * Math.max(2, Math.round(mouth * 2)), run * 0.3);
+      }
+      if (i) for (let k = 0; k < sides; k++) { const b = i * (sides + 1) + k, d = b - sides - 1; idx.push(d, b, d + 1, b, b + 1, d + 1); }
+    });
+    const end = pos.length / 3; axis.getPointAt(rows[rows.length - 1][0], c); pos.push(c.x, c.y, c.z); uvs.push(0, run * 0.3); for (let k = 0; k < sides; k++) idx.push(end - sides - 1 + k, end, end - sides + k);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals(); parts.push(g);
+    // Solid all through: nothing swims into a cup. Rings of small balls keep the rim from bulging upwards.
+    for (let y = 0.1; y < height - 0.2; y += 0.75) {
+      axis.getPointAt((y + 0.5) / (height + 0.5), c); const r = radius((y + 0.5) / (height + 0.5)), ball = Math.min(r, 0.5), ring = r - ball; lumps.push(c.x, c.y, c.z, Math.min(r, Math.max(ball, height - y)));
+      if (ring > 0.1) { const n = Math.ceil((6.28 * ring) / 0.75); for (let k = 0; k < n; k++) { const a = (k / n) * 6.28; lumps.push(c.x + Math.cos(a) * ring, c.y, c.z + Math.sin(a) * ring, ball); } }
+    }
+  }
+  return sized(parts, lumps, false);
 }
 
 /** Choia: a small flat disc sponge with long glassy needles around its edge. */
 function choia(): THREE.BufferGeometry {
   const rand = rng(5), parts: THREE.BufferGeometry[] = [new THREE.SphereGeometry(1, 40, 14, 0, 6.2832, 0, Math.PI / 2).scale(1, 0.34, 1).toNonIndexed()];
   for (let i = 0; i < 130; i++) {
-    const q = rand() * 6.2832, len = i % 4 === 0 ? 1.5 + rand() * 0.9 : 0.5 + rand() * 0.5, r = i % 4 === 0 ? 0.032 : 0.02;
+    const q = rand() * 6.2832, len = i % 4 === 0 ? 1.2 + rand() * 0.8 : 0.5 + rand() * 0.5, r = i % 4 === 0 ? 0.032 : 0.02;
     parts.push(new THREE.ConeGeometry(r, len, 5).rotateZ(-Math.PI / 2).translate(0.55 + len / 2, 0, 0).rotateZ(-0.1 + rand() * 0.2).rotateY(q).translate(0, 0.13, 0).toNonIndexed());
   }
   return mergeGeometries(parts);
 }
 
-/** A tuft of fine, branching filaments, as in Marpolia. */
+/** A tuft of fine, branching filaments, as in Marpolia, which was probably a colony of blue-green bacteria. */
 function tuft(seed: number): THREE.BufferGeometry {
   const rand = rng(seed), pos: number[] = [], nor: number[] = [], tip: number[] = [];
   for (let i = 0; i < 44; i++) {
@@ -107,8 +144,8 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
       q.setFromAxisAngle(up, rand() * 6.2832).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((rand() - 0.5) * tilt, 0, (rand() - 0.5) * tilt)));
       const cell = Math.floor((x + 600) / (far ? 100 : CELL)) * 100 + Math.floor((z + 600) / (far ? 100 : CELL));
       const place = new THREE.Matrix4().compose(p, q, s.setScalar(k)); cells.set(cell, [...(cells.get(cell) ?? []), place]);
-      if (solid) { const from = shape.userData.lumps as number[], to = new Float32Array(from.length); for (let n = 0; n < from.length; n += 4) { spot3.set(from[n], from[n + 1], from[n + 2]).applyMatrix4(place); to.set([spot3.x, spot3.y, spot3.z, from[n + 3] * k], n); } solids.add(x, z, to);
-        const ground = terrain.height(x, z); let wide = solid * k; for (let n = 0; n < to.length; n += 4) if (to[n + 1] - to[n + 3] < ground + 2) wide = Math.max(wide, Math.hypot(to[n] - x, to[n + 2] - z) + to[n + 3]); obstacles.push({ x, z, r: solid * k, wide, h: 5 * k, top: ground + 5 * k }); }
+      if (solid) { const tall = (shape.userData.tall as number) * 0.75, from = shape.userData.lumps as number[], to = new Float32Array(from.length); for (let n = 0; n < from.length; n += 4) { spot3.set(from[n], from[n + 1], from[n + 2]).applyMatrix4(place); to.set([spot3.x, spot3.y, spot3.z, from[n + 3] * k], n); } solids.add(x, z, to);
+        const ground = terrain.height(x, z); let wide = solid * k; for (let n = 0; n < to.length; n += 4) if (to[n + 1] - to[n + 3] < ground + 2) wide = Math.max(wide, Math.hypot(to[n] - x, to[n + 2] - z) + to[n + 3]); obstacles.push({ x, z, r: solid * k, wide, h: tall * k, top: ground + tall * k, slim: shape.userData.slim }); }
     }
     for (const list of cells.values()) {
       const mesh = new THREE.InstancedMesh(shape, material, list.length);
@@ -117,16 +154,23 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
     }
   };
 
-  const wall = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.72 });
-  const net = texture(spongeTexture(texSize / 2), uv()), rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(2);
-  const warm = mix(vec3(0.34, 0.2, 0.1), vec3(0.46, 0.33, 0.17), hash(instanceIndex));
-  wall.colorNode = vec4(mix(warm.mul(0.2), warm, smoothstep(0.15, 0.7, net.a)), 1);
-  wall.emissiveNode = warm.mul(rim.mul(0.07).add(0.006));
-  wall.normalNode = normalView.add(cameraViewMatrix.mul(vec4(net.x.sub(0.5), net.y.sub(0.5), 0, 0)).xyz.mul(0.9)).normalize();
-  const lean = positionLocal.y.max(0).mul(0.012);
-  wall.positionNode = positionLocal.add(vec3(sin(time.mul(0.8).add(positionWorld.x.mul(0.05))).mul(lean), 0, sin(time.mul(0.63).add(2)).mul(lean).mul(0.7)));
-  for (let v = 0; v < 5; v++) scatter(vauxia(100 + v * 7), wall, 17, 17, START_CLEAR + 2, () => 0.75 + rand() * 0.75, 0, 0.16, 999, 0.95);
-  for (let v = 0; v < 3; v++) scatter(vauxia(200 + v * 7), wall, Math.round(70 * (0.5 + density / 2)), 0, 0, () => 0.9 + rand() * 0.9, 0.1, 0.16, 330, 0.95, true);
+  // No colour is known for any of these sponges, so these are quiet guesses.
+  const rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(2), lean = positionLocal.y.max(0).mul(0.012);
+  const fibre = (one: [number, number, number], two: [number, number, number], pores: number, fine: number) => {
+    const net = texture(spongeTexture(texSize / 2), uv().mul(fine)), broad = texture(spongeTexture(texSize / 2), uv().mul(0.31)).a, wall = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.72 }), warm = mix(vec3(...one), vec3(...two), hash(instanceIndex));
+    wall.colorNode = vec4(mix(warm.mul(pores), warm, smoothstep(0.15, 0.7, net.a)).mul(mix(float(0.78), float(1.08), broad)), 1);
+    wall.emissiveNode = warm.mul(rim.mul(0.07).add(0.006));
+    wall.normalNode = normalView.add(cameraViewMatrix.mul(vec4(net.x.sub(0.5), net.y.sub(0.5), 0, 0)).xyz.mul(0.9)).normalize();
+    wall.positionNode = positionLocal.add(vec3(sin(time.mul(0.8).add(positionWorld.x.mul(0.05))).mul(lean), 0, sin(time.mul(0.63).add(2)).mul(lean).mul(0.7))); return wall;
+  };
+  // Hazelia makes up most of the cover, as it does in the quarry. Vauxia was rare there: a few clumps. Sizes are heights in cm.
+  const cup = fibre([0.4, 0.27, 0.15], [0.42, 0.36, 0.24], 0.42, 3), twig = fibre([0.34, 0.2, 0.1], [0.46, 0.33, 0.17], 0.2, 1);
+  const stand = (shape: THREE.BufferGeometry, material: THREE.Material, count: number, low: number, high: number, solid: number, far = false) => scatter(shape, material, count, 17, START_CLEAR + 2, () => lerp(low, high, rand()) / shape.userData.tall, far ? 0.1 : 0, 0.16, far ? 330 : 999, solid, far);
+  for (let v = 0; v < 6; v++) stand(hazelia(400 + v * 7, 1 + (v % 4)), cup, 12, 5, 11, 1.15);
+  for (let v = 0; v < 3; v++) stand(vauxia(100 + v * 7), twig, 4, 5, 7.8, 0.95);
+  const lots = 0.5 + density / 2;
+  for (let v = 0; v < 4; v++) stand(hazelia(500 + v * 7, 1 + (v % 4)), cup, Math.round(48 * lots), 7, 14.5, 1.15, true);
+  stand(vauxia(200), twig, Math.round(12 * lots), 6, 7.8, 0.95, true);
 
   const glass = new THREE.MeshPhysicalNodeMaterial({ color: 0x9a8f72, roughness: 0.35, clearcoat: 0.3 });
   glass.emissiveNode = vec3(0.32, 0.3, 0.24).mul(rim).mul(0.12);
@@ -138,8 +182,8 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   thread.emissiveNode = green.mul(tip).mul(0.12);
   const phase = hash(instanceIndex).mul(6.28), wave = tip.mul(tip).mul(0.16);
   thread.positionNode = positionLocal.add(vec3(sin(time.mul(1.1).add(phase)).mul(wave), 0, sin(time.mul(0.83).add(phase.mul(1.7))).mul(wave)));
-  for (let v = 0; v < 3; v++) scatter(tuft(300 + v), thread, Math.round(620 * density), 24, 3, () => 0.6 + rand() * 1.1, 0.02, 0.3, 125);
-  scatter(tuft(310), thread, Math.round(900 * density), 0, 0, () => 1.2 + rand() * 1.6, 0.06, 0.3, 190, 0, true);
+  for (let v = 0; v < 3; v++) scatter(tuft(300 + v), thread, Math.round(120 * density), 24, 3, () => 0.6 + rand() * 1.1, 0.02, 0.3, 125);
+  scatter(tuft(310), thread, Math.round(200 * density), 0, 0, () => 1.2 + rand() * 1.6, 0.06, 0.3, 190, 0, true);
 
   // Shell hash: broken plates and small cones lying on the mud.
   const chip = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.55, vertexColors: true, side: THREE.DoubleSide });
