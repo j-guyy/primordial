@@ -31,7 +31,7 @@ export class Ending {
   begin(chapter: Chapter): void {
     if (this.running) return; this.chapter = chapter; this.album = false; this.ready = false; this.burial.begin(chapter.view.scale); this.from.copy(chapter.view.position); this.clock = 0; this.said = ''; this.cracked = false;
     if (!this.flow) { this.flow = new Mudflow(this.detail); this.scene.add(this.flow.group); }
-    this.sea.hud.clear(); this.sea.hud.tip('The mud is trembling. High on the slope behind you, something has given way.', 5); this.sea.sound.rumble(0.3); document.body.classList.add('ending');
+    this.sea.hud.clear(); this.sea.hud.quiet = true; this.sea.hud.say('The mud is trembling. High on the slope behind you, something has given way.', 5); this.sea.sound.rumble(0.3); document.body.classList.add('ending');
   }
   /** Looks at a fossil again from the database. */
   show(remains: Remains): void { if (this.running) return; this.album = true; this.chapter = null; this.clock = 0; this.cracked = true; document.body.classList.add('ending'); this.burial.skip(); this.burial.act = 'years'; this.burial.time = YEARS; this.build(remains, true); }
@@ -54,7 +54,7 @@ export class Ending {
   update(dt: number, camera: THREE.PerspectiveCamera): void {
     const b = this.burial, before = b.act; if (!this.running) return; b.update(dt, this.ready); this.clock += dt; const c = this.chapter, body = document.body.classList, hud = this.sea.hud;
     if (b.act !== before) {
-      if (b.act === 'flow') hud.tip('A mudflow. You cannot outrun it.', 5);
+      if (b.act === 'flow') hud.say('A mudflow. You cannot outrun it.', 5);
       if (b.act === 'under') { this.sea.controls.paused = true; hud.clear(); }
       if (b.act === 'years') { const l = c!.life, r = { id: c!.id, length: l.now.length, scar: l.scar }; this.onFound(r); this.build(r); }
       if (b.act === 'reveal') { this.sea.sound.rumble(0); this.sea.sound.wind(1); this.flow && (this.flow.group.visible = false); setTimeout(() => $('foundtext').querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }), 50); }
@@ -79,5 +79,5 @@ export class Ending {
   render(dt: number): void { this.fossil?.render(dt); }
 
   /** Everything back as it was. */
-  close(): void { this.burial.stop(); this.water.cloud(0, 0); if (this.flow) this.flow.group.visible = false; this.sea.sound.rumble(0); this.sea.sound.wind(0); this.sea.controls.paused = false; document.body.classList.remove('ending', 'buried', 'years', 'found', 'told'); $('veil').style.opacity = '0'; this.sea.hud.clear(); }
+  close(): void { this.burial.stop(); this.water.cloud(0, 0); if (this.flow) this.flow.group.visible = false; this.sea.sound.rumble(0); this.sea.sound.wind(0); this.sea.controls.paused = false; document.body.classList.remove('ending', 'buried', 'years', 'found', 'told'); $('veil').style.opacity = '0'; this.sea.hud.quiet = false; this.sea.hud.clear(); }
 }

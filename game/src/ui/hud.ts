@@ -12,8 +12,11 @@ export class Hud {
   flag(id: string, name: string, on: boolean): void { this.set(id, name, String(on), (e) => e.classList.toggle(name, on)); }
 
   /** The one line of advice, as trusted markup from this code, at the bottom. A tip with a time stays at least that long over a lesser one. */
-  tip(text: string, seconds = 0): void { if (seconds === 0 && this.clock < this.tipUntil) return; if (seconds) this.tipUntil = this.clock + seconds; this.set('tip', 'h', text, (e) => { if (text) e.innerHTML = text; }); this.flag('tip', 'show', !!text); }
-  toast(html: string, time = 4.5): void { this.queue.push({ html, time }); }
+  /** While true, only `say` gets through: the ending is no time for hints. */
+  quiet = false;
+  say(text: string, seconds: number): void { const q = this.quiet; this.quiet = false; this.tip(text, seconds); this.quiet = q; }
+  tip(text: string, seconds = 0): void { if (this.quiet && text) return; if (seconds === 0 && this.clock < this.tipUntil) return; if (seconds) this.tipUntil = this.clock + seconds; this.set('tip', 'h', text, (e) => { if (text) e.innerHTML = text; }); this.flag('tip', 'show', !!text); }
+  toast(html: string, time = 4.5): void { if (!this.quiet) this.queue.push({ html, time }); }
 
   /** An arc at the edge of the picture that points to a hunter. `angle` is clockwise from straight ahead. */
   /** How close to being caught, as last shown. */

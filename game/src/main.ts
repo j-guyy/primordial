@@ -11,6 +11,7 @@ import { Studio } from './ui/studio.ts';
 import { $, Hud } from './ui/hud.ts';
 import { CREATURES } from './data/creatures.ts';
 import { Terrain, WORLD } from './world/terrain.ts';
+import { texturesReady } from './world/textures.ts';
 import { buildFlora } from './world/flora.ts';
 import { marineSnow, Silt, Water } from './world/water.ts';
 import { Flock } from './creature/kit.ts';
@@ -103,7 +104,7 @@ async function main(): Promise<void> {
   };
   const first = (saved.animal && saved.animal in KINDS ? saved.animal : 'olenoides') as Kind; choose(first);
   $('choose').onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && b.dataset.id !== play.id) choose(b.dataset.id as Kind); };
-  const ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, scene.environment, canvas, () => ending.inRock));
+  const ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, preset.texture / 2, scene.environment, canvas, () => ending.inRock));
   ending.onFound = (r) => { fossils[r.id] = r; store(); };
   ending.onBack = () => { if (guide.open) { $('closebook').focus(); return; } play.begin(); canvas.focus(); };
   ending.onOver = () => { const l = play.life; l.stage = l.eaten = l.deaths = l.scar = 0; play.leave(); lives[play.id] = null; made.get(play.id as Kind)?.root.removeFromParent(); made.delete(play.id as Kind); controls.enabled = false; document.body.classList.remove('playing', 'card'); const id = play.id as Kind; choose(id); store(); $('start').focus(); };
@@ -137,6 +138,7 @@ async function main(): Promise<void> {
     sound.update(dt, { digging: at.digging, swimming: at.swimming, threat: hud.danger, size: scale });
   };
 
+  await progress('Painting mud and shell', 0.78); await texturesReady();
   await progress('Adjusting the lights', 0.85);
   camera.position.set(3, 2, 3); tick(1 / 60);
   await renderer.compileAsync(scene, camera); view.render();

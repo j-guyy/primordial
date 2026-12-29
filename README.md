@@ -8,6 +8,8 @@ The first level is the Burgess Shale sea, about 505 million years ago. You choos
 - *Pikaia*, an early relative of animals with a backbone: graze slowly on specks above the mud, and hide among the sponges.
 - *Anomalocaris*, the big hunter: chase soft prey through open water, and leave hard shells alone.
 
+A grown animal can let time pass: a mudflow buries it, 505 million years go by, and the shale splits open on the player's own fossil. A calm sea, switched on from the title, has no hunters and no hunger.
+
 Each life is saved separately. A creature database fills in as you meet animals. It has 13 animals, and each entry says what is fossil evidence, what is inferred and what is our guess. Eight of them (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)
@@ -27,10 +29,14 @@ npm test         # leg geometry, rules of a life, hunting behaviour, database
 
 Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the address to force that, or `?quality=low` or `?quality=high` to pick the graphics level.
 
-`game/tools/shot.cjs` saves pictures of fixed moments, and `game/tools/play.cjs` plays the built game through its controls, including a whole life as each animal (add `careless` for a player who never runs away). Both need Playwright and a build.
+`game/tools/shot.cjs` saves pictures of fixed moments, and `game/tools/play.cjs` plays the built game through its controls, including a whole life as each animal (add `careless` for a player who never runs away). `game/tools/ending.cjs` clicks through the ending of each animal, and `game/tools/calm.cjs` checks the calm sea. All of them need Playwright and a build.
+
+## Online
+
+`.github/workflows/pages.yml` tests, builds and publishes the game to GitHub Pages whenever `main` changes.
 
 ## Science
 
-One unit in the game is one centimetre. The facts behind *Olenoides*, with sources and how sure we are of each, are in `game/src/data/olenoides.ts`, the same for *Sidneyia* in `sidneyia.ts`, and for *Pikaia* and *Anomalocaris* in `swimmers.ts`. The text of the creature database is in `creatures.ts`.
+One unit in the game is one centimetre. The facts behind *Olenoides*, with sources and how sure we are of each, are in `game/src/data/olenoides.ts`, the same for *Sidneyia* in `sidneyia.ts`, and for *Pikaia* and *Anomalocaris* in `swimmers.ts`. The text of the creature database is in `creatures.ts`, and the text beside the fossil in `burial.ts`.
 
-Still to be checked against the original papers: the number of leg pairs under the head and tail of *Olenoides*, the exact segment and leg counts of *Sidneyia*, and the sizes and shapes of the sponges and the filament tufts (*Vauxia*, *Choia* and *Marpolia*). Colours, sounds, speeds and the walking rhythm are guesses, and so is *Anomalocaris* hunting *Pikaia*.
+Still to be checked against the original papers: the number of leg pairs under the head and tail of *Olenoides*, the exact segment and leg counts of *Sidneyia*, and the sizes and shapes of the sponges and the filament tufts (*Vauxia*, *Choia* and *Marpolia*). Colours, sounds, speeds (the mudflow's too) and the walking rhythm are guesses, and so is *Anomalocaris* hunting *Pikaia*.

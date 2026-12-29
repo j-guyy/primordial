@@ -9,7 +9,7 @@ import { Radiodont } from '../creature/anomalocaris.ts';
 import { Flock } from '../creature/kit.ts';
 import { makeFlock } from '../creature/fauna.ts';
 import { ANOMALOCARIS } from '../data/swimmers.ts';
-import { shaleTexture } from '../world/textures.ts';
+import { shaleTexture, texturesReady } from '../world/textures.ts';
 
 export interface Remains { id: string; length: number; scar: number }
 /** Half the width of the square of rock that carries the imprint, in scene units, and how long the animal is drawn on it. */
@@ -26,8 +26,9 @@ export class FossilScene {
   private look: THREE.RenderTarget; private form: THREE.RenderTarget; private lid = new THREE.Group(); private bar = new THREE.Group(); private relief = uniform(0.4); private low = uniform(0.12); private high = uniform(0.85);
   private time = 0; private yaw = 0; private pitch = 1.02; private zoom = 1; private open = 0; private shown = '';
 
-  constructor(private renderer: THREE.WebGPURenderer, private quality: Quality, private environment: THREE.Texture | null, canvas: HTMLElement, private active: () => boolean) {
-    const px = quality === 'high' ? 2048 : 1024, target = () => new THREE.RenderTarget(px, px, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, samples: 4, anisotropy: 8 });
+  constructor(private renderer: THREE.WebGPURenderer, private quality: Quality, private texture: number, private environment: THREE.Texture | null, canvas: HTMLElement, private active: () => boolean) {
+    // WebGL makes the small copies of a picture before it has smoothed the edges, which leaves them empty, so it goes without smoothing.
+    const smoothed = (renderer.backend as any).isWebGPUBackend ? 4 : 0, px = quality === 'high' ? 2048 : 1024, target = () => new THREE.RenderTarget(px, px, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, samples: smoothed, anisotropy: 8 });
     this.look = target(); this.form = target(); this.build();
     const at = new Map<number, [number, number]>();
     canvas.addEventListener('pointerdown', (e) => at.set(e.pointerId, [e.clientX, e.clientY]));
@@ -38,7 +39,7 @@ export class FossilScene {
 
   /** Presses the animal into the rock and makes everything ready to draw. */
   async prepare(remains: Remains): Promise<void> {
-    const key = JSON.stringify(remains); if (key !== this.shown) { this.press(remains); this.shown = key; this.relief.value = remains.id === 'olenoides' ? 0.42 : 0.24; const soft = remains.id === 'pikaia'; this.low.value = soft ? 0.2 : 0.12; this.high.value = soft ? 0.44 : 0.85; }
+    await texturesReady(); const key = JSON.stringify(remains); if (key !== this.shown) { this.press(remains); this.shown = key; this.relief.value = remains.id === 'olenoides' ? 0.42 : 0.24; const soft = remains.id === 'pikaia'; this.low.value = soft ? 0.2 : 0.12; this.high.value = soft ? 0.44 : 0.85; }
     this.time = 0; this.open = 0; this.yaw = 0; this.pitch = 1.02; this.zoom = 1; this.place(0);
     this.view ??= new View(this.renderer, this.scene, this.camera, this.quality);
     await this.renderer.compileAsync(this.scene, this.camera);
@@ -50,9 +51,9 @@ export class FossilScene {
     const s = new THREE.Scene(), size = DRAWN[id], k = size / length, cam = new THREE.OrthographicCamera(-REACH, REACH, REACH, -REACH, 0.1, 60), side = id === 'pikaia', turn = { olenoides: 3.5, pikaia: 0, anomalocaris: 3.6 }[id] ?? 0;
     s.environment = this.environment; s.environmentIntensity = 0.7; const a = new THREE.DirectionalLight(0xffffff, 2.6); a.position.set(-6, 9, 5); s.add(a, new THREE.HemisphereLight(0xffffff, 0x888888, 1.2));
     Flock.eye.x = 1e6;
-    if (id === 'olenoides') { const w = new Walker(olenoides, FLAT, () => {}, 256); w.size = size / (olenoides.half * 2); w.scar.value = scar; w.place(0, 0, turn); for (let i = 0; i < 90; i++) w.update(1 / 60, STILL, () => {}); this.splay(w, turn); s.add(w.group); }
+    if (id === 'olenoides') { const w = new Walker(olenoides, FLAT, () => {}, this.texture); w.size = size / (olenoides.half * 2); w.scar.value = scar; w.place(0, 0, turn); for (let i = 0; i < 90; i++) w.update(1 / 60, STILL, () => {}); this.splay(w, turn); s.add(w.group); }
     else if (id === 'pikaia') { const p = new Pikaias(1); p.set(0, { x: 0, y: 0, z: 0 }, size, 0, 0.12, 2, 0.5); s.add(p.mesh); }
-    else { const r = new Radiodont(256); r.reach = 0.75; for (let i = 0; i < 40; i++) r.pose(1 / 30, { position: new THREE.Vector3(0.2, 2, 0.2), yaw: turn, pitch: 0, turn: 0.35, size: size / ANOMALOCARIS.length.value, phase: 1.5, effort: 0.25 }); s.add(r.group); }
+    else { const r = new Radiodont(this.texture); r.reach = 0.75; for (let i = 0; i < 40; i++) r.pose(1 / 30, { position: new THREE.Vector3(0.2, 2, 0.2), yaw: turn, pitch: 0, turn: 0.35, size: size / ANOMALOCARIS.length.value, phase: 1.5, effort: 0.25 }); s.add(r.group); }
     // Marrella, the commonest animal in this rock, buried in the same slurry.
     const spots: [number, number, number][] = side ? [[-2.9, 1.6, 1.1], [3.6, -1.6, 2.6], [-3.6, -2.4, 4.4], [3.3, 2.9, 5.3]] : [[-4.6, 1.9, 1.1], [4.3, -2.7, 2.6], [3.1, 4.2, 4.4], [-3.9, -3.7, 5.3], [5.1, 1.7, 0.4]], f = makeFlock('marrella', spots.length, 0.7);
     spots.forEach(([x, z, yaw], i) => (side ? f.set(i, { x: -1, y: x, z }, 1.9 * k * (0.8 + i * 0.09), 0, yaw, i, 0.6, 0, 0.1, Math.PI / 2) : f.set(i, { x, y: 0.4, z }, 1.9 * k * (0.8 + i * 0.09), yaw, 0, i, 0.6, 0, 0.1))); s.add(f.mesh);
@@ -157,7 +158,7 @@ export class FossilScene {
 
   private light(high: boolean): void {
     const s = this.scene, y = (normalWorldGeometry as any).y, dir = normalWorldGeometry as any;
-    const air = (h: any) => mix(mix(vec3(0.62, 0.66, 0.68), vec3(0.24, 0.42, 0.66), smoothstep(0, 0.32, h)), vec3(0.07, 0.17, 0.42), smoothstep(0.25, 0.95, h));
+    const air = (h: any) => mix(mix(vec3(0.62, 0.66, 0.68), vec3(0.24, 0.42, 0.66), smoothstep(0, 0.32, h)), vec3(0.09, 0.18, 0.36), smoothstep(0.25, 0.95, h));
     const cloud = smoothstep(0.02, 0.55, (mx_fractal_noise_float((vec3 as any)(dir.x.div(y.max(0.04).add(0.12)).mul(0.9), dir.z.div(y.max(0.04).add(0.12)).mul(1.6), 3), high ? 5 : 3) as any).add(0.06)).mul(smoothstep(0.02, 0.2, y));
     s.backgroundNode = vec4(mix(air(y.max(0)), vec3(0.95, 0.93, 0.9), cloud.mul(0.8)), 1);
     const dist = (positionWorld as any).sub(cameraPosition).length(); s.fogNode = fog(vec3(0.4, 0.5, 0.6), float(1).sub(exp(dist.mul(-0.00019))));
@@ -165,6 +166,8 @@ export class FossilScene {
     s.environment = new THREE.PMREMGenerator(this.renderer).fromScene(heaven, 0.02).texture; s.environmentIntensity = 0.5;
     // Late sun, low across the slab, so that it rakes over the relief and glints off the film.
     const sun = new THREE.DirectionalLight(0xffeacb, 5.2); sun.position.set(-34, 19, 3); sun.castShadow = true; sun.shadow.mapSize.setScalar(high ? 2048 : 1024); sun.shadow.radius = 3; sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.0004; const c = sun.shadow.camera; c.left = c.bottom = -17; c.right = c.top = 17; c.near = 5; c.far = 80; s.add(sun);
+    // Light thrown back by the sunlit ledge, so that the half in the shade can be read.
+    const back = new THREE.DirectionalLight(0xffe6cc, 1.5); back.position.set(5, 5, 20); s.add(back);
   }
 
   private place(dt: number): void {
