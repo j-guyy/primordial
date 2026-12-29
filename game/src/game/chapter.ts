@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { Limit } from '../creature/walker.ts';
 import type { Terrain } from '../world/terrain.ts';
 import type { Silt } from '../world/water.ts';
+import type { Solids } from '../world/solid.ts';
 import type { Community } from '../world/community.ts';
 import type { Danger } from '../world/shoal.ts';
 import type { Obstacle } from '../world/flora.ts';
@@ -13,7 +14,7 @@ import { wrapAngle } from '../core/noise.ts';
 import { $, type Hud } from '../ui/hud.ts';
 
 /** The place and the machinery that every playable animal shares. */
-export interface Sea { terrain: Terrain; silt: Silt; rocks: Obstacle[]; limit: Limit; wide: Limit; controls: Controls; hud: Hud; sound: Sound; journal: Journal; texture: number; community: Community }
+export interface Sea { terrain: Terrain; silt: Silt; rocks: Obstacle[]; limit: Limit; wide: Limit; near: Limit; far: Limit; solids: Solids; controls: Controls; hud: Hud; sound: Sound; journal: Journal; texture: number; community: Community }
 /** What the camera, the lights and the sound need to know about the player each frame. `scale` is 1 for a full-size trilobite. */
 export interface Seen { position: THREE.Vector3; yaw: number; scale: number; steps: number; weight: number; digging: number; swimming: number }
 

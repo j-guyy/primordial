@@ -107,6 +107,8 @@ export class Community {
     for (const { id, shoal } of this.swarms) for (const f of shoal.list) if (f.alive) yield { id, x: f.x, y: f.y, z: f.z, length: f.length, fish: f };
     for (const l of this.loners) if (l.gone <= 0) yield { id: l.id, x: l.x, y: l.y, z: l.z, length: l.length, loner: l };
   }
+  /** The slow animals of the sea floor, which stay put when something bumps into them. */
+  lumps(): number[] { return this.loners.filter((l) => l.gone <= 0 && ARMOURED.has(l.id) && !l.path.length).flatMap((l) => [l.x, l.y + l.length * (l.id === 'wiwaxia' ? 0.2 : 0), l.z, l.length * 0.32]); }
   hidden(a: Local): boolean { return sheltered(this.rocks, a.x, a.y, a.z, 1); }
   /** Moves a caught animal to the mouth and shrinks it as it is eaten. */
   hold(a: Local, p: { x: number; y: number; z: number }, size: number, yaw: number, phase: number): void {

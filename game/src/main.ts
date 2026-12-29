@@ -55,8 +55,8 @@ async function main(): Promise<void> {
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 50 : 36; camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); resize();
 
-  const within = (edge: number) => (p: THREE.Vector3, radius: number) => {
-    const d = Math.hypot(p.x, p.z); if (d > edge) { p.x *= edge / d; p.z *= edge / d; }
+  const within = (edge: number, walls = true) => (p: THREE.Vector3, radius: number) => {
+    const d = Math.hypot(p.x, p.z); if (d > edge) { p.x *= edge / d; p.z *= edge / d; } if (!walls) return; // swimmers meet the sponges branch by branch instead
     for (const o of flora.obstacles) {
       if (p.y > o.top) continue;
       const dx = p.x - o.x, dz = p.z - o.z, r = o.r + radius, l = Math.hypot(dx, dz);
@@ -77,7 +77,7 @@ async function main(): Promise<void> {
   // Saves from the first build held only the trilobite's life.
   const lives: Record<string, any> = saved.lives && typeof saved.lives === 'object' ? { ...saved.lives } : saved.life ? { olenoides: saved.life } : {};
   const community = new Community(terrain, flora.obstacles, flora.stem, silt.puff, quality === 'high' ? 1 : 0.55, quality === 'high' ? 1 : 0.7); scene.add(community.root);
-  const sea: Sea = { community, terrain, silt, rocks: flora.obstacles, limit: within(WORLD / 2 - 9), wide: within(400), controls, hud, sound, journal, texture: preset.texture / 2 };
+  const sea: Sea = { community, terrain, silt, rocks: flora.obstacles, limit: within(WORLD / 2 - 9), wide: within(400), near: within(WORLD / 2 - 9, false), far: within(400, false), solids: flora.solids, controls, hud, sound, journal, texture: preset.texture / 2 };
   const KINDS = { olenoides: { make: TrilobiteLife, stages: STAGES }, pikaia: { make: PikaiaLife, stages: PIKAIA_STAGES }, anomalocaris: { make: AnomalocarisLife, stages: ANOMALOCARIS_STAGES } }; type Kind = keyof typeof KINDS;
   const made = new Map<Kind, Chapter>(); let play!: Chapter, steps = 0;
   const guide = new Guide(journal), studio = new Studio(renderer, quality, preset.texture / 2, scene.environment, canvas, () => guide.open);

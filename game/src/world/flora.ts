@@ -3,6 +3,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { attribute, float, hash, instanceIndex, mix, normalView, positionLocal, positionViewDirection, positionWorld, sin, texture, time, uv, vec3, vec4, cameraViewMatrix, smoothstep, vertexColor } from 'three/tsl';
 import { lerp, rng, smooth } from '../core/noise.ts';
 import { spongeTexture } from './textures.ts';
+import { Solids } from './solid.ts';
 import type { Stem } from './community.ts';
 import type { Terrain } from './terrain.ts';
 
@@ -12,7 +13,7 @@ const START_CLEAR = 9, CELL = 48;
 
 /** Vauxia: a branching sponge made of slim, open-ended tubes. */
 function vauxia(seed: number): THREE.BufferGeometry {
-  const rand = rng(seed), parts: THREE.BufferGeometry[] = [];
+  const lumps: number[] = [], rand = rng(seed), parts: THREE.BufferGeometry[] = [];
   const branch = (from: THREE.Vector3, dir: THREE.Vector3, length: number, radius: number, depth: number) => {
     const pts = [from.clone()], p = from.clone(), d = dir.clone();
     for (let i = 0; i < 5; i++) {
@@ -31,7 +32,7 @@ function vauxia(seed: number): THREE.BufferGeometry {
         uvs.setXY(n, (k / sides) * Math.max(1, Math.round(radius * 3)), t * length * 0.42);
       }
     }
-    g.computeVertexNormals(); parts.push(g);
+    g.computeVertexNormals(); parts.push(g); for (let i = 0; i <= 7; i++) { curve.getPointAt(i / 7, c); lumps.push(c.x, c.y, c.z, radius * 0.95); }
     if (depth > 0) {
       const n = rand() < 0.35 ? 3 : 2, turn = rand() * Math.PI * 2;
       for (let i = 0; i < n; i++) {
@@ -45,7 +46,7 @@ function vauxia(seed: number): THREE.BufferGeometry {
     const q = rand() * 6.28;
     branch(new THREE.Vector3(Math.cos(q) * 0.3 * i, -0.4, Math.sin(q) * 0.3 * i), new THREE.Vector3(Math.cos(q) * 0.3, 1, Math.sin(q) * 0.3).normalize(), 2.6 + rand() * 1.3, 0.52, 2);
   }
-  return mergeGeometries(parts);
+  const all = mergeGeometries(parts); all.userData.lumps = lumps; return all;
 }
 
 /** Choia: a small flat disc sponge with long glassy needles around its edge. */
@@ -80,8 +81,8 @@ function tuft(seed: number): THREE.BufferGeometry {
   return g;
 }
 
-export function buildFlora(terrain: Terrain, density: number, texSize: number): { group: THREE.Group; obstacles: Obstacle[]; stem: Stem; update(eye: THREE.Vector3): void } {
-  const walls: THREE.InstancedMesh[] = [], group = new THREE.Group(), obstacles: Obstacle[] = [], parts: { mesh: THREE.InstancedMesh; range: number }[] = [], rand = rng(2024);
+export function buildFlora(terrain: Terrain, density: number, texSize: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; stem: Stem; update(eye: THREE.Vector3): void } {
+  const solids = new Solids(), spot3 = new THREE.Vector3(), walls: THREE.InstancedMesh[] = [], group = new THREE.Group(), obstacles: Obstacle[] = [], parts: { mesh: THREE.InstancedMesh; range: number }[] = [], rand = rng(2024);
   const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   // Living things gather in patches, so scatter around a set of centres.
   const patches = Array.from({ length: 17 }, () => { const a = rand() * 6.2832, r = 20 + Math.sqrt(rand()) * 96; return [Math.cos(a) * r, Math.sin(a) * r]; });
@@ -104,7 +105,8 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
       p.set(x, terrain.height(x, z) - sink * k, z);
       q.setFromAxisAngle(up, rand() * 6.2832).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((rand() - 0.5) * tilt, 0, (rand() - 0.5) * tilt)));
       const cell = Math.floor((x + 600) / (far ? 100 : CELL)) * 100 + Math.floor((z + 600) / (far ? 100 : CELL));
-      cells.set(cell, [...(cells.get(cell) ?? []), new THREE.Matrix4().compose(p, q, s.setScalar(k))]);
+      const place = new THREE.Matrix4().compose(p, q, s.setScalar(k)); cells.set(cell, [...(cells.get(cell) ?? []), place]);
+      if (solid) { const from = shape.userData.lumps as number[], to = new Float32Array(from.length); for (let n = 0; n < from.length; n += 4) { spot3.set(from[n], from[n + 1], from[n + 2]).applyMatrix4(place); to.set([spot3.x, spot3.y, spot3.z, from[n + 3] * k], n); } solids.add(x, z, to); }
       if (solid) obstacles.push({ x, z, r: solid * k, h: 5 * k, top: terrain.height(x, z) + 5 * k });
     }
     for (const list of cells.values()) {
@@ -153,5 +155,5 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   };
   const ray = new THREE.Raycaster(), from = new THREE.Vector3(), along = new THREE.Vector3();
   const stem: Stem = (o, a, y) => { ray.set(from.set(o.x + Math.sin(a) * 6, y, o.z + Math.cos(a) * 6), along.set(-Math.sin(a), 0, -Math.cos(a))); ray.far = 7; const hit = ray.intersectObjects(walls, false)[0]; return hit ? hit.point.clone() : null; };
-  return { group, obstacles, stem, update };
+  return { group, obstacles, solids, stem, update };
 }

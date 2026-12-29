@@ -78,4 +78,4 @@ export class Pikaias {
   }
 }
 
-export const pikaiaFins: Fins = { cruise: PIKAIA.cruise.value, dash: PIKAIA.dart.value, turn: 3.4, climb: 3, keel: 0.42, ceiling: 22, dashTime: 1.7, rest: 6, radius: 0.35 };
+export const pikaiaFins: Fins = { cruise: PIKAIA.cruise.value, dash: PIKAIA.dart.value, turn: 3.4, climb: 3, keel: 0.42, ceiling: 22, dashTime: 1.7, rest: 6, bulk: { front: 2.7, back: 2.7, wide: 0.3, tall: 0.4 } };

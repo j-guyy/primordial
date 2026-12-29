@@ -6,6 +6,7 @@ import { CREATURES } from '../src/data/creatures.ts';
 import { buildFauna, FAUNA } from '../src/creature/fauna.ts';
 import { Journal } from '../src/game/journal.ts';
 import { inGrasp, Raptor, type Target } from '../src/game/raptor.ts';
+import { Solids, type Bulk } from '../src/world/solid.ts';
 import { rng } from '../src/core/noise.ts';
 
 const grow = (l: Life) => { while (!l.ready) l.eat(); let split = false; for (let i = 0; i < 400 && !split; i++) split = l.moult(1 / 60, true); return split; };
@@ -106,4 +107,14 @@ test('the animal models are sound, and light enough to draw in numbers', () => {
     const k = buildFauna(id, detail), p = k.geometry().attributes.position.array, n = k.geometry().attributes.normal.array;
     assert.ok([...p, ...n].every(Number.isFinite), id); assert.ok(k.triangles < 13000, id); let lo = 9; for (let i = 2; i < p.length; i += 3) lo = Math.min(lo, p[i]); assert.ok(lo > -0.56 && lo < -0.45, `${id} ${lo}`);
   }
+});
+
+test('a long body is stopped by a sponge whichever part of it touches, and never ends up inside', () => {
+  const bulk: Bulk = { front: 21, back: 19, wide: 8, tall: 3.2 }, column: number[] = []; for (let y = 0; y < 9; y++) column.push(0, y, 0, 1);
+  const world = new Solids(); world.add(0, 0, column);
+  const clear = (p: { x: number; y: number; z: number }, yaw: number) => { const q = { ...p }; world.push(q, yaw, 0, 1, bulk); return Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < 0.7; };
+  for (const [x, z] of [[0, -18], [5, 0], [-3, 12], [0, 0], [6, -9]]) for (const yaw of [0, 0.8, 2.5]) { const p = { x, y: 5, z }; for (let i = 0; i < 40; i++) world.push(p, yaw, 0, 1, bulk); assert.ok(clear(p, yaw), `${x} ${z} ${yaw}`); assert.ok(Math.hypot(p.x - x, p.y - 5, p.z - z) < 24); }
+  const free = { x: 40, y: 5, z: 0 }; assert.equal(world.push(free, 0, 0, 1, bulk).hit, false);
+  // Swimming straight at it: slides past or over, without passing through the middle.
+  const p = { x: 0.4, y: 5, z: -60 }; let through = false; for (let i = 0; i < 600; i++) { p.z += 0.4; world.push(p, 0, 0, 1, bulk); if (Math.abs(p.x) < 4 && Math.abs(p.z) < 14 && p.y < 8) through = true; } assert.equal(through, false);
 });
