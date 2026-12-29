@@ -164,7 +164,7 @@ export function buildPlates(): Plate[] {
   const out: Plate[] = [], rand = rng(11);
   const mirror = (f: (s: number) => THREE.BufferGeometry) => [f(1), f(-1)];
   const add = (parts: THREE.BufferGeometry[], pivotZ: number) =>
-    out.push({ geometry: mergeGeometries(parts.map((p) => p.index ? p.toNonIndexed() : p).map(keepNormals)), pivotZ });
+    out.push(assemble(parts, pivotZ));
   const shift = (g: THREE.BufferGeometry, z: number) => g.translate(0, 0, -z);
 
   const headPivot = HEAD_Z;
@@ -190,6 +190,13 @@ export function buildPlates(): Plate[] {
   tail.push(shift(spike([V(0, 0.92, TAIL_Z - 0.25), V(0, 1.08, TAIL_Z - 0.42), V(0, 1.14, TAIL_Z - 0.7)], 0.05), TAIL_Z));
   add(tail, TAIL_Z);
   return out;
+}
+
+/** Joins the pieces of one plate and notes where the plate sits along the body, which the bite scar needs. */
+export function assemble(parts: THREE.BufferGeometry[], pivotZ: number): Plate {
+  const geometry = mergeGeometries(parts.map((p) => p.index ? p.toNonIndexed() : p).map(keepNormals));
+  geometry.setAttribute('bodyZ', new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count).fill(pivotZ), 1));
+  return { geometry, pivotZ };
 }
 
 function keepNormals(g: THREE.BufferGeometry): THREE.BufferGeometry {

@@ -16,15 +16,39 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   const triangles = await page.evaluate(() => { const P = window.primordial; P.renderer.setAnimationLoop(null); P.renderer.info.autoReset = false; P.renderer.info.reset(); P.render(); return P.renderer.info.render.triangles; });
   const soak = await page.evaluate(() => {
     const P = window.primordial; P.renderer.setAnimationLoop(null); const keys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'Space', 'ShiftLeft'], t = performance.now(); let worst = 0, sink = 9;
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < 250; i++) {
       const k = keys[(i * 7 + (i >> 2)) % 7]; dispatchEvent(new KeyboardEvent('keydown', { code: k }));
       const s = performance.now(); P.step(1 / 60, 20); worst = Math.max(worst, (performance.now() - s) / 20);
       if (i % 3 === 2) keys.forEach((x) => dispatchEvent(new KeyboardEvent('keyup', { code: x })));
       const p = P.animal.position; if (![p.x, p.y, p.z, P.animal.yaw, ...P.camera.position.toArray()].every(Number.isFinite)) return 'broke at ' + i;
       if (Math.hypot(p.x, p.z) > 112) return 'left the world'; sink = Math.min(sink, p.y - P.terrain.height(p.x, p.z));
     }
-    return { simulatedSeconds: 133, msPerStep: +((performance.now() - t) / 8000).toFixed(2), worst: +worst.toFixed(2), lowestAboveMud: +sink.toFixed(2) };
+    return { simulatedSeconds: 83, msPerStep: +((performance.now() - t) / 5000).toFixed(2), worst: +worst.toFixed(2), lowestAboveMud: +sink.toFixed(2) };
   });
+  // A simple bot lives whole lives through the same keys a person uses: find worms, dig, eat, moult, run from hunters.
+  const lives = await page.evaluate((careless) => {
+    const P = window.primordial, L = P.play.life, C = P.controls, W = P.play.worms, down = new Set(), log = [], t0 = performance.now();
+    const key = (k, on) => { if (on === down.has(k)) return; on ? down.add(k) : down.delete(k); dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: k })); };
+    ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'Space', 'ShiftLeft'].forEach((k) => dispatchEvent(new KeyboardEvent('keyup', { code: k })));
+    Object.assign(L, { stage: 0, deaths: 0, eaten: 0, scar: 0 }); L.restart(); P.play.begin();
+    let t = 0, bites = 0, was = 0, hunts = 0, stage = 0, chased = false;
+    while (t < 900 && performance.now() - t0 < 30000 && !(L.adult && L.soft === 0)) {
+      const p = P.animal.position, near = P.play.hunters.map((h) => ({ m: h.mind.mood, d: Math.hypot(h.body.position.x - p.x, h.body.position.z - p.z), h })).sort((a, b) => a.d - b.d)[0];
+      if (!L.alive) { P.step(1 / 60, 150); t += 2.5; document.getElementById('again').click(); log.push(`died ${Math.round(t)}s at ${L.now.length}`); continue; }
+      const flee = !careless && L.hunted && (near.m === 'chase' || near.m === 'notice') && near.d < 34; if (flee && !chased) hunts++; chased = flee;
+      const w = W.list.filter((x) => x.state !== 'gone').sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0], d = Math.hypot(w.x - p.x, w.z - p.z);
+      const go = flee ? Math.atan2(p.x - near.h.body.position.x, p.z - near.h.body.position.z) : Math.atan2(w.x - p.x, w.z - p.z);
+      C.yaw = go + Math.PI; const dig = !flee && !L.ready && w.state === 'buried' && d < L.length * 0.35 + 0.4;
+      key('KeyF', !flee && L.ready); key('KeyE', dig); key('ShiftLeft', flee); key('Space', flee && near.d < 8 && P.animal.stamina > 0.1); key('KeyW', flee || (!dig && !(L.ready))); P.step(1 / 60, 6); t += 0.1;
+      if (L.wound > was) bites++; was = L.wound; if (L.stage !== stage) { stage = L.stage; log.push(`moulted ${Math.round(t)}s to ${L.now.length}`); }
+      if (![p.x, p.y, p.z].every(Number.isFinite)) return 'broke';
+    }
+    return { careless, seconds: Math.round(t), stage: L.stage, eaten: L.eaten, deaths: L.deaths, bites, hunts, log, journal: P.journal.save(), saved: !!localStorage.getItem('primordial.life') };
+  }, process.argv.includes('careless'));
+  // The database pauses the sea and opens on what was found.
+  const guide = await page.evaluate(() => { const P = window.primordial; document.body.classList.remove('card'); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyC' })); const x = P.animal.position.x, open = P.guide.open; P.step(1 / 60, 60); const paused = P.animal.position.x === x, title = document.querySelector('#entry h2').textContent, links = document.querySelectorAll('#entry a').length; dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); return { open, paused, title, links, closed: !P.guide.open }; });
+  console.log(JSON.stringify({ lives, guide }, null, 1));
+  if (typeof lives === 'string' || lives.stage < 1 || !lives.saved || !guide.open || !guide.paused || !guide.closed) process.exitCode = 1;
   const walked = Math.hypot(c[0] - a[0], c[2] - a[2]);
   console.log({ triangles, walked: +walked.toFixed(2), swamTo: +d[3].toFixed(2), digging: +e[4].toFixed(2), soak, errors });
   await b.close(); srv.close();

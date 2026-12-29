@@ -112,6 +112,12 @@ export class Terrain {
     return lerp(lerp(h(n), h(n + 1), f), lerp(h(n + ROW), h(n + ROW + 1), f), g);
   }
 
+  /** How far the mud has been dug out here, in cm. */
+  depth(x: number, z: number): number {
+    const i = Math.round((x + WORLD / 2) / CELL), j = Math.round((z + WORLD / 2) / CELL);
+    return i < 0 || j < 0 || i > N || j > N ? 0 : -this.delta[j * ROW + i];
+  }
+
   /** Scoops mud out around a point and heaps some of it at the rim. */
   dig(x: number, z: number, radius: number, amount: number): void {
     const reach = radius * 1.7, ci = (x + WORLD / 2) / CELL, cj = (z + WORLD / 2) / CELL, r = Math.ceil(reach / CELL);
