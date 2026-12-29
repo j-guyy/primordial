@@ -172,10 +172,87 @@ function sanctacaris(k: Kit): Kit {
   return k;
 }
 
+/** Canadaspis perfecta: a two-sided shield over the front half, short bristly feelers, eight pairs of two-branched legs and a spiny, limbless rear. */
+function canadaspis(k: Kit): Kit {
+  const shell: P3 = [0.17, 0.15, 0.065], dark: P3 = [0.06, 0.05, 0.03], pale: P3 = [0.36, 0.27, 0.15], hip: P3 = [0, 0, -0.06];
+  trunk(k, 0.42, -0.04, (t) => lerp(0.045, 0.05, t), (t) => lerp(0.05, 0.05, t), () => 0, { color: mix3(shell, dark, 0.4) }, 16, 12);
+  const n = (t: number) => lerp(0.052, 0.026, t) * ringed(t, 7, 0.2);
+  trunk(k, -0.02, -0.47, n, (t) => n(t) * 0.95, () => 0, { color: (t) => mix3(pale, dark, 0.25 + 0.6 * Math.pow(Math.abs(Math.cos(t * 7 * Math.PI)), 7)), pivot: hip, axis: X, act: (t) => 0.7 * t, lift: (t) => 0.012 * t }, 48, 12);
+  const wide = (u: number) => round(clamp(u, 0.03, 0.985), 0.6, 0.4);
+  k.surface(k.detail < 1 ? 12 : 20, k.detail < 1 ? 14 : 22, (u, v) => { const q = (v - 0.5) * 4.1, r = wide(u); return [Math.sin(q) * 0.088 * r, 0.014 + Math.cos(q) * 0.094 * r - (1 - Math.cos(q)) * 0.028 * r, lerp(0.45, -0.05, u) - Math.abs(Math.sin(q)) * 0.012]; }, { color: (u, v) => mix3(mix3(shell, pale, 0.35 * smooth(0.55, 1, u) + 0.3 * smooth(0.1, 0.9, Math.sin(u * 26 + Math.sin(v * 19) * 1.5) * Math.sin(v * 31 + u * 7))), dark, 0.75 * smooth(0.06, 0, Math.abs(v - 0.5)) + 0.5 * smooth(0.44, 0.5, Math.abs(v - 0.5))), thin: 0.25 }); // the dark line is the hinge
+  both((s) => {
+    k.tube([[s * 0.012, 0.03, 0.42], [s * 0.026, 0.044, 0.455], [s * 0.034, 0.05, 0.475]], () => 0.008, { color: pale }, 4, 6); k.ball([s * 0.037, 0.053, 0.482], [0.013, 0.012, 0.018], { color: [0.02, 0.018, 0.02] }, 8, 10);
+    const root: P3 = [s * 0.02, 0.005, 0.43], sway = { pivot: root, axis: Y, swing: s * 0.14, act: -s * 0.5 };
+    k.tube([root, [s * 0.045, 0.004, 0.5], [s * 0.085, -0.004, 0.555]], (t) => lerp(0.0125, 0.006, t) * (0.92 + 0.1 * Math.sin(t * 75)), { color: pale, ...sway }, 16, 6);
+    for (let i = 0; i < 7; i++) { const t = 0.25 + i * 0.125, x = lerp(0.02, 0.085, t), z = lerp(0.43, 0.555, t); k.tube([[s * x, 0, z], [s * (x + 0.02), -0.012, z + 0.03], [s * (x + 0.03), -0.022, z + 0.055]], point(0.0028), { color: dark, ...sway }, 3, 4); }
+    for (let i = 0; i < 8; i++) {
+      const z = 0.31 - i * 0.042, o = { pivot: [s * 0.03, -0.03, z] as P3, axis: X, swing: 0.42, lag: i * 0.75 };
+      k.tube([[s * 0.03, -0.03, z], [s * 0.066, -0.085, z + 0.012], [s * 0.072, -0.135, z + 0.004], [s * 0.066, -0.168, z + 0.018]], (t) => lerp(0.0085, 0.0035, t) * (0.92 + 0.1 * Math.sin(t * 44)), { color: pale, ...o }, 14, 5);
+      k.blade([[s * 0.034, -0.03, z + 0.018], [s * 0.034, -0.03, z - 0.018]], [[s * 0.096, -0.115, z + 0.002], [s * 0.084, -0.115, z - 0.045]], { color: (u, v) => mix3([0.46, 0.22, 0.17], pale, 0.6 * (Math.round(v * 7) % 2) + 0.2 * u), thin: 0.9, ...o, swing: 0.5 }, 0.008, 4, 7);
+    }
+    for (let i = 0; i < 7; i++) { const t = (i + 0.92) / 7, z = lerp(-0.02, -0.47, t), w = n(0.93 * t) * 0.95; k.tube([[s * w * 0.9, 0.006, z + 0.012], [s * (w + 0.012), 0.008, z - 0.008], [s * (w + 0.016), 0.008, z - 0.026]], point(0.0045), { color: dark, pivot: hip, axis: X, act: 0.7 * t, lift: 0.012 * t }, 3, 4); }
+    k.tube([[s * 0.017, 0, -0.455], [s * 0.034, 0.002, -0.5], [s * 0.038, 0.004, -0.545]], point(0.011), { color: mix3(pale, dark, 0.3), pivot: hip, axis: X, act: 0.7, lift: 0.012 }, 6, 6);
+    for (let i = 0; i < 3; i++) k.tube([[s * (0.026 + i * 0.005), 0, -0.475 - i * 0.018], [s * (0.042 + i * 0.004), 0.002, -0.49 - i * 0.019], [s * (0.049 + i * 0.003), 0.003, -0.508 - i * 0.019]], point(0.0035), { color: dark, pivot: hip, axis: X, act: 0.7, lift: 0.012 }, 3, 4);
+  });
+  return k;
+}
+
+/** Cambroraster falcatus: a horseshoe-shaped head shield as wide as a plate, eyes in notches at its back, rakes round the mouth, and a short flapped body. */
+function cambroraster(k: Kit): Kit {
+  const top: P3 = [0.31, 0.2, 0.11], blot: P3 = [0.09, 0.075, 0.06], edge: P3 = [0.52, 0.36, 0.18], soft: P3 = [0.42, 0.23, 0.15], horn: P3 = [0.2, 0.09, 0.05], W = 0.36, d = k.detail;
+  const front = (a: number) => 0.5 - 0.44 * (1 - Math.sqrt(Math.max(0, 1 - a ** 2.2)));
+  // From the middle out: a two-lobed plate, a deep notch for the eye, then a wing swept back to a point.
+  const back = (a: number) => { const lobe = -0.03 - 0.035 * Math.exp(-(((a - 0.11) / 0.08) ** 2)), notch = 0.13 * Math.exp(-(((a - 0.34) / 0.085) ** 2)), wing = -0.27 * smooth(0.36, 0.8, a) + 0.33 * smooth(0.86, 1, a); return Math.min(front(a) - 0.002, lobe + notch + wing); };
+  const high = (a: number, u: number) => 0.088 * Math.pow(Math.max(0, 1 - a ** 2.4), 0.6) * Math.pow(Math.sin(Math.PI * clamp(0.04 + u * 0.8)), 0.55);
+  const shield = (drop: number) => k.surface(d < 1 ? 14 : 22, d < 1 ? 60 : 104, (u, v) => { const s = (v - 0.5) * 2, a = Math.abs(s); return [s * W * (1 - drop * 0.6), high(a, u) * (1 - drop * 9) - drop * 0.9, lerp(front(a), back(a), u)]; }, { color: (u, v) => {
+    const a = Math.abs(v - 0.5) * 2, spots = Math.sin(a * 21 + Math.sin(u * 9) * 1.7) * Math.sin(u * 17 + a * 5), rim = Math.max(smooth(0.93, 1, a), smooth(0.93, 1, u), smooth(0.06, 0, u)); return drop ? soft : mix3(mix3(top, blot, smooth(0.15, 0.75, spots) * 0.7), edge, rim * 0.85); } });
+  shield(0); shield(0.02);
+  k.surface(10, 18, (u, v) => { const q = v * Math.PI * 2, r = 0.012 + u * 0.05; return [Math.sin(q) * r, -0.026 - 0.012 * Math.sin(u * Math.PI) - 0.004 * Math.cos(q * 16), 0.29 + Math.cos(q) * r]; }, { color: (u) => mix3(blot, horn, u) }); // the round mouth
+  const w = (t: number) => 0.105 * lerp(1, 0.3, Math.pow(t, 1.3));
+  trunk(k, 0.1, -0.44, (t) => w(t) * ringed(t, 11, 0.1), (t) => 0.46 * w(t) * ringed(t, 11, 0.12), () => 0, { color: (t, v) => mix3(mix3(top, blot, 0.7 * Math.pow(Math.abs(Math.cos(t * 11 * Math.PI)), 6)), soft, smooth(0.2, 0.45, 0.5 - Math.abs(v - 0.5))), lift: 0.008 }, 60, 14);
+  both((s) => {
+    k.ball([s * 0.122, 0.052, 0.045], [0.03, 0.027, 0.043], { color: mix3(top, edge, 0.5) }, 10, 12); k.ball([s * 0.122, 0.062, 0.045], [0.026, 0.024, 0.038], { color: [0.02, 0.022, 0.025] }, 12, 14); // it looks up
+    for (let i = 0; i < 9; i++) { const a = 0.5 + i * 0.054, z = back(a); k.tube([[s * a * W, 0.012, z + 0.006], [s * (a * W + 0.004), 0.008, z - 0.014], [s * (a * W + 0.004), 0.004, z - 0.026]], point(0.0055), { color: horn }, 3, 4); }
+    const root: P3 = [s * 0.07, -0.02, 0.35], o = { pivot: root, axis: X, swing: 0.1, act: 0.5, lag: s > 0 ? 0 : 0.5 };
+    k.tube([root, [s * 0.115, -0.038, 0.36], [s * 0.125, -0.052, 0.315], [s * 0.095, -0.06, 0.255]], (t) => lerp(0.017, 0.008, t) * (0.9 + 0.12 * Math.sin(t * 50)), { color: soft, ...o }, 20, 8);
+    for (let i = 0; i < 5; i++) { // five long rakes a side, curving in to make a basket
+      const t = i / 4, x = lerp(0.105, 0.108, t) + 0.018 * Math.sin(t * Math.PI), z = lerp(0.368, 0.268, t), y = lerp(-0.034, -0.06, t);
+      k.tube([[s * x, y, z], [s * (x + 0.004), y - 0.045, z + 0.012], [s * (x - 0.026), -0.106, z + 0.008], [s * (x - 0.066), -0.118, z - 0.014]], point(0.0078, 0.2), { color: (q) => mix3(horn, edge, q * 0.7), ...o }, 12, 5, 0.6);
+      for (let j = 0; j < 6; j++) { const q = 0.3 + j * 0.11; k.tube([[s * lerp(x + 0.004, x - 0.05, q), lerp(y - 0.03, -0.118, q), z + 0.008], [s * lerp(x - 0.004, x - 0.058, q), lerp(y - 0.026, -0.108, q), z - 0.004], [s * lerp(x - 0.01, x - 0.064, q), lerp(y - 0.02, -0.1, q), z - 0.014]], point(0.0022), { color: edge, ...o }, 2, 3); }
+    }
+    for (let i = 0; i < 11; i++) {
+      const t = (i + 0.5) / 11, z = lerp(0.08, -0.43, t), a = w(t) * 0.86, L = 0.125 * lerp(1, 0.42, t), q = { pivot: [s * a, -0.01, z] as P3, axis: Z, swing: s * 0.4, lag: i * 0.55 };
+      k.blade([[s * a, -0.012, z + 0.032], [s * a, -0.012, z - 0.03]], [[s * (a + L), -0.02, z - 0.015], [s * (a + L * 0.7), -0.02, z - 0.07]], { color: (u) => mix3(top, edge, u * 0.8), thin: 0.5, ...q }, 0.01, 6, 5);
+      k.surface(3, d < 1 ? 8 : 12, (u, v) => [s * lerp(0.1, 0.94, v) * a, 0.46 * w(t) * Math.sqrt(1 - (lerp(0.1, 0.94, v) * 0.86) ** 2) + 0.007 + 0.005 * (Math.round(v * 12) % 2), z + 0.018 - u * 0.036], { color: (_, v) => mix3([0.5, 0.25, 0.17], blot, 0.7 * (Math.round(v * 12) % 2)), thin: 0.6, lift: 0.008 }); // gills across the back
+    }
+    for (let i = 0; i < 2; i++) k.blade([[s * 0.012, 0.004, -0.42 - i * 0.012], [s * 0.006, 0.004, -0.445 - i * 0.012]], [[s * (0.085 - i * 0.03), 0.02 + i * 0.012, -0.47 - i * 0.02], [s * (0.05 - i * 0.022), 0.02 + i * 0.012, -0.505 - i * 0.012]], { color: (u) => mix3(top, edge, u), thin: 0.5, pivot: [0, 0, -0.42], axis: X, swing: 0.08 }, 0.004, 5, 3);
+  });
+  return k;
+}
+
+/** Burgessomedusa phasmiformis: a tall, clear bell, squarish across, with over 90 short tentacles. Its "head" is the top of the bell, so it hangs upright when pitched up. */
+export const BELL = { mouth: -0.37, wide: 0.175 };
+function burgessomedusa(k: Kit): Kit {
+  const clear: P3 = [0.44, 0.5, 0.52], milk: P3 = [0.62, 0.55, 0.5], organ: P3 = [0.5, 0.2, 0.13], { mouth, wide } = BELL, TENTACLES = 92;
+  const r = (u: number) => wide * Math.pow(Math.sin(Math.min(1, u * 1.7) * Math.PI / 2), 0.5) * (1 - 0.1 * smooth(0.7, 1, u)), square = (q: number) => 1 + 0.055 * Math.cos(q * 4 + Math.PI), at = (u: number, q: number): P3 => [Math.cos(q) * r(u) * square(q), Math.sin(q) * r(u) * square(q), lerp(0.5, mouth, u)];
+  // The wall swings in and out around a ring high on the bell: a slow, rowing beat.
+  const beat = (q: number) => ({ pivot: [Math.cos(q) * wide * 0.9, Math.sin(q) * wide * 0.9, 0.2] as P3, axis: [-Math.sin(q), Math.cos(q), 0] as P3 });
+  k.tube([[0, 0, 0.44], [0.004, 0, 0.25], [0, 0.004, 0.05], [0, 0, -0.06]], (t) => lerp(0.034, 0.014, t) * (1 + 0.5 * smooth(0.9, 1, t)), { color: milk, thin: 0.5 }, 16, 10); // the stomach stalk
+  for (let i = 0; i < 4; i++) { const q = (i + 0.5) * Math.PI / 2, x = Math.cos(q), y = Math.sin(q); k.tube([[x * 0.095, y * 0.095, 0.36], [x * 0.135, y * 0.135, 0.22], [x * 0.14, y * 0.14, 0.08], [x * 0.125, y * 0.125, -0.02]], (t) => 0.027 * Math.pow(Math.sin(Math.PI * clamp(t, 0.02, 0.98)), 0.6), { color: organ, thin: 0.35 }, 16, 8, 0.6); }
+  for (let i = 0; i < TENTACLES; i++) {
+    const q = (i / TENTACLES) * Math.PI * 2, a = at(1, q), x = Math.cos(q), y = Math.sin(q), L = 0.125 * (0.88 + 0.24 * ((i * 0.618) % 1));
+    k.tube([a, [a[0] + x * 0.012, a[1] + y * 0.012, mouth - L * 0.35], [a[0] + x * 0.01, a[1] + y * 0.01, mouth - L * 0.7], [a[0] - x * 0.004, a[1] - y * 0.004, mouth - L]], point(0.0052, 0.3), { color: milk, thin: 0.55, ...beat(q), swing: (t) => 0.085 + 0.12 * t, lag: 0.5 }, 7, 4);
+  }
+  // Last, so that what is inside is already drawn when the clear wall goes over it.
+  k.surface(k.detail < 1 ? 18 : 28, k.detail < 1 ? 32 : 56, (u, v) => at(0.002 + 0.998 * u * u ** 0.4, v * Math.PI * 2), { color: (u, v) => mix3(clear, milk, 0.35 * Math.pow(Math.abs(Math.cos(v * Math.PI * 4)), 24) + 0.5 * smooth(0.94, 1, u)), thin: (u) => 1 - 0.35 * smooth(0.95, 1, u), pivot: (_, v) => beat(v * Math.PI * 2).pivot, axis: (_, v) => beat(v * Math.PI * 2).axis, swing: (u) => 0.085 * smooth(0.35, 1, u) });
+  return k;
+}
+
 const MAKE: Record<string, { build: (k: Kit) => Kit; habit: Habit }> = {
   marrella: { build: marrella, habit: { roughness: 0.3, coat: 0.9 } }, opabinia: { build: opabinia, habit: { wave: 5, roughness: 0.36, coat: 0.7 } }, waptia: { build: waptia, habit: { wave: 4, roughness: 0.28, coat: 0.9 } },
   metaspriggina: { build: metaspriggina, habit: { wave: 7.6, roughness: 0.26, coat: 1 } }, hallucigenia: { build: hallucigenia, habit: { wave: 5, roughness: 0.5, coat: 0.35 } }, wiwaxia: { build: wiwaxia, habit: { wave: 9, roughness: 0.34, coat: 0.8 } },
   haplophrentis: { build: haplophrentis, habit: { roughness: 0.55, coat: 0.3 } }, sanctacaris: { build: sanctacaris, habit: { wave: 5, roughness: 0.3, coat: 0.9 } },
+  canadaspis: { build: canadaspis, habit: { wave: 5, roughness: 0.4, coat: 0.6 } }, cambroraster: { build: cambroraster, habit: { wave: 5, roughness: 0.42, coat: 0.6 } }, burgessomedusa: { build: burgessomedusa, habit: { wave: 3, roughness: 0.2, coat: 0.8, clear: true } },
 };
 export type Kind = keyof typeof MAKE; export const FAUNA = Object.keys(MAKE);
 export const buildFauna = (id: string, detail = 1): Kit => MAKE[id].build(new Kit(detail));

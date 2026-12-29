@@ -12,7 +12,7 @@ export interface Part {
   /** How far light passes through it: 0 for shell, 1 for thin gills and fins. */
   thin?: Over<number>;
   /** It beats around this point and axis, by this many radians, this far behind the first part. */
-  pivot?: P3; axis?: P3; swing?: Over<number>; lag?: number;
+  pivot?: Over<P3>; axis?: Over<P3>; swing?: Over<number>; lag?: number;
   /** Turn around the same axis when the animal does its special act (0 to 1). */
   act?: Over<number>;
   /** Share of the sideways and the up-and-down body wave. */
@@ -30,13 +30,13 @@ export class Kit {
 
   /** Any smooth surface given by a function of two numbers from 0 to 1. */
   surface(nu: number, nv: number, f: (u: number, v: number) => P3, o: Part): this {
-    const d = this.data, base = d.position.length / 3, e = 1e-3, axis = new THREE.Vector3(...(o.axis ?? [1, 0, 0])).normalize(), pivot = o.pivot ?? [0, 0, 0];
+    const d = this.data, base = d.position.length / 3, e = 1e-3, axis = new THREE.Vector3();
     for (let i = 0; i <= nu; i++) for (let k = 0; k <= nv; k++) {
       const u = i / nu, v = k / nv, p = f(u, v), x = Math.min(1 - 2 * e, Math.max(2 * e, u)); // step off the ends, where round shapes close to a point
       const a = f(x + e, v), b = f(x - e, v), c = f(x, v + e), g = f(x, v - e), U = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], V = [c[0] - g[0], c[1] - g[1], c[2] - g[2]];
       const n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], l = Math.hypot(n[0], n[1], n[2]) || 1;
       d.position.push(...p); d.normal.push(n[0] / l, n[1] / l, n[2] / l); d.aColor.push(...at(o.color, u, v, [1, 1, 1]), at(o.thin, u, v, 0));
-      d.aPivot.push(...pivot, o.lag ?? 0); d.aAxis.push(axis.x, axis.y, axis.z, at(o.swing, u, v, 0)); d.aMove.push(at(o.act, u, v, 0), at(o.side, u, v, 0), at(o.lift, u, v, 0));
+      axis.set(...at<P3>(o.axis, u, v, [1, 0, 0])).normalize(); d.aPivot.push(...at<P3>(o.pivot, u, v, [0, 0, 0]), o.lag ?? 0); d.aAxis.push(axis.x, axis.y, axis.z, at(o.swing, u, v, 0)); d.aMove.push(at(o.act, u, v, 0), at(o.side, u, v, 0), at(o.lift, u, v, 0));
     }
     for (let i = 0; i < nu; i++) for (let k = 0; k < nv; k++) { const a = base + i * (nv + 1) + k, b = a + 1, c = a + nv + 1; this.index.push(a, b, c, b, c + 1, c); }
     return this;
@@ -70,6 +70,8 @@ export const both = (f: (side: 1 | -1) => void): void => { f(1); f(-1); };
 export interface Habit {
   /** Length of the body wave in radians from head to tail. */
   wave?: number; roughness?: number; coat?: number;
+  /** Seen through, like a jellyfish: the thinner a part, the clearer it is. */
+  clear?: boolean;
 }
 export interface Placed { x: number; y: number; z: number }
 
@@ -97,7 +99,8 @@ export class Flock {
     const col = varying(paint) as any, at = varying(p) as any, rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(2);
     const fleck = sin(at.x.mul(61)).mul(sin(at.z.mul(47).add(at.x.mul(20)))).mul(sin(at.y.mul(71).add(at.z.mul(33)))).mul(0.16), skin = col.xyz.mul(fleck.add(1)).mul((varying(mood.y) as any).add(1));
     m.colorNode = vec4(skin, 1); m.emissiveNode = skin.mul(rim.mul(mix(float(0.16), float(0.5), col.w)).add(mix(float(0.03), float(0.16), col.w)));
-    this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
+    if (habit.clear) { m.transparent = true; m.opacityNode = mix(float(0.95), rim.mul(0.62).add(0.13), col.w); }
+    this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = !habit.clear; if (habit.clear) this.mesh.renderOrder = 1; this.mesh.frustumCulled = false;
   }
   /** Where the camera is. An animal that brushes past the lens is left out, so that nobody looks at its insides. */
   static eye = { x: 1e6, y: 0, z: 0 };

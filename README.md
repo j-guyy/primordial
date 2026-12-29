@@ -10,7 +10,7 @@ The first level is the Burgess Shale sea, about 505 million years ago. You choos
 
 A grown animal can let time pass: a mudflow buries it, 505 million years go by, and the shale splits open on the player's own fossil. A calm sea, switched on from the title, has no hunters and no hunger.
 
-Each life is saved separately. A creature database fills in as you meet animals. It has 13 animals, and each entry says what is fossil evidence, what is inferred and what is our guess. Eight of them (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
+Each life is saved separately. A creature database fills in as you meet animals. It has 16 animals, and each entry says what is fossil evidence, what is inferred and what is our guess. Eleven of them (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)
 - `reference/prototype/`: the original browser prototype, kept for reference only

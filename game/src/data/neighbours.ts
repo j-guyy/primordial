@@ -9,6 +9,7 @@ const LEGG: Source = ['Legg, 2014', 'https://doi.org/10.1007/s00114-014-1245-4']
 const LOOK = 'Stay close to one and watch it for a few seconds.', AGAIN = 'Watch it again while you live as another of the three animals.', CATCH = 'Watch one from close by for a few seconds, or catch one as Anomalocaris.';
 const guess = (text: string): Note => ({ text, evidence: 'guess' });
 
+const MOON: [string, string] = ['Moon and others, 2023', 'https://doi.org/10.1098/rspb.2022.2490'];
 export const NEIGHBOURS: Creature[] = [
   {
     id: 'marrella', name: 'Marrella', full: 'Marrella splendens', kind: 'Early arthropod', size: 'Up to 2.5 cm long', lengthCm: 2.5, ready: true, toObserve: CATCH, toUnderstand: AGAIN,
@@ -125,6 +126,51 @@ export const NEIGHBOURS: Creature[] = [
       { text: 'Its spiny head limbs each carried a second branch like a feeler. The sixth pair was mostly feeler, for touching.', evidence: 'fossil', source: ARIA },
       { text: 'Family: probably an early member of the line that led to spiders, scorpions and horseshoe crabs.', evidence: 'inferred', source: LEGG },
       { text: 'A 2017 study of similar animals agrees that this line had already begun in the Cambrian.', evidence: 'inferred', source: ARIA },
+    ],
+  },
+  {
+    id: 'canadaspis', name: 'Canadaspis', full: 'Canadaspis perfecta', kind: 'Shield-bearing early arthropod', size: 'Shield up to 5.2 cm long', lengthCm: 9, ready: true, toObserve: `${LOOK} Look for herds close to the mud.`, toUnderstand: AGAIN,
+    intro: 'One of the commonest animals of this sea. A folded shield covers its head and front half, and a bare, spiny tail sticks out behind.',
+    lived: [
+      { text: 'It lived close to the sea floor and walked with a ripple of its legs, which may also have lifted it into the water.', evidence: 'inferred', source: ROM('canadaspis-perfecta') },
+      { text: 'It probably fed on scraps and small particles, from the mud or the water.', evidence: 'inferred', source: ROM('canadaspis-perfecta') },
+      { text: 'Empty shields lie together in the rock, which suggests that many moulted at the same time and place.', evidence: 'inferred', source: ['Haug and others, 2013', 'https://doi.org/10.1186/1741-7007-11-64'] },
+      guess('The moving herds are a guess. So is hiding in the middle of one.'),
+    ],
+    known: [
+      { text: 'More than 5,000 specimens are known. It makes up almost 9 in every 100 animals counted in the Walcott Quarry.', evidence: 'fossil', source: ROM('canadaspis-perfecta') },
+      { text: 'Only the shield has a published size, 0.8 to 5.2 cm. It covers about half of the body, so the size picture is an estimate.', evidence: 'inferred', source: ROM('canadaspis-perfecta') },
+      { text: 'It has eight pairs of two-branched legs, and a tail part of seven rings without any legs.', evidence: 'fossil', source: ROM('canadaspis-perfecta') },
+    ],
+  },
+  {
+    id: 'cambroraster', name: 'Cambroraster', full: 'Cambroraster falcatus', kind: 'Mud-raking cousin of Anomalocaris', size: 'Up to 30 cm long', lengthCm: 30, ready: true, toObserve: `${LOOK} It leaves a cloud of mud behind it.`, toUnderstand: AGAIN,
+    intro: 'A flat hunter under a huge horseshoe-shaped head shield. Its eyes look up through two notches, and two sets of long, curved rakes hang in front of its mouth.',
+    lived: [
+      { text: 'It probably pushed its rakes through the mud and sifted out small buried animals, then passed them to its round, toothed mouth.', evidence: 'inferred', source: ['Moysiuk and Caron, 2019', 'https://doi.org/10.1098/rspb.2019.1079'] },
+      { text: 'Still argued about: another study says that its rakes were for filtering food out of the water.', evidence: 'inferred', source: ['De Vivo and others, 2021', 'https://doi.org/10.1098/rspb.2021.1176'] },
+      guess('The worms, the food and the cloud of mud it leaves behind are guesses about what raking would do. So is hiding in that cloud.'),
+      guess('Most of its fossils come from rocks about 40 km away. It shares this sea so that you can meet it.'),
+    ],
+    known: [
+      { text: 'More than 100 specimens are known, most of them from Marble Canyon and Tokumm Creek. Pieces were also found on Mount Stephen and Mount Field, near this site.', evidence: 'fossil', source: ROM('cambroraster-falcatus') },
+      { text: 'Its body was short, with 11 rings, small flaps, gills across the back and four short tail blades.', evidence: 'fossil', source: ROM('cambroraster-falcatus') },
+      { text: 'Family: a radiodont, like Anomalocaris, but from a branch with rakes instead of grasping spines.', evidence: 'inferred', source: ['Moysiuk and Caron, 2019', 'https://doi.org/10.1098/rspb.2019.1079'] },
+    ],
+  },
+  {
+    id: 'burgessomedusa', name: 'Burgessomedusa', full: 'Burgessomedusa phasmiformis', kind: 'Jellyfish', size: 'Bell up to 20 cm tall', lengthCm: 20, ready: true, toObserve: `${LOOK} Keep away from the tentacles.`, toUnderstand: AGAIN,
+    intro: 'A tall, clear bell with more than 90 short tentacles around its rim. It drifts slowly through the water.',
+    lived: [
+      { text: 'It probably swam by beating its bell, and caught prey with its tentacles.', evidence: 'inferred', source: MOON },
+      { text: 'One bell has the remains of a trilobite and another arthropod inside it. It may have caught them, but they could also have been buried together.', evidence: 'inferred', source: MOON },
+      guess('Its living relatives sting, so it probably did too. How strong the sting was is our guess, and so is Anomalocaris getting a numb limb from it.'),
+      guess('Its fossils come from other beds than most of the animals here. It shares this sea so that you can meet it.'),
+    ],
+    known: [
+      { text: 'It was described in 2023 from 182 fossils. Some keep the stomach and what are probably the egg or sperm organs.', evidence: 'fossil', source: MOON },
+      { text: 'Jellyfish are almost all water and rot fast, so fossils this good are very rare.', evidence: 'inferred', source: MOON },
+      { text: 'Family: a true swimming jellyfish, on the branch that includes the box jellies.', evidence: 'inferred', source: MOON },
     ],
   },
 ];
