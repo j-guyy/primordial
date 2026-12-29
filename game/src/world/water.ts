@@ -4,7 +4,10 @@ import { damp, rng } from '../core/noise.ts';
 import type { Ground } from '../creature/walker.ts';
 
 /** Water colour by view direction: dim blue-green from above, near black below. */
-const waterColor = (y: any) => mix(mix(vec3(0.006, 0.02, 0.026), vec3(0.018, 0.068, 0.082), smoothstep(-0.35, 0.12, y)), vec3(0.055, 0.2, 0.225), smoothstep(0.05, 0.95, y).pow(1.4));
+const clearWater = (y: any) => mix(mix(vec3(0.006, 0.02, 0.026), vec3(0.018, 0.068, 0.082), smoothstep(-0.35, 0.12, y)), vec3(0.055, 0.2, 0.225), smoothstep(0.05, 0.95, y).pow(1.4));
+/** How much stirred-up mud hangs in the water, and how much of the light it has taken, each 0 to 1. */
+const mud = uniform(0), gloom = uniform(0);
+export const waterColor = (y: any) => mix(clearWater(y), mix(vec3(0.045, 0.036, 0.025), vec3(0.15, 0.12, 0.082), smoothstep(-0.6, 0.9, y)), mud).mul(gloom.oneMinus());
 
 /**
  * Light at the foot of the escarpment. Fossil algae suggest that some sunlight got here, but far
@@ -14,6 +17,7 @@ const waterColor = (y: any) => mix(mix(vec3(0.006, 0.02, 0.026), vec3(0.018, 0.0
 export class Water {
   readonly sun = new THREE.DirectionalLight(0x9fd8e0, 2.1);
   readonly lamp = new THREE.SpotLight(0xffe2bd, 0, 0, 0.62, 0.85, 1.1);
+  private readonly sky = new THREE.HemisphereLight(0x6fb6bd, 0x4a3f30, 0.55);
   lampOn = true;
   private level = 0; private haze = uniform(0.0095);
 
@@ -22,26 +26,30 @@ export class Water {
     const away = positionWorld.sub(cameraPosition), dist = away.length();
     scene.fogNode = fog(waterColor(away.div(dist).y), float(1).sub(exp(dist.mul(this.haze.negate()))));
 
-    const sky = new THREE.Scene(), dome = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide });
+    const heaven = new THREE.Scene(), dome = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide });
     const up = normalWorldGeometry.y.negate();
     dome.colorNode = vec4(mix(vec3(0.018, 0.02, 0.018), vec3(0.03, 0.09, 0.105), smoothstep(-0.2, 0.2, up)).add(vec3(0.42, 0.85, 0.9).mul(smoothstep(0.35, 1, up).pow(2))), 1);
-    sky.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), dome));
-    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(sky, 0.04).texture; scene.environmentIntensity = 0.62;
+    heaven.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), dome));
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(heaven, 0.04).texture; scene.environmentIntensity = 0.62;
 
     const { sun, lamp } = this;
     sun.castShadow = true; sun.shadow.mapSize.setScalar(shadowSize); sun.shadow.radius = 5; sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0006;
     const c = sun.shadow.camera; c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 110;
     lamp.castShadow = true; lamp.shadow.mapSize.setScalar(shadowSize); lamp.shadow.radius = 4; lamp.shadow.normalBias = 0.03; lamp.shadow.bias = -0.0005;
     lamp.shadow.camera.near = 1; lamp.shadow.camera.far = 260;
-    scene.add(new THREE.HemisphereLight(0x6fb6bd, 0x4a3f30, 0.55));
+    scene.add(this.sky);
     scene.add(sun, sun.target, lamp, lamp.target);
   }
 
   /** Tightens the daylight shadow around a small animal, so that its shadow stays crisp. */
   fit(scale: number): void { const c = this.sun.shadow.camera, r = Math.max(15, 26 * scale); if (Math.abs(c.top - r) < 0.2) return; c.left = c.bottom = -r; c.right = c.top = r; c.far = 110 * Math.max(1, scale); c.updateProjectionMatrix(); }
 
+  /** Fills the water with mud and takes the light away, for the mudflow. */
+  cloud(murk: number, dark: number): void { mud.value = murk; gloom.value = dark; }
+
   update(dt: number, focus: THREE.Vector3, camera: THREE.Camera, scale = 1): void {
-    this.fit(scale); this.haze.value = 0.0095 / Math.pow(Math.max(1, scale), 0.65); const far = Math.max(1, scale);
+    this.fit(scale); const big = Math.max(1, scale), light = (1 - gloom.value) * (1 - mud.value * 0.6);
+    this.haze.value = 0.0095 / Math.pow(big, 0.65) + (0.13 / big) * mud.value ** 2; this.sun.intensity = 2.1 * light; const far = Math.max(1, scale);
     this.sun.position.copy(focus).add(new THREE.Vector3(14, 52, -9).multiplyScalar(far)); this.sun.target.position.copy(focus);
     this.level = damp(this.level, this.lampOn ? 1 : 0, 4, dt);
     const to = focus.clone().sub(camera.position), side = new THREE.Vector3(to.z, 0, -to.x).normalize(), d = to.length();
@@ -49,8 +57,8 @@ export class Water {
     const want = camera.position.clone().addScaledVector(side, d * 0.95 + 3 * scale).add(new THREE.Vector3(0, d * 0.5 + 6 * scale, 0)).addScaledVector(to, 0.25);
     this.lamp.position.lerp(want, this.lamp.position.lengthSq() === 0 ? 1 : 1 - Math.exp(-3 * dt));
     this.lamp.target.position.copy(focus);
-    this.lamp.intensity = this.level * 6.2 * Math.pow(Math.max(8 * scale, this.lamp.position.distanceTo(focus)), 1.1);
-    this.scene.environmentIntensity = 0.62;
+    this.lamp.intensity = light * this.level * 6.2 * Math.pow(Math.max(8 * scale, this.lamp.position.distanceTo(focus)), 1.1);
+    this.scene.environmentIntensity = 0.62 * light; this.sky.intensity = 0.55 * light;
   }
 }
 

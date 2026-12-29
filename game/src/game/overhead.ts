@@ -19,7 +19,7 @@ export class Overhead {
     const m = this.move, p = m.position, length = m.size * ANOMALOCARIS.length.value, before = this.mind.mood;
     const b = { x: p.x, y: p.y, z: p.z, yaw: m.yaw, length, floor: this.sea.terrain.height(p.x, p.z) }, w = this.mind.update(dt, b, target);
     m.update(dt, w, this.sea.near);
-    const caught = w.grab && target.wanted && !target.sheltered && inGrasp(b, target.x, target.y, target.z);
+    const caught = w.grab && target.wanted && !target.hidden && !target.sheltered && inGrasp(b, target.x, target.y, target.z);
     if (w.grab) this.hold = caught ? 4 : 0.5; this.hold -= dt; if (caught) this.mind.leave();
     this.body.grab = damp(this.body.grab, this.hold > 0 ? 1 : 0, 16, dt); this.body.reach = damp(this.body.reach, this.mind.mood === 'stoop' ? 1 : this.mind.mood === 'strike' ? 0.6 : 0.1, 5, dt);
     this.body.group.visible = p.distanceTo(eye) < 170; if (this.body.group.visible) this.body.pose(dt, { position: p, yaw: m.yaw, pitch: m.pitch, turn: m.turn, size: m.size, phase: m.phase, effort: m.dashing ? 1 : 0.55 });

@@ -7,7 +7,8 @@ import { Solids } from './solid.ts';
 import type { Stem } from './community.ts';
 import type { Terrain } from './terrain.ts';
 
-export interface Obstacle { x: number; z: number; r: number; h: number; top: number }
+/** `r` is the base; `wide` is how far the lowest branches reach, which is what stops an animal on the sea floor. */
+export interface Obstacle { x: number; z: number; r: number; wide: number; h: number; top: number }
 
 const START_CLEAR = 9, CELL = 48;
 
@@ -106,8 +107,8 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
       q.setFromAxisAngle(up, rand() * 6.2832).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((rand() - 0.5) * tilt, 0, (rand() - 0.5) * tilt)));
       const cell = Math.floor((x + 600) / (far ? 100 : CELL)) * 100 + Math.floor((z + 600) / (far ? 100 : CELL));
       const place = new THREE.Matrix4().compose(p, q, s.setScalar(k)); cells.set(cell, [...(cells.get(cell) ?? []), place]);
-      if (solid) { const from = shape.userData.lumps as number[], to = new Float32Array(from.length); for (let n = 0; n < from.length; n += 4) { spot3.set(from[n], from[n + 1], from[n + 2]).applyMatrix4(place); to.set([spot3.x, spot3.y, spot3.z, from[n + 3] * k], n); } solids.add(x, z, to); }
-      if (solid) obstacles.push({ x, z, r: solid * k, h: 5 * k, top: terrain.height(x, z) + 5 * k });
+      if (solid) { const from = shape.userData.lumps as number[], to = new Float32Array(from.length); for (let n = 0; n < from.length; n += 4) { spot3.set(from[n], from[n + 1], from[n + 2]).applyMatrix4(place); to.set([spot3.x, spot3.y, spot3.z, from[n + 3] * k], n); } solids.add(x, z, to);
+        const ground = terrain.height(x, z); let wide = solid * k; for (let n = 0; n < to.length; n += 4) if (to[n + 1] - to[n + 3] < ground + 2) wide = Math.max(wide, Math.hypot(to[n] - x, to[n + 2] - z) + to[n + 3]); obstacles.push({ x, z, r: solid * k, wide, h: 5 * k, top: ground + 5 * k }); }
     }
     for (const list of cells.values()) {
       const mesh = new THREE.InstancedMesh(shape, material, list.length);

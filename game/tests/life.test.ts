@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ANOMALOCARIS_STAGES, HUNGER_TIME, Life, PIKAIA_STAGES, STAGES } from '../src/game/life.ts';
-import { Hunter, noticeRange, type Prey } from '../src/game/hunter.ts';
+import { Hunter, noticeRange, type Order, type Prey } from '../src/game/hunter.ts';
 import { CREATURES } from '../src/data/creatures.ts';
 import { buildFauna, FAUNA } from '../src/creature/fauna.ts';
 import { Journal } from '../src/game/journal.ts';
@@ -39,20 +39,55 @@ test('database parts open in order', () => {
   j.learn('ottoia', 1); j.learn('ottoia', 1); j.learn('ottoia', 2); j.learn('ottoia', 3); assert.deepEqual(seen, [1, 2, 3]);
 });
 
+/** A Sidneyia body as the game moves it: it turns and walks as ordered, and its whole length is solid against sponges and prey. */
+function walker(x: number, z: number, yaw: number, rocks: { x: number; z: number; r: number }[] = []) {
+  const world = new Solids(), s = { x, z, yaw, half: 6.5, radius: 2.7 }; for (const o of rocks) world.add(o.x, o.z, [o.x, 0, o.z, o.r]);
+  return { s, world, step(o: Order, prey: Prey | null) {
+    const m = Math.hypot(o.x, o.z), dt = 1 / 60;
+    if (m > 0.05) { const e = Math.atan2(o.x, o.z) - s.yaw, q = Math.atan2(Math.sin(e), Math.cos(e)), v = o.back ? -2.2 : (o.run ? 6.2 : 3.1) * m * Math.max(0.12, Math.cos(q)); s.yaw += Math.max(-1.7 * dt, Math.min(1.7 * dt, q)) * (o.run ? 1 : 0.6); s.x += Math.sin(s.yaw) * v * dt; s.z += Math.cos(s.yaw) * v * dt; }
+    s.yaw = world.brace(s, s.yaw, s.half, 2.7, -0.6, 1.1, prey && prey.altitude < 2 ? [[prey.x, 0, prey.z, prey.length * 0.22]] : []).yaw;
+  } };
+}
 /** One hunt on open mud: how close does it get to prey that behaves in a given way? */
 function hunt(speed: number, change: Partial<Prey> = {}, rocks: { x: number; z: number; r: number }[] = []) {
-  const h = new Hunter(rng(4)), s = { x: 0, z: 0, yaw: 0, half: 6.5, radius: 2.2 }, p: Prey = { x: 0, z: 15, altitude: 0, length: 2.5, speed, digging: false, hidden: false, soft: false, wanted: true, ...change };
+  const h = new Hunter(rng(4)), w = walker(0, 0, 0, rocks), p: Prey = { x: 0, z: 15, altitude: 0, length: 2.5, speed, digging: false, hidden: false, soft: false, wanted: true, ...change };
   h.begin(0, 0); let struck = false, noticed = false;
-  for (let t = 0; t < 25; t += 1 / 60) {
-    const o = h.update(1 / 60, s, p, rocks), v = o.run ? 6.2 : 3.1; if (h.mood === 'chase') { noticed = true; p.z += speed / 60; }
-    if (o.x || o.z) { const d = Math.atan2(Math.sin(Math.atan2(o.x, o.z) - s.yaw), Math.cos(Math.atan2(o.x, o.z) - s.yaw)); s.yaw += Math.max(-1.7 / 60, Math.min(1.7 / 60, d)); const m = Math.hypot(o.x, o.z); s.x += Math.sin(s.yaw) * v * m / 60; s.z += Math.cos(s.yaw) * v * m / 60; }
-    for (const r of rocks) { const dx = s.x - r.x, dz = s.z - r.z, l = Math.hypot(dx, dz), k = r.r + s.radius; if (l < k) { s.x = r.x + dx / l * k; s.z = r.z + dz / l * k; } }
-    struck ||= o.strike;
-  }
+  for (let t = 0; t < 25; t += 1 / 60) { const o = h.update(1 / 60, w.s, p, rocks); if (h.mood === 'chase') { noticed = true; p.z += speed / 60; } w.step(o, p); struck ||= o.strike; }
   return { struck, noticed };
+}
+/** Fails if an animal turned a long way without leaving the spot, or went round and round. */
+function steady() {
+  const path: { turned: number; yaw: number; x: number; z: number }[] = []; let last = NaN, turned = 0;
+  return (s: { x: number; z: number; yaw: number }, what: string) => {
+    if (!Number.isNaN(last)) turned += Math.abs(s.yaw - last); last = s.yaw; path.push({ turned, yaw: s.yaw, x: s.x, z: s.z }); if (path.length > 301) path.shift(); const old = path[0];
+    if (turned - old.turned > 5) assert.ok(path.some((q) => Math.hypot(q.x - old.x, q.z - old.z) > 4), `${what}: turned ${(turned - old.turned).toFixed(1)} on the spot`);
+    assert.ok(Math.abs(s.yaw - old.yaw) < 7, `${what}: went round and round`);
+  };
 }
 test('it catches prey that stands or strolls, but not prey that runs early', () => {
   assert.ok(hunt(0.7).struck); assert.ok(hunt(2.9).struck); const r = hunt(5.1); assert.ok(r.noticed); assert.equal(r.struck, false);
+});
+test('it never spins on the spot when it is right beside its prey', () => {
+  for (const mood of ['notice', 'chase'] as const) for (const length of [2.5, 5.6]) for (const speed of [0, 3]) for (let seed = 1; seed <= 40; seed++) {
+    const r = rng(seed), h = new Hunter(r), w = walker(0, 0, r() * 6.28), a = r() * 6.28, d = 0.5 + r() * 6.5, p: Prey = { x: Math.cos(a) * d, z: Math.sin(a) * d, altitude: 0, length, speed, digging: false, hidden: false, soft: false, wanted: true }, watch = steady();
+    h.begin(0, 0); h.mood = mood; h.timer = 1.4; let struck = false, way = r() * 6.28;
+    for (let i = 0; i < 60 * 9 && !struck; i++) { const o = h.update(1 / 60, w.s, p, []); struck = o.strike; way += Math.sin(i / 40) / 30; p.x += Math.cos(way) * speed / 60; p.z += Math.sin(way) * speed / 60; w.step(o, p); watch(w.s, `${mood}, ${length} cm, seed ${seed}`); }
+    if (speed === 0) assert.ok(struck, `${mood}, ${length} cm, seed ${seed}: never caught prey that sat still beside it`);
+  }
+});
+test('it finds its way through a thicket of sponges without spinning, sticking or passing through them', () => {
+  let walked = 0; const none = { x: 0, z: 0, altitude: 9, length: 1, speed: 0, digging: false, hidden: true, soft: false, wanted: false };
+  for (let seed = 1; seed <= 25; seed++) {
+    const r = rng(seed), rocks = Array.from({ length: 22 }, () => ({ x: (r() - 0.5) * 70, z: (r() - 0.5) * 70, r: 0.8 + r() * 1.2 })).filter((o) => Math.hypot(o.x, o.z) > 9), h = new Hunter(r), w = walker(0, 0, r() * 6.28, rocks), watch = steady(); h.begin(0, 0);
+    for (let i = 0; i < 60 * 60; i++) { const x = w.s.x, z = w.s.z; w.step(h.update(1 / 60, w.s, none, rocks), null); walked += Math.hypot(w.s.x - x, w.s.z - z); watch(w.s, `seed ${seed}, ${(i / 60).toFixed(0)} s`); for (const o of rocks) assert.ok(Math.hypot(o.x - w.s.x, o.z - w.s.z) > o.r + 2.5, `seed ${seed}: inside a sponge`); }
+  }
+  assert.ok(walked / (25 * 60) > 2, `only ${(walked / 1500).toFixed(1)} cm a second`);
+});
+test('hidden prey is never bitten, even with the hunter right on top of it or in full chase', () => {
+  for (const mood of ['roam', 'notice', 'chase', 'search'] as const) for (let seed = 1; seed <= 30; seed++) {
+    const r = rng(seed), h = new Hunter(r), w = walker(0, 0, r() * 6.28), a = r() * 6.28, d = 3 + r() * 6, p: Prey = { x: Math.cos(a) * d, z: Math.sin(a) * d, altitude: 0, length: 2.5, speed: 0, digging: false, hidden: true, soft: true, wanted: true };
+    h.begin(0, 0); h.mood = mood; h.timer = 1.4; let far = 0; for (let i = 0; i < 60 * 30; i++) { far = Math.max(far, Math.hypot(w.s.x - p.x, w.s.z - p.z)); const o = h.update(1 / 60, w.s, p, []); w.step(o, p); assert.equal(o.strike, false, `${mood}, seed ${seed}`); assert.notEqual(h.mood, 'notice'); } assert.ok(far > 15, `${mood}, seed ${seed}: never left, ${far.toFixed(1)}`);
+  }
 });
 test('hiding works: buried prey is not noticed, and swimming prey is out of reach', () => {
   assert.equal(hunt(0, { hidden: true }).noticed, false); assert.equal(hunt(1, { altitude: 4 }).struck, false); assert.equal(hunt(1, { wanted: false }).noticed, false);
@@ -117,4 +152,10 @@ test('a long body is stopped by a sponge whichever part of it touches, and never
   const free = { x: 40, y: 5, z: 0 }; assert.equal(world.push(free, 0, 0, 1, bulk).hit, false);
   // Swimming straight at it: slides past or over, without passing through the middle.
   const p = { x: 0.4, y: 5, z: -60 }; let through = false; for (let i = 0; i < 600; i++) { p.z += 0.4; world.push(p, 0, 0, 1, bulk); if (Math.abs(p.x) < 4 && Math.abs(p.z) < 14 && p.y < 8) through = true; } assert.equal(through, false);
+});
+test('a walking animal is stiff: a sponge at its nose turns it, one at its middle moves it, and it fits only where there is room', () => {
+  const world = new Solids(); world.add(0, 0, [0, 0, 0, 1]); const at = (x: number, z: number, yaw = 0) => { const p = { x, z }, r = world.brace(p, yaw, 6.5, 2.7, -0.6, 1.1); return { ...p, ...r }; };
+  const nose = at(-1.5, -5), middle = at(-2.5, 0); assert.ok(nose.hit && Math.abs(nose.yaw) > 0.05 && nose.yaw < 0); assert.ok(middle.hit && Math.abs(middle.yaw) < 0.02 && middle.x < -3.6); assert.ok(nose.fits && middle.fits);
+  assert.equal(at(-4, 0).hit, false); assert.equal(at(0, -8).hit, false); assert.equal(world.brace({ x: 0, z: 0 }, 0, 6.5, 2.7, 1.5, 3).hit, false);
+  const narrow = new Solids(); narrow.add(0, 0, [-2, 0, 0, 1, 2, 0, 0, 1]); assert.equal(narrow.brace({ x: 0, z: 0 }, 0, 6.5, 2.7, -0.6, 1.1, [], true).fits, false);
 });

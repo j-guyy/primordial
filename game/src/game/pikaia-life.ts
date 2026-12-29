@@ -22,7 +22,7 @@ export class PikaiaLife extends Chapter {
 
   constructor(sea: Sea, saved: Partial<Saved> | null) {
     super(sea); this.life = new Life(saved, PIKAIA_STAGES); this.player = new Swimmer(pikaiaFins, sea.terrain, sea.solids);
-    this.shoal = new Shoal(sea.terrain, sea.rocks, 11, 2, 1); this.overhead = new Overhead(sea); this.food = new Drift(sea.terrain, 26); this.crowd = new Crowd(sea);
+    this.shoal = new Shoal(sea.terrain, sea.rocks, sea.solids, 11, 2, 1); this.overhead = new Overhead(sea); this.food = new Drift(sea.terrain, 26); this.crowd = new Crowd(sea);
     this.crowd.add(sidneyia, 13); this.crowd.add(olenoides, 7); this.done = this.life.adult;
     this.root.add(this.shoal.art.mesh, this.overhead.body.group, this.food.sprite, this.crowd.root); this.begin(true);
   }
@@ -54,7 +54,7 @@ export class PikaiaLife extends Chapter {
 
     this.shoal.update(dt, [{ x: this.overhead.move.position.x, y: this.overhead.move.position.y, z: this.overhead.move.position.z, speed: this.overhead.move.speed, reach: 24 }], player.position, 4, 30, 70);
     this.crowd.update(dt, player.position, this.eye, 60);
-    const above = this.overhead.update(dt, { x: player.position.x, y: player.position.y, z: player.position.z, speed: player.speed, hidden: this.hidden, sheltered: this.cover, wanted: playing && alive && life.grace <= 0 }, this.eye);
+    const above = this.overhead.update(dt, { x: player.position.x, y: player.position.y, z: player.position.z, speed: player.speed, hidden: this.hidden, sheltered: this.cover, wanted: playing && !sea.calm && alive && life.grace <= 0 }, this.eye);
     if (playing) {
       if (above.near < 80 && this.onScreen(this.overhead.body.group.position)) journal.learn('anomalocaris', 1);
       const see = (k: number, id: string) => { const b = this.crowd.list[k].body; if (b.position.distanceTo(player.position) < 24 && this.onScreen(b.position)) journal.learn(id, 1); }; see(0, 'sidneyia'); see(1, 'olenoides');
@@ -73,7 +73,7 @@ export class PikaiaLife extends Chapter {
 
   private fed(): void {
     const { life, sea } = this; life.eat(); sea.journal.learn('pikaia', 1); sea.journal.learn('pikaia', 2);
-    if (life.grow()) { sea.sound.cue('find'); sea.hud.toast(`<b>You have grown</b> You are now ${life.now.length} cm long.`); if (life.adult && !this.done) { this.done = true; sea.journal.learn('pikaia', 3); this.after(() => { if (life.alive) this.card('Fully grown', `<p>You are ${life.now.length} cm long, as big as the largest <i>Pikaia</i> fossils.</p><p>You have a nerve cord along your back and blocks of muscle down each side. So does every fish, frog, bird and person. <i>Pikaia</i> is not our ancestor, but it is an early relative on our branch of the tree of life.</p><p class="proof"><b class="inferred">Inferred</b><a href="https://doi.org/10.1016/j.cub.2024.05.026" target="_blank" rel="noopener">Mussini and others, 2024</a></p>`, 'Keep exploring'); }, 2.5); } }
+    if (life.grow()) { sea.sound.cue('find'); sea.hud.toast(`<b>You have grown</b> You are now ${life.now.length} cm long.`); if (life.adult && !this.done) { this.done = true; sea.journal.learn('pikaia', 3); this.after(() => { if (life.alive) this.grown(`<p>You are ${life.now.length} cm long, as big as the largest <i>Pikaia</i> fossils.</p><p>You have a nerve cord along your back and blocks of muscle down each side. So does every fish, frog, bird and person. <i>Pikaia</i> is not our ancestor, but it is an early relative on our branch of the tree of life.</p><p class="proof"><b class="inferred">Inferred</b><a href="https://doi.org/10.1016/j.cub.2024.05.026" target="_blank" rel="noopener">Mussini and others, 2024</a></p>`, 'Keep exploring'); }, 2.5); } }
     this.onSave();
   }
 

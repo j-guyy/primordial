@@ -12,11 +12,16 @@ export class Hud {
   flag(id: string, name: string, on: boolean): void { this.set(id, name, String(on), (e) => e.classList.toggle(name, on)); }
 
   /** The one line of advice, as trusted markup from this code, at the bottom. A tip with a time stays at least that long over a lesser one. */
-  tip(text: string, seconds = 0): void { if (seconds === 0 && this.clock < this.tipUntil) return; if (seconds) this.tipUntil = this.clock + seconds; this.set('tip', 'h', text, (e) => { if (text) e.innerHTML = text; }); this.flag('tip', 'show', !!text); }
-  toast(html: string, time = 4.5): void { this.queue.push({ html, time }); }
+  /** While true, only `say` gets through: the ending is no time for hints. */
+  quiet = false;
+  say(text: string, seconds: number): void { const q = this.quiet; this.quiet = false; this.tip(text, seconds); this.quiet = q; }
+  tip(text: string, seconds = 0): void { if (this.quiet && text) return; if (seconds === 0 && this.clock < this.tipUntil) return; if (seconds) this.tipUntil = this.clock + seconds; this.set('tip', 'h', text, (e) => { if (text) e.innerHTML = text; }); this.flag('tip', 'show', !!text); }
+  toast(html: string, time = 4.5): void { if (!this.quiet) this.queue.push({ html, time }); }
 
   /** An arc at the edge of the picture that points to a hunter. `angle` is clockwise from straight ahead. */
-  threat(angle: number, level: number): void { const v = level.toFixed(2), a = angle.toFixed(2); this.set('threat', 'o', v, (e) => (e.style.opacity = v)); if (level > 0) this.set('threat', 'a', a, (e) => (e.style.transform = `rotate(${a}rad)`)); }
+  /** How close to being caught, as last shown. */
+  danger = 0;
+  threat(angle: number, level: number): void { this.danger = level; const v = level.toFixed(2), a = angle.toFixed(2); this.set('threat', 'o', v, (e) => (e.style.opacity = v)); if (level > 0) this.set('threat', 'a', a, (e) => (e.style.transform = `rotate(${a}rad)`)); }
 
   /** Drops messages that belonged to the animal played before. */
   clear(): void { this.queue.length = 0; this.toastLeft = 0; this.tipUntil = 0; this.flag('toast', 'show', false); this.flag('tip', 'show', false); this.last.delete('tiph'); this.threat(0, 0); }

@@ -19,9 +19,42 @@ export class Solids {
     let reach = 0; for (let i = 0; i < lumps.length; i += 4) reach = Math.max(reach, Math.hypot(lumps[i] - x, lumps[i + 2] - z) + lumps[i + 3]);
     const k = `${Math.floor(x / CELL)} ${Math.floor(z / CELL)}`; this.cells.set(k, [...(this.cells.get(k) ?? []), { x, z, reach, lumps }]); this.widest = Math.max(this.widest, reach);
   }
-  private *near(p: Point, r: number): Generator<Lumps> {
+  /** Everything solid that could reach a circle on the sea floor. */
+  *near(p: Point, r: number): Generator<Lumps> {
     const R = r + this.widest, a = Math.floor((p.x - R) / CELL), b = Math.floor((p.x + R) / CELL), c = Math.floor((p.z - R) / CELL), d = Math.floor((p.z + R) / CELL);
     for (let i = a; i <= b; i++) for (let k = c; k <= d; k++) for (const s of this.cells.get(`${i} ${k}`) ?? []) if (Math.hypot(s.x - p.x, s.z - p.z) < s.reach + r) yield s.lumps;
+  }
+
+  /**
+   * Holds the whole length of a walking animal clear of everything solid, nose to tail. It is moved and turned as a stiff body would be:
+   * a touch near the nose mostly turns it, a touch at the middle mostly moves it. `low` and `high` are the heights it fills.
+   * `stiff` stops it from being turned. `fits` is false if there is no room for it where it ended up.
+   */
+  brace(p: { x: number; z: number }, yaw: number, half: number, wide: number, low: number, high: number, extra: Lumps[] = [], stiff = false): { hit: boolean; yaw: number; fits: boolean } {
+    const all = [...this.near({ x: p.x, y: 0, z: p.z }, half + wide), ...extra], spin = stiff ? 0 : 3 / (half * half); let hit = false, moved = false;
+    for (let pass = 0; pass < 8; pass++) {
+      moved = false;
+      for (const lumps of all) for (let i = 0; i < lumps.length; i += 4) {
+        const up = Math.max(0, lumps[i + 1] - high, low - lumps[i + 1]), R = lumps[i + 3]; if (up >= R) continue;
+        const dx = p.x - lumps[i], dz = p.z - lumps[i + 2], r = up > 0 ? Math.sqrt(R * R - up * up) : R; if (Math.hypot(dx, dz) > half + r) continue;
+        const s = Math.sin(yaw), c = Math.cos(yaw), lz = -(dx * s + dz * c), lx = -(dx * c - dz * s), tip = half - wide * 0.55, at = clamp(lz, -tip, tip), w = wide * Math.sqrt(1 - 0.7 * (at / half) ** 2);
+        let nx = -lx, nz = at - lz, d = Math.hypot(nx, nz); const deep = w + r - d; if (deep <= 0.002) continue;
+        if (d < 1e-3) { nx = 1; nz = 0; d = 1; } nx /= d; nz /= d;
+        const lever = at * nx, push = deep / (1 + lever * lever * spin); p.x += (nx * c + nz * s) * push; p.z += (-nx * s + nz * c) * push; yaw += lever * spin * push; hit = moved = true;
+      }
+      if (!moved) break;
+    }
+    return { hit, yaw, fits: !moved };
+  }
+
+  /** How deep a body sits inside a sponge at worst, in cm; 0 when it is clear. */
+  depth(p: Point, yaw: number, pitch: number, size: number, b: Bulk): number {
+    const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), H = b.tall * size, front = b.front * size - H, tail = -b.back * size + H; let worst = 0;
+    for (const l of this.near(p, Math.max(b.front, b.back) * size + b.wide * size)) for (let i = 0; i < l.length; i += 4) {
+      const dx = l[i] - p.x, dy = l[i + 1] - p.y, dz = l[i + 2] - p.z, flat = dx * sy + dz * cy, lx = dx * cy - dz * sy, lz = flat * cp + dy * sp, ly = dy * cp - flat * sp, at = clamp(lz, tail, front), w = Math.max(0, b.wide * size * Math.sqrt(Math.max(0, 1 - ((at - (front + tail) / 2) / ((front - tail) / 2 + 1e-6)) ** 2)) - H);
+      worst = Math.max(worst, l[i + 3] + H - Math.hypot(lz - at, lx - clamp(lx, -w, w), ly));
+    }
+    return worst;
   }
 
   /** Moves a body out of anything it overlaps. `extra` holds things that are not sponges, such as walking animals. */

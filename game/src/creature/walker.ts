@@ -4,6 +4,7 @@ import { clamp, damp, lerp, smooth, wrapAngle } from '../core/noise.ts';
 import { cuticleTexture } from '../world/textures.ts';
 import { buildGill, buildPodomere, type Plate } from './shell.ts';
 import { LEG_SEGMENTS, solveLeg } from './chain.ts';
+import type { Lumps, Solids } from '../world/solid.ts';
 
 const SWING = 0.36, WAVE = 0.13;
 
@@ -20,7 +21,9 @@ export interface Anatomy {
   walk: number; run: number; swim: number; turn: number; // cm/s and radians/s at full size
 }
 
-export interface Input { x: number; z: number; run: boolean; swim: boolean; dig: boolean }
+export interface Input { x: number; z: number; run: boolean; swim: boolean; dig: boolean; back?: boolean }
+/** What a walking animal cannot pass through: the sponges, and any other animals in its way. */
+export interface Firm { sponges: Solids; others: Lumps[] }
 export interface Ground { height(x: number, z: number): number; dig(x: number, z: number, r: number, amount: number): void }
 export type Limit = (p: THREE.Vector3, radius: number) => void;
 export type Puff = (x: number, y: number, z: number, strength: number) => void;
@@ -37,7 +40,7 @@ export class Walker {
   readonly velocity = new THREE.Vector3();
   yaw = 0; altitude = 0; stamina = 1; digging = 0; swimming = 0; steps = 0;
   /** Size against the full model, and a multiplier on speed for animals that are hurt or soft. */
-  size = 1; pace = 1; feeding = 0; tremble = 0;
+  size = 1; pace = 1; nimble = 1; feeding = 0; tremble = 0;
   /** 1 just after a moult, when the shell is pale and soft; and how large the bite scar is. */
   readonly soft = uniform(0); readonly scar = uniform(0);
   private body = new THREE.Group();
@@ -150,8 +153,28 @@ export class Walker {
     this.body.updateMatrixWorld(true);
   }
 
+  /** Its shape as a row of round lumps, for other animals to bump into. */
+  lumps(): Float32Array {
+    const A = this.anatomy, w = A.width * this.size * 0.8, h = Math.min(w, A.half * this.size * 0.35), a = A.half * this.size - h, s = Math.sin(this.yaw), c = Math.cos(this.yaw), out = new Float32Array(20), p = this.position;
+    for (let i = 0; i < 5; i++) { const t = (i / 2 - 1) * a; out.set([p.x + s * t, p.y, p.z + c * t, h], i * 4); } return out;
+  }
+
+  /** Keeps every part of the body, nose to tail, out of whatever is solid. */
+  private brace(dt: number, firm: Firm, from: THREE.Vector3, was: number): void {
+    const A = this.anatomy, S = this.size, p = this.position, free = { x: p.x, z: p.z }, most = 0.9 * dt;
+    const hold = (q: { x: number; z: number }, yaw: number, others: Lumps[], stiff = false) => firm.sponges.brace(q, yaw, A.half * S, A.width * S, p.y - 0.6 * S, p.y + 1.1 * S, others, stiff);
+    let held = hold(p, this.yaw, firm.others); if (!held.hit) return;
+    // Never swung round in one go: what turning cannot do in time, stepping aside does.
+    if (Math.abs(held.yaw - this.yaw) > most) { p.x = free.x; p.z = free.z; held = hold(p, this.yaw + clamp(held.yaw - this.yaw, -most, most), firm.others, true); }
+    // Too narrow a gap, or pressed by another animal: stay where there was room.
+    if (!held.fits) { const q = { x: from.x, z: from.z }, r = hold(q, was, []); if (r.fits) { p.x = q.x; p.z = q.z; held = r; } }
+    // Stop leaning on it: a turn that was blocked dies away, and the legs step only as far as the body really moved.
+    if ((held.yaw - this.yaw) * this.turn < 0) this.turn *= Math.exp(-30 * dt); this.yaw = held.yaw;
+    const k = 1 - Math.exp(-12 * dt), top = A.run * 1.2; this.velocity.x += ((p.x - from.x) / dt - this.velocity.x) * k; this.velocity.z += ((p.z - from.z) / dt - this.velocity.z) * k; const v = Math.hypot(this.velocity.x, this.velocity.z); if (v > top) this.velocity.multiplyScalar(top / v);
+  }
+
   /** `show` false moves the animal without working out its limbs, for one that is out of view. */
-  update(dt: number, input: Input, limit: Limit, show = true): void {
+  update(dt: number, input: Input, limit: Limit, show = true, firm?: Firm): void {
     this.time += dt; const S = this.size, A = this.anatomy, quick = Math.pow(S, 0.35) * this.pace;
     const amount = Math.min(1, Math.hypot(input.x, input.z)), moving = amount > 0.05;
     const swim = input.swim && this.stamina > 0.02 && !input.dig;
@@ -163,15 +186,15 @@ export class Walker {
     let speed = 0;
     if (moving) {
       const diff = wrapAngle(Math.atan2(input.x, input.z) - this.yaw), rate = lerp(A.turn, A.turn * 0.73, this.swimming);
-      const spin = clamp(diff * 4, -rate, rate); this.turn = damp(this.turn, spin, 8, dt);
-      speed = amount * quick * lerp(input.run ? A.run : A.walk, A.swim, this.swimming) * (1 - 0.72 * this.digging) * Math.max(0.12, Math.cos(diff));
+      const spin = clamp(diff * 4, -rate, rate) * this.nimble; this.turn = damp(this.turn, spin, 8, dt);
+      speed = amount * quick * lerp(input.run ? A.run : A.walk, A.swim, this.swimming) * (1 - 0.72 * this.digging) * Math.max(0.12, Math.cos(diff)); if (input.back) speed = -amount * quick * A.walk * 0.7;
     } else this.turn = damp(this.turn, 0, 8, dt);
-    this.yaw += this.turn * dt;
+    const was = this.yaw; this.yaw += this.turn * dt;
     const k = this.swimming > 0.5 ? 2 : 7;
     this.velocity.x = damp(this.velocity.x, Math.sin(this.yaw) * speed, k, dt);
     this.velocity.z = damp(this.velocity.z, Math.cos(this.yaw) * speed, k, dt);
-    this.position.x += this.velocity.x * dt; this.position.z += this.velocity.z * dt;
-    limit(this.position, A.width * 0.82 * S);
+    const from = this.position.clone(); this.position.x += this.velocity.x * dt; this.position.z += this.velocity.z * dt;
+    if (firm) this.brace(dt, firm, from, was); limit(this.position, A.width * 0.82 * S);
 
     this.rise = damp(this.rise, swim ? (6.5 * Math.sqrt(S) - this.altitude) * 1.7 : -3.4, swim ? 4 : 2, dt);
     this.altitude = Math.max(0, this.altitude + this.rise * dt); if (this.altitude === 0) this.rise = Math.max(0, this.rise);
@@ -196,7 +219,7 @@ export class Walker {
       }
     }
     if (!show) return;
-    this.updateLegs(dt); this.updatePlates(); this.updateFeelers(dt);
+    this.updateLegs(dt); this.updatePlates(); this.updateFeelers(dt, firm);
   }
 
   /** The empty shell this animal leaves behind when it moults, as a still object. */
@@ -291,9 +314,11 @@ export class Walker {
     this.gills.instanceMatrix.needsUpdate = true;
   }
 
-  private updateFeelers(dt: number): void {
-    const trail = smooth(0.2, 1, this.swimming), speed = Math.hypot(this.velocity.x, this.velocity.z);
-    for (const f of this.feelers) f.update(dt, this.time, this.body, this.ground, trail, speed, this.size, (p, z) => this.bend(p, z));
+  private updateFeelers(dt: number, firm?: Firm): void {
+    const trail = smooth(0.2, 1, this.swimming), speed = Math.hypot(this.velocity.x, this.velocity.z), p = this.position, reach = this.anatomy.half * this.size * 2.4;
+    // The feelers bend aside where they touch a sponge.
+    const touch: number[] = []; if (firm) for (const l of firm.sponges.near(p, reach)) for (let i = 0; i < l.length; i += 4) if (Math.hypot(l[i] - p.x, l[i + 2] - p.z) < reach + l[i + 3] && Math.abs(l[i + 1] - p.y) < 3 * this.size + l[i + 3]) touch.push(l[i], l[i + 1], l[i + 2], l[i + 3]);
+    for (const f of this.feelers) f.update(dt, this.time, this.body, this.ground, trail, speed, this.size, (p, z) => this.bend(p, z), touch);
   }
 }
 
@@ -320,7 +345,7 @@ class Feeler {
 
   reset(): void { this.ready = false; }
 
-  update(dt: number, time: number, body: THREE.Object3D, ground: Ground, trail: number, speed: number, size: number, bend: (p: THREE.Vector3, z: number) => void): void {
+  update(dt: number, time: number, body: THREE.Object3D, ground: Ground, trail: number, speed: number, size: number, bend: (p: THREE.Vector3, z: number) => void, touch: number[]): void {
     const n = this.links, step = (this.length * size) / n, front = this.dir.z > 0, goal = new THREE.Vector3(), root = this.root.clone(), v = new THREE.Vector3();
     bend(root, root.z); body.localToWorld(root);
     const sweep = Math.sin(time * 0.9 + this.side * 1.3) * 0.22 + Math.sin(time * 2.3 + this.side) * 0.07;
@@ -339,6 +364,7 @@ class Feeler {
       v.copy(p).sub(o).multiplyScalar(Math.pow(0.02, dt)); o.copy(p); p.add(v);
       p.lerp(goal, 1 - Math.exp(-lerp(26, 6 + speed * 0.3, t) * dt));
       const floor = ground.height(p.x, p.z) + 0.08 * size; if (p.y < floor) p.y = floor;
+      for (let k = 0; k < touch.length; k += 4) { v.set(p.x - touch[k], p.y - touch[k + 1], p.z - touch[k + 2]); const l = v.length(), r = touch[k + 3] + 0.05; if (l < r && l > 1e-4) p.addScaledVector(v, (r - l) / l); }
     }
     this.ready = true;
     for (let i = 1; i <= n; i++) { v.copy(this.pts[i]).sub(this.pts[i - 1]).setLength(step); this.pts[i].copy(this.pts[i - 1]).add(v); }

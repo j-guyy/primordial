@@ -2,86 +2,114 @@ import { clamp, wrapAngle } from '../core/noise.ts';
 
 /** How a Sidneyia decides where to go. No graphics here, so that hunts can be simulated in tests. */
 export interface Prey { x: number; z: number; altitude: number; length: number; speed: number; digging: boolean; hidden: boolean; soft: boolean; wanted: boolean }
-export interface Rock { x: number; z: number; r: number }
+/** Something to walk round. `wide` is how far a sponge's lowest branches reach, where that is more than its base. */
+export interface Rock { x: number; z: number; r: number; wide?: number }
 export interface Self { x: number; z: number; yaw: number; half: number; radius: number }
 export type Mood = 'roam' | 'notice' | 'chase' | 'search' | 'rest' | 'eat';
-export interface Order { x: number; z: number; run: boolean; strike: boolean }
+/** `back` means stepping backwards while turning towards the direction given. */
+export interface Order { x: number; z: number; run: boolean; strike: boolean; back: boolean }
 
-const BURST = 6.5, LOSE = 40;
+const BURST = 5.8, LOSE = 40, WAYS = 36, VIEW = 13, STILL: Order = { x: 0, z: 0, run: false, strike: false, back: false };
 export const REACH_UP = 2.4;
 
-/** How far away it can notice this prey, in cm. Movement and stirred mud give you away; a still, buried animal is nearly safe. */
+/** How far away it can notice this prey, in cm. Movement and stirred mud give you away; hidden prey is safe, however near it comes. */
 export function noticeRange(p: Prey): number {
-  if (!p.wanted) return 0;
-  if (p.hidden) return 2.5;
+  if (!p.wanted || p.hidden) return 0;
   return (p.digging ? 24 : p.speed > 4 ? 27 : p.speed > 0.6 ? 21 : 13) * (p.soft ? 1.35 : 1);
 }
 
 export class Hunter {
   mood: Mood = 'roam'; timer = 0; escaped = 0;
-  private goal = { x: 0, z: 0 }; private seen = { x: 0, z: 0 }; private breath = BURST; private mark = { x: 0, z: 0, t: 0 }; private side = 1; private unstick = 0;
+  private goal = { x: 0, z: 0 }; private seen = { x: 0, z: 0 }; private breath = BURST; private passing = false;
+  /** The way it has settled on, kept until another is clearly better, so that it never dithers between two. */
+  private way = NaN; private mark = { x: 0, z: 0, t: 0 }; private backing = 0; private stuck = 0;
 
   private rand: () => number;
   constructor(rand: () => number = Math.random) { this.rand = rand; }
 
-  begin(x: number, z: number): void { this.mood = 'roam'; this.timer = 0; this.breath = BURST; this.goal = { x, z }; this.mark = { x, z, t: 0 }; }
+  begin(x: number, z: number): void { this.mood = 'roam'; this.timer = 0; this.passing = false; this.way = NaN; this.backing = this.stuck = 0; this.breath = BURST; this.goal = { x, z }; this.mark = { x, z, t: 0 }; }
   /** After a bite it is busy, which is the prey's chance to get away. */
   feed(seconds: number): void { this.mood = 'eat'; this.timer = seconds; }
 
-  private wander(self: Self, p: Prey): void {
+  private wander(self: Self, p: Prey, rocks: Rock[]): void {
     // It often drifts towards the busier water around the player, so that a quiet spell never lasts.
-    const near = this.rand() < (p.soft && p.wanted ? 0.55 : 0.4), a = this.rand() * Math.PI * 2, r = near ? (p.soft ? 14 + this.rand() * 18 : 16 + this.rand() * 26) : Math.sqrt(this.rand()) * 95;
-    this.goal = near ? { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r } : { x: Math.cos(a) * r, z: Math.sin(a) * r };
-    const d = Math.hypot(this.goal.x, this.goal.z); if (d > 98) { this.goal.x *= 98 / d; this.goal.z *= 98 / d; }
+    // Somewhere worth walking to: on open mud, not at its own feet, and rather ahead of it than behind.
+    let best = Infinity;
+    for (let k = 0; k < 8; k++) {
+      const near = this.rand() < (p.soft && p.wanted ? 0.55 : 0.4), a = this.rand() * Math.PI * 2, r = near ? (p.soft ? 14 + this.rand() * 18 : 16 + this.rand() * 26) : Math.sqrt(this.rand()) * 95;
+      const g = near ? { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r } : { x: Math.cos(a) * r, z: Math.sin(a) * r };
+      const d = Math.hypot(g.x, g.z); if (d > 92) { g.x *= 92 / d; g.z *= 92 / d; }
+      const far = Math.hypot(g.x - self.x, g.z - self.z), turn = Math.abs(wrapAngle(Math.atan2(g.x - self.x, g.z - self.z) - self.yaw));
+      const cost = turn + (far < self.half * 3 ? 6 : 0) + (rocks.some((o) => Math.hypot(o.x - g.x, o.z - g.z) < (o.wide ?? o.r) + self.half) ? 4 : 0) + (near ? 0 : 0.6);
+      if (cost < best) { best = cost; this.goal = g; }
+    }
     this.timer = 6 + Math.hypot(this.goal.x - self.x, this.goal.z - self.z) / 2.2;
   }
 
+  /** The best way to walk towards a direction: clear for the width of its body, and close to where it is already heading. */
+  private steer(self: Self, want: number, far: number, rocks: Rock[]): { way: number; clear: number } {
+    const R = self.radius + 0.5, view = Math.min(VIEW, Math.max(far, self.half)), close = rocks.filter((o) => Math.hypot(o.x - self.x, o.z - self.z) < view + R + (o.wide ?? o.r));
+    const clear = (a: number): number => {
+      const s = Math.sin(a), c = Math.cos(a); let free = view;
+      for (const o of close) {
+        const ox = o.x - self.x, oz = o.z - self.z, r = (o.wide ?? o.r) + R, on = ox * s + oz * c, off = Math.abs(ox * c - oz * s); if (on <= 0 || off >= r) continue;
+        const d = Math.hypot(ox, oz); free = Math.min(free, d < r ? (on < d * 0.35 ? free : 0) : Math.max(0, on - Math.sqrt(r * r - off * off)));
+      }
+      return free;
+    };
+    const cost = (a: number, free: number) => Math.abs(wrapAngle(a - want)) + Math.abs(wrapAngle(a - self.yaw)) * 0.3 + (1 - free / view) * 3.2;
+    let best = want, free = clear(want), least = cost(want, free);
+    if (free < view) for (let i = 0; i < WAYS; i++) { const a = want + (i / WAYS) * Math.PI * 2, f = clear(a), q = cost(a, f); if (q < least) { least = q; best = a; free = f; } }
+    if (!Number.isNaN(this.way) && free < view) { const f = clear(this.way); if (f > 1 && cost(this.way, f) < least + 0.45) { best = this.way; free = f; } }
+    this.way = best; return { way: best, clear: free };
+  }
+
   update(dt: number, self: Self, p: Prey, rocks: Rock[]): Order {
-    const dx = p.x - self.x, dz = p.z - self.z, dist = Math.hypot(dx, dz), ahead = Math.abs(wrapAngle(Math.atan2(dx, dz) - self.yaw));
+    const dx = p.x - self.x, dz = p.z - self.z, dist = Math.hypot(dx, dz), ahead = Math.abs(wrapAngle(Math.atan2(dx, dz) - self.yaw)), s = Math.sin(self.yaw), c = Math.cos(self.yaw);
     this.timer -= dt; let run = false, strike = false, stand = false;
     const sees = p.wanted && dist < noticeRange(p) * (ahead < 1.9 ? 1 : 0.6);
 
     if (this.mood === 'roam') {
-      if (sees) { this.mood = 'notice'; this.timer = 1.4; }
-      else if (this.timer <= 0 || Math.hypot(this.goal.x - self.x, this.goal.z - self.z) < 5) this.wander(self, p);
+      if (sees) { this.mood = 'notice'; this.timer = 1.4; this.passing = false; }
+      else if (this.timer <= 0 || Math.hypot(this.goal.x - self.x, this.goal.z - self.z) < self.half) this.wander(self, p, rocks);
     }
     if (this.mood === 'notice') {
-      stand = true; this.seen = { x: p.x, z: p.z }; this.goal = this.seen;
-      if (!p.wanted) this.calm(self, p); else if (this.timer <= 0) { this.mood = 'chase'; this.breath = BURST; this.mark = { x: self.x, z: self.z, t: 0 }; }
+      if (!p.wanted) this.calm(self, p, rocks); else if (p.hidden) this.lose(); else { this.goal = this.seen = { x: p.x, z: p.z }; if (this.timer <= 0) { this.mood = 'chase'; this.breath = BURST; this.mark = { x: self.x, z: self.z, t: 0 }; } }
     } else if (this.mood === 'chase') {
       run = true; this.breath -= dt;
-      const lost = !p.wanted || dist > LOSE || (p.hidden && dist > 3.5);
-      if (!lost) { this.seen = { x: p.x, z: p.z }; this.goal = this.seen; }
-      const hx = self.x + Math.sin(self.yaw) * self.half * 0.75, hz = self.z + Math.cos(self.yaw) * self.half * 0.75;
-      if (!lost && p.altitude < REACH_UP && Math.hypot(p.x - hx, p.z - hz) < 1.5 + p.length * 0.32) strike = true;
-      // Blocked, for example by sponge stems that only a small animal fits between.
-      if ((this.mark.t += dt) > 1.6) { const moved = Math.hypot(self.x - this.mark.x, self.z - this.mark.z); this.mark = { x: self.x, z: self.z, t: 0 }; if (moved < 2) this.breath -= 2.5; }
-      if (lost) { this.mood = 'search'; this.timer = 5; this.escaped++; } else if (this.breath <= 0 && !strike) { this.mood = 'rest'; this.timer = 9; this.escaped++; this.goal = { x: self.x - dx * 2, z: self.z - dz * 2 }; }
+      if (!p.wanted || p.hidden || dist > LOSE) this.lose();
+      else {
+        this.goal = this.seen = { x: p.x, z: p.z };
+        // It bites what is at its head: the spiny leg bases there reach a little to each side.
+        const on = clamp(dx * s + dz * c, self.half * 0.45, self.half * 0.85); strike = p.altitude < REACH_UP && Math.hypot(dx - s * on, dz - c * on) < 1 + p.length * 0.52;
+        if (this.breath <= 0 && !strike) { this.escaped++; this.rest(self, p); }
+      }
     } else if (this.mood === 'search') {
       if (sees && this.breath > 1) this.mood = 'chase';
       else if (this.timer <= 0) this.rest(self, p);
-      stand = Math.hypot(this.seen.x - self.x, this.seen.z - self.z) < 4; this.goal = this.seen;
-    } else if (this.mood === 'rest') { if (this.timer <= 0) this.calm(self, p); }
+      // It feels about near where the prey vanished, then gives up.
+      this.goal = this.seen; stand = Math.hypot(this.seen.x - self.x, this.seen.z - self.z) < self.half + 3.5;
+    } else if (this.mood === 'rest') { if (this.timer <= 0) this.calm(self, p, rocks); }
     else if (this.mood === 'eat') { stand = true; if (this.timer <= 0) this.rest(self, p); }
 
-    if (stand && this.mood !== 'notice') return { x: 0, z: 0, run: false, strike };
-    let gx = this.goal.x - self.x, gz = this.goal.z - self.z; const g = Math.hypot(gx, gz) || 1; gx /= g; gz /= g;
-    // Steer round sponges: slide along them on the side that is already nearer to the goal.
-    let ax = 0, az = 0;
-    for (const o of rocks) {
-      const ox = o.x - self.x, oz = o.z - self.z, d = Math.hypot(ox, oz), gap = d - o.r - self.radius;
-      if (gap > 4.5 || ox * gx + oz * gz < -0.3 * d || d > g + o.r) continue;
-      const w = clamp(1 - gap / 4.5), nx = ox / d, nz = oz / d, s = nx * gz - nz * gx > 0 ? 1 : -1;
-      ax += (-nx * 0.7 + -nz * -s * 0.9) * w; az += (-nz * 0.7 + nx * -s * 0.9) * w;
+    if (stand) { this.mark = { x: self.x, z: self.z, t: 0 }; this.backing = 0; return { ...STILL, strike }; }
+    let want = Math.atan2(this.goal.x - self.x, this.goal.z - self.z), far = Math.hypot(this.goal.x - self.x, this.goal.z - self.z);
+    // Too close to turn towards: it would only turn on the spot. It stands and watches, or walks on past and comes round again.
+    const after = this.mood === 'notice' || this.mood === 'chase'; this.passing = after && (this.passing ? dist < self.half * 1.7 : dist < self.half * 1.25 && ahead > 0.8);
+    if (this.passing) { if (this.mood === 'notice') return { ...STILL }; want = self.yaw; far = VIEW; }
+
+    // No headway: step back from whatever is in the way, then try another direction, and in the end lose interest.
+    if (this.mood !== 'notice' && this.backing <= 0 && (this.mark.t += dt) > 1.8) {
+      const moved = Math.hypot(self.x - this.mark.x, self.z - this.mark.z); this.mark = { x: self.x, z: self.z, t: 0 };
+      if (moved < 1.8) { this.stuck++; this.backing = 1.3; if (this.mood === 'roam') this.wander(self, p, rocks); else if (this.mood === 'chase' && !strike) { this.breath -= 2.5; } else if (this.stuck > 2) { this.stuck = 0; this.calm(self, p, rocks); } } else this.stuck = 0;
     }
-    if (this.mood !== 'chase' && this.mood !== 'notice') {
-      if ((this.mark.t += dt) > 2.5) { if (Math.hypot(self.x - this.mark.x, self.z - this.mark.z) < 1.5) { this.unstick = 2; this.side = -this.side; if (this.mood === 'roam') this.wander(self, p); } this.mark = { x: self.x, z: self.z, t: 0 }; }
-      if ((this.unstick -= dt) > 0) { const t = gx; gx = gz * this.side; gz = -t * this.side; }
-    }
-    const x = gx + ax, z = gz + az, l = Math.hypot(x, z) || 1, pace = this.mood === 'notice' ? 0.12 : this.mood === 'rest' ? 0.7 : 1;
-    return { x: (x / l) * pace, z: (z / l) * pace, run, strike };
+    if (this.backing > 0) { this.backing -= dt; if (this.backing <= 0) { this.way = NaN; this.mark = { x: self.x, z: self.z, t: 0 }; } return { x: s, z: c, run: false, strike, back: true }; }
+
+    const { way, clear } = this.steer(self, want, far, rocks), pace = (this.mood === 'notice' ? 0.12 : this.mood === 'rest' ? 0.7 : 1) * (clear < 1.5 ? 0.5 : 1);
+    return { x: Math.sin(way) * pace, z: Math.cos(way) * pace, run, strike, back: false };
   }
 
-  private rest(self: Self, p: Prey): void { this.mood = 'rest'; this.timer = 9; const a = Math.atan2(self.x - p.x, self.z - p.z) + (this.rand() - 0.5); this.goal = { x: self.x + Math.sin(a) * 45, z: self.z + Math.cos(a) * 45 }; }
-  private calm(self: Self, p: Prey): void { this.mood = 'roam'; this.wander(self, p); }
+  private lose(): void { this.mood = 'search'; this.timer = 4; this.escaped++; this.passing = false; }
+  private rest(self: Self, p: Prey): void { this.mood = 'rest'; this.timer = 9; this.passing = false; const a = Math.atan2(self.x - p.x, self.z - p.z) + (this.rand() - 0.5), x = self.x + Math.sin(a) * 45, z = self.z + Math.cos(a) * 45, d = Math.max(1, Math.hypot(x, z) / 92); this.goal = { x: x / d, z: z / d }; }
+  private calm(self: Self, p: Prey, rocks: Rock[]): void { this.mood = 'roam'; this.wander(self, p, rocks); }
 }
