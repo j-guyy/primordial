@@ -16,6 +16,7 @@
     <button data-id="pikaia"><b><i>Pikaia</i></b><span>A relative of ours. Slow, soft and on the menu.</span><small></small></button>
     <button data-id="anomalocaris"><b><i>Anomalocaris</i></b><span>The big hunter. Fast, and always hungry.</span><small></small></button>
   </div>
+  <button id="calm" aria-pressed="false"><b>Calm sea</b><span>Off. Hunters will chase you.</span></button>
   <div id="go"><button id="start">Start</button><button id="fresh" hidden>Start over</button></div>
   <div id="load"><div id="bar"></div></div>
   <p id="status" role="status">Loading</p>
@@ -25,11 +26,12 @@
   <div id="life"><div id="stage"></div><div id="growbar"><div id="growth"></div></div><div id="energy">Energy<div><div id="fuel"></div></div></div><div id="state"></div></div>
   <div id="toast" role="status"></div><div id="tip" role="status"></div>
   <div id="threat" aria-hidden="true"><i></i></div>
-  <div id="tools"><button id="book">Creatures</button><button id="change">Change animal</button><button id="lamp" aria-pressed="true">Lamp</button><button id="sound" aria-pressed="true">Sound</button><button id="quality">Graphics</button></div>
+  <div id="tools"><button id="end">Let time pass</button><button id="book">Creatures</button><button id="change">Change animal</button><button id="lamp" aria-pressed="true">Lamp</button><button id="sound" aria-pressed="true">Sound</button><button id="quality">Graphics</button></div>
   <div id="effort" aria-hidden="true"><div id="stamina"></div></div>
   <div id="touch"><div id="stick"><div></div></div><div><button id="moult">Moult</button><button id="dig">Dig</button><button id="swim">Swim</button><button id="dash">Dash</button></div></div>
 </div>
-<section id="card" role="dialog" aria-labelledby="cardtitle"><div><h2 id="cardtitle"></h2><div id="cardtext"></div><button id="again"></button></div></section>
+<section id="card" role="dialog" aria-labelledby="cardtitle"><div><h2 id="cardtitle"></h2><div id="cardtext"></div><button id="again"></button> <button id="stayon" hidden></button></div></section>
+<section id="ending" aria-live="polite"><div id="veil"></div><div id="years"><p id="ago"></p><p id="epoch"></p></div><button id="skip">Skip</button><article id="found"><div id="foundtext"></div><div id="foundgo"><button id="again2">Live another life</button><button id="stay">Back to the sea</button></div></article></section>
 <section id="guide" aria-label="Creature database" inert>
   <header><h1>Creatures</h1><button id="closebook">Back to the sea</button></header>
   <nav id="shelf" aria-label="Animals"></nav>

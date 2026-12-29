@@ -1,0 +1,33 @@
+// Lives through the ending of each animal with real clicks and checks what is on the screen, what is saved and what comes after.
+// Usage: node tools/ending.cjs [animal...] (all three by default)
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+(async () => {
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, dist = path.join(__dirname, '..', 'dist');
+  const srv = http.createServer((q, r) => { const f = path.join(dist, path.normalize(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(f)] || 'text/plain' }); r.end(d); }); });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const b = await chromium.launch(), page = await b.newPage({ viewport: { width: 640, height: 400 } }), errors = [], check = (what, ok) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) process.exitCode = 1; };
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(m.text()); });
+  await page.goto(`http://127.0.0.1:${srv.address().port}/?quality=low&manual`); await page.waitForSelector('body.ready', { timeout: 40000 });
+  const step = (n) => page.evaluate((n) => { window.primordial.step(1 / 60, n); }, n), act = () => page.evaluate(() => window.primordial.ending.burial.act), saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('primordial.life')));
+  const animals = process.argv.slice(2).length ? process.argv.slice(2) : ['olenoides', 'pikaia', 'anomalocaris'];
+  for (const id of animals) {
+    await page.evaluate((id) => { const P = window.primordial; P.choose(id); const l = P.play.life; l.stage = 3; l.length = l.now.length; l.eaten = 9; l.deaths = 2; if (id === 'olenoides') l.scar = 0.5; }, id);
+    await page.click('#start'); await step(520); await page.waitForTimeout(800);
+    if (await page.isVisible('#card')) { check(`${id}: the grown-up card offers both ways on`, await page.isVisible('#stayon')); await page.click('#stayon'); await page.waitForTimeout(900); }
+    await step(2); check(`${id}: the button to let time pass is there`, await page.isVisible('#end')); await page.click('#end');
+    const at = await page.evaluate(() => window.primordial.animal.position.toArray()); await step(60); check(`${id}: trembling first`, (await act()) === 'rumble');
+    await step(500); const under = await act(); check(`${id}: buried after about nine seconds (${under})`, under === 'under' || under === 'years');
+    check(`${id}: still alive when the mud comes`, await page.evaluate(() => window.primordial.play.life.alive)); await step(300); check(`${id}: then the years`, (await act()) === 'years');
+    const p = await page.evaluate(() => window.primordial.animal.position.toArray()); check(`${id}: carried ${Math.hypot(p[0] - at[0], p[2] - at[2]).toFixed(0)} cm`, p.every(Number.isFinite));
+    await page.waitForFunction(() => window.primordial.ending.ready, null, { timeout: 60000 }); await step(200); check(`${id}: years counted: ${await page.textContent('#ago')}`, /million/.test(await page.textContent('#ago')));
+    await step(900); check(`${id}: the rock`, (await act()) === 'reveal'); await step(480); await page.waitForTimeout(1200);
+    const text = await page.textContent('#foundtext'); check(`${id}: text names it and its size`, /Your fossil/.test(text) && /cm long/.test(text)); check(`${id}: life story`, /9 /.test(text) && /2 times/.test(text)); if (id === 'olenoides') check('olenoides: the scar is told', /gap in your shell/.test(text));
+    check(`${id}: fossil saved`, !!(await saved()).fossils[id]); await page.click('#again2'); await page.waitForTimeout(200);
+    check(`${id}: a new life is ready`, (await page.evaluate(() => window.primordial.play.life.stage)) === 0 && (await page.textContent('#start')) === 'Start'); check(`${id}: sea clear again`, await page.evaluate(() => !document.body.className.match(/ending|buried|found/)));
+  }
+  // Looking again from the database, then back to the sea.
+  await page.waitForTimeout(900); await page.click('#start'); await step(5); await page.waitForTimeout(900); await page.click('#book'); await page.waitForTimeout(500); await page.click(`#shelf [data-id=${animals[0]}]`); check('database offers the fossil', await page.isVisible('[data-fossil]')); await page.click('[data-fossil]');
+  await page.waitForFunction(() => window.primordial.ending.ready, null, { timeout: 60000 }); await step(90); await page.waitForTimeout(1200); check('fossil opens from the database', (await act()) === 'reveal' && !(await page.isVisible('#again2')));
+  await page.click('#stay'); await page.waitForTimeout(500); check('closing returns to the database', await page.isVisible('#entry')); await page.click('#closebook'); await step(60); check('and the sea runs on', await page.evaluate(() => window.primordial.play.life.alive));
+  console.log('page errors', errors); if (errors.length) process.exitCode = 1; await b.close(); srv.close();
+})().catch((e) => { console.error(e); process.exit(1); });

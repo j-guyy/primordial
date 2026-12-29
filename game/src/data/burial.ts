@@ -1,0 +1,18 @@
+import type { Note } from './creatures.ts';
+
+const ROM = (slug: string): [string, string] => ['Royal Ontario Museum', `https://burgess-shale.rom.on.ca/${slug}`];
+const GAINES: [string, string] = ['Gaines, 2014', 'https://www.pomona.edu/sites/default/files/gaines-burgess-shale-paper-2014.pdf'];
+
+/** What the open rock teaches: the same for every animal, then what is special about each. */
+export const BURIAL_NOTES: Note[] = [
+  { text: 'You were buried by a slurry of fine mud that slid off the steep escarpment. Single layers in the Burgess Shale are up to about 8 cm thick.', evidence: 'inferred', source: GAINES },
+  { text: 'Soft parts survived because the mud was fine and held little oxygen. What is left is mostly a thin film of carbon that shines when you tilt the rock.', evidence: 'fossil', source: ROM('science/the-burgess-shale/geological-background/transforming-the-dead-organisms-into-fossils/') },
+  { text: 'A fossil is a weak spot, so shale tends to split right through it. That is why there are two halves, each with its own print.', evidence: 'fossil', source: ROM('science/the-burgess-shale/geological-background/turning-a-mudstone-into-a-shale/') },
+];
+export const REMAINS: Record<string, { name: string; note: Note }> = {
+  olenoides: { name: 'Olenoides serratus', note: { text: 'Most trilobite fossils are only shells. This rock also kept legs, feelers and gills, which is how we know how Olenoides walked.', evidence: 'fossil', source: ROM('fossils/olenoides-serratus/') } },
+  pikaia: { name: 'Pikaia gracilens', note: { text: 'An animal this soft almost never becomes a fossil. The muscle blocks and gut in 114 specimens like yours are how we know it is a relative of ours.', evidence: 'fossil', source: ['Conway Morris and Caron, 2012', 'https://doi.org/10.1111/j.1469-185X.2012.00220.x'] } },
+  anomalocaris: { name: 'Anomalocaris canadensis', note: { text: 'Whole bodies like yours are very rare. Loose limbs and mouthparts are far more common, and the most complete one known was only found in 1991.', evidence: 'fossil', source: ROM('history/discoveries/') } },
+};
+export const PLACE = 'The small animals around you are <i>Marrella</i>, among the first fossils Charles Walcott found here in 1909. The ridge is in Yoho National Park, Canada. It is protected, and you can walk there with a guide.';
+export const PLACE_SOURCE: [string, string] = ['Parks Canada', 'https://parks.canada.ca/pn-np/bc/yoho/activ/burgess/walcott'];

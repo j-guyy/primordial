@@ -58,3 +58,9 @@ export function maskTexture(size: number): THREE.DataTexture {
   }
   return texture(out, size);
 }
+
+/** Split shale: silky grain, faint ripples and the steps where one thin sheet has flaked off another. */
+export const shaleTexture = (size: number) => bake(size, size / 26, (u, v) => {
+  const sheet = fbm(u * 3, v * 3, 5, 91, 3), step = smooth(0, 0.12, (sheet * 9) % 1);
+  return clamp(0.34 * fbm(u * 48, v * 48, 3, 17, 48) + 0.36 * fbm(u * 7, v * 7, 4, 27, 7) + 0.2 * (Math.floor(sheet * 9) / 9 + step / 9) + 0.12);
+});

@@ -23,6 +23,8 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
   seaano: { js: ANO+PUT+"put('metaspriggina',34);put('waptia',26)", cam: [3.2, 0.2, 17] },
   anobump: { js: ANO + "const l=P.play.life; l.stage=3; l.length=37; const r=P.play.sea.rocks[4]; P.animal.place(r.x-38,r.z-6,1.5,3)", cam: [2.4, 0.3, 17], walk: 2 },
   shelf: { js: "const L=['olenoides','sidneyia','ottoia','pikaia','anomalocaris',...Object.keys(P.community.size)];for(const id of L)for(const n of [1,2,3])P.journal.learn(id,n);P.guide.toggle(true,'opabinia');P.guide.select('opabinia')", guide: 1 },
+  ...Object.fromEntries([['far', 3.4], ['near', 5.6], ['hit', 6.4], ['in', 7.6]].flatMap(([n, t]) => [['olenoides', 'o'], ['anomalocaris', 'a']].map(([id, k]) => ['flow' + n + k, { js: `P.choose('${id}');const l=P.play.life;l.stage=3;l.length=l.now.length;P.play.finish=-1;P.play.done=true;P.ending.close();P.ending.begin(P.play);P.controls.yaw=P.animal.yaw+.4`, cam: [2.2 + Math.PI - 2.5, 0.14, 15], flow: t }]))),
+  ...Object.fromEntries([['olenoides', 8, 0.5], ['pikaia', 5.5, 0], ['anomalocaris', 37, 0]].flatMap(([id, length, scar]) => [['a', 0.6], ['b', 3.8], ['c', 12]].map(([n, t]) => ['fossil' + n + id[0], { fossil: { id, length, scar }, at: t }]))),
   title: { cam: [2.2, 0.3, 14] },
   side: { cam: [2.1, 0.22, 13], walk: 1.2 },
   top: { cam: [0.6, 1.15, 14] },
@@ -69,11 +71,17 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
         c.enabled = !title;
         const run = (codes, sec) => { codes.forEach((k) => dispatchEvent(new KeyboardEvent('keydown', { code: k }))); P.step(1 / 60, Math.round(sec * 60)); };
         if (!s.guide && !/choose/.test(s.js || '') && P.play.id !== 'olenoides') P.choose('olenoides');
+        if (s.fossil) {
+          const E = P.ending; if (E.inRock) E.close(); E.show(s.fossil); while (!E.ready) await new Promise((r) => setTimeout(r, 100));
+          E.fossil.time = s.at - 0.5; E.fossil.open = 0; E.burial.act = 'reveal'; E.burial.time = 5; P.step(1 / 60, 2); E.fossil.time = s.at - 0.5; E.fossilTime = s.at < 9 ? -9 : 9; P.step(1 / 60, 1);
+          for (let i = 0; i < 30; i++) P.render(); await new Promise((r) => setTimeout(r, 1200)); P.render(); await new Promise((r) => setTimeout(r, 300)); return {};
+        }
         if (s.js) new Function('P', s.js)(P);
         if (s.guide) { for (let i = 0; i < 30; i++) { const m = P.studio.models.get(P.studio.shown); m.walker?.update(1 / 60, { x: 0, z: 0 }, () => {}); m.live?.(1 / 60); } P.studio.render(1 / 60); await new Promise((r) => setTimeout(r, 200)); for (let i = 0; i < 25; i++) P.studio.render(1 / 60); if (s.turn) { P.studio.yaw = s.turn[0]; P.studio.pitch = s.turn[1]; P.studio.zoom = s.turn[2]; for (let i = 0; i < 25; i++) P.studio.render(1 / 60); } await new Promise((r) => setTimeout(r, 300)); P.studio.render(1 / 60); await new Promise((r) => setTimeout(r, 300)); return {}; }
         if (P.guide.open) P.guide.toggle(false);
         if (s.walk) run(['KeyW'], s.walk); if (s.dig) run(['KeyE'], s.dig); if (s.swim) run(['Space', 'KeyW'], s.swim);
         if (s.cam) { c.yaw = P.animal.yaw + s.cam[0]; c.pitch = s.cam[1]; c.far = s.cam[2]; c.distance = c.far * P.play.view.scale; c.idle = 0; }
+        if (s.flow) { c.yaw = 2.2 + 0.35; P.step(1 / 60, Math.round(s.flow * 60)); P.render(); await new Promise((r) => setTimeout(r, 300)); P.render(); return { act: P.ending.burial.act, gap: P.ending.burial.gap }; }
         P.step(1 / 60, 50);
         for (let i = 0; i < 40; i++) P.water.update(1 / 10, P.animal.position, P.camera, P.play.view.scale);
         if (s.look) new Function('P', s.look)(P);

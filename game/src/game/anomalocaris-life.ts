@@ -42,7 +42,7 @@ export class AnomalocarisLife extends Chapter {
 
   update(dt: number): void {
     const { life, player, sea, body } = this, { controls, journal } = sea, playing = controls.enabled, alive = life.alive, input = controls.read(), action = alive && controls.holding('KeyF', 'moult');
-    if (playing) { life.update(dt); if (life.hunger(dt)) this.starved(); } player.size = life.length / FULL; player.pace = 1 - 0.3 * life.soft;
+    if (playing) { life.update(dt); if (!sea.calm && life.hunger(dt)) this.starved(); if (sea.calm) { life.energy = 1; life.wear = Math.max(0, life.wear - dt / 70); } } player.size = life.length / FULL; player.pace = 1 - 0.3 * life.soft;
     const moulting = life.ready && action && !this.held, split = life.moult(dt, moulting); if (split) this.moulted();
     let up = (input.swim ? 1 : 0) - (input.dig ? 1 : 0); const target = this.nearest();
     // A little help with height while sprinting at something, because judging depth on a flat screen is hard.
@@ -105,13 +105,13 @@ export class AnomalocarisLife extends Chapter {
 
   private moulted(): void {
     const { life, sea } = this; this.was = true; sea.sound.cue('crack'); sea.hud.toast(`<b>Moulted</b> You are now ${life.now.length} cm long.`); sea.hud.tip('Your new limbs are soft. You cannot grab until they harden.', 6); life.soft = 0.75; this.onSave();
-    if (life.adult && !this.done) { this.done = true; this.after(() => { if (life.alive) this.card('Fully grown', `<p>You are ${life.now.length} cm long without your front limbs and tail fan, one of the largest animals of the Cambrian. You made ${life.eaten} catches on the way.</p><p>For a long time this animal was thought to crush trilobites. Models of its limbs now suggest a fast hunter of soft prey in open water.</p><p class="proof"><b class="inferred">Inferred</b><a href="https://doi.org/10.1098/rspb.2023.0638" target="_blank" rel="noopener">Bicknell and others, 2023</a></p>`, 'Keep hunting'); }, 3); }
+    if (life.adult && !this.done) { this.done = true; this.after(() => { if (life.alive) this.grown(`<p>You are ${life.now.length} cm long without your front limbs and tail fan, one of the largest animals of the Cambrian. You made ${life.eaten} catches on the way.</p><p>For a long time this animal was thought to crush trilobites. Models of its limbs now suggest a fast hunter of soft prey in open water.</p><p class="proof"><b class="inferred">Inferred</b><a href="https://doi.org/10.1098/rspb.2023.0638" target="_blank" rel="noopener">Bicknell and others, 2023</a></p>`, 'Keep hunting'); }, 3); }
   }
   private starved(): void { const { life } = this; this.held = null; this.onSave(); this.after(() => { if (!life.alive) this.card('You starved', '<p>A large, fast hunter needs to eat often. Chasing prey into the sponges, or grabbing hard shells, costs more than it brings in.</p><p>How long <i>Anomalocaris</i> could really go without food is not known.</p><p class="proof"><b class="guess">Our guess</b></p>', life.stage ? 'Start again from your last moult' : 'Start again'); }, 1.8); }
 
   private show(dt: number, target: { id: string } | null): void {
     const { life, player } = this, { hud, controls } = this.sea;
-    hud.text('stage', `${life.now.name}, ${life.length.toFixed(0)} cm`); hud.bar('growth', life.moulting > 0 ? life.moulting : life.full); hud.flag('growbar', 'ready', life.ready); hud.flag('energy', 'show', true); hud.flag('moult', 'show', true); hud.bar('fuel', life.energy); hud.flag('energy', 'low', life.energy < 0.3);
+    hud.text('stage', `${life.now.name}, ${life.length.toFixed(0)} cm`); hud.bar('growth', life.moulting > 0 ? life.moulting : life.full); hud.flag('growbar', 'ready', life.ready); hud.flag('energy', 'show', !this.sea.calm); hud.flag('moult', 'show', true); hud.bar('fuel', life.energy); hud.flag('energy', 'low', life.energy < 0.3);
     hud.text('state', life.moulting > 0 ? 'Shedding your skin' : life.soft > 0 ? `Soft limbs: ${Math.ceil(life.soft * 25)} s` : life.wear > 0.05 ? 'Limb spines bent' : life.energy < 0.3 ? 'Starving' : life.ready ? 'Ready to moult' : life.adult ? 'Fully grown' : `Catches ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', life.soft > 0 || life.wear > 0.05 || life.energy < 0.3); hud.flag('state', 'good', false);
     hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98); this.compass(0, 0);
     if (!controls.enabled) return;

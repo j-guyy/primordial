@@ -14,7 +14,9 @@ import { wrapAngle } from '../core/noise.ts';
 import { $, type Hud } from '../ui/hud.ts';
 
 /** The place and the machinery that every playable animal shares. */
-export interface Sea { terrain: Terrain; silt: Silt; rocks: Obstacle[]; limit: Limit; wide: Limit; near: Limit; far: Limit; solids: Solids; controls: Controls; hud: Hud; sound: Sound; journal: Journal; texture: number; community: Community }
+export interface Sea { terrain: Terrain; silt: Silt; rocks: Obstacle[]; limit: Limit; wide: Limit; near: Limit; far: Limit; solids: Solids; controls: Controls; hud: Hud; sound: Sound; journal: Journal; texture: number; community: Community;
+  /** A calm sea: the hunters are there to watch, but none of them hunts the player, and nobody goes hungry. */
+  calm: boolean }
 /** What the camera, the lights and the sound need to know about the player each frame. `scale` is 1 for a full-size trilobite. */
 export interface Seen { position: THREE.Vector3; yaw: number; scale: number; steps: number; weight: number; digging: number; swimming: number }
 
@@ -36,7 +38,15 @@ export abstract class Chapter {
   get dangers(): Danger[] { return []; } readonly roam = { near: 14, far: 58, edge: 98 };
   /** Everything small steps aside for the player, or races away if it is hunting. */
   protected threat(p: THREE.Vector3, speed: number, reach: number): Danger { return { x: p.x, y: p.y, z: p.z, speed, reach }; }
+  abstract readonly player: { position: THREE.Vector3; yaw: number; altitude: number };
   abstract get view(): Seen; abstract begin(first?: boolean): void; abstract update(dt: number): void;
+
+  /** Opens the last chapter of this life, set by the main loop. */
+  onEnd: () => void = () => {};
+  /** Tumbled along inside the mudflow. */
+  swept(dt: number, x: number, z: number, speed: number, time: number): void { const p = this.player; p.position.x += x * speed * dt; p.position.z += z * speed * dt; p.yaw += Math.sin(time * 2.3) * 3.4 * dt; }
+  /** Shown once an animal is fully grown: the player decides when the story moves on. */
+  protected grown(html: string, stay: string): void { this.card('Fully grown', `${html}<p>When you are ready, let time pass and see what becomes of you.</p>`, 'Let time pass'); $('stayon').textContent = stay; $('stayon').hidden = false; $('stayon').onclick = () => this.closeCard(); $('again').onclick = () => { this.closeCard(); this.onEnd(); }; }
 
   private waiting: { left: number; act: () => void }[] = [];
   /** Does something later in game time, so that reading the database pauses it too. */
@@ -49,7 +59,7 @@ export abstract class Chapter {
   protected closeCard(): void { document.body.classList.remove('card'); $('view').focus(); }
   protected card(title: string, html: string, button: string): void {
     if (!this.root.visible) return; // the player has gone to another animal meanwhile
-    $('cardtitle').textContent = title; $('cardtext').innerHTML = html; $('again').textContent = button; document.body.classList.add('card');
+    $('cardtitle').textContent = title; $('cardtext').innerHTML = html; $('again').textContent = button; $('stayon').hidden = true; document.body.classList.add('card');
     $('again').onclick = () => { if (!this.life.alive) this.begin(); else this.closeCard(); };
   }
   protected hit(): void { document.body.classList.remove('hit'); void document.body.offsetWidth; document.body.classList.add('hit'); }

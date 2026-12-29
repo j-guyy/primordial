@@ -16,7 +16,9 @@ export class Hud {
   toast(html: string, time = 4.5): void { this.queue.push({ html, time }); }
 
   /** An arc at the edge of the picture that points to a hunter. `angle` is clockwise from straight ahead. */
-  threat(angle: number, level: number): void { const v = level.toFixed(2), a = angle.toFixed(2); this.set('threat', 'o', v, (e) => (e.style.opacity = v)); if (level > 0) this.set('threat', 'a', a, (e) => (e.style.transform = `rotate(${a}rad)`)); }
+  /** How close to being caught, as last shown. */
+  danger = 0;
+  threat(angle: number, level: number): void { this.danger = level; const v = level.toFixed(2), a = angle.toFixed(2); this.set('threat', 'o', v, (e) => (e.style.opacity = v)); if (level > 0) this.set('threat', 'a', a, (e) => (e.style.transform = `rotate(${a}rad)`)); }
 
   /** Drops messages that belonged to the animal played before. */
   clear(): void { this.queue.length = 0; this.toastLeft = 0; this.tipUntil = 0; this.flag('toast', 'show', false); this.flag('tip', 'show', false); this.last.delete('tiph'); this.threat(0, 0); }
