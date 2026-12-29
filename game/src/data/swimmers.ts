@@ -13,7 +13,7 @@ export const PIKAIA = {
   eyes: { value: 0, evidence: 'fossil', source: CARON } as Fact<number>,
   nerveCordOnTop: { value: true, evidence: 'inferred', source: MUSSINI } as Fact<boolean>, // the 2024 study turned the animal over
   cruise: { value: 4.4, evidence: 'guess', source: 'Chosen for play' } as Fact<number>, // cm/s
-  dart: { value: 8.5, evidence: 'guess', source: 'Chosen for play' } as Fact<number>,
+  dart: { value: 11, evidence: 'guess', source: 'Chosen for play' } as Fact<number>,
 };
 
 export const ANOMALOCARIS = {

@@ -71,7 +71,7 @@ test('Anomalocaris starves without food, and hard shell blunts its limbs for a w
 
 /** One pass of the big hunter over prey. `dodge` turns the prey sharply when the limbs start to close. */
 function stoop(change: Partial<Target>, dodge = false) {
-  const m = new Raptor(rng(9)), b = { x: 0, y: 24, z: -40, yaw: 0, length: 30, floor: 0 }, t: Target = { x: 0, y: 2, z: 0, speed: 3, hidden: false, sheltered: false, wanted: true, ...change }; let caught = false, noticed = false, dir = 0;
+  const m = new Raptor(rng(9)), b = { x: 0, y: 24, z: -36, yaw: 0, length: 30, floor: 0 }, t: Target = { x: 0, y: 2, z: 0, speed: 3, hidden: false, sheltered: false, wanted: true, ...change }; let caught = false, noticed = false, dir = 0;
   for (let i = 0; i < 60 * 40 && !caught; i++) {
     const w = m.update(1 / 60, b, t), v = (w.dash ? 34 : 21) * 0.9 * Math.hypot(w.x, w.z); noticed ||= m.mood === 'notice';
     const d = Math.atan2(Math.sin(Math.atan2(w.x, w.z) - b.yaw), Math.cos(Math.atan2(w.x, w.z) - b.yaw)); b.yaw += Math.max(-1.2 / 60, Math.min(1.2 / 60, d)); b.x += Math.sin(b.yaw) * v / 60; b.z += Math.cos(b.yaw) * v / 60; b.y = Math.max(3.5, b.y + w.up * 14 / 60);

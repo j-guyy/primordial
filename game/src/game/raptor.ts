@@ -15,13 +15,13 @@ export function inGrasp(b: Body, x: number, y: number, z: number, ease = 1): boo
   return along > L * 0.32 && along < L * (0.72 + 0.13 * ease) + 1.2 && side < L * 0.1 * ease + 0.6 && Math.abs(dy + L * 0.05) < L * 0.14 * ease + 1.4;
 }
 
-export function sightRange(t: Target): number { return !t.wanted || t.hidden ? 0 : t.sheltered ? 14 : t.speed > 6 ? 62 : t.speed > 0.8 ? 48 : 30; }
+export function sightRange(t: Target): number { return !t.wanted || t.hidden ? 0 : t.sheltered ? 0 : t.speed > 6 ? 55 : t.speed > 0.8 ? 40 : 22; }
 
 export class Raptor {
   mood: Phase = 'cruise'; escaped = 0;
   private timer = 0; private goal = { x: 40, z: 0 }; private aim = { x: 0, y: 0, z: 0 }; private rand: () => number;
   constructor(rand: () => number = Math.random) { this.rand = rand; }
-  begin(): void { this.mood = 'climb'; this.timer = 15; }
+  begin(): void { this.mood = 'climb'; this.timer = 18; }
   /** Leaves with what it caught. */
   leave(): void { this.mood = 'climb'; this.timer = 9; }
 
@@ -46,8 +46,8 @@ export class Raptor {
     } else if (this.timer <= 0) { this.mood = 'cruise'; this.timer = 0; }
 
     const gx = this.mood === 'climb' ? Math.sin(b.yaw + 0.25) : this.goal.x - b.x, gz = this.mood === 'climb' ? Math.cos(b.yaw + 0.25) : this.goal.z - b.z, l = Math.hypot(gx, gz) || 1;
-    const low = this.mood === 'stoop' || this.mood === 'strike', pace = this.mood === 'notice' ? 0.35 : this.mood === 'strike' ? 0.4 : this.mood === 'cruise' ? 0.65 : this.mood === 'stoop' && flat < b.length * 0.9 ? 0.12 : 0.8;
+    const low = this.mood === 'stoop' || this.mood === 'strike', pace = this.mood === 'notice' ? (flat > b.length * 0.9 ? 0.35 : 0.03) : this.mood === 'strike' ? 0.4 : this.mood === 'cruise' ? 0.65 : this.mood === 'stoop' && flat < b.length * 0.9 ? 0.12 : 0.8;
     return { x: (gx / l) * pace, z: (gz / l) * pace, up: low ? clamp((dy + b.length * 0.05) / 5, -1, 1) : level(this.mood === 'notice' ? 9 : HEIGHT), dash: this.mood === 'stoop' && flat > b.length * 1.3, grab };
   }
-  private lose(): void { if (this.mood !== 'cruise') this.escaped++; this.mood = 'climb'; this.timer = 16; }
+  private lose(): void { if (this.mood !== 'cruise') this.escaped++; this.mood = 'climb'; this.timer = 18; }
 }

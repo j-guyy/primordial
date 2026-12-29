@@ -46,12 +46,12 @@ export class AnomalocarisLife extends Chapter {
     else player.position.y = Math.max(sea.terrain.height(player.position.x, player.position.z) + 1.2 * player.size, player.position.y - dt * 3);
 
     // The grab: limbs snap shut a moment after the button goes down.
-    this.cool -= dt; if (action && !this.was && !life.ready && this.cool <= 0 && !this.held && life.soft < 0.4) { this.snap = 0.5; this.cool = 0.85 + life.wear * 0.9; this.struck = false; } this.was = action;
+    this.cool -= dt; if (action && !this.was && !life.ready && this.cool <= 0 && !this.held && life.soft < 0.4) { this.snap = 0.5; this.cool = 1 + life.wear * 0.9; this.struck = false; } this.was = action;
     if (this.snap > 0) { this.snap -= dt; if (this.snap < 0.38 && !this.struck) { this.struck = this.close(); if (this.snap < 0.2) this.struck = true; } }
     body.grab = damp(body.grab, this.snap > 0 || this.held ? 1 : 0, 26, dt); body.reach = damp(body.reach, player.dashing ? 1 : 0.15, 6, dt); body.soft.value = life.soft;
     body.pose(dt, { position: player.position, yaw: player.yaw, pitch: player.pitch, turn: player.turn, size: player.size, phase: player.phase, effort: alive ? (player.dashing ? 1 : 0.35 + clamp(player.speed / 30) * 0.4) : 0 });
 
-    const p = player.position, danger = { x: p.x, y: p.y, z: p.z, speed: player.speed, reach: 7 + life.length * 0.62 };
+    const p = player.position, danger = { x: p.x, y: p.y, z: p.z, speed: player.speed, reach: 10 + life.length * 0.72 };
     this.shoal.update(dt, alive ? [danger] : [], p, this.prey, 70, 150); this.crowd.update(dt, p, this.eye, 130, EDGE);
     if (this.held) this.chew(dt);
     if (playing) {
@@ -67,7 +67,7 @@ export class AnomalocarisLife extends Chapter {
 
   /** Tries to close on something. Returns true once something was in the way of the limbs. */
   private close(): boolean {
-    const { life, sea } = this, b = this.reach, ease = 1.25 - life.wear * 0.5; let hiding = false;
+    const { life, sea } = this, b = this.reach, ease = 1.05 - life.wear * 0.5; let hiding = false;
     for (const f of this.shoal.list) if (f.alive && inGrasp(b, f.x, f.y, f.z, ease)) { if (sheltered(sea.rocks, f.x, f.y, f.z, 1)) { hiding = true; continue; } this.held = { fish: f }; this.bitten(); return true; }
     for (const n of this.crowd.list) {
       const q = n.body.position; if (n.gone > 0 || !inGrasp(b, q.x, q.y, q.z, ease * 1.3)) continue;

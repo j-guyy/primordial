@@ -43,7 +43,7 @@ export class PikaiaLife extends Chapter {
     else if (this.taken) { this.overhead.body.mouth(this.probe); player.position.lerp(this.probe, 1 - Math.exp(-16 * dt)); }
     this.effort = damp(this.effort, player.dashing ? 1.5 : 0.45 + clamp(player.speed / 5) * 0.5, 6, dt);
     this.shoal.art.set(0, player.position, life.length, player.yaw, player.pitch, player.phase * 1.5, alive ? this.effort : 0.1);
-    this.cover = this.overhead.covered(player.position); this.hidden = alive && floating < 0.95 && player.speed < 0.5;
+    this.cover = this.overhead.covered(player.position); this.hidden = alive && floating < 1.6 && player.speed < 1;
 
     // Feeding: only at a slow pace, close to the mud.
     this.mouth.set(Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), Math.cos(player.yaw) * Math.cos(player.pitch)).multiplyScalar(life.length * 0.5).add(player.position);
@@ -60,8 +60,10 @@ export class PikaiaLife extends Chapter {
       if (above.level === 1 && this.once('stoop')) hud.tip(`It is coming. Turn sharply and dart with ${key('Shift', 'Dart')} at the last moment.`, 3);
       if (this.overhead.mind.escaped > 0) journal.learn('anomalocaris', 2);
     }
-    if (above.caught && alive) {
-      life.die(); this.taken = true; this.hit(); sea.sound.cue('crack'); journal.learn('anomalocaris', 2); this.onSave();
+    const bite = above.caught && alive ? life.bite() : 'safe';
+    if (bite === 'hurt') { this.hit(); sea.sound.cue('crack'); journal.learn('anomalocaris', 2); player.stamina = 1; hud.tip('The spines scraped you, but you slipped free. A second catch before you heal would be the end. Hide!', 6); }
+    if (bite === 'dead') {
+       this.taken = true; this.hit(); sea.sound.cue('crack'); journal.learn('anomalocaris', 2); this.onSave();
       this.after(() => { if (!life.alive) this.card('Eaten by Anomalocaris', '<p>Its front limbs closed around you. They were built for speed and for soft bodies like yours.</p><p>A computer model of those limbs shows that they could snatch swimming prey but would have bent on hard shell. No fossil shows it eating a <i>Pikaia</i>, so this hunt is our guess.</p><p class="proof"><b class="inferred">Inferred</b><a href="https://doi.org/10.1098/rspb.2023.0638" target="_blank" rel="noopener">Bicknell and others, 2023</a></p>', life.stage ? 'Start again from your last size' : 'Start again'); }, 2.4);
     }
     this.show(dt, above.level, above.angle, got > 0, slow);
@@ -76,7 +78,7 @@ export class PikaiaLife extends Chapter {
   private show(dt: number, threat: number, angle: number, eating: boolean, slow: boolean): void {
     const { life, player } = this, { hud, controls } = this.sea;
     hud.text('stage', `${life.now.name}, ${life.length.toFixed(1)} cm`); hud.bar('growth', life.adult ? 1 : clamp((life.food + this.fill / SLOW) / life.now.food)); hud.flag('growbar', 'ready', false); hud.flag('energy', 'show', false); hud.flag('moult', 'show', false);
-    hud.text('state', this.cover ? 'Among the sponges' : this.hidden ? 'Hidden on the mud' : eating ? 'Feeding' : life.adult ? 'Fully grown' : `Food ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', false); hud.flag('state', 'good', this.cover || this.hidden);
+    hud.text('state', this.cover ? 'Hidden among the sponges' : this.hidden ? 'Hidden on the mud' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * 45)} s` : eating ? 'Feeding' : life.adult ? 'Fully grown' : `Food ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', life.wound > 0 && !this.cover && !this.hidden); hud.flag('state', 'good', this.cover || this.hidden);
     hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98); this.compass(angle, life.alive ? threat : 0);
     if (!controls.enabled) return;
     if (life.eaten === 0) hud.tip(eating || slow ? 'Green specks are food stirred up from the mud. Swim slowly through them, close to the bottom.' : 'Too fast to feed. Slow down in the green specks.');

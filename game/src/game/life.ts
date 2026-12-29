@@ -16,13 +16,13 @@ export const PIKAIA_STAGES: Stage[] = [
   { name: 'Adult', length: 5.5, food: 0 },
 ];
 export const ANOMALOCARIS_STAGES: Stage[] = [
-  { name: 'Young hunter', length: 12, food: 4 },
-  { name: 'Growing', length: 19, food: 5 },
-  { name: 'Nearly grown', length: 28, food: 6 },
+  { name: 'Young hunter', length: 12, food: 5 },
+  { name: 'Growing', length: 19, food: 7 },
+  { name: 'Nearly grown', length: 28, food: 9 },
   { name: 'Adult', length: 37, food: 0 },
 ];
 /** How long an Anomalocaris can go without food, and how much of that one Pikaia-sized catch buys back. */
-export const HUNGER_TIME = 100, MEAL = 0.34;
+export const HUNGER_TIME = 100, MEAL = 0.3;
 export const SOFT_TIME = 25, WOUND_TIME = 45, MOULT_TIME = 3, GRACE = 5;
 /** Sidneyia takes small trilobites, or larger ones whose new shell has not hardened. */
 export const PREY_LENGTH = 6;

@@ -26,25 +26,26 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     return { simulatedSeconds: 83, msPerStep: +((performance.now() - t) / 5000).toFixed(2), worst: +worst.toFixed(2), lowestAboveMud: +sink.toFixed(2) };
   });
   // A simple bot lives whole lives through the same keys a person uses: find worms, dig, eat, moult, run from hunters.
-  const lives = await page.evaluate((careless) => {
+  const lives = !process.argv.includes('swimmers') ? await page.evaluate((careless) => {
     const P = window.primordial, L = P.play.life, C = P.controls, W = P.play.worms, down = new Set(), log = [], t0 = performance.now();
     const key = (k, on) => { if (on === down.has(k)) return; on ? down.add(k) : down.delete(k); dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: k })); };
     ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'Space', 'ShiftLeft'].forEach((k) => dispatchEvent(new KeyboardEvent('keyup', { code: k })));
     Object.assign(L, { stage: 0, deaths: 0, eaten: 0, scar: 0 }); L.restart(); P.play.begin();
-    let t = 0, bites = 0, was = 0, hunts = 0, stage = 0, chased = false;
+    let hid = 0, ticks = 0, t = 0, bites = 0, was = 0, hunts = 0, stage = 0, chased = false;
     while (t < 900 && performance.now() - t0 < 30000 && !(L.adult && L.soft === 0)) {
       const p = P.animal.position, near = P.play.hunters.map((h) => ({ m: h.mind.mood, d: Math.hypot(h.body.position.x - p.x, h.body.position.z - p.z), h })).sort((a, b) => a.d - b.d)[0];
       if (!L.alive) { P.step(1 / 60, 150); t += 2.5; document.getElementById('again').click(); log.push(`died ${Math.round(t)}s at ${L.now.length}`); continue; }
+      const stem = P.play.sea.rocks.filter((r) => Math.hypot(r.x, r.z) < 100).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (P.play.hidden) hid++; ticks++;
       const flee = !careless && L.hunted && (near.m === 'chase' || near.m === 'notice') && near.d < 34; if (flee && !chased) hunts++; chased = flee;
       const w = W.list.filter((x) => x.state !== 'gone').sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0], d = Math.hypot(w.x - p.x, w.z - p.z);
-      const go = flee ? Math.atan2(p.x - near.h.body.position.x, p.z - near.h.body.position.z) : Math.atan2(w.x - p.x, w.z - p.z);
-      C.yaw = go + Math.PI; const dig = !flee && !L.ready && w.state === 'buried' && d < L.length * 0.35 + 0.4;
-      key('KeyF', !flee && L.ready); key('KeyE', dig); key('ShiftLeft', flee); key('Space', flee && near.d < 8 && P.animal.stamina > 0.1); key('KeyW', flee || (!dig && !(L.ready))); P.step(1 / 60, 6); t += 0.1;
+      const cover = !careless && !P.play.hidden && (flee || L.soft > 0), rest = !careless && L.soft > 0 && P.play.hidden, go = cover ? Math.atan2(stem.x - p.x, stem.z - p.z) : flee ? Math.atan2(p.x - near.h.body.position.x, p.z - near.h.body.position.z) : Math.atan2(w.x - p.x, w.z - p.z);
+      C.yaw = go + Math.PI; const dig = !flee && !cover && !L.ready && w.state === 'buried' && d < L.length * 0.35 + 0.4;
+      key('KeyF', !flee && L.ready); key('KeyE', dig); key('ShiftLeft', flee && !P.play.hidden); key('Space', flee && !cover && near.d < 8 && P.animal.stamina > 0.1); key('KeyW', cover || (!P.play.hidden && flee) || (!flee && !rest && !dig && !L.ready)); P.step(1 / 60, 6); t += 0.1;
       if (L.wound > was) bites++; was = L.wound; if (L.stage !== stage) { stage = L.stage; log.push(`moulted ${Math.round(t)}s to ${L.now.length}`); }
       if (![p.x, p.y, p.z].every(Number.isFinite)) return 'broke';
     }
-    return { careless, seconds: Math.round(t), stage: L.stage, eaten: L.eaten, deaths: L.deaths, bites, hunts, log, journal: P.journal.save(), saved: !!localStorage.getItem('primordial.life') };
-  }, process.argv.includes('careless'));
+    return { careless, seconds: Math.round(t), hiddenShare: +(hid / ticks).toFixed(2), stage: L.stage, eaten: L.eaten, deaths: L.deaths, bites, hunts, log, journal: P.journal.save(), saved: !!localStorage.getItem('primordial.life') };
+  }, process.argv.includes('careless')) : { stage: 1, saved: true };
   // The two swimmers, lived through the same keys: Pikaia grazes and hides, Anomalocaris chases and grabs.
   const swimmer = (id, seconds) => page.evaluate(([id, seconds, careless]) => {
     const P = window.primordial, C = P.controls, down = new Set(), log = [], t0 = performance.now(); document.body.classList.remove('card');
@@ -68,7 +69,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     }
     [...down].forEach((k) => key(k, false)); return { id, seconds: Math.round(t), stage: L.stage, eaten: L.eaten, deaths: L.deaths, hunts, tries, msPerStep: +((performance.now() - t0) / (t * 60)).toFixed(2), log };
   }, [id, seconds, process.argv.includes('careless')]);
-  const swimmers = [await swimmer('pikaia', 700), await swimmer('anomalocaris', 700)]; console.log(JSON.stringify(swimmers, null, 1));
+  const swimmers = process.argv.includes('trilobite') ? [] : [await swimmer('pikaia', 700), await swimmer('anomalocaris', 700)]; console.log(JSON.stringify(swimmers, null, 1));
   if (swimmers.some((s) => typeof s === 'string' || s.stage < 1)) process.exitCode = 1;
   const old = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('primordial.life')); return Object.keys(s.lives); }); console.log('saved lives', old.join(', '));
   // The database pauses the sea and opens on what was found.
