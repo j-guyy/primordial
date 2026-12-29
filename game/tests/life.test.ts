@@ -54,6 +54,18 @@ function hunt(speed: number, change: Partial<Prey> = {}, rocks: { x: number; z: 
 test('it catches prey that stands or strolls, but not prey that runs early', () => {
   assert.ok(hunt(0.7).struck); assert.ok(hunt(2.9).struck); const r = hunt(5.1); assert.ok(r.noticed); assert.equal(r.struck, false);
 });
+test('it never spins on the spot when it is right on top of its prey', () => {
+  for (const mood of ['notice', 'chase'] as const) for (const length of [2.5, 5.6]) for (const speed of [0, 3]) for (let seed = 1; seed <= 40; seed++) {
+    const r = rng(seed), h = new Hunter(r), s = { x: 0, z: 0, yaw: r() * 6.28, half: 6.5, radius: 2.2 }, a = r() * 6.28, d = 0.5 + r() * 6.5, p: Prey = { x: Math.cos(a) * d, z: Math.sin(a) * d, altitude: 0, length, speed, digging: false, hidden: false, soft: false, wanted: true };
+    h.begin(0, 0); h.mood = mood; h.timer = 1.4; let turned = 0, struck = false, way = r() * 6.28; const path: { yaw: number; x: number; z: number }[] = [];
+    for (let i = 0; i < 60 * 9 && !struck; i++) {
+      const o = h.update(1 / 60, s, p, []), v = o.run ? 6.2 : 3.1, m = Math.hypot(o.x, o.z); struck = o.strike; way += Math.sin(i / 40) / 30; p.x += Math.cos(way) * speed / 60; p.z += Math.sin(way) * speed / 60;
+      if (m > 0.05) { const e = Math.atan2(o.x, o.z) - s.yaw, q = Math.atan2(Math.sin(e), Math.cos(e)), k = Math.max(-1.7 / 60, Math.min(1.7 / 60, q)); s.yaw += k; turned += k; s.x += Math.sin(s.yaw) * v * m * Math.max(0.12, Math.cos(q)) / 60; s.z += Math.cos(s.yaw) * v * m * Math.max(0.12, Math.cos(q)) / 60; }
+      path.push({ yaw: turned, x: s.x, z: s.z }); const old = path[i - 150]; if (old) assert.ok(Math.abs(turned - old.yaw) < 4 || Math.hypot(s.x - old.x, s.z - old.z) > 3, `${mood}, ${length} cm, seed ${seed}: turned ${(turned - old.yaw).toFixed(1)} on the spot`);
+    }
+    if (speed === 0) assert.ok(struck, `${mood}, ${length} cm, seed ${seed}: never caught prey that sat still beside it`);
+  }
+});
 test('hiding works: buried prey is not noticed, and swimming prey is out of reach', () => {
   assert.equal(hunt(0, { hidden: true }).noticed, false); assert.equal(hunt(1, { altitude: 4 }).struck, false); assert.equal(hunt(1, { wanted: false }).noticed, false);
   assert.ok(noticeRange({ ...({} as Prey), wanted: true, hidden: false, speed: 1, soft: true }) > 25);
