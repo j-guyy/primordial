@@ -5,7 +5,7 @@ import { lerp, rng, smooth } from '../core/noise.ts';
 import { spongeTexture } from './textures.ts';
 import type { Terrain } from './terrain.ts';
 
-export interface Obstacle { x: number; z: number; r: number; h: number }
+export interface Obstacle { x: number; z: number; r: number; h: number; top: number }
 
 const START_CLEAR = 9, CELL = 48;
 
@@ -92,16 +92,19 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
       if (Math.hypot(x, z) > clear && Math.abs(x) < 114 && Math.abs(z) < 114) return [x, z];
     }
   };
+  // The outer sea floor, which only the big swimmer reaches: the same life, thinner on the ground.
+  const groves = Array.from({ length: 34 }, () => { const a = rand() * 6.2832, r = 135 + Math.sqrt(rand()) * 300; return [Math.cos(a) * r, Math.sin(a) * r]; });
+  const distant = (): [number, number] => { for (;;) { const c = groves[Math.floor(rand() * groves.length)], a = rand() * 6.2832, r = Math.pow(rand(), 0.7) * 26, x = c[0] + Math.cos(a) * r, z = c[1] + Math.sin(a) * r; if (Math.max(Math.abs(x), Math.abs(z)) > 122) return [x, z]; } };
   // Instances are grouped into square cells, so that cells out of view, or outside a shadow, cost nothing.
-  const scatter = (shape: THREE.BufferGeometry, material: THREE.Material, count: number, spread: number, clear: number, size: () => number, sink: number, tilt: number, range: number, solid = 0) => {
+  const scatter = (shape: THREE.BufferGeometry, material: THREE.Material, count: number, spread: number, clear: number, size: () => number, sink: number, tilt: number, range: number, solid = 0, far = false) => {
     const cells = new Map<number, THREE.Matrix4[]>();
     for (let i = 0; i < count; i++) {
-      const [x, z] = spot(spread, clear), k = size();
+      const [x, z] = far ? distant() : spot(spread, clear), k = size();
       p.set(x, terrain.height(x, z) - sink * k, z);
       q.setFromAxisAngle(up, rand() * 6.2832).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((rand() - 0.5) * tilt, 0, (rand() - 0.5) * tilt)));
-      const cell = Math.floor((x + 120) / CELL) * 100 + Math.floor((z + 120) / CELL);
+      const cell = Math.floor((x + 600) / (far ? 100 : CELL)) * 100 + Math.floor((z + 600) / (far ? 100 : CELL));
       cells.set(cell, [...(cells.get(cell) ?? []), new THREE.Matrix4().compose(p, q, s.setScalar(k))]);
-      if (solid) obstacles.push({ x, z, r: solid * k, h: 5 * k });
+      if (solid) obstacles.push({ x, z, r: solid * k, h: 5 * k, top: terrain.height(x, z) + 5 * k });
     }
     for (const list of cells.values()) {
       const mesh = new THREE.InstancedMesh(shape, material, list.length);
@@ -119,6 +122,7 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   const lean = positionLocal.y.max(0).mul(0.012);
   wall.positionNode = positionLocal.add(vec3(sin(time.mul(0.8).add(positionWorld.x.mul(0.05))).mul(lean), 0, sin(time.mul(0.63).add(2)).mul(lean).mul(0.7)));
   for (let v = 0; v < 5; v++) scatter(vauxia(100 + v * 7), wall, 17, 17, START_CLEAR + 2, () => 0.75 + rand() * 0.75, 0, 0.16, 999, 0.95);
+  for (let v = 0; v < 3; v++) scatter(vauxia(200 + v * 7), wall, Math.round(70 * (0.5 + density / 2)), 0, 0, () => 0.9 + rand() * 0.9, 0.1, 0.16, 330, 0.95, true);
 
   const glass = new THREE.MeshPhysicalNodeMaterial({ color: 0x9a8f72, roughness: 0.35, clearcoat: 0.3 });
   glass.emissiveNode = vec3(0.32, 0.3, 0.24).mul(rim).mul(0.12);
@@ -131,6 +135,7 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   const phase = hash(instanceIndex).mul(6.28), wave = tip.mul(tip).mul(0.16);
   thread.positionNode = positionLocal.add(vec3(sin(time.mul(1.1).add(phase)).mul(wave), 0, sin(time.mul(0.83).add(phase.mul(1.7))).mul(wave)));
   for (let v = 0; v < 3; v++) scatter(tuft(300 + v), thread, Math.round(620 * density), 24, 3, () => 0.6 + rand() * 1.1, 0.02, 0.3, 125);
+  scatter(tuft(310), thread, Math.round(900 * density), 0, 0, () => 1.2 + rand() * 1.6, 0.06, 0.3, 190, 0, true);
 
   // Shell hash: broken plates and small cones lying on the mud.
   const chip = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.55, vertexColors: true, side: THREE.DoubleSide });

@@ -1,0 +1,58 @@
+import { Pikaias } from '../creature/pikaia.ts';
+import { clamp, damp, lerp, wrapAngle } from '../core/noise.ts';
+import type { Terrain } from './terrain.ts';
+import type { Obstacle } from './flora.ts';
+
+export interface Fish { x: number; y: number; z: number; yaw: number; pitch: number; speed: number; length: number; phase: number; group: number; alive: boolean; dart: number; tired: number; veer: number; wait: number }
+export interface Danger { x: number; y: number; z: number; speed: number; reach: number }
+
+/** Is this point down among the stems of a sponge, where a big hunter cannot follow? */
+export function sheltered(rocks: Obstacle[], x: number, y: number, z: number, room = 2.2): boolean {
+  for (const o of rocks) if (Math.abs(o.x - x) < 6 && Math.abs(o.z - z) < 6 && y < o.top && Math.hypot(o.x - x, o.z - z) < o.r + room) return true; return false;
+}
+
+/** Loose groups of Pikaia that feed near the bottom, dart away from danger, and make for the sponges. */
+export class Shoal {
+  readonly list: Fish[] = []; readonly art: Pikaias; private centres: { x: number; z: number; goalX: number; goalZ: number }[] = [];
+  /** `first` leaves room at the front of the draw call, which the player uses when playing as Pikaia. */
+  constructor(private terrain: Terrain, private rocks: Obstacle[], count: number, groups: number, private first = 0, private range = 100) {
+    this.art = new Pikaias(count + first);
+    for (let g = 0; g < groups; g++) this.centres.push({ x: 0, z: 0, goalX: 0, goalZ: 0 });
+    for (let i = 0; i < count; i++) this.list.push({ x: 0, y: 0, z: 0, yaw: Math.random() * 6.28, pitch: 0, speed: 2, length: 4, phase: Math.random() * 6, group: i % groups, alive: true, dart: 0, tired: 0, veer: 0, wait: 0 });
+  }
+
+  /** Puts one group somewhere between two distances from a point. */
+  settle(g: number, x: number, z: number, near: number, far: number, length: number): void {
+    const c = this.centres[g]; for (let k = 0; k < 20; k++) { const a = Math.random() * 6.28, r = near + Math.random() * (far - near); c.x = x + Math.cos(a) * r; c.z = z + Math.sin(a) * r; if (Math.hypot(c.x, c.z) < this.range) break; }
+    const d = Math.hypot(c.x, c.z); if (d > this.range) { c.x *= this.range / d; c.z *= this.range / d; } c.goalX = c.x; c.goalZ = c.z;
+    for (const f of this.list) if (f.group === g) Object.assign(f, { alive: true, wait: 0, dart: 0, tired: 0, length: length * (0.8 + Math.random() * 0.4), x: c.x + (Math.random() - 0.5) * 16, z: c.z + (Math.random() - 0.5) * 16, y: this.terrain.height(c.x, c.z) + 3 + Math.random() * 5 });
+  }
+
+  update(dt: number, dangers: Danger[], centre: { x: number; z: number }, length: number, near: number, far: number): void {
+    this.centres.forEach((c, g) => {
+      const mine = this.list.filter((f) => f.group === g), away = Math.hypot(c.x - centre.x, c.z - centre.z);
+      if (away > far * 1.5 || !mine.some((f) => f.alive)) this.settle(g, centre.x, centre.z, near, far, length);
+      if (Math.hypot(c.goalX - c.x, c.goalZ - c.z) < 2) { const a = Math.random() * 6.28, r = 12 + Math.random() * 25; c.goalX = c.x + Math.cos(a) * r; c.goalZ = c.z + Math.sin(a) * r; const d = Math.hypot(c.goalX, c.goalZ); if (d > this.range) { c.goalX *= this.range / d; c.goalZ *= this.range / d; } }
+      const d = Math.hypot(c.goalX - c.x, c.goalZ - c.z) || 1; c.x += ((c.goalX - c.x) / d) * dt * 1.6; c.z += ((c.goalZ - c.z) / d) * dt * 1.6;
+    });
+    this.list.forEach((f, i) => {
+      if (!f.alive) { this.art.set(i + this.first, f, 0, 0, 0, 0, 0); return; }
+      const c = this.centres[f.group], floor = this.terrain.height(f.x, f.z), n = i * 2.4 + f.phase * 0.02;
+      let gx = c.x + Math.cos(n) * 8 - f.x, gz = c.z + Math.sin(n * 1.3) * 8 - f.z, want = 2.6, up = clamp((floor + 3 + (i % 5) - f.y) * 0.5, -1.5, 1.5); f.dart -= dt; f.tired = Math.max(0, f.tired - dt);
+      for (const d of dangers) {
+        const dx = f.x - d.x, dy = f.y - d.y, dz = f.z - d.z, l = Math.hypot(dx, dy, dz), alarm = d.reach * (d.speed > 14 ? 1.35 : 0.8);
+        if (l > alarm) continue;
+        // Swim off, towards cover if some is near; at the last moment, break sharply to one side.
+        gx = dx / (l || 1); gz = dz / (l || 1); let best = 30; for (const o of this.rocks) { const ox = o.x - f.x, oz = o.z - f.z, k = Math.hypot(ox, oz); if (k < best && ox * dx + oz * dz > -0.3 * k * l) { best = k; gx = ox; gz = oz; } }
+        want = 5.5; up = best < 8 ? clamp((floor + 1.4 - f.y), -4, 4) : up;
+        if (l < d.reach * 0.62 && f.tired <= 0) { f.dart = 0.4; f.tired = 2.2; f.veer = (Math.random() < 0.5 ? -1 : 1) * (0.9 + Math.random() * 0.6); f.yaw += f.veer * 0.5; }
+      }
+      const darting = f.dart > 0, diff = wrapAngle(Math.atan2(gx, gz) - f.yaw); f.yaw += darting ? f.veer * dt * 2 : clamp(diff * 2.5, -2.4, 2.4) * dt;
+      const quick = Math.sqrt(f.length / 5.5); f.speed = damp(f.speed, darting ? 15 : want * quick, darting ? 14 : 3, dt); f.x += Math.sin(f.yaw) * f.speed * dt; f.z += Math.cos(f.yaw) * f.speed * dt; f.y += up * dt; f.pitch = damp(f.pitch, clamp(up / 5, -0.5, 0.5), 3, dt);
+      for (const o of this.rocks) { const dx = f.x - o.x, dz = f.z - o.z; if (Math.abs(dx) > 3 || Math.abs(dz) > 3 || f.y > o.top) continue; const l = Math.hypot(dx, dz), r = o.r + 0.3; if (l < r && l > 1e-4) { f.x = o.x + (dx / l) * r; f.z = o.z + (dz / l) * r; } }
+      f.y = Math.max(f.y, this.terrain.height(f.x, f.z) + 0.5); f.phase += dt * (3 + f.speed * 1.9) / quick;
+      this.art.set(i + this.first, f, f.length, f.yaw, f.pitch, f.phase, lerp(0.5, 1.2, clamp(f.speed / 8)));
+    });
+  }
+  take(f: Fish): void { f.alive = false; }
+}

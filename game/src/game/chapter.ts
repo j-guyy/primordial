@@ -1,0 +1,51 @@
+import * as THREE from 'three/webgpu';
+import type { Limit } from '../creature/walker.ts';
+import type { Terrain } from '../world/terrain.ts';
+import type { Silt } from '../world/water.ts';
+import type { Obstacle } from '../world/flora.ts';
+import type { Controls } from '../core/controls.ts';
+import type { Sound } from '../core/audio.ts';
+import type { Life } from './life.ts';
+import type { Journal } from './journal.ts';
+import { wrapAngle } from '../core/noise.ts';
+import { $, type Hud } from '../ui/hud.ts';
+
+/** The place and the machinery that every playable animal shares. */
+export interface Sea { terrain: Terrain; silt: Silt; rocks: Obstacle[]; limit: Limit; wide: Limit; controls: Controls; hud: Hud; sound: Sound; journal: Journal; texture: number }
+/** What the camera, the lights and the sound need to know about the player each frame. `scale` is 1 for a full-size trilobite. */
+export interface Seen { position: THREE.Vector3; yaw: number; scale: number; steps: number; weight: number; digging: number; swimming: number }
+
+export const touch = matchMedia('(pointer: coarse)').matches;
+export const key = (code: string, button: string) => (touch ? `<b>${button}</b>` : `<b>${code}</b>`);
+
+/** One playable animal's life. Each has its own scene branch, so that switching animals only hides one and shows another. */
+export abstract class Chapter {
+  readonly root = new THREE.Group(); abstract readonly id: string; abstract readonly life: Life;
+  /** Labels for the touch buttons; an empty one is not shown. */
+  abstract readonly buttons: { swim: string; dig: string; action: string; dash: string };
+  abstract readonly keys: string;
+  /** Set by the main loop: where the camera is, and whether a point is in the picture. */
+  eye = new THREE.Vector3(); onScreen: (p: THREE.Vector3) => boolean = () => true; onSave: () => void = () => {};
+  protected told = new Set<string>();
+
+  constructor(protected sea: Sea) {}
+  abstract get view(): Seen; abstract begin(first?: boolean): void; abstract update(dt: number): void;
+
+  private waiting: { left: number; act: () => void }[] = [];
+  /** Does something later in game time, so that reading the database pauses it too. */
+  protected after(act: () => void, seconds: number): void { this.waiting.push({ left: seconds, act }); }
+  tick(dt: number): void { const due = this.waiting.filter((w) => (w.left -= dt) <= 0); this.waiting = this.waiting.filter((w) => w.left > 0); due.forEach((w) => w.act()); this.update(dt); }
+  /** Forgets anything still to come, when the player moves to another animal. */
+  leave(): void { this.waiting = []; }
+
+  protected once(name: string): boolean { if (this.told.has(name)) return false; this.told.add(name); return true; }
+  protected closeCard(): void { document.body.classList.remove('card'); $('view').focus(); }
+  protected card(title: string, html: string, button: string): void {
+    if (!this.root.visible) return; // the player has gone to another animal meanwhile
+    $('cardtitle').textContent = title; $('cardtext').innerHTML = html; $('again').textContent = button; document.body.classList.add('card');
+    $('again').onclick = () => { if (!this.life.alive) this.begin(); else this.closeCard(); };
+  }
+  protected hit(): void { document.body.classList.remove('hit'); void document.body.offsetWidth; document.body.classList.add('hit'); }
+  /** Points the warning arc at a world direction. */
+  protected compass(angle: number, level: number): void { this.sea.hud.threat(-wrapAngle(angle - (this.sea.controls.yaw + Math.PI)), level); }
+}

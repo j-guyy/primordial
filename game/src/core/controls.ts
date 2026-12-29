@@ -49,6 +49,8 @@ export class Controls {
 
   /** True while a key or its on-screen button is held. */
   holding(code: string, name: string): boolean { return this.enabled && !this.paused && (this.keys.has(code) || this.held.has(name)); }
+  /** Asked to sprint with a key or the button. Unlike `run`, pushing the stick hard does not count. */
+  get dash(): boolean { return this.holding('ShiftLeft', 'dash') || this.holding('ShiftRight', 'dash'); }
   /** Puts the camera behind the animal at once, for a new start. */
   reset(heading: number): void { this.yaw = heading + Math.PI - 0.5; this.pitch = 0.32; this.fresh = true; this.lift = 0; this.idle = 0; }
 
@@ -61,7 +63,7 @@ export class Controls {
     return { x: (-s * sy + c * sx) / l, z: (-c * sy - s * sx) / l, run: !!k('ShiftLeft', 'ShiftRight') || this.stick.length() > 0.95, swim: !!k('Space') || this.held.has('swim'), dig: !!k('KeyE') || this.held.has('dig') };
   }
 
-  update(dt: number, camera: THREE.PerspectiveCamera, target: THREE.Vector3, heading: number, moving: boolean, ground: Ground, blockers: { x: number; z: number; r: number; h: number }[]): void {
+  update(dt: number, camera: THREE.PerspectiveCamera, target: THREE.Vector3, heading: number, moving: boolean, ground: Ground, blockers: { x: number; z: number; r: number; top: number }[]): void {
     const k = this.scale; this.idle += dt; this.distance = damp(this.distance, this.far * k, 6, dt);
     if (!this.enabled) this.yaw += dt * 0.09;
     else if (moving && this.idle > 1.6) {
@@ -75,7 +77,7 @@ export class Controls {
     const ux = Math.sin(this.yaw) * c, uy = Math.sin(this.pitch), uz = Math.cos(this.yaw) * c; let clear = this.distance;
     for (const o of blockers) {
       const dx = o.x - this.look.x, dz = o.z - this.look.z, along = (dx * ux + dz * uz) / (c * c), miss = Math.hypot(dx - ux * along, dz - uz * along);
-      if (along > 3 * k && along < clear + 2 && miss < o.r + 0.5 * k && this.look.y + uy * along < ground.height(o.x, o.z) + o.h) clear = Math.max(5 * k, along - o.r - 1.6 * k);
+      if (along > 3 * k && along < clear + 2 && miss < o.r + 0.5 * k && this.look.y + uy * along < o.top) clear = Math.max(5 * k, along - o.r - 1.6 * k);
     }
     this.near = damp(this.near, clear, clear < this.near ? 10 : 2.5, dt);
     const at = new THREE.Vector3(Math.sin(this.yaw) * c, Math.sin(this.pitch), Math.cos(this.yaw) * c).multiplyScalar(this.near).add(this.look);

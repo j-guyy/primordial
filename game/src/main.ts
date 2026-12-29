@@ -1,6 +1,10 @@
 import * as THREE from 'three/webgpu';
 import './style.css';
-import { Play } from './game/play.ts';
+import { TrilobiteLife } from './game/play.ts';
+import { PikaiaLife } from './game/pikaia-life.ts';
+import { AnomalocarisLife } from './game/anomalocaris-life.ts';
+import type { Chapter, Sea } from './game/chapter.ts';
+import { ANOMALOCARIS_STAGES, PIKAIA_STAGES, STAGES } from './game/life.ts';
 import { Journal, LEVELS } from './game/journal.ts';
 import { Guide } from './ui/guide.ts';
 import { Studio } from './ui/studio.ts';
@@ -23,7 +27,7 @@ function chosenQuality(): Quality {
 }
 
 const SAVE = 'primordial.life';
-const load = (): { life?: any; journal?: any } => { try { const v = JSON.parse(localStorage.getItem(SAVE) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+const load = (): { life?: any; lives?: any; journal?: any; animal?: string } => { try { const v = JSON.parse(localStorage.getItem(SAVE) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const progress = async (text: string, part: number) => { $('status').textContent = text; $('bar').style.width = `${part * 100}%`; await breathe(); await breathe(); };
@@ -48,10 +52,10 @@ async function main(): Promise<void> {
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 50 : 36; camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); resize();
 
-  const limit = (p: THREE.Vector3, radius: number) => {
-    const edge = WORLD / 2 - 9, d = Math.hypot(p.x, p.z); if (d > edge) { p.x *= edge / d; p.z *= edge / d; }
+  const within = (edge: number) => (p: THREE.Vector3, radius: number) => {
+    const d = Math.hypot(p.x, p.z); if (d > edge) { p.x *= edge / d; p.z *= edge / d; }
     for (const o of flora.obstacles) {
-      if (p.y > terrain.height(o.x, o.z) + o.h) continue;
+      if (p.y > o.top) continue;
       const dx = p.x - o.x, dz = p.z - o.z, r = o.r + radius, l = Math.hypot(dx, dz);
       if (l < r && l > 1e-4) { p.x = o.x + (dx / l) * r; p.z = o.z + (dz / l) * r; }
     }
@@ -64,44 +68,65 @@ async function main(): Promise<void> {
     KeyH: () => document.body.classList.toggle('clean'),
   };
   const controls = new Controls(canvas, $('stick'), (code) => act[code]?.());
-  controls.hold($('swim'), 'swim'); controls.hold($('dig'), 'dig'); controls.hold($('moult'), 'moult');
+  controls.hold($('swim'), 'swim'); controls.hold($('dig'), 'dig'); controls.hold($('moult'), 'moult'); controls.hold($('dash'), 'dash');
 
   const saved = load(), journal = new Journal(saved.journal), hud = new Hud();
-  const play = new Play(scene, terrain, silt, flora.obstacles, limit, controls, hud, sound, journal, preset.texture / 2, saved.life ?? null), animal = play.player;
+  // Saves from the first build held only the trilobite's life.
+  const lives: Record<string, any> = saved.lives && typeof saved.lives === 'object' ? { ...saved.lives } : saved.life ? { olenoides: saved.life } : {};
+  const sea: Sea = { terrain, silt, rocks: flora.obstacles, limit: within(WORLD / 2 - 9), wide: within(400), controls, hud, sound, journal, texture: preset.texture / 2 };
+  const KINDS = { olenoides: { make: TrilobiteLife, stages: STAGES }, pikaia: { make: PikaiaLife, stages: PIKAIA_STAGES }, anomalocaris: { make: AnomalocarisLife, stages: ANOMALOCARIS_STAGES } }; type Kind = keyof typeof KINDS;
+  const made = new Map<Kind, Chapter>(); let play!: Chapter, steps = 0;
   const guide = new Guide(journal), studio = new Studio(renderer, quality, preset.texture / 2, scene.environment, canvas, () => guide.open);
-  const store = () => { try { localStorage.setItem(SAVE, JSON.stringify({ life: play.life.save(), journal: journal.save() })); } catch { /* playing without saving still works */ } };
-  play.onSave = store; let latest = '';
+  const store = () => { for (const [id, c] of made) lives[id] = c.life.save(); try { localStorage.setItem(SAVE, JSON.stringify({ lives, journal: journal.save(), animal: play.id })); } catch { /* playing without saving still works */ } };
+  const probe = new THREE.Vector3(), onScreen = (p: THREE.Vector3) => { probe.copy(p).project(camera); return Math.abs(probe.x) < 0.95 && Math.abs(probe.y) < 0.95 && probe.z < 1; };
+  const describe = () => { for (const b of document.querySelectorAll<HTMLButtonElement>('#choose button')) { const id = b.dataset.id as Kind, l = lives[id], n = KINDS[id].stages, at = n[l?.stage] ? l.stage : 0; b.querySelector('small')!.textContent = at === n.length - 1 ? 'Fully grown' : l && (at > 0 || l.eaten > 0) ? `${n[at].name}, ${n[at].length} cm` : 'New life'; b.setAttribute('aria-pressed', String(id === play.id)); } $('start').textContent = lives[play.id]?.stage > 0 || lives[play.id]?.eaten > 0 ? 'Continue' : 'Start'; };
+
+  /** Puts one animal in the water and hides the others. Each is built the first time it is chosen. */
+  const choose = (id: Kind) => {
+    if (play) play.leave();
+    let c = made.get(id); if (!c) { c = new KINDS[id].make(sea, lives[id] ?? null); c.onScreen = onScreen; c.onSave = store; made.set(id, c); scene.add(c.root); }
+    else if (!c.life.alive) c.begin(); else controls.reset(c.view.yaw);
+    play = c; steps = c.view.steps; for (const x of made.values()) x.root.visible = x === c; document.body.classList.remove('card'); hud.clear();
+    hud.flag('energy', 'show', false); hud.flag('moult', 'show', false);
+    const word = { KeyW: id === 'olenoides' ? 'walk' : 'swim' }.KeyW;
+    $('help').innerHTML = [`W-A-S-D ${word}`, ...c.keys.split(', '), 'C creatures', 'Drag look', 'Scroll zoom', 'H hide this'].map((k) => { const i = k.indexOf(' '); return `<span><b>${k.slice(0, i).replace(/-/g, ' ')}</b> ${k.slice(i + 1)}</span>`; }).join('');
+    for (const [el, label] of [['swim', c.buttons.swim], ['dig', c.buttons.dig], ['moult', c.buttons.action], ['dash', c.buttons.dash]]) { $(el).textContent = label; $(el).hidden = !label; }
+    canvas.setAttribute('aria-label', `${CREATURES.find((x) => x.id === id)!.name} in the Cambrian sea`); describe();
+  };
+  const first = (saved.animal && saved.animal in KINDS ? saved.animal : 'olenoides') as Kind; choose(first);
+  $('choose').onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && b.dataset.id !== play.id) choose(b.dataset.id as Kind); };
+  let latest = '';
   journal.onNew = (id, level) => { const c = CREATURES.find((x) => x.id === id)!; latest = id; guide.count(); sound.cue('find'); hud.toast(`<b>${LEVELS[level]}: <i>${c.name}</i></b> ${phone ? 'Tap Creatures to read more.' : 'Press C to read more.'}`); store(); };
   guide.onToggle = (open) => { controls.paused = open; if (open) latest = ''; };
   const fresh = () => latest || undefined; // open at whatever was just discovered
   $('book').onclick = () => guide.toggle(true, fresh());
   guide.onShow = (id) => studio.show(id);
-  if (saved.life?.stage > 0 || journal.met > 0) { $('start').textContent = 'Continue'; $('fresh').hidden = false; }
-  $('fresh').onclick = () => { try { localStorage.removeItem(SAVE); } catch { /* nothing was stored */ } location.reload(); };
+  if (journal.met > 0) $('fresh').hidden = false;
+  let sure = false; $('fresh').onclick = () => { if (!sure) { sure = true; $('fresh').textContent = 'Erase every life and the database?'; return; } try { localStorage.removeItem(SAVE); } catch { /* nothing was stored */ } location.reload(); };
 
   $('lamp').onclick = act.KeyL; $('sound').onclick = act.KeyM;
   $('quality').textContent = quality === 'high' ? 'Graphics: high' : 'Graphics: light';
   $('quality').onclick = () => { const next = quality === 'high' ? 'low' : 'high'; try { localStorage.setItem('primordial.quality', next); location.reload(); } catch { location.search = `?quality=${next}`; } };
 
-  let steps = 0, slow = 0, frames = 0; const probe = new THREE.Vector3();
-  play.onScreen = (p) => { probe.copy(p).project(camera); return Math.abs(probe.x) < 0.95 && Math.abs(probe.y) < 0.95 && probe.z < 1; };
+  let slow = 0, frames = 0;
   const tick = (dt: number) => {
     if (guide.open) return; // reading pauses the sea
-    const input = controls.read(); play.eye.copy(camera.position); play.update(dt);
+    const input = controls.read(); play.eye.copy(camera.position); play.tick(dt);
     // Everything about the camera follows the size of the animal, so that a young one sees a bigger world.
-    const scale = Math.pow(animal.size, 0.8); controls.scale = view.scale.value = snow.scale.value = scale;
-    controls.update(dt, camera, animal.position, animal.yaw, Math.hypot(input.x, input.z) > 0.05, terrain, flora.obstacles);
-    water.update(dt, animal.position, camera, scale); snow.centre.value.copy(camera.position).lerp(animal.position, 0.6); silt.update(dt, camera); flora.update(camera.position);
-    view.focus.value = Math.max(1.2, camera.position.distanceTo(animal.position) - scale);
-    if (animal.steps !== steps) { sound.step((input.run ? 0.9 : 0.55) * Math.sqrt(animal.size)); steps = animal.steps; }
-    sound.update(animal.digging, animal.swimming);
+    const at = play.view, scale = at.scale; controls.scale = view.scale.value = snow.scale.value = scale;
+    controls.update(dt, camera, at.position, at.yaw, Math.hypot(input.x, input.z) > 0.05, terrain, flora.obstacles);
+    water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); flora.update(camera.position);
+    view.focus.value = Math.max(1.2, camera.position.distanceTo(at.position) - scale);
+    if (at.steps !== steps) { sound.step((input.run ? 0.9 : 0.55) * at.weight); steps = at.steps; }
+    sound.update(at.digging, at.swimming);
   };
 
   await progress('Adjusting the lights', 0.85);
   camera.position.set(3, 2, 3); tick(1 / 60);
   await renderer.compileAsync(scene, camera); view.render();
   await progress('', 1); document.body.classList.add('ready');
-  $('start').onclick = () => { document.body.classList.add('playing'); controls.enabled = true; journal.learn('olenoides', 1); sound.start(); canvas.focus(); };
+  $('start').onclick = () => { document.body.classList.add('playing'); controls.enabled = true; journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };
+  $('change').onclick = () => { store(); play.leave(); controls.enabled = false; document.body.classList.remove('playing', 'card'); if (!play.life.alive) play.begin(); $('fresh').hidden = false; describe(); $('start').focus(); };
 
   let last = performance.now(); const manual = params.has('manual');
   const frame = (now: number) => {
@@ -110,7 +135,7 @@ async function main(): Promise<void> {
     if (++frames > 60 && document.visibilityState === 'visible') { slow = slow * 0.97 + real * 0.03; if (slow > 24 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.85); renderer.setPixelRatio(ratio); resize(); slow = 12; frames = 0; } }
   };
   if (!manual) renderer.setAnimationLoop(frame);
-  (window as any).primordial = { animal, play, guide, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => view.render() };
+  (window as any).primordial = { get play() { return play; }, get animal() { return (play as any).player; }, choose, guide, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => view.render() };
 }
 
 main().catch((e) => { console.error(e); document.body.classList.add('failed'); $('status').textContent = 'This browser could not start the 3D view. Try the latest Chrome, Edge or Safari.'; });

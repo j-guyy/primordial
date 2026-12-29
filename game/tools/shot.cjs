@@ -2,7 +2,18 @@
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs');
 const path = require('path');
+const PIK = "P.choose('pikaia');", ANO = "P.choose('anomalocaris');", AWAY = "P.play.overhead?.begin(P.animal.position.x,P.animal.position.z,95);";
 const scenes = {
+  pikaia: { js: PIK, cam: [2.1, 0.15, 13], walk: 1 }, pikfeed: { js: PIK + "const c=P.play.food.list[0],a=P.animal.position;c.x=a.x+2;c.z=a.z+2", cam: [2.3, 0.3, 17] },
+  pikhunt: { js: PIK + "const m=P.play.overhead,a=P.animal; m.move.place(a.position.x+Math.sin(a.yaw)*48,a.position.z+Math.cos(a.yaw)*48,a.yaw+Math.PI,14); m.mind.mood='stoop'; m.mind.timer=9; P.play.life.grace=99", cam: [3.5, 0.02, 24] },
+  pikadult: { js: PIK + "const l=P.play.life; l.stage=3; l.length=5.5", cam: [1.7, 0.1, 9], walk: 0.6 },
+  ano: { js: ANO, cam: [2.3, 0.2, 15], walk: 1 }, anofront: { js: ANO, cam: [0.5, 0.05, 14], walk: 1 }, anotop: { js: ANO, cam: [2.8, 1.0, 17], walk: 1.5 },
+  anoadult: { js: ANO + "const l=P.play.life; l.stage=3; l.length=37", cam: [2.5, 0.15, 17], walk: 2 },
+  anochase: { js: ANO + "const a=P.animal; P.play.shoal.settle(0,a.position.x+Math.sin(a.yaw)*26,a.position.z+Math.cos(a.yaw)*26,0,1,4)", cam: [3.0, 0.25, 17], walk: 0.3 },
+  overhead: { js: "P.choose('olenoides'); const m=P.play.overhead,a=P.animal; m.move.place(a.position.x+Math.sin(a.yaw)*34,a.position.z+Math.cos(a.yaw)*34,a.yaw+2,16)", cam: [3.3, 0.02, 22] },
+  guide4: { js: "for(const n of [1,2,3]){P.journal.learn('pikaia',n);P.journal.learn('anomalocaris',n)} P.guide.toggle(true,'anomalocaris'); P.guide.select('anomalocaris')", guide: 1 },
+  tail: { js: "P.journal.learn('anomalocaris',1); P.guide.toggle(true,'anomalocaris'); P.guide.select('anomalocaris')", guide: 1, turn: [2.6, 0.5, 0.55] }, belly: { js: "P.guide.select('anomalocaris')", guide: 1, turn: [0.5, 0.05, 0.6] },
+  guide5: { js: "for(const n of [1,2]) P.journal.learn('pikaia',n); P.guide.toggle(true,'pikaia'); P.guide.select('pikaia')", guide: 1 },
   title: { cam: [2.2, 0.3, 14] },
   side: { cam: [2.1, 0.22, 13], walk: 1.2 },
   top: { cam: [0.6, 1.15, 14] },
@@ -48,16 +59,17 @@ const scenes = {
         if (!title) document.body.classList.add('playing');
         c.enabled = !title;
         const run = (codes, sec) => { codes.forEach((k) => dispatchEvent(new KeyboardEvent('keydown', { code: k }))); P.step(1 / 60, Math.round(sec * 60)); };
+        if (!s.guide && !/choose/.test(s.js || '') && P.play.id !== 'olenoides') P.choose('olenoides');
         if (s.js) new Function('P', s.js)(P);
-        if (s.guide) { for (let i = 0; i < 30; i++) P.studio.models.get(P.studio.shown).walker?.update(1 / 60, { x: 0, z: 0 }, () => {}); P.studio.render(1 / 60); await new Promise((r) => setTimeout(r, 200)); P.studio.render(1 / 60); return {}; }
+        if (s.guide) { for (let i = 0; i < 30; i++) { const m = P.studio.models.get(P.studio.shown); m.walker?.update(1 / 60, { x: 0, z: 0 }, () => {}); m.live?.(1 / 60); } P.studio.render(1 / 60); await new Promise((r) => setTimeout(r, 200)); for (let i = 0; i < 25; i++) P.studio.render(1 / 60); if (s.turn) { P.studio.yaw = s.turn[0]; P.studio.pitch = s.turn[1]; P.studio.zoom = s.turn[2]; for (let i = 0; i < 25; i++) P.studio.render(1 / 60); } await new Promise((r) => setTimeout(r, 300)); P.studio.render(1 / 60); await new Promise((r) => setTimeout(r, 300)); return {}; }
         if (P.guide.open) P.guide.toggle(false);
         if (s.walk) run(['KeyW'], s.walk); if (s.dig) run(['KeyE'], s.dig); if (s.swim) run(['Space', 'KeyW'], s.swim);
-        if (s.cam) { c.yaw = P.animal.yaw + s.cam[0]; c.pitch = s.cam[1]; c.distance = c.far = s.cam[2]; c.idle = 0; }
+        if (s.cam) { c.yaw = P.animal.yaw + s.cam[0]; c.pitch = s.cam[1]; c.far = s.cam[2]; c.distance = c.far * P.play.view.scale; c.idle = 0; }
         P.step(1 / 60, 50);
-        for (let i = 0; i < 40; i++) P.water.update(1 / 10, P.animal.position, P.camera);
+        for (let i = 0; i < 40; i++) P.water.update(1 / 10, P.animal.position, P.camera, P.play.view.scale);
         P.render(); await new Promise((r) => setTimeout(r, 200)); P.render();
         ['KeyW', 'KeyE', 'Space'].forEach((k) => dispatchEvent(new KeyboardEvent('keyup', { code: k })));
-        return { pos: P.animal.position.toArray().map((v) => +v.toFixed(2)), alt: +P.animal.altitude.toFixed(2) };
+        return { pos: P.animal.position.toArray().map((v) => +v.toFixed(2)), alt: +(P.animal.altitude ?? 0).toFixed(2) };
       }, [s, n === 'title']);
       await page.waitForTimeout(s.wait ?? 400);
       await page.screenshot({ path: path.join(out, n + '.png'), timeout: 120000 }); console.log(n, JSON.stringify(info), Date.now() - t + 'ms');

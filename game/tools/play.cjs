@@ -45,6 +45,32 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     }
     return { careless, seconds: Math.round(t), stage: L.stage, eaten: L.eaten, deaths: L.deaths, bites, hunts, log, journal: P.journal.save(), saved: !!localStorage.getItem('primordial.life') };
   }, process.argv.includes('careless'));
+  // The two swimmers, lived through the same keys: Pikaia grazes and hides, Anomalocaris chases and grabs.
+  const swimmer = (id, seconds) => page.evaluate(([id, seconds, careless]) => {
+    const P = window.primordial, C = P.controls, down = new Set(), log = [], t0 = performance.now(); document.body.classList.remove('card');
+    const key = (k, on) => { if (on === down.has(k)) return; on ? down.add(k) : down.delete(k); dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: k })); };
+    P.choose(id); const L = P.play.life; Object.assign(L, { stage: 0, deaths: 0, eaten: 0 }); P.play.begin(); let t = 0, stage = 0, hunts = 0, was = false, tap = 0, tries = 0;
+    while (t < seconds && performance.now() - t0 < 25000 && !L.adult) {
+      const p = P.animal.position;
+      if (!L.alive) { key('KeyW', false); P.step(1 / 60, 150); t += 2.5; document.getElementById('again').click(); log.push(`died ${Math.round(t)}s at ${L.now.length}`); continue; }
+      if (id === 'pikaia') {
+        const o = P.play.overhead, m = o.mind.mood, danger = !careless && (m === 'notice' || m === 'stoop' || m === 'strike'), q = o.move.position; if (danger && !was) hunts++; was = danger;
+        const c = P.play.food.list.filter((c) => c.left > 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0], r = P.play.sea.rocks.filter((r) => Math.hypot(r.x, r.z) < 100).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+        const near = Math.hypot(r.x - p.x, r.z - p.z), inside = near < r.r + 1.6, side = Math.atan2(q.x - p.x, q.z - p.z) + 1.57, go = m === 'strike' ? side : danger ? Math.atan2(r.x - p.x, r.z - p.z) : Math.atan2(c.x - p.x, c.z - p.z), d = Math.hypot(c.x - p.x, c.z - p.z);
+        C.yaw = go + Math.PI; key('KeyW', danger ? !inside : d > c.r * 0.5); key('KeyE', P.animal.altitude > 1.6); key('ShiftLeft', m === 'strike' || (danger && near < 25)); key('Space', false);
+      } else {
+        const f = P.play.shoal.list.filter((f) => f.alive && !P.play.sea.rocks.some((r) => Math.hypot(r.x - f.x, r.z - f.z) < r.r + 1.5)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; tap -= 0.1;
+        if (f) { const d = Math.hypot(f.x - p.x, f.z - p.z), lead = Math.min(0.5, d / 40); C.yaw = Math.atan2(f.x + Math.sin(f.yaw) * f.speed * lead - p.x, f.z + Math.cos(f.yaw) * f.speed * lead - p.z) + Math.PI; const dy = f.y + L.length * 0.05 - p.y; key('Space', dy > 2); key('KeyE', dy < -2); key('ShiftLeft', d < 60 && d > L.length * 0.6); const snap = d < L.length * 0.95 && tap <= 0; if (snap) { tap = 1; tries++; } key('KeyF', L.ready || snap); }
+        key('KeyW', !L.ready);
+      }
+      P.step(1 / 60, 6); t += 0.1; if (L.stage !== stage) { stage = L.stage; log.push(`grew ${Math.round(t)}s to ${L.now.length}`); }
+      if (![p.x, p.y, p.z, ...P.camera.position.toArray()].every(Number.isFinite)) return 'broke';
+    }
+    [...down].forEach((k) => key(k, false)); return { id, seconds: Math.round(t), stage: L.stage, eaten: L.eaten, deaths: L.deaths, hunts, tries, msPerStep: +((performance.now() - t0) / (t * 60)).toFixed(2), log };
+  }, [id, seconds, process.argv.includes('careless')]);
+  const swimmers = [await swimmer('pikaia', 700), await swimmer('anomalocaris', 700)]; console.log(JSON.stringify(swimmers, null, 1));
+  if (swimmers.some((s) => typeof s === 'string' || s.stage < 1)) process.exitCode = 1;
+  const old = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('primordial.life')); return Object.keys(s.lives); }); console.log('saved lives', old.join(', '));
   // The database pauses the sea and opens on what was found.
   const guide = await page.evaluate(() => { const P = window.primordial; document.body.classList.remove('card'); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyC' })); const x = P.animal.position.x, open = P.guide.open; P.step(1 / 60, 60); const paused = P.animal.position.x === x, title = document.querySelector('#entry h2').textContent, links = document.querySelectorAll('#entry a').length; dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); return { open, paused, title, links, closed: !P.guide.open }; });
   console.log(JSON.stringify({ lives, guide }, null, 1));

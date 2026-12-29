@@ -1,6 +1,6 @@
 import { clamp, damp } from '../core/noise.ts';
 
-/** The rules of one trilobite life, free of graphics so that they can be tested. Lengths are cm. */
+/** The rules of one life, free of graphics so that they can be tested. Lengths are cm. */
 export interface Stage { name: string; length: number; food: number }
 // Sizes run from a juvenile to a full adult. How many moults that takes, and how fast, is chosen for play.
 export const STAGES: Stage[] = [
@@ -9,6 +9,20 @@ export const STAGES: Stage[] = [
   { name: 'Nearly grown', length: 5.6, food: 6 },
   { name: 'Adult', length: 8, food: 0 },
 ];
+export const PIKAIA_STAGES: Stage[] = [
+  { name: 'Young', length: 1.8, food: 4 },
+  { name: 'Growing', length: 2.8, food: 6 },
+  { name: 'Nearly grown', length: 4, food: 8 },
+  { name: 'Adult', length: 5.5, food: 0 },
+];
+export const ANOMALOCARIS_STAGES: Stage[] = [
+  { name: 'Young hunter', length: 12, food: 4 },
+  { name: 'Growing', length: 19, food: 5 },
+  { name: 'Nearly grown', length: 28, food: 6 },
+  { name: 'Adult', length: 37, food: 0 },
+];
+/** How long an Anomalocaris can go without food, and how much of that one Pikaia-sized catch buys back. */
+export const HUNGER_TIME = 100, MEAL = 0.34;
 export const SOFT_TIME = 25, WOUND_TIME = 45, MOULT_TIME = 3, GRACE = 5;
 /** Sidneyia takes small trilobites, or larger ones whose new shell has not hardened. */
 export const PREY_LENGTH = 6;
@@ -16,23 +30,34 @@ export const PREY_LENGTH = 6;
 export interface Saved { stage: number; scar: number; deaths: number; eaten: number }
 
 export class Life {
-  stage = 0; food = 0; soft = 0; wound = 0; grace = 0; scar = 0; deaths = 0; eaten = 0; alive = true; moulting = 0;
-  length = STAGES[0].length;
+  stage = 0; food = 0; soft = 0; wound = 0; grace = 0; scar = 0; deaths = 0; eaten = 0; alive = true; moulting = 0; energy = 1; wear = 0;
+  length: number; readonly stages: Stage[];
 
-  constructor(saved?: Partial<Saved> | null) {
+  constructor(saved?: Partial<Saved> | null, stages: Stage[] = STAGES) {
+    this.stages = stages; this.length = stages[0].length;
     if (saved) {
       const n = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(Math.floor(v), 0, max) : 0);
-      this.stage = n(saved.stage, STAGES.length - 1); this.scar = clamp(Number(saved.scar) || 0); this.deaths = n(saved.deaths, 1e6); this.eaten = n(saved.eaten, 1e6);
-      this.length = STAGES[this.stage].length;
+      this.stage = n(saved.stage, stages.length - 1); this.scar = clamp(Number(saved.scar) || 0); this.deaths = n(saved.deaths, 1e6); this.eaten = n(saved.eaten, 1e6);
+      this.length = stages[this.stage].length;
     }
   }
-  get now(): Stage { return STAGES[this.stage]; }
-  get adult(): boolean { return this.stage === STAGES.length - 1; }
+  get now(): Stage { return this.stages[this.stage]; }
+  get adult(): boolean { return this.stage === this.stages.length - 1; }
   get full(): number { return this.adult ? 1 : clamp(this.food / this.now.food); }
   get ready(): boolean { return this.alive && !this.adult && this.food >= this.now.food; }
   get hunted(): boolean { return this.alive && (this.now.length < PREY_LENGTH || this.soft > 0.15); }
 
   eat(): void { this.eaten++; if (!this.adult) this.food = Math.min(this.now.food, this.food + 1); }
+
+  /** Growth without a moult, for an animal with no shell to shed. */
+  grow(): boolean { if (!this.ready) return false; this.stage++; this.food = 0; return true; }
+  /** Caught by something it cannot survive. */
+  die(): void { if (this.alive) { this.alive = false; this.deaths++; } }
+  /** A big hunter burns through its food. Returns true at the moment it starves. */
+  hunger(dt: number): boolean { if (!this.alive) return false; this.energy = Math.max(0, this.energy - dt / HUNGER_TIME); this.wear = Math.max(0, this.wear - dt / 70); if (this.energy > 0) return false; this.die(); return true; }
+  catch(): void { this.eat(); this.energy = Math.min(1, this.energy + MEAL); }
+  /** Closing the limbs on hard shell bends their spines. */
+  blunt(): void { this.wear = Math.min(1, this.wear + 0.4); }
 
   /** Call every frame with whether the player is holding still to moult. Returns true at the moment the shell splits. */
   moult(dt: number, holding: boolean): boolean {
@@ -56,6 +81,6 @@ export class Life {
   }
 
   /** Back to the last moult: same size, hungry again, with a little time to get going. */
-  restart(): void { this.alive = true; this.food = this.soft = this.wound = this.moulting = 0; this.grace = 12; this.length = this.now.length; }
+  restart(): void { this.alive = true; this.food = this.soft = this.wound = this.moulting = this.wear = 0; this.energy = 1; this.grace = 12; this.length = this.now.length; }
   save(): Saved { return { stage: this.stage, scar: this.scar, deaths: this.deaths, eaten: this.eaten }; }
 }

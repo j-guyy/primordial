@@ -17,6 +17,7 @@ const LIMBS: [string, string] = ['Bicknell and others, 2021', 'https://doi.org/1
 const LEGS: [string, string] = ['Losso and others, 2025', 'https://doi.org/10.1186/s12915-025-02335-3'];
 const TRACE: [string, string] = ['Jensen, 1990', 'https://doi.org/10.1111/j.1502-3931.1990.tb01779.x'];
 const HURT: [string, string] = ['Bicknell and Smith, 2023', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10613439'];
+const PREY: [string, string] = ['Bicknell and others, 2023', 'https://doi.org/10.1098/rspb.2023.0638'];
 const wiki = (page: string): [string, string] => ['Wikipedia', `https://en.wikipedia.org/wiki/${page}`];
 
 const later = (id: string, name: string): Creature => ({ id, name, full: name, kind: '', size: '', lengthCm: 0, intro: '', ready: false, lived: [], known: [], toObserve: '', toUnderstand: '' });
@@ -24,7 +25,7 @@ const later = (id: string, name: string): Creature => ({ id, name, full: name, k
 export const CREATURES: Creature[] = [
   {
     id: 'olenoides', name: 'Olenoides', full: 'Olenoides serratus', kind: 'Trilobite', size: 'Up to 9 cm long', lengthCm: 9, ready: true,
-    intro: 'This is you. A trilobite with a hard shell on its back, a pair of legs under every segment, and feelers at both ends.',
+    intro: 'A trilobite with a hard shell on its back, a pair of legs under every segment, and feelers at both ends.',
     toObserve: 'Dig up a meal and eat it.', toUnderstand: 'Survive a moult until your new shell has hardened.',
     lived: [
       { text: 'It walked over the sea floor, dug into the mud and could probably make short swims.', evidence: 'inferred', source: LEGS },
@@ -41,7 +42,7 @@ export const CREATURES: Creature[] = [
   },
   {
     id: 'sidneyia', name: 'Sidneyia', full: 'Sidneyia inexpectans', kind: 'Early arthropod', size: 'At least 16 cm long', lengthCm: 16, ready: true,
-    intro: 'The hunter you need to watch for. Broad and smooth, with eyes on stalks, a narrow abdomen and a tail fan.',
+    intro: 'The hunter that young trilobites need to watch for. Broad and smooth, with eyes on stalks, a narrow abdomen and a tail fan.',
     toObserve: 'Be noticed by one, and see how it hunts.', toUnderstand: 'Be caught by one, or get away from two hunts.',
     lived: [
       { text: 'Its last meals are still inside it: mostly small trilobites, with some brachiopods and probably worms.', evidence: 'fossil', source: ZACAI },
@@ -51,7 +52,7 @@ export const CREATURES: Creature[] = [
     ],
     known: [
       { text: 'Broken shell collected in a pocket near the end of its gut. Reading that pocket is like reading a menu 505 million years old.', evidence: 'fossil', source: ZACAI },
-      { text: 'That is why Sidneyia hunts you here and Anomalocaris does not: young trilobites are found inside this animal.', evidence: 'fossil', source: ZACAI },
+      { text: 'That is why Sidneyia is the main hunter of trilobites here: young trilobites are found inside this animal.', evidence: 'fossil', source: ZACAI },
       { text: 'Still argued about: how much of its food it caught alive, and how much was already dead.', evidence: 'inferred', source: ZACAI },
       { text: 'Family: an early arthropod on a branch close to the trilobites, but without their hard, mineral shell.', source: wiki('Sidneyia') },
     ],
@@ -72,7 +73,40 @@ export const CREATURES: Creature[] = [
       { text: 'Family: a priapulid. A few kinds of priapulid worm still burrow in sea mud today.', source: wiki('Priapulida') },
     ],
   },
-  later('anomalocaris', 'Anomalocaris'), later('pikaia', 'Pikaia'), later('marrella', 'Marrella'), later('hallucigenia', 'Hallucigenia'), later('wiwaxia', 'Wiwaxia'),
+  {
+    id: 'pikaia', name: 'Pikaia', full: 'Pikaia gracilens', kind: 'Early chordate', size: 'Up to 5.5 cm long', lengthCm: 5.5, ready: true,
+    intro: 'A thin, flat swimmer with two small feelers and no eyes. It is one of the oldest known relatives of animals with a backbone, and that includes you.',
+    toObserve: 'Feed as one, or catch one.', toUnderstand: 'Live as one until it is fully grown.',
+    lived: [
+      { text: 'It swam by bending its body from side to side, using rows of muscle blocks. Its muscles seem to have been the slow kind, so it was no sprinter.', evidence: 'inferred', source: wiki('Pikaia') },
+      { text: 'Mud in its gut suggests that it fed on bits of food in the mud. It could swim freely but probably spent time on the bottom too.', evidence: 'inferred', source: ROM('pikaia-gracilens') },
+      { text: 'It was rare. It makes up only about 3 in every 10,000 animals collected from its rock layer.', evidence: 'fossil', source: ROM('pikaia-gracilens') },
+      { text: 'Living in small groups, hiding among sponges and being hunted by Anomalocaris are choices for the game. No fossil shows any of them.', evidence: 'guess' },
+    ],
+    known: [
+      { text: 'A study of 114 specimens counted about 100 muscle blocks, a head with two lobes and two feelers, and at least nine pairs of small growths behind the head. It found no eyes.', evidence: 'fossil', source: ['Conway Morris and Caron, 2012', 'https://doi.org/10.1111/j.1469-185X.2012.00220.x'] },
+      { text: 'For years it was drawn upside down. In 2024 a study recognised its gut and a nerve cord, and turned it over. You are playing the new version.', evidence: 'inferred', source: ['Mussini and others, 2024', 'https://doi.org/10.1016/j.cub.2024.05.026'] },
+      { text: 'Family: the branch that leads to all chordates, the group of fish, frogs, birds and people. It is a side branch, not our direct ancestor.', evidence: 'inferred', source: ['Mussini and others, 2024', 'https://doi.org/10.1016/j.cub.2024.05.026'] },
+    ],
+  },
+  {
+    id: 'anomalocaris', name: 'Anomalocaris', full: 'Anomalocaris canadensis', kind: 'Radiodont', size: 'About 34 to 38 cm long, not counting front limbs and tail fan', lengthCm: 38, ready: true,
+    intro: 'The giant of its sea. It swam with rows of side flaps, saw with large eyes on stalks, and seized food with two spiny limbs.',
+    toObserve: 'Be hunted by one, or make a catch as one.', toUnderstand: 'As one, find out which food its limbs cannot handle.',
+    lived: [
+      { text: 'Its front limbs were built for speed and soft prey. In a computer model they could snap out quickly, but hard shell would have damaged them.', evidence: 'inferred', source: PREY },
+      { text: 'It probably chased soft swimmers in bright, open water, with the limbs stretched out in front to slip through the water.', evidence: 'inferred', source: PREY },
+      { text: 'Its fan-shaped tail suited it to quick turns more than to steady cruising.', evidence: 'inferred', source: ['Sheppard and others, 2018', 'https://doi.org/10.1093/icb/icy014'] },
+      { text: 'Its speed, how long it lasts without food, and its taste for Pikaia and fresh-moulted trilobites are chosen for the game.', evidence: 'guess' },
+    ],
+    known: [
+      { text: 'Its name means strange shrimp. The first fossils found were loose front limbs, and they were taken for the bodies of shrimps.', evidence: 'fossil', source: wiki('Anomalocaris') },
+      { text: 'A close relative from Australia had more than 24,000 lenses in each eye, among the sharpest eyes of its time.', evidence: 'fossil', source: ['Paterson and others, 2020', 'https://doi.org/10.1126/sciadv.abc6721'] },
+      { text: 'Still argued about: whether it ever ate trilobites. Healed bites were long blamed on it, but the 2023 model of its limbs says hard shell was beyond it.', evidence: 'inferred', source: PREY },
+      { text: 'Family: a radiodont, an early branch on the way to arthropods such as insects and crabs. None are alive today.', source: wiki('Radiodonta') },
+    ],
+  },
+  later('marrella', 'Marrella'), later('hallucigenia', 'Hallucigenia'), later('wiwaxia', 'Wiwaxia'),
 ];
 
 export const EVIDENCE: Record<Evidence, string> = { fossil: 'Fossil evidence', inferred: 'Inferred', guess: 'Our guess' };

@@ -53,7 +53,7 @@ export class Terrain {
 
   /** A coarse ring that carries the sea floor out into the haze. */
   private surroundings(material: THREE.Material): THREE.Mesh {
-    const rings = 60, seg = 160, pos: number[] = [], idx: number[] = [];
+    const rings = 130, seg = 360, pos: number[] = [], idx: number[] = [];
     for (let r = 0; r <= rings; r++) for (let s = 0; s <= seg; s++) {
       const a = (s / seg) * Math.PI * 2, c = Math.cos(a), d = Math.sin(a);
       const inner = (WORLD / 2 - 1) / Math.max(Math.abs(c), Math.abs(d));
@@ -68,7 +68,7 @@ export class Terrain {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('dug', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3), 1));
     g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, material); m.receiveShadow = false;
+    const m = new THREE.Mesh(g, material); m.receiveShadow = true;
     return m;
   }
 
@@ -106,6 +106,7 @@ export class Terrain {
   }
 
   height(x: number, z: number): number {
+    if (Math.abs(x) > WORLD / 2 - 1 || Math.abs(z) > WORLD / 2 - 1) return baseHeight(x, z) - 0.05; // the outer floor, which cannot be dug
     const u = clamp((x + WORLD / 2) / CELL, 0, N - 1e-3), v = clamp((z + WORLD / 2) / CELL, 0, N - 1e-3);
     const i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, n = j * ROW + i;
     const h = (k: number) => this.base[k] + this.delta[k];

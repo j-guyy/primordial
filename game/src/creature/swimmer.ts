@@ -1,0 +1,38 @@
+import * as THREE from 'three/webgpu';
+import { clamp, damp, wrapAngle } from '../core/noise.ts';
+import type { Ground, Limit } from './walker.ts';
+
+/** How a swimming animal moves. Speeds are cm/s at full size and shrink with the square root of length. */
+export interface Fins { cruise: number; dash: number; turn: number; climb: number; keel: number; ceiling: number; dashTime: number; rest: number; radius: number }
+/** `up` runs from -1 (dive) to 1 (rise). */
+export interface Steer { x: number; z: number; up: number; dash: boolean }
+
+export class Swimmer {
+  readonly position = new THREE.Vector3(); readonly velocity = new THREE.Vector3();
+  yaw = 0; pitch = 0; turn = 0; stamina = 1; size = 1; pace = 1; speed = 0; dashing = false; phase = 0;
+
+  constructor(readonly fins: Fins, private ground: Ground) {}
+
+  place(x: number, z: number, yaw: number, height: number): void { this.position.set(x, this.ground.height(x, z) + height, z); this.yaw = yaw; this.pitch = this.turn = this.speed = 0; this.velocity.set(0, 0, 0); this.stamina = 1; }
+  get altitude(): number { return this.position.y - this.ground.height(this.position.x, this.position.z); }
+
+  update(dt: number, want: Steer, limit: Limit): void {
+    const F = this.fins, quick = Math.sqrt(this.size) * this.pace, amount = Math.min(1, Math.hypot(want.x, want.z));
+    this.dashing = want.dash && amount > 0.05 && this.stamina > (this.dashing ? 0 : 0.25);
+    this.stamina = clamp(this.stamina + (this.dashing ? -dt / F.dashTime : dt / F.rest));
+    let goal = 0;
+    if (amount > 0.05) {
+      const diff = wrapAngle(Math.atan2(want.x, want.z) - this.yaw), rate = F.turn / Math.sqrt(Math.max(0.3, this.size)) * (this.dashing ? 0.75 : 1);
+      this.turn = damp(this.turn, clamp(diff * 3.5, -rate, rate), 6, dt); goal = amount * (this.dashing ? F.dash : F.cruise) * quick * Math.max(0.25, Math.cos(diff));
+    } else this.turn = damp(this.turn, 0, 5, dt);
+    this.yaw += this.turn * dt; this.speed = damp(this.speed, goal, this.dashing ? 5 : 2, dt);
+    const lift = want.up * F.climb * quick * (this.dashing ? 1.8 : 1);
+    this.velocity.set(Math.sin(this.yaw) * this.speed, damp(this.velocity.y, lift, 4, dt), Math.cos(this.yaw) * this.speed);
+    this.position.addScaledVector(this.velocity, dt); limit(this.position, F.radius * this.size);
+    // Follow the bed: never through it, and never out of the layer of water that belongs to this animal.
+    const p = this.position, ahead = this.speed * 0.25, floor = Math.max(this.ground.height(p.x, p.z), this.ground.height(p.x + Math.sin(this.yaw) * ahead, p.z + Math.cos(this.yaw) * ahead)) + F.keel * this.size, top = floor + F.ceiling;
+    if (p.y < floor) p.y = damp(p.y, floor, 18, dt); if (p.y > top) p.y = damp(p.y, top, 4, dt);
+    this.pitch = damp(this.pitch, clamp(Math.atan2(this.velocity.y, Math.max(this.speed, F.cruise * quick * 0.5)), -0.8, 0.8), 5, dt);
+    this.phase += dt * (1.4 + (this.speed / (F.cruise * Math.sqrt(this.size))) * 5) / Math.sqrt(Math.max(0.25, this.size)) * 0.9;
+  }
+}
