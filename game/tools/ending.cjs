@@ -11,7 +11,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   const step = (n) => page.evaluate((n) => { window.primordial.step(1 / 60, n); }, n), act = () => page.evaluate(() => window.primordial.ending.burial.act), saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('primordial.life')));
   const animals = process.argv.slice(2).length ? process.argv.slice(2) : ['olenoides', 'pikaia', 'anomalocaris'];
   for (const id of animals) {
-    await page.evaluate((id) => { const P = window.primordial; P.choose(id); const l = P.play.life; l.stage = 3; l.length = l.now.length; l.eaten = 9; l.deaths = 2; if (id === 'olenoides') l.scar = 0.5; }, id);
+    await page.evaluate((id) => { const P = window.primordial; P.choose(id); const l = P.play.life; l.stage = 3; l.length = l.now.length; l.eaten = 9; l.deaths = 2; l.scar = 0.5; /* for the others as well, as in saves from before only shells kept scars */ }, id);
     await page.click('#start'); await step(520); await page.waitForTimeout(800);
     if (await page.isVisible('#card')) { check(`${id}: the grown-up card offers both ways on`, await page.isVisible('#stayon')); await page.click('#stayon'); await page.waitForTimeout(900); }
     await step(2); check(`${id}: the button to let time pass is there`, await page.isVisible('#end')); await page.click('#end');
@@ -21,7 +21,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     const p = await page.evaluate(() => window.primordial.animal.position.toArray()); check(`${id}: carried ${Math.hypot(p[0] - at[0], p[2] - at[2]).toFixed(0)} cm`, p.every(Number.isFinite));
     await page.waitForFunction(() => window.primordial.ending.ready, null, { timeout: 60000 }); await step(200); check(`${id}: years counted: ${await page.textContent('#ago')}`, /million/.test(await page.textContent('#ago')));
     await step(900); check(`${id}: the rock`, (await act()) === 'reveal'); await step(480); await page.waitForTimeout(1200);
-    const text = await page.textContent('#foundtext'); check(`${id}: text names it and its size`, /Your fossil/.test(text) && /cm long/.test(text)); check(`${id}: life story`, /9 /.test(text) && /2 times/.test(text)); if (id === 'olenoides') check('olenoides: the scar is told', /gap in your shell/.test(text));
+    const text = await page.textContent('#foundtext'); check(`${id}: text names it and its size`, /Your fossil/.test(text) && /cm long/.test(text)); check(`${id}: life story`, /9 /.test(text) && /2 times/.test(text)); if (id === 'olenoides') check('olenoides: the scar is told', /gap in your shell/.test(text)); else check(`${id}: no shell and no Sidneyia bite in its story`, !/your shell|Sidneyia/.test(text));
     check(`${id}: fossil saved`, !!(await saved()).fossils[id]); await page.click('#again2'); await page.waitForTimeout(200);
     check(`${id}: a new life is ready`, (await page.evaluate(() => window.primordial.play.life.stage)) === 0 && (await page.textContent('#start')) === 'Start'); check(`${id}: sea clear again`, await page.evaluate(() => !document.body.className.match(/ending|buried|found/)));
   }

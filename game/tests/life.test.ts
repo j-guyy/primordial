@@ -102,6 +102,10 @@ test('Pikaia grows without a moult, and being caught costs only the current stag
   const l = new Life(null, PIKAIA_STAGES); assert.equal(l.grow(), false); while (!l.ready) l.eat(); assert.ok(l.grow()); assert.equal(l.stage, 1); assert.equal(l.now.length, PIKAIA_STAGES[1].length);
   l.eat(); l.die(); l.die(); assert.equal(l.deaths, 1); l.restart(); assert.equal(l.stage, 1); assert.equal(l.food, 0);
 });
+test('only the trilobite carries a bite scar: Pikaia has no shell to leave a gap in, not even in an old save', () => {
+  const t = new Life(), p = new Life(null, PIKAIA_STAGES); assert.equal(t.bite(), 'hurt'); assert.equal(t.save().scar, 1); assert.equal(p.bite(), 'hurt'); assert.equal(p.wound, 1); assert.equal(p.save().scar, 0);
+  assert.equal(new Life({ stage: 3, scar: 1 }, PIKAIA_STAGES).scar, 0); assert.equal(new Life({ stage: 3, scar: 1 }).scar, 1);
+});
 test('Anomalocaris starves without food, and hard shell blunts its limbs for a while', () => {
   const l = new Life(null, ANOMALOCARIS_STAGES); let t = 0; while (!l.hunger(0.5)) t += 0.5; assert.ok(Math.abs(t - HUNGER_TIME) < 2); assert.equal(l.alive, false); l.restart(); assert.equal(l.energy, 1);
   l.hunger(HUNGER_TIME / 2); const before = l.energy; l.catch(); assert.ok(l.energy > before); l.blunt(); assert.ok(l.wear > 0.3); for (let i = 0; i < 60; i++) l.hunger(1); assert.equal(l.wear, 0);
