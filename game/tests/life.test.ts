@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Life, STAGES } from '../src/game/life.ts';
+import { ANOMALOCARIS_STAGES, HUNGER_TIME, Life, PIKAIA_STAGES, STAGES } from '../src/game/life.ts';
 import { Hunter, noticeRange, type Prey } from '../src/game/hunter.ts';
+import { CREATURES } from '../src/data/creatures.ts';
+import { buildFauna, FAUNA } from '../src/creature/fauna.ts';
 import { Journal } from '../src/game/journal.ts';
+import { inGrasp, Raptor, type Target } from '../src/game/raptor.ts';
 import { rng } from '../src/core/noise.ts';
 
 const grow = (l: Life) => { while (!l.ready) l.eat(); let split = false; for (let i = 0; i < 400 && !split; i++) split = l.moult(1 / 60, true); return split; };
@@ -28,7 +31,7 @@ test('only small or soft trilobites are hunted', () => {
 });
 test('damaged or odd saves fall back to a safe start', () => {
   for (const bad of [null, {}, { stage: 'x' }, { stage: 99 }, { stage: NaN, eaten: -4 }] as any[]) { const l = new Life(bad); assert.ok(l.now); assert.ok(l.eaten >= 0); }
-  assert.equal(new Journal({ pikaia: 3, olenoides: 9, sidneyia: 2 }).met, 1);
+  assert.equal(new Journal({ unknown: 3, olenoides: 9, sidneyia: 2 }).met, 1);
 });
 test('database parts open in order', () => {
   const j = new Journal(), seen: number[] = []; j.onNew = (_, l) => seen.push(l); j.learn('ottoia', 3); assert.equal(j.of('ottoia'), 0);
@@ -57,4 +60,50 @@ test('hiding works: buried prey is not noticed, and swimming prey is out of reac
 test('it cannot reach prey behind closely spaced sponge stems, but goes round a single one', () => {
   const ring = Array.from({ length: 9 }, (_, i) => ({ x: Math.cos(i * 0.698) * 5.2, z: 15 + Math.sin(i * 0.698) * 5.2, r: 0.9 }));
   assert.equal(hunt(0, {}, ring).struck, false); assert.ok(hunt(0.7, {}, [{ x: 0.1, z: 8, r: 1 }]).struck);
+});
+
+test('Pikaia grows without a moult, and being caught costs only the current stage', () => {
+  const l = new Life(null, PIKAIA_STAGES); assert.equal(l.grow(), false); while (!l.ready) l.eat(); assert.ok(l.grow()); assert.equal(l.stage, 1); assert.equal(l.now.length, PIKAIA_STAGES[1].length);
+  l.eat(); l.die(); l.die(); assert.equal(l.deaths, 1); l.restart(); assert.equal(l.stage, 1); assert.equal(l.food, 0);
+});
+test('Anomalocaris starves without food, and hard shell blunts its limbs for a while', () => {
+  const l = new Life(null, ANOMALOCARIS_STAGES); let t = 0; while (!l.hunger(0.5)) t += 0.5; assert.ok(Math.abs(t - HUNGER_TIME) < 2); assert.equal(l.alive, false); l.restart(); assert.equal(l.energy, 1);
+  l.hunger(HUNGER_TIME / 2); const before = l.energy; l.catch(); assert.ok(l.energy > before); l.blunt(); assert.ok(l.wear > 0.3); for (let i = 0; i < 60; i++) l.hunger(1); assert.equal(l.wear, 0);
+});
+
+/** One pass of the big hunter over prey. `dodge` turns the prey sharply when the limbs start to close. */
+function stoop(change: Partial<Target>, dodge = false) {
+  const m = new Raptor(rng(9)), b = { x: 0, y: 24, z: -36, yaw: 0, length: 30, floor: 0 }, t: Target = { x: 0, y: 2, z: 0, speed: 3, hidden: false, sheltered: false, wanted: true, ...change }; let caught = false, noticed = false, dir = 0;
+  for (let i = 0; i < 60 * 40 && !caught; i++) {
+    const w = m.update(1 / 60, b, t), v = (w.dash ? 34 : 21) * 0.9 * Math.hypot(w.x, w.z); noticed ||= m.mood === 'notice';
+    const d = Math.atan2(Math.sin(Math.atan2(w.x, w.z) - b.yaw), Math.cos(Math.atan2(w.x, w.z) - b.yaw)); b.yaw += Math.max(-1.2 / 60, Math.min(1.2 / 60, d)); b.x += Math.sin(b.yaw) * v / 60; b.z += Math.cos(b.yaw) * v / 60; b.y = Math.max(3.5, b.y + w.up * 14 / 60);
+    if (dodge && (m.mood === 'strike' || m.mood === 'stoop' && Math.hypot(t.x - b.x, t.z - b.z) < 34)) dir = b.yaw + Math.PI / 2; const u = dodge && m.mood === 'strike' ? 8.5 : t.speed; t.x += Math.sin(dir) * u / 60; t.z += Math.cos(dir) * u / 60;
+    caught = w.grab && inGrasp(b, t.x, t.y, t.z);
+  }
+  return { caught, noticed };
+}
+test('the big hunter catches prey in the open, but not prey that hides or shelters', () => {
+  assert.ok(stoop({}).caught); assert.ok(stoop({ speed: 0 }).caught); assert.equal(stoop({ hidden: true, speed: 0 }).noticed, false); assert.equal(stoop({ sheltered: true, speed: 0 }).caught, false); assert.equal(stoop({ wanted: false }).noticed, false);
+});
+
+test('an animal is observed by watching it, and understood from a second point of view', () => {
+  const j = new Journal(); j.learn('marrella', 1);
+  j.watch('marrella', 'olenoides', 5); assert.equal(j.of('marrella'), 1);
+  j.watch('marrella', 'olenoides', 5); assert.equal(j.of('marrella'), 2);
+  j.watch('marrella', 'olenoides', 60); assert.equal(j.of('marrella'), 2);
+  const k = new Journal(JSON.parse(JSON.stringify(j.save()))); assert.equal(k.of('marrella'), 2);
+  k.watch('marrella', 'pikaia', 8); assert.equal(k.of('marrella'), 3);
+  assert.equal(new Journal({ watched: 'broken', marrella: 1 }).of('marrella'), 1);
+});
+
+test('every database entry is complete and says where its facts come from', () => {
+  assert.equal(CREATURES.length, 13); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 13);
+  for (const c of CREATURES) { assert.ok(c.ready && c.intro && c.lengthCm > 0 && c.toObserve && c.toUnderstand, c.id); assert.ok(c.lived.length >= 2 && c.known.length >= 2, c.id); for (const n of [...c.lived, ...c.known]) assert.ok(n.source?.[1].startsWith('https://') || n.evidence === 'guess', `${c.id}: ${n.text}`); }
+});
+
+test('the animal models are sound, and light enough to draw in numbers', () => {
+  for (const id of FAUNA) for (const detail of [1, 0.55]) {
+    const k = buildFauna(id, detail), p = k.geometry().attributes.position.array, n = k.geometry().attributes.normal.array;
+    assert.ok([...p, ...n].every(Number.isFinite), id); assert.ok(k.triangles < 13000, id); let lo = 9; for (let i = 2; i < p.length; i += 3) lo = Math.min(lo, p[i]); assert.ok(lo > -0.56 && lo < -0.45, `${id} ${lo}`);
+  }
 });

@@ -27,6 +27,7 @@ export class Guide {
   select(id: string): void {
     const c = CREATURES.find((x) => x.id === id)!, level = this.journal.of(id); this.at = id; this.onShow(id);
     $('shelf').innerHTML = CREATURES.map((x) => { const l = this.journal.of(x.id); return `<button data-id="${x.id}" ${l ? '' : 'disabled'} ${x.id === id ? 'aria-current="true"' : ''}>${l ? `<i>${x.name}</i><small>${LEVELS[l]}</small>` : `Unknown<small>${x.ready ? 'Not met yet' : 'In a later build'}</small>`}</button>`; }).join('');
+    const now = $('shelf').querySelector<HTMLElement>('[aria-current]'); if (now) $('shelf').scrollLeft = now.offsetLeft - ($('shelf').clientWidth - now.offsetWidth) / 2;
     $('entry').innerHTML = `<h2><i>${c.full}</i></h2><p class="when">${c.kind}. ${c.size}.</p><p>${c.intro}</p>
       <figure>${sizePicture(c.id, c.lengthCm)}<figcaption>Full size, beside an adult hand</figcaption></figure>
       <h3>How it lived</h3>${level >= 2 ? `<ul>${c.lived.map(note).join('')}</ul>` : `<p class="locked">To open this: ${c.toObserve}</p>`}

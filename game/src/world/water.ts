@@ -15,12 +15,12 @@ export class Water {
   readonly sun = new THREE.DirectionalLight(0x9fd8e0, 2.1);
   readonly lamp = new THREE.SpotLight(0xffe2bd, 0, 0, 0.62, 0.85, 1.1);
   lampOn = true;
-  private level = 0;
+  private level = 0; private haze = uniform(0.0095);
 
   constructor(private scene: THREE.Scene, renderer: THREE.WebGPURenderer, shadowSize: number) {
     scene.backgroundNode = vec4(waterColor(normalWorldGeometry.y), 1);
     const away = positionWorld.sub(cameraPosition), dist = away.length();
-    scene.fogNode = fog(waterColor(away.div(dist).y), float(1).sub(exp(dist.mul(-0.0095))));
+    scene.fogNode = fog(waterColor(away.div(dist).y), float(1).sub(exp(dist.mul(this.haze.negate()))));
 
     const sky = new THREE.Scene(), dome = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide });
     const up = normalWorldGeometry.y.negate();
@@ -32,17 +32,17 @@ export class Water {
     sun.castShadow = true; sun.shadow.mapSize.setScalar(shadowSize); sun.shadow.radius = 5; sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0006;
     const c = sun.shadow.camera; c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 110;
     lamp.castShadow = true; lamp.shadow.mapSize.setScalar(shadowSize); lamp.shadow.radius = 4; lamp.shadow.normalBias = 0.03; lamp.shadow.bias = -0.0005;
-    lamp.shadow.camera.near = 1; lamp.shadow.camera.far = 90;
+    lamp.shadow.camera.near = 1; lamp.shadow.camera.far = 260;
     scene.add(new THREE.HemisphereLight(0x6fb6bd, 0x4a3f30, 0.55));
     scene.add(sun, sun.target, lamp, lamp.target);
   }
 
   /** Tightens the daylight shadow around a small animal, so that its shadow stays crisp. */
-  fit(scale: number): void { const c = this.sun.shadow.camera, r = Math.max(15, 26 * scale); if (Math.abs(c.top - r) < 0.2) return; c.left = c.bottom = -r; c.right = c.top = r; c.updateProjectionMatrix(); }
+  fit(scale: number): void { const c = this.sun.shadow.camera, r = Math.max(15, 26 * scale); if (Math.abs(c.top - r) < 0.2) return; c.left = c.bottom = -r; c.right = c.top = r; c.far = 110 * Math.max(1, scale); c.updateProjectionMatrix(); }
 
   update(dt: number, focus: THREE.Vector3, camera: THREE.Camera, scale = 1): void {
-    this.fit(scale);
-    this.sun.position.copy(focus).add(new THREE.Vector3(14, 52, -9)); this.sun.target.position.copy(focus);
+    this.fit(scale); this.haze.value = 0.0095 / Math.pow(Math.max(1, scale), 0.65); const far = Math.max(1, scale);
+    this.sun.position.copy(focus).add(new THREE.Vector3(14, 52, -9).multiplyScalar(far)); this.sun.target.position.copy(focus);
     this.level = damp(this.level, this.lampOn ? 1 : 0, 4, dt);
     const to = focus.clone().sub(camera.position), side = new THREE.Vector3(to.z, 0, -to.x).normalize(), d = to.length();
     // Set to one side and above the lens, so that it models the shell instead of flattening it.
@@ -60,11 +60,12 @@ export function marineSnow(count: number): { mesh: THREE.Sprite; centre: any; sc
   for (let i = 0; i < seeds.length; i++) seeds[i] = rand();
   const s = instancedBufferAttribute(new THREE.InstancedBufferAttribute(seeds, 4)) as any;
   const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false });
+  const span = scale.max(1).mul(box);
   const drift = (vec3 as any)(sin(time.mul(0.21).add(s.w.mul(40))).mul(0.9).add(time.mul(0.35)), time.mul(-0.32).mul(s.w.add(0.4)), sin(time.mul(0.17).add(s.x.mul(50))).mul(0.9));
-  const p = (mod as any)(s.xyz.mul(box).add(drift).sub(centre), box).sub(box / 2);
+  const p = (mod as any)(s.xyz.mul(span).add(drift).sub(centre), span).sub(span.div(2));
   m.positionNode = p.add(centre);
   m.scaleNode = s.w.pow(5).mul(0.085).add(0.018).mul(scale.mul(0.6).add(0.4));
-  const d = uv().sub(0.5).length(), edge = p.length().div(box / 2);
+  const d = uv().sub(0.5).length(), edge = p.length().div(span.div(2));
   m.colorNode = vec4(vec3(0.5, 0.62, 0.58), 1);
   m.opacityNode = smoothstep(0.5, 0.1, d).mul(0.34).mul(smoothstep(1, 0.7, edge)).mul(smoothstep(3, 8, p.add(centre).sub(cameraPosition).length().div(scale)));
   const mesh = new THREE.Sprite(m as any); mesh.count = count; mesh.frustumCulled = false;

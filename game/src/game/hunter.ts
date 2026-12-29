@@ -13,7 +13,7 @@ export const REACH_UP = 2.4;
 /** How far away it can notice this prey, in cm. Movement and stirred mud give you away; a still, buried animal is nearly safe. */
 export function noticeRange(p: Prey): number {
   if (!p.wanted) return 0;
-  if (p.hidden) return 3.5;
+  if (p.hidden) return 2.5;
   return (p.digging ? 24 : p.speed > 4 ? 27 : p.speed > 0.6 ? 21 : 13) * (p.soft ? 1.35 : 1);
 }
 
@@ -30,7 +30,7 @@ export class Hunter {
 
   private wander(self: Self, p: Prey): void {
     // It often drifts towards the busier water around the player, so that a quiet spell never lasts.
-    const near = this.rand() < (p.soft && p.wanted ? 0.9 : 0.45), a = this.rand() * Math.PI * 2, r = near ? (p.soft ? 8 + this.rand() * 16 : 14 + this.rand() * 26) : Math.sqrt(this.rand()) * 95;
+    const near = this.rand() < (p.soft && p.wanted ? 0.55 : 0.4), a = this.rand() * Math.PI * 2, r = near ? (p.soft ? 14 + this.rand() * 18 : 16 + this.rand() * 26) : Math.sqrt(this.rand()) * 95;
     this.goal = near ? { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r } : { x: Math.cos(a) * r, z: Math.sin(a) * r };
     const d = Math.hypot(this.goal.x, this.goal.z); if (d > 98) { this.goal.x *= 98 / d; this.goal.z *= 98 / d; }
     this.timer = 6 + Math.hypot(this.goal.x - self.x, this.goal.z - self.z) / 2.2;
@@ -50,7 +50,7 @@ export class Hunter {
       if (!p.wanted) this.calm(self, p); else if (this.timer <= 0) { this.mood = 'chase'; this.breath = BURST; this.mark = { x: self.x, z: self.z, t: 0 }; }
     } else if (this.mood === 'chase') {
       run = true; this.breath -= dt;
-      const lost = !p.wanted || dist > LOSE || (p.hidden && dist > 4.5);
+      const lost = !p.wanted || dist > LOSE || (p.hidden && dist > 3.5);
       if (!lost) { this.seen = { x: p.x, z: p.z }; this.goal = this.seen; }
       const hx = self.x + Math.sin(self.yaw) * self.half * 0.75, hz = self.z + Math.cos(self.yaw) * self.half * 0.75;
       if (!lost && p.altitude < REACH_UP && Math.hypot(p.x - hx, p.z - hz) < 1.5 + p.length * 0.32) strike = true;

@@ -1,0 +1,53 @@
+import { clamp } from '../core/noise.ts';
+
+/** How an Anomalocaris hunts from open water: cruise, notice, stoop, strike, climb away. No graphics, so it can be tested. */
+export interface Target { x: number; y: number; z: number; speed: number; hidden: boolean; sheltered: boolean; wanted: boolean }
+export interface Body { x: number; y: number; z: number; yaw: number; length: number; floor: number }
+export type Phase = 'cruise' | 'notice' | 'stoop' | 'strike' | 'climb';
+export interface Will { x: number; z: number; up: number; dash: boolean; grab: boolean }
+
+export const TELEGRAPH = 0.6;
+const STOOP = 3.2, HEIGHT = 24;
+
+/** Is a point inside the space the front limbs close on? Lengths scale with the hunter. */
+export function inGrasp(b: Body, x: number, y: number, z: number, ease = 1): boolean {
+  const L = b.length, dx = x - b.x, dy = y - b.y, dz = z - b.z, s = Math.sin(b.yaw), c = Math.cos(b.yaw), along = dx * s + dz * c, side = Math.abs(dx * c - dz * s);
+  return along > L * 0.32 && along < L * (0.72 + 0.13 * ease) + 1.2 && side < L * 0.1 * ease + 0.6 && Math.abs(dy + L * 0.05) < L * 0.14 * ease + 1.4;
+}
+
+export function sightRange(t: Target): number { return !t.wanted || t.hidden ? 0 : t.sheltered ? 0 : t.speed > 6 ? 55 : t.speed > 0.8 ? 40 : 22; }
+
+export class Raptor {
+  mood: Phase = 'cruise'; escaped = 0;
+  private timer = 0; private goal = { x: 40, z: 0 }; private aim = { x: 0, y: 0, z: 0 }; private rand: () => number;
+  constructor(rand: () => number = Math.random) { this.rand = rand; }
+  begin(): void { this.mood = 'climb'; this.timer = 18; }
+  /** Leaves with what it caught. */
+  leave(): void { this.mood = 'climb'; this.timer = 9; }
+
+  update(dt: number, b: Body, t: Target): Will {
+    const dx = t.x - b.x, dy = t.y - b.y, dz = t.z - b.z, flat = Math.hypot(dx, dz), sight = sightRange(t); this.timer -= dt; let grab = false;
+    const level = (h: number) => clamp((b.floor + h - b.y) / 8, -1, 1);
+    if (this.mood === 'cruise') {
+      if (flat < sight && (flat < 12 || dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw) > 0)) { this.mood = 'notice'; this.timer = 2.2; }
+      else if (this.timer <= 0 || Math.hypot(this.goal.x - b.x, this.goal.z - b.z) < 20) {
+        // Wide passes that keep crossing the water above the player.
+        const a = this.rand() * Math.PI * 2, r = 15 + this.rand() * 75; this.goal = { x: t.x + Math.cos(a) * r, z: t.z + Math.sin(a) * r }; const d = Math.hypot(this.goal.x, this.goal.z); if (d > 100) { this.goal.x *= 100 / d; this.goal.z *= 100 / d; } this.timer = 14;
+      }
+    } else if (this.mood === 'notice') {
+      if (sight === 0) this.lose(); else if (this.timer <= 0) { this.mood = 'stoop'; this.timer = STOOP; }
+      this.goal = { x: t.x, z: t.z };
+    } else if (this.mood === 'stoop') {
+      if (sight === 0 || t.sheltered || this.timer <= 0) this.lose();
+      else { const ahead = dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw); this.goal = { x: t.x, z: t.z }; if (flat < b.length * 0.98 && ahead > b.length * 0.34 && Math.abs(dy + b.length * 0.05) < b.length * 0.12) { this.mood = 'strike'; this.timer = TELEGRAPH; this.aim = { x: t.x, y: t.y, z: t.z }; } }
+    } else if (this.mood === 'strike') {
+      // Committed: it goes for where the prey was, so a sharp turn at the right moment saves you.
+      this.goal = { x: this.aim.x, z: this.aim.z }; if (this.timer <= 0) { grab = true; this.lose(); }
+    } else if (this.timer <= 0) { this.mood = 'cruise'; this.timer = 0; }
+
+    const gx = this.mood === 'climb' ? Math.sin(b.yaw + 0.25) : this.goal.x - b.x, gz = this.mood === 'climb' ? Math.cos(b.yaw + 0.25) : this.goal.z - b.z, l = Math.hypot(gx, gz) || 1;
+    const low = this.mood === 'stoop' || this.mood === 'strike', pace = this.mood === 'notice' ? (flat > b.length * 0.9 ? 0.35 : 0.03) : this.mood === 'strike' ? 0.4 : this.mood === 'cruise' ? 0.65 : this.mood === 'stoop' && flat < b.length * 0.9 ? 0.12 : 0.8;
+    return { x: (gx / l) * pace, z: (gz / l) * pace, up: low ? clamp((dy + b.length * 0.05) / 5, -1, 1) : level(this.mood === 'notice' ? 9 : HEIGHT), dash: this.mood === 'stoop' && flat > b.length * 1.3, grab };
+  }
+  private lose(): void { if (this.mood !== 'cruise') this.escaped++; this.mood = 'climb'; this.timer = 18; }
+}
