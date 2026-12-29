@@ -22,7 +22,7 @@ export class PikaiaLife extends Chapter {
 
   constructor(sea: Sea, saved: Partial<Saved> | null) {
     super(sea); this.life = new Life(saved, PIKAIA_STAGES); this.player = new Swimmer(pikaiaFins, sea.terrain, sea.solids);
-    this.shoal = new Shoal(sea.terrain, sea.rocks, 11, 2, 1); this.overhead = new Overhead(sea); this.food = new Drift(sea.terrain, 26); this.crowd = new Crowd(sea);
+    this.shoal = new Shoal(sea.terrain, sea.rocks, sea.solids, 11, 2, 1); this.overhead = new Overhead(sea); this.food = new Drift(sea.terrain, 26); this.crowd = new Crowd(sea);
     this.crowd.add(sidneyia, 13); this.crowd.add(olenoides, 7); this.done = this.life.adult;
     this.root.add(this.shoal.art.mesh, this.overhead.body.group, this.food.sprite, this.crowd.root); this.begin(true);
   }

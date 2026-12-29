@@ -23,7 +23,7 @@ export class AnomalocarisLife extends Chapter {
 
   constructor(sea: Sea, saved: Partial<Saved> | null) {
     super(sea); this.life = new Life(saved, ANOMALOCARIS_STAGES); this.player = new Swimmer(anomalocarisFins, sea.terrain, sea.solids); this.body = new Radiodont(sea.texture);
-    this.shoal = new Shoal(sea.terrain, sea.rocks, 24, 4, 0, EDGE - 20); this.crowd = new Crowd(sea); this.done = this.life.adult;
+    this.shoal = new Shoal(sea.terrain, sea.rocks, sea.solids, 24, 4, 0, EDGE - 20); this.crowd = new Crowd(sea); this.done = this.life.adult;
     for (const [length, soft] of [[7.5, false], [6, false], [7, true]] as const) this.crowd.add(olenoides, length, soft); this.crowd.add(sidneyia, 14);
     this.root.add(this.body.group, this.shoal.art.mesh, this.crowd.root); this.begin(true);
   }

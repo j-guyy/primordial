@@ -58,14 +58,8 @@ async function main(): Promise<void> {
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 50 : 36; camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); resize();
 
-  const within = (edge: number, walls = true) => (p: THREE.Vector3, radius: number) => {
-    const d = Math.hypot(p.x, p.z); if (d > edge) { p.x *= edge / d; p.z *= edge / d; } if (!walls) return; // swimmers meet the sponges branch by branch instead
-    for (const o of flora.obstacles) {
-      if (p.y > o.top) continue;
-      const dx = p.x - o.x, dz = p.z - o.z, r = o.r + radius, l = Math.hypot(dx, dz);
-      if (l < r && l > 1e-4) { p.x = o.x + (dx / l) * r; p.z = o.z + (dz / l) * r; }
-    }
-  };
+  // Sponges stop each animal by its own shape (see Solids); this only keeps it inside the level.
+  const within = (edge: number) => (p: THREE.Vector3) => { const d = Math.hypot(p.x, p.z); if (d > edge) { p.x *= edge / d; p.z *= edge / d; } };
 
   const act: Record<string, () => void> = {
     KeyL: () => { water.lampOn = !water.lampOn; $('lamp').setAttribute('aria-pressed', String(water.lampOn)); },
@@ -79,8 +73,9 @@ async function main(): Promise<void> {
   const saved = load(), journal = new Journal(saved.journal), hud = new Hud();
   // Saves from the first build held only the trilobite's life.
   const lives: Record<string, any> = saved.lives && typeof saved.lives === 'object' ? { ...saved.lives } : saved.life ? { olenoides: saved.life } : {};
-  const community = new Community(terrain, flora.obstacles, flora.stem, silt.puff, quality === 'high' ? 1 : 0.55, quality === 'high' ? 1 : 0.7); scene.add(community.root);
-  const sea: Sea = { community, terrain, silt, rocks: flora.obstacles, limit: within(WORLD / 2 - 9), wide: within(400), near: within(WORLD / 2 - 9, false), far: within(400, false), solids: flora.solids, controls, hud, sound, journal, texture: preset.texture / 2, calm: saved.calm === true };
+  const community = new Community(terrain, flora.obstacles, flora.solids, flora.stem, silt.puff, quality === 'high' ? 1 : 0.55, quality === 'high' ? 1 : 0.7); scene.add(community.root);
+  const sea: Sea = { community, terrain, silt, rocks: flora.obstacles, near: within(WORLD / 2 - 9), far: within(400), solids: flora.solids, controls, hud, sound, journal, texture: preset.texture / 2, calm: saved.calm === true,
+    clear: (b) => { const A = b.anatomy, S = b.size, p = b.position; for (let i = 0; i < 20; i++) { const r = flora.solids.brace(p, b.yaw, A.half * S, A.width * S, p.y - 0.6 * S, p.y + 1.1 * S); if (r.fits) { b.yaw = r.yaw; b.place(p.x, p.z, b.yaw); return true; } b.yaw = r.yaw; } return false; } };
   const KINDS = { olenoides: { make: TrilobiteLife, stages: STAGES }, pikaia: { make: PikaiaLife, stages: PIKAIA_STAGES }, anomalocaris: { make: AnomalocarisLife, stages: ANOMALOCARIS_STAGES } }; type Kind = keyof typeof KINDS;
   const made = new Map<Kind, Chapter>(); let play!: Chapter, steps = 0;
   const guide = new Guide(journal), studio = new Studio(renderer, quality, preset.texture / 2, scene.environment, canvas, () => guide.open);

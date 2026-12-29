@@ -10,7 +10,7 @@ import { damp } from '../core/noise.ts';
 import { Life, type Saved } from './life.ts';
 import { Hunter, type Prey } from './hunter.ts';
 
-const FULL = olenoides.half * 2, SWIMMING = { front: olenoides.half, back: olenoides.half, wide: olenoides.width * 0.8, tall: 0.7 };
+const FULL = olenoides.half * 2;
 
 /** One life as Olenoides on the sea floor: ties the rules to the animals, the mud and the screen. */
 export class TrilobiteLife extends Chapter {
@@ -26,8 +26,8 @@ export class TrilobiteLife extends Chapter {
     super(sea); const { terrain, silt, rocks, texture } = sea;
     this.life = new Life(saved); this.player = new Walker(olenoides, terrain, silt.puff, texture); this.root.add(this.player.group);
     this.worms = new Worms(terrain, 44, rocks); this.root.add(this.worms.group);
-    for (let i = 0; i < 2; i++) { const body = new Walker(sidneyia, terrain, silt.puff, texture); this.root.add(body.group); this.hunters.push({ body, mind: new Hunter(), order: { x: 0, z: 0, run: false, swim: false, dig: false }, steps: 0 }); }
-    this.shoal = new Shoal(terrain, rocks, 10, 2); this.root.add(this.shoal.art.mesh); this.overhead = new Overhead(sea); this.root.add(this.overhead.body.group);
+    for (let i = 0; i < 2; i++) { const body = new Walker(sidneyia, terrain, silt.puff, texture); body.nimble = 0.6; this.root.add(body.group); this.hunters.push({ body, mind: new Hunter(), order: { x: 0, z: 0, run: false, swim: false, dig: false }, steps: 0 }); }
+    this.shoal = new Shoal(terrain, rocks, sea.solids, 10, 2); this.root.add(this.shoal.art.mesh); this.overhead = new Overhead(sea); this.root.add(this.overhead.body.group);
     this.begin(true);
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(p.size, 0.8), steps: p.steps, weight: Math.sqrt(p.size), digging: p.digging, swimming: p.swimming }; }
@@ -38,11 +38,14 @@ export class TrilobiteLife extends Chapter {
   begin(first = false): void {
     const { player, life } = this; life.restart(); this.emerge = 0; this.meal = null; this.caught = null; this.bites = 0;
     let x = 0, z = 0, yaw = 0.5;
-    if (!first) for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 15 + Math.random() * 60; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!this.sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 5)) break; }
+    if (!first) for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 15 + Math.random() * 60; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!this.sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.wide + 5)) break; }
     player.size = life.length / FULL; player.place(x, z, yaw); player.group.visible = true; this.sea.controls.reset(yaw); this.shoal.settle(0, x, z, 25, 50, 4.5); this.shoal.settle(1, x, z, 40, 80, 4.5); this.overhead.begin(x, z, 90); this.worms.offer(x, z, 4);
     this.hunters.forEach((h, i) => {
-      const a = yaw + Math.PI * (0.75 + i * 0.5), r = 62 + i * 14, d = Math.max(1, Math.hypot(x + Math.sin(a) * r, z + Math.cos(a) * r) / 95);
-      h.body.place((x + Math.sin(a) * r) / d, (z + Math.cos(a) * r) / d, a); h.mind.begin(h.body.position.x, h.body.position.z);
+      for (let k = 0; k < 20; k++) {
+        const a = yaw + Math.PI * (0.75 + i * 0.5) + k * 0.13, r = 62 + i * 14, d = Math.max(1, Math.hypot(x + Math.sin(a) * r, z + Math.cos(a) * r) / 95);
+        h.body.place((x + Math.sin(a) * r) / d, (z + Math.cos(a) * r) / d, a); if (this.sea.clear(h.body)) break;
+      }
+      h.mind.begin(h.body.position.x, h.body.position.z);
     });
     this.sea.community.gather(x, z, 9, 50, this.roam.edge); this.overheadTook = false; this.closeCard(); this.told.delete('worm');
   }
@@ -60,7 +63,10 @@ export class TrilobiteLife extends Chapter {
     player.size = life.length / FULL; player.soft.value = life.soft; player.scar.value = damp(player.scar.value, life.scar, 6, dt); player.tremble = life.moulting;
     player.pace = (1 - 0.38 * life.soft) * (1 - 0.18 * life.wound) * (life.grace > 0 && life.wound > 0 ? 1.45 : 1); // a burst of speed just after a bite
     if (this.emerge > 0) { this.emerge -= dt; const v = life.length * 1.05; player.velocity.x = Math.sin(player.yaw) * v; player.velocity.z = Math.cos(player.yaw) * v; want.x = want.z = 0; }
-    if (alive) { player.update(dt, want, this.sea.limit); if (player.altitude > 0.5) this.sea.solids.push(player.position, player.yaw, 0, player.size, SWIMMING); } else this.carried(dt);
+    if (alive) {
+      // It cannot walk through a hunter, but a hunter never shoves it out of its hiding place: that one has to go round.
+      const others = Math.hypot(want.x, want.z) > 0.05 ? this.hunters.map((h) => h.body.lumps()) : []; player.update(dt, want, this.sea.near, true, { sponges: this.sea.solids, others });
+    } else this.carried(dt);
 
     // Food.
     const digging = player.digging > 0.5, me = { x: player.position.x, z: player.position.z, yaw: player.yaw, length: life.length, digging };
@@ -76,22 +82,24 @@ export class TrilobiteLife extends Chapter {
 
     // Hunters.
     // Two ways to hide: settle into a shallow dent in the mud, or creep up against a sponge. A moment's slip does not give you away.
-    const slow = Math.hypot(player.velocity.x, player.velocity.z), low = alive && player.altitude < 0.4, dug = low && !digging && slow < 0.8 && this.sea.terrain.depth(me.x, me.z) > 0.12, beside = low && !digging && slow < 2.2 * Math.sqrt(player.size) && this.sea.rocks.some((o) => Math.abs(o.x - me.x) < 9 && Math.abs(o.z - me.z) < 9 && Math.hypot(o.x - me.x, o.z - me.z) < o.r + 2 + life.length * 0.5);
+    const slow = Math.hypot(player.velocity.x, player.velocity.z), low = alive && player.altitude < 0.4, dug = low && !digging && slow < 0.8 && this.sea.terrain.depth(me.x, me.z) > 0.12, beside = low && !digging && slow < 2.2 * Math.sqrt(player.size) && this.sea.rocks.some((o) => Math.abs(o.x - me.x) < 9 && Math.abs(o.z - me.z) < 9 && Math.hypot(o.x - me.x, o.z - me.z) < Math.max(o.r + 2, o.wide + 0.8) + life.length * 0.5);
     this.unseen = dug || beside ? 0.8 : this.unseen - dt; this.hidden = alive && this.unseen > 0;
     if (this.hidden && playing && life.hunted && this.once('hidden')) hud.tip(beside ? 'Hidden beside the sponge, as long as you move slowly.' : 'Hidden in the mud, as long as you keep still.', 4);
     const prey: Prey = { x: me.x, z: me.z, altitude: player.altitude, length: life.length, speed: Math.hypot(player.velocity.x, player.velocity.z), digging, hidden: this.hidden, soft: life.soft > 0.15, wanted: playing && !this.sea.calm && life.hunted && life.grace <= 0 };
-    let threat = 0, angle = 0;
+    let threat = 0, angle = 0; const shape = alive ? [player.lumps()] : [];
     for (const h of this.hunters) {
       const b = h.body, before = h.mind.mood, d = Math.hypot(b.position.x - me.x, b.position.z - me.z);
-      const o = h.mind.update(dt, { x: b.position.x, z: b.position.z, yaw: b.yaw, half: sidneyia.half, radius: sidneyia.width * 0.82 }, prey, this.sea.rocks);
-      h.order.x = o.x; h.order.z = o.z; h.order.run = o.run; b.feeding = damp(b.feeding, h.mind.mood === 'eat' ? 1 : 0, 5, dt); b.group.visible = b.position.distanceTo(this.eye) < 170; b.update(dt, h.order, this.sea.limit, b.group.visible);
+      const other = this.hunters.find((x) => x !== h)!.body, sees = prey.wanted && (before === 'chase' || before === 'notice');
+      // It walks round the other hunter, and round the player unless that is what it is after.
+      const o = h.mind.update(dt, { x: b.position.x, z: b.position.z, yaw: b.yaw, half: sidneyia.half, radius: sidneyia.width }, prey, [...this.sea.rocks, { x: other.position.x, z: other.position.z, r: sidneyia.half * 0.6 }, ...(sees || !alive ? [] : [{ x: me.x, z: me.z, r: life.length * 0.45 }])]);
+      h.order.x = o.x; h.order.z = o.z; h.order.run = o.run; h.order.back = o.back; b.nimble = damp(b.nimble, o.run ? 1 : 0.6, 3, dt); b.feeding = damp(b.feeding, h.mind.mood === 'eat' ? 1 : 0, 5, dt); b.group.visible = b.position.distanceTo(this.eye) < 170; b.update(dt, h.order, this.sea.near, b.group.visible, { sponges: this.sea.solids, others: [other.lumps(), ...shape] });
       if (playing && d < 26 + life.length && this.onScreen(b.position)) { journal.learn('sidneyia', 1); if (this.once('sidneyia')) hud.tip(this.sea.calm ? '<i>Sidneyia</i>. It eats small trilobites, but in a calm sea it leaves you alone. Go and have a look.' : life.hunted ? '<i>Sidneyia</i>. It eats small trilobites. Keep your distance.' : '<i>Sidneyia</i>. You are too big for it now, while your shell is hard.', 6); }
       if (before !== h.mind.mood) {
         if (h.mind.mood === 'notice') { this.sea.sound.cue('danger'); journal.learn('sidneyia', 1); hud.tip('<i>Sidneyia</i> has noticed you. Creep in beside a sponge, or ' + key('E', 'Dig') + ' a dent in the mud and lie still.', 6); }
         if (h.mind.mood === 'chase') journal.learn('sidneyia', 2);
         if (before === 'chase' && (h.mind.mood === 'search' || h.mind.mood === 'rest')) { hud.tip(h.mind.mood === 'search' ? 'It has lost you. Stay out of sight.' : 'It has run out of breath. Move on while you can.', 4); if (this.hunters.reduce((n, x) => n + x.mind.escaped, 0) >= 2) journal.learn('sidneyia', 3); }
       }
-      if (o.strike) this.struck(h);
+      if (o.strike && !this.hidden) this.struck(h);
       if (h.steps !== b.steps) { h.steps = b.steps; if (d < 45 && b.steps % 2 === 0) this.sea.sound.step(1.5 * (1 - d / 45), 0.22, Math.sin(this.sea.controls.yaw + Math.PI - Math.atan2(b.position.x - me.x, b.position.z - me.z))); }
       const level = h.mind.mood === 'chase' ? 1 : h.mind.mood === 'notice' ? 0.75 : h.mind.mood === 'search' ? 0.35 : 0;
       if (level > threat) { threat = level; angle = Math.atan2(b.position.x - me.x, b.position.z - me.z); }
