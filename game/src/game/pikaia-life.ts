@@ -21,7 +21,7 @@ export class PikaiaLife extends Chapter {
   private mouth = new THREE.Vector3(); private taken = false; private hidden = false; private cover = false; private effort = 0.5; private fill = 0; private nibble = 0; private done = false; private probe = new THREE.Vector3();
 
   constructor(sea: Sea, saved: Partial<Saved> | null) {
-    super(sea); this.life = new Life(saved, PIKAIA_STAGES); this.player = new Swimmer(pikaiaFins, sea.terrain);
+    super(sea); this.life = new Life(saved, PIKAIA_STAGES); this.player = new Swimmer(pikaiaFins, sea.terrain, sea.solids);
     this.shoal = new Shoal(sea.terrain, sea.rocks, 11, 2, 1); this.overhead = new Overhead(sea); this.food = new Drift(sea.terrain, 26); this.crowd = new Crowd(sea);
     this.crowd.add(sidneyia, 13); this.crowd.add(olenoides, 7); this.done = this.life.adult;
     this.root.add(this.shoal.art.mesh, this.overhead.body.group, this.food.sprite, this.crowd.root); this.begin(true);
@@ -41,7 +41,7 @@ export class PikaiaLife extends Chapter {
     const { life, player, sea } = this, { controls, hud, journal } = sea, playing = controls.enabled, alive = life.alive, input = controls.read();
     if (playing) life.update(dt); player.size = life.length / FULL;
     const floating = player.altitude;
-    if (alive) player.update(dt, { x: input.x, z: input.z, up: (input.swim ? 1 : 0) - (input.dig ? 1 : 0), dash: controls.dash }, sea.limit);
+    if (alive) player.update(dt, { x: input.x, z: input.z, up: (input.swim ? 1 : 0) - (input.dig ? 1 : 0), dash: controls.dash }, sea.near, this.crowd.lumps());
     else if (this.taken) { this.overhead.body.mouth(this.probe); player.position.lerp(this.probe, 1 - Math.exp(-16 * dt)); }
     this.effort = damp(this.effort, player.dashing ? 1.5 : 0.45 + clamp(player.speed / 5) * 0.5, 6, dt);
     this.shoal.art.set(0, player.position, life.length, player.yaw, player.pitch, player.phase * 1.5, alive ? this.effort : 0.1);

@@ -180,5 +180,5 @@ export class Radiodont {
   }
 }
 
-export const anomalocarisFins: Fins = { cruise: ANOMALOCARIS.cruise.value, dash: ANOMALOCARIS.dash.value, turn: 1.35, climb: 11, keel: 4.2, ceiling: 70, dashTime: 2.4, rest: 5, radius: 4.5 };
+export const anomalocarisFins: Fins = { cruise: ANOMALOCARIS.cruise.value, dash: ANOMALOCARIS.dash.value, turn: 1.35, climb: 11, keel: 4.2, ceiling: 70, dashTime: 2.4, rest: 5, bulk: { front: 21, back: 19, wide: 8, tall: 3.2 } };
 export { HALF as ANOMALOCARIS_HALF };

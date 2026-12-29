@@ -10,7 +10,7 @@ import { damp } from '../core/noise.ts';
 import { Life, type Saved } from './life.ts';
 import { Hunter, type Prey } from './hunter.ts';
 
-const FULL = olenoides.half * 2;
+const FULL = olenoides.half * 2, SWIMMING = { front: olenoides.half, back: olenoides.half, wide: olenoides.width * 0.8, tall: 0.7 };
 
 /** One life as Olenoides on the sea floor: ties the rules to the animals, the mud and the screen. */
 export class TrilobiteLife extends Chapter {
@@ -60,7 +60,7 @@ export class TrilobiteLife extends Chapter {
     player.size = life.length / FULL; player.soft.value = life.soft; player.scar.value = damp(player.scar.value, life.scar, 6, dt); player.tremble = life.moulting;
     player.pace = (1 - 0.38 * life.soft) * (1 - 0.18 * life.wound) * (life.grace > 0 && life.wound > 0 ? 1.45 : 1); // a burst of speed just after a bite
     if (this.emerge > 0) { this.emerge -= dt; const v = life.length * 1.05; player.velocity.x = Math.sin(player.yaw) * v; player.velocity.z = Math.cos(player.yaw) * v; want.x = want.z = 0; }
-    if (alive) player.update(dt, want, this.sea.limit); else this.carried(dt);
+    if (alive) { player.update(dt, want, this.sea.limit); if (player.altitude > 0.5) this.sea.solids.push(player.position, player.yaw, 0, player.size, SWIMMING); } else this.carried(dt);
 
     // Food.
     const digging = player.digging > 0.5, me = { x: player.position.x, z: player.position.z, yaw: player.yaw, length: life.length, digging };

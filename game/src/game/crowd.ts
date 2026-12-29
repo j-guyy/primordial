@@ -18,6 +18,10 @@ export class Crowd {
     const a = Math.random() * 6.28, r = near + Math.random() * (far - near), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, d = Math.max(1, Math.hypot(X, Z) / edge);
     n.body.place(X / d, Z / d, Math.random() * 6.28); n.mind.begin(n.body.position.x, n.body.position.z); n.body.group.visible = true; n.gone = 0;
   }
+  /** The walkers as solid shapes for a swimmer to bump into. */
+  lumps(except?: Neighbour): Float32Array[] {
+    return this.list.filter((n) => n.gone <= 0 && n !== except).map((n) => { const b = n.body, w = b.anatomy.width * b.size * 0.8, h = Math.min(w, b.anatomy.half * b.size * 0.35), a = b.anatomy.half * b.size - h, s = Math.sin(b.yaw), c = Math.cos(b.yaw), out = new Float32Array(20); for (let i = 0; i < 5; i++) { const t = (i / 2 - 1) * a; out.set([b.position.x + s * t, b.position.y, b.position.z + c * t, h], i * 4); } return out; });
+  }
   update(dt: number, player: THREE.Vector3, eye: THREE.Vector3, far: number, edge = 98): void {
     const none: Prey = { x: player.x, z: player.z, altitude: 9, length: 1, speed: 0, digging: false, hidden: true, soft: false, wanted: false };
     for (const n of this.list) {
