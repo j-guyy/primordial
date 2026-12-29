@@ -2,7 +2,7 @@
 
 A realistic, scientifically grounded game about life on Earth, from the Cambrian to the present day. It runs in a web browser.
 
-The first level is the Burgess Shale sea floor, about 505 million years ago. So far there is one playable animal, the trilobite *Olenoides*, which walks, digs and swims on a small patch of sea floor.
+The first level is the Burgess Shale sea floor, about 505 million years ago. So far you can live one life as the trilobite *Olenoides*: dig for worms, grow from 2.5 to 8 cm, shed your shell, and hide from the hunter *Sidneyia*. A creature database fills in as you meet animals. Three of its eight entries are written.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)
 - `reference/prototype/`: the original browser prototype, kept for reference only
@@ -16,15 +16,15 @@ cd game
 npm install
 npm run dev      # play while editing
 npm run build    # type-check and build into game/dist
-npm test         # leg geometry tests
+npm test         # leg geometry, rules of a life, hunting behaviour, database
 ```
 
 Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the address to force that, or `?quality=low` or `?quality=high` to pick the graphics level.
 
-`game/tools/shot.cjs` saves pictures of fixed moments, and `game/tools/play.cjs` plays the built game through its controls. Both need Playwright and a build.
+`game/tools/shot.cjs` saves pictures of fixed moments, and `game/tools/play.cjs` plays the built game through its controls, including a whole life (add `careless` for a player who never runs away). Both need Playwright and a build.
 
 ## Science
 
-One unit in the game is one centimetre. The facts behind *Olenoides*, with sources and how sure we are of each, are in `game/src/data/olenoides.ts`.
+One unit in the game is one centimetre. The facts behind *Olenoides*, with sources and how sure we are of each, are in `game/src/data/olenoides.ts`, and the same for *Sidneyia* in `sidneyia.ts`. The text of the creature database is in `creatures.ts`.
 
-Still to be checked against the original papers: the number of leg pairs under the head and tail, and the sizes and shapes of the sponges and the filament tufts (*Vauxia*, *Choia* and *Marpolia*). Colours, sounds, speeds and the walking rhythm are guesses.
+Still to be checked against the original papers: the number of leg pairs under the head and tail of *Olenoides*, the exact segment and leg counts of *Sidneyia*, and the sizes and shapes of the sponges and the filament tufts (*Vauxia*, *Choia* and *Marpolia*). Colours, sounds, speeds and the walking rhythm are guesses.

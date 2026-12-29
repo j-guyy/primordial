@@ -16,12 +16,22 @@ export class Sound {
   }
   toggle(): void { this.muted = !this.muted; if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.5, this.ctx.currentTime, 0.1); }
   /** A tiny, dull tick as a leg comes down on mud. */
-  step(strength: number): void {
+  step(strength: number, pitch = 1): void {
     const c = this.ctx; if (!c) return;
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
-    s.buffer = this.grit; f.type = 'bandpass'; f.frequency.value = 700 + Math.random() * 1100; f.Q.value = 2.5;
+    s.buffer = this.grit; f.type = 'bandpass'; f.frequency.value = (700 + Math.random() * 1100) * pitch; f.Q.value = 2.5;
     g.gain.setValueAtTime(0.5 * strength, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.045);
     s.connect(f).connect(g).connect(this.master); s.start(t, Math.random() * 5, 0.06);
+  }
+  /** A soft two-note swell when something is learned, or a low one when something notices you. */
+  cue(kind: 'find' | 'danger' | 'eat' | 'crack'): void {
+    const c = this.ctx; if (!c) return; const t = c.currentTime;
+    if (kind === 'eat' || kind === 'crack') { for (let i = 0; i < 5; i++) setTimeout(() => this.step(kind === 'eat' ? 1 : 2.4, kind === 'eat' ? 1.5 : 0.8), i * (kind === 'eat' ? 90 : 60)); return; }
+    (kind === 'find' ? [392, 587] : [73, 69]).forEach((hz, i) => {
+      const o = c.createOscillator(), g = c.createGain(), at = t + i * (kind === 'find' ? 0.13 : 0.45); o.type = 'sine'; o.frequency.value = hz;
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(kind === 'find' ? 0.11 : 0.5, at + 0.06); g.gain.exponentialRampToValueAtTime(0.0005, at + 1.5);
+      o.connect(g).connect(this.master); o.start(at); o.stop(at + 1.6);
+    });
   }
   update(digging: number, swimming: number): void {
     if (!this.ctx) return; const t = this.ctx.currentTime;

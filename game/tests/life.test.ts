@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Life, STAGES } from '../src/game/life.ts';
+import { Hunter, noticeRange, type Prey } from '../src/game/hunter.ts';
+import { Journal } from '../src/game/journal.ts';
+import { rng } from '../src/core/noise.ts';
+
+const grow = (l: Life) => { while (!l.ready) l.eat(); let split = false; for (let i = 0; i < 400 && !split; i++) split = l.moult(1 / 60, true); return split; };
+
+test('eating enough and holding still leads to a moult, up to adulthood', () => {
+  const l = new Life(); assert.equal(l.moult(5, true), false);
+  for (let s = 1; s < STAGES.length; s++) { assert.ok(grow(l)); assert.equal(l.stage, s); assert.equal(l.food, 0); assert.equal(l.soft, 1); }
+  assert.ok(l.adult); l.eat(); assert.equal(l.ready, false);
+});
+test('letting go cancels a moult', () => {
+  const l = new Life(); while (!l.ready) l.eat();
+  for (let i = 0; i < 100; i++) l.moult(1 / 60, true); for (let i = 0; i < 200; i++) l.moult(1 / 60, false); assert.equal(l.moulting, 0); assert.equal(l.stage, 0);
+});
+test('the first bite wounds, a second kills, and healing resets that', () => {
+  const l = new Life(); assert.equal(l.bite(), 'hurt'); assert.equal(l.bite(), 'safe'); l.update(6); assert.equal(l.bite(), 'dead');
+  l.restart(); assert.ok(l.alive); assert.equal(l.scar, 1); l.update(13); assert.equal(l.bite(), 'hurt'); l.update(60); assert.equal(l.bite(), 'hurt');
+});
+test('a bite while soft kills, and death goes back to the last moult', () => {
+  const l = new Life(); grow(l); l.update(1); l.eat(); assert.equal(l.bite(), 'dead'); l.restart(); assert.equal(l.stage, 1); assert.equal(l.food, 0); assert.equal(l.deaths, 1);
+});
+test('only small or soft trilobites are hunted', () => {
+  const l = new Life({ stage: 3 }); assert.equal(l.hunted, false); l.soft = 1; assert.equal(l.hunted, true);
+});
+test('damaged or odd saves fall back to a safe start', () => {
+  for (const bad of [null, {}, { stage: 'x' }, { stage: 99 }, { stage: NaN, eaten: -4 }] as any[]) { const l = new Life(bad); assert.ok(l.now); assert.ok(l.eaten >= 0); }
+  assert.equal(new Journal({ pikaia: 3, olenoides: 9, sidneyia: 2 }).met, 1);
+});
+test('database parts open in order', () => {
+  const j = new Journal(), seen: number[] = []; j.onNew = (_, l) => seen.push(l); j.learn('ottoia', 3); assert.equal(j.of('ottoia'), 0);
+  j.learn('ottoia', 1); j.learn('ottoia', 1); j.learn('ottoia', 2); j.learn('ottoia', 3); assert.deepEqual(seen, [1, 2, 3]);
+});
+
+/** One hunt on open mud: how close does it get to prey that behaves in a given way? */
+function hunt(speed: number, change: Partial<Prey> = {}, rocks: { x: number; z: number; r: number }[] = []) {
+  const h = new Hunter(rng(4)), s = { x: 0, z: 0, yaw: 0, half: 6.5, radius: 2.2 }, p: Prey = { x: 0, z: 15, altitude: 0, length: 2.5, speed, digging: false, hidden: false, soft: false, wanted: true, ...change };
+  h.begin(0, 0); let struck = false, noticed = false;
+  for (let t = 0; t < 25; t += 1 / 60) {
+    const o = h.update(1 / 60, s, p, rocks), v = o.run ? 6.2 : 3.1; if (h.mood === 'chase') { noticed = true; p.z += speed / 60; }
+    if (o.x || o.z) { const d = Math.atan2(Math.sin(Math.atan2(o.x, o.z) - s.yaw), Math.cos(Math.atan2(o.x, o.z) - s.yaw)); s.yaw += Math.max(-1.7 / 60, Math.min(1.7 / 60, d)); const m = Math.hypot(o.x, o.z); s.x += Math.sin(s.yaw) * v * m / 60; s.z += Math.cos(s.yaw) * v * m / 60; }
+    for (const r of rocks) { const dx = s.x - r.x, dz = s.z - r.z, l = Math.hypot(dx, dz), k = r.r + s.radius; if (l < k) { s.x = r.x + dx / l * k; s.z = r.z + dz / l * k; } }
+    struck ||= o.strike;
+  }
+  return { struck, noticed };
+}
+test('it catches prey that stands or strolls, but not prey that runs early', () => {
+  assert.ok(hunt(0.7).struck); assert.ok(hunt(2.9).struck); const r = hunt(5.1); assert.ok(r.noticed); assert.equal(r.struck, false);
+});
+test('hiding works: buried prey is not noticed, and swimming prey is out of reach', () => {
+  assert.equal(hunt(0, { hidden: true }).noticed, false); assert.equal(hunt(1, { altitude: 4 }).struck, false); assert.equal(hunt(1, { wanted: false }).noticed, false);
+  assert.ok(noticeRange({ ...({} as Prey), wanted: true, hidden: false, speed: 1, soft: true }) > 25);
+});
+test('it cannot reach prey behind closely spaced sponge stems, but goes round a single one', () => {
+  const ring = Array.from({ length: 9 }, (_, i) => ({ x: Math.cos(i * 0.698) * 5.2, z: 15 + Math.sin(i * 0.698) * 5.2, r: 0.9 }));
+  assert.equal(hunt(0, {}, ring).struck, false); assert.ok(hunt(0.7, {}, [{ x: 0.1, z: 8, r: 1 }]).struck);
+});

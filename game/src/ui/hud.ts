@@ -1,0 +1,26 @@
+import { clamp } from '../core/noise.ts';
+
+export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+/** Everything drawn over the picture while playing. Values are only written when they change. */
+export class Hud {
+  private last = new Map<string, string>(); private queue: { html: string; time: number }[] = []; private toastLeft = 0; private tipUntil = 0; private clock = 0;
+
+  private set(id: string, key: string, value: string, apply: (el: HTMLElement) => void): void { if (this.last.get(id + key) !== value) { this.last.set(id + key, value); apply($(id)); } }
+  text(id: string, value: string): void { this.set(id, 't', value, (e) => (e.textContent = value)); }
+  bar(id: string, value: number): void { const v = clamp(value).toFixed(3); this.set(id, 'b', v, (e) => (e.style.transform = `scaleX(${v})`)); }
+  flag(id: string, name: string, on: boolean): void { this.set(id, name, String(on), (e) => e.classList.toggle(name, on)); }
+
+  /** The one line of advice, as trusted markup from this code, at the bottom. A tip with a time stays at least that long over a lesser one. */
+  tip(text: string, seconds = 0): void { if (seconds === 0 && this.clock < this.tipUntil) return; if (seconds) this.tipUntil = this.clock + seconds; this.set('tip', 'h', text, (e) => { if (text) e.innerHTML = text; }); this.flag('tip', 'show', !!text); }
+  toast(html: string, time = 4.5): void { this.queue.push({ html, time }); }
+
+  /** An arc at the edge of the picture that points to a hunter. `angle` is clockwise from straight ahead. */
+  threat(angle: number, level: number): void { const v = level.toFixed(2), a = angle.toFixed(2); this.set('threat', 'o', v, (e) => (e.style.opacity = v)); if (level > 0) this.set('threat', 'a', a, (e) => (e.style.transform = `rotate(${a}rad)`)); }
+
+  update(dt: number): void {
+    this.clock += dt; this.toastLeft -= dt;
+    if (this.toastLeft < 0.5) this.flag('toast', 'show', false);
+    if (this.toastLeft <= 0 && this.queue.length) { const t = this.queue.shift()!; $('toast').innerHTML = t.html; this.toastLeft = t.time; this.flag('toast', 'show', true); }
+  }
+}

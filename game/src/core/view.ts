@@ -15,6 +15,8 @@ export const PRESETS: Record<Quality, Preset> = {
 /** The camera "film stock": contact shading, shallow focus, soft highlights, grade, vignette and grain. */
 export class View {
   readonly focus = uniform(14);
+  /** 1 for a full-grown trilobite. Smaller animals need a shallower focus and finer contact shading. */
+  readonly scale = uniform(1);
   private pipeline: THREE.RenderPipeline;
 
   constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, quality: Quality) {
@@ -24,9 +26,9 @@ export class View {
       shot.setMRT(mrt({ output, normal: vec4(normalView, 1) }));
       const colour = shot.getTextureNode('output'), depth = shot.getTextureNode('depth'), normal = shot.getTextureNode('normal');
       const shade = ao(depth, normal as any, camera);
-      shade.radius.value = 1.1; shade.resolutionScale = 0.5;
+      shade.radius = this.scale.mul(1.1) as any; shade.resolutionScale = 0.5;
       const lit = colour.mul(vec4(vec3(mix(float(1), shade.getTextureNode().r, 0.85)), 1));
-      image = dof(lit as any, shot.getViewZNode(), this.focus, 11, 1.7);
+      image = dof(lit as any, shot.getViewZNode(), this.focus, this.scale.mul(11), 1.7);
     } else image = shot.getTextureNode('output');
     image = image.add(bloom(image, 0.22, 0.65, 0.75));
     const grey = dot(image.rgb, vec3(0.2126, 0.7152, 0.0722));
