@@ -32,12 +32,14 @@ export interface Saved { stage: number; scar: number; deaths: number; eaten: num
 export class Life {
   stage = 0; food = 0; soft = 0; wound = 0; grace = 0; scar = 0; deaths = 0; eaten = 0; alive = true; moulting = 0; energy = 1; wear = 0;
   length: number; readonly stages: Stage[];
+  /** Only the trilobite has a shell that keeps the gap where it was bitten. */
+  get shelled(): boolean { return this.stages === STAGES; }
 
   constructor(saved?: Partial<Saved> | null, stages: Stage[] = STAGES) {
     this.stages = stages; this.length = stages[0].length;
     if (saved) {
       const n = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(Math.floor(v), 0, max) : 0);
-      this.stage = n(saved.stage, stages.length - 1); this.scar = clamp(Number(saved.scar) || 0); this.deaths = n(saved.deaths, 1e6); this.eaten = n(saved.eaten, 1e6);
+      this.stage = n(saved.stage, stages.length - 1); this.scar = this.shelled ? clamp(Number(saved.scar) || 0) : 0; this.deaths = n(saved.deaths, 1e6); this.eaten = n(saved.eaten, 1e6);
       this.length = stages[this.stage].length;
     }
   }
@@ -74,7 +76,7 @@ export class Life {
   bite(): 'safe' | 'hurt' | 'dead' {
     if (!this.alive || this.grace > 0) return 'safe';
     if (this.soft > 0.15 || this.wound > 0) { this.alive = false; this.deaths++; return 'dead'; }
-    this.wound = 1; this.scar = 1; this.grace = GRACE; return 'hurt';
+    this.wound = 1; if (this.shelled) this.scar = 1; this.grace = GRACE; return 'hurt';
   }
 
   update(dt: number): void {

@@ -43,7 +43,7 @@ export class Ending {
   }
   private write(r: Remains): void {
     const it = REMAINS[r.id], life = this.chapter?.life, n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-    const story = life ? `<p>${r.id === 'olenoides' ? `You ate ${n(life.eaten, 'worm', 'worms')}` : r.id === 'pikaia' ? `You took ${n(life.eaten, 'mouthful', 'mouthfuls')} of food` : `You made ${n(life.eaten, 'catch', 'catches')}`} and died ${n(life.deaths, 'time', 'times')} on the way here.${r.scar > 0 ? ' The gap in your shell is still there, where <i>Sidneyia</i> bit you.' : ''}</p>` : '';
+    const story = life ? `<p>${r.id === 'olenoides' ? `You ate ${n(life.eaten, 'worm', 'worms')}` : r.id === 'pikaia' ? `You took ${n(life.eaten, 'mouthful', 'mouthfuls')} of food` : `You made ${n(life.eaten, 'catch', 'catches')}`} and died ${n(life.deaths, 'time', 'times')} on the way here.${r.id === 'olenoides' && r.scar > 0 ? ' The gap in your shell is still there, where <i>Sidneyia</i> bit you.' : ''}</p>` : '';
     $('foundtext').innerHTML = `<h2 tabindex="-1">Your fossil</h2><p class="when"><i>${it.name}</i>, ${r.length} cm long. ${this.fossil!.ruled}.</p>${story}<ul>${[it.note, ...BURIAL_NOTES].map(note).join('')}</ul><p>${PLACE} <a href="${PLACE_SOURCE[1]}" target="_blank" rel="noopener">${PLACE_SOURCE[0]}</a></p><p class="fine">Most animals left no fossil at all. Yours is made from the animal you played, so its place in the rock is our invention.</p>`;
     $('again2').hidden = this.album; $('stay').textContent = this.album ? 'Close' : 'Back to the sea';
   }

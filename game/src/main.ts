@@ -79,7 +79,7 @@ async function main(): Promise<void> {
   const KINDS = { olenoides: { make: TrilobiteLife, stages: STAGES }, pikaia: { make: PikaiaLife, stages: PIKAIA_STAGES }, anomalocaris: { make: AnomalocarisLife, stages: ANOMALOCARIS_STAGES } }; type Kind = keyof typeof KINDS;
   const made = new Map<Kind, Chapter>(); let play!: Chapter, steps = 0;
   const guide = new Guide(journal), studio = new Studio(renderer, quality, preset.texture / 2, scene.environment, canvas, () => guide.open);
-  const fossils: Record<string, { id: string; length: number; scar: number }> = saved.fossils && typeof saved.fossils === 'object' ? Object.fromEntries(Object.entries(saved.fossils as Record<string, any>).filter(([k, v]) => k in KINDS && v?.length > 0).map(([k, v]) => [k, { id: k, length: Number(v.length), scar: Number(v.scar) || 0 }])) : {};
+  const fossils: Record<string, { id: string; length: number; scar: number }> = saved.fossils && typeof saved.fossils === 'object' ? Object.fromEntries(Object.entries(saved.fossils as Record<string, any>).filter(([k, v]) => k in KINDS && v?.length > 0).map(([k, v]) => [k, { id: k, length: Number(v.length), scar: k === 'olenoides' ? Number(v.scar) || 0 : 0 }])) : {};
   const store = () => { for (const [id, c] of made) lives[id] = c.life.save(); try { localStorage.setItem(SAVE, JSON.stringify({ lives, journal: journal.save(), fossils, calm: sea.calm, animal: play.id })); } catch { /* playing without saving still works */ } };
   const probe = new THREE.Vector3(), onScreen = (p: THREE.Vector3) => { probe.copy(p).project(camera); return Math.abs(probe.x) < 0.95 && Math.abs(probe.y) < 0.95 && probe.z < 1; };
   const naturalist = new Naturalist(journal, community, onScreen);
