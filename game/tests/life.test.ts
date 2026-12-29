@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ANOMALOCARIS_STAGES, HUNGER_TIME, Life, PIKAIA_STAGES, STAGES } from '../src/game/life.ts';
 import { Hunter, noticeRange, type Prey } from '../src/game/hunter.ts';
+import { CREATURES } from '../src/data/creatures.ts';
+import { buildFauna, FAUNA } from '../src/creature/fauna.ts';
 import { Journal } from '../src/game/journal.ts';
 import { inGrasp, Raptor, type Target } from '../src/game/raptor.ts';
 import { rng } from '../src/core/noise.ts';
@@ -29,7 +31,7 @@ test('only small or soft trilobites are hunted', () => {
 });
 test('damaged or odd saves fall back to a safe start', () => {
   for (const bad of [null, {}, { stage: 'x' }, { stage: 99 }, { stage: NaN, eaten: -4 }] as any[]) { const l = new Life(bad); assert.ok(l.now); assert.ok(l.eaten >= 0); }
-  assert.equal(new Journal({ marrella: 3, olenoides: 9, sidneyia: 2 }).met, 1);
+  assert.equal(new Journal({ unknown: 3, olenoides: 9, sidneyia: 2 }).met, 1);
 });
 test('database parts open in order', () => {
   const j = new Journal(), seen: number[] = []; j.onNew = (_, l) => seen.push(l); j.learn('ottoia', 3); assert.equal(j.of('ottoia'), 0);
@@ -82,4 +84,26 @@ function stoop(change: Partial<Target>, dodge = false) {
 }
 test('the big hunter catches prey in the open, but not prey that hides or shelters', () => {
   assert.ok(stoop({}).caught); assert.ok(stoop({ speed: 0 }).caught); assert.equal(stoop({ hidden: true, speed: 0 }).noticed, false); assert.equal(stoop({ sheltered: true, speed: 0 }).caught, false); assert.equal(stoop({ wanted: false }).noticed, false);
+});
+
+test('an animal is observed by watching it, and understood from a second point of view', () => {
+  const j = new Journal(); j.learn('marrella', 1);
+  j.watch('marrella', 'olenoides', 5); assert.equal(j.of('marrella'), 1);
+  j.watch('marrella', 'olenoides', 5); assert.equal(j.of('marrella'), 2);
+  j.watch('marrella', 'olenoides', 60); assert.equal(j.of('marrella'), 2);
+  const k = new Journal(JSON.parse(JSON.stringify(j.save()))); assert.equal(k.of('marrella'), 2);
+  k.watch('marrella', 'pikaia', 8); assert.equal(k.of('marrella'), 3);
+  assert.equal(new Journal({ watched: 'broken', marrella: 1 }).of('marrella'), 1);
+});
+
+test('every database entry is complete and says where its facts come from', () => {
+  assert.equal(CREATURES.length, 13); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 13);
+  for (const c of CREATURES) { assert.ok(c.ready && c.intro && c.lengthCm > 0 && c.toObserve && c.toUnderstand, c.id); assert.ok(c.lived.length >= 2 && c.known.length >= 2, c.id); for (const n of [...c.lived, ...c.known]) assert.ok(n.source?.[1].startsWith('https://') || n.evidence === 'guess', `${c.id}: ${n.text}`); }
+});
+
+test('the animal models are sound, and light enough to draw in numbers', () => {
+  for (const id of FAUNA) for (const detail of [1, 0.55]) {
+    const k = buildFauna(id, detail), p = k.geometry().attributes.position.array, n = k.geometry().attributes.normal.array;
+    assert.ok([...p, ...n].every(Number.isFinite), id); assert.ok(k.triangles < 13000, id); let lo = 9; for (let i = 2; i < p.length; i += 3) lo = Math.min(lo, p[i]); assert.ok(lo > -0.56 && lo < -0.45, `${id} ${lo}`);
+  }
 });

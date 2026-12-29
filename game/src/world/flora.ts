@@ -3,6 +3,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { attribute, float, hash, instanceIndex, mix, normalView, positionLocal, positionViewDirection, positionWorld, sin, texture, time, uv, vec3, vec4, cameraViewMatrix, smoothstep, vertexColor } from 'three/tsl';
 import { lerp, rng, smooth } from '../core/noise.ts';
 import { spongeTexture } from './textures.ts';
+import type { Stem } from './community.ts';
 import type { Terrain } from './terrain.ts';
 
 export interface Obstacle { x: number; z: number; r: number; h: number; top: number }
@@ -79,8 +80,8 @@ function tuft(seed: number): THREE.BufferGeometry {
   return g;
 }
 
-export function buildFlora(terrain: Terrain, density: number, texSize: number): { group: THREE.Group; obstacles: Obstacle[]; update(eye: THREE.Vector3): void } {
-  const group = new THREE.Group(), obstacles: Obstacle[] = [], parts: { mesh: THREE.InstancedMesh; range: number }[] = [], rand = rng(2024);
+export function buildFlora(terrain: Terrain, density: number, texSize: number): { group: THREE.Group; obstacles: Obstacle[]; stem: Stem; update(eye: THREE.Vector3): void } {
+  const walls: THREE.InstancedMesh[] = [], group = new THREE.Group(), obstacles: Obstacle[] = [], parts: { mesh: THREE.InstancedMesh; range: number }[] = [], rand = rng(2024);
   const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   // Living things gather in patches, so scatter around a set of centres.
   const patches = Array.from({ length: 17 }, () => { const a = rand() * 6.2832, r = 20 + Math.sqrt(rand()) * 96; return [Math.cos(a) * r, Math.sin(a) * r]; });
@@ -109,7 +110,7 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
     for (const list of cells.values()) {
       const mesh = new THREE.InstancedMesh(shape, material, list.length);
       list.forEach((m, i) => mesh.setMatrixAt(i, m)); mesh.computeBoundingSphere();
-      mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); parts.push({ mesh, range });
+      mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); parts.push({ mesh, range }); if (solid) walls.push(mesh);
     }
   };
 
@@ -150,5 +151,7 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   const update = (eye: THREE.Vector3) => {
     for (const { mesh, range } of parts) { const b = mesh.boundingSphere!; mesh.visible = b.center.distanceTo(eye) - b.radius < range; }
   };
-  return { group, obstacles, update };
+  const ray = new THREE.Raycaster(), from = new THREE.Vector3(), along = new THREE.Vector3();
+  const stem: Stem = (o, a, y) => { ray.set(from.set(o.x + Math.sin(a) * 6, y, o.z + Math.cos(a) * 6), along.set(-Math.sin(a), 0, -Math.cos(a))); ray.far = 7; const hit = ray.intersectObjects(walls, false)[0]; return hit ? hit.point.clone() : null; };
+  return { group, obstacles, stem, update };
 }

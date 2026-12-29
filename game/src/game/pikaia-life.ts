@@ -28,11 +28,13 @@ export class PikaiaLife extends Chapter {
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(p.size * 0.72, 0.8), steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 8) }; }
 
+  get dangers() { const m = this.overhead.move, p = this.player; return [this.threat(p.position, 0, 1.2 + this.life.length * 0.4), this.threat(m.position, m.speed, 22), this.threat(this.crowd.list[0].body.position, 0, 11)]; }
+
   begin(first = false): void {
     const { life, player, sea } = this; life.restart(); this.taken = false; this.fill = 0;
     let x = -4, z = 2, yaw = 0.8; if (!first) for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 12 + Math.random() * 60; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 3)) break; }
     player.size = life.length / FULL; player.place(x, z, yaw, 2.6); sea.controls.reset(yaw); this.food.scatter(x, z); this.shoal.settle(0, x, z, 8, 16, 4); this.shoal.settle(1, x, z, 40, 70, 4); this.overhead.begin(x, z, 95);
-    this.crowd.settle(this.crowd.list[0], x, z, 30, 60); this.crowd.settle(this.crowd.list[1], x, z, 14, 30); this.closeCard();
+    this.crowd.settle(this.crowd.list[0], x, z, 30, 60); this.crowd.settle(this.crowd.list[1], x, z, 14, 30); sea.community.gather(x, z, 9, 50, this.roam.edge); this.closeCard();
   }
 
   update(dt: number): void {

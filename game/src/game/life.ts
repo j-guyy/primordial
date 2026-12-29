@@ -16,9 +16,9 @@ export const PIKAIA_STAGES: Stage[] = [
   { name: 'Adult', length: 5.5, food: 0 },
 ];
 export const ANOMALOCARIS_STAGES: Stage[] = [
-  { name: 'Young hunter', length: 12, food: 5 },
-  { name: 'Growing', length: 19, food: 7 },
-  { name: 'Nearly grown', length: 28, food: 9 },
+  { name: 'Young hunter', length: 12, food: 7 },
+  { name: 'Growing', length: 19, food: 9 },
+  { name: 'Nearly grown', length: 28, food: 12 },
   { name: 'Adult', length: 37, food: 0 },
 ];
 /** How long an Anomalocaris can go without food, and how much of that one Pikaia-sized catch buys back. */
@@ -56,6 +56,8 @@ export class Life {
   /** A big hunter burns through its food. Returns true at the moment it starves. */
   hunger(dt: number): boolean { if (!this.alive) return false; this.energy = Math.max(0, this.energy - dt / HUNGER_TIME); this.wear = Math.max(0, this.wear - dt / 70); if (this.energy > 0) return false; this.die(); return true; }
   catch(): void { this.eat(); this.energy = Math.min(1, this.energy + MEAL); }
+  /** Something too small to grow on still holds off hunger a little. `worth` is its length over that of good prey. */
+  snack(worth: number): void { this.energy = Math.min(1, this.energy + MEAL * clamp(worth)); }
   /** Closing the limbs on hard shell bends their spines. */
   blunt(): void { this.wear = Math.min(1, this.wear + 0.4); }
 

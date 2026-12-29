@@ -2,6 +2,8 @@ import * as THREE from 'three/webgpu';
 import type { Limit } from '../creature/walker.ts';
 import type { Terrain } from '../world/terrain.ts';
 import type { Silt } from '../world/water.ts';
+import type { Community } from '../world/community.ts';
+import type { Danger } from '../world/shoal.ts';
 import type { Obstacle } from '../world/flora.ts';
 import type { Controls } from '../core/controls.ts';
 import type { Sound } from '../core/audio.ts';
@@ -11,7 +13,7 @@ import { wrapAngle } from '../core/noise.ts';
 import { $, type Hud } from '../ui/hud.ts';
 
 /** The place and the machinery that every playable animal shares. */
-export interface Sea { terrain: Terrain; silt: Silt; rocks: Obstacle[]; limit: Limit; wide: Limit; controls: Controls; hud: Hud; sound: Sound; journal: Journal; texture: number }
+export interface Sea { terrain: Terrain; silt: Silt; rocks: Obstacle[]; limit: Limit; wide: Limit; controls: Controls; hud: Hud; sound: Sound; journal: Journal; texture: number; community: Community }
 /** What the camera, the lights and the sound need to know about the player each frame. `scale` is 1 for a full-size trilobite. */
 export interface Seen { position: THREE.Vector3; yaw: number; scale: number; steps: number; weight: number; digging: number; swimming: number }
 
@@ -29,6 +31,10 @@ export abstract class Chapter {
   protected told = new Set<string>();
 
   constructor(protected sea: Sea) {}
+  /** What the smaller animals flee from, and how near and far they gather around the player. */
+  get dangers(): Danger[] { return []; } readonly roam = { near: 14, far: 58, edge: 98 };
+  /** Everything small steps aside for the player, or races away if it is hunting. */
+  protected threat(p: THREE.Vector3, speed: number, reach: number): Danger { return { x: p.x, y: p.y, z: p.z, speed, reach }; }
   abstract get view(): Seen; abstract begin(first?: boolean): void; abstract update(dt: number): void;
 
   private waiting: { left: number; act: () => void }[] = [];

@@ -10,6 +10,19 @@ const outline = (half: number, width: (z: number) => number, k: number): string 
 const SID: [number, number][] = [[6.5, 0], [6.2, 1.1], [5.6, 1.9], [4.9, 2.2], [4.4, 2.4], [2.5, 2.7], [0, 2.55], [-2, 1.95], [-3.4, 1.4], [-3.5, 0.75], [-5.2, 0.72], [-5.3, 0.6], [-6.3, 1.5], [-6.5, 1.1]];
 const table = (z: number) => { for (let i = 1; i < SID.length; i++) if (z >= SID[i][0]) { const [a, w] = SID[i - 1], [b, v] = SID[i]; return w + ((v - w) * (a - z)) / (a - b); } return 0; };
 
+const twice = (d: string) => `${d}<g transform="scale(-1 1)">${d}</g>`, stroke = (w: number, d: string) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round"/>`;
+/** Seen from above and one unit long, except Hallucigenia, Wiwaxia and Haplophrentis, which read better from the side. */
+const SHAPES: Record<string, string> = {
+  marrella: `<ellipse cy="-.38" rx=".07" ry=".12"/>${twice(`<path d="M0 -.32H.045L.2 -.2Q.2 .1 .03 .49H0z"/>${stroke(0.035, 'M.04 -.42C.2 -.42 .27 -.2 .25 .1')}${stroke(0.03, 'M.03 -.36C.12 -.28 .13 .05 .07 .36')}${stroke(0.014, 'M.02 -.48Q.12 -.8 .3 -1.1')}`)}`,
+  waptia: `${twice(`<path d="M0 -.44C.09 -.4 .09 -.1 .035 -.03L.022 .4L.08 .49L0 .46z"/><circle cx=".045" cy="-.45" r=".02"/>${stroke(0.012, 'M.012 -.43Q.08 -.6 .18 -.77')}`)}`,
+  metaspriggina: '<path d="M0 -.5C.055 -.47 .06 -.1 .02 .3L0 .5L-.02 .3C-.06 -.1 -.055 -.47 0 -.5z"/><circle cx=".03" cy="-.45" r=".018"/><circle cx="-.03" cy="-.45" r=".018"/>',
+  opabinia: `${twice(`<path d="M0 -.48C.09 -.46 .1 -.36 .1 -.3L.2 -.2L.19 0L.13 .25L.03 .4L.13 .43L.08 .5L0 .42z"/><circle cx=".07" cy="-.43" r=".022"/><circle cx=".03" cy="-.485" r=".016"/>`)}${stroke(0.035, 'M0 -.48Q.05 -.66 0 -.84')}`,
+  hallucigenia: `${stroke(0.06, 'M-.46 -.02Q-.36 -.06 -.24 0L.5 .02')}${Array.from({ length: 7 }, (_, i) => stroke(0.022, `M${-0.2 + i * 0.095} 0l.03 -.34`) + stroke(0.026, `M${-0.15 + i * 0.095} .02l.02 .2`)).join('')}${[0, 1, 2].map((i) => stroke(0.014, `M${-0.34 + i * 0.06} 0q-.04 .1 -.07 .15`)).join('')}`,
+  wiwaxia: `<path d="M-.5 .12C-.46 -.12 -.2 -.14 0 -.14S.46 -.1 .5 .12z"/>${Array.from({ length: 8 }, (_, i) => stroke(0.03, `M${-0.32 + i * 0.09} -.1q.02 ${-0.2 - 0.14 * Math.sin(((i + 1) / 9) * Math.PI)} .16 ${-0.26 - 0.26 * Math.sin(((i + 1) / 9) * Math.PI)}`)).join('')}`,
+  haplophrentis: `<path d="M-.3 -.12L.5 .04L-.3 .1z"/><path d="M-.32 -.12L-.4 .02L-.31 .06z"/>${stroke(0.03, 'M-.3 .06Q-.44 .14 -.2 .2')}${stroke(0.01, 'M-.32 .05L-.46 .06M-.32 .03L-.47 .01')}`,
+  sanctacaris: twice(`<path d="M0 -.5C.12 -.5 .2 -.36 .17 -.2L.15 -.1Q.13 .2 .06 .34L.1 .44Q.06 .5 0 .5z"/>${stroke(0.016, 'M.04 -.46L.07 -.58M.08 -.44L.14 -.55')}`),
+};
+
 function animal(id: string, length: number): string {
   if (id === 'olenoides') return `${outline(olenoides.half, halfWidth, length / (olenoides.half * 2))}<g fill="none" stroke="currentColor" stroke-width=".12"><path d="M.5 -${length / 2 - 0.5}q1.6 -1.6 1.4 -4.2M-.5 -${length / 2 - 0.5}q-1.6 -1.6 -1.4 -4.2"/></g>`;
   if (id === 'sidneyia') return `${outline(6.5, table, length / 13)}<g fill="none" stroke="currentColor" stroke-width=".18"><path d="M.7 -${length / 2 - 0.4}q2.6 -1.2 3 -4.4M-.7 -${length / 2 - 0.4}q-2.6 -1.2 -3 -4.4"/></g>`;
@@ -20,6 +33,7 @@ function animal(id: string, length: number): string {
     const pair = [1, -1].map((s) => `<path d="M${s * 1.1} ${-h + 1}q${s * 1.2} -4.4 ${s * 0.5} -8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="${s * 3.7}" cy="${-h + 3.4}" r="1.5"/><path d="M0 ${h * 0.82}L${s * 4.6} ${h + 1.6}L${s * 1.6} ${h}zM0 ${h * 0.74}L${s * 5.6} ${h - 1.4}L${s * 2} ${h - 1.4}z"/>`).join('');
     return `<path d="M0 ${-h}C3.4 ${-h} 3.4 ${-h * 0.6} 3.3 ${-h * 0.3}C3.4 ${h * 0.2} 1.4 ${h * 0.7} .8 ${h}H-.8C-1.4 ${h * 0.7} -3.4 ${h * 0.2} -3.3 ${-h * 0.3}C-3.4 ${-h * 0.6} -3.4 ${-h} 0 ${-h}z"/>${flaps}${pair}`;
   }
+  if (SHAPES[id]) return `<g transform="scale(${length})" stroke="currentColor" stroke-width=".006">${SHAPES[id]}</g>`;
   const r = length / 4.4; return `<path d="M${-r} ${-r * 0.7}v${r * 0.6}a${r} ${r} 0 0 0 ${r * 2} 0v${-r * 0.9}" fill="none" stroke="currentColor" stroke-width="${length * 0.1}" stroke-linecap="round"/>`;
 }
 

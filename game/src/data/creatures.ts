@@ -1,4 +1,5 @@
 import type { Evidence } from './olenoides.ts';
+import { NEIGHBOURS } from './neighbours.ts';
 
 /** The creature database for the Burgess Shale. Text is data, so a new period only needs a new list. */
 export interface Note { text: string; evidence?: Evidence; source?: [label: string, url: string] }
@@ -19,8 +20,6 @@ const TRACE: [string, string] = ['Jensen, 1990', 'https://doi.org/10.1111/j.1502
 const HURT: [string, string] = ['Bicknell and Smith, 2023', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10613439'];
 const PREY: [string, string] = ['Bicknell and others, 2023', 'https://doi.org/10.1098/rspb.2023.0638'];
 const wiki = (page: string): [string, string] => ['Wikipedia', `https://en.wikipedia.org/wiki/${page}`];
-
-const later = (id: string, name: string): Creature => ({ id, name, full: name, kind: '', size: '', lengthCm: 0, intro: '', ready: false, lived: [], known: [], toObserve: '', toUnderstand: '' });
 
 export const CREATURES: Creature[] = [
   {
@@ -106,7 +105,7 @@ export const CREATURES: Creature[] = [
       { text: 'Family: a radiodont, an early branch on the way to arthropods such as insects and crabs. None are alive today.', source: wiki('Radiodonta') },
     ],
   },
-  later('marrella', 'Marrella'), later('hallucigenia', 'Hallucigenia'), later('wiwaxia', 'Wiwaxia'),
+  ...NEIGHBOURS,
 ];
 
 export const EVIDENCE: Record<Evidence, string> = { fossil: 'Fossil evidence', inferred: 'Inferred', guess: 'Our guess' };

@@ -6,9 +6,11 @@ import { inGrasp } from './raptor.ts';
 import { anomalocarisFins, Radiodont } from '../creature/anomalocaris.ts';
 import { olenoides } from '../creature/olenoides.ts';
 import { sidneyia } from '../creature/sidneyia.ts';
+import { CREATURES } from '../data/creatures.ts';
 import { Swimmer } from '../creature/swimmer.ts';
 import { ANOMALOCARIS } from '../data/swimmers.ts';
 import { sheltered, Shoal, type Fish } from '../world/shoal.ts';
+import { ARMOURED, type Local } from '../world/community.ts';
 import { clamp, damp } from '../core/noise.ts';
 
 const FULL = ANOMALOCARIS.length.value, EDGE = 400;
@@ -17,7 +19,7 @@ const FULL = ANOMALOCARIS.length.value, EDGE = 400;
 export class AnomalocarisLife extends Chapter {
   readonly id = 'anomalocaris'; readonly buttons = { swim: 'Rise', dig: 'Dive', action: 'Grab', dash: 'Dash' }; readonly keys = 'Shift dash, F grab, Space rise, E dive';
   readonly life: Life; readonly player: Swimmer; readonly body: Radiodont; readonly shoal: Shoal; readonly crowd: Crowd;
-  private snap = 0; private cool = 0; private was = false; private struck = false; private held: { fish?: Fish; walker?: Neighbour } | null = null; private done = false; private jaws = new THREE.Vector3(); private probe = new THREE.Vector3();
+  private snap = 0; private cool = 0; private was = false; private struck = false; private held: { fish?: Fish; walker?: Neighbour; local?: Local } | null = null; private done = false; private jaws = new THREE.Vector3(); private probe = new THREE.Vector3();
 
   constructor(sea: Sea, saved: Partial<Saved> | null) {
     super(sea); this.life = new Life(saved, ANOMALOCARIS_STAGES); this.player = new Swimmer(anomalocarisFins, sea.terrain); this.body = new Radiodont(sea.texture);
@@ -28,11 +30,14 @@ export class AnomalocarisLife extends Chapter {
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow((this.life.length / 7.2) * 0.86, 0.86), steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 40) }; }
   private get prey(): number { return clamp(this.life.length * 0.2, 2.6, 5.5); }
 
+  readonly roam = { near: 40, far: 120, edge: EDGE - 20 };
+  get dangers() { return this.life.alive ? [this.threat(this.player.position, this.player.speed, 8 + this.life.length * 0.6)] : []; }
+
   begin(first = false): void {
     const { life, player, sea } = this; life.restart(); this.held = null; this.snap = 0;
     let x = 0, z = 0, yaw = 0.6; if (!first) { const a = Math.random() * 6.28, r = Math.random() * 90; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; }
     player.size = life.length / FULL; player.place(x, z, yaw, 12); sea.controls.reset(yaw);
-    for (let g = 0; g < 4; g++) this.shoal.settle(g, x, z, g ? 50 : 32, g ? 130 : 42, this.prey); for (const n of this.crowd.list) this.crowd.settle(n, x, z, 25, 90, EDGE); this.closeCard();
+    for (let g = 0; g < 4; g++) this.shoal.settle(g, x, z, g ? 50 : 32, g ? 130 : 42, this.prey); for (const n of this.crowd.list) this.crowd.settle(n, x, z, 25, 90, EDGE); sea.community.gather(x, z, 26, 95, this.roam.edge); this.closeCard();
   }
 
   update(dt: number): void {
@@ -62,7 +67,9 @@ export class AnomalocarisLife extends Chapter {
     this.show(dt, target);
   }
 
-  private nearest(): Fish | null { let best: Fish | null = null, d = 60 + this.life.length; const p = this.player.position, y = this.player.yaw; for (const f of this.shoal.list) { if (!f.alive) continue; const x = f.x - p.x, z = f.z - p.z, l = Math.hypot(x, z); if (l < d && (x * Math.sin(y) + z * Math.cos(y)) / l > 0.55) { d = l; best = f; } } return best; }
+  /** The closest thing ahead that is worth a dash. */
+  private nearest(): { x: number; y: number; z: number; id: string } | null { let best: ReturnType<AnomalocarisLife['nearest']> = null, d = 60 + this.life.length; const p = this.player.position, y = this.player.yaw; for (const f of this.shoal.list) { if (!f.alive) continue; const x = f.x - p.x, z = f.z - p.z, l = Math.hypot(x, z); if (l < d && (x * Math.sin(y) + z * Math.cos(y)) / l > 0.55) { d = l; best = { x: f.x, y: f.y, z: f.z, id: 'pikaia' }; } }
+    for (const a of this.sea.community.all()) { if (ARMOURED.has(a.id) || a.length < this.prey * 0.5) continue; const x = a.x - p.x, z = a.z - p.z, l = Math.hypot(x, z); if (l < d && (x * Math.sin(y) + z * Math.cos(y)) / l > 0.55) { d = l; best = a; } } return best; }
   private get reach() { const p = this.player.position; return { x: p.x, y: p.y, z: p.z, yaw: this.player.yaw, length: this.life.length, floor: 0 }; }
 
   /** Tries to close on something. Returns true once something was in the way of the limbs. */
@@ -74,6 +81,11 @@ export class AnomalocarisLife extends Chapter {
       if (n.soft) { this.held = { walker: n }; this.bitten(); return true; }
       life.blunt(); this.hit(); sea.sound.cue('crack'); sea.journal.learn('anomalocaris', 1); sea.journal.learn('anomalocaris', 2); sea.journal.learn('anomalocaris', 3); sea.hud.tip(n.body.anatomy === olenoides ? 'Hard shell. Your limb spines are bent, and will be slow and clumsy for a while. Only a pale, freshly moulted trilobite is soft enough.' : '<i>Sidneyia</i> is far too tough. Your limb spines are bent.', 6); return true;
     }
+    for (const a of sea.community.all()) {
+      if (!inGrasp(b, a.x, a.y, a.z, ease)) continue; if (sea.community.hidden(a)) { hiding = true; continue; }
+      if (!ARMOURED.has(a.id)) { this.held = { local: a }; this.bitten(); return true; }
+      life.blunt(); this.hit(); sea.sound.cue('crack'); const c = CREATURES.find((x) => x.id === a.id)!; sea.journal.learn(a.id, 1); sea.hud.tip(`<i>${c.name}</i> is protected by ${a.id === 'haplophrentis' ? 'a hard shell' : 'stiff spines'}. Your limb spines are bent.`, 5); return true;
+    }
     if (hiding) sea.hud.tip('It is down among the sponge stems, where your limbs cannot reach.', 3); return false;
   }
   private eatTime = 0;
@@ -82,8 +94,12 @@ export class AnomalocarisLife extends Chapter {
     const { held, life, sea } = this; if (!held) return; this.body.mouth(this.jaws); const at = this.jaws; this.eatTime -= dt; const left = clamp(this.eatTime / 0.9, 0.05, 1);
     if (held.fish) { const f = held.fish, i = this.shoal.list.indexOf(f); f.x = at.x; f.y = at.y; f.z = at.z; f.speed = 0; f.dart = 0; this.shoal.art.set(i, at, f.length * left, this.player.yaw + 1.4, 0, f.phase + performance.now() / 60, 1.4); }
     if (held.walker) { const w = held.walker.body; w.position.copy(at); w.group.visible = this.eatTime > 0.25; w.update(dt, { x: 0, z: 0, run: false, swim: false, dig: false }, () => {}); w.position.copy(at); }
+    if (held.local) sea.community.hold(held.local, at, left, this.player.yaw + 1.4, performance.now() / 60);
     if (this.eatTime > 0) return;
-    if (held.fish) this.shoal.take(held.fish); if (held.walker) { held.walker.gone = 25; life.catch(); } this.held = null; life.catch(); sea.journal.learn('anomalocaris', 1); sea.journal.learn('anomalocaris', 2); sea.journal.learn('pikaia', 2);
+    if (held.local) { // small fry keeps you going, but only a decent mouthful makes you grow
+      const a = held.local, worth = a.length / this.prey; sea.community.take(a); this.held = null; sea.journal.learn(a.id, 1); sea.journal.learn(a.id, 2); if (worth < 0.7) { life.snack(worth); if (this.once('snack')) sea.hud.tip('A small mouthful. It holds off hunger a little, but you need bigger prey to grow.', 5); this.onSave(); return; }
+    }
+    if (held.fish) this.shoal.take(held.fish); if (held.walker) { held.walker.gone = 25; life.catch(); } this.held = null; life.catch(); sea.journal.learn('anomalocaris', 1); sea.journal.learn('anomalocaris', 2); if (held.fish) sea.journal.learn('pikaia', 2);
     if (life.ready) { sea.sound.cue('find'); sea.hud.tip(`You have outgrown your skin. Hold ${key('F', 'Grab')} to shed it.`, 7); } this.onSave();
   }
 
@@ -93,14 +109,14 @@ export class AnomalocarisLife extends Chapter {
   }
   private starved(): void { const { life } = this; this.held = null; this.onSave(); this.after(() => { if (!life.alive) this.card('You starved', '<p>A large, fast hunter needs to eat often. Chasing prey into the sponges, or grabbing hard shells, costs more than it brings in.</p><p>How long <i>Anomalocaris</i> could really go without food is not known.</p><p class="proof"><b class="guess">Our guess</b></p>', life.stage ? 'Start again from your last moult' : 'Start again'); }, 1.8); }
 
-  private show(dt: number, target: Fish | null): void {
+  private show(dt: number, target: { id: string } | null): void {
     const { life, player } = this, { hud, controls } = this.sea;
     hud.text('stage', `${life.now.name}, ${life.length.toFixed(0)} cm`); hud.bar('growth', life.moulting > 0 ? life.moulting : life.full); hud.flag('growbar', 'ready', life.ready); hud.flag('energy', 'show', true); hud.flag('moult', 'show', true); hud.bar('fuel', life.energy); hud.flag('energy', 'low', life.energy < 0.3);
     hud.text('state', life.moulting > 0 ? 'Shedding your skin' : life.soft > 0 ? `Soft limbs: ${Math.ceil(life.soft * 25)} s` : life.wear > 0.05 ? 'Limb spines bent' : life.energy < 0.3 ? 'Starving' : life.ready ? 'Ready to moult' : life.adult ? 'Fully grown' : `Catches ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', life.soft > 0 || life.wear > 0.05 || life.energy < 0.3); hud.flag('state', 'good', false);
     hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98); this.compass(0, 0);
     if (!controls.enabled) return;
     if (life.ready) hud.tip(`Hold ${key('F', 'Grab')} to shed your skin and grow.`);
-    else if (life.eaten === 0) hud.tip(target ? `<i>Pikaia</i> ahead. Dash with ${key('Shift', 'Dash')}, then ${key('F', 'Grab')} when one is just in front of your limbs.` : 'Hunt the soft swimmers near the bottom, in open water away from the sponges.');
+    else if (life.eaten === 0) hud.tip(target ? `<i>${CREATURES.find((c) => c.id === target.id)!.name}</i> ahead. Dash with ${key('Shift', 'Dash')}, then ${key('F', 'Grab')} when one is just in front of your limbs.` : 'Hunt the soft swimmers near the bottom, in open water away from the sponges.');
     else hud.tip(''); hud.update(dt);
   }
 }

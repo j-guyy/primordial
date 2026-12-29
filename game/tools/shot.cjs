@@ -3,6 +3,7 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs');
 const path = require('path');
 const PIK = "P.choose('pikaia');", ANO = "P.choose('anomalocaris');", AWAY = "P.play.overhead?.begin(P.animal.position.x,P.animal.position.z,95);";
+const PUT = "const put=(id,d,n=9)=>{const a=P.animal,x=a.position.x+Math.sin(a.yaw)*d,z=a.position.z+Math.cos(a.yaw)*d;P.community.edge=98;for(const s of P.community.swarms)if(s.id===id)s.shoal.settle(0,x,z,0,1,P.community.size[id]);let i=0;for(const l of P.community.loners)if(l.id===id&&i<n){l.path=[];l.x=x+(i%3-1)*5;l.z=z+(i%2)*4;l.yaw=l.goal=a.yaw+1.2+i;l.y=P.terrain.height(l.x,l.z)+(l.id==='opabinia'?2:l.id==='sanctacaris'?4:0);i++}};";
 const scenes = {
   pikaia: { js: PIK, cam: [2.1, 0.15, 13], walk: 1 }, pikfeed: { js: PIK + "const c=P.play.food.list[0],a=P.animal.position;c.x=a.x+2;c.z=a.z+2", cam: [2.3, 0.3, 17] },
   pikhunt: { js: PIK + "const m=P.play.overhead,a=P.animal; m.move.place(a.position.x+Math.sin(a.yaw)*48,a.position.z+Math.cos(a.yaw)*48,a.yaw+Math.PI,14); m.mind.mood='stoop'; m.mind.timer=9; P.play.life.grace=99", cam: [3.5, 0.02, 24] },
@@ -14,6 +15,13 @@ const scenes = {
   guide4: { js: "for(const n of [1,2,3]){P.journal.learn('pikaia',n);P.journal.learn('anomalocaris',n)} P.guide.toggle(true,'anomalocaris'); P.guide.select('anomalocaris')", guide: 1 },
   tail: { js: "P.journal.learn('anomalocaris',1); P.guide.toggle(true,'anomalocaris'); P.guide.select('anomalocaris')", guide: 1, turn: [2.6, 0.5, 0.55] }, belly: { js: "P.guide.select('anomalocaris')", guide: 1, turn: [0.5, 0.05, 0.6] },
   guide5: { js: "for(const n of [1,2]) P.journal.learn('pikaia',n); P.guide.toggle(true,'pikaia'); P.guide.select('pikaia')", guide: 1 },
+  ...Object.fromEntries(['marrella', 'opabinia', 'waptia', 'metaspriggina', 'hallucigenia', 'wiwaxia', 'haplophrentis', 'sanctacaris'].flatMap((id) => [[id, { js: `P.guide.toggle(true,'${id}'); P.guide.onShow('${id}')`, guide: 1 }], [id + 'b', { js: `P.guide.toggle(true,'${id}'); P.guide.onShow('${id}')`, guide: 1, turn: [2.5, 0.75, 0.8] }]])),
+  seamarrella: { js: "P.choose('olenoides');"+PUT+"put('marrella',9)", cam: [3.3, 0.12, 13] }, seamud: { js: "P.choose('olenoides');"+PUT+"put('wiwaxia',10,3);put('haplophrentis',7,3);put('opabinia',12,2)", cam: [3.3, 0.2, 14] },
+  seaswim: { js: PIK+PUT+"put('metaspriggina',14);put('waptia',9);put('sanctacaris',17)", cam: [3.3, 0.1, 17] },
+seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", cam: [0.4, 0.3, 12], look: "const l=[...P.community.all()].filter(l=>l.id==='hallucigenia'&&l.loner.path.length)[0],c=P.camera,y=(l.loner||l.fish).yaw+2.4;c.position.set(l.x+Math.sin(y)*6,l.y+1,l.z+Math.cos(y)*6);c.lookAt(l.x,l.y,l.z);P.water.update(.1,P.animal.position.clone().set(l.x,l.y,l.z),c,1);P.view.focus.value=6" },
+  seawiw: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", cam: [0.4, 0.3, 12], look: "const l=[...P.community.all()].filter(l=>l.id==='wiwaxia')[0],c=P.camera,y=(l.loner||l.fish).yaw+0.8;c.position.set(l.x+Math.sin(y)*9,l.y+3,l.z+Math.cos(y)*9);c.lookAt(l.x,l.y,l.z);P.water.update(.1,P.animal.position.clone().set(l.x,l.y,l.z),c,1);P.view.focus.value=9" }, seahap: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", cam: [0.4, 0.3, 12], look: "const l=[...P.community.all()].filter(l=>l.id==='haplophrentis')[0],c=P.camera,y=(l.loner||l.fish).yaw+0.8;c.position.set(l.x+Math.sin(y)*7,l.y+2.5,l.z+Math.cos(y)*7);c.lookAt(l.x,l.y,l.z);P.water.update(.1,P.animal.position.clone().set(l.x,l.y,l.z),c,1);P.view.focus.value=7" }, seaopa: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", cam: [0.4, 0.3, 12], look: "const l=[...P.community.all()].filter(l=>l.id==='opabinia')[0],c=P.camera,y=(l.loner||l.fish).yaw+0.8;c.position.set(l.x+Math.sin(y)*12,l.y+3,l.z+Math.cos(y)*12);c.lookAt(l.x,l.y,l.z);P.water.update(.1,P.animal.position.clone().set(l.x,l.y,l.z),c,1);P.view.focus.value=12" }, seasan: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", cam: [0.4, 0.3, 12], look: "const l=[...P.community.all()].filter(l=>l.id==='sanctacaris')[0],c=P.camera,y=(l.loner||l.fish).yaw+0.8;c.position.set(l.x+Math.sin(y)*15,l.y+3,l.z+Math.cos(y)*15);c.lookAt(l.x,l.y,l.z);P.water.update(.1,P.animal.position.clone().set(l.x,l.y,l.z),c,1);P.view.focus.value=15" },
+  seaano: { js: ANO+PUT+"put('metaspriggina',34);put('waptia',26)", cam: [3.2, 0.2, 17] },
+  shelf: { js: "const L=['olenoides','sidneyia','ottoia','pikaia','anomalocaris',...Object.keys(P.community.size)];for(const id of L)for(const n of [1,2,3])P.journal.learn(id,n);P.guide.toggle(true,'opabinia');P.guide.select('opabinia')", guide: 1 },
   title: { cam: [2.2, 0.3, 14] },
   side: { cam: [2.1, 0.22, 13], walk: 1.2 },
   top: { cam: [0.6, 1.15, 14] },
@@ -67,6 +75,7 @@ const scenes = {
         if (s.cam) { c.yaw = P.animal.yaw + s.cam[0]; c.pitch = s.cam[1]; c.far = s.cam[2]; c.distance = c.far * P.play.view.scale; c.idle = 0; }
         P.step(1 / 60, 50);
         for (let i = 0; i < 40; i++) P.water.update(1 / 10, P.animal.position, P.camera, P.play.view.scale);
+        if (s.look) new Function('P', s.look)(P);
         P.render(); await new Promise((r) => setTimeout(r, 200)); P.render();
         ['KeyW', 'KeyE', 'Space'].forEach((k) => dispatchEvent(new KeyboardEvent('keyup', { code: k })));
         return { pos: P.animal.position.toArray().map((v) => +v.toFixed(2)), alt: +(P.animal.altitude ?? 0).toFixed(2) };

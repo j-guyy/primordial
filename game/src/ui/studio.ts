@@ -6,16 +6,20 @@ import { olenoides } from '../creature/olenoides.ts';
 import { sidneyia } from '../creature/sidneyia.ts';
 import { Pikaias } from '../creature/pikaia.ts';
 import { Radiodont } from '../creature/anomalocaris.ts';
+import { Flock } from '../creature/kit.ts';
+import { FAUNA, makeFlock } from '../creature/fauna.ts';
 import { buildOttoia } from '../creature/ottoia.ts';
 import { wormMaterial } from '../world/worms.ts';
 import { clamp, damp } from '../core/noise.ts';
 
 const FLAT = { height: () => 0, dig: () => {} }, STILL = { x: 0, z: 0, run: false, swim: false, dig: false };
 
+const POSES: Record<string, [number, number, number, number]> = { marrella: [1.7, 1.3, 6, 1], opabinia: [1.8, 1.4, 4, 1], waptia: [1.8, 1.4, 6, 1], metaspriggina: [1.8, 1.4, 5, 0.8], hallucigenia: [1.62, 1.5, 1.6, 1], wiwaxia: [0, 1.7, 1.2, 1], haplophrentis: [0.75, 0.7, 2, 1], sanctacaris: [1.9, 1.5, 5, 1] };
+
 /** The turntable behind the creature database: one animal at a time, alive and breathing, drawn to the main canvas. */
 export class Studio {
   private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200); private view: View | null = null;
-  private models = new Map<string, { group: THREE.Object3D; size: number; walker?: Walker; live?: (dt: number) => void }>(); private shown = ''; private yaw = 0.7; private pitch = 0.38; private zoom = 1; private idle = 9;
+  private models = new Map<string, { group: THREE.Object3D; size: number; walker?: Walker; live?: (dt: number) => void; mid?: number }>(); private shown = ''; private yaw = 0.7; private pitch = 0.38; private zoom = 1; private idle = 9;
 
   constructor(private renderer: THREE.WebGPURenderer, private quality: Quality, private texture: number, environment: THREE.Texture | null, canvas: HTMLElement, private active: () => boolean) {
     const s = this.scene; s.environment = environment; s.environmentIntensity = 0.9;
@@ -42,6 +46,11 @@ export class Studio {
       else if (id === 'ottoia') { const m = new THREE.Mesh(buildOttoia(), wormMaterial(uniform(0.6), uniform(0.25))); m.scale.setScalar(8); m.position.y = 0.5; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.models.set(id, { group: m, size: 3.4 }); }
       else if (id === 'pikaia') { const p = new Pikaias(1), at = { x: 0, y: 1.9, z: 0 }; let phase = 0; this.models.set(id, { group: p.mesh, size: 3.7, live: (dt) => p.set(0, at, 7.5, 0, 0, (phase += dt * 3.2), 0.7) }); }
       else if (id === 'anomalocaris') { const r = new Radiodont(this.texture), at = new THREE.Vector3(0, 3.6, 0); let t = 0; this.models.set(id, { group: r.group, size: 8.2, live: (dt) => { t += dt; r.reach = 0.2 + 0.2 * Math.sin(t * 0.7); r.grab = Math.max(0, Math.sin(t * 0.9)) ** 14; r.pose(dt, { position: at, yaw: 0, pitch: 0, turn: Math.sin(t * 0.5) * 0.35, size: 0.36, phase: t * 3, effort: 0.45 }); } }); }
+      else if (FAUNA.includes(id)) {
+        // Shown at one size; [height of the body, height to look at, rate, effort, how the special movement goes].
+        const f = makeFlock(id, 1), [y, mid, rate, effort] = POSES[id], at = { x: 0, y, z: 0 }; let t = 0;
+        this.models.set(id, { group: f.mesh, size: id === 'wiwaxia' ? 4.6 : 3.9, mid, live: (dt) => { t += dt; const now = Math.max(0, Math.sin(t * 0.8)) ** 6; f.set(0, at, 7, 0, 0, t * rate, effort, id === 'haplophrentis' ? now * 0.9 : id === 'opabinia' ? now : id === 'sanctacaris' ? now * 0.6 : 0, Math.sin(t * 0.6) * (id === 'marrella' || id === 'waptia' || id === 'opabinia' || id === 'metaspriggina' ? 0.12 : 0)); } });
+      }
       else return;
       this.scene.add(this.models.get(id)!.group);
     }
@@ -51,7 +60,7 @@ export class Studio {
   render(dt: number): void {
     const m = this.models.get(this.shown); if (!m) return;
     this.idle += dt; if (this.idle > 2) this.yaw += dt * 0.28 * clamp((this.idle - 2) / 1.5);
-    m.walker?.update(dt, STILL, () => {}); m.live?.(dt); const mid = this.shown === 'anomalocaris' ? 2.4 : this.shown === 'pikaia' ? 1.5 : 0.5;
+    m.walker?.update(dt, STILL, () => {}); Flock.eye.x = 1e6; m.live?.(dt); const mid = m.mid ?? (this.shown === 'anomalocaris' ? 2.4 : this.shown === 'pikaia' ? 1.5 : 0.5);
     const w = innerWidth, h = innerHeight, wide = w > h, cam = this.camera; cam.aspect = w / h;
     const room = wide ? Math.min(1, ((w * 0.54) / h) * 0.95) : Math.min(1, w / (h * 0.42)) * 0.42, d = (m.size * 1.55 * this.zoom) / (Math.tan((cam.fov * Math.PI) / 360) * room);
     cam.position.set(Math.sin(this.yaw) * Math.cos(this.pitch) * d, mid + Math.sin(this.pitch) * d, Math.cos(this.yaw) * Math.cos(this.pitch) * d); cam.lookAt(0, mid, 0);

@@ -32,6 +32,8 @@ export class TrilobiteLife extends Chapter {
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(p.size, 0.8), steps: p.steps, weight: Math.sqrt(p.size), digging: p.digging, swimming: p.swimming }; }
 
+  get dangers() { const m = this.overhead.move, p = this.player; return [this.threat(p.position, 0, 1.5 + this.life.length * 0.5), this.threat(m.position, m.speed, 20), ...this.hunters.map((h) => this.threat(h.body.position, 0, 11))]; }
+
   /** Starts, or restarts, from the last moult. */
   begin(first = false): void {
     const { player, life } = this; life.restart(); this.emerge = 0; this.meal = null; this.caught = null; this.bites = 0;
@@ -42,7 +44,7 @@ export class TrilobiteLife extends Chapter {
       const a = yaw + Math.PI * (0.75 + i * 0.5), r = 62 + i * 14, d = Math.max(1, Math.hypot(x + Math.sin(a) * r, z + Math.cos(a) * r) / 95);
       h.body.place((x + Math.sin(a) * r) / d, (z + Math.cos(a) * r) / d, a); h.mind.begin(h.body.position.x, h.body.position.z);
     });
-    this.overheadTook = false; this.closeCard(); this.told.delete('worm');
+    this.sea.community.gather(x, z, 9, 50, this.roam.edge); this.overheadTook = false; this.closeCard(); this.told.delete('worm');
   }
 
   update(dt: number): void {
@@ -53,8 +55,8 @@ export class TrilobiteLife extends Chapter {
 
     // Growth, softness and wounds.
     if (playing) life.update(dt);
-    const old = player.size, split = life.moult(dt, still);
-    if (split) this.moulted(old);
+    const old = player.size, hurt = life.scar > 0, split = life.moult(dt, still);
+    if (split) this.moulted(old, hurt);
     player.size = life.length / FULL; player.soft.value = life.soft; player.scar.value = damp(player.scar.value, life.scar, 6, dt); player.tremble = life.moulting;
     player.pace = (1 - 0.38 * life.soft) * (1 - 0.18 * life.wound) * (life.grace > 0 && life.wound > 0 ? 1.45 : 1); // a burst of speed just after a bite
     if (this.emerge > 0) { this.emerge -= dt; const v = life.length * 1.05; player.velocity.x = Math.sin(player.yaw) * v; player.velocity.z = Math.cos(player.yaw) * v; want.x = want.z = 0; }
@@ -114,12 +116,12 @@ export class TrilobiteLife extends Chapter {
     this.onSave();
   }
 
-  private moulted(size: number): void {
+  private moulted(size: number, hurt = false): void {
     const { player, life } = this; player.size = size; this.sea.sound.cue('crack');
     const s = player.shed(this.husk); s.userData.age = 0; this.root.add(s); this.sheds.push(s);
     // It climbs out forwards, leaving the empty shell behind it.
     this.emerge = 1.2;
-    this.sea.hud.toast(`<b>Moulted</b> You are now ${life.now.length} cm long.`); this.sea.hud.tip('Your new shell is soft. One bite would kill you, so hide until it hardens.', 8); this.onSave();
+    this.sea.hud.toast(`<b>Moulted</b> You are now ${life.now.length} cm long.${hurt ? life.scar > 0 ? ' The bite in your shell is smaller now.' : ' The bite in your shell has grown back.' : ''}`); this.sea.hud.tip('Your new shell is soft. One bite would kill you, so hide until it hardens.', 8); this.onSave();
   }
 
   private struck(h: { body: Walker; mind: Hunter }): void {
@@ -128,7 +130,7 @@ export class TrilobiteLife extends Chapter {
     this.hit();
     if (result === 'hurt') {
       const a = Math.atan2(player.position.x - h.body.position.x, player.position.z - h.body.position.z); player.velocity.x += Math.sin(a) * 16; player.velocity.z += Math.cos(a) * 16;
-      this.sea.hud.tip('It bit a piece out of your shell. Another bite before you heal would kill you. Get away!', 7);
+      this.sea.hud.tip('It bit a piece out of your shell. Another bite before you heal would kill you. Get away! The gap in your shell will close up over your next moults.', 9);
     } else {
       this.caught = new THREE.Vector3(); this.hunter = h.body;
       const soft = life.soft > 0.15;
@@ -156,6 +158,7 @@ export class TrilobiteLife extends Chapter {
     hud.flag('moult', 'show', life.ready); hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98);
     this.compass(angle, life.alive ? threat : 0);
     if (controls.enabled) {
+      if (life.scar > 0 && life.wound === 0 && threat === 0 && life.grace <= 0 && this.time > 3 && this.once('scar')) hud.tip('The gap in your shell is where <i>Sidneyia</i> bit you. It shrinks each time you moult. Real trilobites healed the same way.', 9);
       if (life.ready) hud.tip(`Find shelter, then hold ${key('F', 'Moult')} to shed your shell.`);
       else if (life.eaten === 0) hud.tip(`Amber specks rise from a buried worm. Stand on them and hold ${key('E', 'Dig')}.`);
       else if (threat === 0) hud.tip('');

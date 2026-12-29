@@ -1,0 +1,177 @@
+import { clamp, lerp, rng, smooth } from '../core/noise.ts';
+import { both, Flock, Kit, type Habit, type P3, type Part } from './kit.ts';
+
+/**
+ * The animals the player meets but does not play. Each model is one unit long with its head towards +z.
+ * Counts (segments, spines, limbs, eyes) follow the fossils; the sources are listed with each entry in the database.
+ */
+const mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const X: P3 = [1, 0, 0], Y: P3 = [0, 1, 0], Z: P3 = [0, 0, 1];
+/** A trunk along z with separate half width and half height; `rings` puts a groove between segments. */
+const trunk = (k: Kit, from: number, to: number, w: (t: number) => number, h: (t: number) => number, y: (t: number) => number, o: Part, steps: number, sides = 14) =>
+  k.surface(Math.round(steps * Math.max(0.6, k.detail)), Math.max(8, Math.round(sides * k.detail)), (u, v) => { const q = v * Math.PI * 2; return [Math.sin(q) * w(u), y(u) + Math.cos(q) * h(u), lerp(from, to, u)]; }, o);
+const ringed = (t: number, n: number, deep: number) => 1 - deep * Math.pow(Math.abs(Math.cos(t * n * Math.PI)), 6);
+const round = (t: number, a = 0.5, b = 0.5) => Math.pow(Math.sin(Math.PI * clamp(t, 0.002, 0.998) ** (Math.log(0.5) / Math.log(a / (a + b)))), 0.6);
+const point = (r: number, tip = 0.12) => (t: number) => r * lerp(1, tip, t);
+
+/** Marrella splendens: a wedge head shield with sweeping spines, and up to 26 pairs of feathery limbs. */
+function marrella(k: Kit): Kit {
+  const shell: P3 = [0.13, 0.05, 0.09], pale: P3 = [0.46, 0.27, 0.2], gill: P3 = [0.5, 0.25, 0.24], horn = (t: number): P3 => mix3([0.17, 0.05, 0.11], [0.42, 0.22, 0.2], t);
+  k.ball([0, 0.005, 0.39], [0.062, 0.048, 0.115], { color: shell });
+  trunk(k, 0.32, -0.49, (t) => lerp(0.045, 0.008, t) * ringed(t, 26, 0.18), (t) => lerp(0.04, 0.007, t) * ringed(t, 26, 0.14), () => 0, { color: (t) => mix3([0.2, 0.08, 0.1], pale, t) }, 78, 8);
+  k.ball([0, 0, -0.495], [0.008, 0.007, 0.012], { color: pale }, 5, 6); // the tiny button of a telson
+  both((s) => {
+    k.tube([[s * 0.04, 0.005, 0.42], [s * 0.15, 0.02, 0.37], [s * 0.245, 0.025, 0.17], [s * 0.25, 0.005, -0.1]], point(0.021), { color: horn }, 14, 7, 0.75);
+    k.tube([[s * 0.025, 0.035, 0.38], [s * 0.075, 0.085, 0.27], [s * 0.105, 0.09, 0], [s * 0.06, 0.055, -0.36]], (t) => 0.021 * lerp(1, 0.12, t) * (1 + 0.12 * Math.sin(t * 90)), { color: horn }, 22, 7, 0.75); // keel with small teeth
+    k.tube([[s * 0.04, -0.02, 0.34], [s * 0.065, -0.035, 0.27], [s * 0.075, -0.04, 0.19]], point(0.009), { color: horn }, 5, 5);
+    k.tube([[s * 0.025, -0.005, 0.47], [s * 0.1, 0, 0.7], [s * 0.2, 0.01, 0.95], [s * 0.34, 0.03, 1.2]], point(0.0075, 0.25), { color: pale, pivot: [s * 0.025, 0, 0.47], axis: Y, swing: (t) => 0.1 * t * s, act: (t) => -0.3 * t * s }, 18, 5);
+    k.blade([[s * 0.04, -0.02, 0.43], [s * 0.045, -0.025, 0.38]], [[s * 0.23, -0.03, 0.42], [s * 0.21, -0.05, 0.33]], { color: pale, thin: 0.7, pivot: [s * 0.04, -0.02, 0.4], axis: Y, swing: s * 0.7 }, 0.015);
+    for (let i = 0; i < 26; i++) {
+      const t = i / 25, z = 0.31 - i * 0.0305, L = 0.17 * lerp(1, 0.16, t ** 1.2), w = lerp(0.036, 0.007, t), o = { pivot: [s * w, -0.01, z] as P3, axis: X, swing: 0.5, lag: i * 0.5 };
+      k.tube([[s * w, -0.012, z], [s * (w + L * 0.62), -0.02 - L * 0.18, z + 0.004], [s * (w + L * 0.95), -0.03 - L * 0.75, z - 0.01]], point(0.0075 * lerp(1, 0.5, t), 0.3), { color: pale, ...o }, 5, 4);
+      k.blade([[s * w, 0, z + 0.012], [s * w, 0, z - 0.012]], [[s * (w + L * 1.05), -0.005 - L * 0.12, z - 0.012], [s * (w + L * 0.8), -0.01 - L * 0.2, z - 0.05]], { color: (u, v) => mix3(gill, [0.24, 0.1, 0.12], 0.6 * Math.abs(Math.sin(u * 16 + v * 3))), thin: 1, ...o, swing: 0.62 }, 0.012, 6, 2);
+    }
+  });
+  return k;
+}
+
+/** Opabinia regalis: five stalked eyes, a flexible trunk with a claw, fifteen flapped segments and a tail of three pairs of blades. */
+function opabinia(k: Kit): Kit {
+  const back: P3 = [0.3, 0.12, 0.05], light: P3 = [0.55, 0.3, 0.14], nose: P3 = [0.52, 0.2, 0.11], w = (t: number) => 0.082 * round(clamp(0.1 + t * 0.9), 0.36, 0.64), z = (i: number) => 0.36 - i * 0.0495;
+  trunk(k, 0.42, -0.42, (t) => w(t) * ringed(t, 16, 0.1), (t) => 0.7 * w(t) * ringed(t, 16, 0.12), () => 0, { color: (t, v) => mix3(mix3(back, [0.15, 0.05, 0.03], Math.pow(Math.abs(Math.cos(t * 16 * Math.PI)), 8) * 0.7), light, smooth(0.2, 0.5, Math.abs(v - 0.5) < 0.25 ? 0.5 - Math.abs(v - 0.5) : 0)), lift: 0.008 }, 80, 16);
+  k.ball([0, 0.004, 0.42], [0.062, 0.05, 0.08], { color: back });
+  const eye = (x: number, y: number, ez: number, r: number, fx: number, fz: number) => { k.tube([[fx, 0.03, fz], [(x + fx) / 2, (y + 0.035) / 2, (ez + fz) / 2], [x, y, ez]], () => r * 0.5, { color: light }, 4, 6); k.ball([x, y + r * 0.4, ez], [r, r, r], { color: [0.02, 0.02, 0.025] }, 8, 10); k.ball([x, y + r * 0.1, ez - r * 0.15], [r * 1.05, r * 0.85, r * 1.05], { color: [0.4, 0.26, 0.1] }, 7, 10); };
+  both((s) => { eye(s * 0.03, 0.07, 0.475, 0.0145, s * 0.02, 0.465); eye(s * 0.072, 0.066, 0.425, 0.022, s * 0.04, 0.43); }); eye(0, 0.085, 0.425, 0.0145, 0, 0.42);
+  const base: P3 = [0, -0.02, 0.48], hose = { pivot: base, axis: X }, tip = 1.15;
+  k.tube([base, [0, -0.045, 0.56], [0, -0.055, 0.66], [0, -0.035, 0.75], [0, -0.01, 0.8]], (t) => lerp(0.021, 0.0125, t) * (0.9 + 0.13 * Math.sin(t * 100)), { color: (t) => mix3(nose, [0.34, 0.1, 0.06], 0.5 + 0.5 * Math.sin(t * 100)), ...hose, swing: (t) => 0.13 * t, act: (t) => tip * t * t }, 60, 8);
+  both((s) => { // the claw: two halves with spines along the inside
+    k.tube([[s * 0.007, -0.01, 0.795], [s * 0.026, -0.002, 0.825], [s * 0.017, 0.008, 0.865]], point(0.009, 0.25), { color: nose, ...hose, swing: 0.13, act: tip }, 7, 6);
+    for (let i = 0; i < 4; i++) k.tube([[s * (0.024 - i * 0.002), 0, 0.822 + i * 0.011], [s * (0.013 - i * 0.002), 0.002, 0.829 + i * 0.011], [s * 0.004, 0.003, 0.833 + i * 0.011]], point(0.0028), { color: [0.2, 0.08, 0.05], ...hose, swing: 0.13, act: tip }, 3, 4);
+    for (let i = 0; i < 15; i++) {
+      const t = (0.42 - z(i)) / 0.84, a = w(t) * 0.86, L = 0.115 * lerp(1, 0.5, smooth(0.35, 1, i / 14)), o = { pivot: [s * a, -0.012, z(i)] as P3, axis: Z, swing: s * 0.42, lag: i * 0.48 };
+      k.blade([[s * a, -0.012, z(i) + 0.03], [s * a, -0.012, z(i) - 0.032]], [[s * (a + L), -0.03, z(i) - 0.012], [s * (a + L * 0.72), -0.03, z(i) - 0.075]], { color: (u) => mix3(back, light, u), thin: 0.55, ...o }, 0.012, 6, 5);
+      k.blade([[s * a, 0.004, z(i) + 0.02], [s * a, 0.004, z(i) - 0.03]], [[s * (a + L * 0.62), 0, z(i) - 0.002], [s * (a + L * 0.5), 0, z(i) - 0.055]], { color: (_, v) => mix3([0.62, 0.34, 0.24], [0.26, 0.1, 0.08], Math.round(v * 8) % 2), thin: 0.9, ...o }, 0.01, 3, 8); // gill blades
+    }
+    for (let i = 0; i < 3; i++) k.blade([[s * 0.018, 0.01, -0.35 - i * 0.022], [s * 0.012, 0.01, -0.385 - i * 0.022]], [[s * (0.13 - i * 0.022), 0.1 - i * 0.012, -0.43 - i * 0.03], [s * (0.09 - i * 0.02), 0.085 - i * 0.01, -0.485 - i * 0.03]], { color: (u) => mix3(back, light, u), thin: 0.5, pivot: [0, 0, -0.38], axis: X, swing: 0.06 }, 0.006, 5, 3);
+  });
+  return k;
+}
+
+/** Waptia fieldensis: a thin two-sided carapace, stalked eyes, long antennules, and a limbless abdomen ending in a fan. */
+function waptia(k: Kit): Kit {
+  const amber: P3 = [0.5, 0.25, 0.08], pale: P3 = [0.56, 0.36, 0.2], red: P3 = [0.4, 0.1, 0.05], flick = (z: number) => 1.5 * smooth(0.02, -0.5, z), hip: P3 = [0, 0, 0.02];
+  trunk(k, 0.42, 0, (t) => lerp(0.036, 0.034, t), (t) => lerp(0.034, 0.033, t), () => 0, { color: mix3(amber, red, 0.4) }, 16, 12);
+  const n = (t: number) => lerp(0.034, 0.021, t) * ringed(t, 6, 0.2);
+  trunk(k, 0.02, -0.4, n, (t) => n(t) * 0.92, () => 0, { color: (t) => mix3(amber, [0.24, 0.08, 0.03], Math.pow(Math.abs(Math.cos(t * 6 * Math.PI)), 7)), thin: 0.35, pivot: hip, axis: X, act: (t) => flick(lerp(0.02, -0.4, t)), lift: (t) => 0.012 * t }, 42, 12);
+  // The carapace hangs over the front like a saddle, open below.
+  k.surface(k.detail < 1 ? 10 : 18, k.detail < 1 ? 12 : 20, (u, v) => { const q = (v - 0.5) * 3.9, r = round(clamp(u, 0.04, 0.985), 0.45, 0.55); return [Math.sin(q) * 0.068 * r, 0.012 + Math.cos(q) * 0.075 * r - (1 - Math.cos(q)) * 0.012, lerp(0.42, 0.045, u) - Math.abs(Math.sin(q)) * 0.02]; }, { color: (u, v) => mix3(amber, red, 0.35 + 0.5 * Math.pow(Math.abs(v - 0.5) * 2, 6) + 0.2 * smooth(0.8, 1, u)), thin: 0.6 });
+  both((s) => {
+    k.tube([[s * 0.012, 0.008, 0.41], [s * 0.026, 0.012, 0.435], [s * 0.036, 0.014, 0.448]], () => 0.007, { color: pale }, 4, 6); k.ball([s * 0.041, 0.016, 0.455], [0.013, 0.016, 0.019], { color: [0.025, 0.018, 0.02] }, 8, 10);
+    k.tube([[s * 0.01, 0.012, 0.42], [s * 0.06, 0.03, 0.55], [s * 0.115, 0.03, 0.66], [s * 0.18, 0.012, 0.77]], (t) => lerp(0.006, 0.0018, t) * (0.9 + 0.14 * Math.sin(t * 70)), { color: pale, pivot: [0, 0, 0.42], axis: Y, swing: (t) => s * 0.09 * t, act: (t) => -s * 0.35 * t }, 30, 5);
+    for (let i = 0; i < 4; i++) { const z = 0.35 - i * 0.028; k.tube([[s * 0.02, -0.02, z], [s * 0.055, -0.055, z + 0.012], [s * 0.05, -0.1, z + 0.004], [s * 0.042, -0.125, z + 0.02]], point(0.0065, 0.2), { color: pale, pivot: [s * 0.02, -0.02, z], axis: X, swing: 0.18, lag: i * 0.9 }, 7, 5); }
+    for (let i = 0; i < 6; i++) { const z = 0.225 - i * 0.034; k.blade([[s * 0.022, -0.02, z + 0.012], [s * 0.022, -0.02, z - 0.012]], [[s * 0.062, -0.115, z - 0.004], [s * 0.048, -0.105, z - 0.04]], { color: (_, v) => mix3(pale, red, 0.5 * (Math.round(v * 6) % 2)), thin: 1, pivot: [s * 0.02, -0.02, z], axis: X, swing: 0.55, lag: i * 0.62 }, 0, 4, 6); }
+    k.surface(8, 4, (u, v) => [s * (0.008 + u * 0.05 * (0.5 + v)), 0.002, -0.39 - u * 0.11 + v * v * u * 0.02 - (1 - v) * u * 0.012], { color: (u) => mix3(amber, pale, 0.4 + 0.5 * Math.abs(Math.sin(u * 9.42))), thin: 0.7, pivot: hip, axis: X, act: flick(-0.42), lift: 0.012 }); // each half of the fan is in three parts
+  });
+  return k;
+}
+
+/** Metaspriggina walcotti: an early fish with big eyes that look up and ahead, seven pairs of gill bars and W-shaped muscle blocks. */
+function metaspriggina(k: Kit): Kit {
+  const h = (t: number) => 0.073 * Math.pow(Math.sin(Math.PI * Math.pow(clamp(t * 0.985 + 0.012), 0.62)), 0.75), w = (t: number) => h(t) * lerp(0.62, 0.42, t), sway = (t: number) => 0.012 + 0.075 * t * t;
+  const back: P3 = [0.085, 0.115, 0.1], flank: P3 = [0.36, 0.4, 0.36], belly: P3 = [0.6, 0.57, 0.5];
+  trunk(k, 0.49, -0.5, w, h, () => 0, {
+    color: (t, v) => {
+      const up = Math.cos(v * Math.PI * 2), zig = Math.abs(((Math.abs(up) * 1.6 + 0.2) % 1) - 0.5) * 0.05, m = Math.abs((((t - zig) * 42) % 1) - 0.5) * 2, line = t > 0.2 ? smooth(0.55, 0.95, m) * 0.8 : 0;
+      let c = mix3(mix3(belly, flank, smooth(-0.8, -0.2, up)), back, smooth(0.15, 0.75, up)); c = mix3(c, [0.12, 0.09, 0.08], line);
+      const bar = t > 0.075 && t < 0.2 && up < 0.35 && up > -0.85 ? smooth(0.2, 0.75, Math.abs((((t - 0.075 + up * 0.012) / 0.125) * 7) % 1 - 0.5) * 2) : 0; return mix3(c, [0.36, 0.09, 0.07], bar * 0.85); // gill bars
+    }, thin: 0.4, side: sway }, 190, 26);
+  both((s) => {
+    k.ball([s * 0.0215, 0.032, 0.452], [0.0165, 0.0185, 0.02], { color: [0.44, 0.42, 0.3], side: 0.012 }, 10, 12); k.ball([s * 0.027, 0.036, 0.4585], [0.0125, 0.0145, 0.0145], { color: [0.01, 0.012, 0.016], side: 0.012 }, 9, 10);
+    k.ball([s * 0.008, 0.04, 0.42], [0.004, 0.003, 0.004], { color: [0.04, 0.03, 0.03], side: 0.012 }, 5, 6); // nostril, behind the eyes
+  });
+  k.ball([0, -0.012, 0.488], [0.011, 0.005, 0.007], { color: [0.05, 0.03, 0.03], side: 0.012 }, 6, 8);
+  return k;
+}
+
+/** Hallucigenia sparsa: seven pairs of stiff spines on the back, soft clawed legs below, and a small head on a long neck. */
+function hallucigenia(k: Kit): Kit {
+  const skin: P3 = [0.52, 0.27, 0.22], dark: P3 = [0.3, 0.12, 0.11], horn = (t: number): P3 => mix3([0.1, 0.075, 0.07], [0.42, 0.33, 0.2], t * t), sway = 0.012;
+  const line = (t: number) => (t < 0.28 ? 0.045 * Math.sin((1 - t / 0.28) * 1.7) : 0), r = (t: number) => (t < 0.28 ? 0.02 : lerp(0.034, 0.02, (t - 0.28) / 0.72)) * ringed(t, 44, 0.12) * Math.min(1, Math.sqrt((1.004 - t) * 24));
+  trunk(k, 0.4, -0.5, r, (t) => r(t) * 1.05, line, { color: (t) => mix3(skin, dark, 0.45 * Math.pow(Math.abs(Math.cos(t * 44 * Math.PI)), 6)), thin: 0.45, side: sway }, 130, 12);
+  k.ball([0, 0.047, 0.44], [0.024, 0.026, 0.062], { color: skin, thin: 0.4, side: sway }, 12, 12); k.ball([0, 0.035, 0.5], [0.01, 0.008, 0.006], { color: [0.09, 0.03, 0.03], side: sway }, 5, 8);
+  both((s) => {
+    k.ball([s * 0.017, 0.062, 0.462], [0.006, 0.006, 0.007], { color: [0.015, 0.012, 0.015], side: sway }, 6, 8);
+    for (let i = 0; i < 3; i++) { const z = 0.34 - i * 0.06, y = line((0.4 - z) / 0.9); k.tube([[s * 0.014, y - 0.01, z], [s * 0.075, y - 0.03, z + 0.025], [s * 0.11, y - 0.1, z + 0.035], [s * 0.1, y - 0.16, z + 0.07]], point(0.0085, 0.3), { color: skin, thin: 0.5, pivot: [s * 0.014, y, z], axis: Z, swing: s * 0.2, lag: i * 1.4 }, 10, 6); }
+    for (let i = 0; i < 7; i++) {
+      const z = 0.205 - i * 0.095;
+      k.tube([[s * 0.014, 0.02, z], [s * 0.05, 0.15, z - 0.01], [s * 0.085, 0.345 - Math.abs(i - 3) * 0.018, z - 0.035]], (t) => lerp(0.0165, 0.0015, Math.pow(t, 0.8)) + (t < 0.06 ? 0.005 : 0), { color: horn, side: sway }, 9, 8);
+      const q = z - 0.05, L = i === 6 ? 0.75 : 1, o = { pivot: [s * 0.018, -0.01, q] as P3, axis: X, swing: 0.24, lag: i * 1.05 + (s > 0 ? 0 : 2.2) };
+      k.tube([[s * 0.018, -0.015, q], [s * 0.06 * L, -0.07 * L, q + 0.008], [s * 0.078 * L, -0.15 * L, q - 0.004], [s * 0.082 * L, -0.205 * L, q + 0.004]], (t) => lerp(0.0165, 0.0095, t) * (0.94 + 0.08 * Math.sin(t * 60)), { color: skin, thin: 0.45, ...o }, 14, 7);
+      for (const e of [-0.007, 0.007]) k.tube([[s * 0.082 * L, -0.2 * L, q + e], [s * 0.084 * L, -0.216 * L, q + e + 0.012], [s * 0.082 * L, -0.228 * L, q + e + 0.006]], point(0.0045), { color: [0.1, 0.06, 0.05], ...o }, 4, 5); // paired claws
+    }
+  });
+  return k;
+}
+
+/** Wiwaxia corrugata: a slug-like foot under overlapping ribbed scales, with two rows of tall ribbed spines. */
+function wiwaxia(k: Kit): Kit {
+  const rand = rng(41), gold: P3 = [0.42, 0.28, 0.09], deep: P3 = [0.12, 0.1, 0.05], green: P3 = [0.16, 0.2, 0.1];
+  const W = 0.27, H = 0.23, dome = (a: number, s: number, out = 1): P3 => { const r = Math.pow(Math.max(0, Math.sin(Math.PI * clamp(s, 0.01, 0.99))), 0.55); return [Math.sin(a) * W * r * out, 0.03 + Math.cos(a) * H * r * out, lerp(0.46, -0.46, s)]; };
+  k.surface(18, 16, (u, v) => { const p = dome((v - 0.5) * 3.3, u, 0.95); p[1] = Math.max(p[1], 0.012); return p; }, { color: deep, lift: 0.004 });
+  k.surface(18, 10, (u, v) => { const r = Math.pow(Math.sin(Math.PI * clamp(u, 0.01, 0.99)), 0.5), x = (v - 0.5) * 2; return [x * W * 1.02 * r, 0.004 + 0.012 * (1 - x * x) + 0.008 * Math.abs(x), lerp(0.445, -0.46, u)]; }, { color: [0.34, 0.19, 0.13], thin: 0.4, lift: 0.004 }); // the foot
+  both((side) => {
+    for (let row = 0; row < 5; row++) for (let i = 0; i < 13; i++) { // four main rows a side, and small crescents along the bottom edge
+      const low = row === 4, a = side * (low ? 1.52 : 0.17 + row * 0.34 + rand() * 0.05), s = 0.075 + (i + (row % 2) * 0.5) / 14.2, base = dome(a, s, 0.96), L = (low ? 0.075 : 0.13) * (0.75 + 0.5 * Math.sin(Math.PI * s)), wide = (low ? 0.036 : 0.05) * (0.7 + 0.5 * Math.sin(Math.PI * s));
+      const out: P3 = [Math.sin(a), Math.cos(a), 0], across: P3 = [Math.cos(a), -Math.sin(a), 0], lift = 0.022 + rand() * 0.016, tone = rand();
+      k.surface(k.detail < 1 ? 3 : 5, k.detail < 1 ? 4 : 6, (u, v) => { const e = (v - 0.5) * 2, half = wide * Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.pow(clamp(u * 0.93 + 0.04), 0.8)))), r = 0.012 + lift * u - 0.012 * e * e + 0.004 * Math.cos(e * 9.4), down = low ? -0.012 * u : 0; return [base[0] + across[0] * e * half + out[0] * r, Math.max(0.006, base[1] + across[1] * e * half + out[1] * r + down), base[2] - u * L]; },
+        { color: (u, v) => mix3(mix3(gold, green, tone * 0.8), deep, 0.55 * (1 - u) + 0.35 * (Math.round(v * 6) % 2)), lift: 0.004 });
+    }
+    for (let i = 0; i < 8; i++) { // spines: tall in the middle, shorter at both ends
+      const s = 0.17 + i * 0.094, b = dome(side * 0.52, s, 0.98), L = 0.54 * (0.42 + 0.58 * Math.sin(Math.PI * clamp(s + 0.03))) * (0.9 + rand() * 0.18);
+      k.tube([b, [b[0] + side * L * 0.22, b[1] + L * 0.42, b[2] - L * 0.05], [b[0] + side * L * 0.3, b[1] + L * 0.8, b[2] - L * 0.2], [b[0] + side * L * 0.26, b[1] + L, b[2] - L * 0.34]], (t) => 0.021 * Math.sqrt(1 - t * 0.985) * (t < 0.1 ? 0.75 + t * 2.5 : 1), { color: (t, v) => mix3(mix3(deep, gold, 0.35 + t * 0.6), [0.05, 0.04, 0.03], 0.4 * (Math.round(v * 8) % 2)) }, 12, 8, 0.42);
+    }
+  });
+  return k;
+}
+
+/** Haplophrentis: a cone-shaped shell with a lid, held up on two curved struts called helens, and a crown of tentacles. */
+function haplophrentis(k: Kit): Kit {
+  const shell = (t: number): P3 => mix3([0.44, 0.36, 0.25], [0.2, 0.13, 0.09], 0.75 * Math.pow(Math.abs(Math.sin(t * 34)), 5) + 0.15 * t), lip = 0.3, r = (t: number) => lerp(0.118, 0.006, Math.pow(t, 0.92)) * (1 + 0.018 * Math.sin(t * 160));
+  const cone = (grow: number) => k.surface(k.detail < 1 ? 22 : 44, 16, (u, v) => { const q = v * Math.PI * 2, c = Math.cos(q), w = r(u) * grow; return [Math.sin(q) * w * (1 - 0.18 * Math.max(0, c)), (c > 0 ? c * w * 0.95 : c * w * 0.55) + 0.02 * u * u, lerp(lip - 0.03 * Math.max(0, c), -0.5, u)]; }, { color: grow < 1 ? [0.12, 0.05, 0.045] : (u) => shell(u) });
+  cone(1); cone(0.93);
+  const hinge: P3 = [0, 0.1, lip - 0.02], OPEN = 0.8;
+  k.surface(8, 16, (u, v) => { const q = v * Math.PI * 2, c = Math.cos(q); const x = Math.sin(q) * 0.114 * u * (1 - 0.18 * Math.max(0, c)), y = (c > 0 ? c * 0.107 : c * 0.066) * u - hinge[1], z = 0.03 + 0.018 * (1 - u * u); return [x, hinge[1] + y * Math.cos(OPEN) + z * Math.sin(OPEN), hinge[2] - y * Math.sin(OPEN) + z * Math.cos(OPEN)]; }, { color: (u) => mix3([0.46, 0.38, 0.27], [0.22, 0.14, 0.1], 0.6 * Math.pow(Math.abs(Math.sin(u * 11)), 4)), pivot: hinge, axis: X, swing: 0.03, act: OPEN }); // built open; the special movement shuts it
+  both((s) => k.tube([[s * 0.085, -0.02, lip - 0.01], [s * 0.21, -0.055, lip + 0.03], [s * 0.33, -0.085, lip - 0.05], [s * 0.38, -0.1, lip - 0.2]], (t) => lerp(0.0165, 0.006, t), { color: (t) => mix3([0.42, 0.34, 0.24], [0.2, 0.13, 0.09], 0.5 * Math.pow(Math.abs(Math.sin(t * 26)), 4)), pivot: [s * 0.085, -0.02, lip], axis: Y, swing: s * 0.03 }, 18, 7, 0.6));
+  for (let i = 0; i < 14; i++) { const q = (i / 13 - 0.5) * 2.6, x = Math.sin(q), y = Math.cos(q) * 0.55 - 0.42; k.tube([[x * 0.03, y * 0.06 - 0.01, lip - 0.02], [x * 0.07, y * 0.12, lip + 0.05], [x * 0.115, y * 0.17 + 0.005, lip + 0.085], [x * 0.15, y * 0.17 - 0.012, lip + 0.1]], point(0.0062, 0.35), { color: [0.62, 0.36, 0.3], thin: 1, pivot: [0, -0.015, lip - 0.06], axis: X, swing: (t) => 0.16 * t, lag: i * 0.55, act: 2.9 }, 10, 5); }
+  return k;
+}
+
+/** Sanctacaris uncata: a broad head shield over five pairs of spiny grasping limbs, eleven trunk segments and a paddle tail. */
+function sanctacaris(k: Kit): Kit {
+  const back: P3 = [0.34, 0.1, 0.05], edge: P3 = [0.55, 0.3, 0.13], leg: P3 = [0.52, 0.27, 0.15], z0 = 0.2, step = 0.05, w = (i: number) => lerp(0.15, 0.072, Math.pow(i / 10, 1.25));
+  k.surface(18, 24, (u, v) => { const q = (v - 0.5) * Math.PI, a = u * Math.PI, r = Math.sin(a * 0.5); return [Math.sin(q) * 0.172 * r * (1 - 0.1 * u), 0.012 + 0.06 * Math.cos(a * 0.5) * 1 + 0.012 * Math.cos(q), lerp(0.33, v < 0 ? 0 : 0.33 + 0.165 * Math.cos(q) * 1, r) - 0.09 * r * Math.sin(Math.abs(q)) ** 6]; }, { color: (u) => mix3(back, edge, smooth(0.75, 1, u) * 0.8) }); // front of the shield
+  k.surface(8, 20, (u, v) => { const x = (v - 0.5) * 2, e = Math.sqrt(1 - Math.min(0.999, x * x)); return [x * lerp(0.155, 0.15, u), 0.012 + 0.06 * e * lerp(1, 0.8, u), lerp(0.335, 0.2, u) - 0.045 * Math.abs(x) ** 3]; }, { color: (u) => mix3(back, edge, smooth(0.8, 1, u) * 0.6) });
+  for (let i = 0; i < 11; i++) { const a = w(i), z = z0 - i * step; k.surface(5, 18, (u, v) => { const x = (v - 0.5) * 2, e = Math.sqrt(1 - Math.min(0.999, x * x)); return [x * a * (1 + 0.05 * u), 0.004 + 0.052 * lerp(1, 0.6, i / 10) * e * (0.9 + 0.16 * u), z + 0.012 - u * 0.062 - 0.028 * Math.abs(x) ** 3]; }, { color: (u, v) => mix3(back, edge, clamp(smooth(0.75, 1, u) * 0.6 + smooth(0.3, 0.5, Math.abs(v - 0.5)) * 0.5)), lift: 0.006 }); }
+  trunk(k, 0.3, -0.36, (t) => lerp(0.1, 0.045, t), (t) => lerp(0.028, 0.014, t), () => -0.008, { color: [0.42, 0.24, 0.15], lift: 0.006 }, 24, 12);
+  k.surface(10, 12, (u, v) => { const x = (v - 0.5) * 2, half = 0.045 + 0.062 * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.62); return [x * half * Math.sqrt(1 - Math.pow(u, 7)), 0.012 * (1 - x * x) + 0.004, -0.34 - u * 0.16]; }, { color: (u, v) => mix3(back, edge, clamp(u * 0.5 + Math.abs(v - 0.5))), pivot: [0, 0, -0.34], axis: X, swing: 0.16, act: 0.4 });
+  both((s) => {
+    k.ball([s * 0.142, 0.022, 0.37], [0.016, 0.018, 0.024], { color: [0.02, 0.018, 0.022] }, 8, 10);
+    for (let i = 0; i < 5; i++) {
+      const x = 0.026 + i * 0.021, L = 0.15 + i * 0.012, z = 0.42 - i * 0.022, a: P3 = [s * x, -0.02, z], o = { pivot: a, axis: X, act: 0.75, swing: 0.1, lag: i * 0.5 };
+      k.tube([a, [s * (x + 0.02 + i * 0.008), -0.06, z + L * 0.45], [s * (x + 0.012 + i * 0.01), -0.05, z + L * 0.85], [s * (x + 0.002 + i * 0.008), -0.075, z + L]], point(0.0115, 0.25), { color: leg, ...o }, 10, 6);
+      for (let j = 0; j < 5; j++) { const f = 0.3 + j * 0.15, zz = z + L * f; k.tube([[s * (x + 0.018 + i * 0.009), -0.058, zz], [s * (x + 0.008 + i * 0.008), -0.078, zz + 0.01], [s * (x + i * 0.007), -0.094, zz + 0.022]], point(0.0042), { color: [0.2, 0.08, 0.05], ...o }, 3, 4); }
+      k.tube([a, [s * (x + 0.05 + i * 0.012), -0.02, z + L * 0.5], [s * (x + 0.085 + i * 0.022), -0.01, z + L * 1.05]], point(0.0042, 0.3), { color: edge, ...o, axis: Y, act: 0, swing: (t) => s * 0.13 * t }, 8, 4); // antenna-like outer branch
+    }
+    for (let i = 0; i < 10; i++) { const a = w(i) * 0.5, z = z0 - i * step, L = 0.115 * lerp(1, 0.6, i / 9); k.blade([[s * a, -0.012, z + 0.018], [s * a, -0.012, z - 0.022]], [[s * (a + L), -0.055, z - 0.01], [s * (a + L * 0.85), -0.05, z - 0.062]], { color: (u, v) => mix3(leg, edge, 0.5 * (Math.round(v * 6) % 2) * u), thin: 0.75, pivot: [s * a, -0.012, z], axis: X, swing: 0.5, lag: i * 0.55 }, -0.012, 5, 6); }
+  });
+  return k;
+}
+
+const MAKE: Record<string, { build: (k: Kit) => Kit; habit: Habit }> = {
+  marrella: { build: marrella, habit: { roughness: 0.3, coat: 0.9 } }, opabinia: { build: opabinia, habit: { wave: 5, roughness: 0.36, coat: 0.7 } }, waptia: { build: waptia, habit: { wave: 4, roughness: 0.28, coat: 0.9 } },
+  metaspriggina: { build: metaspriggina, habit: { wave: 7.6, roughness: 0.26, coat: 1 } }, hallucigenia: { build: hallucigenia, habit: { wave: 5, roughness: 0.5, coat: 0.35 } }, wiwaxia: { build: wiwaxia, habit: { wave: 9, roughness: 0.34, coat: 0.8 } },
+  haplophrentis: { build: haplophrentis, habit: { roughness: 0.55, coat: 0.3 } }, sanctacaris: { build: sanctacaris, habit: { wave: 5, roughness: 0.3, coat: 0.9 } },
+};
+export type Kind = keyof typeof MAKE; export const FAUNA = Object.keys(MAKE);
+export const buildFauna = (id: string, detail = 1): Kit => MAKE[id].build(new Kit(detail));
+export const makeFlock = (id: string, count: number, detail = 1): Flock => new Flock(count, buildFauna(id, detail), MAKE[id].habit);
