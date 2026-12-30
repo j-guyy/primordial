@@ -181,6 +181,9 @@ test('a walking animal is stiff: a sponge at its nose turns it, one at its middl
   const nose = at(-1.5, -5), middle = at(-2.5, 0); assert.ok(nose.hit && Math.abs(nose.yaw) > 0.05 && nose.yaw < 0); assert.ok(middle.hit && Math.abs(middle.yaw) < 0.02 && middle.x < -3.6); assert.ok(nose.fits && middle.fits);
   assert.equal(at(-4, 0).hit, false); assert.equal(at(0, -8).hit, false); assert.equal(world.brace({ x: 0, z: 0 }, 0, 6.5, 2.7, 1.5, 3).hit, false);
   const narrow = new Solids(); narrow.add(0, 0, [-2, 0, 0, 1, 2, 0, 0, 1]); assert.equal(narrow.brace({ x: 0, z: 0 }, 0, 6.5, 2.7, -0.6, 1.1, [], true).fits, false);
+  // Something low enough is walked over, and only that.
+  const small = [0, 0, 0, 1], big = [0, 0, 20, 1], low = new Solids(); low.add(0, 0, small); low.add(0, 20, big); const under = new Set([small]);
+  assert.equal(low.brace({ x: 0, z: 0 }, 0, 6.5, 2.7, -0.6, 1.1, [], true, under).hit, false); assert.equal(low.brace({ x: 0, z: 20 }, 0, 6.5, 2.7, -0.6, 1.1, [], true, under).hit, true);
 });
 
 /** The sea draws on Math.random. Played out from a fixed seed, a run of bad luck cannot fail a test, and with it the publishing of the game. */

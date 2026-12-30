@@ -28,10 +28,10 @@ export class Solids {
   /**
    * Holds the whole length of a walking animal clear of everything solid, nose to tail. It is moved and turned as a stiff body would be:
    * a touch near the nose mostly turns it, a touch at the middle mostly moves it. `low` and `high` are the heights it fills.
-   * `stiff` stops it from being turned. `fits` is false if there is no room for it where it ended up.
+   * `stiff` stops it from being turned, and it walks over whatever is in `under`. `fits` is false if there is no room for it where it ended up.
    */
-  brace(p: { x: number; z: number }, yaw: number, half: number, wide: number, low: number, high: number, extra: Lumps[] = [], stiff = false): { hit: boolean; yaw: number; fits: boolean } {
-    const all = [...this.near({ x: p.x, y: 0, z: p.z }, half + wide), ...extra], spin = stiff ? 0 : 3 / (half * half); let hit = false, moved = false;
+  brace(p: { x: number; z: number }, yaw: number, half: number, wide: number, low: number, high: number, extra: Lumps[] = [], stiff = false, under?: ReadonlySet<Lumps>): { hit: boolean; yaw: number; fits: boolean } {
+    const all = [...this.near({ x: p.x, y: 0, z: p.z }, half + wide), ...extra].filter((l) => !under?.has(l)), spin = stiff ? 0 : 3 / (half * half); let hit = false, moved = false;
     for (let pass = 0; pass < 8; pass++) {
       moved = false;
       for (const lumps of all) for (let i = 0; i < lumps.length; i += 4) {

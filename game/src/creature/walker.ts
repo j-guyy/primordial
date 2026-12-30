@@ -27,7 +27,7 @@ export interface Anatomy {
 
 export interface Input { x: number; z: number; run: boolean; swim: boolean; dig: boolean; back?: boolean }
 /** What a walking animal cannot pass through: the sponges, and any other animals in its way. */
-export interface Firm { sponges: Solids; others: Lumps[] }
+export interface Firm { sponges: Solids; others: Lumps[]; /** Come to rest against things instead of being turned aside. */ press?: boolean; /** Solid things low enough to walk over. */ low?: ReadonlySet<Lumps> }
 export interface Ground { height(x: number, z: number): number; dig(x: number, z: number, r: number, amount: number, most?: number): void }
 export type Limit = (p: THREE.Vector3, radius: number) => void;
 export type Puff = (x: number, y: number, z: number, strength: number) => void;
@@ -171,8 +171,29 @@ export class Walker {
     for (let i = 0; i < 5; i++) { const t = (i / 2 - 1) * a; out.set([p.x + s * t, p.y, p.z + c * t, h], i * 4); } return out;
   }
 
+  /**
+   * The player's way of meeting something solid: it comes to rest right against it, or slides along it. Nothing turns it, throws it
+   * back or carries it on afterwards. Only the part of its speed that goes into the thing is lost.
+   */
+  private press(dt: number, firm: Firm, from: THREE.Vector3, was: number): void {
+    const A = this.anatomy, S = this.size, p = this.position, v = this.velocity, free = { x: p.x, z: p.z };
+    const hold = (q: { x: number; z: number }, yaw: number, others: Lumps[]) => firm.sponges.brace(q, yaw, A.half * S, A.width * S, p.y - 0.6 * S, p.y + 1.1 * S, others, true, firm.low);
+    const held = hold(p, this.yaw, firm.others); if (!held.hit) { this.slid.x = this.slid.z = 0; return; }
+    // Wedged between two things: stay where there was room, and turn only if there is room to turn.
+    if (!held.fits) { const q = { x: from.x, z: from.z }; if (hold(q, this.yaw, []).fits) { p.x = q.x; p.z = q.z; } else { q.x = from.x; q.z = from.z; if (hold(q, was, []).fits) { p.x = q.x; p.z = q.z; this.yaw = was; this.turn = 0; } } }
+    let nx = p.x - free.x, nz = p.z - free.z; const n = Math.hypot(nx, nz); if (n < 1e-6) return; nx /= n; nz /= n;
+    // An overlap that came from growing, or from something walking into it, is eased out rather than thrown out.
+    const most = Math.max(Math.hypot(v.x, v.z) * 1.05, A.walk * Math.pow(S, 0.35) * 0.6) * dt; if (n > most) { p.x = free.x + nx * most; p.z = free.z + nz * most; }
+    const into = v.x * nx + v.z * nz; if (into < 0) { v.x -= nx * into; v.z -= nz * into; }
+    // Pushed back and forth between two branches, it stands still instead of shivering.
+    const mx = p.x - from.x, mz = p.z - from.z; if (mx * this.slid.x + mz * this.slid.z < 0 && hold({ x: from.x, z: from.z }, this.yaw, firm.others).fits) { p.x = from.x; p.z = from.z; } else { this.slid.x = mx; this.slid.z = mz; }
+  }
+  /** The last step taken along something solid. */
+  private slid = { x: 0, z: 0 };
+
   /** Keeps every part of the body, nose to tail, out of whatever is solid. */
   private brace(dt: number, firm: Firm, from: THREE.Vector3, was: number): void {
+    if (firm.press) { this.press(dt, firm, from, was); return; }
     const A = this.anatomy, S = this.size, p = this.position, free = { x: p.x, z: p.z }, most = 0.9 * dt;
     const hold = (q: { x: number; z: number }, yaw: number, others: Lumps[], stiff = false) => firm.sponges.brace(q, yaw, A.half * S, A.width * S, p.y - 0.6 * S, p.y + 1.1 * S, others, stiff);
     let held = hold(p, this.yaw, firm.others); if (!held.hit) return;

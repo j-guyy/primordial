@@ -15,7 +15,7 @@ export class Controls {
       if (!e.repeat) onKey(e.code); this.keys.add(e.code);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => { this.keys.clear(); this.held.clear(); this.stick.set(0, 0); });
+    addEventListener('blur', () => { this.keys.clear(); this.held.clear(); this.stick.set(0, 0); this.keep = false; this.lit?.classList.remove('on'); });
 
     const touches = new Map<number, [number, number]>();
     canvas.addEventListener('pointerdown', (e) => { touches.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); });
@@ -38,19 +38,27 @@ export class Controls {
     };
     stick.addEventListener('pointerdown', (e) => { stick.setPointerCapture(e.pointerId); move(e); });
     stick.addEventListener('pointermove', (e) => { if (stick.hasPointerCapture(e.pointerId)) move(e); });
-    for (const n of ['pointerup', 'pointercancel']) stick.addEventListener(n, () => { this.stick.set(0, 0); knob.style.transform = ''; });
+    for (const n of ['pointerup', 'pointercancel']) stick.addEventListener(n, () => { this.stick.set(0, 0); knob.style.transform = ''; this.keep = false; this.lit?.classList.remove('on'); });
   }
 
   /** Makes an on-screen button act while held. */
   hold(el: HTMLElement, name: string): void {
     el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); this.held.add(name); });
-    for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => this.held.delete(name));
+    let since = 0; el.addEventListener('pointerdown', () => { since = performance.now(); });
+    for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => {
+      this.held.delete(name); if (name !== 'dash' || !this.sticky) return;
+      // A tap keeps hurrying until the stick is let go or the button is tapped again, so that a thumb is free to look around.
+      const tap = n === 'pointerup' && performance.now() - since < 300; this.keep = tap && !this.keep && this.stick.length() > 0.1; el.classList.toggle('on', this.keep);
+    });
+    if (name === 'dash') this.lit = el;
   }
 
   /** True while a key or its on-screen button is held. */
   holding(code: string, name: string): boolean { return this.enabled && !this.paused && (this.keys.has(code) || this.held.has(name)); }
   /** Asked to sprint with a key or the button. Unlike `run`, pushing the stick hard does not count. */
-  get dash(): boolean { return this.holding('ShiftLeft', 'dash') || this.holding('ShiftRight', 'dash'); }
+  get dash(): boolean { return this.holding('ShiftLeft', 'dash') || this.holding('ShiftRight', 'dash') || (this.keep && this.enabled && !this.paused); }
+  /** Whether a tap on the button for hurrying keeps it on. */
+  sticky = false; private keep = false; private lit: HTMLElement | null = null;
   /** Puts the camera behind the animal at once, for a new start. */
   reset(heading: number): void { this.yaw = heading + Math.PI - 0.5; this.pitch = 0.32; this.fresh = true; this.lift = 0; this.idle = 0; }
 
