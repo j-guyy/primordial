@@ -20,7 +20,7 @@ export type Finale = Pick<Ending, 'running' | 'inRock' | 'inDark' | 'danger' | '
 /** Everything that stands or lives on the sea floor. */
 export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: Solids; company: Company; update(eye: THREE.Vector3, player: Seen): void;
   /** A storm overhead: how muddy and dark the water is and how loud, each 0 to 1, and the current in cm/s. */
-  weather?(): { murk: number; dark: number; roar: number; x: number; z: number } }
+  weather?(): { murk: number; dark: number; roar: number; x: number; z: number; /** How brown the light is, 0 to 1, and how fast mud rains down, in cm/s. */ warm?: number; fall?: number } }
 
 /**
  * One level: a place at a time, with its own ground, water, life and database. Each is its own file, loaded only when it is
@@ -29,7 +29,7 @@ export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: 
 export interface Period {
   id: PeriodId;
   /** Where on the ancient Earth it lies, for the way down from space. */
-  place: 'burgess' | 'ohio' | 'orsten';
+  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang';
   where: string; sea: string; growing: string;
   floor: Floor; climate: Climate; silt: { count: number; color: number };
   /** How far from the middle a small animal and a large one can go, and how fast the current at the edge carries them back. */
@@ -46,11 +46,12 @@ export interface Period {
   ending?(sea: Sea<any>, scene: THREE.Scene, water: Water, renderer: THREE.WebGPURenderer, quality: Quality, texture: number, canvas: HTMLElement): Finale;
 }
 
-export type PeriodId = 'cambrian' | 'orsten' | 'ordovician';
+export type PeriodId = 'cambrian' | 'chengjiang' | 'orsten' | 'ordovician';
 /** Every level, oldest first, with what the title needs before any of it is loaded. */
 export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Promise<Period> }> = {
+  // Three places share the Cambrian, and each carries its period's name.
+  chengjiang: { name: 'Cambrian', ago: '518 million years ago', load: async () => (await import('./chengjiang.ts')).chengjiang },
   cambrian: { name: 'Cambrian', ago: '505 million years ago', load: async () => (await import('./cambrian.ts')).cambrian },
-  // Its name is that of its period, which it shares with the Burgess Shale.
   orsten: { name: 'Cambrian', ago: '498 million years ago', load: async () => (await import('./orsten.ts')).orsten },
   ordovician: { name: 'Ordovician', ago: '446 million years ago', load: async () => (await import('./ordovician.ts')).ordovician },
 };

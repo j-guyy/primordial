@@ -143,6 +143,13 @@ export class Terrain {
     return lerp(lerp(h(n), h(n + 1), f), lerp(h(n + ROW), h(n + ROW + 1), f), g);
   }
 
+  /** New mud settles in every furrow and leaves only this share of its depth. */
+  bury(left: number): void {
+    const N = this.floor.cells, p = this.pos.array as Float32Array, d = this.dug.array as Float32Array; for (const t of this.kept.values()) for (let i = 0; i < t.length; i++) t[i] *= left;
+    for (let n = 0; n < this.delta.length; n++) { const v = this.delta[n] *= left; p[n * 3 + 1] = this.base[n] + v; d[n] = Math.max(-v, Math.max(0, v) * 1.4); }
+    this.normals(0, 0, N, N); this.whole = true; for (const a of [this.pos, this.nor, this.dug]) { a.clearUpdateRanges(); a.needsUpdate = true; }
+  }
+
   /** How far the mud has been dug out here, in cm. */
   depth(x: number, z: number): number {
     const { size, cells: N } = this.floor, i = Math.round((x + size / 2) / this.cell) - this.ox, j = Math.round((z + size / 2) / this.cell) - this.oz;

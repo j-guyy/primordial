@@ -1,13 +1,16 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505 and 445 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520 and 445 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
  * Today's coastline is moved back in one piece, as a guide for the eye. For Europe that is far from true: most of it joined much later, and only the north and
  * east belonged to Baltica. The depth given for Kinnekulle only colours the water; no source gives one in metres. For North America, its western parts really joined later, and
  * the rocks of the Burgess Shale were pushed inland when the Rockies rose, so the spot lies further out than the outline suggests.
+ *
+ * Chengjiang: this model puts it at 35.5 N. Rock magnetism puts it at about 13.6 S (doi.org/10.1029/2026JB035049), so the words on the way down say that it is not settled.
+ * Its depth only colours the water; no source gives one that all agree on.
  *
  * Our guesses: the colours of the land, the clouds, the fine shape of every coast, and the time of day.
  */
@@ -32,6 +35,16 @@ export interface Place {
   words: [number, string][];
 }
 export const PLACES: Record<string, Place> = {
+  chengjiang: {
+    map: 'chengjiang.png', age: 'About 518 million years ago', name: 'Chengjiang', today: 'Today: hills near Kunming in Yunnan, China', level: 'chengjiang', million: 518, scene: 'The muddy front of a river delta, rich in food and shaken by floods, in what is now China.', lat: 35.53, lon: 162.09, depth: 40, side: 1.1, water: ['#8a9a5a', '#2c2a14'],
+    lands: [{ name: 'Gondwana', lat: -40, lon: -150 }],
+    words: [
+      [0.5, 'This is the Earth early in the Cambrian. In the sea, most of the great groups of animals have just appeared.'],
+      [4.2, 'The glowing line is the coast of today’s Asia. Its parts were still scattered. This one is South China.'],
+      [9.2, 'Where it lay is not settled. This map puts it north of the equator. Magnetism in the rocks says south of it.'],
+      [12.8, 'We are going to the mouth of a river. Its floods bury animals in fine mud, down to their gills.'],
+    ],
+  },
   burgess: {
     map: 'cambrian.png', age: 'About 505 million years ago', name: 'The Burgess Shale', today: 'Today: mountains in British Columbia, Canada', level: 'cambrian', million: 505, scene: 'Dim, calm water over soft mud at the edge of the deep, in what is now Canada.', lat: 1.31, lon: -79.51, depth: 0, side: 1.15, water: ['#1d5a63', '#071d22'],
     lands: [{ name: 'Laurentia', lat: -17, lon: -72 }, { name: 'Siberia', lat: -9, lon: 2 }, { name: 'Baltica', lat: -50, lon: -10 }, { name: 'Gondwana', lat: -66, lon: -110 }],
