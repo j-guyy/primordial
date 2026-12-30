@@ -81,6 +81,8 @@ export interface Habit {
   wave?: number; roughness?: number; coat?: number;
   /** Seen through, like a jellyfish: the thinner a part, the clearer it is. */
   clear?: boolean;
+  /** Drawn as an electron microscope shows it: grey, with bright edges. */
+  scan?: boolean;
   /** Its special act rolls the whole body up, belly inwards, about a line at this height and through this many radians. Whatever beats, such as legs, is pulled in. */
   curl?: Curl;
 }
@@ -114,6 +116,11 @@ export class Flock {
     const col = varying(paint) as any, at = varying(p) as any, rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(2);
     const fleck = sin(at.x.mul(61)).mul(sin(at.z.mul(47).add(at.x.mul(20)))).mul(sin(at.y.mul(71).add(at.z.mul(33)))).mul(0.16), skin = col.xyz.mul(fleck.add(1)).mul((varying(mood.y) as any).add(1));
     m.colorNode = vec4(skin, 1); m.emissiveNode = skin.mul(rim.mul(mix(float(0.16), float(0.5), col.w)).add(mix(float(0.03), float(0.16), col.w)));
+    if (habit.scan) {
+      // Edges and slopes give off more electrons than flat faces, so they come out bright.
+      const edge = float(1).sub(facing.dot(positionViewDirection).abs()), side = facing.dot(vec3(-0.55, 0.6, 0.58)).abs(), grain = sin(at.x.mul(211)).mul(sin(at.z.mul(187))).mul(sin(at.y.mul(233))).mul(0.05), fine = col.xyz.dot(vec3(0.33)).mul(0.22);
+      m.colorNode = vec4(0, 0, 0, 1); m.emissiveNode = vec3(edge.pow(1.7).mul(0.62).add(side.mul(0.26)).add(fine).add(0.05).mul(grain.add(1))); m.envMapIntensity = 0; m.clearcoat = 0; m.roughness = 1;
+    }
     if (habit.clear) { m.transparent = true; m.opacityNode = mix(float(0.95), rim.mul(0.62).add(0.13), col.w); }
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = !habit.clear; if (habit.clear) this.mesh.renderOrder = 1; this.mesh.frustumCulled = false;
   }

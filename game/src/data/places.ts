@@ -1,11 +1,12 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 505 and 445 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505 and 445 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
- * Today's coastline is moved back in one piece, as a guide for the eye: its western parts really joined later, and
+ * Today's coastline is moved back in one piece, as a guide for the eye. For Europe that is far from true: most of it joined much later, and only the north and
+ * east belonged to Baltica. The depth given for Kinnekulle only colours the water; no source gives one in metres. For North America, its western parts really joined later, and
  * the rocks of the Burgess Shale were pushed inland when the Rockies rose, so the spot lies further out than the outline suggests.
  *
  * Our guesses: the colours of the land, the clouds, the fine shape of every coast, and the time of day.
@@ -39,6 +40,16 @@ export const PLACES: Record<string, Place> = {
       [4.2, 'The glowing line is the coast of today’s North America. It lay on its side, mostly south of the equator, with much of it under shallow sea.'],
       [9.2, 'We are going to its far edge, where the shallow sea drops away into the deep ocean.'],
       [12.8, 'The mud down there will one day be the Burgess Shale, high in the Rocky Mountains.'],
+    ],
+  },
+  orsten: {
+    map: 'orsten.png', age: 'About 498 million years ago', name: 'Kinnekulle', today: 'Today: a flat-topped hill by a lake in southern Sweden', level: 'orsten', million: 498, scene: 'Airless mud under a storm-stirred sea, where most animals are about the size of a grain of sand, in what is now Sweden.', lat: -40.76, lon: -21.82, depth: 60, side: -1.1, water: ['#5f8f7c', '#1c2a20'],
+    lands: [{ name: 'Baltica', lat: -50, lon: -10 }, { name: 'Laurentia', lat: -17, lon: -72 }, { name: 'Siberia', lat: -9, lon: 2 }, { name: 'Gondwana', lat: -66, lon: -110 }],
+    words: [
+      [0.5, 'This is the Earth late in the Cambrian. Nearly all animals still live in the sea.'],
+      [4.2, 'The glowing line is the coast of today’s Europe. Only part of it was one land then, called Baltica, far in the south.'],
+      [9.2, 'We are going to a shallow sea that covers it, over what is now Sweden. Storms reach the bottom.'],
+      [12.8, 'The mud down there is black and has almost no air in it. The life we are looking for is mostly about the size of a grain of sand.'],
     ],
   },
   ohio: {
