@@ -26,7 +26,6 @@ export class IsotelusLife extends Chapter<Neighbours> {
   private meal: Burrow | null = null; private bites = 0; private time = 0; private unseen = 0; private hidden = false; private emerge = 0; private finish = 0; private watched = 0; private beaten = 0; private followed = 0; private step = 0;
   private taker: { body?: SeaScorpion; mind?: Hangman } | null = null; private probe = new THREE.Vector3(); private rollers = 0;
   private husk = new THREE.MeshPhysicalNodeMaterial({ color: 0xc2a878, roughness: 0.6, transparent: true, opacity: 0.62, side: THREE.DoubleSide });
-  private veer = 0; private side = 0; private stuck = 0;
 
   constructor(sea: Sea<Neighbours>, saved: Partial<Saved> | null) {
     super(sea); const { terrain, silt, rocks, texture, community } = sea; this.life = new Life(saved, ISOTELUS_STAGES);
@@ -41,7 +40,7 @@ export class IsotelusLife extends Chapter<Neighbours> {
   private get walk(): number { return isotelus.walk * Math.pow(this.player.size, 0.35); }
 
   begin(first = false): void {
-    const { player, life, sea } = this; life.restart(); this.meal = null; this.taker = null; this.emerge = this.bites = this.beaten = this.stuck = this.veer = this.side = 0; player.rolled = 0; sea.community.storm.end();
+    const { player, life, sea } = this; life.restart(); this.meal = null; this.taker = null; this.emerge = this.bites = this.beaten = 0; player.rolled = 0; sea.community.storm.end();
     let x = 0, z = 0, yaw = 0.5; const L = life.length, clear = (r: number) => !sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.wide + r);
     if (!first) for (let k = 0; k < 60; k++) { const a = Math.random() * 6.28, r = 40 + Math.random() * 600; x = player.position.x + Math.cos(a) * r; z = player.position.z + Math.sin(a) * r; yaw = Math.random() * 6.28; if (Math.hypot(x, z) < EDGE * 0.7 && clear(L + 8)) break; }
     player.size = L / ISOTELUS_LENGTH; sea.terrain.follow(x, z); player.place(x, z, yaw); player.group.visible = true; sea.clear(player); sea.controls.reset(player.yaw);
@@ -57,24 +56,12 @@ export class IsotelusLife extends Chapter<Neighbours> {
   /** Puts a Treptoceras down `far` of its own lengths away. */
   private hang(h: IsotelusLife['hangers'][number], way: number, far: number): void { const p = this.player.position, L = HANGER[this.life.stage]; h.mind.begin(p.x + Math.sin(way) * L * far, p.z + Math.cos(way) * L * far, L); h.escaped = h.mind.foiled + h.mind.missed; }
 
-  /** A wide animal that meets something head on feels its way round it, by the side with more room, instead of leaning on it. */
-  private feel(dt: number, push: number, speed: number): void {
-    const { player } = this, held = push > 0.3 && speed < this.walk * (player.digging > 0.5 ? 0.21 : 0.42); this.stuck = held ? this.stuck + dt : Math.max(0, this.stuck - dt * 2);
-    if (push < 0.05) { this.veer = this.side = 0; return; }
-    if (this.stuck > 0.3 && !this.side) {
-      const p = player.position, s = Math.sin(player.yaw), c = Math.cos(player.yaw); let lean = 0;
-      for (const lumps of this.sea.solids.near(p, this.life.length * 0.65)) for (let i = 0; i < lumps.length; i += 4) { const dx = lumps[i] - p.x, dz = lumps[i + 2] - p.z; if (dx * s + dz * c > 0) lean += (dx * c - dz * s) / (30 + dx * dx + dz * dz); }
-      this.side = lean > 0 ? -1 : 1;
-    }
-    // A side that leads nowhere is given up for the other one.
-    if (this.stuck > 2.4) { this.side = -this.side; this.stuck = 0.3; }
-    if (this.stuck > 0.15 && this.side) this.veer += this.side * 1.9 * dt; else this.veer -= Math.sign(this.veer) * Math.min(Math.abs(this.veer), 0.55 * dt);
-    this.veer = Math.max(-1.7, Math.min(1.7, this.veer)); if (this.veer === 0 && this.stuck === 0) this.side = 0;
-  }
-
   update(dt: number): void {
+    this.sea.controls.sticky = this.life.alive;
     const { player, life, sea, burrows } = this, { controls, hud, journal, community } = sea, storm = community.storm, alive = life.alive, playing = controls.enabled, L = life.length; this.time += dt; this.step = dt;
-    const want = alive ? controls.read() : { x: 0, z: 0, run: false, swim: false, dig: false }, curl = want.swim && alive, trying = alive && controls.holding('KeyF', 'moult'); want.swim = false; want.run ||= controls.dash;
+    const want = alive ? controls.read() : { x: 0, z: 0, run: false, swim: false, dig: false }, curl = want.swim && alive, trying = alive && controls.holding('KeyF', 'moult'); want.swim = false;
+    // Only the key or the button hurries. A stick pushed to its edge is a walk, or the button would change nothing.
+    want.run = controls.dash; if (want.run && !curl && controls.holding('', 'dash') && Math.hypot(want.x, want.z) < 0.05) { want.x = Math.sin(this.player.yaw); want.z = Math.cos(this.player.yaw); }
     const still = life.ready && trying && !curl; if (curl || still) { want.x = want.z = 0; want.dig = false; } else if (this.meal) { want.x *= 0.15; want.z *= 0.15; want.dig = false; }
     player.rolled = damp(player.rolled, curl ? 1 : 0, curl ? 8 : 5, dt); if (player.rolled > 0.12) want.x = want.z = 0; document.body.classList.toggle('curled', curl && playing); const rolled = player.rolled > 0.7;
 
@@ -85,15 +72,13 @@ export class IsotelusLife extends Chapter<Neighbours> {
     if (this.emerge > 0) { this.emerge -= dt; const v = L * 0.75; player.velocity.x = Math.sin(player.yaw) * v; player.velocity.z = Math.cos(player.yaw) * v; want.x = want.z = 0; }
 
     // The surge drags whatever is not dug in, or in the lee of something solid.
-    storm.update(dt, playing && alive); const lee = sea.rocks.some((o) => Math.abs(o.x - player.position.x) < 60 && Math.abs(o.z - player.position.z) < 60 && Math.hypot(o.x - player.position.x, o.z - player.position.z) < o.wide + L * 0.6 + 2);
+    storm.update(dt, playing && alive); const lee = sea.rocks.some((o) => o.h > L * 0.21 && Math.abs(o.x - player.position.x) < 60 && Math.abs(o.z - player.position.z) < 60 && Math.hypot(o.x - player.position.x, o.z - player.position.z) < o.wide + L * 0.6 + 2);
     const held = player.digging > 0.5 || (sea.terrain.depth(player.position.x, player.position.z) > this.deep * 0.5 && Math.hypot(want.x, want.z) < 0.05) ? 1 : lee ? 0.75 : rolled ? -0.25 : 0, drag = storm.push * (1 - held);
-    const x = player.position.x, z = player.position.z, push = Math.hypot(want.x, want.z);
-    if (this.veer !== 0) { const s = Math.sin(this.veer), c = Math.cos(this.veer); [want.x, want.z] = [want.x * c + want.z * s, want.z * c - want.x * s]; }
+    const push = Math.hypot(want.x, want.z);
     if (alive) {
       if (drag > 0.02) { const v = this.walk * 0.95 * drag; player.position.x += storm.x * v * dt; player.position.z += storm.z * v * dt; }
-      const others = push > 0.05 ? this.scorpions.map((s) => s.body.lumps()) : []; player.update(dt, want, sea.near, true, { sponges: sea.solids, others });
+      const others = push > 0.05 ? this.scorpions.map((s) => s.body.lumps()) : []; player.update(dt, want, sea.near, true, { sponges: sea.solids, others, press: true, low: community.low });
       if (drag > 0.02) { const k = 1 - Math.exp(-3 * dt); player.position.y += Math.abs(Math.sin(this.time * 6)) * 0.08 * L * drag * k * 5; }
-      this.feel(dt, push, Math.hypot(player.position.x - x, player.position.z - z) / Math.max(dt, 1e-4));
       this.beaten = playing && !sea.calm && drag > 0.4 ? this.beaten + dt : Math.max(0, this.beaten - dt * 0.4);
       if (this.beaten > 5.5) { this.beaten = 0; if (life.batter()) { this.hit(); sea.sound.cue('crack'); hud.tip(`The surge threw you against the shells. Hold ${key('E', 'Plough')} to dig in.`, 5); } }
     } else this.carried(dt);
@@ -214,7 +199,7 @@ export class IsotelusLife extends Chapter<Neighbours> {
     if (t.body) { const b = t.body, r = b.size * 5.4; this.probe.set(b.position.x + Math.sin(b.yaw) * r, b.position.y, b.position.z + Math.cos(b.yaw) * r); } else { const m = t.mind!; y = this.sea.terrain.height(m.x, m.z) + m.h + m.length * ARMS * 0.5; this.probe.set(m.x, y, m.z); }
     const from = p.position.y; p.velocity.set(0, 0, 0); p.update(dt, { x: 0, z: 0, run: false, swim: false, dig: false }, () => {}); p.position.x = lerp(p.position.x, this.probe.x, k); p.position.z = lerp(p.position.z, this.probe.z, k); if (!Number.isNaN(y)) p.position.y = lerp(from, y, k); p.tremble = 0;
   }
-  leave(): void { super.leave(); document.body.classList.remove('curled'); }
+  leave(): void { super.leave(); this.sea.controls.sticky = false; document.body.classList.remove('curled'); }
 
   private show(threat: number, angle: number): void {
     const { life, player, sea } = this, { hud, controls } = sea, storm = sea.community.storm;

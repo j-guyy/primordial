@@ -18,7 +18,7 @@ export interface Lying { x: number; z: number }
 export interface Tall { x: number; z: number; r: number; top: number }
 /** What the animals here share: the storm, the empty shells, whatever stands tall, and the ground with its loose shells for small feet. */
 export class Neighbours implements Company {
-  readonly root = new THREE.Group(); readonly storm = new Storm(); readonly shells: Lying[]; readonly tall: Tall[]; readonly ground: Ground;
+  readonly root = new THREE.Group(); readonly storm = new Storm(); readonly shells: Lying[]; /** What the player can walk over at its size. */ readonly low = new Set<ArrayLike<number>>(); readonly tall: Tall[]; readonly ground: Ground;
   /** The hunters of whoever is being played, so that they can be watched and learned about. */
   near: Local[] = [];
   constructor(shells: Lying[], tall: Tall[], ground: Ground) { this.shells = shells; this.tall = tall; this.ground = ground; }
@@ -234,20 +234,28 @@ function mossy(size: number, one: Paint, two: Paint): THREE.Material {
 }
 const stony = (size: number, scale: number) => { const m = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.6, clearcoat: 0.2, side: THREE.DoubleSide }), t = texture(cuticleTexture(size), uv().mul(vec2(scale, 3))); m.colorNode = vec4((attribute('color', 'vec3') as any).mul(t.a.mul(0.7).add(0.62)), 1); m.vertexColors = false; m.normalNode = normalView.add(cameraViewMatrix.mul(vec4(t.x.sub(0.5), 0, t.y.sub(0.5), 0)).xyz.mul(0.6)).normalize(); return m; };
 
+interface Mound { x: number; z: number; wide: number; y: number; top: number; lumps: Float32Array }
+/** How high an animal steps for its `scale`, in cm: about 7.6 for a grown Isotelus of 37 cm (scale 3.7) and 1.3 for a young one of 4 cm. Lower corals, small domes and empty shells are walked over. */
+const STEP = 2.05;
+/** The ground with the low things on it, as rounded humps with a gentle foot, so that a wide animal rides up and down again. */
+function rise(low: Mound[], x: number, z: number, y: number): number {
+  let top = y; for (const m of low) if (Math.hypot(x - m.x, z - m.z) < m.wide * 1.35) for (let i = 0, l = m.lumps; i < l.length; i += 4) { const dx = x - l[i], dz = z - l[i + 2], r = l[i + 3] * 1.3, q = 1 - (dx * dx + dz * dz) / (r * r); if (q > 0) top = Math.max(top, y + (l[i + 1] + l[i + 3] - y) * q * Math.sqrt(q)); }
+  return top;
+}
 /**
  * The sea floor of Ohio, about 446 million years ago. That shells, moss animals, horn corals, sea lilies and nautiloids lived here is
  * known from the rocks; how closely they stood, how tall the sea lilies were, and every colour are our guesses.
  */
 export function buildOhio(terrain: Terrain, density: number, texSize: number, edge: number) {
   const group = new THREE.Group(), solids = new Solids(), obstacles: Obstacle[] = [], rand = rng(446), tex = texSize / 2, fine = density >= 1 ? 1 : 0.6, stands: Stand[] = [];
-  const v = new THREE.Vector3(), q = new THREE.Quaternion(), tilt = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3(), taken: [number, number, number][] = [], tall: Tall[] = [];
+  const v = new THREE.Vector3(), q = new THREE.Quaternion(), tilt = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3(), taken: [number, number, number][] = [], tall: Tall[] = [], mounds: Mound[] = []; let under: Mound[] = [];
   // Between any two solid things there is always room for the widest animal.
   const GAP = 34, free = (x: number, z: number, r: number, gap = GAP) => Math.hypot(x, z) > 34 + r && Math.hypot(x, z) < edge + 260 && taken.every(([a, b, c]) => Math.hypot(a - x, b - z) > c + r + gap);
   const put = (st: Stand, x: number, z: number, k: number, sink: number, lean: number, solid = true, yaw = rand() * 6.2832, slope = 0) => {
     const y = terrain.height(x, z), g = st.mesh.geometry; q.setFromAxisAngle(up, yaw).multiply(tilt.setFromEuler(new THREE.Euler((rand() - 0.5) * lean + slope, 0, (rand() - 0.5) * lean)));
     const m = new THREE.Matrix4().compose(v.set(x, y - sink * k, z), q, s.setScalar(k)); st.list.push({ x, z, m, root: new THREE.Vector4(x, y, z, rand()) }); if (!solid) { tall.push({ x, z, r: 6 * k, top: y + 28 * k }); return; }
     const from = g.userData.lumps as number[], to = new Float32Array(from.length); let wide = 0; for (let n = 0; n < from.length; n += 4) { v.set(from[n], from[n + 1], from[n + 2]).applyMatrix4(m); to.set([v.x, v.y, v.z, from[n + 3] * k], n); wide = Math.max(wide, Math.hypot(v.x - x, v.z - z) + from[n + 3] * k); }
-    solids.add(x, z, to); const tallest = g.userData.tall * k; obstacles.push({ x, z, r: wide * 0.6, wide, h: tallest, top: y + tallest, slim: false }); tall.push({ x, z, r: wide, top: y + tallest }); taken.push([x, z, wide]);
+    solids.add(x, z, to); mounds.push({ x, z, wide, y, top: to.reduce((a, _, n) => (n % 4 === 1 ? Math.max(a, to[n] + to[n + 2]) : a), -1e9), lumps: to }); const tallest = g.userData.tall * k; obstacles.push({ x, z, r: wide * 0.6, wide, h: tallest, top: y + tallest, slim: false }); tall.push({ x, z, r: wide, top: y + tallest }); taken.push([x, z, wide]);
   };
   const stand = (g: THREE.BufferGeometry, m: THREE.Material, most: number, range: number) => { const st = new Stand(g, m, Math.max(8, Math.round(most * (0.4 + 0.6 * density))), range); stands.push(st); group.add(st.mesh); return st; };
 
@@ -275,9 +283,10 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
     { shape: ring(), material: twig, many: many(60), size: (r) => 0.35 + r() * 0.4, tilt: 1.2, sink: 0.05, range: 110, even: 0.15 },
   ]);
   group.add(litter.group); terrain.onDig = (x, z, r) => litter.shove(x, z, r); let calls = 0;
-  const ground: Ground = { height: (x, z) => { const y = terrain.height(x, z); return litter.treads.length ? Math.max(y, litter.over(x, z)) : y; }, dig: (...a) => terrain.dig(...a) }, company = new Neighbours(shells, tall, ground), storm = company.storm; let strong = 1;
+  const ground: Ground = { height: (x, z) => { let y = terrain.height(x, z); if (litter.treads.length) y = Math.max(y, litter.over(x, z)); return under.length ? rise(under, x, z, y) : y; }, dig: (...a) => terrain.dig(...a) }, company = new Neighbours(shells, tall, ground), storm = company.storm; let strong = 1;
   return { group, solids, obstacles, company, weather: () => { const v = storm.push * strong * 20; return { murk: storm.murk, dark: storm.dark, roar: storm.roar, x: storm.x * v, z: storm.z * v }; }, update: (eye: THREE.Vector3, player: Seen) => {
     const p = player.position, k = player.scale ** 1.25; body.value.set(p.x, p.z, player.yaw, 0); middle.value.copy(p); shape.value.set(3.6 * k, 2.5 * k);
+    if (calls % 6 === 0) { const step = player.scale * STEP, R = player.scale * 6.5 + 10; under = mounds.filter((m) => Math.abs(m.x - p.x) < R + m.wide && Math.abs(m.z - p.z) < R + m.wide && m.top - m.y < step); company.low.clear(); for (const m of under) company.low.add(m.lumps); }
     if (calls++ % 30 === 0) litter.settle(); litter.update(p); strong = Math.max(0.7, player.scale); gale.value.set(storm.x, storm.z).multiplyScalar(storm.lean * 0.95); if (player.scale < 2.2) litter.tread(p.x, p.z, 7 * k + 2); else if (litter.treads.length) litter.treads = new Float32Array(0); for (const st of stands) st.update(p); void eye;
   } };
 }

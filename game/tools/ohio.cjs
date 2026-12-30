@@ -1,4 +1,4 @@
-// Usage: node tools/ohio.cjs low [careful|careless|calm]: a whole life that way, or without one the basics and the older saves.
+// Usage: node tools/ohio.cjs low [careful|careless|calm|touch]: a whole life that way, a phone and bumping into things, or without one the basics and the older saves.
 // Plays the Ordovician level of the built game through its real controls, and checks that older saved games survive the split into periods.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 (async () => {
@@ -48,7 +48,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
       while (performance.now() - t0 < 18000 && n < 400) {
         n++; C.yaw = n < 90 ? 0.4 : Math.sin(n * 12.9898) * 3.1; press(['KeyW', ...(n < 90 || n % 3 === 0 ? ['ShiftLeft'] : []), ...(n > 90 && n % 4 === 0 ? ['KeyE'] : [])]); P.step(1 / 60, 30);
         if (![p.x, p.y, p.z, ...P.camera.position.toArray()].every(Number.isFinite)) { out.broke = n; break; }
-        most = Math.max(most, Math.hypot(p.x, p.z)); const q = { x: p.x, z: p.z }, S = A.size; solids.brace(q, A.yaw, A.anatomy.half * S, A.anatomy.width * S, p.y - 0.6 * S, p.y + 1.1 * S); worst = Math.max(worst, Math.hypot(q.x - p.x, q.z - p.z));
+        most = Math.max(most, Math.hypot(p.x, p.z)); const q = { x: p.x, z: p.z }, S = A.size; solids.brace(q, A.yaw, A.anatomy.half * S, A.anatomy.width * S, p.y - 0.6 * S, p.y + 1.1 * S, [], false, G.sea.community.low); worst = Math.max(worst, Math.hypot(q.x - p.x, q.z - p.z));
         out.sunk = Math.max(out.sunk ?? -99, P.terrain.height(P.camera.position.x, P.camera.position.z) - P.camera.position.y);
       }
       out.steps = n; out.farthest = most; out.inside = worst; out.ms = (performance.now() - t0) / (n * 30); press([]);
@@ -82,7 +82,35 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     await page.reload(); await page.waitForSelector('body.ready'); const save = await page.evaluate(() => JSON.parse(localStorage.getItem('primordial.life')));
     check(save.period === 'ordovician' && save.lives.isotelus?.stage === r.stage, `${name}: the life is saved`); return page.context().close();
   };
+  // A phone: what the stick and the Hurry button do, with real touches. Then walks into solid things at several sizes.
+  const touch = async () => {
+    const c = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }), page = await c.newPage(); page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(base + '&period=ordovician&manual'); await page.waitForSelector('body.ready', { timeout: 60000 }); await page.click('#start'); await page.waitForTimeout(1200);
+    await page.evaluate(() => { const G = window.primordial.play; G.life.grace = 1e9; G.life.stage = 2; G.life.length = 15; G.sea.community.storm.wait = 1e9; });
+    const mid = async (id, n) => { const r = await page.locator(id).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, id: n }; }, cdp = await c.newCDPSession(page), send = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const rest = await mid('#stick', 1), full = { ...rest, y: rest.y - 82 }, hurry = await mid('#dash', 2), wait = (ms) => page.waitForTimeout(ms);
+    const speed = () => page.evaluate(() => { const P = window.primordial, p = P.animal.position; P.step(1 / 60, 60); const x = p.x, z = p.z; P.step(1 / 60, 20); return Math.hypot(p.x - x, p.z - z) * 3; }), v = {};
+    await send('touchStart', rest); await send('touchMove', full); v.stick = await speed(); await send('touchStart', full, hurry); await wait(400); v.held = await speed(); await send('touchEnd', hurry); v.let = await speed();
+    await send('touchStart', full, hurry); await wait(50); await send('touchEnd', hurry); v.tapped = await speed(); await send('touchEnd', full); v.stopped = await speed(); v.on = await page.evaluate(() => window.primordial.controls.dash); await send('touchStart', hurry); await wait(400); v.alone = await speed(); await send('touchEnd', hurry); console.log(v);
+    const fast = (x) => x > v.stick * 1.5; check(v.stick > 3 && fast(v.held) && !fast(v.let), 'touch: Hurry is faster than the stick pushed all the way, while it is held'); check(fast(v.tapped) && v.stopped < 0.5 && !v.on, 'touch: a tap on Hurry lasts until the stick is let go'); check(fast(v.alone), 'touch: Hurry on its own goes straight ahead');
+    const bumps = await page.evaluate(() => {
+      const P = window.primordial, G = P.play, L = G.life, A = P.animal, p = A.position, key = (code, on) => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code })), all = {};
+      for (const [stage, run] of [[0, true], [2, true], [4, false], [4, true]]) for (const tall of [false, true]) {
+        L.stage = stage; L.length = L.now.length; const r = { met: 0, back: 0, turned: 0, over: 0, stopped: 0, slid: 0 };
+        for (const o of G.sea.rocks.filter((o) => Math.hypot(o.x, o.z) < 900 && (tall ? o.h > 9 : o.h < L.length * 0.13 + 1)).slice(0, 14)) {
+          const a = r.met * 2.4, off = ((r.met % 5) - 2) * 0.2 * o.wide, D = o.wide + L.length * 0.5 + 6, s = Math.sin(a), c = Math.cos(a), x = o.x - s * D + c * off, z = o.z - c * D - s * off; let most = -1e9, on = 0;
+          P.terrain.follow(x, z); A.place(x, z, a); G.scorpions[0].body.place(x + 900, z, 0); key('KeyW', true); if (run) key('ShiftLeft', true);
+          for (let i = 0; i < 240; i++) { P.controls.yaw = a + Math.PI; P.step(1 / 60, 1); on = (p.x - x) * s + (p.z - z) * c; most = Math.max(most, on); r.back = Math.max(r.back, most - on); r.turned = Math.max(r.turned, Math.abs(Math.atan2(Math.sin(A.yaw - a), Math.cos(A.yaw - a)))); }
+          key('KeyW', false); key('ShiftLeft', false); r.met++; if (on <= D + 2) r.stopped++; else if (Math.abs((p.x - o.x) * c - (p.z - o.z) * s) < o.wide * 0.7) r.over++; else r.slid++;
+        }
+        all[`${L.length} cm ${run ? 'hurrying' : 'walking'}, ${tall ? 'tall' : 'low'} things`] = r;
+      } return all;
+    });
+    console.log(bumps); const met = Object.values(bumps).filter((r) => r.met); check(met.length >= 5 && met.every((r) => r.back < 0.5 && r.turned < 0.05), 'nothing solid throws the animal back or turns it');
+    const all = Object.entries(bumps), some = (w, k) => all.filter(([n]) => n.includes(w)).reduce((a, [, r]) => a + r[k], 0); for (const r of [all.find(([n]) => n.startsWith('4 cm') && n.includes('tall'))[1]]) r.over = r.met = 0; /* the smallest fits between the branches */ check(some('tall', 'over') <= some('tall', 'met') * 0.1, 'tall things are not walked through'); check(some('37 cm hurrying, low', 'over') >= some('37 cm hurrying, low', 'met') * 0.7, 'a grown one walks over low things');
+    return c.close();
+  };
   const older = async (save, name, test) => { const page = await open('', save); const got = await page.evaluate(() => ({ id: window.primordial.play.id, stage: window.primordial.play.life.stage })); check(test(got), `${name}: ${JSON.stringify(got)}`); await page.context().close(); };
-  const only = process.argv[3]; await Promise.all(only === 'careful' ? [life(true)] : only === 'careless' ? [life(false)] : only === 'calm' ? [life(true, true)] : [sea(), older({ life: { stage: 2, eaten: 5 } }, 'a save from the first version', (g) => g.id === 'olenoides' && g.stage === 2), older({ lives: { pikaia: { stage: 1 }, olenoides: { stage: 3 } }, animal: 'pikaia', journal: {} }, 'a save from the last version', (g) => g.id === 'pikaia' && g.stage === 1)]);
+  const only = process.argv[3]; await Promise.all(only === 'careful' ? [life(true)] : only === 'careless' ? [life(false)] : only === 'calm' ? [life(true, true)] : only === 'touch' ? [touch()] : [sea(), older({ life: { stage: 2, eaten: 5 } }, 'a save from the first version', (g) => g.id === 'olenoides' && g.stage === 2), older({ lives: { pikaia: { stage: 1 }, olenoides: { stage: 3 } }, animal: 'pikaia', journal: {} }, 'a save from the last version', (g) => g.id === 'pikaia' && g.stage === 1)]);
   check(!errors.length, `no errors ${errors.join('; ')}`); await b.close(); srv.close(); if (fail.length) process.exit(1);
 })().catch((e) => { console.error(e); process.exit(1); });
