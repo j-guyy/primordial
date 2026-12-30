@@ -23,7 +23,9 @@ export class View {
     const p = new THREE.RenderPipeline(renderer), shot = pass(scene, camera, { samples: 0 });
     let image: any;
     if (quality === 'high') {
-      shot.setMRT(mrt({ output, normal: vec4(normalView, 1) }));
+      // Specks, mud clouds and shafts of light have no surface: without this they would leave dark patches on what is behind them.
+      const both = mrt({ output, normal: vec4(normalView, 1) }); both.setBlendMode('normal', new THREE.BlendMode(THREE.MaterialBlending)); shot.setMRT(both);
+      scene.traverse((o) => { const m = (o as THREE.Mesh).material as any; if (m?.transparent) m.mrtNode = mrt({ normal: vec4(0) }); });
       const colour = shot.getTextureNode('output'), depth = shot.getTextureNode('depth'), normal = shot.getTextureNode('normal');
       const shade = ao(depth, normal as any, camera);
       shade.radius = this.scale.mul(1.1) as any; shade.resolutionScale = 0.5;

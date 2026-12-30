@@ -1,0 +1,43 @@
+import type * as THREE from 'three/webgpu';
+import type { Preset, Quality } from '../core/view.ts';
+import type { Creature } from '../data/creatures.ts';
+import type { Chapter, Company, Sea, Seen } from '../game/chapter.ts';
+import type { Ending } from '../game/ending.ts';
+import type { Stage } from '../game/life.ts';
+import type { Model } from '../ui/studio.ts';
+import type { Obstacle } from '../world/flora.ts';
+import type { Solids } from '../world/solid.ts';
+import type { Floor, Terrain } from '../world/terrain.ts';
+import type { Climate, Silt, Water } from '../world/water.ts';
+
+/** An animal that can be played, and what the title says about it. */
+export interface Kind { make: new (sea: any, saved: any) => Chapter<any>; stages: Stage[]; name: string; blurb: string; verb: 'walk' | 'swim' }
+/** Everything that stands or lives on the sea floor. */
+export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: Solids; company: Company; update(eye: THREE.Vector3, player: Seen): void }
+
+/**
+ * One level: a place at a time, with its own ground, water, life and database. Each is its own file, loaded only when it is
+ * chosen, so adding a period costs the others nothing.
+ */
+export interface Period {
+  id: PeriodId;
+  /** Where on the ancient Earth it lies, for the way down from space. */
+  place: 'burgess' | 'ohio';
+  where: string; sea: string; growing: string;
+  floor: Floor; climate: Climate; silt: { count: number; color: number };
+  /** How far from the middle a small animal and a large one can go, in cm. */
+  near: number; far: number;
+  kinds: Record<string, Kind>; first: string; creatures: Creature[];
+  /** Whether anything here hunts the player, so that a calm sea makes a difference. */
+  calm: boolean;
+  grow(terrain: Terrain, silt: Silt, preset: Preset, quality: Quality): Growth;
+  models(texture: number): Record<string, () => Model>;
+  ending?(sea: Sea<any>, scene: THREE.Scene, water: Water, renderer: THREE.WebGPURenderer, quality: Quality, texture: number, canvas: HTMLElement): Ending;
+}
+
+export type PeriodId = 'cambrian' | 'ordovician';
+/** Every period, oldest first, with what the title needs before any of it is loaded. */
+export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Promise<Period> }> = {
+  cambrian: { name: 'Cambrian', ago: '505 million years ago', load: async () => (await import('./cambrian.ts')).cambrian },
+  ordovician: { name: 'Ordovician', ago: '446 million years ago', load: async () => (await import('./ordovician.ts')).ordovician },
+};

@@ -21,4 +21,4 @@ function surface(kind: Surface, size: number): THREE.DataTexture {
 /** Wait for this before the first picture that uses a new texture. */
 export async function texturesReady(): Promise<void> { while (waiting.length) { const now = waiting; waiting = []; await Promise.all(now); } }
 
-export const mudTexture = (size: number) => surface('mud', size), cuticleTexture = (size: number) => surface('cuticle', size), spongeTexture = (size: number) => surface('sponge', size), maskTexture = (size: number) => surface('mask', size), shaleTexture = (size: number) => surface('shale', size);
+export const mudTexture = (size: number) => surface('mud', size), cuticleTexture = (size: number) => surface('cuticle', size), spongeTexture = (size: number) => surface('sponge', size), maskTexture = (size: number) => surface('mask', size), shaleTexture = (size: number) => surface('shale', size), hashTexture = (size: number) => surface('hash', size), rippleTexture = (size: number) => surface('ripple', size);

@@ -55,5 +55,28 @@ const shale = (size: number) => bake(size, size / 26, (u, v) => {
   return clamp(0.34 * fbm(u * 48, v * 48, 3, 17, 48) + 0.36 * fbm(u * 7, v * 7, 4, 27, 7) + 0.2 * (Math.floor(sheet * 9) / 9 + step / 9) + 0.12);
 });
 
-export const PAINT = { mud, cuticle, sponge, mask, shale };
+/** Shell hash: broken, ribbed valves lying over one another at every angle. Height 0 is bare mud. */
+const hash = (size: number) => bake(size, size / 30, (u, v) => {
+  let top = 0;
+  for (const [cells, seed, reach] of [[9, 3, 0.62], [17, 41, 0.6], [33, 97, 0.55]]) {
+    const x = u * cells, y = v * cells, i0 = Math.floor(x), j0 = Math.floor(y);
+    for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) {
+      const r = (k: number) => { const s = Math.sin((((i % cells) + cells) % cells) * 127.1 + (((j % cells) + cells) % cells) * 311.7 + k * 74.7 + seed) * 43758.5453; return s - Math.floor(s); };
+      if (r(0) > 0.78) continue;
+      const a = r(3) * 6.2832, dx = x - i - r(1), dy = y - j - r(2), p = dx * Math.cos(a) + dy * Math.sin(a), q = -dx * Math.sin(a) + dy * Math.cos(a) + 0.2, R = reach * (0.55 + 0.45 * r(4)), d = Math.hypot(p, q) / R;
+      if (q < 0 || d > 1 || p > R * (0.35 + r(5))) continue;
+      const cup = r(6) > 0.4 ? 1 - d * d * 0.75 : 0.3 + d * d * 0.6, rib = Math.cos(Math.atan2(q, p) * (18 + Math.floor(r(7) * 14))) * smooth(0.15, 0.6, d);
+      top = Math.max(top, 0.18 + 0.32 * r(8) + 0.34 * cup + 0.045 * rib);
+    }
+  }
+  return clamp(top + 0.05 * fbm(u * 60, v * 60, 2, 9, 60));
+});
+
+/** The net of light that waves throw on a sea floor: bright lines, brightest where they meet. Height in alpha, as for the rest. */
+const ripple = (size: number) => bake(size, 1, (u, v) => {
+  const w = (fbm(u * 4, v * 4, 2, 5, 4) - 0.5) * 0.14, [a, b] = worley((u + w) * 6, (v - w) * 6, 19, 6);
+  return clamp(1 - smooth(0, 0.42, b - a)) ** 2;
+});
+
+export const PAINT = { mud, cuticle, sponge, mask, shale, hash, ripple };
 export type Surface = keyof typeof PAINT;

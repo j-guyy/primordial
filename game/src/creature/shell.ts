@@ -32,7 +32,9 @@ export function axisHalf(z: number): number {
 
 const groove = (d: number, w: number) => Math.exp(-((d / w) ** 2));
 
-interface Sample { y: number; dark: number }
+export interface Sample { y: number; dark: number }
+/** A trilobite back as a height function over its outline. */
+export interface Form { half: number; halfWidth(z: number): number; surface(x: number, z: number): Sample; base: THREE.Color; dark: THREE.Color; pale: THREE.Color; thick: number }
 
 function surface(x: number, z: number): Sample {
   const W = Math.max(halfWidth(z), 1e-3), a = axisHalf(z), ax = Math.abs(x), u = clamp(ax / W);
@@ -94,7 +96,11 @@ export const EYE = { x: 1.3, z: HEAD_Z + 0.95 };
 
 const BASE = new THREE.Color(0x7a6036), DARK = new THREE.Color(0x241a0e), PALE = new THREE.Color(0xc2a468), SPINE = new THREE.Color(0xb99a5c);
 
-function plate(z0: number, z1: number, nx: number, nz: number, pivotZ: number, front = z0, back = z1): THREE.BufferGeometry {
+const OLENOIDES_FORM: Form = { half: HALF, halfWidth, surface, base: BASE, dark: DARK, pale: PALE, thick: 0.09 };
+const plate = (z0: number, z1: number, nx: number, nz: number, pivotZ: number, front = z0, back = z1) => formPlate(OLENOIDES_FORM, z0, z1, nx, nz, pivotZ, front, back);
+
+export function formPlate(form: Form, z0: number, z1: number, nx: number, nz: number, pivotZ: number, front = z0, back = z1): THREE.BufferGeometry {
+  const { half: HALF, halfWidth, surface, base: BASE, dark: DARK, pale: PALE, thick } = form;
   const pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
   const c = new THREE.Color();
   for (const side of [0, 1]) for (let j = 0; j <= nz; j++) {
@@ -106,7 +112,7 @@ function plate(z0: number, z1: number, nx: number, nz: number, pivotZ: number, f
     for (let i = 0; i <= nx; i++) {
       const s = (i / nx) * 2 - 1, x = Math.sin((s * Math.PI) / 2) * 0.35 * W + s * 0.65 * W;
       const p = surface(x, clamp(z, back + 1e-3, front - 1e-3)), u = Math.abs(x) / Math.max(W, 1e-3);
-      const y = side === 0 ? p.y : p.y - 0.09 * (1 - u ** 10) * smooth(0, 0.5, W);
+      const y = side === 0 ? p.y : p.y - thick * (1 - u ** 10) * smooth(0, 0.5, W);
       pos.push(x, y, z - pivotZ); uv.push(x * 0.22, z * 0.22);
       const blotch = fbm(x * 1.7 + 40, z * 1.7 + 40, 4, 5), speck = fbm(x * 9 + 40, z * 9 + 40, 2, 9);
       c.copy(BASE).lerp(PALE, smooth(0.45, 0.72, blotch) * 0.65).lerp(DARK, smooth(0.55, 0.75, speck) * 0.35);
@@ -135,7 +141,7 @@ function plate(z0: number, z1: number, nx: number, nz: number, pivotZ: number, f
 }
 
 /** A tapering, curved tube coloured from shell brown at the base to pale at the tip. */
-export function spike(points: THREE.Vector3[], radius: number, rings = 14, sides = 8, tip = 0.04): THREE.BufferGeometry {
+export function spike(points: THREE.Vector3[], radius: number, rings = 14, sides = 8, tip = 0.04, from = BASE, to = SPINE): THREE.BufferGeometry {
   const curve = new THREE.CatmullRomCurve3(points);
   const g = new THREE.TubeGeometry(curve, rings, radius, sides, false);
   const p = g.attributes.position as THREE.BufferAttribute, col = new Float32Array(p.count * 3);
@@ -143,7 +149,7 @@ export function spike(points: THREE.Vector3[], radius: number, rings = 14, sides
   for (let i = 0; i <= rings; i++) {
     const t = i / rings, r = lerp(1, tip, Math.pow(t, 0.85));
     curve.getPointAt(t, centre);
-    c.copy(BASE).lerp(SPINE, smooth(0.05, 0.6, t));
+    c.copy(from).lerp(to, smooth(0.05, 0.6, t));
     for (let k = 0; k <= sides; k++) {
       const n = i * (sides + 1) + k;
       v.fromBufferAttribute(p, n).sub(centre).multiplyScalar(r).add(centre);
@@ -205,7 +211,7 @@ function keepNormals(g: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 
 /** Kidney-shaped compound eye with a lens pattern raised out of the surface. */
-export function buildEye(side: number): THREE.BufferGeometry {
+export function buildEye(side: number, size = [0.14, 0.15, 0.31], at = [EYE.x + 0.04, surface(EYE.x, EYE.z).y - 0.01, EYE.z - HEAD_Z]): THREE.BufferGeometry {
   const g = new THREE.SphereGeometry(1, 96, 64);
   const p = g.attributes.position as THREE.BufferAttribute, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
@@ -213,7 +219,7 @@ export function buildEye(side: number): THREE.BufferGeometry {
     const th = Math.atan2(z, x) * 26, ph = y * 22;
     const lens = Math.max(0, Math.cos(th + (Math.round(ph) % 2) * Math.PI) * Math.cos(ph * Math.PI));
     const r = 1 + 0.01 * lens;
-    x *= 0.14 * r; y *= 0.15 * r; z *= 0.31 * r;
+    x *= size[0] * r; y *= size[1] * r; z *= size[2] * r;
     x -= 0.55 * z * z; // bowed outwards
     p.setXYZ(i, side * x, y, z);
     const v = 0.012 + 0.02 * lens; col.set([v * 1.6, v, v * 0.6], i * 3);
@@ -221,7 +227,7 @@ export function buildEye(side: number): THREE.BufferGeometry {
   if (side < 0) g.setIndex(Array.from(g.index!.array).map((_, i, a) => a[i - (i % 3) + [0, 2, 1][i % 3]]));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
-  return g.translate(side * (EYE.x + 0.04), surface(EYE.x, EYE.z).y - 0.01, EYE.z - HEAD_Z);
+  return g.translate(side * at[0], at[1], at[2]);
 }
 
 /** One leg segment along +x, one unit long, with the spines trilobites carry underneath. */
