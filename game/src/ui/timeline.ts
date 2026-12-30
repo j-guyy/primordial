@@ -1,0 +1,128 @@
+import * as THREE from 'three/webgpu';
+import { Globe } from './globe.ts';
+import { $ } from './hud.ts';
+import { AGES, NAMED, HOME, OLDEST, ageAt, along, between, iceAt, nearest, placesIn, spoken, type Land } from '../data/ages.ts';
+import { PLACES } from '../data/places.ts';
+import { ASIDE, camera, EARTH, frame, onGlobe, outside, type Vec } from '../core/flight.ts';
+import { clamp, damp, smooth } from '../core/noise.ts';
+
+const STEADY = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Within this many million years, letting go of the line settles on a place that can be visited, and its pin is on the globe. */
+const PULL = 12, PIN = 9;
+/** Where the light comes from at the start of the way down, so that the picture does not jump. */
+export const MORNING = new THREE.Vector3(0.75, 0.75, 0.35).normalize();
+
+/** The title page: the Earth through time. Drag the line to a moment, then choose where to go. */
+export class Timeline {
+  showing = false; /** Set while something else needs the graphics card to itself. */ hold = false;
+  /** Millions of years ago: what is shown, and what it is on its way to. */ private age = 0; private want = 0;
+  private chosen = ''; private globe: Globe; private bar = $<HTMLInputElement>('when'); private pictures = new Map<number, HTMLImageElement>(); private asked = new Set<number>(); private sheets = new Map<number, THREE.Texture>();
+  private axes = frame(0, 0); private anchor = ''; private turn = new THREE.Quaternion(); private lat = 0; private lon = 0; private follow = true; private sun = MORNING.clone(); private cover = 1; private opening = false; private wait = 0; private told = ''; private busy = 0;
+  private labels: { el: HTMLElement; land: Land }[]; private pins: { el: HTMLButtonElement; id: string; at: Vec }[];
+  /** Told when a place is chosen. */ onChoose: (id: string) => void = () => {};
+
+  constructor(renderer: THREE.WebGPURenderer, detail: 'high' | 'low', canvas: HTMLElement) {
+    this.globe = new Globe(renderer, detail, true); this.globe.trace.value = 0.8; this.globe.sure.value = 0;
+    const share = (t: number) => (1 - Math.min(t, OLDEST) / OLDEST) * 100;
+    $('strip').innerHTML = AGES.map((a) => `<i style="left:${share(a.from)}%;width:${share(a.to) - share(a.from)}%;--c:${a.color}"><span>${a.name}</span></i>`).join('') + Object.values(PLACES).map((p) => `<u style="left:${share(p.million)}%"></u>`).join('');
+    this.bar.max = String(OLDEST);
+    this.bar.oninput = () => { this.opening = false; this.want = OLDEST - Number(this.bar.value); this.follow = true; this.tell(this.want); };
+    // Only a hand on the line is pulled to a place. With the arrow keys every year can be reached.
+    this.bar.onpointerup = () => { const p = PLACES[nearest(this.want)]; if (Math.abs(p.million - this.want) <= PULL) this.go(p.million); };
+    $('spots').onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; if (b.dataset.id) this.choose(b.dataset.id); else this.go(Number(b.dataset.at)); };
+    $('back').onclick = () => { this.open(''); this.bar.focus({ preventScroll: true }); }; // until the sea is ready, which then has its own say
+    this.labels = NAMED.map((land) => { const el = document.createElement('span'); el.className = 'land'; el.textContent = land.name; $('names').append(el); return { el, land }; });
+    this.pins = Object.entries(PLACES).map(([id, p]) => { const el = document.createElement('button'); el.className = 'pin'; el.innerHTML = `<i></i><b>${p.name}</b>`; el.onclick = () => this.choose(id); $('names').append(el); return { el, id, at: onGlobe(p.lat, p.lon) }; });
+    // The globe turns under the hand.
+    let hand: [number, number, number] | null = null;
+    canvas.addEventListener('pointerdown', (e) => { if (this.showing && !this.chosen) hand = [e.pointerId, e.clientX, e.clientY]; });
+    canvas.addEventListener('pointermove', (e) => { if (!hand || hand[0] !== e.pointerId || !this.showing || this.chosen) return; const k = 75 / (0.4 * Math.min(innerWidth, innerHeight)); this.follow = false; this.lon -= (e.clientX - hand[1]) * k; this.lat = clamp(this.lat + (e.clientY - hand[2]) * k, -80, 80); hand = [e.pointerId, e.clientX, e.clientY]; });
+    for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { hand = null; });
+  }
+
+  /** Shows the Earth. With `sweep` it runs from today back to the time of this place; with `pick` the place is chosen at once. */
+  async begin(id: string, how: 'sweep' | 'pick' | 'look'): Promise<void> {
+    const at = PLACES[id].million; this.want = at; this.opening = how === 'sweep' && !STEADY; this.age = this.opening ? 0 : at; this.wait = this.opening ? 0.9 : 0; this.lean();
+    this.open(how === 'pick' ? id : ''); this.turn.copy(this.aim()); this.set();
+    await Promise.race([Promise.all([...new Set(this.needed(this.age))].map((t) => this.fetch(t))), new Promise((r) => setTimeout(r, 4000))]);
+    this.set(); await this.globe.warm();
+    // Then the rest, coarsely first, so that the line can be dragged as soon as possible.
+    void (async () => { for (const step of [40, 20, 10]) { const list = []; for (let t = 0; t <= OLDEST + step; t += step) list.push(Math.min(540, t)); for (let i = 0; i < list.length; i += 6) await Promise.all(list.slice(i, i + 6).map((t) => this.fetch(t))); } })();
+  }
+  /** Brings the title back to the globe, on the way to a place or free to look around. */
+  open(id: string): void {
+    if (this.chosen && !id) { this.lean(); this.follow = true; }
+    this.chosen = id; this.showing = true; document.body.classList.add('globe'); document.body.classList.toggle('exploring', !id); this.tell(this.want);
+  }
+  close(): void { this.showing = false; document.body.classList.remove('globe', 'exploring'); }
+  private choose(id: string): void { this.go(PLACES[id].million); this.open(id); this.onChoose(id); }
+  private go(t: number): void { this.opening = false; this.want = t; this.follow = true; this.tell(t); }
+
+  /** Writes what this moment was like. */
+  private tell(t: number): void {
+    const a = ageAt(t), words = spoken(t); this.bar.value = String(Math.round(OLDEST - t)); this.bar.setAttribute('aria-valuetext', `${words}, ${a.name}`); this.bar.style.setProperty('--at', String(1 - t / OLDEST));
+    $('now').innerHTML = Math.round(t) === 0 ? '<b>Today</b>' : `<b>${Math.round(t)}</b> million years ago`; if (this.told === a.name) return; this.told = a.name;
+    $('span').textContent = a.name; $('tale').textContent = a.tale; const here = placesIn(a);
+    $('spots').innerHTML = here.length ? `<p>Choose where to go</p>${here.map(([id, p]) => `<button data-id="${id}"><b>${p.name}</b><span>${p.scene}</span></button>`).join('')}`
+      : `<p>There is nowhere to land here yet. You can visit:</p><div>${Object.values(PLACES).map((p) => `<button data-at="${p.million}">${ageAt(p.million).name}</button>`).join('')}</div>`;
+  }
+
+  // --- maps
+  private needed(t: number): number[] { const a = clamp(Math.floor(t / 5) * 5, 0, 540); return [a, Math.min(540, a + 5)]; }
+  private async fetch(t: number): Promise<void> {
+    if (this.asked.has(t)) return; this.asked.add(t);
+    try { const i = new Image(); i.src = `${import.meta.env.BASE_URL}earth/time/${t}.webp`; await i.decode(); this.pictures.set(t, i); } catch { setTimeout(() => this.asked.delete(t), 5000); }
+  }
+  /** The map of this time on the graphics card, where only a few are kept. */
+  private sheet(t: number): THREE.Texture {
+    let s = this.sheets.get(t); if (s) this.sheets.delete(t); else { s = new THREE.Texture(this.pictures.get(t)!); s.colorSpace = THREE.NoColorSpace; s.generateMipmaps = false; s.minFilter = s.magFilter = THREE.LinearFilter; s.wrapS = THREE.RepeatWrapping; s.needsUpdate = true; }
+    this.sheets.set(t, s); if (this.sheets.size > 10) { const [old, x] = this.sheets.entries().next().value!; this.sheets.delete(old); x.dispose(); } return s;
+  }
+
+  // --- the view
+  /** Turns the free view towards home, as the lands move. */
+  private lean(): void { const [a, o] = along(HOME, this.age); this.lat = a * 0.6; this.lon = o + 18; }
+  private far(): number { const w = innerWidth, h = innerHeight; return outside(Math.atan(Math.tan((w < h ? 50 : 36) * Math.PI / 360) * Math.min(1, w / h))); }
+  /** The way the camera is turned: over a point of the globe with north up, or exactly as the way down to the chosen place begins. */
+  private aim(): THREE.Quaternion {
+    let back: THREE.Vector3, up: THREE.Vector3;
+    if (this.chosen) {
+      const p = PLACES[this.chosen], x = frame(p.lat, p.lon), eye = camera(0, this.far(), p.side).at, out = (v: Vec) => new THREE.Vector3().addScaledVector(new THREE.Vector3(...x.east), v[0]).addScaledVector(new THREE.Vector3(...x.up), v[1]).addScaledVector(new THREE.Vector3(...x.south), v[2]);
+      back = out([eye[0], eye[1] + EARTH, eye[2]]).normalize(); up = out([0, 0, -1]);
+    } else { back = new THREE.Vector3(...onGlobe(this.lat, this.lon)); up = new THREE.Vector3(...frame(this.lat, this.lon).south).negate(); }
+    const right = new THREE.Vector3().crossVectors(up, back).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, new THREE.Vector3().crossVectors(back, right), back));
+  }
+
+  update(dt: number): void {
+    const from = this.age;
+    if (this.opening) {
+      if (this.wait > 0) this.wait -= dt; else { const left = this.want - this.age, all = this.want; this.age += Math.min(left, dt * all * (0.05 + 0.42 * smooth(0, 0.12, this.age / all) * smooth(-0.02, 0.2, left / all))); if (left < 0.3) { this.age = this.want; this.opening = false; } }
+      this.tell(this.age);
+    } else { this.age = STEADY ? this.want : damp(this.age, this.want, 7, dt); if (Math.abs(this.age - this.want) < 0.05) this.age = this.want; }
+    for (const t of this.needed(this.want)) void this.fetch(t);
+    if (this.follow && !this.chosen) { const [a, o] = along(HOME, this.age), k = 1 - Math.exp(-2.2 * dt); this.lat += (a * 0.6 - this.lat) * k; this.lon += (((o + 18 - this.lon) % 360 + 540) % 360 - 180) * k; }
+    this.turn.slerp(this.aim(), STEADY ? 1 : 1 - Math.exp(-(this.follow || this.chosen ? 3 : 14) * dt));
+    // Weather makes no sense while millions of years go by, so the clouds clear, and come back when time stands still.
+    const next = this.chosen || nearest(this.want), racing = Math.abs(this.age - from) > dt * 4, swap = next !== this.anchor; this.busy = racing ? 0.35 : this.busy - dt;
+    this.cover = damp(this.cover, swap || this.busy > 0 ? 0 : 1, swap || racing ? 9 : 1.6, dt); if (swap && this.cover < 0.04) this.settle(next);
+    const p = PLACES[this.anchor]; this.globe.sure.value = damp(this.globe.sure.value, p && Math.abs(this.age - p.million) < 3 ? 1 : 0, 3, dt); this.set();
+  }
+  private settle(id: string): void { const p = PLACES[id]; this.anchor = id; this.axes = frame(p.lat, p.lon); this.globe.depth.value = p.depth; this.globe.sure.value = 0; }
+
+  private set(): void {
+    if (!this.anchor) this.settle(this.chosen || nearest(this.want));
+    const g = this.globe, w = innerWidth, h = innerHeight, aspect = w / h, far = this.far(), pair = between(this.pictures.keys(), this.age);
+    if (pair) { g.map.value = this.sheet(pair[0]); g.later.value = this.sheet(pair[1]); g.blend.value = pair[2]; }
+    g.ice.value.set(...iceAt(this.age)); g.cover.value = this.cover;
+    const back = new THREE.Vector3(0, 0, 1).applyQuaternion(this.turn), up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.turn), x = this.axes, inside = (v: THREE.Vector3) => new THREE.Vector3(v.dot(new THREE.Vector3(...x.east)), v.dot(new THREE.Vector3(...x.up)), v.dot(new THREE.Vector3(...x.south)));
+    const height = camera(0, far, 0).height, at = inside(back).multiplyScalar(EARTH + height); at.y -= EARTH;
+    // The light keeps its place beside the camera, where it will be when the way down begins.
+    const p = PLACES[this.anchor], eye = camera(0, far, p.side).at, b = new THREE.Vector3(eye[0], eye[1] + EARTH, eye[2]).normalize(), r = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, -1), b).normalize(), u = new THREE.Vector3().crossVectors(b, r);
+    this.sun.set(MORNING.dot(r), MORNING.dot(u), MORNING.dot(b)); g.sun.value.copy(inside(this.sun.clone().applyQuaternion(this.turn)));
+    g.aim(x, at.toArray(), height, inside(back).negate(), inside(up), Math.tan((w < h ? 50 : 36) * Math.PI / 360), aspect, ASIDE(aspect));
+    const put = (el: HTMLElement, q: Vec, shown: number, middle: boolean) => { const s = g.screen(q), o = shown * smooth(0.1, 0.32, s.facing); el.style.opacity = o.toFixed(3); el.style.visibility = o > 0.05 ? '' : 'hidden'; if (o > 0) el.style.transform = `${middle ? 'translate(-50%, -50%) ' : ''}translate(${(w * (0.5 + s.x / 2)).toFixed(1)}px, ${(h * (0.5 - s.y / 2)).toFixed(1)}px)`; };
+    for (const { el, land } of this.labels) put(el, onGlobe(...along(land, this.age)), smooth(land.to - 0.1, land.to + (land.to ? 6 : 0), this.age) * (1 - smooth(land.from - 6, land.from, Math.min(this.age, OLDEST - 6))), true);
+    for (const { el, id, at: q } of this.pins) put(el, q, this.chosen && this.chosen !== id ? 0 : 1 - smooth(PIN - 4, PIN, Math.abs(this.age - PLACES[id].million)), false);
+  }
+  render(): void { if (!this.hold) this.globe.render(); }
+}
