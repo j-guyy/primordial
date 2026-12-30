@@ -174,4 +174,35 @@ export const NEIGHBOURS: Creature[] = [
       { text: 'Family: a true swimming jellyfish, on the branch that includes the box jellies.', evidence: 'inferred', source: MOON },
     ],
   },
+  {
+    id: 'liangshanella', name: 'Liangshanella', full: 'Liangshanella burgessensis', kind: 'Bradoriid, a tiny early arthropod with a two-part shell', size: 'Shell about 0.7 to 4.3 mm long', lengthCm: 0.43, ready: true, toObserve: `${LOOK} It is only a few millimetres long, so look closely at the mud.`, toUnderstand: 'Watch it again as the other small animal: Olenoides or Pikaia.',
+    intro: 'A crumb-sized animal under a thin shell of two halves, joined along the back. It is the commonest animal in the main quarry.',
+    lived: [
+      { text: 'It probably lived on the sea floor and fed on scraps or tiny prey.', evidence: 'inferred', source: ROM('liangshanella-burgessensis') },
+      { text: 'It was probably food for larger animals.', evidence: 'inferred', source: ROM('liangshanella-burgessensis') },
+      guess('Living in patches, darting off when touched, and how many empty shells lie on the mud are chosen for the game.'),
+    ],
+    known: [
+      { text: 'Thousands have been found. At the main quarry it makes up nearly 12 of every 100 animals counted, more than any other kind.', evidence: 'fossil', source: ROM('liangshanella-burgessensis') },
+      { text: 'Its shell was thin and was not hardened with minerals. A straight hinge joined the halves, and small pits inside show where a muscle was attached.', evidence: 'fossil', source: ROM('liangshanella-burgessensis') },
+      { text: 'Its limbs and feelers here are borrowed from related animals, because its own are not known. It probably had very small eyes or none, so none are shown.', evidence: 'inferred', source: ROM('liangshanella-burgessensis') },
+      { text: 'Family: a bradoriid. Relatives of the same genus lived in what are now China, Australia, Russia, Greenland and Antarctica.', source: ROM('liangshanella-burgessensis') },
+    ],
+  },
+  {
+    id: 'elrathina', name: 'Elrathina', full: 'Elrathina cordillerae', kind: 'Trilobite', size: 'About 2 cm long, up to 2.8 cm', lengthCm: 2.8, ready: true, toObserve: LOOK, toUnderstand: AGAIN,
+    intro: 'A small, tapering trilobite with a half-round head, a long row of narrow segments and a tiny tail.',
+    lived: [
+      { text: 'It walked over the mud and probably fed on small particles of food in it.', evidence: 'inferred', source: ROM('elrathina-cordillerae') },
+      { text: 'It was probably able to live where the water held very little oxygen.', evidence: 'inferred', source: ROM('elrathina-cordillerae') },
+      { text: 'Trilobites of its general type, small ptychopariids, are the main food found inside Sidneyia. Which species they were is harder to say.', evidence: 'fossil', source: ['Zacaï and others, 2016', 'https://doi.org/10.1016/j.asd.2015.09.003'] },
+      guess('Its walking speed, and stopping still when something big comes near, are chosen for the game.'),
+    ],
+    known: [
+      { text: 'About a quarter of the trilobites collected at the main quarry are this one.', evidence: 'fossil', source: ROM('elrathina-cordillerae') },
+      { text: 'It has 17 to 19 segments behind the head. The model here has 18.', evidence: 'fossil', source: ROM('elrathina-cordillerae') },
+      { text: 'A few rare fossils also keep its feelers and its thin, two-branched limbs.', evidence: 'fossil', source: ROM('elrathina-cordillerae') },
+      { text: 'Family: a trilobite, but not a close relative of Olenoides, which belongs to a different order.', source: ROM('elrathina-cordillerae') },
+    ],
+  },
 ];

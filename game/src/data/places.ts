@@ -32,7 +32,7 @@ export interface Place {
 }
 export const PLACES: Record<string, Place> = {
   burgess: {
-    map: 'cambrian.png', age: 'About 505 million years ago', name: 'The Burgess Shale', today: 'Today: mountains in British Columbia, Canada', level: 'cambrian', million: 505, scene: 'Dim, muddy water at the edge of the deep, in what is now Canada.', lat: 1.31, lon: -79.51, depth: 0, side: 1.15, water: ['#1d5a63', '#071d22'],
+    map: 'cambrian.png', age: 'About 505 million years ago', name: 'The Burgess Shale', today: 'Today: mountains in British Columbia, Canada', level: 'cambrian', million: 505, scene: 'Dim, calm water over soft mud at the edge of the deep, in what is now Canada.', lat: 1.31, lon: -79.51, depth: 0, side: 1.15, water: ['#1d5a63', '#071d22'],
     lands: [{ name: 'Laurentia', lat: -17, lon: -72 }, { name: 'Siberia', lat: -9, lon: 2 }, { name: 'Baltica', lat: -50, lon: -10 }, { name: 'Gondwana', lat: -66, lon: -110 }],
     words: [
       [0.5, 'This is the Earth of the Cambrian. The lands are bare rock and sand, and nearly all animals live in the sea.'],

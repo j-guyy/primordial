@@ -149,7 +149,7 @@ test('an animal is observed by watching it, and understood from a second point o
 });
 
 test('every database entry is complete and says where its facts come from', () => {
-  assert.equal(CREATURES.length, 24); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 24);
+  assert.equal(CREATURES.length, 26); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 26);
   for (const c of CREATURES) { assert.ok(c.ready && c.intro && c.lengthCm > 0 && c.toObserve && c.toUnderstand, c.id); assert.ok(c.lived.length >= 2 && c.known.length >= 2, c.id); for (const n of [...c.lived, ...c.known]) assert.ok(n.source?.[1].startsWith('https://') || n.evidence === 'guess', `${c.id}: ${n.text}`); }
 });
 
@@ -158,6 +158,10 @@ test('the animal models are sound, and light enough to draw in numbers', () => {
     const k = buildFauna(id, detail), p = k.geometry().attributes.position.array, n = k.geometry().attributes.normal.array;
     assert.ok([...p, ...n].every(Number.isFinite), id); assert.ok(k.triangles < (id === 'cambroraster' ? 20000 : 13000), id); let lo = 9; for (let i = 2; i < p.length; i += 3) lo = Math.min(lo, p[i]); assert.ok(lo > -0.56 && lo < -0.45, `${id} ${lo}`);
   }
+});
+
+test('every point of the two newest animals knows which way it faces, so none of it is drawn black', () => {
+  for (const id of ['liangshanella', 'elrathina']) for (const detail of [1, 0.55]) { const n = buildFauna(id, detail).geometry().attributes.normal; let bad = 0; for (let i = 0; i < n.count; i++) if (Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) < 0.5) bad++; assert.equal(bad, 0, id); }
 });
 
 test('Cambroraster has eight pairs of flaps, on the rings behind the first three', () => {
@@ -202,6 +206,15 @@ test('the mud raker, the herds and the jellyfish do what the players are told th
   assert.ok(bared.length > 5, `raked ${bared.length}`); assert.ok(murk > 60 * 40, `murk ${murk}`); assert.ok(crowd > 60 * 60, `crowd ${crowd}`); assert.ok(low > -0.5 && high < 60, `${low} ${high}`);
   assert.equal(sea.stinging({ x: bell.x, y: bell.y - bell.length * 0.4, z: bell.z }, 0.5), bell); assert.equal(sea.stinging({ x: bell.x + 9, y: bell.y - bell.length * 0.4, z: bell.z }, 0.5), null); assert.equal(sea.stinging({ x: bell.x, y: bell.y + bell.length * 0.4, z: bell.z }, 0.5), null);
   assert.ok(ARMOURED.has('cambroraster') && !ARMOURED.has('canadaspis')); assert.ok(sea.bulky().length === sea.loners.filter((l) => l.gone <= 0 && (l.id === 'cambroraster' || l.id === 'burgessomedusa')).length);
+});
+test('Liangshanella keeps to the mud and to its patches, and Elrathina walks', (t) => {
+  fixedLuck(t, 14);
+  const flat = { height: () => 0, dig: () => {} } as any, sea = new Community(flat, [], new Solids(), undefined as any, () => {}, 0.55, 0.7), me = { x: 0, y: 1, z: 0 }; sea.gather(0, 0, 9, 50, 98);
+  const tiny = sea.loners.filter((l) => l.id === 'liangshanella'), walkers = sea.loners.filter((l) => l.id === 'elrathina'), from = walkers.map((l) => ({ x: l.x, z: l.z })); assert.ok(tiny.length >= 40 && walkers.length > 2);
+  for (const l of tiny) assert.ok(l.length > 0.066 && l.length < 0.425, `${l.length} cm`); for (const l of walkers) assert.ok(l.length > 1 && l.length <= 2.8);
+  for (let i = 0; i < 60 * 60; i++) { sea.update(1 / 60, me, i > 1800 && i < 1900 ? [{ x: tiny[0].x + 1, y: 0, z: tiny[0].z, speed: 0, reach: 6 }] : [], 9, 50, 98); for (const l of tiny) assert.ok(l.y >= 0 && l.y < 0.3 && Number.isFinite(l.x + l.z + l.yaw)); }
+  for (const l of tiny) { const first = tiny[l.i - (l.i % 10)]; assert.ok(Math.hypot(l.x - first.x, l.z - first.z) < 26); }
+  assert.ok(walkers.some((l, i) => Math.hypot(l.x - from[i].x, l.z - from[i].z) > 5)); assert.ok(ARMOURED.has('elrathina'));
 });
 test('the mud raker is never stuck between sponges for long', (t) => {
   fixedLuck(t, 12);

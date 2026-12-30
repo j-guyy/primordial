@@ -248,12 +248,57 @@ function burgessomedusa(k: Kit): Kit {
   return k;
 }
 
+/** One valve of Liangshanella: a thin, nearly round sheet, cut straight along the hinge, with a low ridge along its side. `open` is how far it leans out from the middle, in radians. */
+function valve(k: Kit, s: 1 | -1, open: number, top: number, o: Partial<Part> = {}): void {
+  const pale: P3 = [0.5, 0.36, 0.22], dark: P3 = [0.25, 0.14, 0.09], HINGE = 0.24;
+  // Cut into rows from the hinge down, so that the straight top edge stays clean.
+  const place = (u: number, v: number) => { const z = Math.sin((v - 0.5) * 2.95) / Math.sin(1.475), edge = 0.43 * Math.sqrt(Math.max(0.0004, 1 - z * z)), y = lerp(Math.min(HINGE, edge), -edge, 0.5 - 0.5 * Math.cos(0.05 + u * 3.04)); return { z, y, r: Math.min(1, Math.hypot(z, y / 0.43)) }; };
+  k.surface(k.detail < 1 ? 12 : 20, k.detail < 1 ? 14 : 24, (u, v) => {
+    const { y, z, r } = place(u, v), down = HINGE - y, out = 0.13 * Math.pow(Math.max(0, 1 - r * r), 0.6) * smooth(0, 0.16, down) + 0.018 * Math.exp(-(((r - 0.74) / 0.07) ** 2)) * smooth(0.05, 0.2, down);
+    return [s * (Math.sin(open) * down + Math.cos(open) * out), top - Math.cos(open) * down + Math.sin(open) * out, z * 0.5 * (1 - 0.1 * Math.max(0, z)) - 0.005];
+  }, { color: (u, v) => { const { r } = place(u, v); return mix3(mix3(pale, dark, 0.55 * Math.exp(-(((r - 0.86) / 0.06) ** 2)) + 0.3 * smooth(0.25, 0.05, r)), dark, 0.18 * (0.5 + 0.5 * Math.sin(v * 44 + r * 9))); }, thin: 0.45, ...o });
+}
+/** Liangshanella burgessensis: two thin valves joined along the back like a tent, over a small body. The body and limbs are not known; these follow related bradoriids. */
+function liangshanella(k: Kit): Kit {
+  const soft: P3 = [0.5, 0.27, 0.18], TOP = 0.3;
+  both((s) => valve(k, s, 0.5, TOP, { pivot: [0, TOP, 0], axis: Z, swing: s * 0.03 }));
+  k.tube([[0, 0.12, 0.36], [0, 0.13, 0.1], [0, 0.12, -0.16], [0, 0.07, -0.38]], (t) => 0.085 * Math.pow(Math.sin(Math.PI * clamp(0.08 + t * 0.86)), 0.6), { color: soft, thin: 0.3 }, 10, 8, 0.8);
+  both((s) => {
+    k.tube([[s * 0.03, 0.1, 0.36], [s * 0.08, 0.08, 0.5], [s * 0.13, 0, 0.6]], point(0.016, 0.3), { color: soft, thin: 0.6, pivot: [s * 0.03, 0.1, 0.36], axis: Y, swing: s * 0.18 }, 6, 5);
+    for (let i = 0; i < 7; i++) { const z = 0.27 - i * 0.09, hip: P3 = [s * 0.05, 0.08, z], L = 1 - 0.3 * Math.abs(i - 2.5) / 3.5; k.tube([hip, [s * 0.16, -0.03, z + 0.01], [s * (0.17 + 0.02 * L), -0.18 * L, z - 0.01], [s * 0.18, -0.29 * L, z + 0.02]], point(0.02, 0.25), { color: soft, thin: 0.5, pivot: hip, axis: X, swing: 0.42, lag: i * 0.95 + (s > 0 ? 0 : Math.PI) }, 7, 5); }
+  });
+  return k;
+}
+
+/** Elrathina cordillerae: a small, tapering trilobite with a half-round head a third of its length, 18 narrow segments (the fossils have 17 to 19) and a tiny tail. */
+function elrathina(k: Kit): Kit {
+  const top: P3 = [0.23, 0.17, 0.11], pale: P3 = [0.47, 0.36, 0.23], dark: P3 = [0.09, 0.07, 0.055], soft: P3 = [0.42, 0.24, 0.16], NECK = 0.17, TAIL = -0.455, RINGS = 18, d = k.detail;
+  const along = (z: number) => clamp((NECK - z) / (NECK - TAIL)), rib = (z: number) => (z > NECK || z < TAIL ? 0 : Math.pow(Math.abs(Math.cos(along(z) * RINGS * Math.PI)), 5));
+  const wide = (z: number) => (z > NECK ? 0.262 * Math.sqrt(Math.max(0, 1 - ((z - NECK) / 0.33) ** 2)) : z > TAIL ? lerp(0.246, 0.072, Math.pow(along(z), 1.35)) * (1 - 0.055 * rib(z)) : 0.072 * Math.sqrt(Math.max(0, 1 - ((TAIL - z) / 0.045) ** 2)));
+  const lobe = (z: number) => (z > NECK ? 0.074 - 0.055 * (z - NECK) : lerp(0.068, 0.022, along(z))), swell = (z: number) => (z > NECK ? smooth(0.425, 0.375, z) : 1); // the raised middle; on the head it stops short of the rim
+  const high = (z: number, x: number) => { const w = wide(z) || 1e-4, a = Math.min(1, Math.abs(x) / w), big = lerp(1, 0.42, along(z)), q = Math.abs(x) / lobe(z); return big * (0.052 * Math.pow(1 - a ** 3, 0.8) * (z > NECK ? smooth(0, 0.08, 0.5 - z) : 1) + 0.036 * swell(z) * Math.sqrt(Math.max(0, 1 - q * q))) - 0.007 * rib(z) * (1 - a * 0.4) + (z > NECK ? 0.007 * smooth(0.9, 0.97, a) : 0); };
+  k.surface(d < 1 ? 84 : 150, d < 1 ? 18 : 28, (u, v) => { const z = u < 0.24 ? NECK + 0.33 * Math.cos((u / 0.24) * Math.PI / 2) : lerp(NECK, -0.5, (u - 0.24) / 0.76), s = (v - 0.5) * 2, x = (Math.sin(s * 1.5) / Math.sin(1.5)) * wide(z); return [x, high(z, x), z - 0.012 * Math.abs(s) * (z < NECK && z > TAIL ? 1 : 0)]; }, { color: (u, v) => {
+    const z = u < 0.24 ? NECK + 0.33 * Math.cos((u / 0.24) * Math.PI / 2) : lerp(NECK, -0.5, (u - 0.24) / 0.76), s = Math.abs(Math.sin((v - 0.5) * 3) / Math.sin(1.5)), q = (s * wide(z)) / lobe(z), furrow = Math.exp(-(((q - 1.05) / 0.16) ** 2)) * swell(z), bars = z > NECK && q < 1 ? [0.23, 0.285, 0.335].reduce((n, b) => n + Math.exp(-(((z - b - 0.02 * q) / 0.007) ** 2)) * smooth(0.45, 0.75, q), 0) : 0;
+    return mix3(mix3(top, pale, 0.7 * smooth(0.82, 1, s) + 0.25 * smooth(0.8, 0, q)), dark, clamp(0.75 * rib(z) + 0.5 * furrow + 0.6 * bars)); } });
+  k.surface(d < 1 ? 20 : 30, 8, (u, v) => { const z = lerp(0.47, -0.47, u), s = (v - 0.5) * 2; return [s * wide(z) * 0.93, -0.006 - 0.01 * (1 - s * s), z]; }, { color: soft, thin: 0.2 }); // the underside
+  both((s) => {
+    k.ball([s * 0.128, 0.05, 0.35], [0.017, 0.016, 0.026], { color: dark }, 7, 8); // small eyes, a little forward of the middle of the head
+    k.tube([[s * 0.094, 0.049, 0.366], [s * 0.112, 0.053, 0.358], [s * 0.128, 0.052, 0.352]], () => 0.005, { color: pale }, 3, 4);
+    k.tube([[s * 0.03, -0.012, 0.43], [s * 0.07, 0, 0.55], [s * 0.14, 0.012, 0.68], [s * 0.23, 0, 0.78]], point(0.007, 0.25), { color: soft, thin: 0.5, pivot: [s * 0.03, -0.012, 0.43], axis: Y, swing: s * 0.12 }, 12, 5);
+    for (let i = 0; i < 17; i++) { const z = 0.34 - i * 0.045, w = wide(z), hip: P3 = [s * w * 0.25, -0.012, z], L = lerp(1, 0.42, i / 16); k.tube([hip, [s * w * 0.62, 0.002, z], [s * (w * 0.9 + 0.012), -0.022 * L, z - 0.004], [s * (w + 0.026 * L), -0.078 * L - 0.004, z - 0.012]], point(0.0095 * lerp(1, 0.6, i / 16), 0.3), { color: soft, thin: 0.3, pivot: hip, axis: Y, swing: 0.28 * s, lag: i * 0.7 + (s > 0 ? 0 : Math.PI) }, 7, 5); }
+  });
+  return k;
+}
+
 const MAKE: Record<string, { build: (k: Kit) => Kit; habit: Habit }> = {
   marrella: { build: marrella, habit: { roughness: 0.3, coat: 0.9 } }, opabinia: { build: opabinia, habit: { wave: 5, roughness: 0.36, coat: 0.7 } }, waptia: { build: waptia, habit: { wave: 4, roughness: 0.28, coat: 0.9 } },
   metaspriggina: { build: metaspriggina, habit: { wave: 7.6, roughness: 0.26, coat: 1 } }, hallucigenia: { build: hallucigenia, habit: { wave: 5, roughness: 0.5, coat: 0.35 } }, wiwaxia: { build: wiwaxia, habit: { wave: 9, roughness: 0.34, coat: 0.8 } },
   haplophrentis: { build: haplophrentis, habit: { roughness: 0.55, coat: 0.3 } }, sanctacaris: { build: sanctacaris, habit: { wave: 5, roughness: 0.3, coat: 0.9 } },
   canadaspis: { build: canadaspis, habit: { wave: 5, roughness: 0.4, coat: 0.6 } }, cambroraster: { build: cambroraster, habit: { wave: 5, roughness: 0.42, coat: 0.6 } }, burgessomedusa: { build: burgessomedusa, habit: { wave: 3, roughness: 0.2, coat: 0.8, clear: true } },
+  liangshanella: { build: liangshanella, habit: { roughness: 0.36, coat: 0.7 } }, elrathina: { build: elrathina, habit: { roughness: 0.42, coat: 0.5 } },
 };
 export type Kind = keyof typeof MAKE; export const FAUNA = Object.keys(MAKE);
 export const buildFauna = (id: string, detail = 1): Kit => MAKE[id].build(new Kit(detail));
 export const makeFlock = (id: string, count: number, detail = 1): Flock => new Flock(count, buildFauna(id, detail), MAKE[id].habit);
+/** Empty shells of Liangshanella, lying open on the mud like a butterfly. */
+export const makeShells = (count: number, detail = 1): Flock => { const k = new Kit(Math.min(detail, 0.9)); both((s) => valve(k, s, 1.38, 0.12)); return new Flock(count, k, { roughness: 0.5, coat: 0.4 }); };

@@ -31,6 +31,8 @@ const SHAPES: Record<string, string> = {
   cyclonema: '<path d="M.05 -.5Q.17 -.36 .22 -.25Q.36 -.18 .38 -.02Q.55 .1 .5 .3Q.42 .5 .1 .5H-.2Q-.5 .42 -.5 .17Q-.48 -.02 -.36 -.08Q-.32 -.24 -.18 -.28Q-.1 -.42 .05 -.5z"/>',
   rafinesquina: '<path d="M-.5 -.38H.5Q.5 .02 .34 .2Q.18 .38 0 .38T-.34 .2Q-.5 .02 -.5 -.38z"/>',
   oenonites: `${stroke(0.055, 'M0 -.46Q.06 -.25 0 0T0 .46')}${Array.from({ length: 17 }, (_, i) => { const y = -0.42 + i * 0.053, x = 0.03 * Math.sin((y + 0.46) * 6.8); return stroke(0.008, `M${(x - 0.065).toFixed(3)} ${(y + 0.02).toFixed(3)}L${(x + 0.065).toFixed(3)} ${(y + 0.02).toFixed(3)}`); }).join('')}${stroke(0.01, 'M.01 -.47L.04 -.54M-.01 -.47L-.04 -.54')}`,
+  liangshanella: '<path d="M-.13 -.44Q0 -.52 .13 -.44Q.38 -.3 .4 .02Q.38 .36 .13 .46Q0 .52 -.13 .46Q-.38 .36 -.4 .02Q-.38 -.3 -.13 -.44z"/><path d="M0 -.4V.42" stroke="#000" stroke-opacity=".5" stroke-width=".03"/>',
+  elrathina: `${twice(`<path d="M0 -.5C.17 -.5 .262 -.32 .262 -.17L.246 -.14${Array.from({ length: 18 }, (_, i) => { const w = 0.246 - 0.174 * ((i + 1) / 18) ** 1.35, y = -0.17 + (i + 1) * 0.0347; return `L${(w - 0.012).toFixed(3)} ${(y - 0.012).toFixed(3)}L${w.toFixed(3)} ${y.toFixed(3)}`; }).join('')}Q.06 .5 0 .5z"/>${stroke(0.012, 'M.03 -.47Q.08 -.66 .22 -.78')}`)}`,
   sanctacaris: twice(`<path d="M0 -.5C.12 -.5 .2 -.36 .17 -.2L.15 -.1Q.13 .2 .06 .34L.1 .44Q.06 .5 0 .5z"/>${stroke(0.016, 'M.04 -.46L.07 -.58M.08 -.44L.14 -.55')}`),
 };
 
@@ -54,5 +56,7 @@ export function sizePicture(id: string, length: number): string {
   const finger = (x: number, y: number, x2: number, y2: number, w: number) => `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke-width="${w}"/>`;
   const hand = `<g class="hand" stroke-linecap="round"><rect x="-4.1" y="-1" width="8.2" height="9.6" rx="3"/>${finger(-3.2, 1, -4, -5.4, 1.65)}${finger(-1.15, 0, -1.4, -7.8, 1.75)}${finger(1, 0, 1.1, -8.6, 1.75)}${finger(3.1, 1, 3.7, -7.2, 1.7)}${finger(-2.6, 6.2, -6.6, 1.6, 2)}</g>`;
   if (length > 20) return `<svg viewBox="${length > 45 ? '-54 -50 108 88' : '-46 -29 92 58'}" role="img" aria-label="${length} centimetres long, beside an adult hand about 18 centimetres long"><g transform="translate(-16 2)">${animal(id, length)}</g><g transform="translate(17 1)">${hand}</g><path class="rule" style="stroke-width:.28" d="M12 23h10M12 22v2M22 22v2"/><text x="17" y="21" text-anchor="middle" style="font-size:2.6px">10 cm</text></svg>`;
-  return `<svg viewBox="-20 -12.5 40 25" role="img" aria-label="${length} centimetres long, beside an adult hand about 18 centimetres long"><g transform="translate(-9 .4)">${animal(id, length)}</g><g transform="translate(9 .6)">${hand}</g><path class="rule" d="M-14 11.2h10M-14 10.7v1M-4 10.7v1"/><text x="-9" y="10.4" text-anchor="middle">10 cm</text></svg>`;
+  // Too small to make out beside a hand: the same animal again, ten times bigger.
+  const close = length < 1 ? `<g transform="translate(-9 -5.6)">${animal(id, length * 10)}</g><text x="-9" y="-.9" text-anchor="middle">10 times bigger</text><text x="-9" y="4.6" text-anchor="middle">real size</text><g transform="translate(0 1.8)">` : '<g>';
+  return `<svg viewBox="-20 -12.5 40 25" role="img" aria-label="${length < 1 ? `${Math.round(length * 100) / 10} millimetres` : `${length} centimetres`} long, beside an adult hand about 18 centimetres long">${close}<g transform="translate(-9 .4)">${animal(id, length)}</g></g><g transform="translate(9 .6)">${hand}</g><path class="rule" d="M-14 11.2h10M-14 10.7v1M-4 10.7v1"/><text x="-9" y="10.4" text-anchor="middle">10 cm</text></svg>`;
 }
