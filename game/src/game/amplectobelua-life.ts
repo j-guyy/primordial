@@ -62,6 +62,6 @@ export class AmplectobeluaLife extends DeltaLife {
     this.grown(`<p>You are ${this.life.now.length} cm long without your claws and streamers. Hardly anything in this sea is bigger.</p><p>That length is worked out from single claws, as no whole animal of this size has been found.</p>${this.proof({ text: '432 fossils were measured to learn how it grew, from about 10 to about 90 cm.', evidence: 'inferred', source: ['Wu and others, 2023', 'https://doi.org/10.1093/nsr/nwad284'] })}`, 'Keep hunting');
   }
   protected advice(threat: number): string {
-    const l = this.life; if (threat > 0.3) return ''; if (l.ready) return this.ripe(); const t = this.nearest(); if (l.eaten < 2) return t ? `<i>${CREATURES.find((c) => c.id === t.id)!.name}</i> ahead. Dash with ${key('Shift', 'Dash')}, then pinch with ${key('F', 'Pinch')} when it is right before your claws.` : 'Look for swarms of soft swimmers, and leave hard shells alone.'; if (l.energy < 0.3) return 'You are starving. Find a swarm.'; return '';
+    const l = this.life; if (threat > 0.3 || this.held.length) return ''; if (l.ready) return this.ripe(); const t = this.nearest(); if (l.eaten < 2) return t ? `<i>${CREATURES.find((c) => c.id === t.id)!.name}</i> ahead. Dash with ${key('Shift', 'Dash')}, then pinch with ${key('F', 'Pinch')} when it is right before your claws.` : 'Look for swarms of soft swimmers, and leave hard shells alone.'; if (l.energy < 0.3) return 'You are starving. Find a swarm.'; return '';
   }
 }

@@ -75,6 +75,7 @@ function amplectobelua(k: Kit): Kit {
   const wide = (t: number) => 0.012 + 0.105 * bump(t, 0.16, 0.985, 0.8), tall = (t: number) => 0.008 + 0.062 * bump(t, 0.18, 0.985, 0.8);
   spindle(k, 0.5, -0.5, tall, wide, () => 0, { color: (u, v) => { const up = Math.cos(v * TAU), ring = Math.pow(Math.abs(Math.cos(u * Math.PI * 15)), 12) * smooth(0.18, 0.26, u); return mix3(mix3(mix3(under, side, smooth(-0.8, 0, up)), top, smooth(0, 0.7, up)), horn, 0.55 * ring); }, thin: 0.15, lift: (u) => 0.022 * u * u }, 60, 20);
   k.surface(10, cut(k, 20), (u, v) => { const a = v * TAU, r = 0.05 + 0.95 * u; return [Math.sin(a) * 0.066 * r, 0.052 + 0.024 * (1 - r * r) - 0.018 * r * r * Math.abs(Math.sin(a)), 0.42 + Math.cos(a) * 0.082 * r]; }, { color: (u) => mix3(claw, horn, 0.8 * smooth(0.75, 1, u)), thin: 0.08 }); // head plate
+  k.ball([0, 0.004, 0.452], [0.082, 0.058, 0.052], { color: (_, v) => mix3(side, under, 0.5 + 0.5 * Math.cos(v * TAU)), thin: 0.1 }, 12, 20); // the front of the head, between the claws
   k.surface(6, cut(k, 26), (u, v) => { const a = v * TAU, r = lerp(0.012, 0.034, u) * (1 + 0.12 * Math.abs(Math.sin(a * 9))); return [Math.sin(a) * r, -0.05 - 0.012 * u, 0.41 + Math.cos(a) * r]; }, { color: (u) => mix3([0.06, 0.02, 0.02], horn, u) });
   both((s) => {
     k.blade([[s * 0.095, 0.02, 0.44], [s * 0.1, -0.03, 0.42]], [[s * 0.078, 0.03, 0.33], [s * 0.092, -0.03, 0.33]], { color: claw, thin: 0.1 }, 0.004, 4, 4);
@@ -82,7 +83,7 @@ function amplectobelua(k: Kit): Kit {
     // The front limb: a stout shaft, then twelve narrowing joints that curl down and in.
     const root: P3 = [s * 0.042, -0.02, 0.485], hold = { pivot: root, axis: X, swing: 0.035, act: 0.42 }, at: P3[] = [root, [s * 0.06, -0.012, 0.56], [s * 0.075, 0.0, 0.64], [s * 0.078, -0.004, 0.72], [s * 0.068, -0.03, 0.79], [s * 0.052, -0.072, 0.825], [s * 0.04, -0.112, 0.82]];
     k.tube(at, (t) => lerp(0.034, 0.009, t ** 0.85) * (1 - 0.18 * Math.pow(Math.abs(Math.cos(t * Math.PI * 15)), 8)), { color: (t) => mix3(claw, horn, 0.75 * Math.pow(Math.abs(Math.cos(t * Math.PI * 15)), 8) + 0.2 * t), thin: 0.08, ...hold }, 46, 10);
-    k.tube([[s * 0.072, -0.012, 0.635], [s * 0.066, -0.075, 0.68], [s * 0.052, -0.118, 0.74], [s * 0.042, -0.128, 0.79]], point(0.0165, 0.12), { color: (t) => mix3(claw, horn, t), pivot: root, axis: X, swing: 0.035, act: 0.12 }, 12, 7); // the pincer spine
+    k.tube([[s * 0.072, -0.012, 0.635], [s * 0.066, -0.075, 0.68], [s * 0.052, -0.118, 0.74], [s * 0.042, -0.128, 0.79]], point(0.0165, 0.12), { color: (t) => mix3(claw, horn, t), pivot: root, axis: X, swing: 0.035, act: 0.33 }, 12, 7); // the pincer spine
     for (let i = 0; i < 6; i++) { const t = i / 5, a: P3 = [s * lerp(0.076, 0.048, t), lerp(-0.02, -0.095, t), lerp(0.71, 0.815, t)]; k.tube([a, [a[0] * 0.96, a[1] - 0.018, a[2] - 0.012], [a[0] * 0.92, a[1] - lerp(0.036, 0.018, t), a[2] - 0.02]], point(0.0048, 0.15), { color: horn, ...hold }, 4, 4); }
     for (let i = 0; i < 3; i++) { const z = 0.335 - i * 0.032; k.blade([[s * 0.085, -0.02, z + 0.012], [s * 0.085, -0.02, z - 0.012]], [[s * (0.14 + i * 0.012), -0.035, z - 0.004], [s * (0.135 + i * 0.012), -0.035, z - 0.026]], { color: side, thin: 0.45, pivot: [s * 0.085, -0.02, z], axis: Z, swing: s * 0.35, lag: -1.2 + i * 0.4 }, 0.004, 4, 3); }
     for (let i = 0; i < 11; i++) {
