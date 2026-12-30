@@ -9,6 +9,18 @@ const DUSERI: [string, string] = ['Digital Atlas of Ordovician Life', 'https://w
 const PETERMAN: [string, string] = ['Peterman and Ritterbush, 2021', 'https://doi.org/10.7717/peerj.11797'];
 const JAWS: [string, string] = ['Eriksson and Bergman, 2003', 'https://lup.lub.lu.se/record/309567'];
 
+const HUNDA7: [string, string] = ['Hunda and Hughes, 2007', 'https://trilobyte.ucr.edu/sites/g/files/rcwecm4886/files/2020-07/hundahughes2007.pdf'];
+const HUNDA6: [string, string] = ['Hunda and others, 2006', 'https://trilobyte.ucr.edu/sites/g/files/rcwecm4886/files/2020-07/hundaetal2006.pdf'];
+const FLEXI: [string, string] = ['Wikipedia', 'https://en.wikipedia.org/wiki/Flexicalymene'];
+const LIMBS: [string, string] = ['Losso and others, 2023', 'https://doi.org/10.1098/rspb.2023.2212'];
+const BLAKE: [string, string] = ['Blake and Guensburg, 1994', 'https://doi.org/10.1111/j.1502-3931.1994.tb01415.x'];
+const STARS: [string, string] = ['Stratigraphy of the Cincinnati Region', 'https://stratigrafia.org/cincy/fauna/asteroidea/Promopalaeaster.html'];
+const STARSIZE: [string, string] = ['US Geological Survey, Professional Paper 1066', 'https://pubs.usgs.gov/publication/pp1066AG'];
+const BOWSHER: [string, string] = ['Bowsher, 1955', 'https://kuscholarworks.ku.edu/handle/1808/3792'];
+const MOATS: [string, string] = ['Dattilo, Meyer and Dewing, 2007', 'https://studio.m-anage.com/gsa/2007SC/webprogram/Paper120032.html'];
+const GAPE: [string, string] = ['Dattilo and others, 2024', 'https://doi.org/10.1111/pala.12697'];
+const ATLAS: [string, string] = ['Digital Atlas of Ordovician Life', 'https://www.ordovicianatlas.org/'];
+
 /** The creature database for the sea over Ohio, about 446 million years ago. */
 export const OHIO: Creature[] = [
   {
@@ -76,6 +88,69 @@ export const OHIO: Creature[] = [
     known: [
       { text: 'Only the jaws are known from here, because the soft body rotted away. The rest of the animal follows living bristle worms.', evidence: 'inferred', source: JAWS },
       { text: 'About 40 to 50 kinds of jawed worm have been told apart in these rocks by their jaws alone.', evidence: 'fossil', source: JAWS },
+    ],
+  },
+  {
+    id: 'flexicalymene', name: 'Flexicalymene', full: 'Flexicalymene retrorsa', kind: 'Trilobite', size: 'About 3 cm long', lengthCm: 3, ready: true,
+    intro: 'A small trilobite with a rough shell in three high ridges. When something comes too close, it rolls into a ball.',
+    toObserve: 'Watch one, or make it roll up.', toUnderstand: 'Make one roll up, then wait close by until it opens again.',
+    lived: [
+      { text: 'It rolled up tightly, often. In one Ohio layer, 25 of 52 complete ones were found as balls.', evidence: 'fossil', source: HUNDA6 },
+      { text: 'Many of the rolled-up ones were probably alive just before a storm buried them in mud.', evidence: 'inferred', source: HUNDA7 },
+      { text: 'Plates under its belly slid over one another as it curled, and its legs had room to fold away inside.', evidence: 'inferred', source: LIMBS },
+      { text: 'That it rolled up when a larger animal came near, and could be knocked along like a ball, are our guesses.', evidence: 'guess' },
+    ],
+    known: [
+      { text: 'Its body has 13 segments between the head and the tail, and its shell is covered in fine grains.', evidence: 'fossil', source: HUNDA7 },
+      { text: 'Those buried in soft mud lay scattered instead of packed in a crowd, so here they live on their own.', evidence: 'inferred', source: HUNDA6 },
+      { text: 'It is among the best known fossils of the Cincinnati region.', evidence: 'fossil', source: FLEXI },
+      { text: 'Its colours are not known.', evidence: 'guess' },
+    ],
+  },
+  {
+    id: 'promopalaeaster', name: 'Promopalaeaster', full: 'Promopalaeaster', kind: 'Starfish', size: 'Arms up to about 4 cm long, measured on one species', lengthCm: 8, ready: true,
+    intro: 'A starfish that already fed much as starfish do today, about 446 million years ago.',
+    toObserve: 'Stay close to one and watch it.', toUnderstand: 'Stay near one until it has opened its clam.',
+    lived: [
+      { text: 'One was found wrapped around a clam, in the position in which many living starfish feed.', evidence: 'fossil', source: BLAKE },
+      { text: 'So it probably pulled the two halves of the shell apart with the small feet under its arms.', evidence: 'inferred', source: BLAKE },
+      { text: 'How fast it crept and fed is not known. Living starfish take hours over a clam, so the game hurries it along.', evidence: 'guess' },
+    ],
+    known: [
+      { text: 'Several species have been named from the same Ohio rocks. Experts still argue about which of them belong together, so the game gives only the first half of its name.', evidence: 'fossil', source: STARS },
+      { text: 'The longest arms measured on one species were a little over 4 cm.', evidence: 'fossil', source: STARSIZE },
+      { text: 'The clam was probably <i>Cuneamya</i>, which lived partly buried in the mud. How large it grew here is our guess.', evidence: 'guess' },
+    ],
+  },
+  {
+    id: 'cyclonema', name: 'Cyclonema', full: 'Cyclonema bilix', kind: 'Sea snail', size: 'About 2 cm high', lengthCm: 2, ready: true,
+    intro: 'A snail that lived on top of sea lilies and most likely ate their droppings.',
+    toObserve: 'Watch one, or find three of them up on sea lilies.', toUnderstand: 'Find five of them up on sea lilies.',
+    lived: [
+      { text: 'Fossils show it sitting on the cup of the sea lily Glyptocrinus, right over the opening where the waste came out.', evidence: 'fossil', source: BOWSHER },
+      { text: 'It was probably feeding on that waste. Whether it also harmed the sea lily is still argued about.', evidence: 'inferred', source: BOWSHER },
+      { text: 'That some crept over the mud from one sea lily to the next is our guess.', evidence: 'guess' },
+    ],
+    known: [
+      { text: 'Its shell is about as high as it is wide, with fine ridges that follow the coil.', evidence: 'fossil', source: ATLAS },
+      { text: 'It could hold on facing any way round, so it seems to have moved about on its sea lily.', evidence: 'inferred', source: BOWSHER },
+      { text: 'Its soft body and its colours are not known. They follow living snails.', evidence: 'guess' },
+    ],
+  },
+  {
+    id: 'rafinesquina', name: 'Rafinesquina', full: 'Rafinesquina alternata', kind: 'Lamp shell (brachiopod)', size: 'About 4 cm wide', lengthCm: 4, ready: true,
+    intro: 'Its empty shells cover this sea floor. The living ones lay among them with their two halves open, filtering food from the water.',
+    toObserve: 'Watch living ones, or make three of them snap shut.', toUnderstand: 'See one dig itself out after a storm, or make eight of them snap shut.',
+    lived: [
+      { text: 'Some fossils lie inside a shallow ring, about 5 mm wide, dug into the mud around the shell.', evidence: 'fossil', source: MOATS },
+      { text: 'The likely reason is that a buried one clapped its halves together and squirted water until it was free.', evidence: 'inferred', source: MOATS },
+      { text: 'Its hinge let it open 40 to 45 degrees, much wider than was long thought.', evidence: 'inferred', source: GAPE },
+      { text: 'That it also snapped shut and hopped when an animal came close is our guess.', evidence: 'guess' },
+    ],
+    known: [
+      { text: 'It looks like a clam but is not one. Lamp shells are a separate branch of animals, and a few kinds are still alive.', evidence: 'fossil', source: ATLAS },
+      { text: 'Fine ribs of different strengths spread from its straight hinge.', evidence: 'fossil', source: ATLAS },
+      { text: 'It was long thought to lie with its bulging half down. The rings in the mud, and what grew on its shell, point to bulging half up, as here.', evidence: 'inferred', source: GAPE },
     ],
   },
 ];
