@@ -15,7 +15,7 @@ export interface Anatomy {
   /** One entry per pair of legs, front to back. */
   legs: { z: number; size: number; hipX: number; hipY: number; restX: number; restZ: number; fore: boolean; gill: boolean }[];
   legLength: number; legWidth: number; gillLength: number; ride: number; stride: number;
-  belly: { x: number; y: number; z: number; lift: number };
+  belly: { x: number; y: number; z: number; lift: number; /** How far ahead of the middle of the body. */ along?: number };
   feelers: { root: [number, number, number]; dir: [number, number, number]; length: number; radius: number; rings: number }[]; // right side; mirrored
   limb: number; gill: number;
   /** For an animal that pushes through the mud: how fast it cuts down (cm/s), how much of its speed that costs, and how wide the furrow is. */
@@ -73,7 +73,7 @@ export class Walker {
     for (const g of A.eyes()) { const e = new THREE.Mesh(g, eye); e.castShadow = true; this.plates[0].mesh.add(e); }
 
     // Soft underside that the legs hang from.
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24).scale(A.belly.x, A.belly.y, A.belly.z).translate(0, A.belly.lift, 0), soft);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24).scale(A.belly.x, A.belly.y, A.belly.z).translate(0, A.belly.lift, A.belly.along ?? 0), soft);
     belly.castShadow = true; this.body.add(belly); this.belly = belly;
     // Rolled up, the folded legs and gills fill the ball. From outside they are only a dark mass in the gap.
     if (A.curl) { this.core = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), new THREE.MeshStandardNodeMaterial({ color: 0x1c130c, roughness: 0.75 })); this.core.visible = false; this.body.add(this.core); }

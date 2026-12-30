@@ -5,6 +5,7 @@ const SURVEY: [string, string] = ['Ohio Geological Survey, 2023', 'https://dam.a
 
 const MEGA: [string, string] = ['Wikipedia', 'https://en.wikipedia.org/wiki/Megalograptus'];
 const MEGASURVEY: [string, string] = ['Ohio Geological Survey, 2021', 'https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/geology/GF34_Peter_2021.pdf'];
+const SPINES: [string, string] = ['Schmidt and others, 2022', 'https://doi.org/10.1016/j.isci.2021.103662'];
 const DUSERI: [string, string] = ['Digital Atlas of Ordovician Life', 'https://www.ordovicianatlas.org/atlas/mollusca/cephalopoda/orthocerida/proteoceratidae/treptoceras/treptoceras-duseri/'];
 const PETERMAN: [string, string] = ['Peterman and Ritterbush, 2021', 'https://doi.org/10.7717/peerj.11797'];
 const WARD: [string, string] = ['Ward, 1982', 'https://doi.org/10.1017/S0094837300007168'];
@@ -31,7 +32,7 @@ export const OHIO: Creature[] = [
   {
     id: 'isotelus', name: 'Isotelus', full: 'Isotelus maximus', kind: 'Trilobite', size: 'About 37 cm long when complete, and at least 53 cm judging by one broken piece', lengthCm: 37, ready: true,
     intro: 'A trilobite five times as long as the largest ones of the Cambrian level. Its smooth, broad shell is shaped like a plough, with a head and tail that look much alike.',
-    toObserve: 'As Isotelus, follow a burrow to its end and eat the worm. As Treptoceras, stay near a grown one.', toUnderstand: 'As Isotelus, survive a moult until your new shell has hardened. As Treptoceras, drop on a young one that has rolled up.',
+    toObserve: 'As Isotelus, follow a burrow to its end and eat the worm. As Treptoceras, stay near a grown one. As Megalograptus, catch a young one.', toUnderstand: 'As Isotelus, survive a moult until your new shell has hardened. As Treptoceras, drop on a young one that has rolled up. As Megalograptus, find and eat one that has just moulted.',
     lived: [
       { text: 'It probably ploughed along just under the surface of the mud, with only its eyes and part of its back showing.', evidence: 'inferred', source: WIKI },
       { text: 'It ate worms and other soft animals. One digging trace from Ohio, the right size and shape for Isotelus, runs into a worm burrow and cuts it off.', evidence: 'fossil', source: WIKI },
@@ -51,13 +52,14 @@ export const OHIO: Creature[] = [
   {
     id: 'megalograptus', name: 'Megalograptus', full: 'Megalograptus williamsae', kind: 'Sea scorpion', size: 'About 50 cm long', lengthCm: 50, ready: true,
     intro: 'A sea scorpion, distantly related to spiders and scorpions. Its longest pair of limbs is covered in spines and reaches out in front like a rake.',
-    toObserve: 'Watch it for a while, or let it chase you.', toUnderstand: 'Escape from it twice. In a calm sea, stay near it for longer.',
+    toObserve: 'Watch it for a while, or let it chase you. As Megalograptus, catch your first meal.', toUnderstand: 'Escape from it twice. In a calm sea, stay near it for longer. As Megalograptus, survive a moult until your new skin has hardened.',
     lived: [
-      { text: 'It probably grabbed its food with the big spiny limbs and tore it up with the smaller pair in front of them.', evidence: 'inferred', source: MEGA },
+      { text: 'It probably grabbed its food with the big spiny limbs and tore it up with the smaller pair in front of them. A computer model of the limbs of a close relative fits this.', evidence: 'inferred', source: SPINES },
       { text: 'Droppings found with a close relative, Megalograptus ohioensis, hold pieces of Isotelus and of its own kind.', evidence: 'fossil', source: MEGASURVEY },
       { text: 'It was probably not built to crush hard shell, so freshly moulted trilobites would have suited it best.', evidence: 'inferred', source: MEGA },
       { text: 'Behind the walking legs it had a pair of paddles. The blades beside its tail spine may have helped it steer.', evidence: 'inferred', source: MEGA },
-      { text: 'How fast it was, how long it could chase, and that small ones hunted small Isotelus are chosen for the game.', evidence: 'guess' },
+      { text: 'It may also have raked the sea floor for food.', evidence: 'inferred', source: MEGASURVEY },
+      { text: 'How fast it was, how long it could swim or go hungry, how often it moulted, and that others hunted it just after a moult are chosen for the game. No young ones have been found.', evidence: 'guess' },
     ],
     known: [
       { text: 'This species was found near Clarksville, Ohio, by Carrie Williams, in a bed full of trilobites. Only pieces are known: a tail blade and bits of the back and limbs.', evidence: 'fossil', source: MEGA },

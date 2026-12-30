@@ -70,6 +70,8 @@ export class Burrows {
     free.forEach((b, i) => { this.bury(b, me, 3 + me.length * (0.9 + i * 0.3), 6 + me.length * (1.6 + i * 0.6)); this.surface(b, along(b, 0)); b.timer = 45; });
   }
   private surface(b: Burrow, at: { x: number; z: number; yaw: number }): void { b.state = 'out'; b.timer = 16; b.act = 1; b.wx = at.x; b.wz = at.z; b.wyaw = at.yaw; b.stale = true; }
+  /** Combing the mud with spines: any worm whose burrow runs under them is pulled out after a moment. Returns it. */
+  comb(dt: number, x: number, z: number, r: number): Burrow | null { for (const b of this.list) { if (b.state !== 'in') continue; const t = along(b, b.tip), m = along(b, b.tip * 0.6); if (Math.min(Math.hypot(t.x - x, t.z - z), Math.hypot(m.x - x, m.z - z)) < r + 1 && (b.dug += dt) > 0.7) { this.surface(b, Math.hypot(t.x - x, t.z - z) < r * 1.5 + 1 ? t : m); return b; } } return null; }
   within(x: number, z: number, r: number): Burrow | null { let best: Burrow | null = null, d = r; for (const b of this.list) if (b.state === 'out') { const k = Math.hypot(b.wx - x, b.wz - z) - b.length * 0.3; if (k < d) { d = k; best = b; } } return best; }
   eaten(b: Burrow): void { b.state = 'gone'; b.timer = 8; b.stale = true; }
 
