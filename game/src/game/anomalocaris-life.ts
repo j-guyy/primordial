@@ -37,7 +37,7 @@ export class AnomalocarisLife extends Chapter {
   begin(first = false): void {
     const { life, player, sea } = this; life.restart(); this.held = null; this.stung = 0; this.snap = 0;
     let x = 0, z = 0, yaw = 0.6; if (!first) { const a = Math.random() * 6.28, r = Math.random() * 450; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; }
-    player.size = life.length / FULL; player.place(x, z, yaw, 12); sea.controls.reset(yaw);
+    player.size = life.length / FULL; sea.terrain.follow(x, z); player.place(x, z, yaw, 12); sea.controls.reset(yaw);
     for (let g = 0; g < 4; g++) this.shoal.settle(g, x, z, g ? 60 : 32, g ? 170 : 42, this.prey); for (const n of this.crowd.list) this.crowd.settle(n, x, z, 32, 130, EDGE); sea.community.gather(x, z, 30, 135, this.roam.edge); this.closeCard();
   }
 

@@ -33,7 +33,7 @@ export class PikaiaLife extends Chapter {
   begin(first = false): void {
     const { life, player, sea } = this; life.restart(); this.stung = 0; this.taken = false; this.fill = 0;
     let x = -4, z = 2, yaw = 0.8; if (!first) for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 12 + Math.random() * 270; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 3)) break; }
-    player.size = life.length / FULL; player.place(x, z, yaw, 2.6); sea.controls.reset(yaw); this.food.scatter(x, z); this.shoal.settle(0, x, z, 8, 16, 4); this.shoal.settle(1, x, z, 50, 90, 4); this.overhead.begin(x, z, 95);
+    player.size = life.length / FULL; sea.terrain.follow(x, z); player.place(x, z, yaw, 2.6); sea.controls.reset(yaw); this.food.scatter(x, z); this.shoal.settle(0, x, z, 8, 16, 4); this.shoal.settle(1, x, z, 50, 90, 4); this.overhead.begin(x, z, 95);
     this.crowd.settle(this.crowd.list[0], x, z, 35, 80); this.crowd.settle(this.crowd.list[1], x, z, 16, 40); sea.community.gather(x, z, 11, 78, this.roam.edge); this.closeCard();
   }
 

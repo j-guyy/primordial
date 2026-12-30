@@ -3,7 +3,7 @@ import { attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionL
 import { clamp, fbm, lerp, noise2, smooth } from '../core/noise.ts';
 import { maskTexture, mudTexture } from './textures.ts';
 
-export const WORLD = 240; // cm across the detailed patch
+const WORLD = 240; // cm across the detailed patch
 
 /** What makes one sea floor differ from another. Lengths are cm. */
 export interface Floor {
