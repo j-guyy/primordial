@@ -10,7 +10,8 @@ import { damp } from '../core/noise.ts';
 import { Life, type Saved } from './life.ts';
 import { Hunter, type Prey } from './hunter.ts';
 
-const FULL = olenoides.half * 2;
+/** How deep a dent must be, in cm, to hide a trilobite that is still digging it. */
+const FULL = olenoides.half * 2, DEEP = 0.3;
 
 /** One life as Olenoides on the sea floor: ties the rules to the animals, the mud and the screen. */
 export class TrilobiteLife extends Chapter {
@@ -84,8 +85,9 @@ export class TrilobiteLife extends Chapter {
 
     // Hunters.
     // Two ways to hide: settle into a shallow dent in the mud, or creep up against a sponge. A moment's slip does not give you away.
-    const slow = Math.hypot(player.velocity.x, player.velocity.z), low = alive && player.altitude < 0.4, dug = low && !digging && slow < 0.8 && this.sea.terrain.depth(me.x, me.z) > 0.12, beside = low && !digging && slow < 2.2 * Math.sqrt(player.size) && this.sea.rocks.some((o) => Math.abs(o.x - me.x) < 9 && Math.abs(o.z - me.z) < 9 && Math.hypot(o.x - me.x, o.z - me.z) < Math.max(o.r + 2, o.wide + 0.8) + life.length * 0.5);
-    const murk = low && community.murky(player.position), herd = low && !digging && slow < 2.6 * Math.sqrt(player.size) && community.crowded(player.position);
+    // Stirred mud shows while you start to dig, until the dent is deep enough to lie in.
+    const slow = Math.hypot(player.velocity.x, player.velocity.z), low = alive && player.altitude < 0.4, dug = low && slow < 0.8 && this.sea.terrain.depth(me.x, me.z) > (digging ? DEEP : 0.12), beside = low && slow < 2.2 * Math.sqrt(player.size) && this.sea.rocks.some((o) => Math.abs(o.x - me.x) < 9 && Math.abs(o.z - me.z) < 9 && Math.hypot(o.x - me.x, o.z - me.z) < Math.max(o.r + 2, o.wide + 0.8) + life.length * 0.5);
+    const murk = low && community.murky(player.position), herd = low && slow < 2.6 * Math.sqrt(player.size) && community.crowded(player.position);
     this.unseen = dug || beside || murk || herd ? 0.8 : this.unseen - dt; this.hidden = alive && this.unseen > 0;
     if (this.hidden && playing && life.hunted && this.once('hidden')) hud.tip(murk ? 'Hidden in the cloud of mud behind <i>Cambroraster</i>. It lasts only as long as the cloud does.' : beside ? 'Hidden beside the sponge, as long as you move slowly.' : herd ? 'Hidden in the herd of <i>Canadaspis</i>, as long as you move slowly. It will scatter if a hunter comes close.' : 'Hidden in the mud, as long as you keep still.', 4);
     const prey: Prey = { x: me.x, z: me.z, altitude: player.altitude, length: life.length, speed: Math.hypot(player.velocity.x, player.velocity.z), digging, hidden: this.hidden, soft: life.soft > 0.15, wanted: playing && !this.sea.calm && life.hunted && life.grace <= 0 };
