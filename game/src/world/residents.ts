@@ -8,7 +8,7 @@ import type { Obstacle } from './flora.ts';
 import type { Storm } from './storm.ts';
 
 /** What the small neighbours need to know about the player, and about the hunters. Lengths in cm. */
-export interface Visitor { x: number; z: number; yaw: number; length: number; speed: number; digging: boolean; /** For one that hangs in the water, upright: the height of its arms, and how wide it is to each side. */ above?: number; body?: number }
+export interface Visitor { x: number; z: number; yaw: number; length: number; speed: number; digging: boolean; /** For one that hangs in the water, upright: the height of its arms, and how wide it is to each side. */ above?: number; body?: number; /** How long Flexicalymene takes to react to one that it hardly sees coming, in seconds. */ stealth?: number }
 export interface Threat { x: number; z: number; length: number }
 /** Something worth telling the player: one rolled up, opened again, snapped shut, dug itself out, finished its clam, or a snail was found on a sea lily. */
 export type News = 'rolled' | 'opened' | 'snapped' | 'dugout' | 'finished' | 'perched';
@@ -99,7 +99,7 @@ export class Residents {
     if (b.pinned) { b.stride = Math.abs(b.stride) + dt * 16; b.act = 0; this.locals.push({ id: 'flexicalymene', x: b.x, y: this.ground.height(b.x, b.z) + 0.4, z: b.z, length: b.length }); return; }
     const g = this.gap(me, b.x, b.z), r = BALL.radius * b.length, storm = this.storm.push, scared = alive && (g.d < 2.5 || (g.d < 5 + me.length * 0.16 && me.speed > 2.5)); b.fright = scared ? b.fright + dt : 0;
     // It takes a moment to notice something coming down from straight above.
-    const close = scared && (me.above === undefined || b.ball || b.fright > STARTLE), hunted = threats.some((t) => Math.hypot(t.x - b.x, t.z - b.z) < t.length * 0.55 + 5);
+    const close = scared && (b.ball || b.fright > (me.stealth ?? (me.above === undefined ? 0 : STARTLE))), hunted = threats.some((t) => Math.hypot(t.x - b.x, t.z - b.z) < t.length * 0.55 + 5);
     if (close || hunted || storm > 0.25) { if (!b.ball) { b.ball = true; b.mine = close; if (close) this.tell('rolled', b); } b.calm = 3 + this.rand() * 2; if (close) b.mine = true; } else if (b.ball && (b.calm -= dt) <= 0 && Math.hypot(b.vx, b.vz) < 0.4) { b.ball = false; b.timer = 1.5; if (b.mine) this.tell('opened', b); b.mine = false; }
     b.act = damp(b.act, b.ball ? 1 : 0, b.ball ? 9 : 2.2, dt);
     let v = 0;

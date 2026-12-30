@@ -46,7 +46,7 @@ const leg = (z: number, size: number, restX: number, restZ: number, fore: boolea
 export const megalograptus: Anatomy = {
   half: HALF, width: 2.12, plates: () => (made ??= build()), eyes: () => [eye(1), eye(-1)],
   legs: [leg(HEAD_BACK + 1.45, 0.62, 1.7, HEAD_BACK + 2.3, true), leg(HEAD_BACK + 0.95, 0.86, 2.75, HEAD_BACK + 1.2, true), leg(HEAD_BACK + 0.5, 1, 3.15, HEAD_BACK - 0.5, false), leg(HEAD_BACK + 0.1, 0.95, 2.7, HEAD_BACK - 2, false)],
-  legLength: 4.1, legWidth: 0.3, gillLength: 0, ride: 1.05, stride: 2.3, belly: { x: 1.15, y: 0.4, z: 3.6, lift: 0.22 },
+  legLength: 4.1, legWidth: 0.3, gillLength: 0, ride: 1.05, stride: 2.3, belly: { x: 1.15, y: 0.4, z: 3.2, lift: 0.22, along: 2.2 },
   feelers: [], limb: 0x5a4a28, gill: 0x5a4a28, walk: 3.1, run: 6.2, swim: 6.2, turn: 1.7,
 };
 

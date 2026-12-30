@@ -38,6 +38,14 @@ export const TREPTOCERAS_STAGES: Stage[] = [
   { name: 'Nearly grown', length: 30, food: 6 },
   { name: 'Adult', length: 46, food: 0 },
 ];
+/** Megalograptus. The young ones have never been found: their sizes, and the number of moults, are chosen for play. */
+export const MEGALOGRAPTUS_STAGES: Stage[] = [
+  { name: 'Very young', length: 10, food: 3 },
+  { name: 'Young', length: 18, food: 4 },
+  { name: 'Growing', length: 28, food: 6 },
+  { name: 'Nearly grown', length: 39, food: 7 },
+  { name: 'Adult', length: 50, food: 0 },
+];
 export const SOFT_TIME = 25, WOUND_TIME = 45, MOULT_TIME = 3, GRACE = 5;
 /** Sidneyia takes small trilobites, or larger ones whose new shell has not hardened. */
 export const PREY_LENGTH = 6;
@@ -50,7 +58,7 @@ export class Life {
   /** Only the trilobites have a shell that keeps the gap where it was bitten. */
   get shelled(): boolean { return this.stages === STAGES || this.stages === ISOTELUS_STAGES; }
   /** From this length on, a hard shell is enough to be left alone. */
-  private get safe(): number { return this.stages === ISOTELUS_STAGES ? 30 : this.stages === TREPTOCERAS_STAGES ? 40 : PREY_LENGTH; }
+  private get safe(): number { return this.stages === ISOTELUS_STAGES ? 30 : this.stages === TREPTOCERAS_STAGES ? 40 : this.stages === MEGALOGRAPTUS_STAGES ? 25 : PREY_LENGTH; }
 
   constructor(saved?: Partial<Saved> | null, stages: Stage[] = STAGES) {
     this.stages = stages; this.length = stages[0].length;

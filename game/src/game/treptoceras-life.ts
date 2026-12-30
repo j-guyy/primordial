@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { Diver, drift, thrust, type Wish } from '../creature/diver.ts';
-import { ARMS, giantFlock, treptocerasFlock } from '../creature/treptoceras.ts';
+import { giantFlock, treptocerasFlock } from '../creature/treptoceras.ts';
 import { clamp, damp, lerp, smooth } from '../core/noise.ts';
 import type { Flock } from '../creature/kit.ts';
 import { Burrows, type Burrow } from '../world/burrows.ts';
@@ -12,6 +12,7 @@ import { key, type Sea } from './chapter.ts';
 import { Giant } from './giant.ts';
 import { Grazers, type Grazer } from './grazers.ts';
 import { Hangman } from './hangman.ts';
+import { Ring } from './ring.ts';
 import { Life, TREPTOCERAS_STAGES, WOUND_TIME, type Saved } from './life.ts';
 import { EDGE, OhioLife, type Quarry, type Stalker } from './ohio-life.ts';
 
@@ -26,7 +27,7 @@ export class TreptocerasLife extends OhioLife {
   readonly id = 'treptoceras'; readonly buttons = { swim: 'Rise', dig: 'Sink', action: 'Drop', dash: 'Jet' }; readonly keys = 'Shift jet, F drop, Space rise, E sink';
   readonly life: Life; readonly diver: Diver; readonly burrows: Burrows; readonly herd: Grazers; readonly giant = new Giant(); readonly scorpions: Stalker[] = []; readonly others: { mind: Hangman; tilt: number; yaw: number; phase: number }[] = [];
   readonly player = { position: new THREE.Vector3(), yaw: 0, altitude: 0 };
-  private art: Flock; private kin: Flock; private big: Flock; private ring: THREE.Mesh; private glow: THREE.MeshBasicMaterial; private meal: Meal | null = null; private left = 0; private bites = 0; private act = 0; private phase = 0; private filling = 0; private finish = 0; private beaten = 0; private time = 0; private step = 0; private was = false; private fresh = 0; private wish: Wish = { x: 0, z: 0, up: 0, jet: false, drop: false }; private giantAct = 0; private quiet = 0; private missed = 0;
+  private art: Flock; private kin: Flock; private big: Flock; private ring = new Ring(); private meal: Meal | null = null; private left = 0; private bites = 0; private act = 0; private phase = 0; private filling = 0; private finish = 0; private beaten = 0; private time = 0; private step = 0; private was = false; private fresh = 0; private wish: Wish = { x: 0, z: 0, up: 0, jet: false, drop: false }; private giantAct = 0; private quiet = 0; private missed = 0;
   private taker: 'megalograptus' | 'endocerid' | null = null; private caught = new THREE.Vector3(); private solid: Float32Array[] = [];
   protected ballTip = 'Your arms find no way in. Rise, wait, and it will open again.';
 
@@ -35,8 +36,7 @@ export class TreptocerasLife extends OhioLife {
     this.diver = new Diver({ height: (x, z) => terrain.height(x, z), near: function* (x, z, r) { yield* solids.near({ x, y: 0, z }, r); yield* lumps; }, limit: (p) => { at.set(p.x, 0, p.z); sea.near(at, 0); p.x = at.x; p.z = at.z; } });
     this.art = treptocerasFlock(1, texture > 256 ? 1.5 : 1); this.kin = treptocerasFlock(2, fine); this.big = giantFlock(1, texture > 256 ? 1.3 : 0.8); this.big.room = 0.5; this.art.room = 0.3; for (let i = 0; i < 2; i++) this.others.push({ mind: new Hangman(), tilt: 0, yaw: i * 2, phase: i * 3 });
     this.burrows = new Burrows(terrain, rocks, 14, EDGE - 60, texture, fine); this.burrows.quiet = true; this.herd = new Grazers(sea, EDGE); this.scorpions.push(this.scorpion());
-    this.glow = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }); this.ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 56, 1), this.glow); this.ring.frustumCulled = false; this.ring.renderOrder = 2;
-    this.root.add(this.art.mesh, this.kin.mesh, this.big.mesh, this.burrows.group, this.herd.root, this.ring); this.begin(true);
+    this.root.add(this.art.mesh, this.kin.mesh, this.big.mesh, this.burrows.group, this.herd.root, this.ring.mesh); this.begin(true);
   }
   get view() { const L = this.life.length, d = this.diver, scale = Math.pow(L / 7.2, 0.82) * 1.6; return { position: this.player.position, yaw: d.yaw, scale, steps: 0, weight: 0, digging: 0, swimming: clamp(d.jetted < 1 ? 1 - d.jetted : 0), foot: d.height < L * 0.5 ? scale * 0.18 : 0.05 }; }
 
@@ -75,7 +75,7 @@ export class TreptocerasLife extends OhioLife {
     } else this.carried(dt);
     this.feed(dt); this.settle();
     this.act = damp(this.act, this.meal ? -0.35 : diver.mode === 'drop' ? 0.95 : diver.mode === 'hold' ? 0.35 : diver.jetted < 0.5 ? -0.5 : 0.06, diver.jetted < 0.5 ? 14 : 7, dt); this.phase += dt * (diver.mode === 'hold' ? 4.5 : 1.5 + diver.speed / drift(L) * 0.8);
-    this.hang(this.art, 0, diver.x, diver.y, diver.z, L, diver.yaw, diver.tilt + Math.sin(this.time * 0.9) * 0.025 * (1 + 3 * diver.heavy), this.phase, diver.mode === 'hold' ? 1.6 : 1, this.act);
+    this.upright(this.art, 0, diver.x, diver.y, diver.z, L, diver.yaw, diver.tilt + Math.sin(this.time * 0.9) * 0.025 * (1 + 3 * diver.heavy), this.phase, diver.mode === 'hold' ? 1.6 : 1, this.act);
     this.mark(under, playing && alive);
 
     const me = { x: diver.x, z: diver.z, yaw: diver.yaw, length: L, digging: false, speed: Math.hypot(diver.speed, diver.vy) };
@@ -85,9 +85,6 @@ export class TreptocerasLife extends OhioLife {
     if (this.herd.update(dt, { x: diver.x, z: diver.z, height: diver.height, length: L, speed: me.speed }, this.eye, alive && life.stage >= 2) && playing) { const g = this.herd.grown.body; this.worm(g.position.x - Math.sin(g.yaw) * 14, g.position.z - Math.cos(g.yaw) * 14, 0.2); if (g.position.distanceTo(this.player.position) < 60 + L * 2 && this.onScreen(g.position)) { journal.learn('isotelus', 1); if (this.once('plough')) hud.tip('A grown <i>Isotelus</i> is ploughing. It is far too big for you, but it stirs up worms as it goes. Follow it.', 6); } }
 
     const threat = this.hunted(dt, me, playing); this.finished(dt); this.show(threat.level, threat.angle, under);
-  }
-  private hang(f: Flock, i: number, x: number, y: number, z: number, L: number, yaw: number, tilt: number, phase: number, effort: number, act: number): number {
-    const arm = L * (0.5 + ARMS), s = Math.sin(tilt) * arm; y += arm * Math.cos(tilt); f.set(i, { x: x - Math.sin(yaw) * s, y, z: z - Math.cos(yaw) * s }, L, yaw, -Math.PI / 2 + tilt, phase, effort, act, 0, Math.PI); return y;
   }
 
   /** The nearest thing under its arms that it could eat, and whether its arms would close on it if it dropped now. */
@@ -128,9 +125,8 @@ export class TreptocerasLife extends OhioLife {
 
   /** A faint ring on the mud, where the arms would come down. It turns amber over food. */
   private mark(under: ReturnType<TreptocerasLife['below']>, on: boolean): void {
-    const { diver: d, ring, glow } = this, T = this.sea.terrain; ring.visible = on && d.mode !== 'hold' && !this.meal; if (!ring.visible) return; const p = ring.geometry.attributes.position as THREE.BufferAttribute, n = p.count / 2, R = d.reach, y = d.floor, lift = 0.12 + this.life.length * 0.012;
-    for (let i = 0; i < p.count; i++) { const a = ((i % n) / (n - 1)) * Math.PI * 2, r = R * (i < n ? 0.91 : 1), x = Math.cos(a) * r, z = Math.sin(a) * r; p.setXYZ(i, x, T.height(d.x + x, d.z + z) - y + lift, z); } p.needsUpdate = true; ring.position.set(d.x, y, d.z);
-    const good = !!under && under.sure && !under.shut; glow.color.setHex(good ? 0xffb347 : under?.sure ? 0x8890a0 : 0xbfe8dc); glow.opacity = (good ? 0.75 : 0.2) * smooth(this.life.length * 3 + 20, this.life.length, d.height);
+    const { diver: d } = this, L = this.life.length; if (!on || d.mode === 'hold' || this.meal) { this.ring.hide(); return; } const good = !!under && under.sure && !under.shut;
+    this.ring.lay(this.sea.terrain, d.x, d.z, d.reach, 0.12 + L * 0.012, good ? 0xffb347 : under?.sure ? 0x8890a0 : 0xbfe8dc, (good ? 0.75 : 0.2) * smooth(L * 3 + 20, L, d.height));
   }
 
   /** Runs the hunters and the harmless company. Returns how close the nearest hunter is to a catch, and where it is. */
@@ -154,7 +150,7 @@ export class TreptocerasLife extends OhioLife {
     const s = this.scorpions[0], stalked = ['notice', 'chase', 'eat'].includes(s.mind.mood); this.quiet = !prey || stalked || giant.mood !== 'pass' ? 0 : this.quiet + dt; if (this.quiet > (life.wound > 0 ? 5 : 26)) { this.quiet = life.wound > 0 ? 0 : 12; s.mind.seek(me.x / s.body.size, me.z / s.body.size); }
     const was = giant.mood, far = Math.hypot(giant.x - me.x, giant.z - me.z); if (alive && (far > L * 7 + 110 || (giant.length !== GIANT[life.stage] && giant.mood === 'pass' && far > L * 3 + 40))) this.call(sea.controls.yaw + Math.PI + (Math.random() - 0.5) * 2, L * 5 + 75);
     const grab = giant.update(dt, { x: me.x, z: me.z, h, length: L, drift: drift(L), wanted: prey && !stalked }), ground = sea.terrain.height(giant.x, giant.z), y = ground + Math.max(giant.h, giant.mood === 'reach' ? 0 : this.above(giant.x, giant.z, 20)); this.giantAct = damp(this.giantAct, giant.mood === 'reach' ? 0.8 : 0.05, 3, dt);
-    this.hang(this.big, 0, giant.x, y, giant.z, giant.length, 0.6, 0.03 + 0.02 * Math.sin(this.time * 0.4), this.time * 1.1, 0.8, this.giantAct); near.push({ id: 'endocerid', x: giant.x, y: y + giant.length * 0.2, z: giant.z, length: giant.length * 0.35 });
+    this.upright(this.big, 0, giant.x, y, giant.z, giant.length, 0.6, 0.03 + 0.02 * Math.sin(this.time * 0.4), this.time * 1.1, 0.8, this.giantAct); near.push({ id: 'endocerid', x: giant.x, y: y + giant.length * 0.2, z: giant.z, length: giant.length * 0.35 });
     const over = far < L + 14; if (playing && far < L * 5 + 60 && (over || this.onScreen(this.probe.set(giant.x, y + giant.length * 0.15, giant.z)))) { journal.learn('endocerid', 1); if (this.once('giant')) hud.tip(`${over ? 'Something big hangs right above you: an' : 'An'} endocerid, a giant relative of yours. ${sea.calm ? 'In a calm sea it leaves you alone.' : life.hunted ? 'It hunts in open water. When it comes near, stay low.' : 'You are too big for it now.'}`, 6); }
     if (was !== giant.mood) {
       if (giant.mood === 'notice') { journal.learn('endocerid', 1); sea.sound.cue('danger'); hud.tip(`The giant above has noticed you. Get down on the mud: ${key('F', 'Drop')}.`, 5); }
@@ -166,7 +162,7 @@ export class TreptocerasLife extends OhioLife {
     this.others.forEach((o, i) => {
       const m = o.mind, d = Math.hypot(m.x - me.x, m.z - me.z); if (alive && d > 90 + L * 9) this.join(o, me.yaw + (Math.random() - 0.5) * 2, 6);
       m.update(dt, { x: me.x, z: me.z, length: L, walk: 6, hidden: true, rolled: false, wanted: false, visit: 3 }, (x, z) => this.above(x, z, m.length)); o.phase += dt * 1.6; o.tilt = damp(o.tilt, clamp(Math.hypot(m.vx, m.vz) / (m.length * 2.2), 0, 0.3), 2, dt); const way = Math.atan2(m.vx, m.vz); o.yaw += clamp(Math.atan2(Math.sin(way - o.yaw), Math.cos(way - o.yaw)), -0.5, 0.5) * dt;
-      const mid = this.hang(this.kin, i, m.x, sea.terrain.height(m.x, m.z) + m.h, m.z, m.length, o.yaw, o.tilt, o.phase, 1, 0); near.push({ id: 'treptoceras', x: m.x, y: mid - m.length * 0.4, z: m.z, length: m.length * 0.6 });
+      const mid = this.upright(this.kin, i, m.x, sea.terrain.height(m.x, m.z) + m.h, m.z, m.length, o.yaw, o.tilt, o.phase, 1, 0); near.push({ id: 'treptoceras', x: m.x, y: mid - m.length * 0.4, z: m.z, length: m.length * 0.6 });
       if (playing && d < 40 + L * 2 && this.onScreen(this.probe.set(m.x, mid, m.z)) && this.once('kin')) hud.tip('Another <i>Treptoceras</i>. So many of their shells lie together in one layer of rock that there must have been a lot of them here.', 6);
     });
     for (const g of this.herd.list) if (g.body.group.visible) near.push({ id: 'isotelus', x: g.body.position.x, y: g.body.position.y, z: g.body.position.z, length: g.length * 0.5 });
