@@ -197,7 +197,7 @@ function canadaspis(k: Kit): Kit {
   return k;
 }
 
-/** Cambroraster falcatus: a horseshoe-shaped head shield as wide as a plate, eyes in notches at its back, rakes round the mouth, and a short flapped body. */
+/** Cambroraster falcatus: a horseshoe-shaped head shield as wide as a plate, eyes in notches at its back, rakes round the mouth, and a short body of 11 rings. The last eight carry flaps; the first three have only small gills (Moysiuk and Caron, 2019). */
 function cambroraster(k: Kit): Kit {
   const top: P3 = [0.31, 0.2, 0.11], blot: P3 = [0.09, 0.075, 0.06], edge: P3 = [0.52, 0.36, 0.18], soft: P3 = [0.42, 0.23, 0.15], horn: P3 = [0.2, 0.09, 0.05], W = 0.36, d = k.detail;
   const front = (a: number) => 0.5 - 0.44 * (1 - Math.sqrt(Math.max(0, 1 - a ** 2.2)));
@@ -221,9 +221,9 @@ function cambroraster(k: Kit): Kit {
       for (let j = 0; j < 6; j++) { const q = 0.3 + j * 0.11; k.tube([[s * lerp(x + 0.004, x - 0.05, q), lerp(y - 0.03, -0.118, q), z + 0.008], [s * lerp(x - 0.004, x - 0.058, q), lerp(y - 0.026, -0.108, q), z - 0.004], [s * lerp(x - 0.01, x - 0.064, q), lerp(y - 0.02, -0.1, q), z - 0.014]], point(0.0022), { color: edge, ...o }, 2, 3); }
     }
     for (let i = 0; i < 11; i++) {
-      const t = (i + 0.5) / 11, z = lerp(0.08, -0.43, t), a = w(t) * 0.86, L = 0.125 * lerp(1, 0.42, t), q = { pivot: [s * a, -0.01, z] as P3, axis: Z, swing: s * 0.4, lag: i * 0.55 };
-      k.blade([[s * a, -0.012, z + 0.032], [s * a, -0.012, z - 0.03]], [[s * (a + L), -0.02, z - 0.015], [s * (a + L * 0.7), -0.02, z - 0.07]], { color: (u) => mix3(top, edge, u * 0.8), thin: 0.5, ...q }, 0.01, 6, 5);
-      k.surface(3, d < 1 ? 8 : 12, (u, v) => [s * lerp(0.1, 0.94, v) * a, 0.46 * w(t) * Math.sqrt(1 - (lerp(0.1, 0.94, v) * 0.86) ** 2) + 0.007 + 0.005 * (Math.round(v * 12) % 2), z + 0.018 - u * 0.036], { color: (_, v) => mix3([0.5, 0.25, 0.17], blot, 0.7 * (Math.round(v * 12) % 2)), thin: 0.6, lift: 0.008 }); // gills across the back
+      const t = (i + 0.5) / 11, z = lerp(0.08, -0.43, t), a = w(t) * 0.86, L = 0.125 * lerp(1, 0.42, (i - 3) / 7), bare = i < 3, wide = bare ? 0.72 : 0.94, q = { pivot: [s * a, -0.01, z] as P3, axis: Z, swing: s * 0.4, lag: i * 0.55 };
+      if (!bare) k.blade([[s * a, -0.012, z + 0.032], [s * a, -0.012, z - 0.03]], [[s * (a + L), -0.02, z - 0.015], [s * (a + L * 0.7), -0.02, z - 0.07]], { color: (u) => mix3(top, edge, u * 0.8), thin: 0.5, ...q }, 0.01, 6, 5);
+      k.surface(3, d < 1 ? 8 : 12, (u, v) => [s * lerp(0.1, wide, v) * a, 0.46 * w(t) * Math.sqrt(1 - (lerp(0.1, wide, v) * 0.86) ** 2) + 0.007 + 0.005 * (Math.round(v * 12) % 2), z + 0.018 - u * 0.036], { color: (_, v) => mix3([0.5, 0.25, 0.17], blot, 0.7 * (Math.round(v * 12) % 2)), thin: 0.6, lift: 0.008 }); // gills across the back
     }
     for (let i = 0; i < 2; i++) k.blade([[s * 0.012, 0.004, -0.42 - i * 0.012], [s * 0.006, 0.004, -0.445 - i * 0.012]], [[s * (0.085 - i * 0.03), 0.02 + i * 0.012, -0.47 - i * 0.02], [s * (0.05 - i * 0.022), 0.02 + i * 0.012, -0.505 - i * 0.012]], { color: (u) => mix3(top, edge, u), thin: 0.5, pivot: [0, 0, -0.42], axis: X, swing: 0.08 }, 0.004, 5, 3);
   });

@@ -154,7 +154,8 @@ export const NEIGHBOURS: Creature[] = [
     ],
     known: [
       { text: 'More than 100 specimens are known, most of them from Marble Canyon and Tokumm Creek. Pieces were also found on Mount Stephen and Mount Field, near this site.', evidence: 'fossil', source: ROM('cambroraster-falcatus') },
-      { text: 'Its body was short, with 11 rings, small flaps, gills across the back and four short tail blades.', evidence: 'fossil', source: ROM('cambroraster-falcatus') },
+      { text: 'Its short body had 11 rings with gills across the back. The last eight carried a pair of flaps each, largest at the front. The first three show smaller gills and no sign of flaps.', evidence: 'fossil', source: ['Moysiuk and Caron, 2019', 'https://doi.org/10.1098/rspb.2019.1079'] },
+      { text: 'Its small tail fan was probably made of two pairs of blades.', evidence: 'inferred', source: ['Moysiuk and Caron, 2019', 'https://doi.org/10.1098/rspb.2019.1079'] },
       { text: 'Family: a radiodont, like Anomalocaris, but from a branch with rakes instead of grasping spines.', evidence: 'inferred', source: ['Moysiuk and Caron, 2019', 'https://doi.org/10.1098/rspb.2019.1079'] },
     ],
   },
