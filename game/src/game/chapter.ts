@@ -28,7 +28,7 @@ export interface Sea<C extends Company = Community> { terrain: Terrain; silt: Si
   /** Moves an animal that was just put down out of any sponge it landed in. False if there is no room there at all. */
   clear(body: Walker): boolean }
 /** What the camera, the lights and the sound need to know about the player each frame. `scale` is 1 for a full-size trilobite. */
-export interface Seen { position: THREE.Vector3; yaw: number; scale: number; steps: number; weight: number; digging: number; swimming: number }
+export interface Seen { position: THREE.Vector3; yaw: number; scale: number; steps: number; weight: number; digging: number; swimming: number; /** How big its feet are, on the same scale, if that is not its size: what it can step over, and what it flattens. */ foot?: number }
 
 /** How long a jellyfish sting lasts, in seconds, and how much of its speed the animal keeps. */
 export const STING = 5, NUMB = 0.55;
