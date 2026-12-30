@@ -7,6 +7,11 @@ const MEGA: [string, string] = ['Wikipedia', 'https://en.wikipedia.org/wiki/Mega
 const MEGASURVEY: [string, string] = ['Ohio Geological Survey, 2021', 'https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/geology/GF34_Peter_2021.pdf'];
 const DUSERI: [string, string] = ['Digital Atlas of Ordovician Life', 'https://www.ordovicianatlas.org/atlas/mollusca/cephalopoda/orthocerida/proteoceratidae/treptoceras/treptoceras-duseri/'];
 const PETERMAN: [string, string] = ['Peterman and Ritterbush, 2021', 'https://doi.org/10.7717/peerj.11797'];
+const WARD: [string, string] = ['Ward, 1982', 'https://doi.org/10.1017/S0094837300007168'];
+const FREY: [string, string] = ['Frey, 1989', 'https://doi.org/10.1017/S0022336000041238'];
+const BOHEMIA: [string, string] = ['Acta Palaeontologica Polonica, 2020', 'https://doi.org/10.4202/app.00721.2020'];
+const SURVEYP: [string, string] = ['US Geological Survey, Professional Paper 1066-P', 'https://pubs.usgs.gov/pp/1066p/report.pdf'];
+const GIANTS: [string, string] = ['Scientific Reports, 2025', 'https://doi.org/10.1038/s41598-025-13940-1'];
 const JAWS: [string, string] = ['Eriksson and Bergman, 2003', 'https://lup.lub.lu.se/record/309567'];
 
 const HUNDA7: [string, string] = ['Hunda and Hughes, 2007', 'https://trilobyte.ucr.edu/sites/g/files/rcwecm4886/files/2020-07/hundahughes2007.pdf'];
@@ -26,7 +31,7 @@ export const OHIO: Creature[] = [
   {
     id: 'isotelus', name: 'Isotelus', full: 'Isotelus maximus', kind: 'Trilobite', size: 'About 37 cm long when complete, and at least 53 cm judging by one broken piece', lengthCm: 37, ready: true,
     intro: 'A trilobite five times as long as the largest ones of the Cambrian level. Its smooth, broad shell is shaped like a plough, with a head and tail that look much alike.',
-    toObserve: 'Follow a burrow to its end and eat the worm.', toUnderstand: 'Survive a moult until your new shell has hardened.',
+    toObserve: 'As Isotelus, follow a burrow to its end and eat the worm. As Treptoceras, stay near a grown one.', toUnderstand: 'As Isotelus, survive a moult until your new shell has hardened. As Treptoceras, drop on a young one that has rolled up.',
     lived: [
       { text: 'It probably ploughed along just under the surface of the mud, with only its eyes and part of its back showing.', evidence: 'inferred', source: WIKI },
       { text: 'It ate worms and other soft animals. One digging trace from Ohio, the right size and shape for Isotelus, runs into a worm burrow and cuts it off.', evidence: 'fossil', source: WIKI },
@@ -64,21 +69,41 @@ export const OHIO: Creature[] = [
   {
     id: 'treptoceras', name: 'Treptoceras', full: 'Treptoceras duseri', kind: 'Nautiloid, a relative of squid and octopus', size: 'Shell up to 46 cm long and 5.5 cm wide', lengthCm: 46, ready: true,
     intro: 'An animal with arms and a head like a squid, in a long, straight shell. The shell was divided into chambers, and the animal lived in the last and widest one.',
-    toObserve: 'Watch it for a while, or let it drop on you.', toUnderstand: 'Roll up until it lets go, or dodge it twice. In a calm sea, stay near it for longer.',
+    toObserve: 'Watch it for a while, or let it drop on you. As Treptoceras, drop on a meal.', toUnderstand: 'As Isotelus, roll up until it lets go, or dodge it twice. As Treptoceras, add a new chamber to your shell.',
     lived: [
       { text: 'Models of long, straight shells in water hang with the head down. They move well up and down, but only slowly sideways.', evidence: 'inferred', source: PETERMAN },
       { text: 'Animals like it could have sunk onto food on the sea floor from above, and shot upwards to get away.', evidence: 'inferred', source: PETERMAN },
-      { text: 'That Treptoceras ate young trilobites is our guess. No fossil shows what it fed on.', evidence: 'guess' },
+      { text: 'It never moulted. Its shell grew at the wide end, and each time the body moved forward it closed off another chamber behind it.', evidence: 'inferred', source: ATLAS },
+      { text: 'In living Nautilus a new chamber starts out full of liquid and is drained through a tube of living tissue that runs through all the chambers. Treptoceras had such a tube too. In the game this takes seconds instead of weeks.', evidence: 'inferred', source: WARD },
+      { text: 'It lived here, close to the sea floor, and its empty shells did not just drift in from elsewhere.', evidence: 'inferred', source: FREY },
+      { text: 'That Treptoceras ate small trilobites and worms is our guess, and so is what hunted it. No fossil shows either.', evidence: 'guess' },
+      { text: 'How fast it drifted, how often it could jet, and that a cracked chamber leaked for a while are chosen for the game.', evidence: 'guess' },
     ],
     known: [
       { text: 'One layer of shale in southwest Ohio holds so many of its shells, most of them complete, that it is named after it.', evidence: 'fossil', source: DUSERI },
       { text: 'Some shells still show dark lines running lengthwise. They are thought to be left over from its colour pattern, so the stripes here are real, but their colour is not known.', evidence: 'fossil', source: DUSERI },
+      { text: 'Straight-shelled relatives of about the same age began with a first chamber only 1 to 3 mm wide, so the young were tiny. The game starts later, at 5 cm.', evidence: 'inferred', source: BOHEMIA },
       { text: 'Its soft body has never been found. The ten plain arms, the eyes and the skin are guesses based on its living relatives.', evidence: 'guess' },
     ],
   },
   {
+    id: 'endocerid', name: 'Endocerid', full: 'Endoceras or Cameroceras', kind: 'Giant nautiloid, a relative of squid and octopus', size: 'About 2 m in the game. How large it grew here is not known', lengthCm: 200, ready: true,
+    intro: 'The largest shells of this time belong to the endocerids. They were built like Treptoceras, but could be several times as long.',
+    toObserve: 'Play as Treptoceras. Watch it for a while, or let it come down after you.', toUnderstand: 'Get away from it twice by going down. In a calm sea, stay near it for longer.',
+    lived: [
+      { text: 'Like other long, straight shells it probably hung head down in the water.', evidence: 'inferred', source: PETERMAN },
+      { text: 'That it kept to open water and hunted smaller nautiloids is our guess. What it ate is not known.', evidence: 'guess' },
+    ],
+    known: [
+      { text: 'Large straight shells of this group are found in the same Ohio rocks as Treptoceras.', evidence: 'fossil', source: SURVEYP },
+      { text: 'Experts disagree on whether the big Ohio shells should be called Endoceras or Cameroceras. That is why the game uses the name of the whole group.', evidence: 'fossil', source: SURVEYP },
+      { text: 'The longest piece known from anywhere is 3 m long. Lengths of 9 m have often been printed, but no fossil that long exists.', evidence: 'fossil', source: GIANTS },
+      { text: 'Its soft body and its colours are not known. The arms here follow Treptoceras.', evidence: 'guess' },
+    ],
+  },
+  {
     id: 'oenonites', name: 'Oenonites', full: 'Oenonites', kind: 'Jawed bristle worm', size: 'Its length is not known. The largest in the game is about 9 cm', lengthCm: 9, ready: true,
-    intro: 'A worm with a set of hard, dark jaws. It is the main food of Isotelus in this sea.',
+    intro: 'A worm with a set of hard, dark jaws. In the game it is food for both Isotelus and Treptoceras.',
     toObserve: 'Eat one.', toUnderstand: 'Eat five in one life.',
     lived: [
       { text: 'Bristle worms with jaws were very common here. More than 50,000 of their tiny jaws have been collected around Cincinnati, and Oenonites is usually among the most common kinds.', evidence: 'fossil', source: JAWS },

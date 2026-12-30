@@ -8,14 +8,14 @@ import type { Obstacle } from './flora.ts';
 import type { Storm } from './storm.ts';
 
 /** What the small neighbours need to know about the player, and about the hunters. Lengths in cm. */
-export interface Visitor { x: number; z: number; yaw: number; length: number; speed: number; digging: boolean }
+export interface Visitor { x: number; z: number; yaw: number; length: number; speed: number; digging: boolean; /** For one that hangs in the water, upright: the height of its arms, and how wide it is to each side. */ above?: number; body?: number }
 export interface Threat { x: number; z: number; length: number }
 /** Something worth telling the player: one rolled up, opened again, snapped shut, dug itself out, finished its clam, or a snail was found on a sea lily. */
 export type News = 'rolled' | 'opened' | 'snapped' | 'dugout' | 'finished' | 'perched';
 /** The top of a sea lily with a snail on it. */
 export interface Perch { x: number; y: number; z: number; size: number }
 
-interface Bug { x: number; z: number; yaw: number; goal: number; length: number; act: number; ball: boolean; calm: number; timer: number; stride: number; vx: number; vz: number; roll: number; mine: boolean }
+export interface Bug { x: number; z: number; yaw: number; goal: number; length: number; act: number; ball: boolean; calm: number; timer: number; stride: number; vx: number; vz: number; roll: number; mine: boolean; fright: number; pinned: boolean }
 interface Shell { x: number; z: number; yaw: number; size: number; act: number; shut: number; hop: number; vx: number; vz: number; deep: number; beats: number; wait: number; dug: number; phase: number }
 interface Star { x: number; z: number; yaw: number; span: number; act: number; at: number; time: number; clams: { x: number; z: number; yaw: number; size: number; act: number; up: number }[]; phase: number }
 interface Crawler { x: number; z: number; yaw: number; size: number; hide: number; phase: number }
@@ -23,6 +23,8 @@ interface Crawler { x: number; z: number; yaw: number; size: number; hide: numbe
 /** The ball Flexicalymene rolls into, for a length of 1. */
 export const BALL = coil(FLEXI_CURL, 1);
 const STAR_MEAL = 40;
+/** How long Flexicalymene takes to react to something from above, in seconds, and how far it may have rolled up and still be caught. */
+const STARTLE = 0.3; export const SHUT = 0.7;
 
 /**
  * Flexicalymene, Rafinesquina, Promopalaeaster with its clams, and Cyclonema around the player. Wherever the player goes there are a
@@ -37,7 +39,7 @@ export class Residents {
 
   constructor(ground: Ground, rocks: Obstacle[], perches: Perch[], storm: Storm, edge: number, density: number, rand: () => number = Math.random) {
     this.ground = ground; this.rocks = rocks; this.perches = perches; this.storm = storm; this.edge = edge; this.rand = rand; const many = (n: number) => Math.max(2, Math.round(n * (0.5 + 0.5 * Math.min(1, density)))), fine = density >= 1 ? 1 : 0.6;
-    for (let i = 0; i < many(12); i++) this.bugs.push({ x: 0, z: 0, yaw: 0, goal: 0, length: 1.6 + rand() * 1.6, act: 0, ball: false, calm: 0, timer: 0, stride: rand() * 9, vx: 0, vz: 0, roll: 0, mine: false });
+    for (let i = 0; i < many(12); i++) this.bugs.push({ x: 0, z: 0, yaw: 0, goal: 0, length: 1.6 + rand() * 1.6, act: 0, ball: false, calm: 0, timer: 0, stride: rand() * 9, vx: 0, vz: 0, roll: 0, mine: false, fright: 0, pinned: false });
     for (let i = 0; i < many(18); i++) this.shells.push({ x: 0, z: 0, yaw: 0, size: 2.8 + rand() * 1.4, act: 0.4, shut: 0, hop: 0, vx: 0, vz: 0, deep: 0, beats: 0, wait: 0, dug: 0, phase: rand() * 9 });
     for (let i = 0; i < 3; i++) this.stars.push({ x: 0, z: 0, yaw: 0, span: 6.4 + rand() * 2, act: 0, at: 0, time: 0, clams: [0, 1].map(() => ({ x: 0, z: 0, yaw: 0, size: 3 + rand() * 0.7, act: 0, up: 0 })), phase: rand() * 9 });
     for (let i = 0; i < 4; i++) this.crawlers.push({ x: 0, z: 0, yaw: 0, size: 1.5 + rand() * 0.6, hide: 0, phase: rand() * 9 });
@@ -54,7 +56,9 @@ export class Residents {
 
   /** Puts everybody down around the player, for a start or after a jump. */
   gather(me: Visitor): void { this.started = false; const R = this.reach(me); this.bugs.forEach((b, i) => this.bug(b, me, i < 2 ? 0.25 : 0.35, i < 2 ? 0.4 : 1)); for (let i = 0; i < this.shells.length; i += 6) this.bed(i, me, i ? 0.35 : 0.25, i ? 1 : 0.45); this.stars.forEach((s, i) => this.star(s, me, i ? 0.5 : 0.35, i ? 1 : 0.55)); this.crawlers.forEach((c) => this.crawler(c, me, R * 0.2)); this.started = true; }
-  private bug(b: Bug, me: Visitor, a = 0.8, c = 1.05): void { const R = this.reach(me); Object.assign(b, this.spot(me, R * a, R * c, 3), { yaw: this.rand() * 6.283, act: 0, ball: false, timer: this.rand() * 4, vx: 0, vz: 0, roll: 0, mine: false }); b.goal = b.yaw; }
+  private bug(b: Bug, me: Visitor, a = 0.8, c = 1.05): void { const R = this.reach(me); Object.assign(b, this.spot(me, R * a, R * c, 3), { yaw: this.rand() * 6.283, act: 0, ball: false, timer: this.rand() * 4, vx: 0, vz: 0, roll: 0, mine: false, fright: 0, pinned: false }); b.goal = b.yaw; }
+  /** One was eaten, so another turns up elsewhere. */
+  take(b: Bug, me: Visitor): void { this.bug(b, me); }
   /** Living shells lie in loose beds of up to six. */
   private bed(i: number, me: Visitor, a = 0.85, c = 1.1): void {
     const R = this.reach(me), at = this.spot(me, R * a, R * c, 10);
@@ -72,6 +76,7 @@ export class Residents {
 
   /** Distance from the player's body, not from its middle. */
   private gap(me: Visitor, x: number, z: number): { d: number; x: number; z: number } {
+    if (me.body !== undefined) { const dx = x - me.x, dz = z - me.z, l = Math.hypot(dx, dz) || 1e-3; return { d: Math.hypot(l, me.above ?? 0) - me.body, x: dx / l, z: dz / l }; }
     const s = Math.sin(me.yaw), c = Math.cos(me.yaw), a = me.length * 0.22, t = clamp((x - me.x) * s + (z - me.z) * c, -a, a), dx = x - me.x - s * t, dz = z - me.z - c * t, l = Math.hypot(dx, dz) || 1e-3; return { d: l - me.length * 0.3, x: dx / l, z: dz / l };
   }
   private tell(kind: News, at: { x: number; z: number }): void { this.news.push({ kind, x: at.x, z: at.z }); }
@@ -91,7 +96,10 @@ export class Residents {
   }
 
   private moveBug(dt: number, b: Bug, me: Visitor, threats: Threat[], alive: boolean): void {
-    const g = this.gap(me, b.x, b.z), r = BALL.radius * b.length, storm = this.storm.push, close = alive && (g.d < 2.5 || (g.d < 5 + me.length * 0.16 && me.speed > 2.5)), hunted = threats.some((t) => Math.hypot(t.x - b.x, t.z - b.z) < t.length * 0.55 + 5);
+    if (b.pinned) { b.stride = Math.abs(b.stride) + dt * 16; b.act = 0; this.locals.push({ id: 'flexicalymene', x: b.x, y: this.ground.height(b.x, b.z) + 0.4, z: b.z, length: b.length }); return; }
+    const g = this.gap(me, b.x, b.z), r = BALL.radius * b.length, storm = this.storm.push, scared = alive && (g.d < 2.5 || (g.d < 5 + me.length * 0.16 && me.speed > 2.5)); b.fright = scared ? b.fright + dt : 0;
+    // It takes a moment to notice something coming down from straight above.
+    const close = scared && (me.above === undefined || b.ball || b.fright > STARTLE), hunted = threats.some((t) => Math.hypot(t.x - b.x, t.z - b.z) < t.length * 0.55 + 5);
     if (close || hunted || storm > 0.25) { if (!b.ball) { b.ball = true; b.mine = close; if (close) this.tell('rolled', b); } b.calm = 3 + this.rand() * 2; if (close) b.mine = true; } else if (b.ball && (b.calm -= dt) <= 0 && Math.hypot(b.vx, b.vz) < 0.4) { b.ball = false; b.timer = 1.5; if (b.mine) this.tell('opened', b); b.mine = false; }
     b.act = damp(b.act, b.ball ? 1 : 0, b.ball ? 9 : 2.2, dt);
     let v = 0;
