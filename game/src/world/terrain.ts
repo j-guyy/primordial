@@ -1,11 +1,22 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionLocal, positionWorld, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { clamp, fbm, lerp, noise2, smooth } from '../core/noise.ts';
 import { maskTexture, mudTexture } from './textures.ts';
 
 export const WORLD = 240; // cm across the detailed patch
-const N = 480, CELL = WORLD / N, ROW = N + 1;
-const MAX_DIG = 0.8;
+
+/** What makes one sea floor differ from another. Lengths are cm. */
+export interface Floor {
+  /** Side of the finely modelled square that slides along under the player and can be dug, and how many cells it is cut into. */
+  size: number; cells: number;
+  /** How deep it can be dug, and how high the mud heaps up beside. */
+  deep: number; heap: number;
+  height(x: number, z: number): number; material(texture: number): THREE.MeshStandardNodeMaterial;
+  /** Share of the ground covered by shells, 0 to 1, for the material. */
+  cover?(x: number, z: number): number;
+  /** Side of the whole sea floor, and the cell size of the simple floor that shows outside the square. */
+  span: number; coarse: number;
+}
 
 /** Shape of the undisturbed sea floor, in cm. Flat enough to walk, never flat to the eye. */
 export function baseHeight(x: number, z: number): number {
@@ -18,85 +29,103 @@ export function baseHeight(x: number, z: number): number {
   return swell + lumps + small + mound + smooth(150, 800, far) * 26 * fbm(X / 210, Z / 210, 3, 44);
 }
 
-export class Terrain {
-  readonly mesh = new THREE.Group();
-  private base = new Float32Array(ROW * ROW);
-  private delta = new Float32Array(ROW * ROW);
-  private pos: THREE.BufferAttribute;
-  private nor: THREE.BufferAttribute;
-  private dug: THREE.BufferAttribute;
+export const BURGESS: Floor = { size: WORLD, cells: 480, deep: 0.8, heap: 0.45, height: baseHeight, material: mudAndMat, span: 3400, coarse: 10 };
 
-  constructor(texSize: number) {
-    const material = this.material(texSize);
-    const g = new THREE.BufferGeometry();
-    const pos = new Float32Array(ROW * ROW * 3), idx = new Uint32Array(N * N * 6);
-    for (let j = 0; j < ROW; j++) for (let i = 0; i < ROW; i++) {
-      const n = j * ROW + i, x = i * CELL - WORLD / 2, z = j * CELL - WORLD / 2;
-      this.base[n] = baseHeight(x, z);
-      pos[n * 3] = x; pos[n * 3 + 1] = this.base[n]; pos[n * 3 + 2] = z;
-    }
+const TILE = 32, SLIDE = 16;
+
+export class Terrain {
+  readonly mesh = new THREE.Group(); readonly floor: Floor;
+  private base: Float32Array; private delta: Float32Array; private cover: Float32Array | null;
+  private pos: THREE.BufferAttribute; private nor: THREE.BufferAttribute; private dug: THREE.BufferAttribute; private shells: THREE.BufferAttribute | null = null; private plain: THREE.BufferAttribute;
+  private rough: Float32Array; private readonly across: number;
+  private near: THREE.Mesh; private readonly cell: number;
+  /** Where the middle of the square is, in cells, and the same in cm for the coarse floor, which leaves that square open. */
+  private ox = 0; private oz = 0; private middle = uniform(new THREE.Vector2());
+  /** Everything ever dug, in tiles, so that a furrow is still there when the player comes back. */
+  private kept = new Map<string, Float32Array>();
+  /** Set when the whole square has to go to the graphics card again. */
+  private whole = false;
+  /** Told where the floor has just been dug, so that whatever lies there can move. */
+  onDig: (x: number, z: number, radius: number) => void = () => {};
+
+  constructor(texSize: number, floor: Floor = BURGESS) {
+    this.floor = floor;
+    const { size, cells: N } = floor, CELL = this.cell = size / N, ROW = N + 1, material = floor.material(texSize);
+    this.base = new Float32Array(ROW * ROW); this.delta = new Float32Array(ROW * ROW); this.cover = floor.cover ? new Float32Array(ROW * ROW) : null;
+    const n = this.across = Math.round(floor.span / floor.coarse); this.rough = new Float32Array((n + 1) ** 2);
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) this.rough[j * (n + 1) + i] = floor.height((i - n / 2) * floor.coarse, (j - n / 2) * floor.coarse) - 0.05;
+    const g = new THREE.BufferGeometry(), pos = new Float32Array(ROW * ROW * 3), idx = new Uint32Array(N * N * 6);
+    for (let j = 0; j < ROW; j++) for (let i = 0; i < ROW; i++) { const n = j * ROW + i; pos[n * 3] = i * CELL - size / 2; pos[n * 3 + 2] = j * CELL - size / 2; }
     let k = 0;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const a = j * ROW + i, b = a + 1, c = a + ROW, d = c + 1;
       idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d;
     }
-    this.pos = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
-    this.nor = new THREE.BufferAttribute(new Float32Array(ROW * ROW * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    this.dug = new THREE.BufferAttribute(new Float32Array(ROW * ROW), 1).setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('position', this.pos); g.setAttribute('normal', this.nor); g.setAttribute('dug', this.dug);
+    const live = (a: Float32Array, n: number) => new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage);
+    this.pos = live(pos, 3); this.nor = live(new Float32Array(ROW * ROW * 3), 3); this.dug = live(new Float32Array(ROW * ROW), 1); this.plain = live(new Float32Array(ROW * ROW), 1);
+    this.fill(0, 0, N, N);
+    g.setAttribute('position', this.pos); g.setAttribute('normal', this.nor); g.setAttribute('dug', this.dug); g.setAttribute('plain', this.plain);
+    if (this.cover) g.setAttribute('cover', this.shells = live(this.cover, 1));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     this.normals(0, 0, N, N);
-    const near = new THREE.Mesh(g, material);
-    near.receiveShadow = true; near.frustumCulled = false;
-    this.mesh.add(near, this.surroundings(material));
+    // Towards its rim the square eases into the simple floor, so that no step shows where they meet.
+    const rim = positionLocal.xz.abs(), ease = smoothstep(size * 0.42, size * 0.492, rim.x.max(rim.y));
+    material.positionNode = vec3(positionLocal.x, mix(positionLocal.y, attribute('plain', 'float'), ease), positionLocal.z);
+    this.near = new THREE.Mesh(g, material);
+    this.near.receiveShadow = true; this.near.frustumCulled = false; this.near.onBeforeRender = () => { this.whole = false; };
+    this.mesh.add(this.near, this.beyond(floor.material(texSize)));
   }
 
-  /** A coarse ring that carries the sea floor out into the haze. */
-  private surroundings(material: THREE.Material): THREE.Mesh {
-    const rings = 130, seg = 360, pos: number[] = [], idx: number[] = [];
-    for (let r = 0; r <= rings; r++) for (let s = 0; s <= seg; s++) {
-      const a = (s / seg) * Math.PI * 2, c = Math.cos(a), d = Math.sin(a);
-      const inner = (WORLD / 2 - 1) / Math.max(Math.abs(c), Math.abs(d));
-      const rad = lerp(inner, 1000, Math.pow(r / rings, 2)), x = c * rad, z = d * rad;
-      pos.push(x, baseHeight(x, z) - (r === 0 ? 0.6 : 0.05), z);
+  /** Works out the ground of some cells of the square, with whatever was dug there before. */
+  private fill(i0: number, j0: number, i1: number, j1: number): void {
+    const { cells: N, height, cover } = this.floor, ROW = N + 1, CELL = this.cell, p = this.pos.array as Float32Array, d = this.dug.array as Float32Array;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const n = j * ROW + i, a = i - N / 2 + this.ox, b = j - N / 2 + this.oz, x = a * CELL, z = b * CELL;
+      this.base[n] = height(x, z); if (cover) this.cover![n] = cover(x, z);
+      const v = this.delta[n] = this.kept.size ? this.tile(a, b)?.[this.spot(a, b)] ?? 0 : 0;
+      p[n * 3 + 1] = this.base[n] + v; d[n] = Math.max(-v, Math.max(0, v) * 1.4); (this.plain.array as Float32Array)[n] = this.simple(x, z);
     }
-    for (let r = 0; r < rings; r++) for (let s = 0; s < seg; s++) {
-      const a = r * (seg + 1) + s, b = a + 1, c = a + seg + 1, d = c + 1;
-      idx.push(a, b, c, b, d, c);
+  }
+  /** Height of the simple floor, exactly as its triangles run. */
+  private simple(x: number, z: number): number {
+    const n = this.across, c = this.floor.coarse, a = clamp(x / c + n / 2, 0, n - 1e-3), b = clamp(z / c + n / 2, 0, n - 1e-3), i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, k = j * (n + 1) + i, R = this.rough;
+    return u + v < 1 ? R[k] + u * (R[k + 1] - R[k]) + v * (R[k + n + 1] - R[k]) : R[k + n + 2] + (1 - u) * (R[k + n + 1] - R[k + n + 2]) + (1 - v) * (R[k + 1] - R[k + n + 2]);
+  }
+  private tile(a: number, b: number, make = false): Float32Array | undefined { const k = `${Math.floor(a / TILE)} ${Math.floor(b / TILE)}`; let t = this.kept.get(k); if (!t && make) this.kept.set(k, t = new Float32Array(TILE * TILE)); return t; }
+  private spot(a: number, b: number): number { return (((b % TILE) + TILE) % TILE) * TILE + (((a % TILE) + TILE) % TILE); }
+
+  /** Slides the square along when the player nears its rim. Only the strip that comes into it has to be worked out. */
+  follow(x: number, z: number): void {
+    const N = this.floor.cells, move = (v: number, o: number) => { const d = v / this.cell - o; return Math.abs(d) < SLIDE * 1.2 ? 0 : Math.round(d / SLIDE) * SLIDE; };
+    const dx = move(x, this.ox), dz = move(z, this.oz); if (!dx && !dz) return;
+    this.ox += dx; this.oz += dz; const ROW = N + 1; this.near.position.set(this.ox * this.cell, 0, this.oz * this.cell); this.middle.value.set(this.near.position.x, this.near.position.z);
+    if (Math.abs(dx) >= N || Math.abs(dz) >= N) { this.fill(0, 0, N, N); this.normals(0, 0, N, N); }
+    else {
+      // Rows are moved in the order that never overwrites one still to be read.
+      const cols = ROW - Math.abs(dx), rows = ROW - Math.abs(dz), si = Math.max(0, dx), ti = Math.max(0, -dx), p = this.pos.array as Float32Array;
+      for (let q = 0; q < rows; q++) {
+        const to = dz >= 0 ? q : ROW - 1 - q, s = (to + dz) * ROW + si, t = to * ROW + ti;
+        for (const a of [this.base, this.delta, this.dug.array as Float32Array, this.plain.array as Float32Array, ...(this.cover ? [this.cover] : [])]) a.copyWithin(t, s, s + cols);
+        (this.nor.array as Float32Array).copyWithin(t * 3, s * 3, (s + cols) * 3);
+      }
+      for (let n = 0; n < ROW * ROW; n++) p[n * 3 + 1] = this.base[n] + this.delta[n];
+      if (dx) this.fill(dx > 0 ? N - dx + 1 : 0, 0, dx > 0 ? N : -dx - 1, N); if (dz) this.fill(0, dz > 0 ? N - dz + 1 : 0, N, dz > 0 ? N : -dz - 1);
+      if (dx) this.normals(dx > 0 ? N - dx - 1 : 0, 0, dx > 0 ? N : -dx + 1, N); if (dz) this.normals(0, dz > 0 ? N - dz - 1 : 0, N, dz > 0 ? N : -dz + 1);
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('dug', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3), 1));
-    g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, material); m.receiveShadow = true;
-    return m;
+    this.whole = true; for (const a of [this.pos, this.nor, this.dug, this.plain, this.shells]) if (a) { a.clearUpdateRanges(); a.needsUpdate = true; }
   }
 
-  private material(size: number): THREE.Material {
-    const m = new THREE.MeshStandardNodeMaterial();
-    const mud = mudTexture(size), mask = maskTexture(size);
-    const p = positionWorld.xz;
-    const a = texture(mud, p.div(7.3)), b = texture(mud, p.mul(0.383).add(0.37).div(1.1).yx), c = texture(mud, p.div(31).add(0.2));
-    const big = texture(mask, p.div(83)), mid = texture(mask, p.div(29).add(0.31).yx);
-    const dug = smoothstep(0.05, 0.5, attribute('dug', 'float'));
-    // Microbial mat: a thin dark sheet with ragged edges and holes, as in Morania.
-    const sheet = smoothstep(0.47, 0.53, big.r.mul(0.7).add(mid.r.mul(0.4)).add(a.a.sub(0.5).mul(0.16)))
-      .mul(smoothstep(0.1, 0.85, mid.b.add(a.a.sub(0.5).mul(1.5)).add(c.a.sub(0.5)))).mul(float(1).sub(dug));
-    const wet = vec3(0.105, 0.088, 0.066), dry = vec3(0.2, 0.172, 0.132), deep = vec3(0.06, 0.056, 0.05);
-    const tone = a.a.mul(0.5).add(b.a.mul(0.3)).add(big.g.mul(0.35));
-    let mudColor = mix(wet, dry, smoothstep(0.3, 0.85, tone)).mul(mid.a.mul(0.35).add(0.82));
-    mudColor = mix(mudColor, deep, dug.mul(0.7));
-    const mat = mix(vec3(0.018, 0.034, 0.03), vec3(0.06, 0.075, 0.042), smoothstep(0.35, 0.8, b.a));
-    m.colorNode = vec4(mix(mudColor, mat, sheet.mul(0.92)), 1);
-    m.roughnessNode = mix(float(0.95), float(0.7), sheet).sub(a.a.mul(0.08));
-    const bump = a.xy.sub(0.5).mul(1.15).add(b.xy.sub(0.5).yx.mul(0.9)).add(c.xy.sub(0.5).mul(0.6)).mul(mix(float(1.25), float(0.6), sheet));
-    const n = normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize();
-    m.normalNode = cameraViewMatrix.mul(vec4(n, 0)).xyz.normalize();
-    m.metalness = 0;
-    return m;
+  /** The simple floor of a wide level. It leaves out the square that is drawn in full. */
+  private beyond(material: THREE.MeshStandardNodeMaterial): THREE.Mesh {
+    const { span, cover } = this.floor, n = this.across, g = new THREE.PlaneGeometry(span, span, n, n).rotateX(-Math.PI / 2), p = g.attributes.position as THREE.BufferAttribute, shells = new Float32Array(p.count);
+    for (let i = 0; i < p.count; i++) { p.setY(i, this.rough[i]); shells[i] = cover?.(p.getX(i), p.getZ(i)) ?? 0; }
+    g.setAttribute('dug', new THREE.BufferAttribute(new Float32Array(p.count), 1)); if (this.cover) g.setAttribute('cover', new THREE.BufferAttribute(shells, 1)); g.computeVertexNormals();
+    const away = positionWorld.xz.sub(this.middle).abs(); material.maskNode = away.x.max(away.y).greaterThan(this.floor.size / 2 - this.cell * 2);
+    const m = new THREE.Mesh(g, material); m.receiveShadow = true; m.frustumCulled = false; return m;
   }
 
   private normals(i0: number, j0: number, i1: number, j1: number): void {
+    const N = this.floor.cells, CELL = this.cell, ROW = N + 1;
     const p = this.pos.array as Float32Array, n = this.nor.array as Float32Array;
     for (let j = Math.max(0, j0); j <= Math.min(N, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(N, i1); i++) {
       const at = (a: number, b: number) => p[(clamp(b, 0, N) * ROW + clamp(a, 0, N)) * 3 + 1];
@@ -106,8 +135,9 @@ export class Terrain {
   }
 
   height(x: number, z: number): number {
-    if (Math.abs(x) > WORLD / 2 - 1 || Math.abs(z) > WORLD / 2 - 1) return baseHeight(x, z) - 0.05; // the outer floor, which cannot be dug
-    const u = clamp((x + WORLD / 2) / CELL, 0, N - 1e-3), v = clamp((z + WORLD / 2) / CELL, 0, N - 1e-3);
+    const { size, cells: N, height } = this.floor, ROW = N + 1, lx = x - this.ox * this.cell, lz = z - this.oz * this.cell;
+    if (Math.abs(lx) > size / 2 - 1 || Math.abs(lz) > size / 2 - 1) return height(x, z) - 0.05; // outside the square that can be dug
+    const u = clamp((lx + size / 2) / this.cell, 0, N - 1e-3), v = clamp((lz + size / 2) / this.cell, 0, N - 1e-3);
     const i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, n = j * ROW + i;
     const h = (k: number) => this.base[k] + this.delta[k];
     return lerp(lerp(h(n), h(n + 1), f), lerp(h(n + ROW), h(n + ROW + 1), f), g);
@@ -115,28 +145,55 @@ export class Terrain {
 
   /** How far the mud has been dug out here, in cm. */
   depth(x: number, z: number): number {
-    const i = Math.round((x + WORLD / 2) / CELL), j = Math.round((z + WORLD / 2) / CELL);
-    return i < 0 || j < 0 || i > N || j > N ? 0 : -this.delta[j * ROW + i];
+    const { size, cells: N } = this.floor, i = Math.round((x + size / 2) / this.cell) - this.ox, j = Math.round((z + size / 2) / this.cell) - this.oz;
+    return i < 0 || j < 0 || i > N || j > N ? 0 : -this.delta[j * (N + 1) + i];
   }
 
   /** Scoops mud out around a point and heaps some of it at the rim. */
   dig(x: number, z: number, radius: number, amount: number): void {
-    const reach = radius * 1.7, ci = (x + WORLD / 2) / CELL, cj = (z + WORLD / 2) / CELL, r = Math.ceil(reach / CELL);
+    const { size, cells: N, deep, heap } = this.floor, CELL = this.cell, ROW = N + 1;
+    const reach = radius * 1.7, ci = (x + size / 2) / CELL - this.ox, cj = (z + size / 2) / CELL - this.oz, r = Math.ceil(reach / CELL);
     const i0 = Math.max(0, Math.floor(ci) - r), i1 = Math.min(N, Math.ceil(ci) + r);
     const j0 = Math.max(0, Math.floor(cj) - r), j1 = Math.min(N, Math.ceil(cj) + r);
     if (i0 > i1 || j0 > j1) return;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const d = Math.hypot(i - ci, j - cj) * CELL / radius, n = j * ROW + i;
+      const d = Math.hypot(i - ci, j - cj) * CELL / radius, n = j * ROW + i, a = i - N / 2 + this.ox, b = j - N / 2 + this.oz;
       const scoop = d < 1 ? -((1 - d * d) ** 1.5) : 0, rim = 0.4 * Math.exp(-(((d - 1.22) / 0.2) ** 2));
-      const rough = 0.6 + 0.8 * noise2(i * 0.7, j * 0.7, 5);
-      this.delta[n] = clamp(this.delta[n] + (scoop + rim) * amount * rough, -MAX_DIG, 0.45);
-      (this.pos.array as Float32Array)[n * 3 + 1] = this.base[n] + this.delta[n];
-      (this.dug.array as Float32Array)[n] = Math.max(-this.delta[n], Math.max(0, this.delta[n]) * 1.4);
+      const rough = 0.6 + 0.8 * noise2(a * 0.7 + 900, b * 0.7 + 900, 5), v = this.delta[n] = clamp(this.delta[n] + (scoop + rim) * amount * rough, -deep, heap);
+      this.tile(a, b, true)![this.spot(a, b)] = v;
+      (this.pos.array as Float32Array)[n * 3 + 1] = this.base[n] + v;
+      (this.dug.array as Float32Array)[n] = Math.max(-v, Math.max(0, v) * 1.4);
     }
     this.normals(i0 - 1, j0 - 1, i1 + 1, j1 + 1);
     const start = Math.max(0, j0 - 1) * ROW, count = (Math.min(N, j1 + 1) - Math.max(0, j0 - 1) + 1) * ROW;
     for (const [a, s] of [[this.pos, 3], [this.nor, 3], [this.dug, 1]] as const) {
-      a.clearUpdateRanges(); a.addUpdateRange(start * s, count * s); a.needsUpdate = true;
+      if (!this.whole) { if (a.updateRanges.length > 6) a.clearUpdateRanges(), a.addUpdateRange(0, a.array.length); else a.addUpdateRange(start * s, count * s); } a.needsUpdate = true;
     }
+    this.onDig(x, z, radius);
   }
+}
+
+/** The Burgess Shale: soft grey-brown mud under patches of microbial mat. */
+function mudAndMat(size: number): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial();
+  const mud = mudTexture(size), mask = maskTexture(size);
+  const p = positionWorld.xz;
+  const a = texture(mud, p.div(7.3)), b = texture(mud, p.mul(0.383).add(0.37).div(1.1).yx), c = texture(mud, p.div(31).add(0.2));
+  const big = texture(mask, p.div(83)), mid = texture(mask, p.div(29).add(0.31).yx);
+  const dug = smoothstep(0.05, 0.5, attribute('dug', 'float'));
+  // Microbial mat: a thin dark sheet with ragged edges and holes, as in Morania.
+  const sheet = smoothstep(0.47, 0.53, big.r.mul(0.7).add(mid.r.mul(0.4)).add(a.a.sub(0.5).mul(0.16)))
+    .mul(smoothstep(0.1, 0.85, mid.b.add(a.a.sub(0.5).mul(1.5)).add(c.a.sub(0.5)))).mul(float(1).sub(dug));
+  const wet = vec3(0.105, 0.088, 0.066), dry = vec3(0.2, 0.172, 0.132), deep = vec3(0.06, 0.056, 0.05);
+  const tone = a.a.mul(0.5).add(b.a.mul(0.3)).add(big.g.mul(0.35));
+  let mudColor = mix(wet, dry, smoothstep(0.3, 0.85, tone)).mul(mid.a.mul(0.35).add(0.82));
+  mudColor = mix(mudColor, deep, dug.mul(0.7));
+  const mat = mix(vec3(0.018, 0.034, 0.03), vec3(0.06, 0.075, 0.042), smoothstep(0.35, 0.8, b.a));
+  m.colorNode = vec4(mix(mudColor, mat, sheet.mul(0.92)), 1);
+  m.roughnessNode = mix(float(0.95), float(0.7), sheet).sub(a.a.mul(0.08));
+  const bump = a.xy.sub(0.5).mul(1.15).add(b.xy.sub(0.5).yx.mul(0.9)).add(c.xy.sub(0.5).mul(0.6)).mul(mix(float(1.25), float(0.6), sheet));
+  const n = normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize();
+  m.normalNode = cameraViewMatrix.mul(vec4(n, 0)).xyz.normalize();
+  m.metalness = 0;
+  return m;
 }
