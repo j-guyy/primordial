@@ -27,7 +27,7 @@ export const ordovician: Period = {
   grow: (terrain, _silt, preset) => buildOhio(terrain, preset.density, preset.texture, EDGE),
   models: (texture) => { const flat = { height: () => 0, dig: () => {} }; return {
     isotelus: () => standing(new Walker(isotelus, flat, () => {}, texture)),
-    megalograptus: () => { const w = new SeaScorpion(flat, () => {}, texture), m = standing(w); let t = 0; return { ...m, size: 9.5, live: (dt) => { t += dt; w.reach = Math.max(0, Math.sin(t * 0.55)) ** 6; w.pose2(dt); } }; },
+    megalograptus: () => { const w = new SeaScorpion(flat, () => {}, texture), m = standing(w); let t = 0; return { ...m, size: 7.6, live: (dt) => { t += dt; w.reach = Math.max(0, Math.sin(t * 0.55)) ** 6; w.pose2(dt); } }; },
     treptoceras: () => { const f = treptocerasFlock(1, 1.4), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 7, mid: 7.4, live: (dt) => { t += dt; f.set(0, { x: 0, y: 8.6 + 0.25 * Math.sin(t * 0.8), z: 0 }, 11, 0.4, -Math.PI / 2 + 0.05 * Math.sin(t * 0.6), t * 1.6, 1, 0.5 * Math.max(0, Math.sin(t * 0.5)) ** 4); } }; },
     oenonites: () => { const f = jawedWorms(1, 1.6), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 5, live: (dt) => { t += dt; f.set(0, { x: 0, y: 0.45, z: 0 }, 11, 0, 0, t * 3.2, 0.9); } }; },
   }; },

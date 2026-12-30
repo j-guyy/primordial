@@ -84,6 +84,6 @@ export const isotelus: Anatomy = {
   feelers: [{ root: [0.42, -0.02, HALF - 0.75], dir: [0.5, 0.1, 1], length: 3.1, radius: 0.05, rings: 70 }],
   limb: 0x7a5f38, gill: 0x80503a,
   plough: { rate: 2.6, drag: 0.42, radius: 2.15, ahead: 1.25 },
-  curl: { hinge: 0.55, turn: 3.32, back: 1.6, lift: 0.95 },
+  curl: { hinge: 0.7, turn: 3.37, back: 1.6, lift: 0.64 },
   walk: ISOTELUS.walkSpeed.value, run: ISOTELUS.walkSpeed.value * 1.8, swim: 0, turn: 1.5,
 };

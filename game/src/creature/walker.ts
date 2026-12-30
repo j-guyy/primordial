@@ -49,7 +49,7 @@ export class Walker {
   rolled = 0;
   /** 1 just after a moult, when the shell is pale and soft; and how large the bite scar is. */
   readonly soft = uniform(0); readonly scar = uniform(0);
-  private body = new THREE.Group(); private belly!: THREE.Mesh;
+  private body = new THREE.Group(); private belly!: THREE.Mesh; private core?: THREE.Mesh;
   private plates: { mesh: THREE.Object3D; z: number }[] = [];
   private legs: Leg[] = [];
   private podomeres: THREE.InstancedMesh[] = [];
@@ -75,6 +75,8 @@ export class Walker {
     // Soft underside that the legs hang from.
     const belly = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24).scale(A.belly.x, A.belly.y, A.belly.z).translate(0, A.belly.lift, 0), soft);
     belly.castShadow = true; this.body.add(belly); this.belly = belly;
+    // Rolled up, the folded legs and gills fill the ball. From outside they are only a dark mass in the gap.
+    if (A.curl) { this.core = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), new THREE.MeshStandardNodeMaterial({ color: 0x1c130c, roughness: 0.75 })); this.core.visible = false; this.body.add(this.core); }
 
     A.legs.forEach((g, i) => {
       for (const side of [1, -1]) {
@@ -246,7 +248,7 @@ export class Walker {
   }
 
   private updatePlates(): void {
-    const show = this.rolled < 0.45; this.gills.visible = show; for (const p of this.podomeres) p.visible = show; for (const f of this.feelers) f.mesh.visible = show; this.belly.scale.setScalar(Math.max(0.01, 1 - this.rolled * 1.3)); this.belly.visible = this.rolled < 0.75;
+    const show = this.rolled < 0.45; this.gills.visible = show; for (const p of this.podomeres) p.visible = show; for (const f of this.feelers) f.mesh.visible = show; this.belly.scale.setScalar(Math.max(0.01, 1 - this.rolled * 1.3)); this.belly.visible = this.rolled < 0.75; if (this.core) this.core.visible = this.rolled > 0.6;
     if (this.anatomy.curl && this.rolled > 0.002) { this.coil(this.anatomy.curl, this.rolled); return; }
     for (const p of this.plates) {
       const v = new THREE.Vector3(0, 0, p.z); this.bend(v, p.z);
@@ -259,8 +261,9 @@ export class Walker {
     const P = this.plates, n = P.length - 1, step = (c.turn * k) / n, first = P[0].z, seg = (first - P[n].z) / (n - 1); let a = (c.turn - Math.PI) * 0.5 * k, y = c.hinge, z = first - c.back * k;
     const set = (i: number, py: number, pz: number) => { P[i].mesh.position.set(0, py - Math.cos(a) * c.hinge, pz - Math.sin(a) * c.hinge); P[i].mesh.rotation.set(a, 0, 0); };
     set(0, y, z);
-    for (let i = 1; i < n; i++) { a -= step; const y2 = y + Math.sin(a) * seg, z2 = z - Math.cos(a) * seg; set(i, (y + y2) / 2, (z + z2) / 2); P[i].mesh.scale.z = 1 + 0.75 * k; y = y2; z = z2; }
+    for (let i = 1; i < n; i++) { a -= step; const y2 = y + Math.sin(a) * seg, z2 = z - Math.cos(a) * seg; set(i, (y + y2) / 2, (z + z2) / 2); P[i].mesh.scale.z = 1 + 0.6 * k; y = y2; z = z2; }
     a -= step; set(n, y, z);
+    const top = P[0].mesh.position, low = P[n].mesh.position, A = this.anatomy, full = smooth(0.6, 1, k); this.core!.position.set(0, (top.y + low.y) / 2 + c.hinge * 0.1, (top.z + low.z) / 2 + A.half * 0.16); this.core!.scale.set(A.width * 0.76, Math.max(0.05, Math.abs(top.y - low.y) * 0.5 + c.hinge * 0.35), A.half * 0.29).multiplyScalar(Math.max(0.01, full));
   }
 
   private updateLegs(dt: number): void {

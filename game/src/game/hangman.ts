@@ -1,7 +1,7 @@
 import { clamp, damp } from '../core/noise.ts';
 
 /** What a hanging Treptoceras knows about its prey. `walk` is how fast that prey walks, in cm/s, so that the chase is fair at any size. */
-export interface Below { x: number; z: number; length: number; walk: number; hidden: boolean; rolled: boolean; wanted: boolean }
+export interface Below { x: number; z: number; length: number; walk: number; hidden: boolean; rolled: boolean; wanted: boolean; /** In a calm sea it still comes by, to be looked at. */ visit?: boolean }
 export type HangMood = 'drift' | 'notice' | 'drop' | 'grope' | 'rise' | 'eat';
 
 /**
@@ -16,14 +16,16 @@ export class Hangman {
 
   begin(x: number, z: number, length: number): void { Object.assign(this, { x, z, length, h: length * 0.95, vx: 0, vz: 0, vh: 0, mood: 'drift', timer: 0, sated: 6 }); this.way = this.rand() * 6.28; }
   get reach(): number { return this.length * 0.15; }
-  leave(eating = false): void { this.mood = eating ? 'eat' : 'rise'; this.timer = eating ? 6 : 2.6; this.sated = 24; this.way = this.rand() * 6.28; this.vh = this.length * 1.2; }
+  leave(eating = false): void { this.mood = eating ? 'eat' : 'rise'; this.timer = eating ? 6 : 2.6; this.sated = 18; this.way = this.rand() * 6.28; this.vh = this.length * 1.2; }
 
   /** `need` is the height it has to keep at a place to stay above whatever stands there. Returns true while its arms close on the prey. */
   update(dt: number, p: Below, need: (x: number, z: number) => number): boolean {
     const L = this.length, dx = p.x - this.x, dz = p.z - this.z, d = Math.hypot(dx, dz), over = need(p.x, p.z), after = p.wanted && !p.hidden && over <= 0; this.timer -= dt; this.sated = Math.max(0, this.sated - dt); let grab = false;
-    let goal = L * 0.85, speed = p.walk * 0.22, gx = Math.sin(this.way), gz = Math.cos(this.way), quick = 0.9;
+    // It hangs low where it can be seen from afar, and rises as it comes over its prey.
+    let goal = L * (d < L * 1.6 ? 0.85 : 0.35), speed = p.walk * 0.22, gx = Math.sin(this.way), gz = Math.cos(this.way), quick = 0.9;
     if (this.mood === 'drift') {
-      if (after && this.sated <= 0 && d < L * 9) { gx = dx / (d || 1); gz = dz / (d || 1); speed = p.walk * 0.42; if (d < L * 0.3 + p.length * 0.5) { this.mood = 'notice'; this.timer = 1.7; } }
+      if (after && this.sated <= 0 && d < L * 9) { gx = dx / (d || 1); gz = dz / (d || 1); speed = p.walk * 0.62; if (d < L * 0.3 + p.length * 0.5) { this.mood = 'notice'; this.timer = 1.7; } }
+      else if (p.visit && d > L * 1.8 && d < L * 12) { gx = dx / d; gz = dz / d; speed = p.walk * 0.5; }
       else if (Math.hypot(this.x, this.z) > this.edge) this.way = Math.atan2(-this.x, -this.z); else this.way += (this.rand() - 0.5) * dt;
     } else if (this.mood === 'notice') {
       gx = dx / (d || 1); gz = dz / (d || 1); speed = Math.min(d * 1.2, p.walk * 0.5); goal = L * 0.6; quick = 1.6;

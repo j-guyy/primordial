@@ -103,7 +103,7 @@ export class Burrows {
     const P = this.pos.array as Float32Array, N = this.nor.array as Float32Array, row = ACROSS + 1, first = i * (LINKS + 1) * row, shown = b.state === 'in' ? b.tip : b.state === 'out' ? b.long : 0, T = this.terrain;
     for (let j = 0; j <= LINKS; j++) {
       const s = (j / LINKS) * shown, q = along(b, s), c = Math.cos(q.yaw), n = Math.sin(q.yaw), end = smooth(0, b.wide * 1.2, s) * (0.15 + 0.85 * smooth(0, b.wide * 0.9, shown - s)), lump = 0.8 + 0.3 * Math.sin(s * 2.1 / b.wide + b.phase) * Math.sin(s * 0.9 / b.wide), w = b.wide * (shown ? 0.25 + 0.75 * end : 0) * lump;
-      for (let k = 0; k <= ACROSS; k++) { const u = (k / ACROSS) * 2 - 1, x = q.x + c * u * w, z = q.z - n * u * w, gone = clamp(1 - T.depth(x, z) / 0.25), rise = b.wide * 0.62 * end * lump * (1 - u * u) * gone, o = (first + j * row + k) * 3, lean = u * 1.1 * end * gone; P[o] = x; P[o + 1] = T.height(x, z) + rise - 0.05 - (1 - gone) * 0.4; P[o + 2] = z; const l = Math.hypot(1, lean); N[o] = (c * lean) / l; N[o + 1] = 1 / l; N[o + 2] = (-n * lean) / l; }
+      for (let k = 0; k <= ACROSS; k++) { const u = (k / ACROSS) * 2 - 1, x = q.x + c * u * w, z = q.z - n * u * w, gone = clamp(1 - T.depth(x, z) / 0.25), rise = b.wide * 0.9 * end * lump * (1 - u * u) * gone, o = (first + j * row + k) * 3, lean = u * 1.6 * end * gone; P[o] = x; P[o + 1] = T.height(x, z) + rise - 0.05 - (1 - gone) * 0.4; P[o + 2] = z; const l = Math.hypot(1, lean); N[o] = (c * lean) / l; N[o + 1] = 1 / l; N[o + 2] = (-n * lean) / l; }
     }
     this.pos.needsUpdate = this.nor.needsUpdate = true;
   }

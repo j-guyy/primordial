@@ -45,7 +45,7 @@ export class IsotelusLife extends Chapter<Neighbours> {
     let x = 0, z = 0, yaw = 0.5; const L = life.length, clear = (r: number) => !sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.wide + r);
     if (!first) for (let k = 0; k < 60; k++) { const a = Math.random() * 6.28, r = 40 + Math.random() * 600; x = player.position.x + Math.cos(a) * r; z = player.position.z + Math.sin(a) * r; yaw = Math.random() * 6.28; if (Math.hypot(x, z) < EDGE * 0.7 && clear(L + 8)) break; }
     player.size = L / ISOTELUS_LENGTH; sea.terrain.follow(x, z); player.place(x, z, yaw); player.group.visible = true; sea.clear(player); sea.controls.reset(player.yaw);
-    this.burrows.offer({ x, z, length: L }, yaw); this.hangers.forEach((h, i) => { this.hang(h, yaw + 1 + i * 2.6, 7 + i * 3); h.mind.sated = 14 + i * 12; }); for (const s of this.scorpions) this.post(s, yaw + Math.PI * (0.8 + Math.random() * 0.4), 6.5 * SCORPION[life.stage]);
+    this.burrows.offer({ x, z, length: L }, yaw); this.hangers.forEach((h, i) => { this.hang(h, yaw + 1 + i * 2.6, 7 + i * 3); h.mind.sated = 12 + i * 10; }); for (const s of this.scorpions) this.post(s, yaw + Math.PI * (0.8 + Math.random() * 0.4), 6.5 * SCORPION[life.stage]);
     this.closeCard();
   }
 
@@ -127,7 +127,7 @@ export class IsotelusLife extends Chapter<Neighbours> {
     for (const s of this.scorpions) {
       const b = s.body, len = SCORPION[life.stage], k = len / 13, before = s.mind.mood, d = Math.hypot(b.position.x - me.x, b.position.z - me.z);
       // One that was left far behind turns up again, a long way off and out of view.
-      if (alive && (d > len * 9 + 60 || (Math.abs(b.size - k) > 0.01 && d > len * 4))) this.post(s, sea.controls.yaw + (Math.random() - 0.5) * 2, len * 7);
+      if (alive && (d > len * 7 + 50 || (Math.abs(b.size - k) > 0.01 && d > len * 4))) this.post(s, sea.controls.yaw + (Math.random() - 0.5) * 2, len * 5.5);
       const q = b.size, prey: Prey = { x: me.x / q, z: me.z / q, altitude: 0, length: L / q, speed: speed / q, digging: me.digging, hidden: this.hidden, soft: life.soft > 0.15, wanted };
       const sees = wanted && (before === 'chase' || before === 'notice'), rocks = sea.rocks.filter((o) => Math.abs(o.x - b.position.x) < 30 * q + 30 && Math.abs(o.z - b.position.z) < 30 * q + 30).map((o) => ({ x: o.x / q, z: o.z / q, r: o.r / q, wide: o.wide / q })); if (!sees && alive) rocks.push({ x: me.x / q, z: me.z / q, r: prey.length * 0.45, wide: prey.length * 0.45 });
       const o = s.mind.update(dt, { x: b.position.x / q, z: b.position.z / q, yaw: b.yaw, half: megalograptus.half, radius: megalograptus.width }, prey, rocks);
@@ -148,8 +148,8 @@ export class IsotelusLife extends Chapter<Neighbours> {
     }
     this.hangers.forEach((h, i) => {
       const m = h.mind, before = m.mood, d = Math.hypot(m.x - me.x, m.z - me.z), len = HANGER[life.stage];
-      if (alive && (d > len * 11 + 60 || (m.length !== len && d > len * 3.5 && m.mood === 'drift'))) this.hang(h, (speed > 1 ? me.yaw : Math.random() * 6.28) + (Math.random() - 0.5) * 2, 7 + Math.random() * 2.5);
-      const grab = m.update(dt, { x: me.x, z: me.z, length: L, walk: this.walk, hidden: this.hidden, rolled, wanted }, (x, z) => this.above(x, z, m.length)), mood = m.mood;
+      if (alive && (d > len * 8.5 + 40 || (m.length !== len && d > len * 3.5 && m.mood === 'drift'))) this.hang(h, (speed > 1 ? me.yaw : Math.random() * 6.28) + (Math.random() - 0.5) * 1.6, 6 + Math.random() * 2);
+      const grab = m.update(dt, { x: me.x, z: me.z, length: L, walk: this.walk, hidden: this.hidden, rolled, wanted, visit: sea.calm }, (x, z) => this.above(x, z, m.length)), mood = m.mood;
       h.act = damp(h.act, mood === 'drop' ? 0.95 : mood === 'grope' ? 0.35 : mood === 'eat' ? -0.35 : 0, 6, dt); h.phase += dt * (mood === 'grope' ? 5 : 1.6); const floor = sea.terrain.height(m.x, m.z);
       // The shell trails a little behind whenever it moves sideways.
       const lean = clamp(Math.hypot(m.vx, m.vz) / (m.length * 2.2), 0, 0.3), way = Math.atan2(m.vx, m.vz); h.tilt = damp(h.tilt, lean, 2, dt); h.yaw += clamp(Math.atan2(Math.sin(way - h.yaw), Math.cos(way - h.yaw)), -0.5, 0.5) * dt; const y = floor + m.h + m.length * (0.5 + ARMS) * Math.cos(h.tilt);
