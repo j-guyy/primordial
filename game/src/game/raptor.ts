@@ -2,7 +2,7 @@ import { clamp } from '../core/noise.ts';
 import { HOME } from '../world/bounds.ts';
 
 /** How an Anomalocaris hunts from open water: cruise, notice, stoop, strike, climb away. No graphics, so it can be tested. */
-export interface Target { x: number; y: number; z: number; speed: number; hidden: boolean; sheltered: boolean; wanted: boolean }
+export interface Target { x: number; y: number; z: number; speed: number; hidden: boolean; sheltered: boolean; wanted: boolean; /** Small fry that it snatches without much ado, and not the player. */ quick?: boolean }
 export interface Body { x: number; y: number; z: number; yaw: number; length: number; floor: number }
 export type Phase = 'cruise' | 'notice' | 'stoop' | 'strike' | 'climb';
 export interface Will { x: number; z: number; up: number; dash: boolean; grab: boolean }
@@ -26,6 +26,8 @@ export class Raptor {
   private timer = 0; private shy = 0; private goal = { x: 40, z: 0 }; private aim = { x: 0, y: 0, z: 0 }; private rand: () => number;
   constructor(rand: () => number = Math.random) { this.rand = rand; }
   begin(): void { this.mood = 'climb'; this.timer = 18; this.shy = 0; this.goal = { x: NaN, z: NaN }; }
+  /** After a hunt for somebody else it soon looks round again. */
+  again(seconds: number): void { if (this.mood === 'climb') this.timer = Math.min(this.timer, seconds); this.shy = 0; }
   /** Leaves with what it caught. */
   leave(): void { this.mood = 'climb'; this.timer = 9; this.goal = { x: NaN, z: NaN }; }
   /** Somewhere far from the prey, without flying back over it if that can be helped. */
@@ -44,7 +46,7 @@ export class Raptor {
     const blind = t.wanted && sight === 0, there = Math.hypot(this.goal.x - b.x, this.goal.z - b.z) < 20; this.shy = Math.max(this.shy - dt, this.shy > 0 && blind ? WARY : 0);
     const level = (h: number) => clamp((b.floor + h - b.y) / 8, -1, 1);
     if (this.mood === 'cruise') {
-      if (flat < sight && (flat < 12 || dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw) > 0)) { this.mood = 'notice'; this.timer = 2.2; }
+      if (flat < sight && (flat < 12 || dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw) > 0)) { this.mood = 'notice'; this.timer = t.quick ? 0.9 : 2.2; }
       else if (this.timer <= 0 || there) {
         if (blind || (t.wanted && this.shy > 0)) { this.depart(b, t); this.timer = 14; } else {
         // Wide passes that keep crossing the water above the player.
@@ -55,7 +57,7 @@ export class Raptor {
       this.goal = { x: t.x, z: t.z };
     } else if (this.mood === 'stoop') {
       if (sight === 0 || t.sheltered || this.timer <= 0) this.lose();
-      else { const ahead = dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw); this.goal = { x: t.x, z: t.z }; if (flat < b.length * 0.98 && ahead > b.length * 0.34 && Math.abs(dy + b.length * 0.05) < b.length * 0.12) { this.mood = 'strike'; this.timer = TELEGRAPH; this.aim = { x: t.x, y: t.y, z: t.z }; } }
+      else { const ahead = dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw); this.goal = { x: t.x, z: t.z }; if (flat < b.length * 0.98 && ahead > b.length * 0.34 && Math.abs(dy + b.length * 0.05) < b.length * 0.12) { this.mood = 'strike'; this.timer = t.quick ? 0.16 : TELEGRAPH; this.aim = { x: t.x, y: t.y, z: t.z }; } }
     } else if (this.mood === 'strike') {
       // Committed: it goes for where the prey was, so a sharp turn at the right moment saves you.
       this.goal = { x: this.aim.x, z: this.aim.z }; if (this.timer <= 0) { grab = true; this.lose(); }

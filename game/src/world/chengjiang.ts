@@ -4,7 +4,7 @@ import { clamp, damp, fbm, noise2, rng, smooth } from '../core/noise.ts';
 import { deltaFlock, leptomitus } from '../creature/delta.ts';
 import { Kit, type Flock } from '../creature/kit.ts';
 import type { Company } from '../game/chapter.ts';
-import { dimness, Flood, Swept } from '../game/delta.ts';
+import { Ambush, dimness, Flood, Swept } from '../game/delta.ts';
 import type { Local } from './community.ts';
 import { Dwellers } from './dwellers.ts';
 import type { Obstacle } from './flora.ts';
@@ -42,7 +42,8 @@ class Lid {
     m.colorNode = vec4(mix(vec3(0.05, 0.028, 0.012), vec3(0.42, 0.25, 0.1), smoothstep(0.25, 0.85, roll.mul(0.65).add(fine.mul(0.35)))), 1); m.opacityNode = smoothstep(float(1.05).sub(this.cover.mul(1.3)), float(1.35).sub(this.cover.mul(1.3)), roll.mul(0.7).add(fine.mul(0.3))).mul(smoothstep(1, 0.35, away)).mul(0.93);
     this.mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(Math.PI / 2), m); this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = -1;
   }
-  update(eye: THREE.Vector3, me: THREE.Vector3, scale: number, cover: number): void { const s = Math.max(0.8, scale); this.mesh.visible = cover > 0.01; this.cover.value = cover; this.size.value = s; this.mesh.position.set(eye.x, Math.max(me.y + 15 * s, eye.y + 9 * s), eye.z); this.mesh.scale.setScalar(150 * s); }
+  /** Returns the height at which it lies, always above the eye and well clear of the bottom. */
+  update(eye: THREE.Vector3, me: THREE.Vector3, scale: number, cover: number, floor: number): number { const s = Math.max(0.8, scale); this.mesh.visible = cover > 0.01; this.cover.value = cover; this.size.value = s; this.mesh.position.set(eye.x, Math.max(floor + 28, me.y + 15 * s, eye.y + 9 * s), eye.z); this.mesh.scale.setScalar(150 * s); return this.mesh.position.y; }
 }
 /** Flakes of river mud that sink past the eye. */
 class Rain {
@@ -55,31 +56,47 @@ class Rain {
   update(dt: number, eye: THREE.Vector3, scale: number, power: number): void { this.sprite.visible = power > 0.02; this.power.value = power; this.scale.value = Math.max(0.55, scale); this.eye.value.copy(eye); this.drop.value += dt * 3.4; }
 }
 
-export interface Lurker extends Local { yaw: number; /** How far its mouth has opened, 0 to 1, and seconds until it can snap again. */ gape: number; rest: number }
-/** Omnidens, buried in the dim half with only its front showing. That it lay in wait like this is our guess. */
+type Puff = (x: number, y: number, z: number, strength: number, thick?: number) => void;
+export interface Lurker extends Local { yaw: number; mind: Ambush; /** True for one frame when its mouth has just snapped shut. */ snapped: boolean; breath: number; heave: number; lean: number; mid: number }
+/** Omnidens, buried in the dim half. Nothing shows but a dent that puffs now and then, until it heaves itself out of the mud. That it lay in wait like this is our guess. */
 export class Lurkers {
-  readonly list: Lurker[] = []; readonly flock: Flock; private terrain: Terrain;
-  constructor(terrain: Terrain, detail: number, rand = rng(77)) {
-    this.terrain = terrain; for (const [x, z] of [[265, -170], [330, 210], [470, -20], [410, -430], [560, 330], [210, 480], [820, -260], [980, 420], [1300, -700], [1500, 260]]) this.list.push({ id: 'omnidens', x: x + rand() * 30, z: z + rand() * 30, y: 0, length: 95 + rand() * 45, yaw: rand() * 6.28, gape: 0, rest: 0 }); this.flock = deltaFlock('omnidens', this.list.length, detail);
+  readonly list: Lurker[] = []; readonly flock: Flock; private terrain: Terrain; private puff: Puff;
+  constructor(terrain: Terrain, detail: number, puff: Puff, rand = rng(77)) {
+    this.terrain = terrain; this.puff = puff; for (const [x, z] of [[265, -170], [330, 210], [470, -20], [410, -430], [560, 330], [210, 480], [820, -260], [980, 420], [1300, -700], [1500, 260]]) this.list.push({ id: 'omnidens', x: x + rand() * 30, z: z + rand() * 30, y: 0, length: 95 + rand() * 45, yaw: rand() * 6.28, mind: new Ambush(), snapped: false, breath: rand() * 3, heave: 0, lean: 0, mid: 0 }); this.flock = deltaFlock('omnidens', this.list.length, detail); this.flock.room = 0.1; // seen from close by: hiding it there made it blink in and out
   }
-  /** Where the ring of teeth is. */
+  /** Where the ring of teeth is once it is up. */
   mouth(o: Lurker): { x: number; y: number; z: number } { const h = o.length * 0.42; return { x: o.x + Math.sin(o.yaw) * h, y: this.terrain.height(o.x, o.z) + o.length * 0.075, z: o.z + Math.cos(o.yaw) * h }; }
-  update(dt: number, clock: number): void { this.list.forEach((o, i) => { o.rest = Math.max(0, o.rest - dt); o.y = this.terrain.height(o.x, o.z) - o.length * 0.055; this.flock.set(i, o, o.length, o.yaw, 0.17, clock * 1.3 + i, 0.16, o.gape, 0.12); }); }
+  update(dt: number, clock: number, me: { x: number; z: number }): void {
+    this.list.forEach((o, i) => {
+      const m = o.mind, was = m.up, L = o.length, s = Math.sin(o.yaw), c = Math.cos(o.yaw), h = (a: number, b = 0) => this.terrain.height(o.x + (s * a + c * b) * L, o.z + (c * a - s * b) * L); o.snapped = m.update(dt); o.heave = damp(o.heave, Math.abs(m.up - was) / Math.max(dt, 1e-3), 5, dt);
+      const close = Math.hypot(o.x - me.x, o.z - me.z) < 330, at = this.mouth(o);
+      if (close) { o.mid = h(0); o.lean = Math.atan2(h(0.42) - h(-0.42), 0.84 * L); } // it lies along the slope
+      if (close && (m.up > 0.02 || m.over)) {
+        // Mud rolls off its back and boils up round the mouth while it moves.
+        const n = (o.heave * 46 + (m.grip ? 5 : 0)) * dt; for (let k = 0; k < Math.floor(n + Math.random()); k++) { const a = 0.5 - Math.random() ** 1.6 * 0.75, b = (Math.random() - 0.5) * 0.27, X = o.x + (s * a + c * b) * L, Z = o.z + (c * a - s * b) * L; this.puff(X, this.terrain.height(X, Z) + L * (0.01 + 0.05 * m.up * Math.random()), Z, L * (0.07 + 0.07 * Math.random()), 2.4); }
+        if (o.heave > 0.3 && m.up > was) this.terrain.dig(at.x, at.z, L * 0.17, dt * 2.2);
+      } else if (close && (o.breath -= dt) < 0) { o.breath = 2 + Math.random() * 2.4; for (let k = 0; k < 2; k++) this.puff(at.x + (Math.random() - 0.5) * 5, h(0.42) + 0.3, at.z + (Math.random() - 0.5) * 5, 2.8, 1.5); if (this.terrain.depth(at.x, at.z) < 0.7) this.terrain.dig(at.x, at.z, L * 0.09, 0.5, 0.8); }
+      const e = m.up * m.up * (3 - 2 * m.up), shake = o.heave * 0.05 + (m.grip ? 0.09 : 0); o.y = o.mid - L * (0.23 - 0.175 * e) + (m.grip ? Math.sin(clock * 11) * L * 0.012 : 0);
+      this.flock.set(i, o, m.up > 0.004 ? L : 0, o.yaw + Math.sin(clock * 9 + i) * shake * 0.6, o.lean * (1 - 0.5 * e) + 0.17 * e + Math.sin(clock * 12) * shake * 0.25, clock * (1.3 + (m.grip ? 5 : 0)) + i, 0.16 + 0.5 * Math.min(1, o.heave + (m.grip ? 1 : 0)), m.gape, 0.12, Math.sin(clock * 7 + i) * shake);
+    });
+  }
+  /** Those that can be seen, for the database. */
+  *shown(): Generator<Local> { for (const o of this.list) if (o.mind.up > 0.25) yield o; }
 }
 
 /** What the animals here share: the floods, the mud that has been swept, places to hide, and everybody else. */
 export class DeltaCompany implements Company {
-  readonly root = new THREE.Group(); readonly flood = new Flood(); readonly swept = new Swept(); readonly small: Dwellers; readonly lurkers: Lurkers; readonly cover: { x: number; z: number; r: number; top: number }[]; private sponges: Local[]; private clock = 0; /** The hunters of whoever is being played. */ near: Local[] = []; private close: Local[] = [];
+  readonly root = new THREE.Group(); readonly flood = new Flood(); readonly swept = new Swept(); readonly small: Dwellers; readonly lurkers: Lurkers; readonly cover: { x: number; z: number; r: number; top: number }[]; private sponges: Local[]; private clock = 0; /** The height of the brown water overhead. */ lid = Infinity; /** Below this everybody has to stay: the brown water, once it has spread. */ get top(): number { return this.flood.cover > 0.2 ? this.lid : Infinity; } /** The hunters of whoever is being played. */ near: Local[] = []; private close: Local[] = [];
   constructor(small: Dwellers, lurkers: Lurkers, cover: DeltaCompany['cover'], sponges: Local[]) { this.small = small; this.lurkers = lurkers; this.cover = cover; this.sponges = sponges; this.root.add(small.root, lurkers.flock.mesh); }
-  *all(): Generator<Local> { yield* this.near; yield* this.small.locals(); yield* this.lurkers.list; yield* this.close; }
+  *all(): Generator<Local> { yield* this.near; yield* this.small.locals(); yield* this.lurkers.shown(); yield* this.close; }
   gather(x: number, z: number, near: number, far: number, edge: number): void { this.small.gather(x, z, near, far, edge); }
-  update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void { this.clock += dt; if (this.close.length === 0 || Math.floor(this.clock) !== Math.floor(this.clock - dt)) this.close = this.sponges.filter((s) => Math.hypot(s.x - me.x, s.z - me.z) < 90); this.small.update(dt, me, dangers, near, far, edge); this.lurkers.update(dt, this.clock); }
+  update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void { this.clock += dt; if (this.close.length === 0 || Math.floor(this.clock) !== Math.floor(this.clock - dt)) this.close = this.sponges.filter((s) => Math.hypot(s.x - me.x, s.z - me.z) < 90); this.small.top = this.top; this.small.update(dt, me, dangers, near, far, edge); this.lurkers.update(dt, this.clock, me); }
   stinging() { return null; }
   /** Down among stems, where a hunter loses sight of something small. */
   covered(p: { x: number; y: number; z: number }, floor: number): boolean { return this.cover.some((t) => Math.abs(t.x - p.x) < t.r && Math.abs(t.z - p.z) < t.r && Math.hypot(t.x - p.x, t.z - p.z) < t.r && p.y - floor < t.top); }
 }
 
-export function buildChengjiang(terrain: Terrain, density: number, _tex: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: DeltaCompany; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number; warm: number; fall: number } } {
+export function buildChengjiang(terrain: Terrain, density: number, _tex: number, puff: Puff = () => {}): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: DeltaCompany; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number; warm: number; fall: number } } {
   const group = new THREE.Group(), rand = rng(520), solids = new Solids(), obstacles: Obstacle[] = [], many = (n: number) => Math.round(n * (0.4 + 0.6 * density)), low = density < 1;
   /** Things strewn over one half. Most of them lie within reach of the small animals, and fewer in the wide sea of the giant. */
   const strew = (count: number, side: -1 | 1, size: () => number, tilt: number, sink: number, bunch = 0): Spot[] => { const list: Spot[] = []; let cx = 0, cz = 0; for (let i = 0; i < count * 4 && list.length < count; i++) { if (!bunch || i % bunch === 0) { const a = rand() * 6.283, r = Math.sqrt(rand()) * (rand() < 0.55 ? 820 : 2300); cx = Math.cos(a) * r; cz = Math.sin(a) * r; if (rand() > (side < 0 ? 1 - dimness(cx) : dimness(cx))) { if (bunch) i += bunch - 1; continue; } } const s = size(), q = bunch ? 5 + rand() * 13 : 0, b = rand() * 6.283, x = cx + Math.cos(b) * q, z = cz + Math.sin(b) * q; list.push({ x, z, size: s, yaw: rand() * 6.283, tilt: (rand() - 0.5) * tilt, sink: s * sink }); } return list; };
@@ -96,8 +113,8 @@ export function buildChengjiang(terrain: Terrain, density: number, _tex: number)
   things.push(new Lying(terrain, plain(hole), skin, many(420), pits, false), new Lying(terrain, plain(valve), skin, many(520), strew(5200, -1, () => 0.35 + rand() ** 2 * 0.7, 0.9, 0.02, 9), !low));
   for (const t of things) group.add(t.mesh); const lid = new Lid(), rain = new Rain(low ? 500 : 1300); group.add(lid.mesh, rain.sprite);
   const cover = [...stems.map((s) => ({ x: s.x, z: s.z, r: 2.2, top: s.size })), ...weeds.map((s) => ({ x: s.x, z: s.z, r: s.size * 0.3 + 0.6, top: s.size * 0.8 }))], sponges = stems.map((s) => ({ id: 'leptomitus', x: s.x, y: terrain.height(s.x, s.z) + s.size * 0.5, z: s.z, length: s.size }));
-  const company = new DeltaCompany(new Dwellers(terrain, solids, low ? 0.55 : 1, low ? 0.72 : 1), new Lurkers(terrain, low ? 0.6 : 1), cover, sponges), F = company.flood; let before = performance.now(), far = 0; lean.value.set(0, 0);
+  const company = new DeltaCompany(new Dwellers(terrain, solids, low ? 0.55 : 1, low ? 0.72 : 1), new Lurkers(terrain, low ? 0.6 : 1, puff), cover, sponges), F = company.flood; let before = performance.now(), far = 0; lean.value.set(0, 0);
   return { group, obstacles, solids, company,
-    update(eye, me) { const now = performance.now(), dt = Math.min(0.05, (now - before) / 1000); before = now; const reach = clamp(150 * Math.pow(Math.max(0.5, me.scale), 0.6), 120, 560); things.forEach((t, i) => t.update(eye, i > 4 ? Math.min(reach, 170) : reach)); lid.update(eye, me.position, me.scale, F.cover * (1 - 0.6 * far)); rain.update(dt, eye, me.scale, F.murk * (1 - 0.55 * far)); far = damp(far, dimness(me.position.x), 2, dt); lean.value.set(0.12 + F.murk * 0.7, 0.1 * F.murk); },
+    update(eye, me) { const now = performance.now(), dt = Math.min(0.05, (now - before) / 1000); before = now; const reach = clamp(150 * Math.pow(Math.max(0.5, me.scale), 0.6), 120, 560); things.forEach((t, i) => t.update(eye, i > 4 ? Math.min(reach, 170) : reach)); company.lid = lid.update(eye, me.position, me.scale, F.cover * (1 - 0.6 * far), terrain.height(me.position.x, me.position.z)); rain.update(dt, eye, me.scale, F.murk * (1 - 0.55 * far)); far = damp(far, dimness(me.position.x), 2, dt); lean.value.set(0.12 + F.murk * 0.7, 0.1 * F.murk); },
     weather() { return { murk: clamp(0.05 * (1 - far) + F.murk * (0.4 - 0.14 * far)), dark: clamp(far * 0.34 + F.cover * 0.26), roar: F.roar, x: F.murk * (1 - far * 0.5) * 7, z: 0, warm: clamp(F.cover * 0.85 + F.murk * 0.2) * (1 - 0.35 * far), fall: F.murk * 3 }; } };
 }

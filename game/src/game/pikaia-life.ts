@@ -1,3 +1,4 @@
+import { CREATURES } from '../data/creatures.ts';
 import * as THREE from 'three/webgpu';
 import { Chapter, key, NUMB, type Sea } from './chapter.ts';
 import { Crowd } from './crowd.ts';
@@ -22,12 +23,14 @@ export class PikaiaLife extends Chapter {
 
   constructor(sea: Sea, saved: Partial<Saved> | null) {
     super(sea); this.life = new Life(saved, PIKAIA_STAGES); this.player = new Swimmer(pikaiaFins, sea.terrain, sea.solids);
-    this.shoal = new Shoal(sea.terrain, sea.rocks, sea.solids, 11, 2, 1); this.overhead = new Overhead(sea); this.food = new Drift(sea.terrain, 26); this.crowd = new Crowd(sea);
+    this.shoal = new Shoal(sea.terrain, sea.rocks, sea.solids, 11, 2, 1); this.overhead = new Overhead(sea); this.overhead.onCatch = (id) => this.feast(id); this.food = new Drift(sea.terrain, 26); this.crowd = new Crowd(sea);
     this.crowd.add(sidneyia, 13); this.crowd.add(olenoides, 7); this.done = this.life.adult;
     this.root.add(this.shoal.art.mesh, this.overhead.body.group, this.food.sprite, this.crowd.root); this.begin(true);
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(p.size * 0.72, 0.8), steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 8) }; }
 
+  /** Anomalocaris has caught somebody else. */
+  private feast(id: string): void { if (!this.life.alive || !this.sea.controls.enabled || this.overhead.move.position.distanceTo(this.player.position) > 85 || !this.onScreen(this.overhead.body.group.position)) return; this.sea.sound.cue('eat'); this.sea.journal.learn('anomalocaris', 1); if (this.once('feast')) this.sea.hud.tip(`<i>Anomalocaris</i> has caught <i>${CREATURES.find((c) => c.id === id)!.name}</i>. While it eats, it leaves you alone.`, 5); }
   get dangers() { const m = this.overhead.move, p = this.player; return [this.threat(p.position, 0, 1.2 + this.life.length * 0.4), this.threat(m.position, m.speed, 22), this.threat(this.crowd.list[0].body.position, 0, 11)]; }
 
   begin(first = false): void {
@@ -64,7 +67,7 @@ export class PikaiaLife extends Chapter {
       const see = (k: number, id: string) => { const b = this.crowd.list[k].body; if (b.position.distanceTo(player.position) < 24 && this.onScreen(b.position)) journal.learn(id, 1); }; see(0, 'sidneyia'); see(1, 'olenoides');
       if (above.noticed) { sea.sound.cue('danger'); journal.learn('anomalocaris', 1); hud.tip('<i>Anomalocaris</i> has seen you. You cannot outswim it: get in among the sponges, or lie still on the mud.', 5); }
       if (above.level === 1 && this.once('stoop')) hud.tip(`It is coming. Turn sharply and dart with ${key('Shift', 'Dart')} at the last moment.`, 3);
-      if (this.overhead.mind.escaped > 0) journal.learn('anomalocaris', 2);
+      if (this.overhead.escaped > 0) journal.learn('anomalocaris', 2);
     }
     const bite = above.caught && alive ? life.bite() : 'safe';
     if (bite === 'hurt') { this.hit(); sea.sound.cue('crack'); journal.learn('anomalocaris', 2); player.stamina = 1; hud.tip('The spines scraped you, but you slipped free. A second catch before you heal would be the end. Hide!', 6); }

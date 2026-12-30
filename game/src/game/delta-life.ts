@@ -1,14 +1,16 @@
 import * as THREE from 'three/webgpu';
 import { Chapter, key, type Sea } from './chapter.ts';
-import { Breath, dimness, prowls, PROWLERS, staleness, type Wave } from './delta.ts';
+import { Ambush, Breath, dimness, handful, MENU, prowls, PROWLERS, staleness, type Wave } from './delta.ts';
 import type { Life } from './life.ts';
 import { Stalker } from './stalker.ts';
 import type { Note } from '../data/creatures.ts';
 import { deltaFlock } from '../creature/delta.ts';
 import type { Flock } from '../creature/kit.ts';
 import { Swimmer, type Fins, type Steer } from '../creature/swimmer.ts';
-import type { DeltaCompany } from '../world/chengjiang.ts';
-import { clamp } from '../core/noise.ts';
+import type { DeltaCompany, Lurker } from '../world/chengjiang.ts';
+import type { Dweller } from '../world/dwellers.ts';
+import { CREATURES } from '../data/creatures.ts';
+import { clamp, lerp } from '../core/noise.ts';
 import { note } from '../ui/guide.ts';
 import { $ } from '../ui/hud.ts';
 
@@ -18,30 +20,32 @@ const CAUGHT: Record<string, [string, string]> = {
   isoxys: ['Caught by Isoxys', `<p>Two huge round eyes had picked you out, and it shot forward.</p><p>A relative of this animal had limbs made for seizing prey. Nobody has found out what it ate, so this catch is our guess.</p>${GUESS}`],
   amplectobelua: ['Caught by Amplectobelua', `<p>One long spine closed against the tip of its claw, with you in between.</p><p>Its claws could clearly pinch and hold. What they held is not known, so this catch is our guess.</p>${GUESS}`],
   omnidens: ['Swallowed by Omnidens', `<p>What looked like a ring in the mud was a mouth.</p><p>Only the teeth and front limbs of this giant have ever been found. That it lay buried and waited is our guess.</p>${GUESS}`],
+  dragged: ['Dragged down by Omnidens', `<p>You were too big to swallow, so it simply did not let go.</p><p>Both of these giants lived in this sea. Whether they ever fought is not known, so this end is our guess.</p>${GUESS}`],
 };
-interface Hunter { id: string; mind: Stalker; flock: Flock; local: { id: string; x: number; y: number; z: number; length: number }; beat: number }
+interface Hunter { id: string; mind: Stalker; flock: Flock; local: { id: string; x: number; y: number; z: number; length: number }; beat: number; /** The other animal it is after. */ after: Dweller | null; /** What it has caught and is eating. */ meal: Dweller[]; eat: number; /** Seconds until it is hungry again, and until it bothers with the player again. */ full: number; peace: number; /** Whether it would rather have the player, if both are in sight. */ keen: boolean; /** The Omnidens that holds it, for how long, and how long it stays clear of them. */ grip: Lurker | null; held: number; wary: number }
+const nameOf = (id: string) => CREATURES.find((c) => c.id === id)!.name;
 
 /** What the three animals of Chengjiang share: the river's floods, water that is too fresh or has no oxygen, and the hunters. */
 export abstract class DeltaLife extends Chapter<DeltaCompany> {
   abstract readonly life: Life; readonly player: Swimmer; readonly breath = new Breath(); readonly hunters: Hunter[]; override readonly roam = { near: 9, far: 120, edge: 700 };
-  protected readonly art: Flock; protected full: number; protected act = 0; protected part = 0; protected state = ''; protected hidden = false; protected sheltered = 0; protected done = false; private finish = -1; private last = new THREE.Vector3(); private jaws = 0;
+  protected readonly art: Flock; protected full: number; protected act = 0; protected part = 0; protected state = ''; protected hidden = false; protected sheltered = 0; protected done = false; private finish = -1; private last = new THREE.Vector3();
   /** Whether water that is too fresh, or without oxygen, can end it. */ protected readonly frail: boolean = true;
   /** How much farther than others it notices a hunter that is not yet after it. */ protected readonly wary: number = 0;
 
   constructor(sea: Sea<DeltaCompany>, id: string, full: number, fins: Fins, detail = 1.7) {
     super(sea); this.full = full; this.player = new Swimmer(fins, sea.terrain, sea.solids); this.art = deltaFlock(id, 1, detail); this.root.add(this.art.mesh);
-    this.hunters = Object.keys(PROWLERS).map((h) => { const flock = deltaFlock(h, 1, 1.2); this.root.add(flock.mesh); return { id: h, mind: new Stalker(PROWLERS[h]), flock, local: { id: h, x: 0, y: 0, z: 0, length: PROWLERS[h].length }, beat: 0 }; });
+    this.hunters = Object.keys(PROWLERS).map((h) => { const flock = deltaFlock(h, 1, 1.2); this.root.add(flock.mesh); return { id: h, mind: new Stalker(PROWLERS[h]), flock, local: { id: h, x: 0, y: 0, z: 0, length: PROWLERS[h].length }, beat: 0, after: null, meal: [], eat: 0, full: 0, peace: 0, keen: Math.random() < 0.5, grip: null, held: 0, wary: 0 }; }); for (const h of this.hunters) h.flock.room = 0.4;
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow((this.life.length / 7.2) * 0.86, 0.86), steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 40) }; }
-  get dangers() { const p = this.player; return [this.threat(p.position, p.speed, 1.2 + this.life.length * (p.dashing ? 1.3 : 0.6)), ...this.hunters.filter((h) => h.mind.mood !== 'roam').map((h) => ({ x: h.mind.x, y: h.mind.y, z: h.mind.z, speed: 40, reach: 4 + h.local.length * 0.6 }))]; }
+  get dangers() { const p = this.player; return [this.threat(p.position, p.speed, 1.2 + this.life.length * (p.dashing ? 1.3 : 0.6)), ...this.hunters.filter((h) => h.mind.mood !== 'roam').map((h) => ({ x: h.mind.x, y: h.mind.y, z: h.mind.z, speed: 40, reach: h.after && h.mind.mood === 'notice' ? h.local.length * 0.2 : 4 + h.local.length * 0.6 }))]; }
   /** Where a new life starts, and how high above the mud. */ protected readonly home = { x: -170, z: 0, wide: 200 }; protected get start(): number { return 5; }
   protected far(): void { const s = this.view.scale; this.roam.far = 92 + 46 * s; this.roam.near = 7 + this.life.length * 1.1; }
 
   begin(first = false): void {
-    const { life, player, sea } = this; life.restart(); this.breath.level = 1; this.finish = -1; this.act = this.jaws = 0; let x = this.home.x, z = this.home.z, yaw = 1.1;
+    const { life, player, sea } = this; life.restart(); this.breath.level = 1; this.finish = -1; this.act = 0; let x = this.home.x, z = this.home.z, yaw = 1.1;
     if (!first) for (let k = 0; k < 60; k++) { x = this.home.x + (Math.random() - 0.5) * this.home.wide; z = (Math.random() - 0.5) * this.home.wide * 3; yaw = Math.random() * 6.28; if (!sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + life.length)) break; }
     player.size = life.length / this.full; sea.terrain.follow(x, z); player.place(x, z, yaw, this.start); this.last.copy(player.position); sea.controls.reset(yaw); this.far(); const floor = (a: number, b: number) => sea.terrain.height(a, b);
-    for (const h of this.hunters) h.mind.begin(x, z, this.roam.far * 0.9, floor); sea.community.flood.end(); sea.community.gather(x, z, this.roam.near, this.roam.far, this.roam.edge); this.settle(x, z); this.closeCard();
+    for (const h of this.hunters) { h.mind.begin(x, z, this.roam.far * 0.9, floor); this.drop(h); h.full = h.wary = h.peace = 0; h.grip = null; } for (const o of sea.community.lurkers.list) Object.assign(o.mind, new Ambush()); this.seized = null; sea.community.flood.end(); sea.community.gather(x, z, this.roam.near, this.roam.far, this.roam.edge); this.settle(x, z); this.closeCard();
   }
   protected abstract settle(x: number, z: number): void;
   /** What the keys ask of the body. */ protected abstract steer(dt: number, playing: boolean): Steer;
@@ -53,7 +57,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
   update(dt: number): void {
     const { life, player, sea } = this, { controls, hud, community: C } = sea, F = C.flood, playing = controls.enabled, was = F.phase; if (playing) life.update(dt); this.far(); player.size = life.length / this.full;
     F.update(dt, playing && life.alive && (life.eaten > 3 || life.stage > 0)); if (F.phase !== was) this.flooded(F.phase);
-    const p = player.position; if (life.alive) { const want = this.steer(dt, playing); player.update(dt, want, sea.near); p.x += F.murk * (1 - dimness(p.x)) * 1.6 * dt; } else p.y = Math.max(p.y - dt * 3, sea.terrain.height(p.x, p.z) + life.length * 0.06);
+    const p = player.position; if (life.alive) { let want = this.steer(dt, playing); if (this.seized) want = { x: 0, z: 0, up: 0, dash: false }; player.update(dt, want, sea.near); if (this.seized) this.struggle(dt, playing); p.x += F.murk * (1 - dimness(p.x)) * 1.6 * dt; } else p.y = Math.max(p.y - dt * 3, sea.terrain.height(p.x, p.z) + life.length * 0.06);
     const floor = sea.terrain.height(p.x, p.z), above = p.y - floor, fresh = F.at(p.x, above), stale = staleness(p.x, above);
     if (playing && life.alive && this.frail && !sea.calm && this.breath.update(dt, fresh, stale, this.sheltered)) this.choke(fresh > stale); if (sea.calm) this.breath.level = 1;
     if (playing && life.alive && this.frail) { if (this.breath.level < 0.5 && this.breath.falling && this.once('weak')) hud.tip(fresh > stale ? this.refuge : 'There is little oxygen near the mud out here. Go back towards the river.', 6); if (this.breath.level > 0.95) this.told.delete('weak'); }
@@ -73,30 +77,91 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
   protected after_ = 'The flood is over. It has brought new food.';
   /** New mud and new food lie everywhere. */ protected renewed(): void { /* for those that feed on it */ }
 
+  /** Lets go of its catch. */
+  private drop(h: Hunter): void { for (const t of h.meal) { t.held = false; t.fear = 2; } h.meal.length = 0; h.after = null; }
+  /** Where its claws are, and what it holds in them is drawn there until it is eaten. */
+  private chew(dt: number, h: Hunter): void {
+    const m = h.mind, L = h.local.length, s = Math.sin(m.yaw), c = Math.cos(m.yaw), k = clamp(h.eat / 0.9, 0.05, 1); h.eat -= dt;
+    h.meal.forEach((t, i) => { const side = (i - (h.meal.length - 1) / 2) * t.length * 0.4, on = lerp(0.52, 0.74, k); this.sea.community.small.hold(t, { x: m.x + s * L * on + c * side, y: m.y - L * 0.08 + Math.sin(h.beat * 2 + i) * t.length * 0.15, z: m.z + c * L * on - s * side }, k, m.yaw + 1.4 + i * 0.5); });
+    if (h.eat <= 0) { for (const t of h.meal) this.sea.community.small.take(t); h.meal.length = 0; h.full = 10 + Math.random() * 8; h.keen = Math.random() < 0.6; }
+  }
+  /** Something else than the player ends up in its claws. */
+  private caught(h: Hunter, first: Dweller): void {
+    const { sea, player } = this, m = h.mind, near = sea.community.small.list.filter((t) => t !== first && t.id === first.id && t.gone <= 0 && !t.held && Math.hypot(t.x - first.x, t.y - first.y, t.z - first.z) < h.local.length * 0.12); h.meal = [first, ...near].slice(0, handful(h.local.length, first.length)); for (const t of h.meal) t.held = true; h.eat = 2.6; h.after = null; m.stop();
+    if (!this.life.alive || !sea.controls.enabled || Math.hypot(m.x - player.position.x, m.z - player.position.z) > m.how.sight * 1.6 || !this.onScreen(new THREE.Vector3(m.x, m.y, m.z))) return; sea.journal.learn(h.id, 1); sea.sound.cue('eat'); if (this.once('feast' + h.id)) sea.hud.tip(`${NAMES[h.id].replace(/^a/, 'A')} has caught <i>${nameOf(first.id)}</i>. While it eats, it leaves you alone.`, 5);
+  }
+  /** What a hunter does when the river floods: it makes for deeper water, low down, under the brown lid. */
+  private driven(h: Hunter): void { const m = h.mind; if (m.mood !== 'dart') m.stop(); this.sea.community.flood.murk > 0.3 && this.drop(h); if (dimness(m.x) < 0.98) { m.lead(Math.PI / 2 + Math.sin(h.beat * 0.2) * 0.3, 1, h.local.length * 0.22); m.rush = 1.3; } else m.lead(m.yaw + 0.2, 1.5, h.local.length * 0.24); }
+
   private hunt(dt: number, playing: boolean): void {
-    const { life, sea, player } = this, { hud, journal, sound, community: C } = sea, p = player.position, V = player.velocity, ground = (a: number, b: number) => sea.terrain.height(a, b); let level = 0, angle = 0; const open = playing && !sea.calm && life.alive && life.grace <= 0;
+    const { life, sea, player } = this, { hud, journal, sound, community: C } = sea, p = player.position, V = player.velocity, ground = (a: number, b: number) => sea.terrain.height(a, b); let level = 0, angle = 0; const open = playing && !sea.calm && life.alive && life.grace <= 0 && !this.seized, flood = C.flood.cover > 0.25;
     for (const h of this.hunters) {
-      const m = h.mind, before = m.mood, gone = m.escaped, wanted = open && prowls(h.id, life.length) && C.flood.murk < 0.5 && !this.hunters.some((o) => o !== h && o.mind.mood !== 'roam'); if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.6) m.begin(p.x, p.z, this.roam.far * 1.1, ground);
-      const got = m.update(dt, { x: p.x, y: p.y, z: p.z, vx: V.x, vz: V.z, length: life.length, speed: player.speed, hidden: this.hidden, wanted }, ground, Math.min(this.roam.far * 0.7, PROWLERS[h.id].sight * 1.7));
-      const seen = this.present(h.id); h.beat += dt * (h.id === 'isoxys' ? 11 : 3) * (0.5 + m.speed / 14); Object.assign(h.local, { x: m.x, y: seen ? m.y : -999, z: m.z }); h.flock.set(0, m, seen ? h.local.length : 0, m.yaw, m.pitch, h.beat, m.mood === 'dart' ? 1.4 : 0.7, m.mood === 'dart' ? 1 : m.mood === 'notice' ? 0.35 : 0);
+      const m = h.mind, L = h.local.length, seen = this.present(h.id), before = m.mood, gone = m.escaped; h.full -= dt; h.peace -= dt; h.wary -= dt; h.beat += dt * (h.id === 'isoxys' ? 11 : 3) * (0.5 + m.speed / 14 + (h.grip ? 3 : 0));
+      if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.6 && !flood) { this.drop(h); h.grip = null; m.begin(p.x, p.z, this.roam.far * 1.1, ground); }
+      if (h.grip) { this.wrestle(dt, h, h.grip); this.pose(h, seen, 1); continue; }
+      const wanted = open && prowls(h.id, life.length) && C.flood.murk < 0.5 && h.peace <= 0 && h.full <= 0 && !h.meal.length && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam');
+      if (flood) this.driven(h); else if (h.meal.length) { this.chew(dt, h); m.lead(m.yaw + 0.15, 0.5); }
+      // It takes whatever is closest. With both in sight it goes now for the player and now for somebody else.
+      if (m.mood === 'roam') { h.after = null; if (seen && m.ready && h.full <= 0 && !h.meal.length && !flood) { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (!h.keen || !wanted || this.hidden || d > m.how.sight) h.after = C.small.quarry(MENU[h.id], m, m.how.sight * 0.85); } }
+      const t = h.after, prey = t ? { x: t.x, y: t.y, z: t.z, vx: Math.sin(t.yaw) * t.speed, vz: Math.cos(t.yaw) * t.speed, length: t.length, speed: 14, hidden: false, wanted: t.gone <= 0 && !t.held } : { x: p.x, y: p.y, z: p.z, vx: V.x, vz: V.z, length: life.length, speed: player.speed, hidden: this.hidden, wanted };
+      let got = m.update(dt, prey, ground, Math.min(this.roam.far * 0.7, m.how.sight * 1.7)); m.y = Math.min(m.y, Math.max(ground(m.x, m.z) + L * 0.1, C.top - L * 0.13));
+      if (t) {
+        if (m.mood === 'notice') m.timer = Math.min(m.timer, 0.8); if (m.mood === 'dart' && !got) { const c = Math.cos(m.pitch), at = { x: m.x + Math.sin(m.yaw) * c * L * 0.45, y: m.y + Math.sin(m.pitch) * L * 0.45, z: m.z + Math.cos(m.yaw) * c * L * 0.45 }, other = C.small.quarry(MENU[h.id], at, m.how.grasp * 1.5 + 1); if (other) { h.after = other; got = true; } }
+        if (got) this.caught(h, h.after!); else if (m.escaped > gone) { m.leave = Math.min(m.leave, 3 + Math.random() * 4); h.keen = Math.random() < 0.6; h.after = null; }
+        this.pose(h, seen); continue;
+      }
+      if (h.id === 'amplectobelua' && m.mood === 'roam' && seen && !flood && h.wary <= 0) this.tempt(h);
+      this.pose(h, seen);
       if (m.level > level) { level = m.level; angle = Math.atan2(m.x - p.x, m.z - p.z); }
       if (wanted && this.wary && m.mood === 'roam') { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z), k = 0.3 * clamp((h.mind.how.sight * this.wary - d) / (h.mind.how.sight * 0.4)); if (k > level) { level = k; angle = Math.atan2(m.x - p.x, m.z - p.z); } }
-      if (m.escaped > gone) for (const o of this.hunters) o.mind.spare(got ? 45 : 26); if (!playing) continue;
-      if (before === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(h.id, 1); hud.tip(`You are being watched by ${NAMES[h.id]}. ${this.hide}`, 5); } if (m.escaped > gone && !got && life.alive) journal.learn(h.id, 2);
+      if (m.escaped > gone) { h.keen = Math.random() < 0.4; for (const o of this.hunters) o.peace = Math.max(o.peace, got ? 45 : 26); } if (!playing) continue;
+      if (before === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(h.id, 1); hud.tip(`You are being watched by ${NAMES[h.id]}. ${this.hide}`, 5); } if (m.escaped > gone && !got && life.alive && !flood) journal.learn(h.id, 2);
       if (got && life.alive) { journal.learn(h.id, 1); journal.learn(h.id, 2); this.bitten(h.id); }
     }
-    // Omnidens lies still until something swims over its mouth.
-    if (this.jaws > 0) this.jaws -= dt; for (const o of C.lurkers.list) {
-      const m = C.lurkers.mouth(o), d = Math.hypot(m.x - p.x, m.z - p.z), up = p.y - m.y, R = o.length * 0.11 + life.length * 0.3, prey = life.alive && life.length < 40, close = prey && d < R * 3.2 && up < o.length * 0.42; o.gape = clamp(o.gape + (close && o.rest <= 0 ? dt / 1.5 : -dt * 1.4));
-      if (close && open && d < R * 2.6 && this.once('gape')) { sound.cue('danger'); journal.learn('omnidens', 1); hud.tip('The mud beside you has teeth. Get away from it.', 4); } if (!close && d < R * 6 && o.gape < 0.1) this.told.delete('gape');
-      if (close && open) { level = Math.max(level, 0.35 + o.gape * 0.65); angle = Math.atan2(m.x - p.x, m.z - p.z); } if (o.gape >= 1 && o.rest <= 0) { o.rest = 7; sound.cue('crack'); if (open && d < R * 1.35 && up < o.length * 0.26) { journal.learn('omnidens', 2); this.bitten('omnidens'); } else if (prey) journal.learn('omnidens', 2); }
-    }
+    const [jaws, way] = this.lurk(open); if (jaws > level) { level = jaws; angle = way; }
     C.near = this.hunters.filter((h) => this.present(h.id)).map((h) => h.local); this.compass(angle, life.alive ? level : 0);
+  }
+  private pose(h: Hunter, seen: boolean, act?: number): void {
+    const m = h.mind, dart = m.mood === 'dart'; Object.assign(h.local, { x: m.x, y: seen ? m.y : -999, z: m.z }); h.flock.set(0, m, seen ? h.local.length : 0, m.yaw, m.pitch, h.beat, dart ? 1.4 : h.grip ? 1.7 : 0.7, act ?? (dart || h.meal.length ? 1 : m.mood === 'notice' ? 0.35 : 0), h.grip ? Math.sin(h.beat * 1.7) * 0.25 : 0, h.grip ? Math.sin(h.beat * 1.1) * 0.5 : 0);
+  }
+
+  /** It hunts low over the mud, and sooner or later over an Omnidens. */
+  private tempt(h: Hunter): void { const m = h.mind, C = this.sea.community; for (const o of C.lurkers.list) { if (o.mind.rest > 0 || Math.hypot(o.x - m.x, o.z - m.z) > 170) continue; const at = C.lurkers.mouth(o); m.lead(Math.atan2(at.x - m.x, at.z - m.z), 0.5, o.length * 0.2); return; } }
+  /** Held in the ring of teeth, it thrashes until it tears itself loose. */
+  private wrestle(dt: number, h: Hunter, o: Lurker): void {
+    const m = h.mind, at = this.sea.community.lurkers.mouth(o), L = h.local.length, k = 1 - Math.exp(-9 * dt), out = o.length * 0.05; h.held -= dt; o.mind.grip = true; m.speed = 0;
+    m.x += (at.x + Math.sin(o.yaw) * out + Math.sin(h.beat) * L * 0.05 - m.x) * k; m.y += (at.y + o.length * 0.06 + Math.sin(h.beat * 1.3) * L * 0.04 - m.y) * k; m.z += (at.z + Math.cos(o.yaw) * out + Math.cos(h.beat * 0.8) * L * 0.05 - m.z) * k; m.yaw += Math.sin(h.beat * 0.9) * 2.2 * dt; m.pitch = 0.25 + Math.sin(h.beat * 1.4) * 0.3;
+    if (h.held > 0) return; h.grip = null; o.mind.grip = false; o.mind.rest = 20; o.mind.stay = 1.2; h.wary = 110; m.leave = 18; m.speed = 60; m.rush = 3.5; m.lead(m.yaw, 3.5, 40); this.sea.silt.puff(at.x, at.y, at.z, 13, 2.6);
+  }
+
+  /** The Omnidens that has the player, how long already, and how far the player has torn free. */ protected seized: { o: Lurker; time: number; free: number } | null = null;
+  /** Omnidens lies under the mud until something swims over its mouth: the player, a big hunter, or a shoal. */
+  private lurk(open: boolean): [number, number] {
+    const { life, sea, player } = this, { hud, journal, sound, community: C } = sea, p = player.position, giant = this.hunters.find((h) => h.id === 'amplectobelua')!; let level = 0, angle = 0;
+    for (const o of C.lurkers.list) {
+      const m = C.lurkers.mouth(o), mind = o.mind, L = o.length, d = Math.hypot(m.x - p.x, m.z - p.z); if (d > this.roam.far * 1.8 && !mind.grip) { mind.near = mind.over = false; continue; }
+      const up = p.y - m.y, R = L * 0.11 + Math.min(life.length, 30) * 0.3, mine = life.alive && !this.seized, close = mine && d < R * 3.2 && up < L * 0.42, g = giant.mind, far = this.present('amplectobelua') && !giant.grip && giant.wary <= 0 ? Math.hypot(m.x - g.x, m.z - g.z) : 1e9, theirs = far < L * 0.42 && g.y - m.y < L * 0.36, bite = C.small.quarry(MENU.amplectobelua, m, L * 0.13);
+      mind.near = (mine && d < R * 6 && up < L * 0.7) || far < L * 1.1; mind.over = close || theirs || !!bite;
+      if (close && open && d < R * 2.6 && mind.rest <= 0 && this.once('gape')) { sound.cue('danger'); journal.learn('omnidens', 1); hud.tip('The mud beside you is opening, and it has teeth. Get away from it.', 4); } if (!close && d < R * 6 && mind.gape < 0.1) this.told.delete('gape');
+      if (close && open && mind.rest <= 0) { level = Math.max(level, 0.35 + mind.gape * 0.65); angle = Math.atan2(m.x - p.x, m.z - p.z); }
+      if (!o.snapped) continue; const heard = d < 160; if (heard) sound.cue('crack'); for (let k = 0; k < 5; k++) sea.silt.puff(m.x + (Math.random() - 0.5) * 9, m.y, m.z + (Math.random() - 0.5) * 9, L * 0.11, 2.6);
+      if (open && close && d < R * 1.35 && up < L * 0.26) { journal.learn('omnidens', 2); if (life.length < 40) this.bitten('omnidens'); else { this.seized = { o, time: 0, free: 0 }; mind.grip = true; this.hit(); hud.tip(`<i>Omnidens</i> has you. Hold ${key('Shift', this.buttons.dash)} to tear yourself loose.`, 4); } }
+      else if (theirs) { giant.grip = o; giant.held = 4; g.stop(); this.drop(giant); mind.grip = true; if (heard && this.onScreen(new THREE.Vector3(m.x, m.y, m.z))) { journal.learn('omnidens', 1); journal.learn('omnidens', 2); if (this.once('clash')) hud.tip('<i>Omnidens</i> has seized an <i>Amplectobelua</i>. Keep away until they are done.', 5); } }
+      else { for (const t of C.small.list) if (MENU.amplectobelua.includes(t.id) && t.gone <= 0 && !t.held && Math.hypot(t.x - m.x, t.y - m.y, t.z - m.z) < L * 0.11) C.small.take(t); if (close) journal.learn('omnidens', 2); }
+    }
+    return [level, angle];
+  }
+  /** Too big to swallow: the player is held, and has to tear loose. */
+  private struggle(dt: number, playing: boolean): void {
+    const S = this.seized!, { player, life, sea } = this, p = player.position, at = sea.community.lurkers.mouth(S.o), k = 1 - Math.exp(-7 * dt), L = life.length, w = S.time * 13; if (playing) S.time += dt; S.o.mind.grip = true; player.velocity.set(0, 0, 0);
+    p.x += (at.x + Math.sin(w) * L * 0.04 - p.x) * k; p.y += (at.y + S.o.length * 0.07 + Math.sin(w * 1.3) * L * 0.03 - p.y) * k; p.z += (at.z + Math.cos(w * 0.8) * L * 0.04 - p.z) * k; player.yaw += Math.sin(w * 0.7) * 1.6 * dt; this.roll = Math.sin(w * 0.9) * 0.35;
+    if (playing && sea.controls.dash) S.free += dt; const loose = S.free > 1.3; if (!loose && S.time < 4.5) return;
+    this.seized = null; this.roll = 0; Object.assign(S.o.mind, { grip: false, rest: 20, stay: 1.2 }); sea.silt.puff(at.x, at.y, at.z, 13, 2.6); player.stamina = 1; if (loose) { life.grace = Math.max(life.grace, 4); life.energy = Math.max(0.05, life.energy - 0.08); player.velocity.y = 30; sea.hud.tip('You tore yourself loose. Stay higher above the mud out here.', 5); } else this.bitten('omnidens', 'dragged');
   }
   protected hide = 'It darts straight ahead: swim aside at the last moment.';
   protected present(_id: string): boolean { return true; }
-  private bitten(id: string): void {
-    const { life, player, sea } = this, bite = life.bite(); if (bite === 'safe') return; this.hit(); sea.sound.cue('crack'); if (bite === 'hurt') { player.stamina = 1; sea.hud.tip('It had you for a moment, but you slipped away. Being caught again before you heal would be the end.', 6); } else { this.lost(); this.onSave(); this.over(...CAUGHT[id]); }
+  private bitten(id: string, end = id): void {
+    const { life, player, sea } = this, bite = life.bite(); if (bite === 'safe') return; this.hit(); sea.sound.cue('crack'); if (bite === 'hurt') { player.stamina = 1; sea.hud.tip('It had you for a moment, but you slipped away. Being caught again before you heal would be the end.', 6); } else { this.lost(); this.onSave(); this.over(...CAUGHT[end]); }
   }
   /** Lets go of whatever it was doing, at the moment it dies. */ protected lost(): void { /* nothing by default */ }
   protected over(title: string, text: string): void { this.after(() => { if (!this.life.alive) this.card(title, text, this.life.stage ? 'Start again from your last size' : 'Start again'); }, 1.8); }

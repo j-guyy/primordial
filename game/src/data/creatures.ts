@@ -96,12 +96,12 @@ export const BURGESS_SHALE: Creature[] = [
   {
     id: 'anomalocaris', name: 'Anomalocaris', full: 'Anomalocaris canadensis', kind: 'Radiodont', size: 'About 34 to 38 cm long, not counting front limbs and tail fan', lengthCm: 38, ready: true,
     intro: 'One of the giants of its sea. It swam with rows of side flaps, saw with large eyes on stalks, and seized food with two spiny limbs.',
-    toObserve: 'Be hunted by one, or make a catch as one.', toUnderstand: 'As one, find out which food its limbs cannot handle.',
+    toObserve: 'Be hunted by one, watch it catch something, or make a catch as one.', toUnderstand: 'As one, find out which food its limbs cannot handle.',
     lived: [
       { text: 'Its front limbs were built for speed and soft prey. In a computer model they could snap out quickly, but hard shell would have damaged them.', evidence: 'inferred', source: PREY },
       { text: 'It probably chased soft swimmers in bright, open water, with the limbs stretched out in front to slip through the water.', evidence: 'inferred', source: PREY },
       { text: 'Tests on a model suggest that its fan-shaped tail helped it to turn quickly.', evidence: 'inferred', source: ['Sheppard and others, 2018', 'https://doi.org/10.1093/icb/icy014'] },
-      { text: 'Its speed, how long it lasts without food, and its taste for Pikaia and fresh-moulted trilobites are chosen for the game.', evidence: 'guess' },
+      { text: 'Its speed, how long it lasts without food, its taste for Pikaia and fresh-moulted trilobites, and which other soft animals it goes after are chosen for the game.', evidence: 'guess' },
     ],
     known: [
       { text: 'Its name means strange shrimp. The first fossils found were loose front limbs, and they were taken for the bodies of shrimps.', evidence: 'fossil', source: wiki('Anomalocaris') },

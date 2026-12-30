@@ -46,6 +46,8 @@ export const CHENGJIANG: Creature[] = [
     lived: [
       { text: 'Its claws could pinch and hold on, so it was probably a hunter that grabbed its prey.', evidence: 'inferred', source: wiki('Amplectobelua') },
       { text: 'What it ate is not known. Soft swimmers as its prey, how often it had to eat, and that big ones chased small ones are our guesses.', evidence: 'guess' },
+      { text: 'In a flood it makes for deeper, dimmer water and stays below the fresh water overhead. The floods are read from the rock; how big swimmers coped with them is our guess.', evidence: 'guess' },
+      { text: 'It and Omnidens lived in the same sea. That one seized the other when it swam too low is our guess.', evidence: 'guess' },
       { text: 'Its claws kept nearly the same shape from the smallest to the largest, so young and old probably hunted in much the same way.', evidence: 'inferred', source: CLAWS },
     ],
     known: [
@@ -98,8 +100,8 @@ export const CHENGJIANG: Creature[] = [
   },
   {
     id: 'omnidens', name: 'Omnidens', full: 'Omnidens amplus', kind: 'Giant with a ring of teeth', size: 'Up to about 1.5 m, worked out from its mouth alone', lengthCm: 130, ready: true,
-    intro: 'A mouth full of teeth in the mud. Hardly anything else of it is known.', toObserve: 'Get away from one, or watch one from a safe distance.', toUnderstand: AGAIN,
-    lived: [{ text: 'It was probably a hunter. That it lies buried in the dim water and waits is our guess.', evidence: 'guess' }, { text: 'In this game its mouth opens slowly and then snaps shut. Nobody knows how fast it really was.', evidence: 'guess' }],
+    intro: 'A mouth full of teeth, hidden under the mud. Hardly anything else of it is known.', toObserve: 'Get away from one, or watch one from a safe distance.', toUnderstand: AGAIN,
+    lived: [{ text: 'It was probably a hunter. That it lies buried in the dim water and waits is our guess.', evidence: 'guess' }, { text: 'In this game it heaves itself out of the mud, opens its mouth slowly and snaps it shut on shoals, and even on Amplectobelua. Nobody knows what it ate, or how fast it really was.', evidence: 'guess' }],
     known: [{ text: 'Only its mouthparts and front limbs have been found. The body you see is our guess.', evidence: 'guess' }, { text: 'If it was built like its relatives, it may have been the largest animal of this sea.', evidence: 'inferred', source: wiki('Omnidens') }],
   },
   {

@@ -7,12 +7,17 @@ export interface Quarry { x: number; y: number; z: number; vx: number; vz: numbe
 
 /** A hunter a millimetre or so long: it wanders, stops dead to stare, and then shoots at one spot. It cannot turn once it is off. No graphics here. */
 export class Stalker {
-  mood: Mood = 'roam'; x = 0; y = 0; z = 0; yaw = 0; pitch = 0; speed = 0; timer = 0; left = 0; /** How near it is to striking, 0 to 1. */ level = 0; tries = 0; escaped = 0; active = true; private goal = 0; private high = 30; private aim = { x: 0, y: 0, z: 1 }; private leave = 0; readonly how: Hunting; private rand: () => number;
+  mood: Mood = 'roam'; x = 0; y = 0; z = 0; yaw = 0; pitch = 0; speed = 0; timer = 0; left = 0; /** How near it is to striking, 0 to 1. */ level = 0; tries = 0; escaped = 0; active = true; private goal = 0; private high = 30; private aim = { x: 0, y: 0, z: 1 }; /** Seconds before it hunts again. */ leave = 0; /** How much faster than usual it cruises; it wears off. */ rush = 0; readonly how: Hunting; private rand: () => number;
   constructor(how: Hunting, rand: () => number = Math.random) { this.how = how; this.rand = rand; }
 
-  begin(x: number, z: number, away: number, floor: (x: number, z: number) => number): void { const a = this.rand() * 6.283; this.x = x + Math.cos(a) * away; this.z = z + Math.sin(a) * away; this.high = lerp(...this.how.high, this.rand()); this.y = floor(this.x, this.z) + this.high; this.yaw = this.goal = a + 2; this.mood = 'roam'; this.timer = 0; this.level = 0; this.leave = 5; this.tries = 0; this.speed = 0; }
+  begin(x: number, z: number, away: number, floor: (x: number, z: number) => number): void { const a = this.rand() * 6.283; this.x = x + Math.cos(a) * away; this.z = z + Math.sin(a) * away; this.high = lerp(...this.how.high, this.rand()); this.y = floor(this.x, this.z) + this.high; this.yaw = this.goal = a + 2; this.mood = 'roam'; this.timer = 0; this.level = 0; this.leave = 5; this.tries = 0; this.speed = this.rush = 0; }
   /** Leaves the prey in peace for at least this long. */
   spare(seconds: number): void { this.leave = Math.max(this.leave, seconds); }
+  get ready(): boolean { return this.mood === 'roam' && this.leave <= 0; }
+  /** Turns it another way while it roams, and to another height above the ground if one is given. */
+  lead(goal: number, seconds: number, high = this.high): void { if (this.mood !== 'roam') return; this.goal = goal; this.timer = seconds; this.high = high; }
+  /** Breaks off whatever it is doing. */
+  stop(): void { if (this.mood !== 'roam') this.give(); }
   private give(): void { this.mood = 'roam'; this.level = 0; this.tries = 0; this.leave = 12 + this.rand() * 8; this.timer = 0; this.escaped++; }
 
   /** Returns true at the moment it has its prey. `roam` is how far from the prey it keeps wandering. */
@@ -21,7 +26,7 @@ export class Stalker {
     const easy = prey.wanted && !prey.hidden, sees = easy && d < h.sight * lerp(0.6, 1, clamp(prey.speed / 14));
     if (this.mood === 'roam') {
       if (this.timer <= 0) { this.timer = 1 + this.rand() * 2; this.goal = flat > roam ? Math.atan2(dx, dz) + (this.rand() - 0.5) * 0.9 : this.goal + (this.rand() - 0.5) * 2; if (this.rand() < 0.4) this.high = lerp(...h.high, this.rand()); if (this.leave > 0 && flat < h.sight * 1.2) this.goal = Math.atan2(-dx, -dz); }
-      this.yaw += clamp(wrapAngle(this.goal - this.yaw), -2 * dt, 2 * dt); this.speed = damp(this.speed, h.pace, 3, dt); this.level = Math.max(0, this.level - dt * 2);
+      this.yaw += clamp(wrapAngle(this.goal - this.yaw), -2 * dt, 2 * dt); this.speed = damp(this.speed, h.pace * (1 + this.rush), 3, dt); this.rush = damp(this.rush, 0, 0.6, dt); this.level = Math.max(0, this.level - dt * 2);
       if (sees && this.leave <= 0) { this.mood = 'notice'; this.timer = h.stare; }
     } else if (this.mood === 'notice') {
       this.speed = damp(this.speed, h.pace * 0.25, 9, dt); this.yaw += clamp(wrapAngle(Math.atan2(dx, dz) - this.yaw), -7 * dt, 7 * dt); this.pitch = damp(this.pitch, clamp(Math.atan2(dy, flat), -0.9, 0.9), 7, dt); this.level = clamp(1 - this.timer / h.stare, 0.15, 1);

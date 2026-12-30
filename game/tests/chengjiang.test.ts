@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildDelta, DELTA } from '../src/creature/delta.ts';
 import { CHENGJIANG } from '../src/data/chengjiang.ts';
-import { AGE, AMPLECTOBELUA_STAGES, Breath, Brood, dateText, dimness, epoch, EPOCHS, filling, Flood, FUXIANHUIA_STAGES, HAIKOUICHTHYS_STAGES, handful, PROWLERS, prowls, RECOVER, STANDS, staleness, Swept, YOUNG } from '../src/game/delta.ts';
+import { AGE, Ambush, AMPLECTOBELUA_STAGES, Breath, Brood, dateText, dimness, epoch, EPOCHS, filling, Flood, FUXIANHUIA_STAGES, HAIKOUICHTHYS_STAGES, handful, MENU, PROWLERS, prowls, RECOVER, STANDS, staleness, Swept, YOUNG } from '../src/game/delta.ts';
+import { Raptor, inGrasp, type Target } from '../src/game/raptor.ts';
 import { Stalker } from '../src/game/stalker.ts';
 
 const seeded = (n = 1) => () => (n = (n * 16807) % 2147483647) / 2147483647, flat = () => 0;
@@ -54,3 +55,20 @@ test('the count of years runs from the flood to today', () => {
 });
 
 test('what scientists argue about is marked as a guess', () => { const f = CHENGJIANG.find((c) => c.id === 'fuxianhuia')!; assert.ok([...f.lived, ...f.known].some((n) => /young/.test(n.text) && n.evidence === 'guess')); assert.equal(CHENGJIANG.length, 12); });
+
+test('Omnidens never pops in or out: it rises, snaps once, waits, and sinks back slowly', () => {
+  const a = new Ambush(); let snaps = 0, up = 0, most = 0; const run = (s: number) => { for (let t = 0; t < s; t += 1 / 60) { if (a.update(1 / 60)) { snaps++; assert.equal(a.up, 1); } most = Math.max(most, Math.abs(a.up - up)); up = a.up; } };
+  run(3); assert.equal(a.up, 0); a.near = true; run(2); assert.ok(Math.abs(a.up - 0.3) < 0.01 && a.gape === 0); a.over = true; run(3); assert.equal(snaps, 1); run(4); assert.equal(snaps, 1); run(4); assert.equal(a.up, 0); assert.ok(most < 0.03);
+  a.rest = 0; a.over = a.near = false; a.grip = true; run(2); assert.ok(a.up === 1 && a.gape > 0.3); a.grip = false; run(8); assert.ok(a.up === 0 && a.gape === 0 && snaps === 1);
+});
+test('hunters go for the soft animals only, and a big one catches a fish that swims on unaware', () => {
+  assert.ok(!MENU.amplectobelua.some((id) => ['eoredlichia', 'fuxianhuia', 'diandongia'].includes(id))); let caught = 0;
+  for (let n = 0; n < 30; n++) { const s = new Stalker(PROWLERS.amplectobelua, seeded(n + 5)), f = { x: 0, y: 12, z: 0, vx: 4, vz: 0, length: 4, speed: 14, hidden: false, wanted: true }; s.begin(0, 0, 50, flat); s.leave = 0; for (let t = 0; t < 40 && !s.escaped; t += 1 / 60) { f.x += 4 / 60; if (s.update(1 / 60, f, flat, 60)) { caught++; break; } } } assert.ok(caught > 18, `${caught}`);
+});
+test('a hunter can be led away, but only while it roams', () => {
+  const s = new Stalker(PROWLERS.amplectobelua, seeded(2)), none = { x: 0, y: 5, z: 0, vx: 0, vz: 0, length: 2, speed: 0, hidden: false, wanted: false }; s.begin(0, 0, 30, flat); const from = s.x; for (let t = 0; t < 12; t += 1 / 60) { s.lead(Math.PI / 2, 1, 14); s.rush = 1.3; s.update(1 / 60, none, flat, 1e4); } assert.ok(s.x - from > 250, `${s.x - from}`); assert.ok(Math.abs(s.y - 14) < 3); s.mood = 'notice'; s.stop(); assert.equal(s.mood, 'roam');
+});
+test('Anomalocaris takes small fry more quickly than it takes the player', () => {
+  const run = (quick: boolean) => { const m = new Raptor(seeded(4)), b = { x: 0, y: 14, z: -40, yaw: 0, length: 30, floor: 0 }, t: Target = { x: 0, y: 4, z: 0, speed: 7, hidden: false, sheltered: false, wanted: true, quick }; m.mood = 'cruise'; for (let i = 0; i < 60 * 40; i++) { const w = m.update(1 / 60, b, t), v = (w.dash ? 34 : 21) * 0.9 * Math.hypot(w.x, w.z), d = Math.atan2(Math.sin(Math.atan2(w.x, w.z) - b.yaw), Math.cos(Math.atan2(w.x, w.z) - b.yaw)); b.yaw += Math.max(-1.2 / 60, Math.min(1.2 / 60, d)); b.x += (Math.sin(b.yaw) * v) / 60; b.z += (Math.cos(b.yaw) * v) / 60; b.y = Math.max(4, b.y + (w.up * 12) / 60); if (w.grab) return inGrasp(b, t.x, t.y, t.z, 1.5) ? i / 60 : 99; } return 99; };
+  assert.ok(run(true) < run(false) && run(false) < 40);
+});

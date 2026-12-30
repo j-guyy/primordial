@@ -28,7 +28,7 @@ const BULK: Bulk = { front: 0.5, back: 0.5, wide: 0.2, tall: 0.16 };
 
 /** Everybody small on the delta. The ones left behind turn up again ahead, out in the haze, in the half of the sea they belong to. */
 export class Dwellers {
-  readonly root = new THREE.Group(); readonly list: Dweller[] = []; private flocks: Flock[]; private schools: School[][]; private rand: () => number; private ticks = 0; private ground: Ground; private solids: Solids; private edge = 700;
+  readonly root = new THREE.Group(); readonly list: Dweller[] = []; private flocks: Flock[]; private schools: School[][]; private rand: () => number; private ticks = 0; private ground: Ground; private solids: Solids; private edge = 700; /** Where the lid of river water lies during a flood: everybody keeps below it. */ top = Infinity;
   constructor(ground: Ground, solids: Solids, detail: number, share = 1, rand = rng(518)) {
     this.ground = ground; this.solids = solids; this.rand = rand;
     DWELLERS.forEach((s, kind) => { const n = Math.max(3, Math.round(s.count * share)); for (let i = 0; i < n; i++) this.list.push({ id: s.id, kind, group: s.groups ? i % s.groups : 0, x: 0, y: 0, z: 0, length: lerp(...s.length, rand()), yaw: 0, goal: 0, speed: 0, high: 0, phase: rand() * 9, timer: rand() * 2, act: 0, fear: 0, gone: 0, pitch: 0, ox: 0, oz: 0, held: false }); });
@@ -53,6 +53,8 @@ export class Dwellers {
   take(t: Dweller): void { t.gone = 16; t.held = false; }
   scare(p: { x: number; y: number; z: number }, reach: number): void { for (const t of this.list) if (Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z) < reach + t.length * 0.5) { t.fear = 1.8; t.goal = Math.atan2(t.x - p.x, t.z - p.z) + (this.rand() - 0.5); t.timer = 0; } }
   *locals(): Generator<Local> { for (const t of this.list) if (t.gone <= 0) yield t; }
+  /** The closest one of these kinds within reach that is free to be hunted. */
+  quarry(kinds: string[], p: { x: number; y: number; z: number }, reach: number): Dweller | null { let best: Dweller | null = null, d = reach; for (const t of this.list) { if (t.gone > 0 || t.held || !kinds.includes(t.id)) continue; const l = Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z); if (l < d) { d = l; best = t; } } return best; }
   /** How many of a kind swim close around a point. */
   around(id: string, p: { x: number; y: number; z: number }, r: number): number { let n = 0; for (const t of this.list) if (t.id === id && t.gone <= 0 && Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z) < r) n++; return n; }
   /** Draws one that is held in a claw. */
@@ -84,7 +86,7 @@ export class Dwellers {
       const turn = wrapAngle(t.goal - t.yaw), rate = t.fear > 0 ? 11 : s.style === 'walk' ? 0.8 : 3.2; t.yaw += clamp(turn, -rate * dt, rate * dt); if (s.style === 'walk' && t.fear > 0) pace *= 2.4; t.speed = damp(t.speed, pace, 3.2, dt);
       t.x += Math.sin(t.yaw) * t.speed * dt; t.z += Math.cos(t.yaw) * t.speed * dt; const floor = this.ground.height(t.x, t.z), old = t.y;
       if (s.style === 'walk') { const L = t.length * 0.35, dy = this.ground.height(t.x + Math.sin(t.yaw) * L, t.z + Math.cos(t.yaw) * L) - this.ground.height(t.x - Math.sin(t.yaw) * L, t.z - Math.cos(t.yaw) * L); t.y = damp(t.y, floor + t.length * (t.id === 'eoredlichia' ? 0.072 : 0.075), 14, dt); t.pitch = damp(t.pitch, Math.atan2(dy, 2 * L), 9, dt); }
-      else { const jump = s.style === 'hop' ? Math.min(2.4, t.speed * 0.35) : 0; t.y = Math.max(floor + t.length * 0.45, damp(t.y, floor + t.high + jump, jump ? 5 : 1.6, dt)); t.pitch = damp(t.pitch, clamp((t.y - old) / Math.max(dt, 1e-3) / 14, -0.5, 0.5), 5, dt); }
+      else { const jump = s.style === 'hop' ? Math.min(2.4, t.speed * 0.35) : 0; t.y = Math.max(floor + t.length * 0.45, damp(t.y, Math.min(floor + t.high + jump, Math.max(floor + 1, this.top - 2 - t.length)), jump ? 5 : 1.6, dt)); t.pitch = damp(t.pitch, clamp((t.y - old) / Math.max(dt, 1e-3) / 14, -0.5, 0.5), 5, dt); }
       if ((this.ticks + n) % 3 === 0 && d < far * 0.6 && s.style !== 'hop') this.solids.push(t, t.yaw, 0, t.length, BULK);
       t.phase += dt * (s.style === 'walk' ? t.speed / t.length * 11 : 5 + 5 * Math.min(2, t.speed / (pace + 1)) / Math.sqrt(Math.max(0.5, t.length / 3)));
       flock.set(i, t, t.length, t.yaw, t.pitch, t.phase, s.style === 'walk' ? clamp(t.speed / 2) : 0.55 + Math.min(0.8, t.speed / 40), 0, clamp(turn, -0.4, 0.4) * 0.25);

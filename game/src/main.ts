@@ -67,7 +67,7 @@ async function main(): Promise<void> {
 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.08, 1300);
   await progress('Laying down mud', 0.15); const terrain = new Terrain(preset.texture, period.floor); scene.add(terrain.mesh);
-  const silt = new Silt(Math.round(period.silt.count * (quality === 'high' ? 1 : 0.46)), terrain, period.silt.color); scene.add(silt.mesh);
+  const silt = new Silt(Math.round(period.silt.count * (quality === 'high' ? 1 : 0.46)), terrain, period.silt.color, period.silt.dim); scene.add(silt.mesh);
   const snow = marineSnow(preset.snow, period.climate.snow); scene.add(snow.mesh);
   await progress(period.growing, 0.45); const growth = period.grow(terrain, silt, preset, quality), community = growth.company; scene.add(growth.group, community.root);
   await progress('Building the animals', 0.65);

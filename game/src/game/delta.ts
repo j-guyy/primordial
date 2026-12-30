@@ -20,6 +20,22 @@ export const PROWLERS: Record<string, Prowler> = {
 };
 export const prowls = (id: string, length: number): boolean => { const h = PROWLERS[id]; return length >= h.least && length <= h.most; };
 
+/** The soft animals that each hunter goes after when it is not after the player. Also our guess. */
+export const MENU: Record<string, string[]> = { isoxys: ['kunmingella', 'haikouichthys'], amplectobelua: ['yunnanozoon', 'haikouichthys', 'isoxys', 'leanchoilia'] };
+
+/** Omnidens: out of sight under the mud until something swims over it. It heaves itself up, gapes, snaps shut, and then sinks back. */
+export class Ambush {
+  /** How far it has come out of the mud, how wide its mouth is open, and seconds until it can snap again. */ up = 0; gape = 0; rest = 0; /** Seconds that it stays up. */ stay = 0; /** Set by whoever watches the prey: something is close, something is right over the mouth, or something is held in it. */ near = false; over = false; grip = false;
+  static GAPE = 1.5;
+  /** True at the moment its mouth snaps shut. */
+  update(dt: number): boolean {
+    this.rest = Math.max(0, this.rest - dt); this.stay = Math.max(0, this.stay - dt); const strike = this.over && this.rest <= 0, was = this.up;
+    const goal = this.grip || strike || this.stay > 0 ? 1 : this.near && this.rest <= 0 ? 0.3 : 0; this.up = goal > was ? Math.min(goal, was + dt * (goal === 1 ? 0.95 : 0.4)) : Math.max(goal, was - dt * 0.24);
+    if (this.grip) { this.gape = damp(this.gape, 0.35, 8, dt); return false; } this.gape = clamp(this.gape + (strike ? dt / Ambush.GAPE : -dt * (this.stay > 0 ? 6 : 1.4)));
+    if (this.gape < 1) return false; this.rest = 11; this.stay = 1.8; return true;
+  }
+}
+
 export type Wave = 'calm' | 'ceiling' | 'rain' | 'clearing';
 export const CEILING = 13, RAIN = 21, CLEARING = 11;
 /** A flood of the river. First fresh brown water spreads out overhead, then its mud rains down, and then the water clears. */
