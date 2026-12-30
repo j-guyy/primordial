@@ -77,6 +77,12 @@ figure { margin: 14px 0 0; } figure svg { width: 100%; max-height: 260px; color:
 #dive { position: absolute; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); pointer-events: auto; } #splash { position: fixed; inset: 0; pointer-events: none; opacity: 0; } body:not(.descent) #splash { display: none; }
 @media (max-aspect-ratio: 1/1) { #era { max-width: none; right: 20px; } #source { top: auto; bottom: 74px; left: 20px; right: 20px; max-width: none; text-align: left; } #telling { bottom: 118px; right: 20px; font-size: 17px; } .land { font-size: 16px; } #spot p { left: -6px; top: auto; bottom: 16px; max-width: 48vw; } }
 @media (prefers-reduced-motion: reduce) { #telling.on { animation: none; opacity: 1; } }
+/* A journey through time, over the globe or a sea floor. */
+#tour { position: fixed; inset: 0; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .6s; text-shadow: 0 1px 3px #000c, 0 0 14px #000a; } .touring #tour { visibility: visible; opacity: 1; }
+.crossing #title, .crossing #title::before, .crossing #hud, .crossing #line, .crossing #credit, .crossing #names, .touring #title, .touring #title::before, .touring #hud, .touring #line, .touring #credit, .touring #ending, .touring #ending #found, .touring #guide { opacity: 0; visibility: hidden; pointer-events: none; }
+#tourwhen { position: absolute; left: clamp(20px, 5vw, 72px); top: clamp(20px, 6vh, 60px); margin: 0; font: 400 clamp(26px, 3.4vw, 46px)/1.1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; color: var(--amber); font-variant-numeric: tabular-nums; }
+#tourwords { position: absolute; left: clamp(20px, 5vw, 72px); right: 130px; bottom: clamp(22px, 6vh, 56px); max-width: 34rem; font-size: 19px; margin: 0; opacity: 0; } #tourwords.on { animation: say .9s forwards; } #tourskip { position: absolute; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); pointer-events: auto; }
+@media (max-aspect-ratio: 1/1) { #tourwords { bottom: 84px; right: 20px; font-size: 17px; } } @media (prefers-reduced-motion: reduce) { #tourwords.on { animation: none; opacity: 1; } }
 /* The title: the Earth through time. */
 .globe canvas { opacity: 1; } .globe.exploring canvas { touch-action: none; } .globe:not(.exploring) canvas { cursor: default; }
 #explore, .exploring #enter, #line, #credit, #names { display: none; } .exploring #explore, .globe #names { display: block; } .exploring #line, .exploring #credit { display: block; } .descent #line, .descent #credit, .descent #names, .playing #names { display: none; }

@@ -105,7 +105,7 @@ export class MegalograptusLife extends OhioLife {
     if (this.hidden && playing && life.hunted && !murky && !hud.busy && this.once('hidden')) hud.tip('Hidden, as long as you stay close and move slowly.', 4);
     this.mark(playing && alive); const threat = this.company(dt, speed, playing);
     if (life.soft === 0 && life.stage > 0 && this.once('hard' + life.stage)) { if (this.time > 5) hud.tip('Your new skin has hardened. You can seize again.', 4); journal.learn(this.id, 3); if (life.adult && this.finish === 0) this.finish = 2.5; }
-    if (this.finish > 0 && (this.finish -= dt) <= 0) { this.finish = -1; this.card('Fully grown', `<p>You are 50 cm long, about as long as <i>Megalograptus williamsae</i> grew. You made ${life.eaten} catches and died ${life.deaths === 1 ? 'once' : `${life.deaths} times`} on the way.</p><p>Only pieces of this animal have been found: a tail blade, and bits of its back and limbs. A close relative grew to 78 cm.</p><p>You still have to eat. Everything here that is not hard or fast is food.</p>`, 'Keep hunting'); }
+    if (this.finish > 0 && (this.finish -= dt) <= 0) { this.finish = -1; this.grown(`<p>You are 50 cm long, about as long as <i>Megalograptus williamsae</i> grew. You made ${life.eaten} catches and died ${life.deaths === 1 ? 'once' : `${life.deaths} times`} on the way.</p><p>Only pieces of this animal have been found: a tail blade, and bits of its back and limbs. A close relative grew to 78 cm.</p><p>You still have to eat. Everything here that is not hard or fast is food.</p>`, 'Keep hunting'); }
     this.show(threat.level, threat.angle);
   }
 

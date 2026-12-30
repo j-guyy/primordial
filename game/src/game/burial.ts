@@ -25,9 +25,9 @@ export function dateText(part: number): string {
 }
 
 export class Burial {
-  act: Act = 'none'; time = 0; /** How far the front still has to go to reach the animal, in cm. */ gap = START; scale = 1;
+  act: Act = 'none'; time = 0; /** How far the front still has to go to reach the animal, in cm. */ gap = START; scale = 1; /** How long the warning lasts, in seconds. */ lead = RUMBLE;
 
-  begin(scale: number): void { this.act = 'rumble'; this.time = 0; this.scale = Math.max(0.8, scale); this.gap = START * this.scale; }
+  begin(scale: number, lead = RUMBLE): void { this.lead = lead; this.act = 'rumble'; this.time = 0; this.scale = Math.max(0.8, scale); this.gap = START * this.scale; }
   stop(): void { this.act = 'none'; this.time = 0; }
   private go(act: Act): void { this.act = act; this.time = 0; }
   /** Straight to the rock, for looking at a fossil again. */
@@ -36,8 +36,8 @@ export class Burial {
   /** `ready` says whether the rock scene has been built, so that a slow phone waits in the dark and not on a frozen picture. */
   update(dt: number, ready = true): void {
     if (this.act === 'none') return; this.time += dt;
-    if (this.act === 'rumble' || this.act === 'flow') this.gap -= dt * SPEED * this.scale * (this.act === 'flow' ? 1 : smooth(0, RUMBLE, this.time));
-    if (this.act === 'rumble' && this.time > RUMBLE) this.go('flow');
+    if (this.act === 'rumble' || this.act === 'flow') this.gap -= dt * SPEED * this.scale * (this.act === 'flow' ? 1 : smooth(this.lead - RUMBLE, this.lead, this.time));
+    if (this.act === 'rumble' && this.time > this.lead) this.go('flow');
     else if (this.act === 'flow' && this.gap <= 0) this.go('under');
     else if (this.act === 'under' && this.time > UNDER) this.go('years');
     else if (this.act === 'years' && this.time > YEARS && ready) this.go('reveal');

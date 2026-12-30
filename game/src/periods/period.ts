@@ -6,6 +6,7 @@ import type { FarCard } from '../data/faraway.ts';
 import type { Chapter, Company, Sea, Seen } from '../game/chapter.ts';
 import type { Ending } from '../game/ending.ts';
 import type { Stage } from '../game/life.ts';
+import type { Flourish } from '../ui/flourish.ts';
 import type { Model } from '../ui/studio.ts';
 import type { Obstacle } from '../world/flora.ts';
 import type { Solids } from '../world/solid.ts';
@@ -46,6 +47,8 @@ export interface Period {
   calm: boolean;
   grow(terrain: Terrain, silt: Silt, preset: Preset, quality: Quality): Growth;
   models(texture: number): Record<string, () => Model>;
+  /** A sea floor filling with life, for the way here from an earlier period. */
+  flourish?(renderer: THREE.WebGPURenderer, quality: Quality, environment: () => THREE.Texture | null): Flourish;
   ending?(sea: Sea<any>, scene: THREE.Scene, water: Water, renderer: THREE.WebGPURenderer, quality: Quality, texture: number, canvas: HTMLElement): Finale;
 }
 

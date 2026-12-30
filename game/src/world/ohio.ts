@@ -34,7 +34,7 @@ export class Neighbours implements Company {
 type Paint = [number, number, number];
 const tinted = (g: THREE.BufferGeometry, c: Paint | ((i: number) => Paint)) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(typeof c === 'function' ? c(i) : c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
 /** A grid of points as a smooth skin. */
-function skin(nu: number, nv: number, f: (u: number, v: number) => [number, number, number], map: (u: number, v: number) => [number, number] = (u, v) => [u, v]): THREE.BufferGeometry {
+export function skin(nu: number, nv: number, f: (u: number, v: number) => [number, number, number], map: (u: number, v: number) => [number, number] = (u, v) => [u, v]): THREE.BufferGeometry {
   const pos: number[] = [], uvs: number[] = [], idx: number[] = [];
   for (let i = 0; i <= nu; i++) for (let k = 0; k <= nv; k++) { pos.push(...f(i / nu, k / nv)); uvs.push(...map(i / nu, k / nv)); }
   for (let i = 0; i < nu; i++) for (let k = 0; k < nv; k++) { const a = i * (nv + 1) + k, b = a + nv + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
@@ -43,22 +43,22 @@ function skin(nu: number, nv: number, f: (u: number, v: number) => [number, numb
 
 // ---------------------------------------------------------------- shells and scraps
 /** One half of a Rafinesquina or Strophomena: a thin half-moon with a straight hinge, 1 unit wide. uv is along the ribs and across them. */
-const valve = (whole = 1) => skin(5, Math.round(22 * whole) + 2, (u, v) => {
+export const valve = (whole = 1) => skin(5, Math.round(22 * whole) + 2, (u, v) => {
   const a = v * Math.PI * whole, c = Math.cos(a), s = Math.sin(a), R = 1 / Math.pow(Math.pow(Math.abs(c) / 0.5, 2.5) + Math.pow(Math.abs(s) / 0.74, 2.5), 1 / 2.5), r = R * (0.03 + 0.97 * u), edge = whole < 1 ? 1 - 0.3 * noise2(v * 7, 3, 5) * smooth(0.5, 1, u) : 1;
   return [c * r * edge, 0.15 * (1 - u ** 2.6) * smooth(-0.12, 0.2, u) + 0.012, s * r * edge - 0.3];
 }, (u, v) => [u, v * whole]);
 /** A plump, strongly ribbed shell with both halves shut, like Platystrophia or Hebertella. */
-const plump = () => mergeGeometries([1, -1].map((side) => { const g = skin(7, 26, (u, v) => {
+export const plump = () => mergeGeometries([1, -1].map((side) => { const g = skin(7, 26, (u, v) => {
   const a = v * Math.PI, c = Math.cos(a), s = Math.sin(a), R = 1 / Math.pow(Math.pow(Math.abs(c) / 0.5, 3) + Math.pow(Math.abs(s) / 0.72, 3), 1 / 3), r = R * u, fold = Math.exp(-((c * r / 0.13) ** 2)) * u * u * 0.11, rib = 0.02 * Math.cos(a * 26) * u;
   return [c * r, side * 0.31 * Math.sqrt(Math.max(0, 1 - u ** 2.4)) * (0.75 + 0.25 * s) + fold + rib + 0.12, s * r - 0.34];
 }); if (side < 0) { g.index!.array.reverse(); g.computeVertexNormals(); } return g; }));
 /** A broken twig of a moss animal. */
-const scrap = (seed: number) => { const rand = rng(seed), g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.5, 0, 0], [-0.1, 0.05 * rand(), 0.09], [0.3, 0.03, -0.03], [0.52, 0.08, 0.1]].map((p) => new THREE.Vector3(...p as [number, number, number]))), 7, 0.075, 6); g.translate(0, 0.05, 0); return g; };
+export const scrap = (seed: number) => { const rand = rng(seed), g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.5, 0, 0], [-0.1, 0.05 * rand(), 0.09], [0.3, 0.03, -0.03], [0.52, 0.08, 0.1]].map((p) => new THREE.Vector3(...p as [number, number, number]))), 7, 0.075, 6); g.translate(0, 0.05, 0); return g; };
 /** The stem of a sea lily falls apart into rings like these. */
-const ring = () => new THREE.CylinderGeometry(0.5, 0.5, 0.42, 12, 1).translate(0, 0.2, 0);
+export const ring = () => new THREE.CylinderGeometry(0.5, 0.5, 0.42, 12, 1).translate(0, 0.2, 0);
 
 /** Fine ribs that spread from the hinge, growth lines across them, and bone, grey and rust from shell to shell. */
-function shellMaterial(ribs: number): THREE.Material {
+export function shellMaterial(ribs: number): THREE.Material {
   const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, clearcoat: 0.35, clearcoatRoughness: 0.4 }), h = hash(instanceIndex), k = hash(instanceIndex.add(91)), at = uv();
   const rib = sin(at.y.mul(3.1416 * ribs)), grow = sin(at.x.mul(at.x).mul(47)).mul(0.5).add(0.5), bone = mix(mix(vec3(0.62, 0.54, 0.4), vec3(0.27, 0.25, 0.22), smoothstep(0.35, 0.75, h)), vec3(0.42, 0.24, 0.13), smoothstep(0.8, 0.95, h)).mul(k.mul(0.5).add(0.65));
   const fine = smoothstep(0.05, 0.3, at.x); m.colorNode = vec4(bone.mul(rib.mul(0.14).mul(fine).add(0.9)).mul(grow.mul(0.18).add(0.86)), 1); m.roughnessNode = k.mul(0.25).add(0.45);
@@ -141,7 +141,7 @@ class Litter {
 
 // ---------------------------------------------------------------- things that stand
 /** Moss animals: colonies of tiny animals that built stony twigs, forking again and again. */
-function thicket(seed: number, detail: number): THREE.BufferGeometry {
+export function thicket(seed: number, detail: number): THREE.BufferGeometry {
   const rand = rng(seed), parts: THREE.BufferGeometry[] = [], lumps: number[] = [];
   const twig = (from: THREE.Vector3, dir: THREE.Vector3, long: number, r: number, left: number) => {
     const a = from, b = a.clone().addScaledVector(dir, long * 0.5).add(new THREE.Vector3((rand() - 0.5) * 0.25, 0, (rand() - 0.5) * 0.25)), c = b.clone().addScaledVector(dir, long * 0.5), curve = new THREE.CatmullRomCurve3([a, b, c]), sides = Math.round(6 * detail) + 1, g = new THREE.TubeGeometry(curve, left ? 4 : 6, r, sides), p = g.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3(), m = new THREE.Vector3(), n = left ? 4 : 6;
@@ -160,7 +160,7 @@ function dome(seed: number): THREE.BufferGeometry {
   g.setAttribute('tip', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(0.25), 1)); Object.assign(g.userData, { lumps: [0, 0, 0, 2.2, 1.5, 0, 0, 1.6, -1.5, 0, 0, 1.6, 0, 0, 1.5, 1.6, 0, 0, -1.5, 1.6], tall: 2.1 }); return g;
 }
 /** Grewingkia: a horn coral, one large polyp in a stony horn, with its feeding arms out. */
-function horn(seed: number): THREE.BufferGeometry {
+export function horn(seed: number): THREE.BufferGeometry {
   const rand = rng(seed), bend = 0.9 + rand() * 0.8, at = (t: number) => new THREE.Vector3(Math.sin(t * bend) * 4.2 * t, -0.9 + 5.4 * t * (1 - 0.14 * t), 0), R = (t: number) => 0.28 + 1.25 * Math.pow(t, 0.8), N = new THREE.Vector3(), B = new THREE.Vector3(0, 0, 1), T = new THREE.Vector3();
   const place = (t: number, r: number, a: number): [number, number, number] => { const c = at(t); T.copy(at(t + 0.01)).sub(at(t - 0.01)).normalize(); N.crossVectors(B, T).normalize(); return [c.x + N.x * Math.cos(a) * r, c.y + N.y * Math.cos(a) * r, Math.sin(a) * r]; };
   const stone: Paint = [0.42, 0.36, 0.27], flesh: Paint = [0.5, 0.2, 0.13], pale: Paint = [0.72, 0.5, 0.3];
@@ -183,7 +183,7 @@ function cone(): THREE.BufferGeometry {
 /** Where the snail sits on a lily's cup, and how high it is, in the lily's units. */
 const SNAIL = { x: 0.35, y: 1.45, size: 2.3 };
 /** A sea lily, 26 units tall: a jointed stem, a small cup, and ten forked arms held open like a net, with fine side branches. */
-function lily(seed: number, detail: number, snail = false): THREE.BufferGeometry {
+export function lily(seed: number, detail: number, snail = false): THREE.BufferGeometry {
   const rand = rng(seed), parts: THREE.BufferGeometry[] = [], H = 21, lean = 1.2 + rand() * 1.4, stem = (t: number) => new THREE.Vector3(Math.sin(t * 2.6) * lean * t, t * H, Math.sin(t * 1.9 + 1) * lean * 0.5 * t), top = stem(1), stalk: Paint = [0.55, 0.46, 0.33];
   const rings = Math.round(46 * detail), sides = 7; parts.push(tinted(skin(rings, sides, (u, v) => { const c = stem(u), a = v * 6.2832, r = lerp(0.25, 0.17, u) * (Math.round(u * rings) % 2 ? 0.86 : 1.12) * (u < 0.03 ? 2.4 : 1); return [c.x + Math.cos(a) * r, c.y, c.z - Math.sin(a) * r]; }), stalk));
   const warm = (t: number): Paint => [lerp(0.62, 0.95, t), lerp(0.3, 0.66, t), lerp(0.13, 0.33, t)];
@@ -237,7 +237,7 @@ function swaying(): THREE.Material {
   m.colorNode = vec4(hue, 1); m.emissiveNode = hue.mul(rim.mul(0.16).add(0.035)); return m;
 }
 /** Moss animals: stony twigs covered in pinprick holes, each the home of one tiny animal. Their colours are guesses. */
-function mossy(size: number, one: Paint, two: Paint): THREE.Material {
+export function mossy(size: number, one: Paint, two: Paint): THREE.Material {
   const m = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.75 }), t = texture(spongeTexture(size), uv().mul(1.6)), root = attribute('root', 'vec4') as any, tip = attribute('tip', 'float') as any, base = mix(vec3(...one), vec3(...two), root.w), rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(2);
   const c = mix(base.mul(mix(float(0.45), float(1.05), smoothstep(0.2, 0.75, t.a))), vec3(0.78, 0.66, 0.5), smoothstep(0.35, 1, tip).mul(0.75)); m.colorNode = vec4(c, 1); m.emissiveNode = c.mul(rim).mul(0.14);
   m.normalNode = normalView.add(cameraViewMatrix.mul(vec4(t.x.sub(0.5), 0, t.y.sub(0.5), 0)).xyz.mul(0.8)).normalize(); return m;
