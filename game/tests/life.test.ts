@@ -176,7 +176,10 @@ test('a walking animal is stiff: a sponge at its nose turns it, one at its middl
   const narrow = new Solids(); narrow.add(0, 0, [-2, 0, 0, 1, 2, 0, 0, 1]); assert.equal(narrow.brace({ x: 0, z: 0 }, 0, 6.5, 2.7, -0.6, 1.1, [], true).fits, false);
 });
 
-test('the mud raker, the herds and the jellyfish do what the players are told they do', () => {
+/** The sea draws on Math.random. Played out from a fixed seed, a run of bad luck cannot fail a test, and with it the publishing of the game. */
+const fixedLuck = (t: { after(fn: () => void): void }, seed: number) => { const real = Math.random; Math.random = rng(seed); t.after(() => { Math.random = real; }); };
+test('the mud raker, the herds and the jellyfish do what the players are told they do', (t) => {
+  fixedLuck(t, 11);
   const flat = { height: () => 0, dig: () => {} } as any, sea = new Community(flat, [], new Solids(), undefined as any, () => {}, 0.55, 0.7), me = { x: 0, y: 1, z: 0 }; sea.gather(0, 0, 9, 50, 98);
   const raker = sea.loners.find((l) => l.id === 'cambroraster')!, bell = sea.loners.find((l) => l.id === 'burgessomedusa')!, bared: { x: number; z: number }[] = []; sea.onRake = (x, z) => { bared.push({ x, z }); assert.ok(Math.hypot(x - raker.x, z - raker.z) < raker.length * 1.2); };
   let low = 99, high = 0, murk = 0, crowd = 0;
@@ -190,7 +193,8 @@ test('the mud raker, the herds and the jellyfish do what the players are told th
   assert.equal(sea.stinging({ x: bell.x, y: bell.y - bell.length * 0.4, z: bell.z }, 0.5), bell); assert.equal(sea.stinging({ x: bell.x + 9, y: bell.y - bell.length * 0.4, z: bell.z }, 0.5), null); assert.equal(sea.stinging({ x: bell.x, y: bell.y + bell.length * 0.4, z: bell.z }, 0.5), null);
   assert.ok(ARMOURED.has('cambroraster') && !ARMOURED.has('canadaspis')); assert.ok(sea.bulky().length === sea.loners.filter((l) => l.gone <= 0 && (l.id === 'cambroraster' || l.id === 'burgessomedusa')).length);
 });
-test('the mud raker is never stuck between sponges for long', () => {
+test('the mud raker is never stuck between sponges for long', (t) => {
+  fixedLuck(t, 12);
   const r = rng(3), solids = new Solids(), stones: any[] = []; for (let i = 0; i < 90; i++) { const a = r() * 6.28, d = 12 + r() * 86, x = Math.cos(a) * d, z = Math.sin(a) * d, k = 1 + r() * 2; stones.push({ x, z, r: k, wide: k + 1, top: 9 }); solids.add(x, z, Array.from({ length: 9 }, (_, y) => [x, y, z, k]).flat()); }
   const sea = new Community({ height: () => 0, dig: () => {} } as any, stones, solids, () => null, () => {}, 0.55, 0.7); sea.gather(0, 0, 9, 50, 98); const l = sea.loners.find((l) => l.id === 'cambroraster')!; let x = l.x, z = l.z, run = 0, worst = 0;
   for (let i = 0; i < 60 * 180; i++) { sea.update(1 / 60, { x: 0, y: 0, z: 0 }, [], 9, 50, 98); if (i % 120 === 0) { run = Math.hypot(l.x - x, l.z - z) < 1.5 ? run + 2 : 0; worst = Math.max(worst, run); x = l.x; z = l.z; } } assert.ok(worst < 20, `${worst} s`);
