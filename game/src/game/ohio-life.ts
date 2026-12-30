@@ -60,6 +60,8 @@ export abstract class OhioLife extends Chapter<Neighbours> {
     if (m.grazer) { const g = m.grazer, p = g.body.position; if (!g.held) H.reset(); else if (done) { sea.community.small.pasture.drop(p.x, p.z, g.length); this.herd!.settle(g, q.x, q.z, Math.random() * 6.28, 70 + q.length * 4); } else { p.x = damp(p.x, x, 7, dt); p.z = damp(p.z, z, 7, dt); } }
   }
   private table = new WeakMap<Hangman, { after: Bug | null; meal: Bug | null; eat: number; full: number; keen: boolean }>();
+  /** What a hanging one comes down on, and may touch. */
+  protected under<T>(m: Hangman, player: T): (T | Bug)[] { const T = this.table.get(m); return ['drop', 'grope', 'eat'].includes(m.mood) ? [T?.after ?? T?.meal ?? player] : []; }
   /** One moment of a Treptoceras that nobody plays. It drops on Flexicalymene as well as on the player, `p`. `own` tells that it is not after the player now. What it ate is not known. */
   protected angle(dt: number, m: Hangman, p: Below, need: (x: number, z: number) => number): { grab: boolean; own: boolean } {
     let T = this.table.get(m); if (!T) this.table.set(m, (T = { after: null, meal: null, eat: 0, full: Math.random() * 12, keen: Math.random() < KEEN })); const { small } = this.sea.community; T.full -= dt;

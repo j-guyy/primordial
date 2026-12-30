@@ -10,6 +10,7 @@ import type { Company, Seen } from '../game/chapter.ts';
 import type { Obstacle } from './flora.ts';
 import { shellCover } from './ohio-floor.ts';
 import { Solids } from './solid.ts';
+import { ohio } from './bodies.ts';
 import { Storm } from './storm.ts';
 import type { Local } from './community.ts';
 import type { Ground } from '../creature/walker.ts';
@@ -29,6 +30,7 @@ export class Neighbours implements Company {
   /** The small ones that nobody plays: trilobites, shells, starfish, snails, clams, discs and drifting colonies. */
   readonly small: Residents;
   *all() { yield* this.near; yield* this.small.locals; } gather() {} update() {} stinging() { return null; }
+  outlines(height: (x: number, z: number) => number) { return ohio(this.small, height); }
 }
 
 type Paint = [number, number, number];

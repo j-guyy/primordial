@@ -12,6 +12,8 @@ import { PIKAIA } from '../data/swimmers.ts';
 import { Drift } from '../world/drift.ts';
 import { Shoal } from '../world/shoal.ts';
 import { clamp, damp } from '../core/noise.ts';
+import type { Body } from '../world/apart.ts';
+import { overhead, scorpion, shoal, swimmer, walker } from '../world/bodies.ts';
 
 const FULL = PIKAIA.length.value, SLOW = 0.62;
 
@@ -31,6 +33,8 @@ export class PikaiaLife extends Chapter {
 
   /** Anomalocaris has caught somebody else. */
   private feast(id: string): void { if (!this.life.alive || !this.sea.controls.enabled || this.overhead.move.position.distanceTo(this.player.position) > 85 || !this.onScreen(this.overhead.body.group.position)) return; this.sea.sound.cue('eat'); this.sea.journal.learn('anomalocaris', 1); if (this.once('feast')) this.sea.hud.tip(`<i>Anomalocaris</i> has caught <i>${CREATURES.find((c) => c.id === id)!.name}</i>. While it eats, it leaves you alone.`, 5); }
+  *outlines(): Generator<Body> { const p = this.player; if (this.life.alive) yield swimmer(p, { player: true }); for (const n of this.crowd.list) if (n.gone <= 0 && !n.held) yield n.table ? scorpion(n, null) : walker(n.body); yield* shoal(this.shoal); yield overhead(this.overhead, p.position); }
+  override get clasped() { const m = this.overhead.meal; return [m?.fish, m?.loner]; }
   get dangers() { const m = this.overhead.move, p = this.player; return [this.threat(p.position, 0, 1.2 + this.life.length * 0.4), this.threat(m.position, m.speed, 22), this.threat(this.crowd.list[0].body.position, 0, 11)]; }
 
   begin(first = false): void {

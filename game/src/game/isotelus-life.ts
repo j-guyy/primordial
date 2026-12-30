@@ -13,6 +13,8 @@ import { key, type Sea } from './chapter.ts';
 import { Hangman } from './hangman.ts';
 import { EDGE, OhioLife, type Quarry, type Stalker } from './ohio-life.ts';
 import { Life, SOFT_TIME, WOUND_TIME, type Saved, ISOTELUS_STAGES } from './life.ts';
+import type { Body } from '../world/apart.ts';
+import { hanging, scorpion, walker } from '../world/bodies.ts';
 
 /** How long the hunters are that come after each size of Isotelus, in cm. Whether young ones hunted young ones is a guess. */
 const SCORPION = [18, 28, 38, 46, 50], HANGER = [16, 26, 36, 43, 46];
@@ -36,6 +38,10 @@ export class IsotelusLife extends OhioLife {
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(p.size, 0.8), steps: p.steps, weight: Math.min(1.5, Math.sqrt(p.size)), digging: p.digging, swimming: 0 }; }
   /** How fast it walks at this size, in cm/s, unhurt and with a hard shell. */
+  *outlines(): Generator<Body> {
+    const p = this.player, at = p.position; if (this.life.alive) yield walker(p, { player: true }); for (const s of this.scorpions) yield scorpion(s, at);
+    for (const { mind: m } of this.hangers) yield hanging(m, this.sea.terrain.height(m.x, m.z) + m.h, { touches: this.under(m, at) });
+  }
   private get walk(): number { return isotelus.walk * Math.pow(this.player.size, 0.35); }
 
   begin(first = false): void {

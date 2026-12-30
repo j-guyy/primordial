@@ -14,6 +14,8 @@ import { CREATURES } from '../data/creatures.ts';
 import { clamp, lerp } from '../core/noise.ts';
 import { note } from '../ui/guide.ts';
 import { $ } from '../ui/hud.ts';
+import type { Body } from '../world/apart.ts';
+import { stalker, swimmer } from '../world/bodies.ts';
 
 const GUESS = '<p class="proof"><b class="guess">Our guess</b></p>';
 const NAMES: Record<string, string> = { isoxys: '<i>Isoxys</i>', amplectobelua: 'a big <i>Amplectobelua</i>' };
@@ -38,6 +40,11 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
     this.hunters = Object.keys(PROWLERS).map((h) => { const flock = deltaFlock(h, 1, 1.2); this.root.add(flock.mesh); return { id: h, mind: new Stalker(PROWLERS[h]), flock, local: { id: h, x: 0, y: 0, z: 0, length: PROWLERS[h].length }, beat: 0, after: null, meal: [], eat: 0, full: 0, peace: 0, keen: Math.random() < 0.5, grip: null, held: 0, wary: 0 }; }); for (const h of this.hunters) h.flock.room = 0.4;
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow((this.life.length / 7.2) * 0.86, 0.86), steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 40) }; }
+  *outlines(): Generator<Body> {
+    const p = this.player; if (this.life.alive && !this.seized) yield swimmer(p, { player: true, floor: this.crawls });
+    for (const h of this.hunters) if (this.present(h.id) && !h.grip) yield stalker(h.id, h.mind, h.local.length, h.after ?? p.position);
+  }
+  /** Walks on the mud instead of swimming. */ protected readonly crawls: boolean = false;
   get dangers() { const p = this.player; return [this.threat(p.position, p.speed, 1.2 + this.life.length * (p.dashing ? 1.3 : 0.6)), ...this.hunters.filter((h) => h.mind.mood !== 'roam').map((h) => ({ x: h.mind.x, y: h.mind.y, z: h.mind.z, speed: 40, reach: h.after && h.mind.mood === 'notice' ? h.local.length * 0.2 : 4 + h.local.length * 0.6 }))]; }
   /** Where a new life starts, and how high above the mud. */ protected readonly home = { x: -170, z: 0, wide: 200 }; protected get start(): number { return 5; }
   protected far(): void { const s = this.view.scale; this.roam.far = 92 + 46 * s; this.roam.near = 7 + this.life.length * 1.1; }

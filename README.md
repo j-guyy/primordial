@@ -52,7 +52,7 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 `game/tools/orsten.cjs low rehbachiella` (or another of its animals, with `careless`) plays a whole life in Sweden, and `game/tools/shrink.cjs` takes pictures of the fall past a fingertip. `game/tools/chengjiang.cjs low fuxianhuia` does the same for China. `game/tools/hunts.cjs chengjiang haikouichthys` lets a sea run by itself and counts whom its hunters go after (`cambrian`, `orsten` and `ordovician` work as well, and `walk` as the last word makes the player wander about).
 
-`game/tools/descent.cjs` takes pictures of the opening, and `check` with it tries the Start, Skip and replay buttons. `game/tools/earth.py` makes the maps for it. Add `?straight` to the address to start without the globe and the opening.
+`game/tools/descent.cjs` takes pictures of the opening, and `check` with it tries the Start, Skip and replay buttons. `game/tools/earth.py` makes the maps for it. Add `?straight` to the address to start without the globe and the opening. `game/tools/apart.cjs cambrian olenoides` counts how often animals are inside each other, with and without the step in `game/src/world/apart.ts` that keeps them apart.
 
 `game/tools/title.cjs` takes pictures of the title page at any time, and `check` with it drags the line, picks places and goes back out. `game/tools/timeline.py` makes its maps. A new place needs an entry in `game/src/data/places.ts`, which puts it on the globe and on the line, and its map from `earth.py`.
 

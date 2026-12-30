@@ -13,6 +13,8 @@ import { clamp, lerp } from '../core/noise.ts';
 import { CREATURES, type Note } from '../data/creatures.ts';
 import { note } from '../ui/guide.ts';
 import { $ } from '../ui/hud.ts';
+import type { Body } from '../world/apart.ts';
+import { darter, stalker } from '../world/bodies.ts';
 
 const NAMES: Record<string, string> = { cambropachycope: '<i>Cambropachycope</i>', henningsmoenicaris: 'a larger <i>Henningsmoenicaris</i>', shadow: 'the long shadow' };
 const CAUGHT: Record<string, [string, string]> = {
@@ -32,6 +34,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
     this.hunters = Object.keys(HUNTERS).map((id) => { const flock = tinyFlock(id, 1); this.root.add(flock.mesh); return { id, mind: new Stalker(HUNTERS[id]), flock, local: { id, x: 0, y: 0, z: 0, length: HUNTERS[id].length }, beat: 0, after: null, meal: null, eat: 0, full: Math.random() * 10, keen: Math.random() < KEEN }; });
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(this.life.length / 7.6, 0.8), steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 40) }; }
+  *outlines(): Generator<Body> { const p = this.player; if (this.life.alive) yield darter(p, this.life.length, { player: true }); for (const h of this.hunters) yield stalker(h.id, h.mind, h.local.length, h.after ?? p.position); }
   get dangers() { const p = this.player; return [this.threat(p.position, p.speed + p.burst, 2 + this.life.length * (p.darting ? 1.5 : 0.55)), ...this.hunters.filter((h) => h.mind.mood !== 'roam').map((h) => ({ x: h.mind.x, y: h.mind.y, z: h.mind.z, speed: 60, reach: h.after && h.mind.mood === 'notice' ? h.local.length * 0.2 : h.local.length * 0.8 }))]; }
   /** How high above the mud a new life starts. */
   protected get start(): number { return 26 + this.life.length * 0.4; }
