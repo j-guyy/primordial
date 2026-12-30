@@ -8,6 +8,7 @@ import { Studio } from './ui/studio.ts';
 import { $, Hud } from './ui/hud.ts';
 import { CREATURES } from './data/creatures.ts';
 import { Terrain } from './world/terrain.ts';
+import { drifted } from './world/bounds.ts';
 import { texturesReady } from './world/textures.ts';
 import { marineSnow, Silt, Water } from './world/water.ts';
 import { Flock } from './creature/kit.ts';
@@ -58,8 +59,8 @@ async function main(): Promise<void> {
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 50 : 36; camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); resize();
 
-  // Sponges stop each animal by its own shape (see Solids); this only keeps it inside the level.
-  const within = (edge: number) => (p: THREE.Vector3) => { const d = Math.hypot(p.x, p.z); if (d > edge) { p.x *= edge / d; p.z *= edge / d; } };
+  // Sponges stop each animal by its own shape (see Solids); this only carries it back into the level.
+  let step = 1 / 60; const REACH = 0.14, within = (edge: number, strength: number) => (p: THREE.Vector3) => { const d = Math.hypot(p.x, p.z); if (d < edge * (1 - REACH)) return; const k = drifted(d, edge, edge * REACH, strength, step) / d; p.x *= k; p.z *= k; };
 
   const act: Record<string, () => void> = {
     KeyL: () => { water.lampOn = !water.lampOn; $('lamp').setAttribute('aria-pressed', String(water.lampOn)); },
@@ -73,7 +74,7 @@ async function main(): Promise<void> {
   const journal = new Journal(saved.journal), hud = new Hud();
   // Saves from the first build held only the trilobite's life.
   const lives: Record<string, any> = saved.lives && typeof saved.lives === 'object' ? { ...saved.lives } : saved.life ? { olenoides: saved.life } : {};
-  const sea: Sea<any> = { community, terrain, silt, rocks: growth.obstacles, near: within(period.near), far: within(period.far), solids: growth.solids, controls, hud, sound, journal, texture: preset.texture / 2, calm: saved.calm === true,
+  const sea: Sea<any> = { community, terrain, silt, rocks: growth.obstacles, near: within(period.near.edge, period.near.current), far: within(period.far.edge, period.far.current), solids: growth.solids, controls, hud, sound, journal, texture: preset.texture / 2, calm: saved.calm === true,
     clear: (b) => { const A = b.anatomy, S = b.size, p = b.position; for (let i = 0; i < 20; i++) { const r = growth.solids.brace(p, b.yaw, A.half * S, A.width * S, p.y - 0.6 * S, p.y + 1.1 * S); if (r.fits) { b.yaw = r.yaw; b.place(p.x, p.z, b.yaw); return true; } b.yaw = r.yaw; } return false; } };
   const KINDS = period.kinds, made = new Map<string, Chapter<any>>(); let play!: Chapter<any>, steps = 0;
   const guide = new Guide(journal, period.creatures), studio = new Studio(renderer, quality, period.models(preset.texture / 2), scene.environment, canvas, () => guide.open);
@@ -124,11 +125,14 @@ async function main(): Promise<void> {
   $('quality').onclick = () => { const next = quality === 'high' ? 'low' : 'high'; try { localStorage.setItem('primordial.quality', next); location.reload(); } catch { location.search = `?quality=${next}`; } };
 
   let slow = 0, frames = 0;
+  let adrift = false;
   const tick = (dt: number) => {
+    step = dt;
     if (guide.open || ending?.inDark || ending?.inRock) { ending?.update(dt, camera); if (ending?.running) sound.update(dt, { digging: 0, swimming: 0, threat: 0, size: 1 }); return; } // reading pauses the sea
     const input = controls.read(); play.eye.copy(camera.position); play.tick(dt);
     // Everything about the camera follows the size of the animal, so that a young one sees a bigger world.
     const at = play.view, scale = at.scale; Object.assign(Flock.eye, { x: camera.position.x, y: camera.position.y, z: camera.position.z }); community.update(dt, at.position, [...play.dangers, ...(ending?.danger ?? []), { ...Flock.eye, speed: 0, reach: 3 + scale * 3 }], play.roam.near, play.roam.far, play.roam.edge); if (controls.enabled && play.life.alive && !ending?.running) naturalist.update(dt, at.position, scale, play.id); controls.scale = view.scale.value = snow.scale.value = scale;
+    const edge = (play.roam.edge > period.near.edge ? period.far : period.near).edge, out = Math.hypot(at.position.x, at.position.z) / edge; if (out < 1 - REACH) adrift = false; else if (!adrift && out > 1 - REACH * 0.6 && controls.enabled && !ending?.running) { adrift = true; hud.tip('The current is strong out here, and carries you back. Turn round to find more life.', 5); }
     terrain.follow(at.position.x, at.position.z); controls.update(dt, camera, at.position, at.yaw, Math.hypot(input.x, input.z) > 0.05, terrain, growth.obstacles);
     water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); growth.update(camera.position, at);
     ending?.update(dt, camera); hud.flag('end', 'show', !!ending && play.life.adult && play.life.alive && !ending.running);

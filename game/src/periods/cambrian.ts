@@ -17,7 +17,8 @@ import { FossilScene } from '../ui/fossil.ts';
 import { standing, type Model } from '../ui/studio.ts';
 import { Community } from '../world/community.ts';
 import { buildFlora } from '../world/flora.ts';
-import { BURGESS, WORLD } from '../world/terrain.ts';
+import { BIG, SMALL } from '../world/bounds.ts';
+import { BURGESS } from '../world/terrain.ts';
 import { DIM } from '../world/water.ts';
 import { wormMaterial } from '../world/worms.ts';
 import type { Period } from './period.ts';
@@ -44,7 +45,7 @@ function models(texture: number): Record<string, () => Model> {
 /** The Burgess Shale, about 505 million years ago: dim, muddy, and full of soft animals. */
 export const cambrian: Period = {
   id: 'cambrian', place: 'burgess', where: 'The Burgess Shale sea floor in what is now Canada', sea: 'the Cambrian sea', growing: 'Growing sponges',
-  floor: BURGESS, climate: DIM, silt: { count: 260, color: 0x6f624d }, near: WORLD / 2 - 9, far: 400, first: 'olenoides', creatures: BURGESS_SHALE, calm: true,
+  floor: BURGESS, climate: DIM, silt: { count: 260, color: 0x6f624d }, near: { edge: SMALL, current: 16 }, far: { edge: BIG, current: 85 }, first: 'olenoides', creatures: BURGESS_SHALE, calm: true,
   kinds: {
     olenoides: { make: TrilobiteLife, stages: STAGES, name: 'Olenoides', blurb: 'A trilobite. Dig for worms, shed your shell, hide.', verb: 'walk' },
     pikaia: { make: PikaiaLife, stages: PIKAIA_STAGES, name: 'Pikaia', blurb: 'A relative of ours. Slow, soft and on the menu.', verb: 'swim' },

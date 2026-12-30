@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs');
 const path = require('path');
 const PIK = "P.choose('pikaia');", ANO = "P.choose('anomalocaris');", AWAY = "P.play.overhead?.begin(P.animal.position.x,P.animal.position.z,95);";
-const PUT = "const put=(id,d,n=9)=>{const a=P.animal,x=a.position.x+Math.sin(a.yaw)*d,z=a.position.z+Math.cos(a.yaw)*d;P.community.edge=98;for(const s of P.community.swarms)if(s.id===id)s.shoal.settle(0,x,z,0,1,P.community.size[id]);let i=0;for(const l of P.community.loners)if(l.id===id&&i<n){l.path=[];l.x=x+(i%3-1)*5;l.z=z+(i%2)*4;l.yaw=l.goal=a.yaw+1.2+i;l.y=P.terrain.height(l.x,l.z)+(l.id==='opabinia'?2:l.id==='sanctacaris'?4:0);i++}};";
+const PUT = "const put=(id,d,n=9)=>{const a=P.animal,x=a.position.x+Math.sin(a.yaw)*d,z=a.position.z+Math.cos(a.yaw)*d;P.community.edge=385;for(const s of P.community.swarms)if(s.id===id)s.shoal.settle(0,x,z,0,1,P.community.size[id]);let i=0;for(const l of P.community.loners)if(l.id===id&&i<n){l.path=[];l.x=x+(i%3-1)*5;l.z=z+(i%2)*4;l.yaw=l.goal=a.yaw+1.2+i;l.y=P.terrain.height(l.x,l.z)+(l.id==='opabinia'?2:l.id==='sanctacaris'?4:0);i++}};";
 const scenes = {
   pikaia: { js: PIK, cam: [2.1, 0.15, 13], walk: 1 }, pikfeed: { js: PIK + "const c=P.play.food.list[0],a=P.animal.position;c.x=a.x+2;c.z=a.z+2", cam: [2.3, 0.3, 17] },
   pikhunt: { js: PIK + "const m=P.play.overhead,a=P.animal; m.move.place(a.position.x+Math.sin(a.yaw)*48,a.position.z+Math.cos(a.yaw)*48,a.yaw+Math.PI,14); m.mind.mood='stoop'; m.mind.timer=9; P.play.life.grace=99", cam: [3.5, 0.02, 24] },
@@ -33,6 +33,9 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
   ohio: { cam: [2.2, 0.22, 15], walk: 1.5 }, ohiofront: { cam: [0.5, 0.12, 12], walk: 1 }, ohiotop: { cam: [0.7, 1.15, 15], walk: 1 }, ohiowide: { cam: [2.9, 0.16, 30], walk: 1 },
   ohioplough: { cam: [2.6, 0.6, 24], walk: 0.1, plough: 9 }, ohiolily: { js: "P.animal.place(26,34,0.75)", cam: [2.4, 0.12, 15], walk: 2.4 },
   ohioshell: { js: "const s=P.play.sea.community.shells[0];P.animal.place(s.x-34,s.z-20,1)", cam: [2.4, 0.3, 17] }, ohioguide: { js: "for(const n of [1,2,3])P.journal.learn('isotelus',n);P.guide.toggle(true,'isotelus');P.guide.select('isotelus')", guide: 1 },
+  meadow: { js: "P.choose('olenoides');const l=P.play.life;l.stage=3;l.length=8;P.terrain.follow(210,-160);P.animal.place(210,-160,1);P.community.gather(210,-160,11,78,385)", cam: [2.6, 0.2, 34] },
+  outside: { js: ANO + "const l=P.play.life;l.stage=3;l.length=37;P.terrain.follow(520,300);P.animal.place(520,300,1,14);P.community.gather(520,300,30,135,785)", cam: [2.6, 0.3, 30] },
+  rim: { js: "P.choose('olenoides');P.play.life.stage=3;P.play.life.length=8;P.terrain.follow(384,0);P.animal.place(384,0,1.57)", cam: [3.14, 0.18, 24] },
   title: { cam: [2.2, 0.3, 14] },
   side: { cam: [2.1, 0.22, 13], walk: 1.2 },
   top: { cam: [0.6, 1.15, 14] },

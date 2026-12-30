@@ -28,6 +28,8 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
         const under = P.terrain.height(P.camera.position.x, P.camera.position.z) - P.camera.position.y; out.sunk = Math.max(out.sunk ?? -99, under);
       }
       out.steps = n; out.farthest = most; out.inside = worst; out.ms = (performance.now() - t0) / (n * 30); ['KeyW', 'KeyE', 'ShiftLeft'].forEach((k) => key(k, false));
+      // At the far edge the current wins over a hurrying animal, all the way round.
+      out.edge = 0; for (const a of [0, 2, 4]) { P.terrain.follow(Math.sin(a) * 1440, Math.cos(a) * 1440); A.place(Math.sin(a) * 1440, Math.cos(a) * 1440, a); C.yaw = a + Math.PI; key('KeyW', true); key('ShiftLeft', true); P.step(1 / 60, 420); out.edge = Math.max(out.edge, Math.hypot(p.x, p.z)); } key('KeyW', false); key('ShiftLeft', false);
       out.level = P.play.sea.journal.of('isotelus'); return out;
     });
     console.log(r);

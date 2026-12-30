@@ -12,6 +12,8 @@ A grown animal can let time pass: a mudflow buries it, 505 million years go by, 
 
 The second level has begun: the warm, shallow sea over Ohio about 446 million years ago, in the Ordovician. So far you can walk and plough through its mud as *Isotelus*, a trilobite 37 cm long. Its full life, more animals and an ending are still to come. The period is chosen on the title, or with `?period=ordovician`.
 
+The Cambrian sea is 8 m across for the small animals and 16 m for *Anomalocaris*. The Ohio sea is 30 m across. There is no wall at the edge of either: a current carries you back (`game/src/world/bounds.ts`). In the Cambrian, the animals and food around you move along with you, so nowhere is empty.
+
 Each life is saved separately. A creature database fills in as you meet animals. It has 17 animals, and each entry says what is fossil evidence, what is inferred and what is our guess. Eleven of them (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)

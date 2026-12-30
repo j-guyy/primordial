@@ -18,7 +18,7 @@ const EDGE = 1500;
 /** Ohio, about 446 million years ago: a shallow, bright sea floor covered in shells. */
 export const ordovician: Period = {
   id: 'ordovician', place: 'ohio', where: 'A warm, shallow sea over what is now Ohio', sea: 'the Ordovician sea', growing: 'Scattering shells',
-  floor: OHIO_FLOOR, climate: BRIGHT, silt: { count: 440, color: 0x8f8d7c }, near: EDGE, far: EDGE, first: 'isotelus', creatures: OHIO, calm: false,
+  floor: OHIO_FLOOR, climate: BRIGHT, silt: { count: 440, color: 0x8f8d7c }, near: { edge: EDGE, current: 45 }, far: { edge: EDGE, current: 45 }, first: 'isotelus', creatures: OHIO, calm: false,
   kinds: { isotelus: { make: IsotelusLife, stages: ISOTELUS_STAGES, name: 'Isotelus', blurb: 'A giant trilobite. Walk, and plough through the shells. More of its life is still to come.', verb: 'walk' } },
   grow: (terrain, _silt, preset) => buildOhio(terrain, preset.density, preset.texture, EDGE),
   models: (texture) => ({ isotelus: () => standing(new Walker(isotelus, { height: () => 0, dig: () => {} }, () => {}, texture)) }),

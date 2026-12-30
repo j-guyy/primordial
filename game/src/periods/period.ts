@@ -12,6 +12,8 @@ import type { Climate, Silt, Water } from '../world/water.ts';
 
 /** An animal that can be played, and what the title says about it. */
 export interface Kind { make: new (sea: any, saved: any) => Chapter<any>; stages: Stage[]; name: string; blurb: string; verb: 'walk' | 'swim' }
+/** `edge` in cm, `current` in cm/s; the current has to be faster than the animal. */
+export interface Edge { edge: number; current: number }
 /** Everything that stands or lives on the sea floor. */
 export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: Solids; company: Company; update(eye: THREE.Vector3, player: Seen): void }
 
@@ -25,8 +27,8 @@ export interface Period {
   place: 'burgess' | 'ohio';
   where: string; sea: string; growing: string;
   floor: Floor; climate: Climate; silt: { count: number; color: number };
-  /** How far from the middle a small animal and a large one can go, in cm. */
-  near: number; far: number;
+  /** How far from the middle a small animal and a large one can go, and how fast the current at the edge carries them back. */
+  near: Edge; far: Edge;
   kinds: Record<string, Kind>; first: string; creatures: Creature[];
   /** Whether anything here hunts the player, so that a calm sea makes a difference. */
   calm: boolean;
