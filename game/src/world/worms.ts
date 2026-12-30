@@ -61,6 +61,13 @@ export class Worms {
   /** Makes sure something to eat is close, for a new start. */
   offer(x: number, z: number, count: number): void { for (let i = 0; i < count; i++) this.bury(this.list[i], x, z, i === 0 ? 7 : 11, i === 0 ? 9 : 26); }
 
+  /** A worm raked out of the mud by something else. It takes one that is out of sight, so nothing vanishes in front of the player. */
+  unearth(x: number, z: number, player: { x: number; z: number }): Worm | null {
+    if (Math.hypot(x, z) > 104 || this.blocked.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 0.8)) return null;
+    const w = this.list.find((w) => w.state === 'buried' && w.dug === 0 && Math.hypot(w.x - player.x, w.z - player.z) > SMELL * 1.2); if (!w) return null;
+    this.put(w, x, z); w.state = 'out'; w.timer = 20; w.wriggle = 1; return w;
+  }
+
   /** The nearest worm that can be eaten now. */
   within(x: number, z: number, r: number): Worm | null {
     let best: Worm | null = null, d = r; for (const w of this.list) if (w.state === 'out') { const k = Math.hypot(w.x - x, w.z - z); if (k < d) { d = k; best = w; } } return best;

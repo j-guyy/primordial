@@ -4,7 +4,7 @@ import { axisHalf, buildEye, buildPlates, HALF, halfWidth, HEAD_Z, SEGMENT_LENGT
 import type { Anatomy } from './walker.ts';
 
 const { head, thorax, tail } = OLENOIDES.legPairs.value, rows: [number, number][] = [];
-for (let i = 0; i < head; i++) rows.push([HEAD_Z + 1.35 - i * 0.44, 0.8 + i * 0.07]);
+for (let i = 0; i < head; i++) rows.push([HEAD_Z + 1.5 - i * (1.35 / head), 0.76 + i * 0.06]);
 for (let i = 0; i < thorax; i++) rows.push([HEAD_Z - (i + 0.5) * SEGMENT_LENGTH, 1]);
 for (let i = 0; i < tail; i++) rows.push([TAIL_Z - 0.2 - i * 0.3, lerp(0.9, 0.42, i / (tail - 1))]);
 const walk = OLENOIDES.walkSpeed.value, rings = OLENOIDES.antennaSegments.value * 2;

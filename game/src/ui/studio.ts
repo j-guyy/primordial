@@ -14,7 +14,7 @@ import { clamp, damp } from '../core/noise.ts';
 
 const FLAT = { height: () => 0, dig: () => {} }, STILL = { x: 0, z: 0, run: false, swim: false, dig: false };
 
-const POSES: Record<string, [number, number, number, number]> = { marrella: [1.7, 1.3, 6, 1], opabinia: [1.8, 1.4, 4, 1], waptia: [1.8, 1.4, 6, 1], metaspriggina: [1.8, 1.4, 5, 0.8], hallucigenia: [1.62, 1.5, 1.6, 1], wiwaxia: [0, 1.7, 1.2, 1], haplophrentis: [0.75, 0.7, 2, 1], sanctacaris: [1.9, 1.5, 5, 1] };
+const POSES: Record<string, [number, number, number, number]> = { marrella: [1.7, 1.3, 6, 1], opabinia: [1.8, 1.4, 4, 1], waptia: [1.8, 1.4, 6, 1], metaspriggina: [1.8, 1.4, 5, 0.8], hallucigenia: [1.62, 1.5, 1.6, 1], wiwaxia: [0, 1.7, 1.2, 1], haplophrentis: [0.75, 0.7, 2, 1], sanctacaris: [1.9, 1.5, 5, 1], canadaspis: [1.75, 1.4, 5, 1], cambroraster: [1.6, 1.2, 3, 0.8], burgessomedusa: [3.9, 2.4, 1.7, 1] };
 
 /** The turntable behind the creature database: one animal at a time, alive and breathing, drawn to the main canvas. */
 export class Studio {
@@ -49,7 +49,7 @@ export class Studio {
       else if (FAUNA.includes(id)) {
         // Shown at one size; [height of the body, height to look at, rate, effort, how the special movement goes].
         const f = makeFlock(id, 1), [y, mid, rate, effort] = POSES[id], at = { x: 0, y, z: 0 }; let t = 0;
-        this.models.set(id, { group: f.mesh, size: id === 'wiwaxia' ? 4.6 : 3.9, mid, live: (dt) => { t += dt; const now = Math.max(0, Math.sin(t * 0.8)) ** 6; f.set(0, at, 7, 0, 0, t * rate, effort, id === 'haplophrentis' ? now * 0.9 : id === 'opabinia' ? now : id === 'sanctacaris' ? now * 0.6 : 0, Math.sin(t * 0.6) * (id === 'marrella' || id === 'waptia' || id === 'opabinia' || id === 'metaspriggina' ? 0.12 : 0)); } });
+        this.models.set(id, { group: f.mesh, size: id === 'wiwaxia' ? 4.6 : id === 'burgessomedusa' ? 5.6 : 3.9, mid, live: (dt) => { t += dt; const now = Math.max(0, Math.sin(t * 0.8)) ** 6; f.set(0, at, 7, 0, id === 'burgessomedusa' ? Math.PI / 2 - 0.12 : 0, t * rate, effort, id === 'haplophrentis' ? now * 0.9 : id === 'opabinia' ? now : id === 'sanctacaris' || id === 'cambroraster' ? now * 0.6 : 0, Math.sin(t * 0.6) * (id === 'marrella' || id === 'waptia' || id === 'opabinia' || id === 'metaspriggina' || id === 'canadaspis' ? 0.12 : 0)); } });
       }
       else return;
       this.scene.add(this.models.get(id)!.group);

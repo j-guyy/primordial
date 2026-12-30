@@ -16,12 +16,12 @@ export const OLENOIDES = {
   pygidialSpinePairs: { value: 5, evidence: 'fossil', source: WIKI } as Fact<number>, // four or five
   antennaSegments: { value: 45, evidence: 'fossil', source: WIKI } as Fact<number>, // 40 to 50
   hasCerci: { value: true, evidence: 'fossil', source: WIKI } as Fact<boolean>,
-  // Pair counts under the head and tail still need checking against Whittington (1975).
-  legPairs: { value: { head: 3, thorax: 7, tail: 6 }, evidence: 'inferred', source: 'To be checked' } as Fact<{ head: number; thorax: number; tail: number }>,
+  // Head: a study of 2024, partly on Olenoides, argues for four pairs behind the feelers, not three. Tail: the top of the museum's range of four to six.
+  legPairs: { value: { head: 4, thorax: 7, tail: 6 }, evidence: 'inferred', source: 'https://doi.org/10.1111/pala.12723' } as Fact<{ head: number; thorax: number; tail: number }>,
   walksWithBodyRaised: { value: true, evidence: 'inferred', source: LOSSO } as Fact<boolean>,
   digs: { value: true, evidence: 'inferred', source: LOSSO } as Fact<boolean>,
   shortSwims: { value: true, evidence: 'inferred', source: ROM } as Fact<boolean>,
   walkSpeed: { value: 4.2, evidence: 'guess', source: 'Chosen for play' } as Fact<number>, // cm/s
-  gait: { value: 'metachronal wave', evidence: 'guess', source: 'Modelled on living arthropods' } as Fact<string>,
+  gait: { value: 'metachronal wave', evidence: 'inferred', source: 'Modelled on living arthropods' } as Fact<string>,
   colour: { value: 'olive brown', evidence: 'guess', source: 'No pigment is known' } as Fact<string>,
 };

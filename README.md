@@ -10,7 +10,7 @@ The first level is the Burgess Shale sea, about 505 million years ago. You choos
 
 A grown animal can let time pass: a mudflow buries it, 505 million years go by, and the shale splits open on the player's own fossil. A calm sea, switched on from the title, has no hunters and no hunger.
 
-Each life is saved separately. A creature database fills in as you meet animals. It has 13 animals, and each entry says what is fossil evidence, what is inferred and what is our guess. Eight of them (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
+Each life is saved separately. A creature database fills in as you meet animals. It has 16 animals, and each entry says what is fossil evidence, what is inferred and what is our guess. Eleven of them (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)
 - `reference/prototype/`: the original browser prototype, kept for reference only
@@ -39,4 +39,4 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 One unit in the game is one centimetre. The facts behind *Olenoides*, with sources and how sure we are of each, are in `game/src/data/olenoides.ts`, the same for *Sidneyia* in `sidneyia.ts`, and for *Pikaia* and *Anomalocaris* in `swimmers.ts`. The text of the creature database is in `creatures.ts`, and the text beside the fossil in `burial.ts`.
 
-Still to be checked against the original papers: the number of leg pairs under the head and tail of *Olenoides*, the exact segment and leg counts of *Sidneyia*, and the sizes and shapes of the sponges and the filament tufts (*Vauxia*, *Choia* and *Marpolia*). Colours, sounds, speeds (the mudflow's too) and the walking rhythm are guesses, and so is *Anomalocaris* hunting *Pikaia*.
+Still to be checked against the original papers: the number of leg pairs under the tail of *Olenoides*, and which legs of *Sidneyia* carried gills. Most of the sponges are *Hazelia*, the commonest in the main quarry, with a few *Vauxia*, which was rare there; how many of each animal and sponge there are is our choice, and so is the exact shape of each sponge. Colours, sounds, speeds (the mudflow's too) and the walking rhythm are guesses, and so is *Anomalocaris* hunting *Pikaia*.

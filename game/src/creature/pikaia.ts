@@ -45,7 +45,9 @@ export class Pikaias {
   readonly mesh: THREE.InstancedMesh;
   private place: THREE.InstancedBufferAttribute; private pose: THREE.InstancedBufferAttribute;
 
-  constructor(readonly count: number) {
+  readonly count: number;
+  constructor(count: number) {
+    this.count = count;
     const attr = () => new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
     this.place = attr(); this.pose = attr();
     const at = instancedBufferAttribute(this.place) as any, how = instancedBufferAttribute(this.pose) as any; // xyz + length; yaw, pitch, phase, effort

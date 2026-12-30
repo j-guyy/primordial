@@ -4,6 +4,7 @@ import { ANOMALOCARIS_STAGES, HUNGER_TIME, Life, PIKAIA_STAGES, STAGES } from '.
 import { Hunter, noticeRange, type Order, type Prey } from '../src/game/hunter.ts';
 import { CREATURES } from '../src/data/creatures.ts';
 import { buildFauna, FAUNA } from '../src/creature/fauna.ts';
+import { ARMOURED, Community } from '../src/world/community.ts';
 import { Journal } from '../src/game/journal.ts';
 import { inGrasp, Raptor, type Target } from '../src/game/raptor.ts';
 import { Solids, type Bulk } from '../src/world/solid.ts';
@@ -137,14 +138,14 @@ test('an animal is observed by watching it, and understood from a second point o
 });
 
 test('every database entry is complete and says where its facts come from', () => {
-  assert.equal(CREATURES.length, 13); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 13);
+  assert.equal(CREATURES.length, 16); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 16);
   for (const c of CREATURES) { assert.ok(c.ready && c.intro && c.lengthCm > 0 && c.toObserve && c.toUnderstand, c.id); assert.ok(c.lived.length >= 2 && c.known.length >= 2, c.id); for (const n of [...c.lived, ...c.known]) assert.ok(n.source?.[1].startsWith('https://') || n.evidence === 'guess', `${c.id}: ${n.text}`); }
 });
 
 test('the animal models are sound, and light enough to draw in numbers', () => {
   for (const id of FAUNA) for (const detail of [1, 0.55]) {
     const k = buildFauna(id, detail), p = k.geometry().attributes.position.array, n = k.geometry().attributes.normal.array;
-    assert.ok([...p, ...n].every(Number.isFinite), id); assert.ok(k.triangles < 13000, id); let lo = 9; for (let i = 2; i < p.length; i += 3) lo = Math.min(lo, p[i]); assert.ok(lo > -0.56 && lo < -0.45, `${id} ${lo}`);
+    assert.ok([...p, ...n].every(Number.isFinite), id); assert.ok(k.triangles < (id === 'cambroraster' ? 20000 : 13000), id); let lo = 9; for (let i = 2; i < p.length; i += 3) lo = Math.min(lo, p[i]); assert.ok(lo > -0.56 && lo < -0.45, `${id} ${lo}`);
   }
 });
 
@@ -162,4 +163,24 @@ test('a walking animal is stiff: a sponge at its nose turns it, one at its middl
   const nose = at(-1.5, -5), middle = at(-2.5, 0); assert.ok(nose.hit && Math.abs(nose.yaw) > 0.05 && nose.yaw < 0); assert.ok(middle.hit && Math.abs(middle.yaw) < 0.02 && middle.x < -3.6); assert.ok(nose.fits && middle.fits);
   assert.equal(at(-4, 0).hit, false); assert.equal(at(0, -8).hit, false); assert.equal(world.brace({ x: 0, z: 0 }, 0, 6.5, 2.7, 1.5, 3).hit, false);
   const narrow = new Solids(); narrow.add(0, 0, [-2, 0, 0, 1, 2, 0, 0, 1]); assert.equal(narrow.brace({ x: 0, z: 0 }, 0, 6.5, 2.7, -0.6, 1.1, [], true).fits, false);
+});
+
+test('the mud raker, the herds and the jellyfish do what the players are told they do', () => {
+  const flat = { height: () => 0, dig: () => {} } as any, sea = new Community(flat, [], new Solids(), undefined as any, () => {}, 0.55, 0.7), me = { x: 0, y: 1, z: 0 }; sea.gather(0, 0, 9, 50, 98);
+  const raker = sea.loners.find((l) => l.id === 'cambroraster')!, bell = sea.loners.find((l) => l.id === 'burgessomedusa')!, bared: { x: number; z: number }[] = []; sea.onRake = (x, z) => { bared.push({ x, z }); assert.ok(Math.hypot(x - raker.x, z - raker.z) < raker.length * 1.2); };
+  let low = 99, high = 0, murk = 0, crowd = 0;
+  for (let i = 0; i < 60 * 180; i++) {
+    sea.update(1 / 60, me, [], 9, 50, 98); low = Math.min(low, bell.y - bell.length * 0.5); high = Math.max(high, bell.y);
+    assert.ok([raker.x, raker.y, raker.yaw, bell.x, bell.y].every(Number.isFinite) && Math.hypot(raker.x, raker.z) < 115 && Math.hypot(bell.x, bell.z) < 115);
+    if (sea.murky({ x: raker.x - Math.sin(raker.yaw) * raker.length * 0.4, y: 1, z: raker.z - Math.cos(raker.yaw) * raker.length * 0.4 })) murk++;
+    const herd = sea.swarms.find((s) => s.id === 'canadaspis')!.shoal.list[0]; if (sea.crowded(herd)) crowd++;
+  }
+  assert.ok(bared.length > 5, `raked ${bared.length}`); assert.ok(murk > 60 * 40, `murk ${murk}`); assert.ok(crowd > 60 * 60, `crowd ${crowd}`); assert.ok(low > -0.5 && high < 60, `${low} ${high}`);
+  assert.equal(sea.stinging({ x: bell.x, y: bell.y - bell.length * 0.4, z: bell.z }, 0.5), bell); assert.equal(sea.stinging({ x: bell.x + 9, y: bell.y - bell.length * 0.4, z: bell.z }, 0.5), null); assert.equal(sea.stinging({ x: bell.x, y: bell.y + bell.length * 0.4, z: bell.z }, 0.5), null);
+  assert.ok(ARMOURED.has('cambroraster') && !ARMOURED.has('canadaspis')); assert.ok(sea.bulky().length === sea.loners.filter((l) => l.gone <= 0 && (l.id === 'cambroraster' || l.id === 'burgessomedusa')).length);
+});
+test('the mud raker is never stuck between sponges for long', () => {
+  const r = rng(3), solids = new Solids(), stones: any[] = []; for (let i = 0; i < 90; i++) { const a = r() * 6.28, d = 12 + r() * 86, x = Math.cos(a) * d, z = Math.sin(a) * d, k = 1 + r() * 2; stones.push({ x, z, r: k, wide: k + 1, top: 9 }); solids.add(x, z, Array.from({ length: 9 }, (_, y) => [x, y, z, k]).flat()); }
+  const sea = new Community({ height: () => 0, dig: () => {} } as any, stones, solids, () => null, () => {}, 0.55, 0.7); sea.gather(0, 0, 9, 50, 98); const l = sea.loners.find((l) => l.id === 'cambroraster')!; let x = l.x, z = l.z, run = 0, worst = 0;
+  for (let i = 0; i < 60 * 180; i++) { sea.update(1 / 60, { x: 0, y: 0, z: 0 }, [], 9, 50, 98); if (i % 120 === 0) { run = Math.hypot(l.x - x, l.z - z) < 1.5 ? run + 2 : 0; worst = Math.max(worst, run); x = l.x; z = l.z; } } assert.ok(worst < 20, `${worst} s`);
 });

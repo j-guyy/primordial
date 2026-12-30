@@ -22,6 +22,9 @@ export interface Sea { terrain: Terrain; silt: Silt; rocks: Obstacle[]; near: Li
 /** What the camera, the lights and the sound need to know about the player each frame. `scale` is 1 for a full-size trilobite. */
 export interface Seen { position: THREE.Vector3; yaw: number; scale: number; steps: number; weight: number; digging: number; swimming: number }
 
+/** How long a jellyfish sting lasts, in seconds, and how much of its speed the animal keeps. */
+export const STING = 5, NUMB = 0.55;
+
 export const touch = matchMedia('(pointer: coarse)').matches;
 export const key = (code: string, button: string) => (touch ? `<b>${button}</b>` : `<b>${code}</b>`);
 
@@ -58,6 +61,13 @@ export abstract class Chapter {
   leave(): void { this.waiting = []; }
 
   protected once(name: string): boolean { if (this.told.has(name)) return false; this.told.add(name); return true; }
+  /** Seconds left of a jellyfish sting, which makes a small animal slow and clumsy. */
+  protected stung = 0;
+  /** Lets the sting wear off, or starts one if the tentacles touch a body this wide. Returns true at the moment of a new sting. */
+  protected brush(dt: number, half: number, able: boolean): boolean {
+    this.stung = Math.max(0, this.stung - dt); if (!able || this.stung > STING - 1.5 || !this.sea.community.stinging(this.player.position, half)) return false;
+    const fresh = this.stung <= 0; this.stung = STING; if (fresh) { this.hit(); this.sea.journal.learn('burgessomedusa', 1); } return fresh;
+  }
   protected closeCard(): void { document.body.classList.remove('card'); $('view').focus(); }
   protected card(title: string, html: string, button: string): void {
     if (!this.root.visible) return; // the player has gone to another animal meanwhile

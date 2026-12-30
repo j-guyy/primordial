@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Chapter, key, type Sea } from './chapter.ts';
+import { Chapter, key, NUMB, type Sea } from './chapter.ts';
 import { Crowd } from './crowd.ts';
 import { Life, PIKAIA_STAGES, type Saved } from './life.ts';
 import { Overhead } from './overhead.ts';
@@ -18,7 +18,7 @@ const FULL = PIKAIA.length.value, SLOW = 0.62;
 export class PikaiaLife extends Chapter {
   readonly id = 'pikaia'; readonly buttons = { swim: 'Rise', dig: 'Dive', action: '', dash: 'Dart' }; readonly keys = 'Shift dart, Space rise, E dive';
   readonly life: Life; readonly player: Swimmer; readonly shoal: Shoal; readonly overhead: Overhead; readonly food: Drift; readonly crowd: Crowd;
-  private mouth = new THREE.Vector3(); private taken = false; private hidden = false; private cover = false; private effort = 0.5; private fill = 0; private nibble = 0; private done = false; private probe = new THREE.Vector3();
+  private mouth = new THREE.Vector3(); private taken = false; private hidden = false; private cover = false; private murk = false; private herd = false; private effort = 0.5; private fill = 0; private nibble = 0; private done = false; private probe = new THREE.Vector3();
 
   constructor(sea: Sea, saved: Partial<Saved> | null) {
     super(sea); this.life = new Life(saved, PIKAIA_STAGES); this.player = new Swimmer(pikaiaFins, sea.terrain, sea.solids);
@@ -31,7 +31,7 @@ export class PikaiaLife extends Chapter {
   get dangers() { const m = this.overhead.move, p = this.player; return [this.threat(p.position, 0, 1.2 + this.life.length * 0.4), this.threat(m.position, m.speed, 22), this.threat(this.crowd.list[0].body.position, 0, 11)]; }
 
   begin(first = false): void {
-    const { life, player, sea } = this; life.restart(); this.taken = false; this.fill = 0;
+    const { life, player, sea } = this; life.restart(); this.stung = 0; this.taken = false; this.fill = 0;
     let x = -4, z = 2, yaw = 0.8; if (!first) for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 12 + Math.random() * 60; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 3)) break; }
     player.size = life.length / FULL; player.place(x, z, yaw, 2.6); sea.controls.reset(yaw); this.food.scatter(x, z); this.shoal.settle(0, x, z, 8, 16, 4); this.shoal.settle(1, x, z, 40, 70, 4); this.overhead.begin(x, z, 95);
     this.crowd.settle(this.crowd.list[0], x, z, 30, 60); this.crowd.settle(this.crowd.list[1], x, z, 14, 30); sea.community.gather(x, z, 9, 50, this.roam.edge); this.closeCard();
@@ -39,13 +39,17 @@ export class PikaiaLife extends Chapter {
 
   update(dt: number): void {
     const { life, player, sea } = this, { controls, hud, journal } = sea, playing = controls.enabled, alive = life.alive, input = controls.read();
-    if (playing) life.update(dt); player.size = life.length / FULL;
+    sea.community.onRake = this.raked; if (playing) life.update(dt); player.size = life.length / FULL; player.pace = this.stung > 0 ? NUMB : 1;
     const floating = player.altitude;
-    if (alive) player.update(dt, { x: input.x, z: input.z, up: (input.swim ? 1 : 0) - (input.dig ? 1 : 0), dash: controls.dash }, sea.near, this.crowd.lumps());
+    if (alive) player.update(dt, { x: input.x, z: input.z, up: (input.swim ? 1 : 0) - (input.dig ? 1 : 0), dash: controls.dash && this.stung <= 0 }, sea.near, [...this.crowd.lumps(), ...sea.community.bulky()]);
     else if (this.taken) { this.overhead.body.mouth(this.probe); player.position.lerp(this.probe, 1 - Math.exp(-16 * dt)); }
     this.effort = damp(this.effort, player.dashing ? 1.5 : 0.45 + clamp(player.speed / 5) * 0.5, 6, dt);
     this.shoal.art.set(0, player.position, life.length, player.yaw, player.pitch, player.phase * 1.5, alive ? this.effort : 0.1);
-    this.cover = this.overhead.covered(player.position); this.hidden = alive && floating < 1.6 && player.speed < 1;
+    if (this.brush(dt, life.length * 0.2, playing && alive)) hud.tip('<i>Burgessomedusa</i>. Its tentacles sting, and you cannot dart for a few seconds. Keep out from under the bell.', 5);
+    const murk = alive && sea.community.murky(player.position), herd = alive && floating < 4 && player.speed < pikaiaFins.cruise * Math.sqrt(player.size) * 1.15 && sea.community.crowded(player.position);
+    this.cover = this.overhead.covered(player.position); this.murk = murk; this.herd = herd; this.hidden = alive && (murk || herd || (floating < 1.6 && player.speed < 1));
+    if (playing && murk && this.once('murk')) hud.tip('The mud that <i>Cambroraster</i> stirs up hides you, even while you swim.', 5);
+    if (playing && !sea.calm && herd && this.once('herd')) hud.tip('In among the <i>Canadaspis</i> you are hard to pick out, as long as you swim slowly. The herd scatters if a hunter comes close.', 5);
 
     // Feeding: only at a slow pace, close to the mud.
     this.mouth.set(Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), Math.cos(player.yaw) * Math.cos(player.pitch)).multiplyScalar(life.length * 0.5).add(player.position);
@@ -71,6 +75,11 @@ export class PikaiaLife extends Chapter {
     this.show(dt, above.level, above.angle, got > 0, slow);
   }
 
+  /** Cambroraster has turned the mud over, and food drifts up behind it. */
+  private raked = (x: number, z: number): void => {
+    const p = this.player.position; if (this.food.stir(x, z, p) && this.sea.controls.enabled && Math.hypot(x - p.x, z - p.z) < 45 && this.onScreen(this.probe.set(x, p.y, z)) && this.once('raked')) { this.sea.journal.learn('cambroraster', 1); this.sea.hud.tip('<i>Cambroraster</i> stirs up food as it rakes the mud. Follow behind it to feed.', 6); }
+  };
+
   private fed(): void {
     const { life, sea } = this; life.eat(); sea.journal.learn('pikaia', 1); sea.journal.learn('pikaia', 2);
     if (life.grow()) { sea.sound.cue('find'); sea.hud.toast(`<b>You have grown</b> You are now ${life.now.length} cm long.`); if (life.adult && !this.done) { this.done = true; sea.journal.learn('pikaia', 3); this.after(() => { if (life.alive) this.grown(`<p>You are ${life.now.length} cm long, as big as the largest <i>Pikaia</i> fossils.</p><p>You have a nerve cord along your back and blocks of muscle down each side. So does every fish, frog, bird and person. <i>Pikaia</i> is not our ancestor, but it is an early relative on our branch of the tree of life.</p><p class="proof"><b class="inferred">Inferred</b><a href="https://doi.org/10.1016/j.cub.2024.05.026" target="_blank" rel="noopener">Mussini and others, 2024</a></p>`, 'Keep exploring'); }, 2.5); } }
@@ -80,7 +89,7 @@ export class PikaiaLife extends Chapter {
   private show(dt: number, threat: number, angle: number, eating: boolean, slow: boolean): void {
     const { life, player } = this, { hud, controls } = this.sea;
     hud.text('stage', `${life.now.name}, ${life.length.toFixed(1)} cm`); hud.bar('growth', life.adult ? 1 : clamp((life.food + this.fill / SLOW) / life.now.food)); hud.flag('growbar', 'ready', false); hud.flag('energy', 'show', false); hud.flag('moult', 'show', false);
-    hud.text('state', this.cover ? 'Hidden among the sponges' : this.hidden ? 'Hidden on the mud' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * 45)} s` : eating ? 'Feeding' : life.adult ? 'Fully grown' : `Food ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', life.wound > 0 && !this.cover && !this.hidden); hud.flag('state', 'good', this.cover || this.hidden);
+    hud.text('state', this.cover ? 'Hidden among the sponges' : this.murk ? 'Hidden in the mud cloud' : this.herd ? 'Hidden in the herd' : this.hidden ? 'Hidden on the mud' : this.stung > 0 ? 'Stung: you cannot dart' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * 45)} s` : eating ? 'Feeding' : life.adult ? 'Fully grown' : `Food ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', life.wound > 0 && !this.cover && !this.hidden); hud.flag('state', 'good', this.cover || this.hidden);
     hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98); this.compass(angle, life.alive ? threat : 0);
     if (!controls.enabled) return;
     if (life.eaten === 0) hud.tip(eating || slow ? 'Green specks are food stirred up from the mud. Swim slowly through them, close to the bottom.' : 'Too fast to feed. Slow down in the green specks.');
