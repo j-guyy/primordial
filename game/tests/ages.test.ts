@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AGES, HOME, NAMED, OLDEST, ageAt, along, between, iceAt, nearest, placesIn } from '../src/data/ages.ts';
+import { PERIODS } from '../src/periods/period.ts';
 import { PLACES } from '../src/data/places.ts';
 
 test('the periods follow one another without a gap, down to today', () => {
@@ -8,7 +9,7 @@ test('the periods follow one another without a gap, down to today', () => {
   for (const [t, name] of [[538, 'Cambrian'], [505, 'Cambrian'], [446, 'Ordovician'], [300, 'Carboniferous'], [66, 'Paleogene'], [67, 'Cretaceous'], [0, 'Quaternary']] as const) assert.equal(ageAt(t).name, name);
 });
 test('every place can be found in the period of its level', () => {
-  for (const [id, p] of Object.entries(PLACES)) { assert.ok(placesIn(ageAt(p.million)).some(([x]) => x === id)); assert.equal(ageAt(p.million).name.toLowerCase(), p.level); assert.equal(nearest(p.million), id); }
+  for (const [id, p] of Object.entries(PLACES)) { assert.ok(placesIn(ageAt(p.million)).some(([x]) => x === id)); assert.equal(ageAt(p.million).name, PERIODS[p.level].name); assert.equal(nearest(p.million), id); }
 });
 test('the lands move smoothly from their old places to where they are today', () => {
   const [a, o] = along(HOME, 0); assert.ok(Math.abs(a - 48) < 0.5 && Math.abs(o + 100) < 0.5);
