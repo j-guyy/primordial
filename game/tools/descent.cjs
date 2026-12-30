@@ -1,7 +1,7 @@
-// Saves pictures of the opening flight. Usage: node tools/descent.cjs <outdir> [phone] [low] [webgl] [x2] [sink] [check] [burgess|ohio] [seconds...]
+// Saves pictures of the opening flight. Usage: node tools/descent.cjs <outdir> [phone] [low] [webgl] [x2] [sink] [check] [burgess|ohio|chengjiang] [seconds...]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 (async () => {
-  const [out = '/tmp/shots', ...rest] = process.argv.slice(2), has = (w) => rest.includes(w), id = rest.find((x) => /^(burgess|ohio)$/.test(x)) || 'burgess', times = rest.filter((x) => /^[\d.]+$/.test(x)).map(Number), root = path.join(__dirname, '..', 'dist');
+  const [out = '/tmp/shots', ...rest] = process.argv.slice(2), has = (w) => rest.includes(w), id = rest.find((x) => /^(burgess|ohio|chengjiang)$/.test(x)) || 'burgess', times = rest.filter((x) => /^[\d.]+$/.test(x)).map(Number), root = path.join(__dirname, '..', 'dist');
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
   const srv = http.createServer((q, r) => { const f = path.join(root, path.normalize(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r)); fs.mkdirSync(out, { recursive: true });
@@ -9,7 +9,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   try {
     const page = await b.newPage({ viewport: has('phone') ? { width: 390, height: 780 } : has('small') || has('check') ? { width: 640, height: 400 } : { width: 1200, height: 700 }, deviceScaleFactor: has('x2') ? 2 : 1, hasTouch: has('phone'), isMobile: has('phone') });
     page.on('console', (m) => { if (m.type() !== 'log') console.log(m.type(), m.text().slice(0, 900)); }); page.on('pageerror', (e) => console.log('pageerror', String(e.stack || e.message).slice(0, 500)));
-    await page.goto(`http://127.0.0.1:${srv.address().port}/?${has('check') ? '' : 'manual&'}period=${id === 'ohio' ? 'ordovician' : 'cambrian'}&quality=${has('low') ? 'low' : 'high'}${has('webgl') ? '&webgl' : ''}`); await page.waitForSelector('body.ready, body.failed', { timeout: 280000 });
+    await page.goto(`http://127.0.0.1:${srv.address().port}/?${has('check') ? '' : 'manual&'}period=${id === 'ohio' ? 'ordovician' : id === 'burgess' ? 'cambrian' : id}&quality=${has('low') ? 'low' : 'high'}${has('webgl') ? '&webgl' : ''}`); await page.waitForSelector('body.ready, body.failed', { timeout: 280000 });
     console.log('backend', await page.evaluate(() => window.primordial?.backend));
     // The opening as a player meets it: `check` plays it in real time and tries the ways out of it.
     if (has('check')) {

@@ -8,6 +8,16 @@ const LIFE = (n) => `const l=P.play.life;l.stage=${n};l.length=l.now.length;P.pl
 const ORS = (id, n) => `P.choose('${id}');` + LIFE(n);
 const MEG = "P.choose('megalograptus');", PREY = (i, d) => `const g=P.play.herd.list[${i}],a=P.animal;g.body.place(a.position.x+Math.sin(a.yaw)*l.length*${d},a.position.z+Math.cos(a.yaw)*l.length*${d},a.yaw+1.2);`;
 const scenes = {
+  // China. The same, with one unit to a centimetre.
+  ...Object.fromEntries([['haik', 'haikouichthys', [0, 3]], ['fuxi', 'fuxianhuia', [0, 2, 3]], ['ampl', 'amplectobelua', [0, 1, 3]]].flatMap(([n, id, stages]) => stages.flatMap((k) => [[n + k, { js: ORS(id, k), cam: [2.3, 0.18, 13], walk: 1 }], [n + k + 'f', { js: ORS(id, k), cam: [0.6, 0.12, 13], walk: 0.6 }], [n + k + 'w', { js: ORS(id, k), cam: [2.9, 0.2, 34], walk: 1 }]]))),
+  ...Object.fromEntries(['haikouichthys', 'fuxianhuia', 'amplectobelua', 'yunnanozoon', 'isoxys', 'leanchoilia', 'eoredlichia', 'kunmingella', 'cricocosmia', 'diandongia', 'omnidens', 'leptomitus'].flatMap((id) => [['c' + id, { js: `P.guide.toggle(true,'${id}'); P.guide.onShow('${id}')`, guide: 1 }], ['d' + id, { js: `for(const n of [1,2,3])P.journal.learn('${id}',n); P.guide.toggle(true,'${id}'); P.guide.select('${id}')`, guide: 1, turn: [2.3, 0.6, 0.8] }]])),
+  csweep: { js: ORS('fuxianhuia', 2), cam: [2.5, 0.5, 18], plough: 5 }, cdug: { js: ORS('fuxianhuia', 2), cam: [2.3, 0.25, 14], hold: ['KeyE', 2.5] }, cgather: { js: ORS('fuxianhuia', 3), cam: [2.3, 0.4, 15], hold: ['Space', 2.5] },
+  cflood: { js: ORS('fuxianhuia', 2) + "const F=P.community.flood;P.play.life.eaten=9;F.start();for(let i=0;i<700;i++)F.update(1/60,true)", cam: [2.7, 0.02, 30] }, crain: { js: ORS('haikouichthys', 2) + "const F=P.community.flood;P.play.life.eaten=9;F.start();for(let i=0;i<1300;i++)F.update(1/60,true)", cam: [2.7, 0.1, 26] },
+  cdim: { js: ORS('haikouichthys', 2) + "P.terrain.follow(480,60);P.animal.place(480,60,1,6)", cam: [2.7, 0.12, 26] }, comni: { js: ORS('haikouichthys', 2) + "const o=P.community.lurkers.list[0],m=P.community.lurkers.mouth(o);P.terrain.follow(m.x,m.z);P.animal.place(m.x-20,m.z-10,1.1,9);o.gape=.6", cam: [2.9, 0.4, 40] },
+  camplcatch: { js: ORS('amplectobelua', 1) + "const a=P.animal,L=l.length,t=P.community.small.list.filter(t=>t.id==='yunnanozoon').slice(0,6);t.forEach((q,i)=>{q.held=true;P.play.held.push(q)});P.play.eatTime=9;P.play.catchId='yunnanozoon'", cam: [0.7, 0.1, 13] },
+  chunt: { js: ORS('fuxianhuia', 1) + "l.grace=0;const h=P.play.hunters[0].mind,a=P.animal;h.x=a.position.x+Math.sin(a.yaw)*26;h.z=a.position.z+Math.cos(a.yaw)*26;h.y=a.position.y+6;h.leave=0", cam: [3.3, 0.1, 20] },
+  ...Object.fromEntries([['haikouichthys', 2.5], ['fuxianhuia', 8, 3], ['amplectobelua', 90]].flatMap(([id, length, young]) => [['a', 0.6], ['b', 3.8], ['c', 12]].map(([n, t]) => ['crock' + n + id[0], { fossil: { id, length, scar: 0, young }, at: t }]))),
+  ...Object.fromEntries([['far', 3.4], ['near', 5.6], ['in', 7.6]].map(([n, t]) => ['cflow' + n, { js: ORS('fuxianhuia', 3) + 'P.ending.close();P.ending.begin(P.play);P.controls.yaw=P.animal.yaw+.4', cam: [2.9, 0.14, 15], flow: t }])),
   // Sweden, where one unit is a tenth of a millimetre. ORS(animal, stage) starts a life at a size.
   ...Object.fromEntries([['henn', 'henningsmoenicaris', [0, 3]], ['rehb', 'rehbachiella', [0, 1, 2, 3, 4, 5]], ['agno', 'agnostus', [0, 2, 4]]].flatMap(([n, id, stages]) => stages.flatMap((k) => [[n + k, { js: ORS(id, k), cam: [2.3, 0.18, 13], walk: 1 }], [n + k + 'f', { js: ORS(id, k), cam: [0.6, 0.12, 13], walk: 0.6 }], [n + k + 'w', { js: ORS(id, k), cam: [2.9, 0.2, 34], walk: 1 }]]))),
   ...Object.fromEntries(['henningsmoenicaris', 'rehbachiella', 'agnostus', 'cambropachycope', 'skara', 'oelandocaris', 'martinssonia', 'hesslandona', 'shadow'].flatMap((id) => [['o' + id, { js: `P.guide.toggle(true,'${id}'); P.guide.onShow('${id}')`, guide: 1 }], ['p' + id, { js: `for(const n of [1,2,3])P.journal.learn('${id}',n); P.guide.toggle(true,'${id}'); P.guide.select('${id}')`, guide: 1, turn: [2.3, 0.6, 0.8] }]])),
@@ -106,7 +116,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
 };
 (async () => {
   const [out = '/tmp/shots', ...rest] = process.argv.slice(2), gl = rest.includes('webgl');
-  const names = rest.filter((x) => !['webgl', 'low', 'phone', 'x2', 'ordovician', 'orsten'].includes(x)), root = path.join(__dirname, '..');
+  const names = rest.filter((x) => !['webgl', 'low', 'phone', 'x2', 'ordovician', 'orsten', 'chengjiang'].includes(x)), root = path.join(__dirname, '..');
   // A tiny static server for the built game, so several runs can go side by side.
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
   const srv = http.createServer((q, r) => {
@@ -120,7 +130,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
     const page = await b.newPage({ viewport: rest.includes('phone') ? { width: 390, height: 780 } : { width: 1200, height: 700 }, deviceScaleFactor: rest.includes('x2') ? 2 : 1, hasTouch: rest.includes('phone'), isMobile: rest.includes('phone') });
     page.on('console', (m) => { if (m.type() !== "log") console.log(m.type(), m.text().slice(0, 700)); });
     page.on('pageerror', (e) => console.log('pageerror', (e.stack||e.message).slice(0, 300)));
-    await page.goto(`http://127.0.0.1:${port}/?manual&quality=${rest.includes('low') ? 'low' : 'high'}${gl ? '&webgl' : ''}${['ordovician', 'orsten'].filter((x) => rest.includes(x)).map((x) => '&period=' + x)}`);
+    await page.goto(`http://127.0.0.1:${port}/?manual&quality=${rest.includes('low') ? 'low' : 'high'}${gl ? '&webgl' : ''}${['ordovician', 'orsten', 'chengjiang'].filter((x) => rest.includes(x)).map((x) => '&period=' + x)}`);
     await page.waitForSelector('body.ready, body.failed', { timeout: 280000 });
     console.log('backend', await page.evaluate(() => window.primordial?.backend));
     for (const n of names.length ? names : Object.keys(scenes)) {
@@ -130,7 +140,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
         if (!title) document.body.classList.add('playing');
         c.enabled = !title;
         const run = (codes, sec) => { codes.forEach((k) => dispatchEvent(new KeyboardEvent('keydown', { code: k }))); P.step(1 / 60, Math.round(sec * 60)); };
-        if (!/period=o/.test(location.search) && !s.guide && !/choose/.test(s.js || '') && P.play.id !== 'olenoides') P.choose('olenoides');
+        if (!/period=(o|chen)/.test(location.search) && !s.guide && !/choose/.test(s.js || '') && P.play.id !== 'olenoides') P.choose('olenoides');
         if (s.scope) { const E = P.ending; if (E.inRock) E.close(); E.show(s.scope); while (!E.ready) await new Promise((r) => setTimeout(r, 100)); P.step(1 / 20, 30); P.ending.scope.settle(); for (let i = 0; i < 3; i++) P.render(); await new Promise((r) => setTimeout(r, 300)); P.render(); return {}; }
         if (s.fossil) {
           const E = P.ending; if (E.inRock) E.close(); E.show(s.fossil); while (!E.ready) await new Promise((r) => setTimeout(r, 100));

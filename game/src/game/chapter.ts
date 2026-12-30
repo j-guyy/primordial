@@ -44,6 +44,8 @@ export abstract class Chapter<C extends Company = Community> {
   abstract readonly keys: string;
   /** Set by the main loop: where the camera is, and whether a point is in the picture. */
   eye = new THREE.Vector3(); onScreen: (p: THREE.Vector3) => boolean = () => true; onSave: () => void = () => {};
+  /** How much wider than usual this animal sees, for one with eyes on more sides. */ readonly sweep: number = 1;
+  /** Young that are still with it, for its fossil. */ get young(): number { return 0; }
   protected told = new Set<string>();
 
   constructor(protected sea: Sea<C>) {}

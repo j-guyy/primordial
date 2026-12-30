@@ -11,9 +11,17 @@ import { makeFlock } from '../creature/fauna.ts';
 import { ANOMALOCARIS } from '../data/swimmers.ts';
 import { shaleTexture, texturesReady } from '../world/textures.ts';
 
-export interface Remains { id: string; length: number; scar: number }
-/** Half the width of the square of rock that carries the imprint, in scene units, and how long the animal is drawn on it. */
-const REACH = 7, DRAWN: Record<string, number> = { olenoides: 6.4, pikaia: 9, anomalocaris: 8.2 };
+export interface Remains { id: string; length: number; scar: number; /** Young beside it. */ young?: number }
+type Tone = [number, number, number];
+/** The rock of one place: how long each animal is drawn on it, its colours from dark to light, and who lies in it. */
+export interface Rock {
+  drawn: Record<string, number>; /** Animals that lie on their side, and those that left only a faint film. */ sideways: Set<string>; soft: Set<string>; relief: Record<string, number>;
+  face: [Tone, Tone]; edge: [Tone, Tone]; stain: Tone; film: [Tone, Tone]; /** How metallic the film is. */ shine: number; floor: [Tone, Tone]; /** Green hills, and not mountains with snow. */ hills: boolean;
+  /** Lays the animals out, to be pressed flat. */ press?(scene: THREE.Scene, remains: Remains, size: number): void;
+}
+const SHALE: Rock = { drawn: { olenoides: 6.4, pikaia: 9, anomalocaris: 8.2 }, sideways: new Set(['pikaia']), soft: new Set(['pikaia']), relief: { olenoides: 0.42 }, face: [[0.05, 0.053, 0.058], [0.115, 0.118, 0.122]], edge: [[0.034, 0.035, 0.037], [0.14, 0.138, 0.132]], stain: [0.2, 0.125, 0.068], film: [[0.01, 0.0095, 0.01], [0.17, 0.15, 0.125]], shine: 0.55, floor: [[0.025, 0.026, 0.028], [0.105, 0.104, 0.1]], hills: false };
+/** Half the width of the square of rock that carries the imprint, in scene units. */
+const REACH = 7;
 const FLAT = { height: () => 0, dig: () => {} }, STILL = { x: 0, z: 0, run: false, swim: false, dig: false };
 const tri = (x: any) => x.fract().sub(0.5).abs().mul(2);
 
@@ -26,7 +34,7 @@ export class FossilScene {
   private look: THREE.RenderTarget; private form: THREE.RenderTarget; private lid = new THREE.Group(); private bar = new THREE.Group(); private relief = uniform(0.4); private low = uniform(0.12); private high = uniform(0.85);
   private time = 0; private yaw = 0; private pitch = 1.02; private zoom = 1; private open = 0; private shown = '';
 
-  constructor(private renderer: THREE.WebGPURenderer, private quality: Quality, private texture: number, private environment: THREE.Texture | null, canvas: HTMLElement, private active: () => boolean) {
+  constructor(private renderer: THREE.WebGPURenderer, private quality: Quality, private texture: number, private environment: THREE.Texture | null, canvas: HTMLElement, private active: () => boolean, private rock: Rock = SHALE) {
     // WebGL makes the small copies of a picture before it has smoothed the edges, which leaves them empty, so it goes without smoothing.
     const smoothed = (renderer.backend as any).isWebGPUBackend ? 4 : 0, px = quality === 'high' ? 2048 : 1024, target = () => new THREE.RenderTarget(px, px, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, samples: smoothed, anisotropy: 8 });
     this.look = target(); this.form = target(); this.build();
@@ -39,7 +47,7 @@ export class FossilScene {
 
   /** Presses the animal into the rock and makes everything ready to draw. */
   async prepare(remains: Remains): Promise<void> {
-    await texturesReady(); const key = JSON.stringify(remains); if (key !== this.shown) { this.press(remains); this.shown = key; this.relief.value = remains.id === 'olenoides' ? 0.42 : 0.24; const soft = remains.id === 'pikaia'; this.low.value = soft ? 0.2 : 0.12; this.high.value = soft ? 0.44 : 0.85; }
+    await texturesReady(); const key = JSON.stringify(remains); if (key !== this.shown) { this.press(remains); this.shown = key; this.relief.value = this.rock.relief[remains.id] ?? 0.24; const soft = this.rock.soft.has(remains.id); this.low.value = soft ? 0.2 : 0.12; this.high.value = soft ? 0.44 : 0.85; }
     this.time = 0; this.open = 0; this.yaw = 0; this.pitch = 1.02; this.zoom = 1; this.place(0);
     this.view ??= new View(this.renderer, this.scene, this.camera, this.quality);
     await this.renderer.compileAsync(this.scene, this.camera);
@@ -47,16 +55,18 @@ export class FossilScene {
   /** Skips the opening shot, for a fossil that has been seen before. */
   settle(): void { this.time = 20; this.open = 1; }
 
-  private press({ id, length, scar }: Remains): void {
-    const s = new THREE.Scene(), size = DRAWN[id], k = size / length, cam = new THREE.OrthographicCamera(-REACH, REACH, REACH, -REACH, 0.1, 60), side = id === 'pikaia', turn = { olenoides: 3.5, pikaia: 0, anomalocaris: 3.6 }[id] ?? 0;
+  private press(remains: Remains): void {
+    const { id, length, scar } = remains;
+    const s = new THREE.Scene(), size = this.rock.drawn[id], k = size / length, cam = new THREE.OrthographicCamera(-REACH, REACH, REACH, -REACH, 0.1, 60), side = this.rock.sideways.has(id), turn = { olenoides: 3.5, pikaia: 0, anomalocaris: 3.6 }[id] ?? 0;
     s.environment = this.environment; s.environmentIntensity = 0.7; const a = new THREE.DirectionalLight(0xffffff, 2.6); a.position.set(-6, 9, 5); s.add(a, new THREE.HemisphereLight(0xffffff, 0x888888, 1.2));
     Flock.eye.x = 1e6;
-    if (id === 'olenoides') { const w = new Walker(olenoides, FLAT, () => {}, this.texture); w.size = size / (olenoides.half * 2); w.scar.value = scar; w.place(0, 0, turn); for (let i = 0; i < 90; i++) w.update(1 / 60, STILL, () => {}); this.splay(w, turn); s.add(w.group); }
+    if (this.rock.press) this.rock.press(s, remains, size);
+    else if (id === 'olenoides') { const w = new Walker(olenoides, FLAT, () => {}, this.texture); w.size = size / (olenoides.half * 2); w.scar.value = scar; w.place(0, 0, turn); for (let i = 0; i < 90; i++) w.update(1 / 60, STILL, () => {}); this.splay(w, turn); s.add(w.group); }
     else if (id === 'pikaia') { const p = new Pikaias(1); p.set(0, { x: 0, y: 0, z: 0 }, size, 0, 0.12, 2, 0.5); s.add(p.mesh); }
     else { const r = new Radiodont(this.texture); r.reach = 0.75; for (let i = 0; i < 40; i++) r.pose(1 / 30, { position: new THREE.Vector3(0.2, 2, 0.2), yaw: turn, pitch: 0, turn: 0.35, size: size / ANOMALOCARIS.length.value, phase: 1.5, effort: 0.25 }); s.add(r.group); }
     // Marrella, one of the commonest animals in this rock, buried in the same slurry.
-    const spots: [number, number, number][] = side ? [[-2.9, 1.6, 1.1], [3.6, -1.6, 2.6], [-3.6, -2.4, 4.4], [3.3, 2.9, 5.3]] : [[-4.6, 1.9, 1.1], [4.3, -2.7, 2.6], [3.1, 4.2, 4.4], [-3.9, -3.7, 5.3], [5.1, 1.7, 0.4]], f = makeFlock('marrella', spots.length, 0.7);
-    spots.forEach(([x, z, yaw], i) => (side ? f.set(i, { x: -1, y: x, z }, 1.9 * k * (0.8 + i * 0.09), 0, yaw, i, 0.6, 0, 0.1, Math.PI / 2) : f.set(i, { x, y: 0.4, z }, 1.9 * k * (0.8 + i * 0.09), yaw, 0, i, 0.6, 0, 0.1))); s.add(f.mesh);
+    if (!this.rock.press) { const spots: [number, number, number][] = side ? [[-2.9, 1.6, 1.1], [3.6, -1.6, 2.6], [-3.6, -2.4, 4.4], [3.3, 2.9, 5.3]] : [[-4.6, 1.9, 1.1], [4.3, -2.7, 2.6], [3.1, 4.2, 4.4], [-3.9, -3.7, 5.3], [5.1, 1.7, 0.4]], f = makeFlock('marrella', spots.length, 0.7);
+    spots.forEach(([x, z, yaw], i) => (side ? f.set(i, { x: -1, y: x, z }, 1.9 * k * (0.8 + i * 0.09), 0, yaw, i, 0.6, 0, 0.1, Math.PI / 2) : f.set(i, { x, y: 0.4, z }, 1.9 * k * (0.8 + i * 0.09), yaw, 0, i, 0.6, 0, 0.1))); s.add(f.mesh); }
     if (side) { cam.position.set(30, 0, 0); cam.up.set(0, 1, 0); } else { cam.position.set(0, 30, 0); cam.up.set(0, 0, -1); } cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
 
     const shape = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), n = (cross(dFdx(positionView), dFdy(positionView)) as any).normalize();
@@ -84,21 +94,21 @@ export class FossilScene {
 
   /** Shale: dark grey, in thin layers, with rusty stains. `printed` puts the imprint on the flat face. */
   private shale(grain: THREE.Texture, printed: boolean): THREE.MeshPhysicalNodeMaterial {
-    const m = new THREE.MeshPhysicalNodeMaterial(), p = positionLocal as any, n = normalLocal as any, flat = smoothstep(0.6, 0.9, n.y.abs());
+    const R = this.rock, m = new THREE.MeshPhysicalNodeMaterial(), p = positionLocal as any, n = normalLocal as any, flat = smoothstep(0.6, 0.9, n.y.abs());
     const g = texture(grain, p.xz.div(5.3)) as any, broad = texture(grain, p.xz.div(19).add(0.3)) as any, wall = texture(grain, (vec2 as any)(p.x.add(p.z).div(6), p.y.mul(0.9))) as any;
     const layers = tri(p.y.mul(5.5).add(wall.a.mul(0.9))).mul(0.5).add(tri(p.y.mul(17)).mul(0.25)).add(wall.a.mul(0.5));
-    const face = mix(vec3(0.05, 0.053, 0.058), vec3(0.115, 0.118, 0.122), smoothstep(0.25, 0.8, g.a.mul(0.5).add(broad.a.mul(0.6)))), rust = smoothstep(0.58, 0.8, broad.a.add(g.a.sub(0.5).mul(0.35)));
-    let tint: any = mix(mix(vec3(0.034, 0.035, 0.037), vec3(0.14, 0.138, 0.132), layers), face, flat); tint = mix(tint, vec3(0.2, 0.125, 0.068), rust.mul(mix(float(0.5), float(0.32), flat)));
+    const face = mix(vec3(...R.face[0]), vec3(...R.face[1]), smoothstep(0.25, 0.8, g.a.mul(0.5).add(broad.a.mul(0.6)))), rust = smoothstep(0.58, 0.8, broad.a.add(g.a.sub(0.5).mul(0.35)));
+    let tint: any = mix(mix(vec3(...R.edge[0]), vec3(...R.edge[1]), layers), face, flat); tint = mix(tint, vec3(...R.stain), rust.mul(mix(float(0.5), float(0.32), flat)));
     let rough: any = float(0.82), metal: any = float(0), bump: any = (vec3 as any)(g.x.sub(0.5).mul(0.55).add(broad.x.sub(0.5).mul(0.4)), 0, g.y.sub(0.5).mul(0.55).add(broad.y.sub(0.5).mul(0.4)));
     if (printed) {
       const at = p.xz.div(REACH * 2).add(0.5), spot = (vec2 as any)(at.x, at.y), look = texture(this.look.texture, spot) as any, form = texture(this.form.texture, spot) as any;
       // Decay and splitting never leave a perfect film: here and there it has flaked away.
       const flake = smoothstep(0.3, 0.46, broad.a.mul(0.45).add(g.a.mul(0.65))), film = look.a.clamp(0, 1).mul(mix(float(0.42), float(1), flake)).mul(flat).toVar();
       const shade = luminance(look.rgb.div(look.a.max(0.05))).pow(0.6), slope = form.xy.div(form.a.max(0.05)).mul(2).sub(1).mul(film);
-      const carbon = mix(vec3(0.01, 0.0095, 0.01), vec3(0.17, 0.15, 0.125), smoothstep(this.low, this.high, shade));
+      const carbon = mix(vec3(...R.film[0]), vec3(...R.film[1]), smoothstep(this.low, this.high, shade));
       // A halo stained by the fluids of decay, seen around many Burgess Shale fossils.
       const halo = (texture(this.look.texture, spot, float(5.5)) as any).a.clamp(0, 1).mul(flat).mul(0.42);
-      tint = mix(tint.mul(halo.oneMinus()), carbon, film.mul(0.93)); rough = mix(rough, float(0.36).add(g.a.mul(0.2)), film); metal = film.mul(0.55);
+      tint = mix(tint.mul(halo.oneMinus()), carbon, film.mul(0.93)); rough = mix(rough, float(0.36).add(g.a.mul(0.2)), film); metal = film.mul(R.shine);
       bump = bump.mul(film.mul(0.55).oneMinus()).add((vec3 as any)(slope.x, 0, slope.y.negate()).mul(this.relief));
     }
     m.colorNode = vec4(tint, 1); m.roughnessNode = rough; m.metalnessNode = metal;
@@ -127,7 +137,7 @@ export class FossilScene {
     const floor = -1.45, ledge = (x: number, z: number) => floor + (fbm(x / 9 + 50, z / 9 + 50, 4, 5) - 0.5) * 1.6 * smooth(4, 14, Math.hypot(x, z)) + 0.25 * (fbm(x + 90, z + 90, 2, 6) - 0.5) - smooth(-13, -30, z + 3 * Math.sin(x / 11)) * 26 - smooth(40, 90, Math.abs(x)) * 20 + smooth(26, 60, z) * 12;
     const N = high ? 150 : 90, g = new THREE.PlaneGeometry(150, 110, N, N).rotateX(-Math.PI / 2).translate(0, 0, 10), q = g.attributes.position; for (let i = 0; i < q.count; i++) q.setY(i, ledge(q.getX(i), q.getZ(i))); g.computeVertexNormals();
     const scree = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }), P = positionWorld as any, c = texture(grain, P.xz.div(7)) as any, d = texture(grain, P.xz.div(2.3)) as any;
-    scree.colorNode = vec4(mix(vec3(0.025, 0.026, 0.028), vec3(0.105, 0.104, 0.1), c.a.mul(0.6).add(d.a.mul(0.45)).clamp(0, 1)), 1); scree.normalNode = transformNormalToView((normalLocal as any).add((vec3 as any)(c.x.sub(0.5).add(d.x.sub(0.5)), 0, c.y.sub(0.5).add(d.y.sub(0.5))).mul(1.5)).normalize());
+    scree.colorNode = vec4(mix(vec3(...this.rock.floor[0]), vec3(...this.rock.floor[1]), c.a.mul(0.6).add(d.a.mul(0.45)).clamp(0, 1)), 1); scree.normalNode = transformNormalToView((normalLocal as any).add((vec3 as any)(c.x.sub(0.5).add(d.x.sub(0.5)), 0, c.y.sub(0.5).add(d.y.sub(0.5))).mul(1.5)).normalize());
     add(s, g, scree, 0).castShadow = false;
     const m = new THREE.Matrix4(), e = new THREE.Euler(), t = new THREE.Quaternion(), v = new THREE.Vector3(), w = new THREE.Vector3();
     for (let kind = 0; kind < 4; kind++) {
@@ -142,18 +152,18 @@ export class FossilScene {
 
   private mountains(high: boolean): void {
     // Ranges across the valley, as fan-shaped terrain in front of the ledge.
-    const nr = high ? 130 : 80, na = high ? 300 : 180, pos: number[] = [], idx: number[] = [];
+    const green = this.rock.hills, nr = high ? 130 : 80, na = high ? 300 : 180, pos: number[] = [], idx: number[] = [];
     const ridge = (x: number, z: number, o: number) => { let v = 0, a = 0.5, f = 1, last = 1; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(fbm(x * f + 31 * i + 80, z * f + 17 * i + 80, 1, 9 + i) * 2 - 1); v += n * n * a * last; last = n; a *= 0.5; f *= 2.1; } return v; };
     for (let i = 0; i <= nr; i++) for (let j = 0; j <= na; j++) {
       const r = lerp(240, 3400, (i / nr) ** 1.5), a = lerp(-1.25, 1.25, j / na), x = Math.sin(a) * r, z = -Math.cos(a) * r, up = smooth(500, 1500, r) * lerp(0.75, 1.12, fbm(a * 2.4 + 9, r / 1400 + 5, 2, 3));
-      pos.push(x, -330 + ridge(x / 780, z / 780, high ? 7 : 6) * 760 * up + smooth(700, 240, r) * 120, z);
+      pos.push(x, -330 + ridge(x / 780, z / 780, green ? 4 : high ? 7 : 6) * (green ? 430 : 760) * up + smooth(700, 240, r) * 120, z);
     }
     for (let i = 0; i < nr; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, b = a + 1, c = a + na + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }), p = positionWorld as any, n = normalWorldGeometry as any, rough = mx_fractal_noise_float(p.div(55), 3) as any;
     const beds = tri(p.y.div(46).add(p.x.div(900)).add(rough.mul(0.5))), rock = mix(vec3(0.13, 0.125, 0.125), vec3(0.32, 0.3, 0.275), beds.mul(0.6).add(rough.mul(0.35)).clamp(0, 1));
     const snow = smoothstep(0.5, 0.72, n.y.add(rough.mul(0.2)).add(p.y.div(1600))).mul(smoothstep(20, 260, p.y.add(rough.mul(90)))), trees = smoothstep(-20, -170, p.y.add(rough.mul(70))).mul(smoothstep(0.45, 0.7, n.y));
-    m.colorNode = vec4(mix(mix(rock, vec3(0.022, 0.04, 0.026), trees), vec3(0.8, 0.85, 0.92), snow), 1); const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; this.scene.add(mesh);
+    m.colorNode = vec4(mix(mix(rock, vec3(0.022, 0.04, 0.026), trees), vec3(0.8, 0.85, 0.92), snow), 1); if (green) m.colorNode = vec4(mix(mix(vec3(0.035, 0.075, 0.026), vec3(0.12, 0.17, 0.055), smoothstep(-0.3, 0.6, rough)), vec3(0.3, 0.2, 0.11), smoothstep(0.62, 0.35, n.y.add(rough.mul(0.25))).mul(0.6)), 1); const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; this.scene.add(mesh);
   }
 
   private light(high: boolean): void {

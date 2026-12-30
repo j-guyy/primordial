@@ -33,11 +33,11 @@ function ooze(size: number): THREE.MeshStandardNodeMaterial {
 export const ORSTEN_FLOOR: Floor = { size: 640, cells: 512, deep: 9, heap: 3, height, material: ooze, span: 4400, coarse: 16 };
 
 /** How far the threads lean in a surge, and the way it runs. */
-const lean = uniform(new THREE.Vector2());
-type Spot = { x: number; z: number; size: number; yaw: number; tilt: number; sink: number };
+export const lean = uniform(new THREE.Vector2());
+export type Spot = { x: number; z: number; size: number; yaw: number; tilt: number; sink: number };
 
 /** Things that always lie in the same place, of which only those near the eye are drawn. */
-class Lying {
+export class Lying {
   readonly mesh: THREE.InstancedMesh; readonly spots: Spot[]; private last = new THREE.Vector3(1e9, 0, 0); private reach = 0; private terrain: Terrain;
   constructor(terrain: Terrain, shape: THREE.BufferGeometry, material: THREE.Material, most: number, spots: Spot[], shadow = true) { this.terrain = terrain; this.spots = spots; if (shape.attributes.shade) shape.setAttribute('grow', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); this.mesh = new THREE.InstancedMesh(shape, material, most); this.mesh.castShadow = shadow; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; }
   update(eye: THREE.Vector3, reach: number): void {
@@ -48,7 +48,7 @@ class Lying {
 }
 
 /** A tuft of threads of bacteria, one unit tall. */
-function tuft(seed: number, strands: number): THREE.BufferGeometry {
+export function tuft(seed: number, strands: number): THREE.BufferGeometry {
   const rand = rng(seed), parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < strands; i++) {
     const a = rand() * 6.28, r = 0.11 * Math.sqrt(rand()), top = 0.35 + 0.65 * rand(), out = 0.1 + rand() * 0.22, curl = (rand() - 0.5) * 0.35, at = [0, 0.3, 0.62, 1].map((t) => new THREE.Vector3(Math.cos(a) * (r + out * t * t) + curl * Math.sin(t * 4) * t, t * top - 0.03, Math.sin(a) * (r + out * t * t) + curl * Math.cos(t * 3) * t * 0.6));
@@ -56,13 +56,13 @@ function tuft(seed: number, strands: number): THREE.BufferGeometry {
   }
   return mergeGeometries(parts);
 }
-function threads(): THREE.Material {
+export function threads(): THREE.Material {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.45 }), p = positionGeometry as any, h = p.y.max(0), k = hash(instanceIndex).mul(6.28), slow = sin(time.mul(0.9).add(k).add(p.x.mul(3))).mul(0.05).add(sin(time.mul(0.53).add(k.mul(2)).add(p.z.mul(4))).mul(0.05)), pull = h.mul(h);
   // Bent after the tuft has been put in its place, so that a surge beats them all down the same way.
   const big = attribute('grow', 'float') as any, at = positionLocal as any; m.positionNode = at.add((vec3 as any)(slow.add(lean.x.mul(0.7)), lean.length().mul(-0.35), slow.mul(0.7).add(lean.y.mul(0.7))).mul(pull).mul(big));
   const rim = float(1).sub(normalView.dot(positionViewDirection).abs()), c = mix(vec3(0.17, 0.22, 0.1), vec3(0.56, 0.64, 0.38), smoothstep(0, 1, h)).mul(attribute('shade', 'float')); m.colorNode = vec4(c, 1); m.emissiveNode = c.mul(rim.mul(0.3).add(0.05)); return m;
 }
-const plain = (k: Kit): THREE.BufferGeometry => { const s = k.geometry(), g = new THREE.BufferGeometry(); g.setAttribute('position', s.attributes.position); g.setAttribute('normal', s.attributes.normal); g.setAttribute('tint', s.attributes.aColor); g.setIndex(s.index); return g; };
+export const plain = (k: Kit): THREE.BufferGeometry => { const s = k.geometry(), g = new THREE.BufferGeometry(); g.setAttribute('position', s.attributes.position); g.setAttribute('normal', s.attributes.normal); g.setAttribute('tint', s.attributes.aColor); g.setIndex(s.index); return g; };
 function shell(gloss: number): THREE.Material { const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, roughness: 0.42, clearcoat: gloss, clearcoatRoughness: 0.3 }), k = hash(instanceIndex); m.colorNode = vec4((attribute('tint', 'vec4') as any).xyz.mul(k.mul(0.6).add(0.75)), 1); return m; }
 /** A dropping: a lumpy rod packed with scraps. */
 function pellet(): THREE.BufferGeometry {

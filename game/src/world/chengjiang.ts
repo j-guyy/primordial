@@ -1,0 +1,103 @@
+import * as THREE from 'three/webgpu';
+import { attribute, cameraPosition, cameraViewMatrix, float, instancedBufferAttribute, mix, mod, mx_fractal_noise_float, normalWorldGeometry, positionWorld, sin, smoothstep, texture, time, uniform, uv, vec3, vec4 } from 'three/tsl';
+import { clamp, damp, fbm, noise2, rng, smooth } from '../core/noise.ts';
+import { deltaFlock, leptomitus } from '../creature/delta.ts';
+import { Kit, type Flock } from '../creature/kit.ts';
+import type { Company } from '../game/chapter.ts';
+import { dimness, Flood, Swept } from '../game/delta.ts';
+import type { Local } from './community.ts';
+import { Dwellers } from './dwellers.ts';
+import type { Obstacle } from './flora.ts';
+import { lean, Lying, plain, threads, tuft, type Spot } from './orsten.ts';
+import type { Danger } from './shoal.ts';
+import { Solids } from './solid.ts';
+import { maskTexture, mudTexture } from './textures.ts';
+import type { Floor, Terrain } from './terrain.ts';
+
+/** Ripples that waves left in the mud near the river, and none farther out. */
+export function ripples(x: number, z: number): number {
+  const X = x + 9000, Z = z + 9000, near = 1 - smooth(-120, 120, x); if (near <= 0) return 0; const bend = (noise2(X / 46, Z / 46, 5) - 0.5) * 14 + (noise2(X / 13, Z / 13, 6) - 0.5) * 2.6, w = 0.5 + 0.5 * Math.sin((X * 0.94 + Z * 0.34 + bend) * 0.74);
+  return near * (0.35 + 0.65 * smooth(0.32, 0.6, noise2(X / 88, Z / 88, 9))) * (Math.pow(w, 1.6) - 0.4) * 1.05;
+}
+function height(x: number, z: number): number {
+  const X = x + 9000, Z = z + 9000, d = dimness(x); // The bottom falls away gently from the river.
+  return -x * 0.035 + (fbm(X / 390, Z / 390, 2, 2) - 0.5) * 44 + (fbm(X / 70, Z / 70, 2, 12) - 0.5) * (7 + 5 * d) + (fbm(X / 11, Z / 11, 2, 22) - 0.5) * (1.3 - 0.5 * d) + ripples(x, z);
+}
+/** Yellow-brown, rippled mud near the river, and smooth, grey-green mud under a dark film far from it. */
+function silt(size: number): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial(), mud = mudTexture(size), mask = maskTexture(size), p = positionWorld.xz, a = texture(mud, p.div(23)), b = texture(mud, p.yx.div(6.7).add(0.37)), c = texture(mud, p.div(97).add(0.2)), big = texture(mask, p.div(290)), mid = texture(mask, p.yx.div(83).add(0.31));
+  const far = smoothstep(-130, 150, positionWorld.x.add(big.r.sub(0.5).mul(150))), dug = smoothstep(0.12, 0.9, attribute('dug', 'float')), crest = attribute('cover', 'float'), tone = a.a.mul(0.45).add(b.a.mul(0.3)).add(big.g.mul(0.4));
+  const gold = mix(vec3(0.115, 0.082, 0.042), vec3(0.36, 0.265, 0.145), smoothstep(0.3, 0.9, tone)).mul(crest.mul(0.62).add(0.62)), algae = smoothstep(0.52, 0.76, mid.r.add(a.a.sub(0.5).mul(0.4))).mul(0.5), near = mix(gold, gold.mul(vec3(0.62, 0.82, 0.4)), algae);
+  const grey = mix(vec3(0.05, 0.056, 0.046), vec3(0.185, 0.19, 0.15), smoothstep(0.3, 0.9, tone)), film = smoothstep(0.4, 0.66, mid.g.add(b.a.sub(0.5).mul(0.35))), deep = mix(grey, grey.mul(vec3(0.42, 0.4, 0.42)), film.mul(0.7)), under = mix(mix(vec3(0.06, 0.052, 0.04), vec3(0.13, 0.11, 0.08), a.a), vec3(0.03, 0.032, 0.034), far);
+  m.colorNode = vec4(mix(mix(near, deep, far), under, dug), 1); m.roughnessNode = mix(float(0.94), float(0.8), dug); m.metalness = 0;
+  const bump = a.xy.sub(0.5).mul(0.95).add(b.xy.sub(0.5).yx.mul(0.85)).add(c.xy.sub(0.5).mul(0.6)).mul(dug.mul(0.6).add(0.85)); m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
+}
+export const DELTA_FLOOR: Floor = { size: 480, cells: 560, deep: 1.6, heap: 0.9, height, material: silt, cover: (x, z) => clamp(0.5 + ripples(x, z) * 0.9), span: 5400, coarse: 16 };
+
+/** The lid of brown river water that slides out overhead before the mud comes down. */
+class Lid {
+  readonly mesh: THREE.Mesh; private cover = uniform(0); private size = uniform(1);
+  constructor() {
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }), p = (positionWorld.xz as any).div(this.size), roll = (mx_fractal_noise_float((vec3 as any)(p.x.div(19), p.y.div(19), time.mul(0.12)), 4) as any).mul(0.5).add(0.5), fine = (mx_fractal_noise_float((vec3 as any)(p.x.div(5), p.y.div(5), time.mul(0.3)), 3) as any).mul(0.5).add(0.5), away = uv().sub(0.5).length().mul(2);
+    m.colorNode = vec4(mix(vec3(0.05, 0.028, 0.012), vec3(0.42, 0.25, 0.1), smoothstep(0.25, 0.85, roll.mul(0.65).add(fine.mul(0.35)))), 1); m.opacityNode = smoothstep(float(1.05).sub(this.cover.mul(1.3)), float(1.35).sub(this.cover.mul(1.3)), roll.mul(0.7).add(fine.mul(0.3))).mul(smoothstep(1, 0.35, away)).mul(0.93);
+    this.mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(Math.PI / 2), m); this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = -1;
+  }
+  update(eye: THREE.Vector3, me: THREE.Vector3, scale: number, cover: number): void { const s = Math.max(0.8, scale); this.mesh.visible = cover > 0.01; this.cover.value = cover; this.size.value = s; this.mesh.position.set(eye.x, Math.max(me.y + 15 * s, eye.y + 9 * s), eye.z); this.mesh.scale.setScalar(150 * s); }
+}
+/** Flakes of river mud that sink past the eye. */
+class Rain {
+  readonly sprite: THREE.Sprite; private eye = uniform(new THREE.Vector3()); private power = uniform(0); private scale = uniform(1); private drop = uniform(0);
+  constructor(count: number) {
+    const rand = rng(12), s = instancedBufferAttribute(new THREE.InstancedBufferAttribute(new Float32Array(count * 4).map(() => rand()), 4)) as any, span = this.scale.mul(44), sway = (vec3 as any)(sin(time.mul(0.9).add(s.w.mul(60))).mul(0.5), this.drop.mul(s.w.mul(0.7).add(0.6)).negate(), sin(time.mul(0.7).add(s.x.mul(60))).mul(0.5)).mul(this.scale), p = (mod as any)(s.xyz.mul(span).add(sway).sub(this.eye), span).sub(span.div(2)), m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false }), d = uv().sub(0.5).length();
+    m.positionNode = p.add(this.eye); m.scaleNode = s.w.pow(3).mul(0.5).add(0.09).mul(this.scale); m.colorNode = vec4(mix(vec3(0.12, 0.075, 0.035), vec3(0.42, 0.29, 0.15), s.x), 1); m.opacityNode = smoothstep(0.5, 0.08, d).mul(this.power).mul(0.62).mul(smoothstep(1, 0.6, p.length().div(span.div(2)))).mul(smoothstep(2.5, 7, positionWorld.sub(cameraPosition).length().div(this.scale)));
+    this.sprite = new THREE.Sprite(m as any); this.sprite.count = count; this.sprite.frustumCulled = false; this.sprite.renderOrder = 3; this.sprite.visible = false;
+  }
+  update(dt: number, eye: THREE.Vector3, scale: number, power: number): void { this.sprite.visible = power > 0.02; this.power.value = power; this.scale.value = Math.max(0.55, scale); this.eye.value.copy(eye); this.drop.value += dt * 3.4; }
+}
+
+export interface Lurker extends Local { yaw: number; /** How far its mouth has opened, 0 to 1, and seconds until it can snap again. */ gape: number; rest: number }
+/** Omnidens, buried in the dim half with only its front showing. That it lay in wait like this is our guess. */
+export class Lurkers {
+  readonly list: Lurker[] = []; readonly flock: Flock; private terrain: Terrain;
+  constructor(terrain: Terrain, detail: number, rand = rng(77)) {
+    this.terrain = terrain; for (const [x, z] of [[265, -170], [330, 210], [470, -20], [410, -430], [560, 330], [210, 480], [820, -260], [980, 420], [1300, -700], [1500, 260]]) this.list.push({ id: 'omnidens', x: x + rand() * 30, z: z + rand() * 30, y: 0, length: 95 + rand() * 45, yaw: rand() * 6.28, gape: 0, rest: 0 }); this.flock = deltaFlock('omnidens', this.list.length, detail);
+  }
+  /** Where the ring of teeth is. */
+  mouth(o: Lurker): { x: number; y: number; z: number } { const h = o.length * 0.42; return { x: o.x + Math.sin(o.yaw) * h, y: this.terrain.height(o.x, o.z) + o.length * 0.075, z: o.z + Math.cos(o.yaw) * h }; }
+  update(dt: number, clock: number): void { this.list.forEach((o, i) => { o.rest = Math.max(0, o.rest - dt); o.y = this.terrain.height(o.x, o.z) - o.length * 0.055; this.flock.set(i, o, o.length, o.yaw, 0.17, clock * 1.3 + i, 0.16, o.gape, 0.12); }); }
+}
+
+/** What the animals here share: the floods, the mud that has been swept, places to hide, and everybody else. */
+export class DeltaCompany implements Company {
+  readonly root = new THREE.Group(); readonly flood = new Flood(); readonly swept = new Swept(); readonly small: Dwellers; readonly lurkers: Lurkers; readonly cover: { x: number; z: number; r: number; top: number }[]; private sponges: Local[]; private clock = 0; /** The hunters of whoever is being played. */ near: Local[] = []; private close: Local[] = [];
+  constructor(small: Dwellers, lurkers: Lurkers, cover: DeltaCompany['cover'], sponges: Local[]) { this.small = small; this.lurkers = lurkers; this.cover = cover; this.sponges = sponges; this.root.add(small.root, lurkers.flock.mesh); }
+  *all(): Generator<Local> { yield* this.near; yield* this.small.locals(); yield* this.lurkers.list; yield* this.close; }
+  gather(x: number, z: number, near: number, far: number, edge: number): void { this.small.gather(x, z, near, far, edge); }
+  update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void { this.clock += dt; if (this.close.length === 0 || Math.floor(this.clock) !== Math.floor(this.clock - dt)) this.close = this.sponges.filter((s) => Math.hypot(s.x - me.x, s.z - me.z) < 90); this.small.update(dt, me, dangers, near, far, edge); this.lurkers.update(dt, this.clock); }
+  stinging() { return null; }
+  /** Down among stems, where a hunter loses sight of something small. */
+  covered(p: { x: number; y: number; z: number }, floor: number): boolean { return this.cover.some((t) => Math.abs(t.x - p.x) < t.r && Math.abs(t.z - p.z) < t.r && Math.hypot(t.x - p.x, t.z - p.z) < t.r && p.y - floor < t.top); }
+}
+
+export function buildChengjiang(terrain: Terrain, density: number, _tex: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: DeltaCompany; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number; warm: number; fall: number } } {
+  const group = new THREE.Group(), rand = rng(520), solids = new Solids(), obstacles: Obstacle[] = [], many = (n: number) => Math.round(n * (0.4 + 0.6 * density)), low = density < 1;
+  /** Things strewn over one half. Most of them lie within reach of the small animals, and fewer in the wide sea of the giant. */
+  const strew = (count: number, side: -1 | 1, size: () => number, tilt: number, sink: number, bunch = 0): Spot[] => { const list: Spot[] = []; let cx = 0, cz = 0; for (let i = 0; i < count * 4 && list.length < count; i++) { if (!bunch || i % bunch === 0) { const a = rand() * 6.283, r = Math.sqrt(rand()) * (rand() < 0.55 ? 820 : 2300); cx = Math.cos(a) * r; cz = Math.sin(a) * r; if (rand() > (side < 0 ? 1 - dimness(cx) : dimness(cx))) { if (bunch) i += bunch - 1; continue; } } const s = size(), q = bunch ? 5 + rand() * 13 : 0, b = rand() * 6.283, x = cx + Math.cos(b) * q, z = cz + Math.sin(b) * q; list.push({ x, z, size: s, yaw: rand() * 6.283, tilt: (rand() - 0.5) * tilt, sink: s * sink }); } return list; };
+  // Sponges, only in the calm half, in loose stands.
+  const stems = strew(1150, 1, () => 4 + rand() * 7, 0.22, 0.02, 7); for (const s of stems) { const y = terrain.height(s.x, s.z), r = s.size * 0.06; obstacles.push({ x: s.x, z: s.z, r, wide: r, h: s.size, top: y + s.size, slim: true }); solids.add(s.x, s.z, [0.1, 0.35, 0.6, 0.85].flatMap((t) => [s.x, y + s.size * t, s.z, r])); }
+  const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.62, side: THREE.DoubleSide }), tint = (attribute('tint', 'vec4') as any).xyz, glow = float(1); skin.colorNode = vec4(tint.mul(glow), 1); skin.emissiveNode = tint.mul(0.055);
+  const things: Lying[] = [-0.05, 0.05, 0.14].map((bend, i) => new Lying(terrain, plain(leptomitus(new Kit(low ? 0.6 : 0.9), bend)), skin, many(150), stems.filter((_, n) => n % 3 === i)));
+  // Threads of algae near the river.
+  const weeds = strew(900, -1, () => 3 + rand() ** 2 * 8, 0.1, 0, 5); for (const i of [0, 1]) things.push(new Lying(terrain, tuft(31 + i, low ? 14 : 26), threads(), many(170), weeds.filter((_, n) => n % 2 === i), !low));
+  // Worm holes, two to a burrow, each with a little rim of thrown-up mud; and empty shells.
+  const hole = new Kit(0.8); hole.surface(9, 18, (u, v) => { const a = v * 6.2832, r = 0.09 + 0.41 * u, h = 0.17 * Math.exp(-(((r - 0.2) / 0.09) ** 2)) - 0.16 * Math.exp(-((r / 0.13) ** 2)); return [Math.sin(a) * r, h, Math.cos(a) * r]; }, { color: (u) => { const k = smooth(0, 0.28, u); return [0.02 + 0.27 * k, 0.015 + 0.195 * k, 0.01 + 0.105 * k]; } }); hole.surface(3, 12, (u, v) => { const a = v * 6.2832, r = 0.1 * u + 0.001; return [Math.sin(a) * r, -0.05, Math.cos(a) * r]; }, { color: [0.012, 0.009, 0.007] });
+  const pits: Spot[] = []; for (const s of strew(1300, -1, () => 0.9 + rand() * 1.3, 0.1, -0.02, 6)) { pits.push(s, { ...s, x: s.x + Math.sin(s.yaw) * (3 + s.size * 1.5), z: s.z + Math.cos(s.yaw) * (3 + s.size * 1.5), size: s.size * 0.85 }); }
+  const valve = new Kit(0.7); valve.surface(9, 20, (u, v) => { const a = v * 6.2832, r = 0.02 + 0.98 * u; return [Math.sin(a) * 0.46 * r, 0.16 * Math.sqrt(Math.max(0, 1 - r ** 2.4)), Math.cos(a) * 0.5 * r]; }, { color: (u) => { const k = 0.6 + 0.4 * u - 0.3 * Math.pow(Math.abs(Math.cos(u * 24)), 8); return [0.44 * k, 0.34 * k, 0.21 * k]; } });
+  things.push(new Lying(terrain, plain(hole), skin, many(420), pits, false), new Lying(terrain, plain(valve), skin, many(520), strew(5200, -1, () => 0.35 + rand() ** 2 * 0.7, 0.9, 0.02, 9), !low));
+  for (const t of things) group.add(t.mesh); const lid = new Lid(), rain = new Rain(low ? 500 : 1300); group.add(lid.mesh, rain.sprite);
+  const cover = [...stems.map((s) => ({ x: s.x, z: s.z, r: 2.2, top: s.size })), ...weeds.map((s) => ({ x: s.x, z: s.z, r: s.size * 0.3 + 0.6, top: s.size * 0.8 }))], sponges = stems.map((s) => ({ id: 'leptomitus', x: s.x, y: terrain.height(s.x, s.z) + s.size * 0.5, z: s.z, length: s.size }));
+  const company = new DeltaCompany(new Dwellers(terrain, solids, low ? 0.55 : 1, low ? 0.72 : 1), new Lurkers(terrain, low ? 0.6 : 1), cover, sponges), F = company.flood; let before = performance.now(), far = 0; lean.value.set(0, 0);
+  return { group, obstacles, solids, company,
+    update(eye, me) { const now = performance.now(), dt = Math.min(0.05, (now - before) / 1000); before = now; const reach = clamp(150 * Math.pow(Math.max(0.5, me.scale), 0.6), 120, 560); things.forEach((t, i) => t.update(eye, i > 4 ? Math.min(reach, 170) : reach)); lid.update(eye, me.position, me.scale, F.cover * (1 - 0.6 * far)); rain.update(dt, eye, me.scale, F.murk * (1 - 0.55 * far)); far = damp(far, dimness(me.position.x), 2, dt); lean.value.set(0.12 + F.murk * 0.7, 0.1 * F.murk); },
+    weather() { return { murk: clamp(0.05 * (1 - far) + F.murk * (0.4 - 0.14 * far)), dark: clamp(far * 0.34 + F.cover * 0.26), roar: F.roar, x: F.murk * (1 - far * 0.5) * 7, z: 0, warm: clamp(F.cover * 0.85 + F.murk * 0.2) * (1 - 0.35 * far), fall: F.murk * 3 }; } };
+}
