@@ -47,3 +47,14 @@ test('walkers are only moved along the ground, and nobody is pushed into the mud
 test('a crowd pressed together settles down', () => {
   const list = Array.from({ length: 24 }, (_, i) => one(Math.cos(i) * (6 + i % 5), Math.sin(i) * (6 + i % 5), Math.atan2(-Math.cos(i), -Math.sin(i)), 1.5, 3)); for (const t of list) t.y = 1; const r = run(list, list.map((t) => ({ floor: true, turn: (by: number) => { t.yaw += by; } })), 12); assert.ok(r.end < 0.35, `${r.end}`);
 });
+
+test('a big one that sinks onto a small one lifts off it again', () => {
+  const big = { ...one(0, 0, 0, 0, 30), y: 6 }, small = { ...one(3, 2, 1, 0, 3), y: 0.4 }, apart = new Apart(); let end = 1;
+  for (let i = 0; i < 240; i++) { big.y -= 1 / 60; const all = () => [body(big), body(small)]; apart.update(1 / 60, all(), flat); end = Math.max(0, ...apart.overlaps(all()).map((o) => o.deep)); }
+  assert.ok(end < 0.05 && small.y > 0.3, `${end} ${small.y}`);
+});
+
+test('a long one that swings round pushes a small one along instead of sweeping through it', () => {
+  const big = one(0, 0, 0, 0, 80), small = one(14.5, 28, 0, 0, 3), r = { deep: 0 }, apart = new Apart(), all = () => [body(big, { floor: true }), body(small)]; apart.update(1 / 60, all(), flat);
+  for (let i = 0; i < 90; i++) { big.yaw += 1.4 / 60; apart.update(1 / 60, all(), flat); r.deep = Math.max(r.deep, ...apart.overlaps(all()).map((o) => o.deep)); } assert.ok(r.deep < 0.1, `${r.deep}`);
+});

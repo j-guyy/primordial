@@ -1,4 +1,4 @@
-import { clamp } from '../core/noise.ts';
+import { clamp, wrapAngle } from '../core/noise.ts';
 
 /**
  * Keeps animals out of each other. Every animal moves itself, in its own class, and knows about sponges and rocks but not about the
@@ -16,7 +16,7 @@ export interface Body {
   /** The part of its speed that goes into another animal is lost. */ velocity?: { x: number; z: number };
   /** Those it may touch, such as a hunter its prey; true for everybody. */ touches?: Place[] | true;
 }
-interface Mover extends Body { r: number; h: number; ax: number; ay: number; az: number; nose: number; tail: number; long: number; mass: number; mx: number; my: number; mz: number; still: boolean; reach: number; veer: number; dx: number; dy: number; dz: number; held: boolean; /** How deep it was in somebody at worst. */ worst: number; /** Which way it was pushed. */ hx: number; hz: number }
+interface Mover extends Body { r: number; h: number; ax: number; ay: number; az: number; nose: number; tail: number; long: number; mass: number; mx: number; my: number; mz: number; still: boolean; reach: number; veer: number; dx: number; dy: number; dz: number; held: boolean; /** How deep it was in somebody at worst. */ worst: number; /** Which way it was pushed. */ hx: number; hz: number; /** How far its ends swung round. */ swung: number }
 interface Pair { a: Mover; b: Mover; R: number; k: number; left: number }
 /** How two bodies meet: how far they are inside each other, and which way `a` has to go. */
 interface Meet { deep: number; x: number; y: number; z: number }
@@ -47,14 +47,14 @@ function meet(p: Pair, ground: (x: number, z: number) => number, ox = 0, oy = 0,
 const may = (a: Body, b: Body): boolean => a.touches === true || b.touches === true || !!a.touches?.includes(b.at) || !!b.touches?.includes(a.at) || !!(a.own && b.player) || !!(b.own && a.player) || (!!a.flat && b.front + b.back > (a.front + a.back) * STEP) || (!!b.flat && a.front + a.back > (b.front + b.back) * STEP);
 
 export class Apart {
-  /** Can be switched off, to see what it does. */ on = true; private last = new WeakMap<Place, { x: number; y: number; z: number; /** The last step it took. */ sx: number; sz: number }>();
+  /** Can be switched off, to see what it does. */ on = true; private last = new WeakMap<Place, { x: number; y: number; z: number; /** The last step it took. */ sx: number; sz: number; yaw: number }>();
 
   private movers(list: Iterable<Body>): Mover[] {
     const out: Mover[] = []; for (const q of list) {
       if (!(q.front + q.back > 0) || !Number.isFinite(q.x + q.y + q.z)) continue;
       const cp = Math.cos(q.pitch), r = q.wide * SNUG, long = q.front + q.back, was = this.last.get(q.at), nose = q.front - r, tail = r - q.back; let mx = was ? q.x - was.x : 0, my = was ? q.y - was.y : 0, mz = was ? q.z - was.z : 0;
       const jumped = !was || Math.hypot(mx, my, mz) > long * 1.5 + 4; if (jumped) mx = my = mz = 0;
-      out.push({ ...q, r, h: q.tall * SNUG, ax: Math.sin(q.yaw) * cp, ay: Math.sin(q.pitch), az: Math.cos(q.yaw) * cp, nose: nose > tail ? nose : (q.front - q.back) / 2, tail: nose > tail ? tail : (q.front - q.back) / 2, long, mass: long * q.wide * q.tall, mx: jumped ? NaN : mx, my, mz, still: !!q.player && !jumped && Math.hypot(mx, mz) < long * 1e-3, reach: Math.max(q.front, q.back, q.wide) + Math.hypot(mx, mz), veer: 0, dx: 0, dy: 0, dz: 0, held: false, worst: 0, hx: 0, hz: 0 });
+      out.push({ ...q, r, h: q.tall * SNUG, ax: Math.sin(q.yaw) * cp, ay: Math.sin(q.pitch), az: Math.cos(q.yaw) * cp, nose: nose > tail ? nose : (q.front - q.back) / 2, tail: nose > tail ? tail : (q.front - q.back) / 2, long, mass: long * q.wide * q.tall, mx: jumped ? NaN : mx, my, mz, still: !!q.player && !jumped && Math.hypot(mx, mz) < long * 1e-3, reach: Math.max(q.front, q.back, q.wide) + Math.hypot(mx, mz), veer: 0, dx: 0, dy: 0, dz: 0, held: false, worst: 0, hx: 0, hz: 0, swung: jumped ? 0 : Math.abs(wrapAngle(q.yaw - was!.yaw)) * long * 0.5 * Math.abs(cp) });
     } return out;
   }
   /** All pairs closer together than their bodies and `more` lengths. */
@@ -71,7 +71,7 @@ export class Apart {
       for (const p of pairs) {
         const { a, b } = p, known = !Number.isNaN(a.mx) && !Number.isNaN(b.mx);
         // Bodies that were already inside each other, as after a growth spurt or a bite, slip apart gently.
-        if (known) { p.left = Math.hypot(a.mx - b.mx, a.my - b.my, a.mz - b.mz) * 1.05 + (Math.min(a.long, b.long) + (a.long + b.long) * 0.12) * dt; this.look(dt, a, b, p.k); this.look(dt, b, a, p.k); }
+        if (known) { p.left = Math.hypot(a.mx - b.mx, a.my - b.my, a.mz - b.mz) * 1.05 + a.swung + b.swung + (Math.min(a.long, b.long) + (a.long + b.long) * 0.12) * dt; this.look(dt, a, b, p.k); this.look(dt, b, a, p.k); }
       }
       for (let pass = 0; pass < 6; pass++) for (const p of pairs) this.part(p, ground, pass === 0);
       for (const m of all) {
@@ -83,7 +83,7 @@ export class Apart {
         m.at.x += m.dx; m.at.z += m.dz; if (m.at.y !== undefined) m.at.y += m.dy;
       }
     }
-    for (const m of all) { const was = this.last.get(m.at); if (!was) { this.last.set(m.at, { x: m.x, y: m.y, z: m.z, sx: 0, sz: 0 }); continue; } if (!m.held) { was.sx = Number.isNaN(m.mx) ? 0 : m.x - was.x; was.sz = Number.isNaN(m.mx) ? 0 : m.z - was.z; } was.x = m.x; was.y = m.y; was.z = m.z; }
+    for (const m of all) { const was = this.last.get(m.at); if (!was) { this.last.set(m.at, { x: m.x, y: m.y, z: m.z, sx: 0, sz: 0, yaw: m.yaw }); continue; } was.yaw = m.yaw; if (!m.held) { was.sx = Number.isNaN(m.mx) ? 0 : m.x - was.x; was.sz = Number.isNaN(m.mx) ? 0 : m.z - was.z; } was.x = m.x; was.y = m.y; was.z = m.z; }
   }
 
   /** Curves `a` round `b` if it is about to run into it. Two that meet head-on both keep to the right. */
@@ -102,6 +102,8 @@ export class Apart {
     const deep = Math.min(m.deep + rest, p.left); p.left -= deep; let w = A ? 0 : B ? 1 : b.mass / (a.mass + b.mass);
     // Up and down is only for those that swim, and the one that swims makes room for the one that walks.
     const swims = (q: Mover) => q.at.y !== undefined && !q.floor; if (Math.abs(m.y) > 0.6 && !A && !B) { if (!swims(a)) w = 0; else if (!swims(b)) w = 1; }
+    // Nobody is pressed into the mud from above, however small: then the upper one lifts.
+    if (Math.abs(m.y) > 0.3 && !A && !B) { const low = m.y > 0 ? b : a, up = m.y > 0 ? a : b; if (swims(up) && low.y - low.h * 1.3 - deep <= ground(low.x, low.z)) w = up === a ? 1 : 0; }
     this.shift(a, m, deep * w, 1); this.shift(b, m, deep * (1 - w), -1);
   }
   private shift(q: Mover, m: Meet, by: number, way: number): void {

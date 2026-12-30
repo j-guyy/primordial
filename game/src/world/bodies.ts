@@ -61,7 +61,7 @@ export function* cambrian(c: Community): Generator<Body> {
 /** Chengjiang. */
 const DELTA: Record<string, Bulk> = {
   yunnanozoon: { front: 0.5, back: 0.5, wide: 0.07, tall: 0.12 }, haikouichthys: { front: 0.5, back: 0.5, wide: 0.065, tall: 0.09 }, isoxys: STALKERS.isoxys, leanchoilia: { front: 0.5, back: 0.5, wide: 0.13, tall: 0.09 },
-  eoredlichia: { front: 0.5, back: 0.5, wide: 0.29, tall: 0.08 }, fuxianhuia: { front: 0.5, back: 0.5, wide: 0.16, tall: 0.06 }, kunmingella: { front: 0.5, back: 0.5, wide: 0.3, tall: 0.3 }, diandongia: { front: 0.3, back: 0.3, wide: 0.3, tall: 0.42 } };
+  eoredlichia: { front: 0.5, back: 0.5, wide: 0.29, tall: 0.08 }, fuxianhuia: { front: 0.5, back: 0.5, wide: 0.16, tall: 0.06 }, kunmingella: { front: 0.5, back: 0.5, wide: 0.25, tall: 0.3 }, diandongia: { front: 0.3, back: 0.3, wide: 0.3, tall: 0.42 } };
 export function* chengjiang(d: Dwellers, lurkers: Lurkers): Generator<Body> {
   for (const t of d.list) { const style = DWELLERS[t.kind].style; if (away(t) || style === 'lie') continue; yield wanderer(t, DELTA[t.id], { floor: style === 'walk' || style === 'stand', rooted: style === 'stand' }); }
   // Only the back of an Omnidens: whatever comes near the ring of teeth is its business.
@@ -71,7 +71,7 @@ export function* chengjiang(d: Dwellers, lurkers: Lurkers): Generator<Body> {
 /** Orsten. */
 const TINY: Record<string, Bulk> = {
   rehbachiella: { front: 0.5, back: 0.5, wide: 0.16, tall: 0.13 }, skara: { front: 0.5, back: 0.5, wide: 0.1, tall: 0.09 }, oelandocaris: { front: 0.4, back: 0.5, wide: 0.2, tall: 0.1 },
-  martinssonia: { front: 0.5, back: 0.5, wide: 0.13, tall: 0.09 }, hesslandona: { front: 0.48, back: 0.46, wide: 0.18, tall: 0.3 }, agnostus: { front: 0.45, back: 0.45, wide: 0.22, tall: 0.12 } }, SHUT: Bulk = { front: 0.26, back: 0.26, wide: 0.22, tall: 0.15 };
+  martinssonia: { front: 0.5, back: 0.5, wide: 0.13, tall: 0.09 }, hesslandona: { front: 0.48, back: 0.46, wide: 0.29, tall: 0.31 }, agnostus: { front: 0.45, back: 0.45, wide: 0.22, tall: 0.12 } }, SHUT: Bulk = { front: 0.26, back: 0.26, wide: 0.22, tall: 0.15 };
 export function* orsten(tinies: Tinies): Generator<Body> { const seen = SPECIES.map(() => 0); for (const t of tinies.list) { const i = seen[t.kind]++; if (away(t) || tinies.crowded(i, t.kind)) continue; yield wanderer(t, t.id === 'agnostus' && t.act > 0.5 ? SHUT : TINY[t.id]); } }
 
 /** Ohio. These lie or walk on the mud, and only know where they are on the map. What a touch of the player does to them is their own affair. */
