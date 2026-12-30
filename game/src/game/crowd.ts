@@ -28,7 +28,7 @@ export class Table {
   /** To be called when its jaws close, and then every frame. Returns true at the moment it has caught somebody. */
   feed(dt: number, mind: Hunter, b: Walker, strike: boolean): boolean {
     const H = this.hunger; let got = false; if (strike && H.after && mind.mood === 'chase') { const t = H.bite(mind)!; if (t.loner) { t.loner.held = true; } else t.walker!.held = true; got = true; }
-    const done = H.chew(dt), t = done ?? H.meal; if (!t) return got; const r = sidneyia.half * b.size * 0.72, at = { x: b.position.x + Math.sin(b.yaw) * r, y: this.sea.terrain.height(b.position.x, b.position.z) + 0.7 * b.size, z: b.position.z + Math.cos(b.yaw) * r }, web = this.sea.community.web;
+    const done = H.chew(dt), t = done ?? H.meal; if (!t) return got; const r = sidneyia.half * b.size * 1.04, at = { x: b.position.x + Math.sin(b.yaw) * r, y: this.sea.terrain.height(b.position.x, b.position.z) + 1.1 * b.size, z: b.position.z + Math.cos(b.yaw) * r }, web = this.sea.community.web;
     if (t.loner) { if (!t.loner.held) H.reset(); else if (done) web.take(t.loner); else web.hold(t.loner, at, H.left, b.yaw + 1.5); }
     if (t.walker) { const w = t.walker; if (!w.held) H.reset(); else if (done) { w.held = false; w.gone = 25; this.sea.community.pasture.drop(at.x, at.z, 4); } else { w.body.position.x = damp(w.body.position.x, at.x, 6, dt); w.body.position.z = damp(w.body.position.z, at.z, 6, dt); w.body.tremble = 1; } }
     return got;

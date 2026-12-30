@@ -48,6 +48,8 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 `game/tools/shot.cjs` saves pictures of fixed moments, and `game/tools/play.cjs` plays the built game through its controls, including a whole life as each animal (add `careless` for a player who never runs away). `game/tools/ending.cjs` clicks through the ending of each animal, `game/tools/calm.cjs` checks the calm sea, and `game/tools/ohio.cjs` plays the Ordovician and checks that older saves still open (add `low careful`, `low careless` or `low calm` for a whole life as *Isotelus*, or `low touch` for the phone controls and bumping into things). `game/tools/treptoceras.cjs` and `game/tools/megalograptus.cjs` do the same for the other two. All of them need Playwright and a build.
 
+`node tools/models.cjs sheet.png period=chengjiang ids=haikouichthys`, run in `game`, draws animals from five sides, and with `beat=1` over one second of movement. Run one at a time: two at once spoil each other's Vite cache.
+
 `game/tools/orsten.cjs low rehbachiella` (or another of its animals, with `careless`) plays a whole life in Sweden, and `game/tools/shrink.cjs` takes pictures of the fall past a fingertip. `game/tools/chengjiang.cjs low fuxianhuia` does the same for China. `game/tools/hunts.cjs chengjiang haikouichthys` lets a sea run by itself and counts whom its hunters go after (`cambrian`, `orsten` and `ordovician` work as well, and `walk` as the last word makes the player wander about).
 
 `game/tools/descent.cjs` takes pictures of the opening, and `check` with it tries the Start, Skip and replay buttons. `game/tools/earth.py` makes the maps for it. Add `?straight` to the address to start without the globe and the opening.
@@ -63,6 +65,8 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 One unit in the game is one centimetre, except in Sweden, where it is a tenth of a millimetre. The facts behind *Olenoides*, with sources and how sure we are of each, are in `game/src/data/olenoides.ts`, the same for *Sidneyia* in `sidneyia.ts`, and for *Pikaia* and *Anomalocaris* in `swimmers.ts`. *Isotelus* is in `isotelus.ts`; the facts behind *Treptoceras* and the giant are with their entries in `ohio.ts`. The text of the creature database is in `creatures.ts` and `ohio.ts`, and the text beside the fossil in `burial.ts`.
 
 Still to be checked against the original papers: the number of leg pairs under the tail of *Olenoides*, and which legs of *Sidneyia* carried gills. Most of the sponges are *Hazelia*, the commonest in the main quarry, with a few *Vauxia*, which was rare there; how many of each animal and sponge there are is our choice, and so is the exact shape of each sponge. Colours, sounds, speeds (the mudflow's too) and the walking rhythm are guesses, and so is *Anomalocaris* hunting *Pikaia* and which other soft animals it takes.
+
+The swimmers that row beat their limbs in a wave from the last pair to the first, as [crustaceans alive today do](https://pmc.ncbi.nlm.nih.gov/articles/PMC4183325/). That these older animals did the same is inferred, and the pace, the wave along the flaps of *Anomalocaris* and its relatives, and the fine grain and blotches of the skin are guesses.
 
 In the sea over Sweden, all speeds, how long oxygen lasts, what hunted whom, the colours, the size of the food clouds and the unknown long hunter are guesses. Water at that size is thick and small animals are quick, so time there is slowed to about a tenth. The text is in `game/src/data/orsten.ts`.
 

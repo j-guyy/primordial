@@ -83,8 +83,8 @@ export abstract class TinyLife extends Chapter<Shallows> {
     sea.journal.learn(h.id, 1); sea.sound.cue('eat'); if (this.once('feast' + h.id)) { const name = NAMES[h.id].replace(/^a larger/, 'A larger').replace(/^the/, 'The'); sea.hud.tip(`${name} has caught <i>${CREATURES.find((c) => c.id === t.id)!.name}</i>. While it eats, it leaves you alone.`, 5); }
   }
   private chew(dt: number, h: Hunter): void {
-    const t = h.meal!, m = h.mind, c = Math.cos(m.pitch), r = h.local.length * 0.48; h.eat -= dt; if (!t.held) { h.meal = null; return; }
-    if (h.eat <= 0) { this.sea.community.small.take(t); h.meal = null; h.full = 5 + Math.random() * 7; h.keen = Math.random() < KEEN; return; } this.sea.community.small.hold(t, { x: m.x + Math.sin(m.yaw) * c * r, y: m.y + Math.sin(m.pitch) * r, z: m.z + Math.cos(m.yaw) * c * r }, lerp(0.1, 1, clamp(h.eat / 1.4)), m.yaw + 1.3);
+    const t = h.meal!, m = h.mind, c = Math.cos(m.pitch), r = h.local.length * 0.48 + t.length * 0.35; h.eat -= dt; if (!t.held) { h.meal = null; return; }
+    if (h.eat <= 0) { this.sea.community.small.take(t); h.meal = null; h.full = 5 + Math.random() * 7; h.keen = Math.random() < KEEN; return; } this.sea.community.small.hold(t, { x: m.x + Math.sin(m.yaw) * c * r, y: m.y + Math.sin(m.pitch) * r - h.local.length * 0.16, z: m.z + Math.cos(m.yaw) * c * r }, lerp(0.1, 1, clamp(h.eat / 1.4)), m.yaw + 1.3);
   }
 
   private hunt(dt: number, playing: boolean, _floor: number): void {

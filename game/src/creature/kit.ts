@@ -1,5 +1,7 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraViewMatrix, cos, cross, float, mix, normalGeometry, normalView, positionGeometry, positionViewDirection, sin, varying, vec3, vec4 } from 'three/tsl';
+import { clamp, lerp, smooth } from '../core/noise.ts';
+import { attribute, cameraViewMatrix, cos, cross, float, instanceIndex, mix, normalGeometry, positionGeometry, positionViewDirection, sin, smoothstep, texture, time, varying, vec3, vec4 } from 'three/tsl';
+import { cuticleTexture } from '../world/textures.ts';
 
 /**
  * A small kit for the animals the player only meets. Each is one mesh, one unit long, head towards +z, and
@@ -20,8 +22,11 @@ export interface Part {
 }
 const at = <T>(v: Over<T> | undefined, a: number, b: number, or: T): T => (v === undefined ? or : typeof v === 'function' ? (v as (u: number, v: number) => T)(a, b) : v);
 
+/** Tiles of the skin texture along one length of the animal. */
+const GRAIN = 4.5;
+
 export class Kit {
-  private data: Record<string, number[]> = { position: [], normal: [], aColor: [], aPivot: [], aAxis: [], aMove: [] }; private index: number[] = [];
+  private data: Record<string, number[]> = { position: [], normal: [], aColor: [], aPivot: [], aAxis: [], aMove: [], aSkin: [] }; private index: number[] = [];
   /** `detail` scales how finely curves are cut. */
   readonly detail: number;
   constructor(detail = 1) { this.detail = detail; }
@@ -31,12 +36,15 @@ export class Kit {
   /** Any smooth surface given by a function of two numbers from 0 to 1. */
   surface(nu: number, nv: number, f: (u: number, v: number) => P3, o: Part): this {
     const d = this.data, base = d.position.length / 3, e = 1e-3, axis = new THREE.Vector3();
+    // How long and how wide it is, so that the grain of the skin has one size everywhere. It meets itself without a seam where a tube closes.
+    const run = (g: (t: number) => P3) => { let l = 0, a = g(0); for (let i = 1; i <= 8; i++) { const b = g(i / 8); l += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); a = b; } return l; };
+    const long = Math.max(0.05, run((t) => f(t, 0.3))) * GRAIN, round = Math.max(1, Math.round(run((t) => f(0.5, t)) * GRAIN));
     for (let i = 0; i <= nu; i++) for (let k = 0; k <= nv; k++) {
       const u = i / nu, v = k / nv, p = f(u, v), x = Math.min(1 - 2 * e, Math.max(2 * e, u)); // step off the ends, where round shapes close to a point
       const a = f(x + e, v), b = f(x - e, v), c = f(x, v + e), g = f(x, v - e), U = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], V = [c[0] - g[0], c[1] - g[1], c[2] - g[2]];
       const n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], l = Math.hypot(n[0], n[1], n[2]) || 1;
       d.position.push(...p); d.normal.push(n[0] / l, n[1] / l, n[2] / l); d.aColor.push(...at(o.color, u, v, [1, 1, 1]), at(o.thin, u, v, 0));
-      axis.set(...at<P3>(o.axis, u, v, [1, 0, 0])).normalize(); d.aPivot.push(...at<P3>(o.pivot, u, v, [0, 0, 0]), o.lag ?? 0); d.aAxis.push(axis.x, axis.y, axis.z, at(o.swing, u, v, 0)); d.aMove.push(at(o.act, u, v, 0), at(o.side, u, v, 0), at(o.lift, u, v, 0));
+      axis.set(...at<P3>(o.axis, u, v, [1, 0, 0])).normalize(); d.aPivot.push(...at<P3>(o.pivot, u, v, [0, 0, 0]), o.lag ?? 0); d.aAxis.push(axis.x, axis.y, axis.z, at(o.swing, u, v, 0)); d.aMove.push(at(o.act, u, v, 0), at(o.side, u, v, 0), at(o.lift, u, v, 0)); d.aSkin.push(u * long, v * round);
     }
     for (let i = 0; i < nu; i++) for (let k = 0; k < nv; k++) { const a = base + i * (nv + 1) + k, b = a + 1, c = a + nv + 1; this.index.push(a, b, c, b, c + 1, c); }
     return this;
@@ -51,17 +59,36 @@ export class Kit {
       const q = v * Math.PI * 2, w = r(u); c.addScaledVector(a, Math.cos(q) * w).addScaledVector(b, Math.sin(q) * w * flat); return [c.x, c.y, c.z];
     }, o);
   }
+  /** A trunk along z, closed at both ends: half its width, half its height and the height of its middle, by the share of the way from `from` to `to`. `ends` is how far the ends bulge. */
+  body(from: number, to: number, wide: (t: number) => number, tall: (t: number) => number, mid: (t: number) => number, o: Part, nu: number, nv: number, ends: [number, number] = [0.5, 0.5]): this {
+    const CAP = this.detail < 0.6 ? 2 : 4, c = CAP / (nu + 2 * CAP), way = Math.sign(to - from), share = (u: number) => clamp((u - c) / (1 - 2 * c)), move = <T>(p: Over<T> | undefined): Over<T> | undefined => (typeof p === 'function' ? (u, v) => (p as (u: number, v: number) => T)(share(u), v) : p);
+    return this.surface(nu + 2 * CAP, nv, (u, v) => {
+      const t = share(u), q = v * Math.PI * 2, end = u < c ? 1 - u / c : u > 1 - c ? 1 - (1 - u) / c : 0, a = (end * Math.PI) / 2, r = Math.max(0.015, Math.cos(a)), w = wide(t), h = tall(t), out = Math.sin(a) * Math.min(w, h) * (u < 0.5 ? -ends[0] : ends[1]) * way;
+      return [Math.sin(q) * w * r, mid(t) + Math.cos(q) * h * r, lerp(from, to, t) + out];
+    }, { ...o, color: move(o.color)!, thin: move(o.thin), pivot: move(o.pivot), axis: move(o.axis), swing: move(o.swing), act: move(o.act), side: move(o.side), lift: move(o.lift) });
+  }
+  /**
+   * One half of a two-sided shell, hung from a straight hinge along z: its half length, its depth, how far it bulges and how far the free edge
+   * stands off the middle. `edge` shifts the deepest part forwards (above 0) or back; `lump` raises the surface, by place (-1 to 1 along the hinge, 0 to 1 down).
+   */
+  half(s: 1 | -1, top: number, half: number, deep: number, bulge: number, gape: number, o: Part, edge = 0, lump: (z: number, d: number) => number = () => 0, nu = 16, nv = 28): this {
+    return this.surface(this.cut(nu, 8), this.cut(nv, 12), (u, v) => {
+      const z = Math.sin((v - 0.5) * 3) / Math.sin(1.5), rim = Math.pow(Math.max(0.0005, 1 - Math.abs(z) ** 2.3), 0.52) * (1 + edge * z), d = 1 - (1 - u) ** 1.25, full = Math.pow(Math.max(0.0005, 1 - Math.abs(z) ** 2.6), 0.6);
+      const x = bulge * full * Math.pow(Math.sin(Math.PI * Math.min(1, 1e-5 + d * 0.985) ** 0.9), 0.62) + gape * full * d + lump(z, d) * full + 0.02 * bulge * smooth(0.9, 0.97, d) * full;
+      return [s * (0.003 + x), top - deep * rim * d, z * half];
+    }, o);
+  }
   ball(c: P3, r: P3, o: Part, nu = 10, nv = 12): this {
     return this.surface(this.cut(nu, 5), this.cut(nv, 6), (u, v) => { const a = u * Math.PI, q = v * Math.PI * 2; return [c[0] + Math.sin(a) * Math.cos(q) * r[0], c[1] + Math.sin(a) * Math.sin(q) * r[1], c[2] + Math.cos(a) * r[2]]; }, o);
   }
-  /** A blade or flap from a root line to a tip line, thickest nowhere: a single sheet. */
-  blade(root: [P3, P3], tip: [P3, P3], o: Part, bulge = 0, nu = 4, nv = 3): this {
+  /** A blade or flap from a root line to a tip line: a single sheet. The outer share given by `round` narrows to a rounded end; 0 leaves it cut straight. */
+  blade(root: [P3, P3], tip: [P3, P3], o: Part, bulge = 0, nu = 4, nv = 3, round = 0.6): this {
     const L = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-    return this.surface(this.cut(nu, 2), this.cut(nv, 2), (u, v) => { const p = L(L(root[0], root[1], v), L(tip[0], tip[1], v), u); p[1] += Math.sin(u * Math.PI) * bulge; return p; }, o);
+    return this.surface(this.cut(round ? nu + 2 : nu, round ? 4 : 2), this.cut(nv, 2), (a, b) => { const u = round ? 1 - (1 - a) ** 1.5 : a, k = round ? Math.sqrt(Math.max(0.004, 1 - clamp((u - 1 + round) / round) ** 2.2)) : 1, v = 0.5 + (b - 0.5) * k, p = L(L(root[0], root[1], v), L(tip[0], tip[1], v), u); p[1] += Math.sin(u * Math.PI) * bulge; return p; }, o);
   }
 
   geometry(): THREE.InstancedBufferGeometry {
-    const g = new THREE.InstancedBufferGeometry(), size: Record<string, number> = { position: 3, normal: 3, aColor: 4, aPivot: 4, aAxis: 4, aMove: 3 };
+    const g = new THREE.InstancedBufferGeometry(), size: Record<string, number> = { position: 3, normal: 3, aColor: 4, aPivot: 4, aAxis: 4, aMove: 3, aSkin: 2 };
     for (const k in this.data) g.setAttribute(k, new THREE.Float32BufferAttribute(this.data[k], size[k])); g.setIndex(this.index); return g;
   }
 }
@@ -77,6 +104,13 @@ export function coil(c: Curl, act: number): { sink: number; middle: number; radi
 }
 
 export interface Habit {
+  /**
+   * How its limbs beat. Living shrimps and krill row in a wave that runs from the last pair to the first, push back fast and fold the limb on its way
+   * forwards (pmc.ncbi.nlm.nih.gov/articles/PMC4183325): `row` does the same. `walk` keeps a foot down on its slow way back and lifts it forwards quickly.
+   */
+  gait?: 'row' | 'walk';
+  /** How rough its skin looks: 1 for a shell, less for something soft and wet. */
+  grain?: number;
   /** Length of the body wave in radians from head to tail. */
   wave?: number; roughness?: number; coat?: number;
   /** Seen through, like a jellyfish: the thinner a part, the clearer it is. */
@@ -97,10 +131,15 @@ export class Flock {
     // Interleaved, because graphics cards promise only eight separate vertex buffers.
     const g = kit.geometry(), buffer = this.pose = new THREE.InstancedInterleavedBuffer(new Float32Array(count * 12), 12); buffer.setUsage(THREE.DynamicDrawUsage); g.instanceCount = count;
     g.setAttribute('iPlace', new THREE.InterleavedBufferAttribute(buffer, 4, 0)); g.setAttribute('iPose', new THREE.InterleavedBufferAttribute(buffer, 4, 4)); g.setAttribute('iMood', new THREE.InterleavedBufferAttribute(buffer, 4, 8));
-    const a = (n: string, t: string) => attribute(n, t as 'vec4') as any, place = a('iPlace', 'vec4'), pose = a('iPose', 'vec4'), mood = a('iMood', 'vec4'), pivot = a('aPivot', 'vec4'), axis = a('aAxis', 'vec4'), move = a('aMove', 'vec3'), paint = a('aColor', 'vec4');
-    const p = positionGeometry as any, turn = axis.w.mul(sin(pose.z.sub(pivot.w))).mul(pose.w).add(move.x.mul(mood.x)), c = cos(turn), s = sin(turn), k = axis.xyz;
+    const a = (n: string, t: string) => attribute(n, t as 'vec4') as any, place = a('iPlace', 'vec4'), pose = a('iPose', 'vec4'), mood = a('iMood', 'vec4'), pivot = a('aPivot', 'vec4'), axis = a('aAxis', 'vec4'), move = a('aMove', 'vec3'), paint = a('aColor', 'vec4'), skinUv = a('aSkin', 'vec2');
+    const walk = habit.gait === 'walk', p = positionGeometry as any, flap = axis.z.abs(), away = p.sub(pivot.xyz).length();
+    // Limbs bend: the tip follows the root. Flaps on the side beat in a wave from head to tail, and rowing limbs from tail to head.
+    const trail = away.div(away.add(0.25)).mul(walk ? 0.3 : 1.25), beat = pose.z.sub(pivot.w.mul(walk ? float(1) : flap.mul(2).sub(1))).sub(trail), swift = cos(beat);
+    const idle = sin(time.mul(1.15).add(float(instanceIndex).mul(2.4)).sub(pivot.w).sub(trail.mul(2))).mul(pose.w.mul(8).min(1)).mul(0.13);
+    const turn = axis.w.mul(sin(beat).mul(swift.mul(mix(float(walk ? -0.42 : 0.4), float(-0.25), flap)).add(1)).mul(pose.w).add(idle)).add(move.x.mul(mood.x)), c = cos(turn), s = sin(turn), k = axis.xyz;
+    const fold = swift.negate().max(0).mul(smoothstep(walk ? 0.19 : 0.26, walk ? 0.24 : 0.4, axis.w.abs())).mul(pose.w.min(1)).mul(flap.oneMinus()).mul(walk ? 0.16 : 0.24).oneMinus();
     const spin = (v: any) => v.mul(c).add(cross(k, v).mul(s)).add(k.mul(k.dot(v)).mul(c.oneMinus()));
-    let q = pivot.xyz.add(spin(p.sub(pivot.xyz))) as any, n = spin(normalGeometry as any) as any; const wave = float(habit.wave ?? 6), angle = pose.z.sub(float(0.5).sub(p.z).mul(wave)), slope = cos(angle).mul(wave).mul(pose.w);
+    let q = pivot.xyz.add(spin(p.sub(pivot.xyz)).mul(fold)) as any, n = spin(normalGeometry as any) as any; const wave = float(habit.wave ?? 6), angle = pose.z.sub(float(0.5).sub(p.z).mul(wave)), slope = cos(angle).mul(wave).mul(pose.w);
     if (habit.curl) {
       const act = mood.x.max(0), T = act.mul(habit.curl.turn).max(0.02), R = float(1).div(T); q = mix(q, vec3(0, habit.curl.hinge, pivot.z), axis.w.abs().greaterThan(0).select(act.mul(1.6).min(1), float(0)));
       const a = q.z.mul(T), sa = sin(a), ca = cos(a), far = R.add(q.y).sub(habit.curl.hinge); q = (vec3 as any)(q.x, float(habit.curl.hinge).sub(R).add(far.mul(ca)), far.mul(sa)); n = (vec3 as any)(n.x, n.y.mul(ca).sub(n.z.mul(sa)), n.z.mul(ca).add(n.y.mul(sa)));
@@ -109,13 +148,21 @@ export class Flock {
     const sy = sin(pose.x), cy = cos(pose.x), sp = sin(pose.y), cp = cos(pose.y), sr = sin(mood.w), cr = cos(mood.w);
     const forward = (vec3 as any)(sy.mul(cp), sp, cy.mul(cp)), level = (vec3 as any)(cy, 0, sy.negate()), above = cross(forward, level), right = level.mul(cr).add(above.mul(sr)), up = above.mul(cr).sub(level.mul(sr));
     const world = (vx: any, vy: any, vz: any) => right.mul(vx).add(up.mul(vy)).add(forward.mul(vz));
-    const m = new THREE.MeshPhysicalNodeMaterial({ roughness: habit.roughness ?? 0.42, clearcoat: habit.coat ?? 0.6, clearcoatRoughness: 0.25, side: THREE.DoubleSide });
+    const m = new THREE.MeshPhysicalNodeMaterial({ roughness: habit.roughness ?? 0.42, clearcoat: (habit.coat ?? 0.6) * 0.6, clearcoatRoughness: 0.34, side: THREE.DoubleSide });
     m.positionNode = place.xyz.add(world(x, y, q.z).mul(place.w));
     const bent = world(n.x, n.y, n.z.sub(slope.mul(move.y.mul(n.x).add(move.z.mul(n.y))))), facing = varying(cameraViewMatrix.mul(vec4(bent, 0)).xyz).normalize();
-    m.normalNode = facing.mul(facing.dot(positionViewDirection).greaterThanEqual(0).select(float(1), float(-1))); // every part is lit from the side you see
-    const col = varying(paint) as any, at = varying(p) as any, rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(2);
-    const fleck = sin(at.x.mul(61)).mul(sin(at.z.mul(47).add(at.x.mul(20)))).mul(sin(at.y.mul(71).add(at.z.mul(33)))).mul(0.16), skin = col.xyz.mul(fleck.add(1)).mul((varying(mood.y) as any).add(1));
-    m.colorNode = vec4(skin, 1); m.emissiveNode = skin.mul(rim.mul(mix(float(0.16), float(0.5), col.w)).add(mix(float(0.03), float(0.16), col.w)));
+    const col = varying(paint) as any, at = varying(p) as any, dark = smoothstep(0.075, 0.035, col.xyz.dot(vec3(0.33))); // nearly black parts are eyes and horn, and shine
+    // Fine wrinkles and pits, as on the skin of the animals that are played, and soft blotches of no regular pattern.
+    const pits = texture(cuticleTexture(512), varying(skinUv) as any), rough = (habit.grain ?? 0.8) * (habit.scan ? 0 : 1), dent = pits.xy.sub(0.5).mul(rough * 0.62).mul(col.w.mul(0.6).oneMinus()).mul(dark.oneMinus());
+    const lit = facing.mul(facing.dot(positionViewDirection).greaterThanEqual(0).select(float(1), float(-1))); // every part is lit from the side you see
+    m.normalNode = lit.add(cameraViewMatrix.mul(vec4(dent.x, 0, dent.y, 0)).xyz).normalize();
+    const warp = at.add(sin(at.yzx.mul(17).add(1.3)).mul(0.045)), blotch = sin(warp.x.mul(23).add(warp.y.mul(11))).mul(sin(warp.z.mul(19).add(0.7))).add(sin(warp.z.mul(43).add(warp.x.mul(31))).mul(sin(warp.y.mul(37))).mul(0.5)).mul(0.13);
+    const rim = float(1).sub(lit.dot(positionViewDirection).abs()).pow(2), root = varying(mix(float(1), smoothstep(-0.03, 0.09, away), axis.w.abs().greaterThan(0.15).select(float(0.45), float(0)))) as any; // limbs are darker where they leave the body
+    const skin = col.xyz.pow(1.3).mul(blotch.add(1)).mul(mix(float(1), pits.a.mul(1.1).add(0.42), rough * 0.8)).mul((varying(mood.y) as any).add(1)).mul(root);
+    m.roughnessNode = mix(float((habit.roughness ?? 0.42) + 0.14).sub(pits.a.mul(0.22 * rough)), float(0.1), dark); m.clearcoatNode = mix(float((habit.coat ?? 0.6) * 0.55), float(1), dark);
+    // Light from above shines through thin parts seen from below.
+    const through = smoothstep(0.15, -0.75, cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.dot(positionViewDirection)).mul(col.w).mul(0.42);
+    m.colorNode = vec4(skin, 1); m.emissiveNode = skin.mul(rim.mul(mix(float(0.12), float(0.5), col.w)).add(mix(float(0.02), float(0.15), col.w)).add(through));
     if (habit.scan) {
       // Edges and slopes give off more electrons than flat faces, so they come out bright.
       const edge = float(1).sub(facing.dot(positionViewDirection).abs()), side = facing.dot(vec3(-0.55, 0.6, 0.58)).abs(), grain = sin(at.x.mul(211)).mul(sin(at.z.mul(187))).mul(sin(at.y.mul(233))).mul(0.05), fine = col.xyz.dot(vec3(0.33)).mul(0.22);
