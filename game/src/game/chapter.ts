@@ -6,6 +6,7 @@ import type { Solids } from '../world/solid.ts';
 import type { Community, Local } from '../world/community.ts';
 import type { Danger } from '../world/shoal.ts';
 import type { Obstacle } from '../world/flora.ts';
+import type { Body, Place } from '../world/apart.ts';
 import type { Controls } from '../core/controls.ts';
 import type { Sound } from '../core/audio.ts';
 import type { Life } from './life.ts';
@@ -20,6 +21,7 @@ export interface Company {
   gather(x: number, z: number, near: number, far: number, edge: number): void;
   update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void;
   stinging(p: THREE.Vector3, half: number): unknown;
+  /** The space each of them takes up, so that nobody swims through anybody. */ outlines(height: (x: number, z: number) => number): Iterable<Body>;
 }
 /** The place and the machinery that every playable animal shares. */
 export interface Sea<C extends Company = Community> { terrain: Terrain; silt: Silt; rocks: Obstacle[]; near: Limit; far: Limit; solids: Solids; controls: Controls; hud: Hud; sound: Sound; journal: Journal; texture: number; community: C;
@@ -53,6 +55,8 @@ export abstract class Chapter<C extends Company = Community> {
   get dangers(): Danger[] { return []; } readonly roam = { near: 16, far: 90, edge: HOME };
   /** Everything small steps aside for the player, or races away if it is hunting. */
   protected threat(p: THREE.Vector3, speed: number, reach: number): Danger { return { x: p.x, y: p.y, z: p.z, speed, reach }; }
+  /** The space taken up by the player, and by those that belong to this life alone, such as its hunters. */ abstract outlines(): Iterable<Body>;
+  /** Those that are held in somebody's claws, and go wherever those go. */ get clasped(): (Place | null | undefined)[] { return []; }
   abstract readonly player: { position: THREE.Vector3; yaw: number; altitude: number };
   abstract get view(): Seen; abstract begin(first?: boolean): void; abstract update(dt: number): void;
 

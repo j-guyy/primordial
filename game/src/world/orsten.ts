@@ -12,6 +12,7 @@ import { Solids } from './solid.ts';
 import { Storm } from './storm.ts';
 import { maskTexture, mudTexture } from './textures.ts';
 import { Tinies } from './tinies.ts';
+import { orsten } from './bodies.ts';
 import type { Floor, Terrain } from './terrain.ts';
 
 /** One unit is a tenth of a millimetre here. The loose fluff on the mud is about a millimetre deep; its depth is our guess. */
@@ -127,7 +128,7 @@ export class Shallows implements Company {
   *all(): Generator<Local> { yield* this.near; yield* this.small.locals(); }
   gather(x: number, z: number, near: number, far: number): void { this.small.gather(x, z, near, far); }
   update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number): void { this.small.update(dt, me, dangers, near, far, this.flow, this.storm.push); this.stale.update(dt); }
-  stinging() { return null; }
+  stinging() { return null; } outlines() { return orsten(this.small); }
   /** Down among a tuft of threads, where a hunter loses sight of something small. */
   covered(p: { x: number; y: number; z: number }, floor: number): boolean { return this.tufts.some((t) => Math.abs(t.x - p.x) < t.r && Math.abs(t.z - p.z) < t.r && Math.hypot(t.x - p.x, t.z - p.z) < t.r && p.y - floor < t.top * 0.75); }
 }

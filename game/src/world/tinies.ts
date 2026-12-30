@@ -30,7 +30,7 @@ export class Tinies {
     this.flocks = SPECIES.map((s, kind) => tinyFlock(s.model, this.list.filter((t) => t.kind === kind).length, detail)); for (const f of this.flocks) this.root.add(f.mesh);
   }
   /** When the player is very small, fewer of them share its small surroundings. */
-  private crowded(i: number, kind: number): boolean { return i > 1 && i >= SPECIES[kind].count * clamp((this.far / 240) ** 1.5, 0.3, 1); }
+  crowded(i: number, kind: number): boolean { return i > 1 && i >= SPECIES[kind].count * clamp((this.far / 240) ** 1.5, 0.3, 1); }
   private put(t: Tiny, x: number, z: number, near: number, far: number): void {
     for (let k = 0; k < 12; k++) { const a = this.rand() * 6.283, r = lerp(near, far, Math.sqrt(this.rand())); t.x = x + Math.cos(a) * r; t.z = z + Math.sin(a) * r; if (Math.hypot(t.x, t.z) < this.edge) break; }
     const s = SPECIES[t.kind]; t.high = lerp(s.high[0], s.high[1], this.rand()) + t.length * 0.14; t.y = this.ground.height(t.x, t.z) + t.high; t.yaw = t.goal = this.rand() * 6.283; t.speed = t.fear = t.act = t.gone = 0;
@@ -57,7 +57,7 @@ export class Tinies {
       const turn = wrapAngle(t.goal - t.yaw), rate = t.fear > 0 ? 12 : 3; t.yaw += clamp(turn, -rate * dt, rate * dt); t.speed = damp(t.speed, shut ? 0 : s.pace * Math.sqrt(t.length / s.length[1]), s.style === 'drift' ? 3 : 5, dt);
       t.x += (Math.sin(t.yaw) * t.speed + flow.x) * dt; t.z += (Math.cos(t.yaw) * t.speed + flow.z) * dt;
       const floor = this.ground.height(t.x, t.z), hop = s.style === 'hop' ? Math.min(12, t.speed * 0.25) : 0, want = floor + (shut && s.style === 'crowd' ? t.length * 0.1 : t.high + hop) + lift * 30 * (n % 5) / 4, old = t.y; t.y = Math.max(floor + t.length * 0.09, damp(t.y, want, hop ? 5 : 1.6, dt));
-      if ((this.ticks + n) % 3 === 0 && d < far * 0.7) this.solids.push(t, t.yaw, 0, t.length, BULK);
+      if (d < far * 0.7) this.solids.push(t, t.yaw, 0, t.length, BULK);
       t.pitch = damp(t.pitch, clamp((t.y - old) / Math.max(dt, 1e-3) / 30, -0.5, 0.5), 5, dt); t.phase += dt * (s.style === 'drift' ? 7 : 9) * (0.6 + Math.min(1.8, t.speed / (s.pace + 6))) / Math.sqrt(t.length / 10);
       this.flocks[t.kind].set(i, t, t.length, t.yaw, t.pitch + (s.style === 'crowd' ? -0.14 * (1 - t.act) : 0), t.phase, shut ? 0 : 0.5 + Math.min(0.8, t.speed / 60), t.act, clamp(turn, -0.3, 0.3) * 0.2, lift * Math.sin(t.phase * 0.3) * 0.8);
     });

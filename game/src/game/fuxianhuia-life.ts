@@ -8,6 +8,8 @@ import type { Flock } from '../creature/kit.ts';
 import type { Fins, Steer } from '../creature/swimmer.ts';
 import type { DeltaCompany } from '../world/chengjiang.ts';
 import { clamp, damp, wrapAngle } from '../core/noise.ts';
+import type { Body } from '../world/apart.ts';
+import { stalker } from '../world/bodies.ts';
 
 const FULL = 8, FINS: Fins = { cruise: 12, dash: 25, turn: 3.6, climb: 0, keel: 0.62, ceiling: 0.02, dashTime: 1.8, rest: 6, bulk: { front: 3.6, back: 3.6, wide: 1.2, tall: 0.42 } };
 interface Follower { child: Child; x: number; y: number; z: number; yaw: number; phase: number; speed: number; pitch: number }
@@ -43,6 +45,12 @@ export class FuxianhuiaLife extends DeltaLife {
     const h = L * 0.35, at = (d: number) => terrain.height(p.x + s * d, p.z + c * d); if (life.alive) p.y = Math.max(p.y - 9 * dt, (at(h) + at(-h) + at(0)) / 3 + FINS.keel * player.size, at(0) + L * 0.03); const slope = Math.atan2(terrain.height(p.x + s * h, p.z + c * h) - terrain.height(p.x - s * h, p.z - c * h), 2 * h); this.tilt = damp(this.tilt, slope, 10, dt); player.pitch = this.tilt; this.roll = damp(this.roll, Math.atan2(terrain.height(p.x - c * h * 0.4, p.z + s * h * 0.4) - terrain.height(p.x + c * h * 0.4, p.z - s * h * 0.4), h * 0.8), 8, dt);
     this.act = damp(this.act, this.sweeping > 0.3 ? 0.5 + 0.5 * Math.sin(performance.now() / 120) : 0.1, 12, dt); this.hidden = life.alive && this.sheltered > 0.85; this.state = this.hidden ? 'Dug in' : this.sweeping > 0.5 ? (this.barren > 0.6 ? 'Already swept clean' : 'Sweeping for food') : '';
     this.rear(dt, playing, got);
+  }
+  protected override readonly crawls = true;
+  override *outlines(): Generator<Body> {
+    yield* super.outlines(); if (!this.brood) return; const prey = this.followers.find((f) => f.child === this.target); if (prey) yield stalker('isoxys', this.raider, 3, prey);
+    // The young may crowd in under it.
+    for (const f of this.followers) if (f.child.state === 'here') { const L = f.child.length; yield { at: f, x: f.x, y: f.y, z: f.z, yaw: f.yaw, pitch: 0, front: L * 0.5, back: L * 0.5, wide: L * 0.16, tall: L * 0.06, floor: true, touches: this.gathered ? [this.player.position] : [] }; }
   }
   protected override draw(): void { const q = this.player.position, y = q.y; q.y -= this.sheltered * this.life.length * 0.09; super.draw(); q.y = y; }
 
