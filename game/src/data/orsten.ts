@@ -2,7 +2,8 @@ import type { Creature, Note } from './creatures.ts';
 
 const wiki = (page: string): [string, string] => ['Wikipedia', `https://en.wikipedia.org/wiki/${page}`];
 const EYES: [string, string] = ['Schoenemann and others, 2012', 'https://doi.org/10.1098/rspb.2011.1888'], REHB: [string, string] = ['Walossek, 1993', 'https://foreninger.uio.no/ngf/FOS/pdfs/F&S_32.pdf'], AGN: [string, string] = ['Eriksson and Horn, 2017', 'https://doi.org/10.1016/j.earscirev.2017.08.004'];
-const GUM: [string, string] = ['Maas and others, 2006', 'https://doi.org/10.1016/j.palwor.2006.10.005'], SKARA: [string, string] = ['Liu and Dong, 2012', 'https://doi.org/10.1371/journal.pone.0042582'], OEL: [string, string] = ['Stein and others, 2008', 'https://www.app.pan.pl/archive/published/app53/app53-461.pdf'], PHOS: [string, string] = ['Olempska and others, 2019', 'https://www.app.pan.pl/article/item/app005532018.html'], THREADS: [string, string] = ['Castellani and others, 2018', 'https://epub.ub.uni-muenchen.de/68092/'], DUNG: [string, string] = ['Maeda and others, 2011', 'https://doi.org/10.2110/palo.2010.p10-042r'];
+const SKARA_WIKI: [string, string] = ['Wikipedia', 'https://en.wikipedia.org/wiki/Skara_(animal)'];
+const GUM: [string, string] = ['Maas and others, 2006', 'https://doi.org/10.1016/j.palwor.2006.10.005'], SKARA: [string, string] = ['Eriksson and others, 2012', 'https://doi.org/10.1371/journal.pone.0042582'], OEL: [string, string] = ['Stein and others, 2008', 'https://www.app.pan.pl/archive/published/app53/app53-461.pdf'], PHOS: [string, string] = ['Olempska and others, 2019', 'https://www.app.pan.pl/article/item/app005532018.html'], THREADS: [string, string] = ['Castellani and others, 2018', 'https://epub.ub.uni-muenchen.de/68092/'], DUNG: [string, string] = ['Maeda and others, 2011', 'https://doi.org/10.2110/palo.2010.p10-042r'];
 const LOOK = 'Watch one close by for a while.', AGAIN = 'Watch it again as another of the three animals you can play.', FLED = 'Get away from one.';
 
 /** The creature database for the storm-stirred sea over Sweden, about 498 million years ago. */
@@ -69,12 +70,12 @@ export const ORSTEN: Creature[] = [
     id: 'skara', name: 'Skara', full: 'Skara anulata', kind: 'Early crustacean', size: 'About 1.2 mm long', lengthCm: 0.12, ready: true,
     intro: 'A slim body of rings, with a small shield over the head like an upturned dinghy.', toObserve: LOOK, toUnderstand: AGAIN,
     lived: [
-      { text: 'It probably brushed and scraped its food together with the limbs of its head.', evidence: 'inferred', source: SKARA },
+      { text: 'A close relative probably brushed and scraped its food together with the limbs of its head, so this one may have done the same.', evidence: 'inferred', source: SKARA },
       { text: 'That it hops along just above the mud is our guess.', evidence: 'guess' },
     ],
     known: [
-      { text: 'Behind the head it has eleven rings, and only the first of them carries limbs.', evidence: 'fossil', source: SKARA },
-      { text: 'A close relative was found in China, so its kind lived far apart in the seas of the time.', evidence: 'fossil', source: SKARA },
+      { text: 'Behind the head it has eleven rings, and only the first of them carries limbs.', evidence: 'fossil', source: SKARA_WIKI },
+      { text: 'A close relative was found in China, so its kind lived far apart in the seas of the time.', evidence: 'fossil', source: SKARA_WIKI },
     ],
   },
   {
