@@ -5,13 +5,14 @@ import { coil, type Flock } from '../creature/kit.ts';
 import type { Ground, Puff } from '../creature/walker.ts';
 import type { Local } from './community.ts';
 import type { Obstacle } from './flora.ts';
+import { Settlers, type Held, type Stuck } from './settlers.ts';
 import type { Storm } from './storm.ts';
 
 /** What the small neighbours need to know about the player, and about the hunters. Lengths in cm. */
 export interface Visitor { x: number; z: number; yaw: number; length: number; speed: number; digging: boolean; /** For one that hangs in the water, upright: the height of its arms, and how wide it is to each side. */ above?: number; body?: number; /** How long Flexicalymene takes to react to one that it hardly sees coming, in seconds. */ stealth?: number }
 export interface Threat { x: number; z: number; length: number }
-/** Something worth telling the player: one rolled up, opened again, snapped shut, dug itself out, finished its clam, or a snail was found on a sea lily. */
-export type News = 'rolled' | 'opened' | 'snapped' | 'dugout' | 'finished' | 'perched';
+/** Something worth telling the player: one rolled up, opened again, snapped shut, dug itself out, finished its clam, a snail was found on a sea lily, a clam shut, a small disc was found, or one on a clam, or a cloud of graptolites drifted by. */
+export type News = 'rolled' | 'opened' | 'snapped' | 'dugout' | 'finished' | 'perched' | 'shut' | 'button' | 'guest' | 'drift';
 /** The top of a sea lily with a snail on it. */
 export interface Perch { x: number; y: number; z: number; size: number }
 
@@ -27,23 +28,24 @@ const STAR_MEAL = 40;
 const STARTLE = 0.3; export const SHUT = 0.7;
 
 /**
- * Flexicalymene, Rafinesquina, Promopalaeaster with its clams, and Cyclonema around the player. Wherever the player goes there are a
+ * Flexicalymene, Rafinesquina, Promopalaeaster with its clams, and Cyclonema around the player, and those that stay put, in `settlers`. Wherever the player goes there are a
  * few of each: those left far behind turn up again ahead, out in the haze. What each of them does is worked out here, without graphics.
  */
 export class Residents {
-  readonly root = new THREE.Group(); readonly bugs: Bug[] = []; readonly shells: Shell[] = []; readonly stars: Star[] = []; readonly crawlers: Crawler[] = [];
+  readonly settlers: Settlers; readonly root = new THREE.Group(); readonly bugs: Bug[] = []; readonly shells: Shell[] = []; readonly stars: Star[] = []; readonly crawlers: Crawler[] = [];
   /** What the player can notice, and what happened since it was last asked. */
   locals: Local[] = []; news: { kind: News; x: number; z: number }[] = [];
   private ground: Ground; private rocks: Obstacle[]; private perches: Perch[]; private storm: Storm; private edge: number; private rand: () => number;
   private flocks: { bug: Flock; shell: Flock; star: Flock; clam: Flock; snail: Flock }; private found = new Set<Perch>(); private near: Perch[] = []; private ticks = 0; private started = false; puff: Puff = () => {};
 
-  constructor(ground: Ground, rocks: Obstacle[], perches: Perch[], storm: Storm, edge: number, density: number, rand: () => number = Math.random) {
+  constructor(ground: Ground, rocks: Obstacle[], perches: Perch[], storm: Storm, edge: number, density: number, rand: () => number = Math.random, held: Held[] = [], stuck: Stuck[] = []) {
     this.ground = ground; this.rocks = rocks; this.perches = perches; this.storm = storm; this.edge = edge; this.rand = rand; const many = (n: number) => Math.max(2, Math.round(n * (0.5 + 0.5 * Math.min(1, density)))), fine = density >= 1 ? 1 : 0.6;
     for (let i = 0; i < many(12); i++) this.bugs.push({ x: 0, z: 0, yaw: 0, goal: 0, length: 1.6 + rand() * 1.6, act: 0, ball: false, calm: 0, timer: 0, stride: rand() * 9, vx: 0, vz: 0, roll: 0, mine: false, fright: 0, pinned: false });
     for (let i = 0; i < many(18); i++) this.shells.push({ x: 0, z: 0, yaw: 0, size: 2.8 + rand() * 1.4, act: 0.4, shut: 0, hop: 0, vx: 0, vz: 0, deep: 0, beats: 0, wait: 0, dug: 0, phase: rand() * 9 });
     for (let i = 0; i < 3; i++) this.stars.push({ x: 0, z: 0, yaw: 0, span: 6.4 + rand() * 2, act: 0, at: 0, time: 0, clams: [0, 1].map(() => ({ x: 0, z: 0, yaw: 0, size: 3 + rand() * 0.7, act: 0, up: 0 })), phase: rand() * 9 });
     for (let i = 0; i < 4; i++) this.crawlers.push({ x: 0, z: 0, yaw: 0, size: 1.5 + rand() * 0.6, hide: 0, phase: rand() * 9 });
     this.flocks = { bug: flexiFlock(this.bugs.length, fine), shell: lampFlock(this.shells.length, fine), star: starFlock(3, fine), clam: clamFlock(6, fine), snail: snailFlock(4, fine) }; for (const f of Object.values(this.flocks)) this.root.add(f.mesh);
+    this.settlers = new Settlers(held, stuck, (x, z) => ground.height(x, z), storm, density, rand); this.root.add(this.settlers.root);
   }
 
   private clear(x: number, z: number, r: number): boolean { return Math.hypot(x, z) < this.edge && !this.rocks.some((o) => Math.abs(o.x - x) < o.wide + r && Math.abs(o.z - z) < o.wide + r && Math.hypot(o.x - x, o.z - z) < o.wide + r); }
@@ -55,7 +57,7 @@ export class Residents {
   private reach(me: Visitor): number { return 62 + me.length * 4.6; }
 
   /** Puts everybody down around the player, for a start or after a jump. */
-  gather(me: Visitor): void { this.started = false; const R = this.reach(me); this.bugs.forEach((b, i) => this.bug(b, me, i < 2 ? 0.25 : 0.35, i < 2 ? 0.4 : 1)); for (let i = 0; i < this.shells.length; i += 6) this.bed(i, me, i ? 0.35 : 0.25, i ? 1 : 0.45); this.stars.forEach((s, i) => this.star(s, me, i ? 0.5 : 0.35, i ? 1 : 0.55)); this.crawlers.forEach((c) => this.crawler(c, me, R * 0.2)); this.started = true; }
+  gather(me: Visitor): void { this.started = false; const R = this.reach(me); this.bugs.forEach((b, i) => this.bug(b, me, i < 2 ? 0.25 : 0.35, i < 2 ? 0.4 : 1)); for (let i = 0; i < this.shells.length; i += 6) this.bed(i, me, i ? 0.35 : 0.25, i ? 1 : 0.45); this.stars.forEach((s, i) => this.star(s, me, i ? 0.5 : 0.35, i ? 1 : 0.55)); this.crawlers.forEach((c) => this.crawler(c, me, R * 0.2)); this.settlers.gather(me); this.started = true; }
   private bug(b: Bug, me: Visitor, a = 0.8, c = 1.05): void { const R = this.reach(me); Object.assign(b, this.spot(me, R * a, R * c, 3), { yaw: this.rand() * 6.283, act: 0, ball: false, timer: this.rand() * 4, vx: 0, vz: 0, roll: 0, mine: false, fright: 0, pinned: false }); b.goal = b.yaw; }
   /** One was eaten, so another turns up elsewhere. */
   take(b: Bug, me: Visitor): void { this.bug(b, me); }
@@ -92,6 +94,7 @@ export class Residents {
     for (const c of this.crawlers) { if (gone(c)) this.crawler(c, me); this.moveCrawler(dt, c, me); }
     if (this.ticks++ % 20 === 0) this.near = this.perches.filter((p) => Math.abs(p.x - me.x) < 90 + me.length * 2 && Math.abs(p.z - me.z) < 90 + me.length * 2);
     for (const p of this.near) { this.locals.push({ id: 'cyclonema', x: p.x, y: p.y, z: p.z, length: p.size }); if (alive && !this.found.has(p) && Math.hypot(p.x - me.x, p.z - me.z) < 14 + me.length * 0.8 && sees(p.x, p.y, p.z)) { this.found.add(p); this.tell('perched', p); } }
+    this.settlers.update(dt, me, this.shells.filter((_, i) => i % 6 === 0), alive, (x, z) => this.gap(me, x, z), sees, this.locals, (kind, at) => this.tell(kind, at));
     this.draw();
   }
 

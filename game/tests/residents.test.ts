@@ -10,7 +10,7 @@ const perches = Array.from({ length: 40 }, (_, i) => ({ x: Math.sin(i * 1.7) * (
 const sea = (seed: number, length = 15) => { const storm = new Storm(rng(seed)), r = new Residents({ height: () => 0, dig: () => {} }, rocks, perches, storm, 1500, 1, rng(seed)), me: Visitor = { x: 0, z: 0, yaw: 0.4, length, speed: 0, digging: false }; r.gather(me); return { storm, r, me }; };
 /** Runs for `sec` seconds and counts what happened. */
 const run = (w: ReturnType<typeof sea>, sec: number, move: (t: number) => void = () => {}, threats: { x: number; z: number; length: number }[] = []) => {
-  const n: Record<News, number> = { rolled: 0, opened: 0, snapped: 0, dugout: 0, finished: 0, perched: 0 };
+  const n: Record<News, number> = { rolled: 0, opened: 0, snapped: 0, dugout: 0, finished: 0, perched: 0, shut: 0, button: 0, guest: 0, drift: 0 };
   for (let t = 0; t < sec; t += 1 / 60) { move(t); w.r.update(1 / 60, w.me, threats, true); for (const e of w.r.news) n[e.kind]++; for (const l of w.r.locals) assert.ok(Number.isFinite(l.x + l.y + l.z)); }
   return n;
 };
@@ -36,4 +36,20 @@ test('the starfish opens its clam and goes on to the next', () => {
 test('on a long walk there are always some of them about, none inside anything solid', () => {
   for (const length of [4, 37]) { const w = sea(8, length); let least = 99; w.me.speed = length * 0.6; run(w, 150, (t) => { w.me.yaw = 0.4 + Math.sin(t * 0.05); w.me.x += Math.sin(w.me.yaw) * w.me.speed / 60; w.me.z += Math.cos(w.me.yaw) * w.me.speed / 60; if (t > 1) least = Math.min(least, w.r.bugs.filter((b) => Math.hypot(b.x - w.me.x, b.z - w.me.z) < 80 + length * 7).length); });
     assert.ok(least >= 8, `${least}`); for (const o of rocks) for (const b of w.r.bugs) assert.ok(Math.hypot(b.x - o.x, b.z - o.z) >= o.wide - 0.01); }
+});
+
+const settled = (seed: number) => {
+  const storm = new Storm(rng(seed)), held = Array.from({ length: 9 }, (_, i) => ({ x: i * 60 - 200, y: 3, z: 90, yaw: i, size: 5, guest: i % 3 - 1 })), stuck = Array.from({ length: 9 }, (_, i) => ({ x: i * 60 - 200, y: 8, z: -90, yaw: i, pitch: 0, roll: 0, size: 1.4 }));
+  const r = new Residents({ height: () => 0, dig: () => {} }, [], [], storm, 1500, 1, rng(seed), held, stuck), me: Visitor = { x: -200, z: 60, yaw: 0, length: 15, speed: 0, digging: false }; r.gather(me); return { storm, r, me, held, stuck };
+};
+test('a clam shuts when the player comes close, opens again, and stays where it is through a storm', () => {
+  const w = settled(9), c = w.held[0], act = () => w.r.settlers.open.get(c)!.act; run(w, 4); assert.ok(act() > 0.6); const n = run(w, 1, () => { w.me.z = 84; w.me.speed = 4; }); assert.equal(n.shut, 1); assert.ok(act() < 0.05); w.me.z = 40; w.me.speed = 0; run(w, 12); assert.ok(act() > 0.6);
+  w.storm.start(); let least = 1; run(w, 20, () => { w.storm.update(1 / 60, true); least = Math.min(least, act()); }); assert.ok(least < 0.1); assert.deepEqual([c.x, c.y, c.z], [-200, 3, 90]);
+});
+test('every disc is found once, and one on a clam counts for the clam as well', () => {
+  const w = settled(10), n = run(w, 60, (t) => { w.me.speed = 9; w.me.z = 84; w.me.x = -200 + t * 9; }), guests = w.held.filter((h) => h.guest).length; assert.equal(n.guest, guests); assert.ok(n.button >= guests); const m = run(w, 60, (t) => { w.me.x = 340 - t * 9; }); assert.equal(m.guest, 0);
+});
+test('clouds of graptolites drift by, swirl aside and are met one by one', () => {
+  const w = settled(11), s = w.r.settlers.swarms[0]; w.me.x = s.x; w.me.z = s.z - 12; w.me.speed = 10; const before = s.list.map((c) => Math.hypot(c.x, c.z)); const n = run(w, 3, () => { w.me.z += 8 / 60; }); assert.ok(n.drift >= 1); assert.ok(s.list.some((c, i) => Math.abs(Math.hypot(c.x, c.z) - before[i]) > 1));
+  let most = 0; const m = run(w, 200, (t) => { w.me.yaw = t * 0.02; w.me.x += Math.sin(w.me.yaw) * 9 / 60; w.me.z += Math.cos(w.me.yaw) * 9 / 60; for (const c of s.list) most = Math.max(most, Math.hypot(c.x, c.z)); }); assert.ok(m.drift >= 2, `${m.drift}`); assert.ok(most < 80, `${most}`);
 });

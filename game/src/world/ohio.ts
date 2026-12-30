@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { turban, turbanPaint } from '../creature/residents.ts';
 import { Residents, type Perch } from './residents.ts';
+import { DISC, type Held, type Stuck } from './settlers.ts';
+import { CLAM } from '../creature/settlers.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attribute, cameraPosition, cameraViewMatrix, cos, float, hash, instanceIndex, interleavedGradientNoise, mix, normalView, positionLocal, positionViewDirection, positionWorld, screenCoordinate, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { clamp, lerp, noise2, rng, smooth } from '../core/noise.ts';
@@ -24,7 +26,7 @@ export class Neighbours implements Company {
   /** The hunters of whoever is being played, so that they can be watched and learned about. */
   near: Local[] = [];
   constructor(shells: Lying[], tall: Tall[], ground: Ground, small: (s: Storm) => Residents) { this.small = small(this.storm); this.root.add(this.small.root); this.shells = shells; this.tall = tall; this.ground = ground; }
-  /** The small ones that nobody plays: trilobites, shells, starfish and snails. */
+  /** The small ones that nobody plays: trilobites, shells, starfish, snails, clams, discs and drifting colonies. */
   readonly small: Residents;
   *all() { yield* this.near; yield* this.small.locals; } gather() {} update() {} stinging() { return null; }
 }
@@ -259,16 +261,28 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
   const v = new THREE.Vector3(), q = new THREE.Quaternion(), tilt = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3(), taken: [number, number, number][] = [], tall: Tall[] = [], mounds: Mound[] = []; let under: Mound[] = [];
   // Between any two solid things there is always room for the widest animal.
   const GAP = 34, free = (x: number, z: number, r: number, gap = GAP) => Math.hypot(x, z) > 34 + r && Math.hypot(x, z) < edge + 260 && taken.every(([a, b, c]) => Math.hypot(a - x, b - z) > c + r + gap);
-  const put = (st: Stand, x: number, z: number, k: number, sink: number, lean: number, solid = true, yaw = rand() * 6.2832, slope = 0) => {
+  // Ambonychia holds on to the lower branches of the thickets, and small discs grow on some of them. It is solid, like the branch.
+  const held: Held[] = [], stuck: Stuck[] = [], other = rng(1847);
+  const settle = (x: number, z: number, y: number, lumps: ArrayLike<number> & Iterable<number>, many: number): Float32Array<ArrayBuffer> => {
+    const all = [...lumps], at: Held[] = [], spots: number[][] = []; for (let i = 0; i < lumps.length; i += 4) { const h = lumps[i + 1] + lumps[i + 3] - y, d = Math.hypot(lumps[i] - x, lumps[i + 2] - z); if (h > 1 && h < 7.5 && d > 2.5) spots.push([d + other() * 3, i]); } spots.sort((a, b) => b[0] - a[0]);
+    for (const [, i] of spots) { if (at.length >= many) break; const size = 4.3 + other() * 1.5, a = Math.atan2(x - lumps[i], z - lumps[i + 2]) + (other() - 0.5) * 1.6, cx = lumps[i] - Math.sin(a) * 0.3 * size, cz = lumps[i + 2] - Math.cos(a) * 0.3 * size; // its threads come out near the front, right over the branch
+      if (at.some((c) => Math.hypot(c.x - cx, c.z - cz) < 5.5)) continue;
+      const c = { x: cx, y: lumps[i + 1] + lumps[i + 3] * 0.45, z: cz, yaw: a, size, guest: other() < 0.4 ? (other() < 0.5 ? 1 : -1) : 0 }; at.push(c); for (const f of [-0.22, 0.2]) all.push(cx + Math.sin(a) * f * size, c.y + size * 0.5, cz + Math.cos(a) * f * size, size * (CLAM.thick + 0.06)); }
+    held.push(...at); return new Float32Array(all);
+  };
+  const put = (st: Stand, x: number, z: number, k: number, sink: number, lean: number, solid = true, yaw = rand() * 6.2832, slope = 0, clams = 0) => {
     const y = terrain.height(x, z), g = st.mesh.geometry; q.setFromAxisAngle(up, yaw).multiply(tilt.setFromEuler(new THREE.Euler((rand() - 0.5) * lean + slope, 0, (rand() - 0.5) * lean)));
     const m = new THREE.Matrix4().compose(v.set(x, y - sink * k, z), q, s.setScalar(k)); st.list.push({ x, z, m, root: new THREE.Vector4(x, y, z, rand()) }); if (!solid) { tall.push({ x, z, r: 6 * k, top: y + 28 * k }); return; }
-    const from = g.userData.lumps as number[], to = new Float32Array(from.length); let wide = 0; for (let n = 0; n < from.length; n += 4) { v.set(from[n], from[n + 1], from[n + 2]).applyMatrix4(m); to.set([v.x, v.y, v.z, from[n + 3] * k], n); wide = Math.max(wide, Math.hypot(v.x - x, v.z - z) + from[n + 3] * k); }
+    const from = g.userData.lumps as number[]; let to = new Float32Array(from.length), wide = 0; for (let n = 0; n < from.length; n += 4) { v.set(from[n], from[n + 1], from[n + 2]).applyMatrix4(m); to.set([v.x, v.y, v.z, from[n + 3] * k], n); wide = Math.max(wide, Math.hypot(v.x - x, v.z - z) + from[n + 3] * k); }
+    if (clams) to = settle(x, z, y, to, clams);
     solids.add(x, z, to); mounds.push({ x, z, wide, y, top: to.reduce((a, _, n) => (n % 4 === 1 ? Math.max(a, to[n] + to[n + 2]) : a), -1e9), lumps: to }); const tallest = g.userData.tall * k; obstacles.push({ x, z, r: wide * 0.6, wide, h: tallest, top: y + tallest, slim: false }); tall.push({ x, z, r: wide, top: y + tallest }); taken.push([x, z, wide]);
   };
   const stand = (g: THREE.BufferGeometry, m: THREE.Material, most: number, range: number) => { const st = new Stand(g, m, Math.max(8, Math.round(most * (0.4 + 0.6 * density))), range); stands.push(st); group.add(st.mesh); return st; };
 
   const nauti = stand(cone(), stony(tex, 9), 8, 500), shells: Lying[] = [];
-  const lay = (x: number, z: number) => { const a = rand() * 6.2832, k = 0.8 + rand() * 0.35, L = 20 * k, slope = Math.atan2(terrain.height(x - Math.sin(a) * L, z - Math.cos(a) * L) - terrain.height(x + Math.sin(a) * L, z + Math.cos(a) * L), 2 * L); put(nauti, x, z, k, -1.7, 0, true, a, slope + 0.045); shells.push({ x, z }); };
+  const lay = (x: number, z: number) => { const a = rand() * 6.2832, k = 0.8 + rand() * 0.35, L = 20 * k, slope = Math.atan2(terrain.height(x - Math.sin(a) * L, z - Math.cos(a) * L) - terrain.height(x + Math.sin(a) * L, z + Math.cos(a) * L), 2 * L); put(nauti, x, z, k, -1.7, 0, true, a, slope + 0.045); shells.push({ x, z });
+    // One to three small discs along the top of the empty shell. The slope of the shell carries over to them.
+    const m = nauti.list[nauti.list.length - 1].m, e = new THREE.Vector3(), pitch = -(slope + 0.045); for (let i = 0, n = Math.floor(other() * 3.4); i < n; i++) { const t = 0.35 + 0.2 * i + other() * 0.12, roll = (other() - 0.5) * 1.1, r = 0.25 + 3.9 * t; e.set(-Math.sin(roll) * r, Math.cos(roll) * r * 0.95, (t - 0.5) * 44).applyMatrix4(m); stuck.push({ x: e.x, y: e.y, z: e.z, yaw: a, pitch: pitch + 0.09, roll, size: DISC * (0.75 + other() * 0.35) }); } };
   lay(70, 96); lay(-128, 60); for (let i = 0; i < 70; i++) { const a = rand() * 6.2832, r = 160 + Math.sqrt(rand()) * edge, x = Math.cos(a) * r, z = Math.sin(a) * r; if (free(x, z, 30)) lay(x, z); }
 
   // Gardens: moss animals make the thickets, and sea lilies rise in clumps beside them.
@@ -276,7 +290,7 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
   const area = Math.PI * (edge + 200) ** 2, gardens: [number, number][] = [[52, 58], [-64, 40], [18, 120]]; for (let i = 0; i < area / 30000; i++) { const a = rand() * 6.2832, r = Math.sqrt(rand()) * (edge + 200); gardens.push([Math.cos(a) * r, Math.sin(a) * r]); }
   const beside = (g: [number, number], wide: number): [number, number] => { const a = rand() * 6.2832, r = Math.sqrt(rand()) * wide; return [g[0] + Math.cos(a) * r, g[1] + Math.sin(a) * r]; };
   for (const g of gardens) {
-    for (let i = 0, n = 3 + rand() * 4; i < n; i++) { const [x, z] = beside(g, 95), k = 0.85 + rand() * 0.75; if (free(x, z, 13 * k)) put(bush[Math.floor(rand() * 4)], x, z, k, 0.1, 0.15); }
+    for (let i = 0, n = 3 + rand() * 4; i < n; i++) { const [x, z] = beside(g, 95), k = 0.85 + rand() * 0.75; if (free(x, z, 13 * k)) put(bush[Math.floor(rand() * 4)], x, z, k, 0.1, 0.15, true, undefined, 0, Math.floor(other() * 4)); }
     for (let i = 0; i < 2; i++) { const [x, z] = beside(g, 75), k = 0.8 + rand() * 1.1; if (free(x, z, 6 * k)) put(low[Math.floor(rand() * 2)], x, z, k, 0.3, 0.2); }
     for (let c = 0; c < 1 + (rand() < 0.4 ? 1 : 0); c++) { const at = beside(g, 58); for (let i = 0, n = 3 + rand() * 5; i < n; i++) { const [x, z] = beside(at, 15); if (free(x, z, 1.5, 0)) { const i = Math.floor(rand() * 3), k = 0.5 + rand() * 0.62; put(lilies[i], x, z, k, 0.2, 0.12, false); if (i === 1) perches.push({ x, y: terrain.height(x, z) + 23 * k, z, size: SNAIL.size * k }); } } }
     for (let i = 0; i < 4; i++) { const [x, z] = beside(g, 95), k = 0.75 + rand() * 0.8; if (free(x, z, 3 * k)) put(corals[Math.floor(rand() * 2)], x, z, k, 0.1, 0.5); }
@@ -291,7 +305,7 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
     { shape: ring(), material: twig, many: many(60), size: (r) => 0.35 + r() * 0.4, tilt: 1.2, sink: 0.05, range: 110, even: 0.15 },
   ]);
   group.add(litter.group); terrain.onDig = (x, z, r) => litter.shove(x, z, r); let calls = 0;
-  const ground: Ground = { height: (x, z) => { let y = terrain.height(x, z); if (litter.treads.length) y = Math.max(y, litter.over(x, z)); return under.length ? rise(under, x, z, y) : y; }, dig: (...a) => terrain.dig(...a) }, company = new Neighbours(shells, tall, ground, (s) => new Residents({ height: (x, z) => terrain.height(x, z), dig: (...a) => terrain.dig(...a) }, obstacles, perches, s, edge, density)), storm = company.storm; let strong = 1;
+  const ground: Ground = { height: (x, z) => { let y = terrain.height(x, z); if (litter.treads.length) y = Math.max(y, litter.over(x, z)); return under.length ? rise(under, x, z, y) : y; }, dig: (...a) => terrain.dig(...a) }, company = new Neighbours(shells, tall, ground, (s) => new Residents({ height: (x, z) => terrain.height(x, z), dig: (...a) => terrain.dig(...a) }, obstacles, perches, s, edge, density, Math.random, held, stuck)), storm = company.storm; let strong = 1;
   return { group, solids, obstacles, company, weather: () => { const v = storm.push * strong * 20; return { murk: storm.murk, dark: storm.dark, roar: storm.roar, x: storm.x * v, z: storm.z * v }; }, update: (eye: THREE.Vector3, player: Seen) => {
     const p = player.position, foot = player.foot ?? player.scale, k = foot ** 1.25; body.value.set(p.x, p.z, player.yaw, 0); middle.value.copy(p); shape.value.set(3.6 * k, 2.5 * k);
     if (calls % 6 === 0) { const step = foot * STEP, R = foot * 6.5 + 10; under = mounds.filter((m) => Math.abs(m.x - p.x) < R + m.wide && Math.abs(m.z - p.z) < R + m.wide && m.top - m.y < step); company.low.clear(); for (const m of under) company.low.add(m.lumps); }
