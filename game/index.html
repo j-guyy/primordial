@@ -8,16 +8,22 @@
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="The sea floor"></canvas>
+<div id="names"></div>
 <main id="title">
   <h1>Primordial</h1>
-  <div id="period" role="group" aria-label="Choose a time"></div>
+  <section id="explore" aria-label="Choose a time and place"><p id="now"></p><h2 id="span"></h2><p id="tale"></p><div id="spots"></div></section>
+  <section id="enter">
+  <button id="back">Other times and places</button>
   <p class="when" id="where"></p>
   <div id="choose" role="group" aria-label="Choose your animal"></div>
   <button id="calm" aria-pressed="false"><b>Calm sea</b><span>Off. Hunters will chase you.</span></button>
   <div id="go"><button id="start">Start</button><button id="journey">See where this is</button><button id="fresh" hidden>Start over</button></div>
   <div id="load"><div id="bar"></div></div>
   <p id="status" role="status">Loading</p>
+  </section>
 </main>
+<div id="line"><div id="strip" aria-hidden="true"></div><input id="when" type="range" min="0" max="538" step="1" aria-label="Time, from the Cambrian to today"></div>
+<p id="credit">Maps: Scotese and Wright 2018, CC BY 4.0, with coasts roughened. Colours, ice and clouds are a guess. The glowing line is today’s North America.</p>
 <div id="hud">
   <div id="help" class="keys"></div>
   <div id="life"><div id="stage"></div><div id="growbar"><div id="growth"></div></div><div id="energy">Energy<div><div id="fuel"></div></div></div><div id="state"></div></div>
@@ -29,7 +35,7 @@
 </div>
 <section id="card" role="dialog" aria-labelledby="cardtitle"><div><h2 id="cardtitle"></h2><div id="cardtext"></div><button id="again"></button> <button id="stayon" hidden></button></div></section>
 <section id="ending" aria-live="polite"><div id="veil"></div><div id="years"><p id="ago"></p><p id="epoch"></p></div><button id="skip">Skip</button><article id="found"><div id="foundtext"></div><div id="foundgo"><button id="again2">Live another life</button><button id="stay">Back to the sea</button></div></article></section>
-<section id="sky" aria-label="The Earth at the time"><p id="era"></p><p id="telling" aria-live="polite"></p><div id="spot"><i></i><p><b></b><span></span></p></div><p id="source">Map: Scotese and Wright 2018, CC BY 4.0, with coasts roughened. Colours and clouds are a guess.</p><button id="dive">Skip</button></section>
+<section id="sky" aria-label="The Earth at the time"><p id="era"></p><p id="telling" aria-live="polite"></p><div id="spot"><i></i><p><b></b><span></span></p></div><p id="source">Map: Scotese and Wright 2018, CC BY 4.0, with coasts roughened. Colours, ice and clouds are a guess.</p><button id="dive">Skip</button></section>
 <div id="splash" aria-hidden="true"></div>
 <section id="guide" aria-label="Creature database" inert>
   <header><h1>Creatures</h1><button id="closebook">Back to the sea</button></header>

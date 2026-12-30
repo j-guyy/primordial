@@ -13,6 +13,8 @@ import { texturesReady } from './world/textures.ts';
 import { marineSnow, Silt, Water } from './world/water.ts';
 import { Flock } from './creature/kit.ts';
 import { Descent } from './ui/descent.ts';
+import { Timeline } from './ui/timeline.ts';
+import { PLACES } from './data/places.ts';
 import { Naturalist } from './game/naturalist.ts';
 import { PRESETS, View, type Quality } from './core/view.ts';
 import { Controls } from './core/controls.ts';
@@ -37,15 +39,29 @@ const progress = async (text: string, part: number) => { $('status').textContent
 const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? saved; return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
 
 async function main(): Promise<void> {
-  const saved = load(), era = chosenPeriod(saved.period);
-  $('period').innerHTML = Object.entries(PERIODS).map(([id, p]) => `<button data-id="${id}" aria-pressed="${id === era}"><b>${p.name}</b><small>${p.ago}</small></button>`).join('');
-  const period = await PERIODS[era].load(); $('where').textContent = `${period.where}, about ${PERIODS[era].ago}`; $('calm').hidden = !period.calm;
-  $('choose').innerHTML = Object.entries(period.kinds).map(([id, k]) => `<button data-id="${id}"><b><i>${k.name}</i></b><span>${k.blurb}</span><small></small></button>`).join('');
-  const quality = chosenQuality(), preset = PRESETS[quality], canvas = $<HTMLCanvasElement>('view');
+  const saved = load(), quality = chosenQuality(), preset = PRESETS[quality], canvas = $<HTMLCanvasElement>('view'), manual = params.has('manual');
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
   await renderer.init();
-  let ratio = Math.min(devicePixelRatio, preset.ratio);
-  renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.AgXToneMapping;
+  let ratio = Math.min(devicePixelRatio, preset.ratio), sharp = 0; renderer.toneMapping = THREE.AgXToneMapping;
+  let resize = () => renderer.setSize(innerWidth, innerHeight, false); addEventListener('resize', () => resize());
+  /** Out in space every pixel is worked out in full, so fewer are drawn; the sea gets its own number back. */
+  const space = (on: boolean) => { if (on === sharp > 0) return; if (on) { sharp = ratio; ratio = Math.min(ratio, 1.5); } else { ratio = sharp; sharp = 0; } slow = frames = 0; renderer.setPixelRatio(ratio); resize(); };
+  let slow = 0, frames = 0; renderer.setPixelRatio(ratio); resize();
+  /** If the machine cannot keep up, lowers the resolution in steps before anything else. */
+  const ease = (real: number) => { if (++frames > 60 && document.visibilityState === 'visible') { slow = slow * 0.97 + real * 0.03; if (slow > 24 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.85); renderer.setPixelRatio(ratio); resize(); slow = 12; frames = 0; } } };
+
+  // The title is the Earth through time, and the sea is only built once a place is chosen. An address that names a period goes straight to its sea.
+  let title: Timeline | null = null, era = chosenPeriod(saved.period); const home = () => Object.entries(PLACES).find(([, p]) => p.level === era)![0];
+  /** Another place is another sea, so the page starts afresh and only ever holds one of them. */
+  let keep = () => { /* nothing to save yet */ }; const travel = (id: string) => { if (PLACES[id].level === era) return; keep(); const to = new URL(location.href); for (const k of ['period', 'straight']) to.searchParams.delete(k); to.searchParams.set('place', id); location.href = to.href; };
+  if (params.has('title') || !(params.has('period') || params.has('straight') || manual)) {
+    const t = title = new Timeline(renderer, quality, canvas), named = params.get('place') ?? '', pick = Object.hasOwn(PLACES, named); (window as any).primordial = { title }; space(true);
+    const picked = new Promise<string>((r) => { t.onChoose = r; }); await t.begin(pick ? named : home(), pick ? 'pick' : 'sweep');
+    let then = performance.now(); if (!manual) renderer.setAnimationLoop((now: number) => { const real = now - then; then = now; t.update(Math.min(0.05, real / 1000)); t.render(); ease(real); });
+    era = PLACES[pick ? named : await picked].level; t.onChoose = travel;
+  }
+  const period = await PERIODS[era].load(); $('where').textContent = `${period.where}, about ${PERIODS[era].ago}`; $('calm').hidden = !period.calm;
+  $('choose').innerHTML = Object.entries(period.kinds).map(([id, k]) => `<button data-id="${id}"><b><i>${k.name}</i></b><span>${k.blurb}</span><small></small></button>`).join('');
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.08, 1300);
@@ -57,8 +73,8 @@ async function main(): Promise<void> {
   const water = new Water(scene, renderer, preset.shadow, period.climate, preset.texture / 2), sound = new Sound();
   const view = new View(renderer, scene, camera, quality);
 
-  const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 50 : 36; camera.updateProjectionMatrix(); };
-  addEventListener('resize', resize); resize();
+  resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 50 : 36; camera.updateProjectionMatrix(); };
+  resize();
 
   // Sponges stop each animal by its own shape (see Solids); this only carries it back into the level.
   let step = 1 / 60; const REACH = 0.14, within = (edge: number, strength: number) => (p: THREE.Vector3) => { const d = Math.hypot(p.x, p.z); if (d < edge * (1 - REACH)) return; const k = drifted(d, edge, edge * REACH, strength, step) / d; p.x *= k; p.z *= k; };
@@ -102,8 +118,6 @@ async function main(): Promise<void> {
   };
   choose(Object.hasOwn(KINDS, animals[era] ?? '') ? animals[era] : period.first);
   $('choose').onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && b.dataset.id !== play.id) choose(b.dataset.id!); };
-  // Another period is another sea, so the page starts afresh and only ever holds one of them.
-  $('period').onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b || b.dataset.id === era) return; const to = new URL(location.href); to.searchParams.set('period', b.dataset.id!); location.href = to.href; };
   const ending = period.ending?.(sea, scene, water, renderer, quality, preset.texture / 2, canvas);
   if (ending) {
   ending.onFound = (r) => { fossils[r.id] = r; store(); };
@@ -130,10 +144,10 @@ async function main(): Promise<void> {
   // The zoom from the ancient Earth down to this sea. It opens a level the first time, then the first new life of each visit, and can be asked for again.
   const descent = new Descent(renderer, quality); let flown = params.has('straight');
   descent.onHeight = (km) => sound.wind(km > 60 ? 0.02 : 0.9 / (1 + km / 9));
-  let slow = 0, frames = 0, sharp = ratio; // the flight lowers its own resolution if it must, and gives the sea its own back
   let adrift = false;
   const tick = (dt: number) => {
     if (descent.running) { descent.update(dt); return; }
+    if (title?.showing) { title.update(dt); return; }
     step = dt;
     if (guide.open || ending?.inDark || ending?.inRock) { ending?.update(dt, camera); if (ending?.running) sound.update(dt, { digging: 0, swimming: 0, threat: 0, size: 1 }); return; } // reading pauses the sea
     const input = controls.read(); play.eye.copy(camera.position); play.tick(dt);
@@ -152,24 +166,26 @@ async function main(): Promise<void> {
   await progress('Painting mud and shell', 0.78); await texturesReady();
   await progress('Adjusting the lights', 0.85);
   camera.position.set(3, 2, 3); tick(1 / 60);
-  await renderer.compileAsync(scene, camera); view.render();
+  if (title) title.hold = true; await renderer.compileAsync(scene, camera); view.render(); if (title) title.hold = false;
   await progress('', 1); document.body.classList.add('ready');
-  let diving = false; const dive = async () => { diving = true; sound.start(); await descent.prepare(period.place).catch(() => { /* play says so */ }); sharp = ratio; ratio = Math.min(ratio, 1.5); frames = 0; renderer.setPixelRatio(ratio); resize(); await descent.play(period.place); ratio = sharp; slow = frames = 0; renderer.setPixelRatio(ratio); resize(); flown = true; seen.add(period.place); store(); sound.wind(0); controls.sink = 1; diving = false; };
+  let diving = false; const dive = async () => { diving = true; sound.start(); await descent.prepare(period.place).catch(() => { /* play says so */ }); space(true); await descent.play(period.place); title?.close(); space(false); flown = true; seen.add(period.place); store(); sound.wind(0); controls.sink = 1; diving = false; };
   const enter = () => { document.body.classList.add('playing'); controls.enabled = true; journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };
-  $('start').onclick = async () => { if (diving || descent.busy) return; const l = play.life; if (!flown && (!seen.has(period.place) || !(l.stage > 0 || l.eaten > 0))) { await dive(); l.grace = Math.max(l.grace, 8); } enter(); }; // nothing bites while the camera sinks
+  $('start').onclick = async () => { if (diving || descent.busy) return; const l = play.life; if (!flown && (!seen.has(period.place) || !(l.stage > 0 || l.eaten > 0))) { await dive(); l.grace = Math.max(l.grace, 8); } else if (title?.showing) { diving = true; await descent.wash(period.place); title.close(); space(false); diving = false; } enter(); }; // nothing bites while the camera sinks
   $('journey').onclick = async () => { if (!diving && !descent.busy) { await dive(); $('journey').focus(); } };
+  // Back out to the whole Earth.
+  keep = store;
+  $('back').onclick = async () => { if (diving || descent.busy) return; if (title) { space(true); title.open(''); } else { title = new Timeline(renderer, quality, canvas); title.onChoose = travel; space(true); await title.begin(period.place, 'look'); } $('when').focus({ preventScroll: true }); };
   void descent.prepare(period.place).catch(() => { /* Start tries again */ });
   $('change').onclick = () => { store(); play.leave(); controls.enabled = false; document.body.classList.remove('playing', 'card'); if (!play.life.alive) play.begin(); $('fresh').hidden = false; describe(); $('start').focus(); };
 
-  const draw = (dt: number) => { if (descent.running) descent.render(); else if (ending?.inRock) ending.render(dt); else if (ending?.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };
-  let last = performance.now(); const manual = params.has('manual');
+  const draw = (dt: number) => { if (descent.running) descent.render(); else if (title?.showing) title.render(); else if (ending?.inRock) ending.render(dt); else if (ending?.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };
+  let last = performance.now();
   const frame = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000), real = now - last; last = now; tick(dt); draw(dt);
-    // If the machine cannot keep up, lower the resolution in steps before anything else.
-    if (++frames > 60 && document.visibilityState === 'visible') { slow = slow * 0.97 + real * 0.03; if (slow > 24 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.85); renderer.setPixelRatio(ratio); resize(); slow = 12; frames = 0; } }
+    ease(real);
   };
   if (!manual) renderer.setAnimationLoop(frame);
-  (window as any).primordial = { get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, descent, community, guide, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
+  (window as any).primordial = { get title() { return title; }, get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, descent, community, guide, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
 }
 
 main().catch((e) => { console.error(e); document.body.classList.add('failed'); $('status').textContent = 'This browser could not start the 3D view. Try the latest Chrome, Edge or Safari.'; });

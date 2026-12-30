@@ -8,11 +8,13 @@ The first level is the Burgess Shale sea, about 505 million years ago. You choos
 - *Pikaia*, an early relative of animals with a backbone: graze slowly on specks above the mud, and hide among the sponges.
 - *Anomalocaris*, the big hunter: chase soft prey through open water, and leave hard shells alone.
 
+The title page is the Earth through time. Drag the line from the Cambrian to today and the lands drift, join and part, with a map for every 5 million years; turn the globe with a drag, and choose a place to go to its sea. So far two places can be visited, and the other periods say what the time was like. The sea is built only once a place is chosen.
+
 Each level opens with the whole Earth as it was then, and falls through the clouds to the very spot. It plays the first time a level is started and then for the first new life of each visit. It can be skipped, or watched again from the title.
 
 A grown animal can let time pass: a mudflow buries it, 505 million years go by, and the shale splits open on the player's own fossil. A calm sea, switched on from the title, has no hunters and no hunger.
 
-The second level has begun: the warm, shallow sea over Ohio about 446 million years ago, in the Ordovician. You live the life of *Isotelus*, a trilobite that grows from 4 to 37 cm: follow burrows through the mud to catch worms, moult four times, dig in when a storm passes, roll up when the nautiloid *Treptoceras* drops from above, and outrun or hide from the sea scorpion *Megalograptus*. More animals and an ending are still to come. The period is chosen on the title, or with `?period=ordovician`.
+The second level has begun: the warm, shallow sea over Ohio about 446 million years ago, in the Ordovician. You live the life of *Isotelus*, a trilobite that grows from 4 to 37 cm: follow burrows through the mud to catch worms, moult four times, dig in when a storm passes, roll up when the nautiloid *Treptoceras* drops from above, and outrun or hide from the sea scorpion *Megalograptus*. More animals and an ending are still to come. `?period=ordovician` in the address skips the globe and goes straight to that sea.
 
 The Cambrian sea is 8 m across for the small animals and 16 m for *Anomalocaris*. The Ohio sea is 30 m across. There is no wall at the edge of either: a current carries you back (`game/src/world/bounds.ts`). In the Cambrian, the animals and food around you move along with you, so nowhere is empty.
 
@@ -38,7 +40,9 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 `game/tools/shot.cjs` saves pictures of fixed moments, and `game/tools/play.cjs` plays the built game through its controls, including a whole life as each animal (add `careless` for a player who never runs away). `game/tools/ending.cjs` clicks through the ending of each animal, `game/tools/calm.cjs` checks the calm sea, and `game/tools/ohio.cjs` plays the Ordovician and checks that older saves still open (add `low careful`, `low careless` or `low calm` for a whole life as *Isotelus*). All of them need Playwright and a build.
 
-`game/tools/descent.cjs` takes pictures of the opening, and `check` with it tries the Start, Skip and replay buttons. `game/tools/earth.py` makes the maps for it. Add `?straight` to the address to start without the opening.
+`game/tools/descent.cjs` takes pictures of the opening, and `check` with it tries the Start, Skip and replay buttons. `game/tools/earth.py` makes the maps for it. Add `?straight` to the address to start without the globe and the opening.
+
+`game/tools/title.cjs` takes pictures of the title page at any time, and `check` with it drags the line, picks places and goes back out. `game/tools/timeline.py` makes its maps. A new place needs an entry in `game/src/data/places.ts`, which puts it on the globe and on the line, and its map from `earth.py`.
 
 ## Online
 
@@ -52,4 +56,4 @@ Still to be checked against the original papers: the number of leg pairs under t
 
 In the Ohio sea, the height, crowding and colours of the sea lilies and moss animals are guesses, and so are the walking and ploughing speeds of *Isotelus*, the number of its moults, what *Treptoceras* ate and how it caught it, and the size and habits of the worms. That *Megalograptus* ate *Isotelus* rests on droppings of a close relative. The dark bands of *Isotelus* follow possible traces of pigment in fossils.
 
-The maps in `game/public/earth` are made from the height maps of Scotese and Wright 2018 (PALEOMAP, [doi.org/10.5281/zenodo.5460860](https://doi.org/10.5281/zenodo.5460860), CC BY 4.0) for 505 and 445 million years ago, and the plate model that belongs to them. Each level's position comes from that model; other models differ. `game/src/data/places.ts` says which parts of the opening are guesses.
+The maps in `game/public/earth` are made from the height maps of Scotese and Wright 2018 (PALEOMAP, [doi.org/10.5281/zenodo.5460860](https://doi.org/10.5281/zenodo.5460860), CC BY 4.0) for 505 and 445 million years ago, and the plate model that belongs to them. Each level's position comes from that model; other models differ. The 109 maps in `game/public/earth/time` come from the same sources, one every 5 million years. Where it was green and how far the ice reached are our rough guesses, made by a simple rule in `timeline.py` and a few dates in `game/src/data/ages.ts`, which also holds the sources for the periods. `game/src/data/places.ts` says which parts of the opening are guesses.

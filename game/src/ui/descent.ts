@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
 import { Globe } from './globe.ts';
 import { $ } from './hud.ts';
-import { camera, FALL, FLIGHT, frame, LOOK, onGlobe, outside, type Vec } from '../core/flight.ts';
+import { ASIDE, camera, FALL, FLIGHT, frame, LOOK, onGlobe, outside, type Vec } from '../core/flight.ts';
 import { smooth } from '../core/noise.ts';
+import { iceAt } from '../data/ages.ts';
 import { PLACES, type Place } from '../data/places.ts';
 
 /** How long the light takes to change from the splash to the sea. */
@@ -26,7 +27,7 @@ export class Descent {
     const place = PLACES[id]; if (this.loaded === id) return;
     const map = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}earth/${place.map}`);
     map.colorSpace = THREE.NoColorSpace; map.generateMipmaps = false; map.minFilter = map.magFilter = THREE.LinearFilter; map.wrapS = THREE.RepeatWrapping;
-    this.globe ??= new Globe(this.renderer, this.detail); this.globe.map.value = map; this.globe.depth.value = place.depth; this.axes = frame(place.lat, place.lon); this.place = place; this.loaded = id; this.set(0); await this.globe.warm();
+    this.globe ??= new Globe(this.renderer, this.detail); this.globe.map.value = map; this.globe.depth.value = place.depth; this.globe.ice.value.set(...iceAt(place.million)); this.axes = frame(place.lat, place.lon); this.place = place; this.loaded = id; this.set(0); await this.globe.warm();
   }
 
   /** Plays the opening, and resolves at the moment the sea should appear. If the map cannot be had, the level simply begins. */
@@ -38,12 +39,19 @@ export class Descent {
     document.body.classList.add('falling'); $('dive').focus({ preventScroll: true });
     await new Promise<void>((r) => { this.done = r; });
   }
+  /** Goes from the globe to the sea without the fall, through a moment of water. */
+  async wash(id: string): Promise<void> {
+    if (this.busy) return; const s = $('splash'); document.body.classList.add('descent'); s.style.background = `linear-gradient(${PLACES[id].water.join(', ')})`; s.style.transition = 'none'; s.style.opacity = '0'; void s.offsetWidth; s.style.transition = 'opacity .45s'; s.style.opacity = '1';
+    await new Promise((r) => setTimeout(r, 470)); this.surface();
+  }
   skip(): void { if (this.running) this.finish(); }
   private finish(): void {
-    const done = this.done!; this.done = null; $('splash').style.opacity = '1'; document.body.classList.remove('falling');
+    const done = this.done!; this.done = null; $('splash').style.opacity = '1'; document.body.classList.remove('falling'); this.surface(); done();
+  }
+  private surface(): void {
     // The veil is already the colour of the water, so the sea can take over behind it.
     requestAnimationFrame(() => { $('splash').style.transition = `opacity ${SPLASH}s`; $('splash').style.opacity = '0'; });
-    setTimeout(() => { document.body.classList.remove('descent'); $('splash').style.transition = ''; }, SPLASH * 1000); done();
+    setTimeout(() => { document.body.classList.remove('descent'); $('splash').style.transition = ''; }, SPLASH * 1000);
   }
 
   /** Puts everything where it belongs at this moment of the flight. */
@@ -52,7 +60,7 @@ export class Descent {
     this.time = time; const eye = camera(time, outside(Math.atan(half * Math.min(1, aspect))), p.side), at = new THREE.Vector3(...eye.at);
     // Looks at the middle of the Earth from afar, at the spot on the way down, and a little ahead of it at the end.
     const near = smooth(9000, 900, eye.height), ahead = new THREE.Vector3(0, -6371 * (1 - near), 0).sub(at).normalize(), up = new THREE.Vector3(0, near, -1).normalize();
-    const off = smooth(3000, 14000, eye.height), aside: [number, number] = aspect > 1.2 ? [0.3 * off, 0] : aspect < 1 ? [0, 0.14 * off] : [0, 0];
+    const off = smooth(3000, 14000, eye.height), aside = ASIDE(aspect).map((v) => v * off) as [number, number];
     // Under the clouds it levels out over the water, and at the last moment it tips over and goes in.
     const level = smooth(60, 1.5, eye.height) * (1 - 0.8 * smooth(0.11, 0.018, eye.height)); ahead.lerp(FLAT, level * 0.8).normalize();
     // The sun moves round from behind the lens to in front of it, so the lands are lit from the side first and the sea glitters at the end.
