@@ -129,7 +129,7 @@ async function main(): Promise<void> {
     // Everything about the camera follows the size of the animal, so that a young one sees a bigger world.
     const at = play.view, scale = at.scale; Object.assign(Flock.eye, { x: camera.position.x, y: camera.position.y, z: camera.position.z }); community.update(dt, at.position, [...play.dangers, ...ending.danger, { ...Flock.eye, speed: 0, reach: 3 + scale * 3 }], play.roam.near, play.roam.far, play.roam.edge); if (controls.enabled && play.life.alive && !ending.running) naturalist.update(dt, at.position, scale, play.id); controls.scale = view.scale.value = snow.scale.value = scale;
     const edge = play.roam.edge > SMALL ? BIG : SMALL, out = Math.hypot(at.position.x, at.position.z) / edge; if (out < 1 - REACH) adrift = false; else if (!adrift && out > 1 - REACH * 0.6 && controls.enabled && !ending.running) { adrift = true; hud.tip('The current is strong out here, and carries you back. Turn round to find more life.', 5); }
-    controls.update(dt, camera, at.position, at.yaw, Math.hypot(input.x, input.z) > 0.05, terrain, flora.obstacles);
+    terrain.follow(at.position.x, at.position.z); controls.update(dt, camera, at.position, at.yaw, Math.hypot(input.x, input.z) > 0.05, terrain, flora.obstacles);
     water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); flora.update(camera.position);
     ending.update(dt, camera); hud.flag('end', 'show', play.life.adult && play.life.alive && !ending.running);
     view.focus.value = Math.max(1.2, camera.position.distanceTo(at.position) - scale);
