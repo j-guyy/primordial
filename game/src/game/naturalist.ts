@@ -1,12 +1,12 @@
 import * as THREE from 'three/webgpu';
-import type { Community } from '../world/community.ts';
+import type { Company } from './chapter.ts';
 import type { Journal } from './journal.ts';
 
 /** Notices what the player is looking at, and fills in the database: first a sighting, then a while spent watching. */
 export class Naturalist {
   private quiet = 4; private at = new THREE.Vector3(); private held = new Map<string, number>();
-  private journal: Journal; private community: Community; private onScreen: (p: THREE.Vector3) => boolean;
-  constructor(journal: Journal, community: Community, onScreen: (p: THREE.Vector3) => boolean) { this.journal = journal; this.community = community; this.onScreen = onScreen; }
+  private journal: Journal; private community: Company; private onScreen: (p: THREE.Vector3) => boolean;
+  constructor(journal: Journal, community: Company, onScreen: (p: THREE.Vector3) => boolean) { this.journal = journal; this.community = community; this.onScreen = onScreen; }
 
   update(dt: number, me: THREE.Vector3, scale: number, as: string): void {
     this.quiet -= dt; const near = new Map<string, number>();

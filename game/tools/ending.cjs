@@ -7,7 +7,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch(), page = await b.newPage({ viewport: { width: 640, height: 400 } }), errors = [], check = (what, ok) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) process.exitCode = 1; };
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(m.text()); });
-  await page.goto(`http://127.0.0.1:${srv.address().port}/?quality=low&manual`); await page.waitForSelector('body.ready', { timeout: 40000 });
+  await page.goto(`http://127.0.0.1:${srv.address().port}/?straight&quality=low&manual`); await page.waitForSelector('body.ready', { timeout: 40000 });
   const step = (n) => page.evaluate((n) => { window.primordial.step(1 / 60, n); }, n), act = () => page.evaluate(() => window.primordial.ending.burial.act), saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('primordial.life')));
   const animals = process.argv.slice(2).length ? process.argv.slice(2) : ['olenoides', 'pikaia', 'anomalocaris'];
   for (const id of animals) {

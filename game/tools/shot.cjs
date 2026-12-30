@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs');
 const path = require('path');
 const PIK = "P.choose('pikaia');", ANO = "P.choose('anomalocaris');", AWAY = "P.play.overhead?.begin(P.animal.position.x,P.animal.position.z,95);";
-const PUT = "const put=(id,d,n=9)=>{const a=P.animal,x=a.position.x+Math.sin(a.yaw)*d,z=a.position.z+Math.cos(a.yaw)*d;P.community.edge=98;for(const s of P.community.swarms)if(s.id===id)s.shoal.settle(0,x,z,0,1,P.community.size[id]);let i=0;for(const l of P.community.loners)if(l.id===id&&i<n){l.path=[];l.x=x+(i%3-1)*5;l.z=z+(i%2)*4;l.yaw=l.goal=a.yaw+1.2+i;l.y=P.terrain.height(l.x,l.z)+(l.id==='opabinia'?2:l.id==='sanctacaris'?4:0);i++}};";
+const PUT = "const put=(id,d,n=9)=>{const a=P.animal,x=a.position.x+Math.sin(a.yaw)*d,z=a.position.z+Math.cos(a.yaw)*d;P.community.edge=385;for(const s of P.community.swarms)if(s.id===id)s.shoal.settle(0,x,z,0,1,P.community.size[id]);let i=0;for(const l of P.community.loners)if(l.id===id&&i<n){l.path=[];l.x=x+(i%3-1)*5;l.z=z+(i%2)*4;l.yaw=l.goal=a.yaw+1.2+i;l.y=P.terrain.height(l.x,l.z)+(l.id==='opabinia'?2:l.id==='sanctacaris'?4:0);i++}};";
 const scenes = {
   pikaia: { js: PIK, cam: [2.1, 0.15, 13], walk: 1 }, pikfeed: { js: PIK + "const c=P.play.food.list[0],a=P.animal.position;c.x=a.x+2;c.z=a.z+2", cam: [2.3, 0.3, 17] },
   pikhunt: { js: PIK + "const m=P.play.overhead,a=P.animal; m.move.place(a.position.x+Math.sin(a.yaw)*48,a.position.z+Math.cos(a.yaw)*48,a.yaw+Math.PI,14); m.mind.mood='stoop'; m.mind.timer=9; P.play.life.grace=99", cam: [3.5, 0.02, 24] },
@@ -30,6 +30,12 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
   shelf: { js: "const L=['olenoides','sidneyia','ottoia','pikaia','anomalocaris',...Object.keys(P.community.size)];for(const id of L)for(const n of [1,2,3])P.journal.learn(id,n);P.guide.toggle(true,'opabinia');P.guide.select('opabinia')", guide: 1 },
   ...Object.fromEntries([['far', 3.4], ['near', 5.6], ['hit', 6.4], ['in', 7.6]].flatMap(([n, t]) => [['olenoides', 'o'], ['anomalocaris', 'a']].map(([id, k]) => ['flow' + n + k, { js: `P.choose('${id}');const l=P.play.life;l.stage=3;l.length=l.now.length;P.play.finish=-1;P.play.done=true;P.ending.close();P.ending.begin(P.play);P.controls.yaw=P.animal.yaw+.4`, cam: [2.2 + Math.PI - 2.5, 0.14, 15], flow: t }]))),
   ...Object.fromEntries([['olenoides', 8, 0.5], ['pikaia', 5.5, 0], ['anomalocaris', 37, 0]].flatMap(([id, length, scar]) => [['a', 0.6], ['b', 3.8], ['c', 12]].map(([n, t]) => ['fossil' + n + id[0], { fossil: { id, length, scar }, at: t }]))),
+  ohio: { cam: [2.2, 0.22, 15], walk: 1.5 }, ohiofront: { cam: [0.5, 0.12, 12], walk: 1 }, ohiotop: { cam: [0.7, 1.15, 15], walk: 1 }, ohiowide: { cam: [2.9, 0.16, 30], walk: 1 },
+  ohioplough: { cam: [2.6, 0.6, 24], walk: 0.1, plough: 9 }, ohiolily: { js: "P.animal.place(26,34,0.75)", cam: [2.4, 0.12, 15], walk: 2.4 },
+  ohioshell: { js: "const s=P.play.sea.community.shells[0];P.animal.place(s.x-34,s.z-20,1)", cam: [2.4, 0.3, 17] }, ohioguide: { js: "for(const n of [1,2,3])P.journal.learn('isotelus',n);P.guide.toggle(true,'isotelus');P.guide.select('isotelus')", guide: 1 },
+  meadow: { js: "P.choose('olenoides');const l=P.play.life;l.stage=3;l.length=8;P.terrain.follow(210,-160);P.animal.place(210,-160,1);P.community.gather(210,-160,11,78,385)", cam: [2.6, 0.2, 34] },
+  outside: { js: ANO + "const l=P.play.life;l.stage=3;l.length=37;P.terrain.follow(520,300);P.animal.place(520,300,1,14);P.community.gather(520,300,30,135,785)", cam: [2.6, 0.3, 30] },
+  rim: { js: "P.choose('olenoides');P.play.life.stage=3;P.play.life.length=8;P.terrain.follow(384,0);P.animal.place(384,0,1.57)", cam: [3.14, 0.18, 24] },
   title: { cam: [2.2, 0.3, 14] },
   side: { cam: [2.1, 0.22, 13], walk: 1.2 },
   top: { cam: [0.6, 1.15, 14] },
@@ -51,7 +57,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
 };
 (async () => {
   const [out = '/tmp/shots', ...rest] = process.argv.slice(2), gl = rest.includes('webgl');
-  const names = rest.filter((x) => !['webgl', 'low', 'phone', 'x2'].includes(x)), root = path.join(__dirname, '..');
+  const names = rest.filter((x) => !['webgl', 'low', 'phone', 'x2', 'ordovician'].includes(x)), root = path.join(__dirname, '..');
   // A tiny static server for the built game, so several runs can go side by side.
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
   const srv = http.createServer((q, r) => {
@@ -65,7 +71,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
     const page = await b.newPage({ viewport: rest.includes('phone') ? { width: 390, height: 780 } : { width: 1200, height: 700 }, deviceScaleFactor: rest.includes('x2') ? 2 : 1, hasTouch: rest.includes('phone'), isMobile: rest.includes('phone') });
     page.on('console', (m) => { if (m.type() !== "log") console.log(m.type(), m.text().slice(0, 700)); });
     page.on('pageerror', (e) => console.log('pageerror', (e.stack||e.message).slice(0, 300)));
-    await page.goto(`http://127.0.0.1:${port}/?manual&quality=${rest.includes('low') ? 'low' : 'high'}${gl ? '&webgl' : ''}`);
+    await page.goto(`http://127.0.0.1:${port}/?manual&quality=${rest.includes('low') ? 'low' : 'high'}${gl ? '&webgl' : ''}${rest.includes('ordovician') ? '&period=ordovician' : ''}`);
     await page.waitForSelector('body.ready, body.failed', { timeout: 280000 });
     console.log('backend', await page.evaluate(() => window.primordial?.backend));
     for (const n of names.length ? names : Object.keys(scenes)) {
@@ -75,7 +81,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
         if (!title) document.body.classList.add('playing');
         c.enabled = !title;
         const run = (codes, sec) => { codes.forEach((k) => dispatchEvent(new KeyboardEvent('keydown', { code: k }))); P.step(1 / 60, Math.round(sec * 60)); };
-        if (!s.guide && !/choose/.test(s.js || '') && P.play.id !== 'olenoides') P.choose('olenoides');
+        if (P.play.id !== 'isotelus' && !s.guide && !/choose/.test(s.js || '') && P.play.id !== 'olenoides') P.choose('olenoides');
         if (s.fossil) {
           const E = P.ending; if (E.inRock) E.close(); E.show(s.fossil); while (!E.ready) await new Promise((r) => setTimeout(r, 100));
           E.fossil.time = s.at - 0.5; E.fossil.open = 0; E.burial.act = 'reveal'; E.burial.time = 5; P.step(1 / 60, 2); E.fossil.time = s.at - 0.5; E.fossilTime = s.at < 9 ? -9 : 9; P.step(1 / 60, 1);
@@ -84,7 +90,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
         if (s.js) new Function('P', s.js)(P);
         if (s.guide) { for (let i = 0; i < 30; i++) { const m = P.studio.models.get(P.studio.shown); m.walker?.update(1 / 60, { x: 0, z: 0 }, () => {}); m.live?.(1 / 60); } P.studio.render(1 / 60); await new Promise((r) => setTimeout(r, 200)); for (let i = 0; i < 25; i++) P.studio.render(1 / 60); if (s.turn) { P.studio.yaw = s.turn[0]; P.studio.pitch = s.turn[1]; P.studio.zoom = s.turn[2]; for (let i = 0; i < 25; i++) P.studio.render(1 / 60); } await new Promise((r) => setTimeout(r, 300)); P.studio.render(1 / 60); await new Promise((r) => setTimeout(r, 300)); return {}; }
         if (P.guide.open) P.guide.toggle(false);
-        if (s.walk) run(['KeyW'], s.walk); if (s.dig) run(['KeyE'], s.dig); if (s.swim) run(['Space', 'KeyW'], s.swim);
+        if (s.walk) run(['KeyW'], s.walk); if (s.plough) run(['KeyW', 'KeyE'], s.plough); if (s.dig) run(['KeyE'], s.dig); if (s.swim) run(['Space', 'KeyW'], s.swim);
         if (s.cam) { c.yaw = P.animal.yaw + s.cam[0]; c.pitch = s.cam[1]; c.far = s.cam[2]; c.distance = c.far * P.play.view.scale; c.idle = 0; }
         if (s.flow) { c.yaw = 2.2 + 0.35; P.step(1 / 60, Math.round(s.flow * 60)); P.render(); await new Promise((r) => setTimeout(r, 300)); P.render(); return { act: P.ending.burial.act, gap: P.ending.burial.gap }; }
         P.step(1 / 60, 50);

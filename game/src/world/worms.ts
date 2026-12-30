@@ -3,10 +3,11 @@ import { cos, float, instancedBufferAttribute, mix, normalView, positionLocal, p
 import { buildOttoia } from '../creature/ottoia.ts';
 import { clamp, damp, rng } from '../core/noise.ts';
 import type { Terrain } from './terrain.ts';
+import { HOME } from './bounds.ts';
 
 export interface Worm { x: number; z: number; yaw: number; length: number; state: 'buried' | 'out' | 'gone'; dug: number; timer: number; left: number; wriggle: number }
 
-const MOTES = 7, SMELL = 34;
+const MOTES = 7, SMELL = 34, RANGE = 104;
 
 /** The curled, writhing skin of a worm. `phase` and `effort` can be plain numbers or per-worm values. */
 export function wormMaterial(phase: any, effort: any): THREE.Material {
@@ -44,26 +45,26 @@ export class Worms {
     sm.colorNode = vec4(mix(vec3(0.95, 0.5, 0.14), vec3(1, 0.8, 0.45), smoothstep(0.2, 0, d)), 1); sm.opacityNode = smoothstep(0.5, 0, d).mul(at.w);
     this.motes = new THREE.Sprite(sm as any); this.motes.count = count * MOTES; this.motes.frustumCulled = false;
     this.group.add(this.mounds, this.motes);
-    for (let i = 0; i < count; i++) { this.list.push({ x: 0, z: 0, yaw: 0, length: 1.4, state: 'buried', dug: 0, timer: 0, left: 1, wriggle: 0 }); this.bury(this.list[i], 0, 0, 14, 104); }
+    for (let i = 0; i < count; i++) { this.list.push({ x: 0, z: 0, yaw: 0, length: 1.4, state: 'buried', dug: 0, timer: 0, left: 1, wriggle: 0 }); this.bury(this.list[i], 0, 0, 14, RANGE); }
   }
 
   /** Digs a worm in somewhere new, away from a point. */
   bury(w: Worm, x: number, z: number, near: number, far: number): void {
     for (let k = 0; k < 60; k++) {
       const a = this.rand() * 6.2832, r = near + this.rand() * (far - near), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r;
-      if (Math.hypot(X, Z) > 104 || this.blocked.some((o) => Math.hypot(o.x - X, o.z - Z) < o.r + 1.8)) continue;
+      if (Math.hypot(X, Z) > HOME || this.blocked.some((o) => Math.hypot(o.x - X, o.z - Z) < o.r + 1.8)) continue;
       this.put(w, X, Z); return;
     }
-    this.put(w, 0, 0);
+    this.put(w, x + near, z);
   }
   put(w: Worm, x: number, z: number): void { Object.assign(w, { x, z, yaw: this.rand() * 6.2832, state: 'buried', dug: 0, timer: 0, left: 1, wriggle: 0 }); }
 
-  /** Makes sure something to eat is close, for a new start. */
-  offer(x: number, z: number, count: number): void { for (let i = 0; i < count; i++) this.bury(this.list[i], x, z, i === 0 ? 7 : 11, i === 0 ? 9 : 26); }
+  /** Spreads the worms around a new start, and makes sure something to eat is close. */
+  offer(x: number, z: number, count: number): void { for (const w of this.list) this.bury(w, x, z, 14, RANGE); for (let i = 0; i < count; i++) this.bury(this.list[i], x, z, i === 0 ? 7 : 11, i === 0 ? 9 : 26); }
 
   /** A worm raked out of the mud by something else. It takes one that is out of sight, so nothing vanishes in front of the player. */
   unearth(x: number, z: number, player: { x: number; z: number }): Worm | null {
-    if (Math.hypot(x, z) > 104 || this.blocked.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 0.8)) return null;
+    if (Math.hypot(x, z) > HOME || this.blocked.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 0.8)) return null;
     const w = this.list.find((w) => w.state === 'buried' && w.dug === 0 && Math.hypot(w.x - player.x, w.z - player.z) > SMELL * 1.2); if (!w) return null;
     this.put(w, x, z); w.state = 'out'; w.timer = 20; w.wriggle = 1; return w;
   }
@@ -79,6 +80,7 @@ export class Worms {
     const hx = player.x + Math.sin(player.yaw) * player.length * 0.15, hz = player.z + Math.cos(player.yaw) * player.length * 0.15;
     this.list.forEach((w, i) => {
       const d = Math.hypot(w.x - player.x, w.z - player.z);
+      if (d > RANGE * 1.15 && w !== eating) this.bury(w, player.x, player.z, RANGE * 0.65, RANGE * 1.05); // left behind: it turns up out of sight on the way ahead
       if (w.state === 'buried') {
         w.length = clamp(0.9 + player.length * 0.3, 1.2, 3.2) * (0.85 + ((i * 37) % 30) / 100);
         if (player.digging && Math.hypot(w.x - hx, w.z - hz) < player.length * 0.35 + 0.9) { w.dug += dt; if (w.dug > 0.8) { w.state = 'out'; w.timer = 16; w.wriggle = 1; found = w; } }

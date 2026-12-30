@@ -3,18 +3,26 @@ import type { Limit, Walker } from '../creature/walker.ts';
 import type { Terrain } from '../world/terrain.ts';
 import type { Silt } from '../world/water.ts';
 import type { Solids } from '../world/solid.ts';
-import type { Community } from '../world/community.ts';
+import type { Community, Local } from '../world/community.ts';
 import type { Danger } from '../world/shoal.ts';
 import type { Obstacle } from '../world/flora.ts';
 import type { Controls } from '../core/controls.ts';
 import type { Sound } from '../core/audio.ts';
 import type { Life } from './life.ts';
 import type { Journal } from './journal.ts';
+import { HOME } from '../world/bounds.ts';
 import { wrapAngle } from '../core/noise.ts';
 import { $, type Hud } from '../ui/hud.ts';
 
+/** The animals that share a sea with the player, as far as every level needs to know them. */
+export interface Company {
+  root: THREE.Object3D; all(): Iterable<Local>;
+  gather(x: number, z: number, near: number, far: number, edge: number): void;
+  update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void;
+  stinging(p: THREE.Vector3, half: number): unknown;
+}
 /** The place and the machinery that every playable animal shares. */
-export interface Sea { terrain: Terrain; silt: Silt; rocks: Obstacle[]; near: Limit; far: Limit; solids: Solids; controls: Controls; hud: Hud; sound: Sound; journal: Journal; texture: number; community: Community;
+export interface Sea<C extends Company = Community> { terrain: Terrain; silt: Silt; rocks: Obstacle[]; near: Limit; far: Limit; solids: Solids; controls: Controls; hud: Hud; sound: Sound; journal: Journal; texture: number; community: C;
   /** A calm sea: the hunters are there to watch, but none of them hunts the player, and nobody goes hungry. */
   calm: boolean;
   /** Moves an animal that was just put down out of any sponge it landed in. False if there is no room there at all. */
@@ -29,7 +37,7 @@ export const touch = matchMedia('(pointer: coarse)').matches;
 export const key = (code: string, button: string) => (touch ? `<b>${button}</b>` : `<b>${code}</b>`);
 
 /** One playable animal's life. Each has its own scene branch, so that switching animals only hides one and shows another. */
-export abstract class Chapter {
+export abstract class Chapter<C extends Company = Community> {
   readonly root = new THREE.Group(); abstract readonly id: string; abstract readonly life: Life;
   /** Labels for the touch buttons; an empty one is not shown. */
   abstract readonly buttons: { swim: string; dig: string; action: string; dash: string };
@@ -38,9 +46,9 @@ export abstract class Chapter {
   eye = new THREE.Vector3(); onScreen: (p: THREE.Vector3) => boolean = () => true; onSave: () => void = () => {};
   protected told = new Set<string>();
 
-  constructor(protected sea: Sea) {}
+  constructor(protected sea: Sea<C>) {}
   /** What the smaller animals flee from, and how near and far they gather around the player. */
-  get dangers(): Danger[] { return []; } readonly roam = { near: 14, far: 58, edge: 98 };
+  get dangers(): Danger[] { return []; } readonly roam = { near: 16, far: 90, edge: HOME };
   /** Everything small steps aside for the player, or races away if it is hunting. */
   protected threat(p: THREE.Vector3, speed: number, reach: number): Danger { return { x: p.x, y: p.y, z: p.z, speed, reach }; }
   abstract readonly player: { position: THREE.Vector3; yaw: number; altitude: number };

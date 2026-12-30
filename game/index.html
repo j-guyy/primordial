@@ -3,19 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Primordial: three lives in the Cambrian sea</title>
-<meta name="claude:search" content="Primordial, an early playable test of a 3D game set in the Cambrian sea. Choose one of three animals and live its life: the trilobite Olenoides digs for worms, Pikaia drifts and hides, and Anomalocaris hunts in open water. Fill a database about the creatures you meet.">
+<title>Primordial: lives in ancient seas</title>
+<meta name="claude:search" content="Primordial, an early playable test of a 3D game set in ancient seas. In the Cambrian, the trilobite Olenoides digs for worms, Pikaia drifts and hides, and Anomalocaris hunts in open water. In the Ordovician, the giant trilobite Isotelus ploughs the sea floor of Ohio. Fill a database about the creatures you meet.">
 </head>
 <body>
-<canvas id="view" tabindex="0" aria-label="The Cambrian sea floor"></canvas>
+<canvas id="view" tabindex="0" aria-label="The sea floor"></canvas>
 <main id="title">
   <h1>Primordial</h1>
-  <p class="when">The Burgess Shale sea floor, about 505 million years ago</p>
-  <div id="choose" role="group" aria-label="Choose your animal">
-    <button data-id="olenoides"><b><i>Olenoides</i></b><span>A trilobite. Dig for worms, shed your shell, hide.</span><small></small></button>
-    <button data-id="pikaia"><b><i>Pikaia</i></b><span>A relative of ours. Slow, soft and on the menu.</span><small></small></button>
-    <button data-id="anomalocaris"><b><i>Anomalocaris</i></b><span>The big hunter. Fast, and always hungry.</span><small></small></button>
-  </div>
+  <div id="period" role="group" aria-label="Choose a time"></div>
+  <p class="when" id="where"></p>
+  <div id="choose" role="group" aria-label="Choose your animal"></div>
   <button id="calm" aria-pressed="false"><b>Calm sea</b><span>Off. Hunters will chase you.</span></button>
   <div id="go"><button id="start">Start</button><button id="journey">See where this is</button><button id="fresh" hidden>Start over</button></div>
   <div id="load"><div id="bar"></div></div>

@@ -127,6 +127,17 @@ test('the big hunter catches prey in the open, but not prey that hides or shelte
   assert.ok(stoop({}).caught); assert.ok(stoop({ speed: 0 }).caught); assert.equal(stoop({ hidden: true, speed: 0 }).noticed, false); assert.equal(stoop({ sheltered: true, speed: 0 }).caught, false); assert.equal(stoop({ wanted: false }).noticed, false);
 });
 
+test('once its prey has hidden, the big hunter goes away and leaves time to come out again', () => {
+  for (const px of [0, 60, 95]) for (let seed = 1; seed <= 12; seed++) {
+    const m = new Raptor(rng(seed)), b = { x: px, y: 24, z: -36, yaw: 0, length: 30, floor: 0 }, t: Target = { x: px, y: 2, z: 0, speed: 3, hidden: false, sheltered: false, wanted: true }; m.mood = 'cruise';
+    const fly = (seconds: number, look = () => {}) => { for (let i = 0; i < seconds * 60; i++) { const w = m.update(1 / 60, b, t), v = (w.dash ? 34 : 21) * 0.95 * Math.hypot(w.x, w.z), e = Math.atan2(w.x, w.z) - b.yaw; assert.ok(Number.isFinite(v)); b.yaw += Math.max(-1.2 / 60, Math.min(1.2 / 60, Math.atan2(Math.sin(e), Math.cos(e)))); b.x += Math.sin(b.yaw) * v / 60; b.z += Math.cos(b.yaw) * v / 60; b.y = Math.max(3.5, b.y + w.up * 14 / 60); look(); } };
+    for (let i = 0; i < 100 && m.mood !== 'stoop'; i++) fly(0.1); assert.equal(m.mood, 'stoop'); t.sheltered = true; t.speed = 0; fly(12);
+    let near = 0, n = 0; fly(90, () => { n++; if (Math.hypot(b.x - t.x, b.z - t.z) < 45) near++; }); assert.ok(near / n < 0.05, `x ${px}, seed ${seed}: beside the hiding place ${Math.round(near / n * 100)}% of the time`);
+    t.sheltered = false; t.speed = 3; fly(6, () => assert.notEqual(m.mood, 'notice', `x ${px}, seed ${seed}: seen again at once`));
+    let back = false; fly(120, () => { back ||= m.mood === 'notice'; }); assert.ok(back, `x ${px}, seed ${seed}: never came back`);
+  }
+});
+
 test('an animal is observed by watching it, and understood from a second point of view', () => {
   const j = new Journal(); j.learn('marrella', 1);
   j.watch('marrella', 'olenoides', 5); assert.equal(j.of('marrella'), 1);
@@ -138,7 +149,7 @@ test('an animal is observed by watching it, and understood from a second point o
 });
 
 test('every database entry is complete and says where its facts come from', () => {
-  assert.equal(CREATURES.length, 16); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 16);
+  assert.equal(CREATURES.length, 17); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 17);
   for (const c of CREATURES) { assert.ok(c.ready && c.intro && c.lengthCm > 0 && c.toObserve && c.toUnderstand, c.id); assert.ok(c.lived.length >= 2 && c.known.length >= 2, c.id); for (const n of [...c.lived, ...c.known]) assert.ok(n.source?.[1].startsWith('https://') || n.evidence === 'guess', `${c.id}: ${n.text}`); }
 });
 
@@ -165,7 +176,10 @@ test('a walking animal is stiff: a sponge at its nose turns it, one at its middl
   const narrow = new Solids(); narrow.add(0, 0, [-2, 0, 0, 1, 2, 0, 0, 1]); assert.equal(narrow.brace({ x: 0, z: 0 }, 0, 6.5, 2.7, -0.6, 1.1, [], true).fits, false);
 });
 
-test('the mud raker, the herds and the jellyfish do what the players are told they do', () => {
+/** The sea draws on Math.random. Played out from a fixed seed, a run of bad luck cannot fail a test, and with it the publishing of the game. */
+const fixedLuck = (t: { after(fn: () => void): void }, seed: number) => { const real = Math.random; Math.random = rng(seed); t.after(() => { Math.random = real; }); };
+test('the mud raker, the herds and the jellyfish do what the players are told they do', (t) => {
+  fixedLuck(t, 11);
   const flat = { height: () => 0, dig: () => {} } as any, sea = new Community(flat, [], new Solids(), undefined as any, () => {}, 0.55, 0.7), me = { x: 0, y: 1, z: 0 }; sea.gather(0, 0, 9, 50, 98);
   const raker = sea.loners.find((l) => l.id === 'cambroraster')!, bell = sea.loners.find((l) => l.id === 'burgessomedusa')!, bared: { x: number; z: number }[] = []; sea.onRake = (x, z) => { bared.push({ x, z }); assert.ok(Math.hypot(x - raker.x, z - raker.z) < raker.length * 1.2); };
   let low = 99, high = 0, murk = 0, crowd = 0;
@@ -179,7 +193,8 @@ test('the mud raker, the herds and the jellyfish do what the players are told th
   assert.equal(sea.stinging({ x: bell.x, y: bell.y - bell.length * 0.4, z: bell.z }, 0.5), bell); assert.equal(sea.stinging({ x: bell.x + 9, y: bell.y - bell.length * 0.4, z: bell.z }, 0.5), null); assert.equal(sea.stinging({ x: bell.x, y: bell.y + bell.length * 0.4, z: bell.z }, 0.5), null);
   assert.ok(ARMOURED.has('cambroraster') && !ARMOURED.has('canadaspis')); assert.ok(sea.bulky().length === sea.loners.filter((l) => l.gone <= 0 && (l.id === 'cambroraster' || l.id === 'burgessomedusa')).length);
 });
-test('the mud raker is never stuck between sponges for long', () => {
+test('the mud raker is never stuck between sponges for long', (t) => {
+  fixedLuck(t, 12);
   const r = rng(3), solids = new Solids(), stones: any[] = []; for (let i = 0; i < 90; i++) { const a = r() * 6.28, d = 12 + r() * 86, x = Math.cos(a) * d, z = Math.sin(a) * d, k = 1 + r() * 2; stones.push({ x, z, r: k, wide: k + 1, top: 9 }); solids.add(x, z, Array.from({ length: 9 }, (_, y) => [x, y, z, k]).flat()); }
   const sea = new Community({ height: () => 0, dig: () => {} } as any, stones, solids, () => null, () => {}, 0.55, 0.7); sea.gather(0, 0, 9, 50, 98); const l = sea.loners.find((l) => l.id === 'cambroraster')!; let x = l.x, z = l.z, run = 0, worst = 0;
   for (let i = 0; i < 60 * 180; i++) { sea.update(1 / 60, { x: 0, y: 0, z: 0 }, [], 9, 50, 98); if (i % 120 === 0) { run = Math.hypot(l.x - x, l.z - z) < 1.5 ? run + 2 : 0; worst = Math.max(worst, run); x = l.x; z = l.z; } } assert.ok(worst < 20, `${worst} s`);

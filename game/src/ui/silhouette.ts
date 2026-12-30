@@ -1,4 +1,5 @@
 import { olenoides } from '../creature/olenoides.ts';
+import { ISOTELUS_LENGTH, isotelusWidth } from '../creature/isotelus.ts';
 import { halfWidth } from '../creature/shell.ts';
 
 /** A flat outline of an animal, drawn from the numbers its model uses, for the size picture. Units are cm. */
@@ -28,6 +29,7 @@ const SHAPES: Record<string, string> = {
 
 function animal(id: string, length: number): string {
   if (id === 'olenoides') return `${outline(olenoides.half, halfWidth, length / (olenoides.half * 2))}<g fill="none" stroke="currentColor" stroke-width=".12"><path d="M.5 -${length / 2 - 0.5}q1.6 -1.6 1.4 -4.2M-.5 -${length / 2 - 0.5}q-1.6 -1.6 -1.4 -4.2"/></g>`;
+  if (id === 'isotelus') { const k = length / ISOTELUS_LENGTH; return `${outline(ISOTELUS_LENGTH / 2, isotelusWidth, k)}<g fill="none" stroke="currentColor" stroke-width="${0.14 * k}"><path d="${[1, -1].map((s) => `M${s * 0.8 * k} ${-3.3 * k}q${s * 1.2 * k} ${-0.8 * k} ${s * 1.7 * k} ${-1.9 * k}`).join('')}"/></g>`; }
   if (id === 'sidneyia') return `${outline(6.5, table, length / 13)}<g fill="none" stroke="currentColor" stroke-width=".18"><path d="M.7 -${length / 2 - 0.4}q2.6 -1.2 3 -4.4M-.7 -${length / 2 - 0.4}q-2.6 -1.2 -3 -4.4"/></g>`;
   if (id === 'pikaia') return `<path d="M0 ${-length / 2}q.55 .5 .5 ${length * 0.35}q-.1 ${length * 0.35} -.5 ${length * 0.65}q-.4 -${length * 0.3} -.5 -${length * 0.65}q-.05 -${length * 0.3} .5 -${length * 0.35}z"/><path d="M.1 ${-length / 2 + 0.2}l.35 -.6M-.1 ${-length / 2 + 0.2}l-.35 -.6" stroke="currentColor" stroke-width=".1"/>`;
   if (id === 'anomalocaris') {

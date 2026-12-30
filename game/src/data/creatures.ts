@@ -1,7 +1,8 @@
 import type { Evidence } from './olenoides.ts';
 import { NEIGHBOURS } from './neighbours.ts';
+import { OHIO } from './ohio.ts';
 
-/** The creature database for the Burgess Shale. Text is data, so a new period only needs a new list. */
+/** The creature database. Text is data, so a new period only needs a new list. */
 export interface Note { text: string; evidence?: Evidence; source?: [label: string, url: string] }
 export interface Creature {
   id: string; name: string; full: string; kind: string; size: string; lengthCm: number;
@@ -21,7 +22,7 @@ const HURT: [string, string] = ['Bicknell and Smith, 2023', 'https://pmc.ncbi.nl
 const PREY: [string, string] = ['Bicknell and others, 2023', 'https://doi.org/10.1098/rspb.2023.0638'];
 const wiki = (page: string): [string, string] => ['Wikipedia', `https://en.wikipedia.org/wiki/${page}`];
 
-export const CREATURES: Creature[] = [
+export const BURGESS_SHALE: Creature[] = [
   {
     id: 'olenoides', name: 'Olenoides', full: 'Olenoides serratus', kind: 'Trilobite', size: 'Up to 9 cm long', lengthCm: 9, ready: true,
     intro: 'A trilobite with a hard shell on its back, pairs of legs all along the body, and feelers at both ends.',
@@ -109,5 +110,7 @@ export const CREATURES: Creature[] = [
   },
   ...NEIGHBOURS,
 ];
+/** Every period together. The journal keeps them all, whichever level is open. */
+export const CREATURES: Creature[] = [...BURGESS_SHALE, ...OHIO];
 
 export const EVIDENCE: Record<Evidence, string> = { fossil: 'Fossil evidence', inferred: 'Inferred', guess: 'Our guess' };

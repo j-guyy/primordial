@@ -33,7 +33,7 @@ export class Descent {
   async play(id: string): Promise<void> {
     if (this.busy) return; document.body.classList.add('descent');
     try { await this.prepare(id); } catch (e) { console.warn('The opening could not be shown.', e); document.body.classList.remove('descent'); return; }
-    const p = this.place!; this.time = 0; this.said = -1; $('era').textContent = p.age; $('spot').querySelector('b')!.textContent = p.name; $('spot').querySelector('span')!.textContent = p.today; $('telling').textContent = '';
+    const p = this.place!; this.time = 0; this.said = -1; $('era').textContent = p.age; $('spot').querySelector('b')!.textContent = p.name; $('spot').querySelector('span')!.textContent = p.today; $('telling').textContent = ''; $('splash').style.background = `linear-gradient(${p.water.join(', ')})`;
     for (const t of this.tags) t.el.remove(); this.tags = p.lands.map((l) => { const el = document.createElement('span'); el.className = 'land'; el.textContent = l.name; $('sky').append(el); return { el, at: onGlobe(l.lat, l.lon) }; });
     document.body.classList.add('falling'); $('dive').focus({ preventScroll: true });
     await new Promise<void>((r) => { this.done = r; });

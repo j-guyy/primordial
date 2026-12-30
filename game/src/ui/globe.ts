@@ -29,7 +29,7 @@ export class Globe {
 
   constructor(private renderer: THREE.WebGPURenderer, detail: 'high' | 'low') {
     const blank = new THREE.DataTexture(new Uint8Array([100, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
-    const map = this.map = texture(blank), noise = noiseTexture(512), R = EARTH, layers = detail === 'high' ? 6 : 3;
+    const map = this.map = texture(blank), noise = noiseTexture(512), R = EARTH, layers = detail === 'high' ? 5 : 3;
     const { at, high, sun, trace } = this;
     const n2 = (p: any) => texture(noise, p);
     const metres = (v: any) => { const s = v.sub(0.50196).mul(2); return s.mul(abs(s)).mul(10000); };
@@ -103,7 +103,7 @@ export class Globe {
       const glow = vec3(0.62, 0.74, 0.92).mul(select(hit, mix(float(1), float(0.27), smoothstep(30, 2500, high).mul(smoothstep(0.12, 0.6, dot(n, d).negate()))), float(1))).mul(smoothstep(-0.22, 0.35, sunny)).mul(mix(vec3(1.25, 0.72, 0.4), vec3(1), smoothstep(-0.05, 0.3, sunny)));
       const halo = pow(max(dot(d, sun), 0), 24).mul(0.6).mul(thin);
       // Stars only show where there is no air in front of them.
-      const cell = d.mul(170), id = floor(cell).add(200), seed = hash(id.x.add(id.y.mul(401)).add(id.z.mul(160801))), star = smoothstep(0.32, 0.04, length(fract(cell).sub(0.5))).mul(smoothstep(0.985, 1, seed)).mul(1.4);
+      const cell = d.mul(170), id = floor(cell).add(200), seed = hash(floor(hash(id.x.add(id.y.mul(401))).mul(30000)).add(id.z.mul(401))), star = smoothstep(0.32, 0.04, length(fract(cell).sub(0.5))).mul(smoothstep(0.985, 1, seed)).mul(1.4);
       const veil = (from: any) => from.mul(pass).add(glow.mul(vec3(1).sub(pass)).mul(halo.add(0.72)));
       const out = veil(select(hit, colour, vec3(star))).toVar();
       // The sheets go over the air below them; from up here nearly all of it is.

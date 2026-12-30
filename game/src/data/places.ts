@@ -19,6 +19,8 @@ export interface Place {
   depth: number;
   /** Which side the camera swings in from, in radians: 0 is from the south, positive from the east. */
   side: number;
+  /** Colours just under the surface, above and below, for the moment of going in. */
+  water: [string, string];
   /** Lands to name while the whole Earth is in view. */
   lands: { name: string; lat: number; lon: number }[];
   /** What is said on the way down: when, in seconds, and the words. */
@@ -26,7 +28,7 @@ export interface Place {
 }
 export const PLACES: Record<string, Place> = {
   burgess: {
-    map: 'cambrian.png', age: 'About 505 million years ago', name: 'The Burgess Shale', today: 'Today: mountains in British Columbia, Canada', lat: 1.31, lon: -79.51, depth: 0, side: 1.15,
+    map: 'cambrian.png', age: 'About 505 million years ago', name: 'The Burgess Shale', today: 'Today: mountains in British Columbia, Canada', lat: 1.31, lon: -79.51, depth: 0, side: 1.15, water: ['#1d5a63', '#071d22'],
     lands: [{ name: 'Laurentia', lat: -17, lon: -72 }, { name: 'Siberia', lat: -9, lon: 2 }, { name: 'Baltica', lat: -50, lon: -10 }, { name: 'Gondwana', lat: -66, lon: -110 }],
     words: [
       [0.5, 'This is the Earth of the Cambrian. The lands are bare rock and sand, and nearly all animals live in the sea.'],
@@ -36,7 +38,7 @@ export const PLACES: Record<string, Place> = {
     ],
   },
   ohio: {
-    map: 'ordovician.png', age: 'About 446 million years ago', name: 'Caesar Creek', today: 'Today: southwest Ohio, USA', lat: -24.53, lon: -56.37, depth: 23, side: 1.35,
+    map: 'ordovician.png', age: 'About 446 million years ago', name: 'Caesar Creek', today: 'Today: southwest Ohio, USA', lat: -24.53, lon: -56.37, depth: 23, side: 1.35, water: ['#6fc4b4', '#17544f'],
     lands: [{ name: 'Laurentia', lat: -8, lon: -42 }, { name: 'Siberia', lat: 21, lon: 8 }, { name: 'Baltica', lat: -26, lon: 11 }, { name: 'Gondwana', lat: -62, lon: -105 }],
     words: [
       [0.5, 'This is the Earth of the late Ordovician. The first small plants may have reached the land, but the sea is still where most life is.'],
