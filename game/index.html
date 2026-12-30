@@ -17,7 +17,7 @@
     <button data-id="anomalocaris"><b><i>Anomalocaris</i></b><span>The big hunter. Fast, and always hungry.</span><small></small></button>
   </div>
   <button id="calm" aria-pressed="false"><b>Calm sea</b><span>Off. Hunters will chase you.</span></button>
-  <div id="go"><button id="start">Start</button><button id="fresh" hidden>Start over</button></div>
+  <div id="go"><button id="start">Start</button><button id="where">See where this is</button><button id="fresh" hidden>Start over</button></div>
   <div id="load"><div id="bar"></div></div>
   <p id="status" role="status">Loading</p>
 </main>
@@ -32,6 +32,8 @@
 </div>
 <section id="card" role="dialog" aria-labelledby="cardtitle"><div><h2 id="cardtitle"></h2><div id="cardtext"></div><button id="again"></button> <button id="stayon" hidden></button></div></section>
 <section id="ending" aria-live="polite"><div id="veil"></div><div id="years"><p id="ago"></p><p id="epoch"></p></div><button id="skip">Skip</button><article id="found"><div id="foundtext"></div><div id="foundgo"><button id="again2">Live another life</button><button id="stay">Back to the sea</button></div></article></section>
+<section id="sky" aria-label="The Earth at the time"><p id="era"></p><p id="telling" aria-live="polite"></p><div id="spot"><i></i><p><b></b><span></span></p></div><button id="dive">Skip</button></section>
+<div id="splash" aria-hidden="true"></div>
 <section id="guide" aria-label="Creature database" inert>
   <header><h1>Creatures</h1><button id="closebook">Back to the sea</button></header>
   <nav id="shelf" aria-label="Animals"></nav>

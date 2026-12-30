@@ -18,6 +18,7 @@ import { Flock } from './creature/kit.ts';
 import { Community } from './world/community.ts';
 import { Ending } from './game/ending.ts';
 import { FossilScene } from './ui/fossil.ts';
+import { Descent } from './ui/descent.ts';
 import { Naturalist } from './game/naturalist.ts';
 import { PRESETS, View, type Quality } from './core/view.ts';
 import { Controls } from './core/controls.ts';
@@ -119,8 +120,12 @@ async function main(): Promise<void> {
   $('quality').textContent = quality === 'high' ? 'Graphics: high' : 'Graphics: light';
   $('quality').onclick = () => { const next = quality === 'high' ? 'low' : 'high'; try { localStorage.setItem('primordial.quality', next); location.reload(); } catch { location.search = `?quality=${next}`; } };
 
+  // The zoom from the ancient Earth down to this sea. It opens every new life once a visit, and can be asked for again.
+  const PLACE = 'burgess', descent = new Descent(renderer, quality); let flown = false;
+  descent.onHeight = (km) => sound.wind(km > 60 ? 0.02 : 0.9 / (1 + km / 9));
   let slow = 0, frames = 0;
   const tick = (dt: number) => {
+    if (descent.running) { descent.update(dt); return; }
     if (guide.open || ending.inDark || ending.inRock) { ending.update(dt, camera); if (ending.running) sound.update(dt, { digging: 0, swimming: 0, threat: 0, size: 1 }); return; } // reading pauses the sea
     const input = controls.read(); play.eye.copy(camera.position); play.tick(dt);
     // Everything about the camera follows the size of the animal, so that a young one sees a bigger world.
@@ -138,10 +143,14 @@ async function main(): Promise<void> {
   camera.position.set(3, 2, 3); tick(1 / 60);
   await renderer.compileAsync(scene, camera); view.render();
   await progress('', 1); document.body.classList.add('ready');
-  $('start').onclick = () => { document.body.classList.add('playing'); controls.enabled = true; journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };
+  const dive = async () => { sound.start(); await descent.play(PLACE); flown = true; sound.wind(0); controls.sink = 1; };
+  const enter = () => { document.body.classList.add('playing'); controls.enabled = true; journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };
+  $('start').onclick = async () => { if (descent.busy) return; const l = play.life; if (!flown && !(l.stage > 0 || l.eaten > 0)) await dive(); enter(); };
+  $('where').onclick = async () => { if (!descent.busy) { await dive(); $('where').focus(); } };
+  void descent.prepare(PLACE).catch(() => { /* Start tries again */ });
   $('change').onclick = () => { store(); play.leave(); controls.enabled = false; document.body.classList.remove('playing', 'card'); if (!play.life.alive) play.begin(); $('fresh').hidden = false; describe(); $('start').focus(); };
 
-  const draw = (dt: number) => { if (ending.inRock) ending.render(dt); else if (ending.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };
+  const draw = (dt: number) => { if (descent.running) descent.render(); else if (ending.inRock) ending.render(dt); else if (ending.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };
   let last = performance.now(); const manual = params.has('manual');
   const frame = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000), real = now - last; last = now; tick(dt); draw(dt);
@@ -149,7 +158,7 @@ async function main(): Promise<void> {
     if (++frames > 60 && document.visibilityState === 'visible') { slow = slow * 0.97 + real * 0.03; if (slow > 24 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.85); renderer.setPixelRatio(ratio); resize(); slow = 12; frames = 0; } }
   };
   if (!manual) renderer.setAnimationLoop(frame);
-  (window as any).primordial = { get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, community, guide, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
+  (window as any).primordial = { get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, descent, community, guide, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
 }
 
 main().catch((e) => { console.error(e); document.body.classList.add('failed'); $('status').textContent = 'This browser could not start the 3D view. Try the latest Chrome, Edge or Safari.'; });

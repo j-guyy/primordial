@@ -1,10 +1,10 @@
 import * as THREE from 'three/webgpu';
-import { clamp, damp, lerp } from './noise.ts';
+import { clamp, damp, lerp, smooth } from './noise.ts';
 import type { Ground, Input } from '../creature/walker.ts';
 
 /** Keyboard, mouse and touch, plus the follow camera. */
 export class Controls {
-  yaw = 2.5; pitch = 0.3; distance = 15; enabled = false; scale = 1; paused = false;
+  yaw = 2.5; pitch = 0.3; distance = 15; enabled = false; scale = 1; paused = false; /** 1 when the camera has just come down from the surface, easing to 0 as it reaches the animal. */ sink = 0;
   private keys = new Set<string>(); private stick = new THREE.Vector2(); private held = new Set<string>();
   private look = new THREE.Vector3(); private far = 15; private idle = 0; private fresh = true; private shift = 1; private near = 15; private lift = 0;
 
@@ -86,6 +86,8 @@ export class Controls {
     let need = at.y;
     for (let t = 0.25; t < 1; t += 0.125) need = Math.max(need, this.look.y + (ground.height(lerp(this.look.x, at.x, t), lerp(this.look.z, at.z, t)) + 0.5 * k - this.look.y) / t);
     this.lift = damp(this.lift, Math.min(need - at.y, this.near), 5, dt); at.y += this.lift;
+    // After the opening it sinks out of the blue, so the floor comes up through the haze.
+    this.sink = Math.max(0, this.sink - dt / 5.5); at.y += 170 * Math.max(1, k) ** 0.65 * smooth(0, 1, this.sink) ** 1.5;
     camera.position.copy(at); camera.lookAt(this.look);
     // Behind the title, keep the animal clear of the words.
     this.shift = damp(this.shift, this.enabled ? 0 : 1, 2.5, dt);
