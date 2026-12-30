@@ -1,4 +1,6 @@
 import * as THREE from 'three/webgpu';
+import { turban, turbanPaint } from '../creature/residents.ts';
+import { Residents, type Perch } from './residents.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attribute, cameraPosition, cameraViewMatrix, cos, float, hash, instanceIndex, interleavedGradientNoise, mix, normalView, positionLocal, positionViewDirection, positionWorld, screenCoordinate, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { clamp, lerp, noise2, rng, smooth } from '../core/noise.ts';
@@ -21,8 +23,10 @@ export class Neighbours implements Company {
   readonly root = new THREE.Group(); readonly storm = new Storm(); readonly shells: Lying[]; /** What the player can walk over at its size. */ readonly low = new Set<ArrayLike<number>>(); readonly tall: Tall[]; readonly ground: Ground;
   /** The hunters of whoever is being played, so that they can be watched and learned about. */
   near: Local[] = [];
-  constructor(shells: Lying[], tall: Tall[], ground: Ground) { this.shells = shells; this.tall = tall; this.ground = ground; }
-  all() { return this.near; } gather() {} update() {} stinging() { return null; }
+  constructor(shells: Lying[], tall: Tall[], ground: Ground, small: (s: Storm) => Residents) { this.small = small(this.storm); this.root.add(this.small.root); this.shells = shells; this.tall = tall; this.ground = ground; }
+  /** The small ones that nobody plays: trilobites, shells, starfish and snails. */
+  readonly small: Residents;
+  *all() { yield* this.near; yield* this.small.locals; } gather() {} update() {} stinging() { return null; }
 }
 
 type Paint = [number, number, number];
@@ -174,12 +178,16 @@ function cone(): THREE.BufferGeometry {
   const g = mergeGeometries([out, hollow, plug]); Object.assign(g.userData, { lumps, tall: 4 }); return g;
 }
 
+/** Where the snail sits on a lily's cup, and how high it is, in the lily's units. */
+const SNAIL = { x: 0.35, y: 1.45, size: 2.3 };
 /** A sea lily, 26 units tall: a jointed stem, a small cup, and ten forked arms held open like a net, with fine side branches. */
-function lily(seed: number, detail: number): THREE.BufferGeometry {
+function lily(seed: number, detail: number, snail = false): THREE.BufferGeometry {
   const rand = rng(seed), parts: THREE.BufferGeometry[] = [], H = 21, lean = 1.2 + rand() * 1.4, stem = (t: number) => new THREE.Vector3(Math.sin(t * 2.6) * lean * t, t * H, Math.sin(t * 1.9 + 1) * lean * 0.5 * t), top = stem(1), stalk: Paint = [0.55, 0.46, 0.33];
   const rings = Math.round(46 * detail), sides = 7; parts.push(tinted(skin(rings, sides, (u, v) => { const c = stem(u), a = v * 6.2832, r = lerp(0.25, 0.17, u) * (Math.round(u * rings) % 2 ? 0.86 : 1.12) * (u < 0.03 ? 2.4 : 1); return [c.x + Math.cos(a) * r, c.y, c.z - Math.sin(a) * r]; }), stalk));
   const warm = (t: number): Paint => [lerp(0.62, 0.95, t), lerp(0.3, 0.66, t), lerp(0.13, 0.33, t)];
   parts.push(tinted(skin(8, 20, (u, v) => { const a = v * 6.2832, r = lerp(0.24, 1.02, Math.sin(u * 1.45)) * (1 + 0.07 * Math.cos(a * 10) * u); return [top.x + Math.cos(a) * r, top.y + u * 1.55, top.z - Math.sin(a) * r]; }), (i) => warm(Math.floor(i / 21) / 20)));
+  // Cyclonema sat on the cup of Glyptocrinus, over the opening where its waste came out. It sways along with it.
+  if (snail) { const nu = Math.round(40 * detail), nv = 20, S = SNAIL; parts.push(tinted(skin(nu, nv, (u, v) => { const [x, y, z] = turban(u, v), Y = y - 0.1; return [top.x + S.x + (x * 0.9 + Y * 0.42) * S.size, top.y + S.y + (Y * 0.9 - x * 0.42) * S.size, top.z + z * S.size]; }), (i) => turbanPaint(Math.floor(i / (nv + 1)) / nu, (i % (nv + 1)) / nv))); }
   const pos: number[] = [], col: number[] = [], up = new THREE.Vector3();
   for (let arm = 0; arm < 20; arm++) {
     const pair = Math.floor(arm / 2), a = ((pair + 0.5) / 10) * 6.2832 + (arm % 2 ? 0.13 : -0.13), wide = 3.6 + rand() * 0.8, tall = 4.2 + rand() * 0.7, curl = 0.5 + rand() * 0.4;
@@ -264,13 +272,13 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
   lay(70, 96); lay(-128, 60); for (let i = 0; i < 70; i++) { const a = rand() * 6.2832, r = 160 + Math.sqrt(rand()) * edge, x = Math.cos(a) * r, z = Math.sin(a) * r; if (free(x, z, 30)) lay(x, z); }
 
   // Gardens: moss animals make the thickets, and sea lilies rise in clumps beside them.
-  const twigA = mossy(tex, [0.5, 0.25, 0.12], [0.5, 0.36, 0.17]), twigB = mossy(tex, [0.4, 0.19, 0.2], [0.34, 0.27, 0.3]), bush = [0, 1, 2, 3].map((i) => stand(thicket(60 + i * 7, fine), i % 2 ? twigB : twigA, 26, 420)), low = [0, 1].map((i) => stand(dome(30 + i), i ? twigA : twigB, 24, 380)), sway = swaying(), lilies = [0, 1, 2].map((i) => stand(lily(20 + i, fine), sway, 46, 460)), corals = [0, 1].map((i) => stand(horn(40 + i), stony(tex, 2), 30, 330));
+  const twigA = mossy(tex, [0.5, 0.25, 0.12], [0.5, 0.36, 0.17]), twigB = mossy(tex, [0.4, 0.19, 0.2], [0.34, 0.27, 0.3]), bush = [0, 1, 2, 3].map((i) => stand(thicket(60 + i * 7, fine), i % 2 ? twigB : twigA, 26, 420)), low = [0, 1].map((i) => stand(dome(30 + i), i ? twigA : twigB, 24, 380)), sway = swaying(), lilies = [0, 1, 2].map((i) => stand(lily(20 + i, fine, i === 1), sway, 46, 460)), perches: Perch[] = [], corals = [0, 1].map((i) => stand(horn(40 + i), stony(tex, 2), 30, 330));
   const area = Math.PI * (edge + 200) ** 2, gardens: [number, number][] = [[52, 58], [-64, 40], [18, 120]]; for (let i = 0; i < area / 30000; i++) { const a = rand() * 6.2832, r = Math.sqrt(rand()) * (edge + 200); gardens.push([Math.cos(a) * r, Math.sin(a) * r]); }
   const beside = (g: [number, number], wide: number): [number, number] => { const a = rand() * 6.2832, r = Math.sqrt(rand()) * wide; return [g[0] + Math.cos(a) * r, g[1] + Math.sin(a) * r]; };
   for (const g of gardens) {
     for (let i = 0, n = 3 + rand() * 4; i < n; i++) { const [x, z] = beside(g, 95), k = 0.85 + rand() * 0.75; if (free(x, z, 13 * k)) put(bush[Math.floor(rand() * 4)], x, z, k, 0.1, 0.15); }
     for (let i = 0; i < 2; i++) { const [x, z] = beside(g, 75), k = 0.8 + rand() * 1.1; if (free(x, z, 6 * k)) put(low[Math.floor(rand() * 2)], x, z, k, 0.3, 0.2); }
-    for (let c = 0; c < 1 + (rand() < 0.4 ? 1 : 0); c++) { const at = beside(g, 58); for (let i = 0, n = 3 + rand() * 5; i < n; i++) { const [x, z] = beside(at, 15); if (free(x, z, 1.5, 0)) put(lilies[Math.floor(rand() * 3)], x, z, 0.5 + rand() * 0.62, 0.2, 0.12, false); } }
+    for (let c = 0; c < 1 + (rand() < 0.4 ? 1 : 0); c++) { const at = beside(g, 58); for (let i = 0, n = 3 + rand() * 5; i < n; i++) { const [x, z] = beside(at, 15); if (free(x, z, 1.5, 0)) { const i = Math.floor(rand() * 3), k = 0.5 + rand() * 0.62; put(lilies[i], x, z, k, 0.2, 0.12, false); if (i === 1) perches.push({ x, y: terrain.height(x, z) + 23 * k, z, size: SNAIL.size * k }); } } }
     for (let i = 0; i < 4; i++) { const [x, z] = beside(g, 95), k = 0.75 + rand() * 0.8; if (free(x, z, 3 * k)) put(corals[Math.floor(rand() * 2)], x, z, k, 0.1, 0.5); }
   }
 
@@ -283,7 +291,7 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
     { shape: ring(), material: twig, many: many(60), size: (r) => 0.35 + r() * 0.4, tilt: 1.2, sink: 0.05, range: 110, even: 0.15 },
   ]);
   group.add(litter.group); terrain.onDig = (x, z, r) => litter.shove(x, z, r); let calls = 0;
-  const ground: Ground = { height: (x, z) => { let y = terrain.height(x, z); if (litter.treads.length) y = Math.max(y, litter.over(x, z)); return under.length ? rise(under, x, z, y) : y; }, dig: (...a) => terrain.dig(...a) }, company = new Neighbours(shells, tall, ground), storm = company.storm; let strong = 1;
+  const ground: Ground = { height: (x, z) => { let y = terrain.height(x, z); if (litter.treads.length) y = Math.max(y, litter.over(x, z)); return under.length ? rise(under, x, z, y) : y; }, dig: (...a) => terrain.dig(...a) }, company = new Neighbours(shells, tall, ground, (s) => new Residents({ height: (x, z) => terrain.height(x, z), dig: (...a) => terrain.dig(...a) }, obstacles, perches, s, edge, density)), storm = company.storm; let strong = 1;
   return { group, solids, obstacles, company, weather: () => { const v = storm.push * strong * 20; return { murk: storm.murk, dark: storm.dark, roar: storm.roar, x: storm.x * v, z: storm.z * v }; }, update: (eye: THREE.Vector3, player: Seen) => {
     const p = player.position, k = player.scale ** 1.25; body.value.set(p.x, p.z, player.yaw, 0); middle.value.copy(p); shape.value.set(3.6 * k, 2.5 * k);
     if (calls % 6 === 0) { const step = player.scale * STEP, R = player.scale * 6.5 + 10; under = mounds.filter((m) => Math.abs(m.x - p.x) < R + m.wide && Math.abs(m.z - p.z) < R + m.wide && m.top - m.y < step); company.low.clear(); for (const m of under) company.low.add(m.lumps); }

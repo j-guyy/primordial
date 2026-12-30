@@ -74,10 +74,11 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
         for (const m of [...G.hangers, ...G.scorpions].map((h) => h.mind.mood)) out.seen[m] = (out.seen[m] ?? 0) + 1; if (![P.animal.position.x, P.animal.position.y, P.camera.position.y].every(Number.isFinite)) { out.broke = t; break; }
       }
       press([]); P.step(1 / 30, 900); out.time = Math.round(t); out.real = Math.round((performance.now() - t0) / 1000); out.stage = L.stage; out.eaten = L.eaten; out.deaths = L.deaths; out.scar = L.scar; out.hunted = L.hunted;
-      out.known = Object.fromEntries(['isotelus', 'megalograptus', 'treptoceras', 'oenonites'].map((k) => [k, G.sea.journal.of(k)])); out.foiled = G.hangers.map((h) => [h.mind.foiled, h.mind.missed]); out.card = document.querySelector('#card')?.textContent.slice(0, 40); return out;
+      out.known = Object.fromEntries(['isotelus', 'megalograptus', 'treptoceras', 'oenonites', 'flexicalymene', 'promopalaeaster', 'cyclonema', 'rafinesquina'].map((k) => [k, G.sea.journal.of(k)])); out.foiled = G.hangers.map((h) => [h.mind.foiled, h.mind.missed]); out.card = document.querySelector('#card')?.textContent.slice(0, 40); return out;
     }, [careful]);
     console.log(name, JSON.stringify(r)); check(!r.broke, `${name}: nothing breaks`);
     if (careful || calm) { check(r.stage === 4, `${name}: grows up in ${r.time} s`); check(!r.hunted && /Fully grown/.test(r.card ?? ''), `${name}: the hunters leave a grown one alone, and the card says so`); check(r.known.isotelus === 3 && r.known.oenonites === 3, `${name}: the database fills in`); }
+    if (careful || calm) check(['flexicalymene', 'promopalaeaster', 'cyclonema', 'rafinesquina'].every((k) => r.known[k] >= 1), `${name}: the small neighbours are met along the way`);
     if (calm) check(r.known.treptoceras >= 1 && r.known.megalograptus >= 1, 'calm sea: both hunters come by to be looked at'); if (calm) check(r.deaths === 0 && !r.seen.chase && !r.seen.drop, 'calm sea: no hunting'); else if (careful) { check(r.storms >= 1, 'a storm passes'); check(r.known.megalograptus >= 1 && r.known.treptoceras >= 1, 'both hunters are met'); check(r.deaths <= 3, `careful life: ${r.deaths} deaths`); } else check(r.deaths >= 1, 'careless life: gets eaten');
     await page.reload(); await page.waitForSelector('body.ready'); const save = await page.evaluate(() => JSON.parse(localStorage.getItem('primordial.life')));
     check(save.period === 'ordovician' && save.lives.isotelus?.stage === r.stage, `${name}: the life is saved`); return page.context().close();

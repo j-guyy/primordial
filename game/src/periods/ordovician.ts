@@ -3,6 +3,8 @@ import { isotelus } from '../creature/isotelus.ts';
 import { OHIO } from '../data/ohio.ts';
 import { SeaScorpion } from '../creature/megalograptus.ts';
 import { jawedWorms, treptocerasFlock } from '../creature/treptoceras.ts';
+import { clamFlock, FLEXI_CURL, flexiFlock, lampFlock, snailFlock, starFlock } from '../creature/residents.ts';
+import { coil } from '../creature/kit.ts';
 import { IsotelusLife } from '../game/isotelus-life.ts';
 import { ISOTELUS_STAGES } from '../game/life.ts';
 import { standing } from '../ui/studio.ts';
@@ -30,5 +32,9 @@ export const ordovician: Period = {
     megalograptus: () => { const w = new SeaScorpion(flat, () => {}, texture), m = standing(w); let t = 0; return { ...m, size: 7.6, live: (dt) => { t += dt; w.reach = Math.max(0, Math.sin(t * 0.55)) ** 6; w.pose2(dt); } }; },
     treptoceras: () => { const f = treptocerasFlock(1, 1.4), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 7, mid: 7.4, live: (dt) => { t += dt; f.set(0, { x: 0, y: 8.6 + 0.25 * Math.sin(t * 0.8), z: 0 }, 11, 0.4, -Math.PI / 2 + 0.05 * Math.sin(t * 0.6), t * 1.6, 1, 0.5 * Math.max(0, Math.sin(t * 0.5)) ** 4); } }; },
     oenonites: () => { const f = jawedWorms(1, 1.6), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 5, live: (dt) => { t += dt; f.set(0, { x: 0, y: 0.45, z: 0 }, 11, 0, 0, t * 3.2, 0.9); } }; },
+    flexicalymene: () => { const f = flexiFlock(1, 1.7), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 5, mid: 1.4, live: (dt) => { t += dt; const act = Math.min(1, Math.max(0, Math.sin(t * 0.5) * 2.4 - 0.9)); f.set(0, { x: 0, y: 0.1 + coil(FLEXI_CURL, act).sink * 9, z: 0 }, 9, 0, 0, t * 5, act > 0.05 ? 0 : 0.8, act); } }; },
+    promopalaeaster: () => { const f = starFlock(1, 1.7), c = clamFlock(1, 1.6), group = new THREE.Group(); let t = 0; group.add(f.mesh, c.mesh); return { group, size: 5, mid: 1.2, live: (dt) => { t += dt; const act = Math.min(1, Math.max(0, 0.5 - Math.cos(t * 0.35) * 0.9)); f.set(0, { x: 0, y: act * 2.2, z: 0 }, 9.4, 0.3, 0, 0, 0, act); c.set(0, { x: 0, y: act * 0.4 - 1.2, z: 0 }, act > 0.5 ? 4.2 : 0, 0.9, 0, 0, 0, act * 0.25); } }; },
+    cyclonema: () => { const f = snailFlock(1, 1.8), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 4, mid: 2.6, live: (dt) => { t += dt; f.set(0, { x: 0, y: 0, z: 0 }, 6, 0, 0, t, 1); } }; },
+    rafinesquina: () => { const f = lampFlock(1, 1.8), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 4, mid: 1, live: (dt) => { t += dt; const k = t % 7; f.set(0, { x: 0, y: 0.1 + 0.9 * Math.max(0, Math.sin(Math.min(1, Math.max(0, k - 5) * 1.6) * Math.PI)), z: 0 }, 7, 0, 0, 0, 0, k < 5 ? Math.min(0.55, k * 0.4) : Math.max(0, 0.55 - (k - 5) * 8)); } }; },
   }; },
 };
