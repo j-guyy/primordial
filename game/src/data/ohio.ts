@@ -26,6 +26,11 @@ const BOWSHER: [string, string] = ['Bowsher, 1955', 'https://kuscholarworks.ku.e
 const MOATS: [string, string] = ['Dattilo, Meyer and Dewing, 2007', 'https://studio.m-anage.com/gsa/2007SC/webprogram/Paper120032.html'];
 const GAPE: [string, string] = ['Dattilo and others, 2024', 'https://doi.org/10.1111/pala.12697'];
 const ATLAS: [string, string] = ['Digital Atlas of Ordovician Life', 'https://www.ordovicianatlas.org/'];
+const AMBO: [string, string] = ['Digital Atlas of Ordovician Life', 'https://www.ordovicianatlas.org/atlas/mollusca/bivalvia/pterioida/ambonychiidae/ambonychia/'];
+const CARNEY: [string, string] = ['Digital Atlas of Ordovician Life', 'https://ordovicianatlas.org/atlas/echinodermata/edrioasteroidea/isorophida/hemicystitidae/carneyella/carneyella-pliea'];
+const EDRIO: [string, string] = ['Florida Museum', 'https://www.floridamuseum.ufl.edu/fossilproject/blog/fossil-edrioasteroids/'];
+const GRAPT: [string, string] = ['Digital Atlas of Ordovician Life', 'https://www.ordovicianatlas.org/atlas/hemichordata/graptolithina/graptoloidea/diplograptidae/arnheimograptus/'];
+const ARNHEIM: [string, string] = ['Mitchell, 1975', 'https://core.ac.uk/download/159555958.pdf'];
 
 /** The creature database for the sea over Ohio, about 446 million years ago. */
 export const OHIO: Creature[] = [
@@ -178,6 +183,53 @@ export const OHIO: Creature[] = [
       { text: 'It looks like a clam but is not one. Lamp shells are a separate branch of animals, and a few kinds are still alive.', evidence: 'fossil', source: ATLAS },
       { text: 'Fine ribs of different strengths spread from its straight hinge.', evidence: 'fossil', source: ATLAS },
       { text: 'It was long thought to lie with its bulging half down. The rings in the mud, and what grew on its shell, point to bulging half up, as here.', evidence: 'inferred', source: GAPE },
+    ],
+  },
+  {
+    id: 'ambonychia', name: 'Ambonychia', full: 'Ambonychia alata', kind: 'Clam', size: 'About 6 cm across', lengthCm: 5.8, ready: true,
+    intro: 'A clam that did not dig itself in. It held on by a tuft of threads, much as mussels do today.',
+    toObserve: 'Come so close to one that it shuts.', toUnderstand: 'Find one with a Carneyella on its side.',
+    lived: [
+      { text: 'Its two halves leave a gap at the front, below the beak. Threads came out there and tied it down.', evidence: 'inferred', source: AMBO },
+      { text: 'It stayed in one place above the mud and filtered its food from the water.', evidence: 'inferred', source: AMBO },
+      { text: 'Other animals grew on it, among them small relatives of starfish such as Carneyella.', evidence: 'fossil', source: EDRIO },
+      { text: 'That it held on to moss animals here, and how quickly it shut, are our guesses.', evidence: 'guess' },
+    ],
+    known: [
+      { text: 'Each half has 24 to 28 strong ribs that spread from the beak.', evidence: 'fossil', source: ATLAS },
+      { text: 'One measured shell is 58 mm high, 56 mm broad and 20 mm thick.', evidence: 'fossil', source: ATLAS },
+      { text: 'Older books call it <i>Byssonychia</i>, after the threads.', evidence: 'fossil', source: ATLAS },
+      { text: 'Its colours and its soft body are not known.', evidence: 'guess' },
+    ],
+  },
+  {
+    id: 'carneyella', name: 'Carneyella', full: 'Carneyella pilea', kind: 'Edrioasteroid, a relative of starfish', size: 'About 1.5 cm across', lengthCm: 1.5, ready: true,
+    intro: 'A disc no bigger than a button that spent its life fixed to a shell. Edrioasteroids died out long ago.',
+    toObserve: 'Find three of them.', toUnderstand: 'Find six of them. Look on empty nautiloid shells, on clams and on living Rafinesquina.',
+    lived: [
+      { text: 'Animals like this grew on hard things, most often on the shells of Rafinesquina and Ambonychia.', evidence: 'fossil', source: EDRIO },
+      { text: 'Five grooves on top carried food to the mouth in the middle, probably with tiny hairs and slime.', evidence: 'inferred', source: EDRIO },
+      { text: 'Small plates covered the grooves. That they opened to feed and shut in danger, as here, is our guess.', evidence: 'guess' },
+    ],
+    known: [
+      { text: 'Its grooves are shorter and straighter than those of its larger neighbour <i>Isorophus</i>.', evidence: 'fossil', source: CARNEY },
+      { text: 'It is found in several layers around Cincinnati, including the one this level is based on.', evidence: 'fossil', source: CARNEY },
+      { text: 'We found no scientific measurement. The size here follows one specimen from a fossil dealer.', evidence: 'guess' },
+    ],
+  },
+  {
+    id: 'graptolites', name: 'Graptolites', full: 'Graptolites', kind: 'Drifting colonies', size: 'Each colony about 1 cm long', lengthCm: 1, ready: true,
+    intro: 'Each saw-edged thread is a colony of many tiny animals. Every tooth of the saw is the cup that one of them lived in.',
+    toObserve: 'Stay close to a drifting cloud of them.', toUnderstand: 'Meet three clouds of them.',
+    lived: [
+      { text: 'Colonies like these drifted in open water and filtered their food from it.', evidence: 'inferred', source: GRAPT },
+      { text: 'That they drifted in loose clouds, and so close to the bottom, is our guess.', evidence: 'guess' },
+      { text: 'The feeding arms are not known from fossils. They follow small animals alive today that are thought to be their nearest relatives.', evidence: 'inferred', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Graptolite'] },
+    ],
+    known: [
+      { text: 'Tiny graptolites of this kind come from the Arnheim rocks of Ohio, just below the layer this level is based on.', evidence: 'fossil', source: ARNHEIM },
+      { text: 'We found none reported from this very layer, so their being here is a guess.', evidence: 'guess' },
+      { text: 'In rock they are usually flat, dark marks that look like pencil writing. Their name means "writing on stone".', evidence: 'fossil', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Graptolite'] },
     ],
   },
 ];

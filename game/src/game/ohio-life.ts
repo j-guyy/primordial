@@ -19,7 +19,7 @@ export interface Quarry { x: number; z: number; altitude: number; length: number
 
 /** What every life in the Ohio sea has in common: the sea scorpion, and meeting the small neighbours. */
 export abstract class OhioLife extends Chapter<Neighbours> {
-  protected probe = new THREE.Vector3(); private seen = { snap: 0, perch: 0 };
+  protected probe = new THREE.Vector3(); private seen = { snap: 0, perch: 0, button: 0, drift: 0 };
   /** What to do about a Flexicalymene that has rolled up. */
   protected ballTip = 'Stand back and keep still, and it will open again.';
 
@@ -66,12 +66,16 @@ export abstract class OhioLife extends Chapter<Neighbours> {
   protected met(news: { kind: News; x: number; z: number }[]): void {
     const { journal, hud, sound } = this.sea, { position: p } = this.player, say = (name: string, text: string) => { if (!hud.busy && this.once(name)) hud.tip(text, 6); };
     for (const n of news) {
-      this.probe.set(n.x, this.sea.terrain.height(n.x, n.z) + 1, n.z); if (Math.hypot(n.x - p.x, n.z - p.z) > 18 + this.life.length * 1.2 || (n.kind !== 'perched' && !this.onScreen(this.probe))) continue; const learn = (id: string, to: 1 | 2 | 3) => { for (const l of [1, 2, 3] as const) if (l <= to) journal.learn(id, l); };
+      this.probe.set(n.x, this.sea.terrain.height(n.x, n.z) + 1, n.z); if (Math.hypot(n.x - p.x, n.z - p.z) > 18 + this.life.length * 1.2 || (!['perched', 'button', 'guest', 'drift'].includes(n.kind) && !this.onScreen(this.probe))) continue; const learn = (id: string, to: 1 | 2 | 3) => { for (const l of [1, 2, 3] as const) if (l <= to) journal.learn(id, l); };
       if (n.kind === 'rolled') { learn('flexicalymene', 2); say('ball', `<i>Flexicalymene</i> has rolled into a ball. ${this.ballTip}`); }
       if (n.kind === 'opened') learn('flexicalymene', 3);
       if (n.kind === 'snapped') { sound.step(2.2, 0.16); this.seen.snap++; learn('rafinesquina', this.seen.snap >= 8 ? 3 : this.seen.snap >= 3 ? 2 : 1); say('snap', 'That shell was alive. <i>Rafinesquina</i> snaps its two halves shut and hops away.'); }
       if (n.kind === 'dugout') { learn('rafinesquina', 3); say('dugout', 'The storm buried the living shells. They clap themselves free of the mud.'); }
       if (n.kind === 'finished') { learn('promopalaeaster', 3); say('star', '<i>Promopalaeaster</i> has pulled the clam open and eaten it.'); }
+      if (n.kind === 'shut') { learn('ambonychia', 2); say('clam', 'A clam, tied to the branches by its own threads. <i>Ambonychia</i> shuts when something comes close.'); }
+      if (n.kind === 'button') { this.seen.button++; learn('carneyella', this.seen.button >= 6 ? 3 : this.seen.button >= 3 ? 2 : 1); say('button', 'The small disc on this shell is an animal: <i>Carneyella</i>, a relative of starfish.'); }
+      if (n.kind === 'guest') learn('ambonychia', 3);
+      if (n.kind === 'drift') { this.seen.drift++; learn('graptolites', this.seen.drift >= 3 ? 3 : 1); say('drift', 'Graptolites are drifting past. Each little saw is a whole colony.'); }
       if (n.kind === 'perched') { this.seen.perch++; learn('cyclonema', this.seen.perch >= 5 ? 3 : this.seen.perch >= 3 ? 2 : 1); say('perch', 'A snail sits on top of this sea lily. <i>Cyclonema</i> lived on them, and probably fed on their droppings.'); }
     }
   }
