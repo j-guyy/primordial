@@ -7,6 +7,8 @@ import type { Terrain } from './terrain.ts';
 import { HOME } from './bounds.ts';
 import type { Obstacle } from './flora.ts';
 import type { Bulk, Solids } from './solid.ts';
+import type { Body } from './apart.ts';
+import { cambrian } from './bodies.ts';
 
 /** Sizes are typical adults in cm, kept within the range of the fossils. */
 export const SIZE: Record<string, number> = { marrella: 2, waptia: 5, metaspriggina: 6, opabinia: 6, sanctacaris: 8, hallucigenia: 2.6, wiwaxia: 3.6, haplophrentis: 3, canadaspis: 5, cambroraster: 22, burgessomedusa: 15, liangshanella: 0.32, elrathina: 2 };
@@ -32,7 +34,7 @@ const CROWD = 11, MANY = 4;
 const MURK = 7, CLOUD = 5;
 
 /** The shapes of the others, for a length of 1. */
-const BULK: Record<string, Bulk> = { opabinia: { front: 0.82, back: 0.5, wide: 0.16, tall: 0.08 }, sanctacaris: { front: 0.56, back: 0.5, wide: 0.2, tall: 0.09 }, hallucigenia: { front: 0.45, back: 0.45, wide: 0.09, tall: 0.08 }, wiwaxia: { front: 0.45, back: 0.5, wide: 0.3, tall: 0.25 }, haplophrentis: { front: 0.42, back: 0.5, wide: 0.28, tall: 0.1 }, cambroraster: { front: 0.5, back: 0.5, wide: 0.36, tall: 0.09 }, burgessomedusa: { front: 0.18, back: 0.18, wide: 0.18, tall: 0.18 }, elrathina: { front: 0.5, back: 0.5, wide: 0.26, tall: 0.1 } };
+export const BULK: Record<string, Bulk> = { opabinia: { front: 0.82, back: 0.5, wide: 0.16, tall: 0.08 }, sanctacaris: { front: 0.56, back: 0.5, wide: 0.2, tall: 0.09 }, hallucigenia: { front: 0.45, back: 0.45, wide: 0.09, tall: 0.08 }, wiwaxia: { front: 0.45, back: 0.5, wide: 0.3, tall: 0.25 }, haplophrentis: { front: 0.42, back: 0.5, wide: 0.28, tall: 0.1 }, cambroraster: { front: 0.5, back: 0.5, wide: 0.36, tall: 0.09 }, burgessomedusa: { front: 0.18, back: 0.18, wide: 0.18, tall: 0.18 }, elrathina: { front: 0.5, back: 0.5, wide: 0.26, tall: 0.1 } };
 /** Cambroraster as a set of balls, for a length of 1: across, along and radius. */
 const PLATE: [number, number, number][] = [[0, 0.4, 0.07], [0, 0.25, 0.085], [0, 0.1, 0.085], [0, -0.05, 0.07], [0, -0.2, 0.055], [0, -0.35, 0.045], ...[-1, 1].flatMap((s): [number, number, number][] => [[s * 0.14, 0.36, 0.07], [s * 0.13, 0.22, 0.08], [s * 0.13, 0.08, 0.07], [s * 0.25, 0.26, 0.065], [s * 0.25, 0.12, 0.065], [s * 0.25, -0.02, 0.055], [s * 0.3, 0.05, 0.055], [s * 0.29, -0.14, 0.045]])];
 
@@ -76,7 +78,7 @@ export class Community {
     for (let k = 0; k < 8 && all.length; k++) {
       const from = k < 4 && thin.length ? thin : all, o = from[Math.floor(Math.random() * from.length)], a = Math.random() * 6.28, low = this.terrain.height(o.x, o.z) + 0.9 + Math.random() * 1.2, path: Loner['path'] = [];
       for (let i = 0; i < 6; i++) { const p = this.stem(o, a, low + i * 0.4), last = path[path.length - 1]; if (!p || (last && Math.hypot(p.x - last.x, p.z - last.z) > 0.42)) break; path.push({ x: p.x, y: p.y, z: p.z, yaw: a + Math.PI }); }
-      if (path.length < 3) continue; l.path = path;
+      if (path.length < 3 || this.loners.some((n) => n !== l && n.gone <= 0 && n.path.length > 0 && Math.hypot(n.path[0].x - path[0].x, n.path[0].z - path[0].z) < l.length * 1.6)) continue; l.path = path; // not where another one climbs
       // Only where there is room for its body between the branches, all the way along.
       let room = true; for (let t = 0; t <= path.length - 1 && room; t += 0.25) { const q = this.perch(l, t); for (const lean of [-0.12, 0.12]) if (this.solids.depth(q, q.yaw, Math.PI / 2 - q.lean + lean, l.length, BULK.hallucigenia) > 0.02) room = false; } if (!room) { l.path = []; continue; }
       l.along = Math.random() * (path.length - 1); l.way = 1; return true;
@@ -158,6 +160,7 @@ export class Community {
     l.y += clamp((want - l.y) * 0.4, -0.7, 0.5 + stroke) * dt; this.solids.push(l, l.yaw, 0, l.length, BULK.burgessomedusa); l.y = Math.max(l.y, this.terrain.height(l.x, l.z) + l.length * 0.53);
     l.phase += dt * 1.7; const lean = clamp(wrapAngle(l.goal - l.yaw), -1, 1) * 0.3 * dt; l.yaw += lean; l.pitch = Math.PI / 2 - 0.16 - 0.05 * Math.sin(l.phase * 0.31); this.art[l.id].set(l.i, l, l.length, l.yaw, l.pitch, l.phase, 1);
   }
+  outlines(): Iterable<Body> { return cambrian(this); }
   /** What small swimmers keep clear of besides the hunters. */
   get hazards(): Danger[] { return this.loners.filter((l) => l.gone <= 0 && (l.id === 'cambroraster' || l.id === 'burgessomedusa')).map((l) => ({ x: l.x, y: l.id === 'cambroraster' ? l.y : l.y + BELL.mouth * l.length, z: l.z, speed: 0, reach: l.id === 'cambroraster' ? l.length * 0.62 : 9 })); }
   /** The jellyfish whose tentacles touch a body of this half width at this point, if any. */

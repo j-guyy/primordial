@@ -13,6 +13,8 @@ import { sheltered, Shoal, type Fish } from '../world/shoal.ts';
 import { ARMOURED, FILLING, TINY, type Local } from '../world/community.ts';
 import { clamp, damp } from '../core/noise.ts';
 import { BIG } from '../world/bounds.ts';
+import type { Body } from '../world/apart.ts';
+import { shoal, swimmer, walker } from '../world/bodies.ts';
 
 const FULL = ANOMALOCARIS.length.value, EDGE = BIG;
 
@@ -32,6 +34,8 @@ export class AnomalocarisLife extends Chapter {
   private get prey(): number { return clamp(this.life.length * 0.2, 2.6, 5.5); }
 
   readonly roam = { near: 45, far: 140, edge: EDGE - 20 };
+  *outlines(): Generator<Body> { if (this.life.alive) yield swimmer(this.player, { player: true }); for (const n of this.crowd.list) if (n.gone <= 0) yield walker(n.body); yield* shoal(this.shoal); }
+  override get clasped() { const h = this.held; return [h?.fish, h?.walker?.body.position, h?.local?.fish, h?.local?.loner]; }
   get dangers() { return this.life.alive ? [this.threat(this.player.position, this.player.speed, 8 + this.life.length * 0.6)] : []; }
 
   begin(first = false): void {

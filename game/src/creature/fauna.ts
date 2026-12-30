@@ -9,7 +9,7 @@ const mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b
 const X: P3 = [1, 0, 0], Y: P3 = [0, 1, 0], Z: P3 = [0, 0, 1];
 /** A trunk along z with separate half width and half height; `rings` puts a groove between segments. */
 const trunk = (k: Kit, from: number, to: number, w: (t: number) => number, h: (t: number) => number, y: (t: number) => number, o: Part, steps: number, sides = 14) =>
-  k.surface(Math.round(steps * Math.max(0.6, k.detail)), Math.max(8, Math.round(sides * k.detail)), (u, v) => { const q = v * Math.PI * 2; return [Math.sin(q) * w(u), y(u) + Math.cos(q) * h(u), lerp(from, to, u)]; }, o);
+  k.body(from, to, w, h, y, o, Math.round(steps * Math.max(0.6, k.detail)), Math.max(8, Math.round(sides * k.detail)));
 const ringed = (t: number, n: number, deep: number) => 1 - deep * Math.pow(Math.abs(Math.cos(t * n * Math.PI)), 6);
 const round = (t: number, a = 0.5, b = 0.5) => Math.pow(Math.sin(Math.PI * clamp(t, 0.002, 0.998) ** (Math.log(0.5) / Math.log(a / (a + b)))), 0.6);
 const point = (r: number, tip = 0.12) => (t: number) => r * lerp(1, tip, t);
@@ -116,15 +116,19 @@ function hallucigenia(k: Kit): Kit {
 /** Wiwaxia corrugata: a slug-like foot under overlapping ribbed scales, with two rows of tall ribbed spines. */
 function wiwaxia(k: Kit): Kit {
   const rand = rng(41), gold: P3 = [0.42, 0.28, 0.09], deep: P3 = [0.12, 0.1, 0.05], green: P3 = [0.16, 0.2, 0.1];
-  const W = 0.27, H = 0.23, dome = (a: number, s: number, out = 1): P3 => { const r = Math.pow(Math.max(0, Math.sin(Math.PI * clamp(s, 0.01, 0.99))), 0.55); return [Math.sin(a) * W * r * out, 0.03 + Math.cos(a) * H * r * out, lerp(0.46, -0.46, s)]; };
+  const W = 0.27, H = 0.23, dome = (a: number, s: number, out = 1): P3 => { const r = Math.pow(Math.max(0, Math.sin(Math.PI * clamp(s, 0.0008, 0.9992))), 0.55); return [Math.sin(a) * W * r * out, 0.03 + Math.cos(a) * H * r * out, lerp(0.46, -0.46, s)]; };
   k.surface(18, 16, (u, v) => { const p = dome((v - 0.5) * 3.3, u, 0.95); p[1] = Math.max(p[1], 0.012); return p; }, { color: deep, lift: 0.004 });
-  k.surface(18, 10, (u, v) => { const r = Math.pow(Math.sin(Math.PI * clamp(u, 0.01, 0.99)), 0.5), x = (v - 0.5) * 2; return [x * W * 1.02 * r, 0.004 + 0.012 * (1 - x * x) + 0.008 * Math.abs(x), lerp(0.445, -0.46, u)]; }, { color: [0.34, 0.19, 0.13], thin: 0.4, lift: 0.004 }); // the foot
+  k.surface(18, 10, (u, v) => { const r = Math.pow(Math.sin(Math.PI * clamp(u, 0.0008, 0.9992)), 0.5), x = (v - 0.5) * 2; return [x * W * 1.02 * r, 0.004 + 0.012 * (1 - x * x) + 0.008 * Math.abs(x), lerp(0.445, -0.46, u)]; }, { color: [0.34, 0.19, 0.13], thin: 0.4, lift: 0.004 }); // the foot
   both((side) => {
     for (let row = 0; row < 5; row++) for (let i = 0; i < 13; i++) { // four main rows a side, and small crescents along the bottom edge
       const low = row === 4, a = side * (low ? 1.52 : 0.17 + row * 0.34 + rand() * 0.05), s = 0.075 + (i + (row % 2) * 0.5) / 14.2, base = dome(a, s, 0.96), L = (low ? 0.075 : 0.13) * (0.75 + 0.5 * Math.sin(Math.PI * s)), wide = (low ? 0.036 : 0.05) * (0.7 + 0.5 * Math.sin(Math.PI * s));
       const out: P3 = [Math.sin(a), Math.cos(a), 0], across: P3 = [Math.cos(a), -Math.sin(a), 0], lift = 0.022 + rand() * 0.016, tone = rand();
       k.surface(k.detail < 1 ? 3 : 5, k.detail < 1 ? 4 : 6, (u, v) => { const e = (v - 0.5) * 2, half = wide * Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.pow(clamp(u * 0.93 + 0.04), 0.8)))), r = 0.012 + lift * u - 0.012 * e * e + 0.004 * Math.cos(e * 9.4), down = low ? -0.012 * u : 0; return [base[0] + across[0] * e * half + out[0] * r, Math.max(0.006, base[1] + across[1] * e * half + out[1] * r + down), base[2] - u * L]; },
         { color: (u, v) => mix3(mix3(gold, green, tone * 0.8), deep, 0.55 * (1 - u) + 0.35 * (Math.round(v * 6) % 2)), lift: 0.004 });
+    }
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 4; i++) { // small sclerites close over the front
+      const a = side * (0.2 + i * 0.4 + row * 0.18), b = dome(a, 0.012 + row * 0.03, 0.98), L = 0.06 + 0.02 * row, tone = rand();
+      k.surface(5, 6, (u, v) => { const e = (v - 0.5) * 2, half = (0.036 + 0.008 * row) * Math.sqrt(Math.max(0, Math.sin(Math.PI * (u * 0.9 + 0.06)))), r = 0.006 + u * L * 0.34; return [b[0] + Math.cos(a) * e * half + Math.sin(a) * r, Math.max(0.006, b[1] - Math.sin(a) * e * half + Math.cos(a) * r), b[2] + 0.008 - u * L * 0.8]; }, { color: (u) => mix3(mix3(gold, green, tone * 0.8), deep, 0.55 * (1 - u)), lift: 0.004 });
     }
     for (let i = 0; i < 8; i++) { // spines: tall in the middle, shorter at both ends
       const s = 0.17 + i * 0.094, b = dome(side * 0.52, s, 0.98), L = 0.54 * (0.42 + 0.58 * Math.sin(Math.PI * clamp(s + 0.03))) * (0.9 + rand() * 0.18);
@@ -149,7 +153,7 @@ function haplophrentis(k: Kit): Kit {
 /** Sanctacaris uncata: a broad head shield over five pairs of spiny grasping limbs and a sixth pair like feelers, eleven trunk segments and a paddle tail. */
 function sanctacaris(k: Kit): Kit {
   const back: P3 = [0.34, 0.1, 0.05], edge: P3 = [0.55, 0.3, 0.13], leg: P3 = [0.52, 0.27, 0.15], z0 = 0.2, step = 0.05, w = (i: number) => lerp(0.15, 0.072, Math.pow(i / 10, 1.25));
-  k.surface(18, 24, (u, v) => { const q = (v - 0.5) * Math.PI, a = u * Math.PI, r = Math.sin(a * 0.5); return [Math.sin(q) * 0.172 * r * (1 - 0.1 * u), 0.012 + 0.06 * Math.cos(a * 0.5) * 1 + 0.012 * Math.cos(q), lerp(0.33, v < 0 ? 0 : 0.33 + 0.165 * Math.cos(q) * 1, r) - 0.09 * r * Math.sin(Math.abs(q)) ** 6]; }, { color: (u) => mix3(back, edge, smooth(0.75, 1, u) * 0.8) }); // front of the shield
+  k.surface(18, 24, (u, v) => { const q = (v - 0.5) * Math.PI, a = lerp(0.03, 1, u) * Math.PI, r = Math.sin(a * 0.5); return [Math.sin(q) * 0.172 * r * (1 - 0.1 * u), 0.012 + 0.06 * Math.cos(a * 0.5) * 1 + 0.012 * Math.cos(q), lerp(0.33, v < 0 ? 0 : 0.33 + 0.165 * Math.cos(q) * 1, r) - 0.09 * r * Math.sin(Math.abs(q)) ** 6]; }, { color: (u) => mix3(back, edge, smooth(0.75, 1, u) * 0.8) }); // front of the shield
   k.surface(8, 20, (u, v) => { const x = (v - 0.5) * 2, e = Math.sqrt(1 - Math.min(0.999, x * x)); return [x * lerp(0.155, 0.15, u), 0.012 + 0.06 * e * lerp(1, 0.8, u), lerp(0.335, 0.2, u) - 0.045 * Math.abs(x) ** 3]; }, { color: (u) => mix3(back, edge, smooth(0.8, 1, u) * 0.6) });
   for (let i = 0; i < 11; i++) { const a = w(i), z = z0 - i * step; k.surface(5, 18, (u, v) => { const x = (v - 0.5) * 2, e = Math.sqrt(1 - Math.min(0.999, x * x)); return [x * a * (1 + 0.05 * u), 0.004 + 0.052 * lerp(1, 0.6, i / 10) * e * (0.9 + 0.16 * u), z + 0.012 - u * 0.062 - 0.028 * Math.abs(x) ** 3]; }, { color: (u, v) => mix3(back, edge, clamp(smooth(0.75, 1, u) * 0.6 + smooth(0.3, 0.5, Math.abs(v - 0.5)) * 0.5)), lift: 0.006 }); }
   trunk(k, 0.3, -0.36, (t) => lerp(0.1, 0.045, t), (t) => lerp(0.028, 0.014, t), () => -0.008, { color: [0.42, 0.24, 0.15], lift: 0.006 }, 24, 12);
@@ -292,10 +296,10 @@ function elrathina(k: Kit): Kit {
 
 const MAKE: Record<string, { build: (k: Kit) => Kit; habit: Habit }> = {
   marrella: { build: marrella, habit: { roughness: 0.3, coat: 0.9 } }, opabinia: { build: opabinia, habit: { wave: 5, roughness: 0.36, coat: 0.7 } }, waptia: { build: waptia, habit: { wave: 4, roughness: 0.28, coat: 0.9 } },
-  metaspriggina: { build: metaspriggina, habit: { wave: 7.6, roughness: 0.26, coat: 1 } }, hallucigenia: { build: hallucigenia, habit: { wave: 5, roughness: 0.5, coat: 0.35 } }, wiwaxia: { build: wiwaxia, habit: { wave: 9, roughness: 0.34, coat: 0.8 } },
+  metaspriggina: { build: metaspriggina, habit: { grain: 0.35, wave: 7.6, roughness: 0.26, coat: 1 } }, hallucigenia: { build: hallucigenia, habit: { gait: 'walk', grain: 0.45, wave: 5, roughness: 0.5, coat: 0.35 } }, wiwaxia: { build: wiwaxia, habit: { wave: 9, roughness: 0.34, coat: 0.8 } },
   haplophrentis: { build: haplophrentis, habit: { roughness: 0.55, coat: 0.3 } }, sanctacaris: { build: sanctacaris, habit: { wave: 5, roughness: 0.3, coat: 0.9 } },
-  canadaspis: { build: canadaspis, habit: { wave: 5, roughness: 0.4, coat: 0.6 } }, cambroraster: { build: cambroraster, habit: { wave: 5, roughness: 0.42, coat: 0.6 } }, burgessomedusa: { build: burgessomedusa, habit: { wave: 3, roughness: 0.2, coat: 0.8, clear: true } },
-  liangshanella: { build: liangshanella, habit: { roughness: 0.36, coat: 0.7 } }, elrathina: { build: elrathina, habit: { roughness: 0.42, coat: 0.5 } },
+  canadaspis: { build: canadaspis, habit: { gait: 'walk', wave: 5, roughness: 0.4, coat: 0.6 } }, cambroraster: { build: cambroraster, habit: { wave: 5, roughness: 0.42, coat: 0.6 } }, burgessomedusa: { build: burgessomedusa, habit: { grain: 0.1, wave: 3, roughness: 0.2, coat: 0.8, clear: true } },
+  liangshanella: { build: liangshanella, habit: { roughness: 0.36, coat: 0.7 } }, elrathina: { build: elrathina, habit: { gait: 'walk', roughness: 0.42, coat: 0.5 } },
 };
 export type Kind = keyof typeof MAKE; export const FAUNA = Object.keys(MAKE);
 export const buildFauna = (id: string, detail = 1): Kit => MAKE[id].build(new Kit(detail));

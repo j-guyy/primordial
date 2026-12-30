@@ -16,6 +16,8 @@ import { Hangman } from './hangman.ts';
 import { Life, MEGALOGRAPTUS_STAGES, SOFT_TIME, WOUND_TIME, type Saved } from './life.ts';
 import { EDGE, OhioLife, type Quarry, type Stalker } from './ohio-life.ts';
 import { Ring } from './ring.ts';
+import type { Body } from '../world/apart.ts';
+import { grazers, hanging, scorpion, walker } from '../world/bodies.ts';
 
 const FULL = megalograptus.half * 2;
 /** Its pace on the bottom against that of the model, and how much faster it is off the bottom. Both are chosen for play. */
@@ -42,6 +44,9 @@ export class MegalograptusLife extends OhioLife {
   }
   get view() { const p = this.player, scale = Math.pow(this.life.length / 8, 0.8) * 1.12; return { position: p.position, yaw: p.yaw, scale, steps: p.steps, weight: Math.min(1.3, Math.sqrt(p.size)), digging: p.digging, swimming: p.swimming }; }
   /** How fast it walks at this size, in cm/s, unhurt and with a hard shell. */
+  *outlines(): Generator<Body> {
+    const p = this.player, m = this.other.mind; if (this.life.alive) yield walker(p, { player: true }); for (const s of this.scorpions) yield scorpion(s, p.position); yield hanging(m, this.sea.terrain.height(m.x, m.z) + m.h); yield* grazers(this.herd);
+  }
   private get walk(): number { return megalograptus.walk * BRISK * Math.pow(this.player.size, 0.35); }
   private get claw(): Claw { const p = this.player; return { x: p.position.x, z: p.position.z, yaw: p.yaw, length: this.life.length, altitude: p.altitude }; }
   private get rival(): Stalker { return this.scorpions[0]; }

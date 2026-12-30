@@ -59,14 +59,14 @@ function lampshell(k: Kit): Kit {
 // ---------------------------------------------------------------- Cyclonema
 /** The coiled shell, 1 unit high with its tip up: 3.4 whorls with fine ridges running along them. `u` runs from the tip to the mouth. */
 export function turban(u: number, v: number): P3 {
-  const turns = 3.4, f = u * turns * TAU, s = Math.exp((u - 1) * 2.15) * smooth(-0.04, 0.1, u), r = 0.28 * s, a = v * TAU, out = 0.235 * s + Math.cos(a) * r; return [Math.cos(f) * out, 0.99 - 0.71 * s + Math.sin(a) * r * 1.02, Math.sin(f) * out];
+  const turns = 4.4, f = u * turns * TAU, s = Math.exp((u - 1) * 2.78) * smooth(-0.004, 0.05, u), r = 0.28 * s, a = v * TAU, out = 0.235 * s + Math.cos(a) * r; return [Math.cos(f) * out, 0.99 - 0.71 * s + Math.sin(a) * r * 1.02, Math.sin(f) * out];
 }
 export const turbanPaint = (u: number, v: number): P3 => { const rib = 0.5 + 0.5 * Math.cos(v * TAU * 12), grow = 0.9 + 0.1 * Math.sin(u * 160); return mix3([0.17, 0.085, 0.05], mix3([0.5, 0.3, 0.16], [0.68, 0.5, 0.3], u), rib * 0.8).map((x) => x * grow) as P3; };
 function snail(k: Kit): Kit {
   const flesh: P3 = [0.52, 0.36, 0.25], tilt = 0.5, c = Math.cos(tilt), s = Math.sin(tilt);
   // The tip leans backwards over the foot.
   k.surface(Math.round(96 * k.detail), Math.round(48 * k.detail), (u, v) => { const [x, y, z] = turban(u, v), Y = y - 0.05; return [x, 0.09 + Y * c + z * s * 0.6, z * c - Y * s + 0.12]; }, { color: turbanPaint });
-  k.surface(Math.round(14 * k.detail), Math.round(18 * k.detail), (u, v) => { const a = u * Math.PI, q = v * TAU, w = 0.2 * (1 - 0.35 * Math.cos(a)); return [Math.sin(a) * Math.cos(q) * w, 0.06 + Math.max(-0.06, Math.sin(a) * Math.sin(q) * 0.09), 0.06 + Math.cos(a) * 0.5]; }, { color: flesh, thin: 0.35, pivot: [0, 0.05, 0], axis: [1, 0, 0], lift: 0.012 });
+  k.surface(Math.round(14 * k.detail), Math.round(18 * k.detail), (u, v) => { const a = u * Math.PI, q = v * TAU, w = 0.2 * (1 - 0.35 * Math.cos(a)); return [Math.sin(a) * Math.cos(q) * w, 0.06 + Math.max(-0.06, Math.sin(a) * Math.sin(q) * 0.09) + (Math.sin(q) > 0 ? 0.13 * Math.sin(q) * Math.exp(-(((Math.cos(a) - 0.1) / 0.42) ** 2)) : 0), 0.06 + Math.cos(a) * 0.5]; }, { color: flesh, thin: 0.35, pivot: [0, 0.05, 0], axis: [1, 0, 0], lift: 0.012 });
   both((q) => k.tube([[q * 0.07, 0.09, 0.47], [q * 0.13, 0.15, 0.58], [q * 0.17, 0.14, 0.7]], (t) => 0.02 * (1 - 0.7 * t), { color: flesh, thin: 0.5, pivot: [q * 0.07, 0.09, 0.47], axis: [0, 1, 0], swing: q * 0.16 }, 6, 5)); return k;
 }
 
