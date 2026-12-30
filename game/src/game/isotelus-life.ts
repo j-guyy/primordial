@@ -8,6 +8,7 @@ import type { Flock } from '../creature/kit.ts';
 import { Burrows, type Burrow } from '../world/burrows.ts';
 import type { Local } from '../world/community.ts';
 import type { Neighbours } from '../world/ohio.ts';
+import type { News } from '../world/residents.ts';
 import type { Phase } from '../world/storm.ts';
 import { Chapter, key, type Sea } from './chapter.ts';
 import { Hangman } from './hangman.ts';
@@ -148,13 +149,28 @@ export class IsotelusLife extends Chapter<Neighbours> {
       if (grab && alive && wanted) this.grabbed(h);
       warn(mood === 'drop' || mood === 'grope' && d < len * 0.4 ? 1 : mood === 'notice' ? 0.75 : 0, m.x, m.z);
     });
-    community.near = near;
+    community.near = near; const small = community.small; small.puff = sea.silt.puff; small.update(dt, { x: me.x, z: me.z, yaw: me.yaw, length: L, speed, digging: me.digging }, near.filter((n) => n.id === 'megalograptus'), alive, (x, y, z) => playing && this.onScreen(this.probe.set(x, y, z))); if (playing) this.met(small.news);
     // In a calm sea there are no escapes to learn from, so staying close for a good while teaches the rest.
     if (sea.calm && playing) { for (const a of near) if (journal.of(a.id) === 2 && Math.hypot(a.x - me.x, a.z - me.z) < a.length * 3 + 10 && (this.watched += dt) > 12) { this.watched = 0; journal.learn(a.id, 3); } }
     return out;
   }
   /** How high an animal hanging in the water has to stay to clear whatever stands here. */
   private above(x: number, z: number, length: number): number { let y = 0; const floor = this.sea.terrain.height(x, z); for (const o of this.sea.community.tall) if (Math.abs(o.x - x) < o.r + 8 && Math.abs(o.z - z) < o.r + 8 && Math.hypot(o.x - x, o.z - z) < o.r + length * 0.09) y = Math.max(y, o.top - floor + length * 0.06); return y; }
+
+  private seen = { snap: 0, perch: 0 };
+  /** What the small neighbours did just now, as far as the player could see it. */
+  private met(news: { kind: News; x: number; z: number }[]): void {
+    const { journal, hud, sound } = this.sea, { position: p } = this.player;
+    for (const n of news) {
+      this.probe.set(n.x, this.sea.terrain.height(n.x, n.z) + 1, n.z); if (Math.hypot(n.x - p.x, n.z - p.z) > 18 + this.life.length * 1.2 || (n.kind !== 'perched' && !this.onScreen(this.probe))) continue; const learn = (id: string, to: 1 | 2 | 3) => { for (const l of [1, 2, 3] as const) if (l <= to) journal.learn(id, l); };
+      if (n.kind === 'rolled') { learn('flexicalymene', 2); if (this.once('ball')) hud.tip('<i>Flexicalymene</i> has rolled into a ball. Stand back and keep still, and it will open again.', 6); }
+      if (n.kind === 'opened') learn('flexicalymene', 3);
+      if (n.kind === 'snapped') { sound.step(2.2, 0.16); this.seen.snap++; learn('rafinesquina', this.seen.snap >= 8 ? 3 : this.seen.snap >= 3 ? 2 : 1); if (this.once('snap')) hud.tip('That shell was alive. <i>Rafinesquina</i> snaps its two halves shut and hops away.', 6); }
+      if (n.kind === 'dugout') { learn('rafinesquina', 3); if (this.once('dugout')) hud.tip('The storm buried the living shells. They clap themselves free of the mud.', 6); }
+      if (n.kind === 'finished') { learn('promopalaeaster', 3); if (this.once('star')) hud.tip('<i>Promopalaeaster</i> has pulled the clam open and eaten it.', 5); }
+      if (n.kind === 'perched') { this.seen.perch++; learn('cyclonema', this.seen.perch >= 5 ? 3 : this.seen.perch >= 3 ? 2 : 1); if (this.once('perch')) hud.tip('A snail sits on top of this sea lily. <i>Cyclonema</i> lived on them, and probably fed on their droppings.', 6); }
+    }
+  }
 
   private weather(p: Phase): void {
     const { hud } = this.sea; if (!this.root.visible || !this.sea.controls.enabled || !this.life.alive) return;

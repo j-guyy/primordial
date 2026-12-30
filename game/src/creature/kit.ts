@@ -67,11 +67,22 @@ export class Kit {
 }
 export const both = (f: (side: 1 | -1) => void): void => { f(1); f(-1); };
 
+export interface Curl { hinge: number; turn: number; back: number }
+/** For a body of length 1 that is rolled up by `act`: how far its lowest point sinks, and where the middle of the ball is, above the line it stood on. */
+export function coil(c: Curl, act: number): { sink: number; middle: number; radius: number } {
+  const T = Math.max(0.02, c.turn * act), R = 1 / T; let low = 0;
+  // The back is highest in the middle and thins out towards both ends.
+  for (let i = 0; i <= 20; i++) { const z = i / 40, k = Math.cos(z * T), y = k > 0 ? 0 : c.back * (1 - (2 * z) ** 5); low = Math.min(low, c.hinge - R + (R + y - c.hinge) * k); }
+  return { sink: -low, middle: c.hinge - R, radius: R + c.back - c.hinge };
+}
+
 export interface Habit {
   /** Length of the body wave in radians from head to tail. */
   wave?: number; roughness?: number; coat?: number;
   /** Seen through, like a jellyfish: the thinner a part, the clearer it is. */
   clear?: boolean;
+  /** Its special act rolls the whole body up, belly inwards, about a line at this height and through this many radians. Whatever beats, such as legs, is pulled in. */
+  curl?: Curl;
 }
 export interface Placed { x: number; y: number; z: number }
 
@@ -87,7 +98,11 @@ export class Flock {
     const a = (n: string, t: string) => attribute(n, t as 'vec4') as any, place = a('iPlace', 'vec4'), pose = a('iPose', 'vec4'), mood = a('iMood', 'vec4'), pivot = a('aPivot', 'vec4'), axis = a('aAxis', 'vec4'), move = a('aMove', 'vec3'), paint = a('aColor', 'vec4');
     const p = positionGeometry as any, turn = axis.w.mul(sin(pose.z.sub(pivot.w))).mul(pose.w).add(move.x.mul(mood.x)), c = cos(turn), s = sin(turn), k = axis.xyz;
     const spin = (v: any) => v.mul(c).add(cross(k, v).mul(s)).add(k.mul(k.dot(v)).mul(c.oneMinus()));
-    const q = pivot.xyz.add(spin(p.sub(pivot.xyz))), n = spin(normalGeometry as any), wave = float(habit.wave ?? 6), angle = pose.z.sub(float(0.5).sub(p.z).mul(wave)), slope = cos(angle).mul(wave).mul(pose.w);
+    let q = pivot.xyz.add(spin(p.sub(pivot.xyz))) as any, n = spin(normalGeometry as any) as any; const wave = float(habit.wave ?? 6), angle = pose.z.sub(float(0.5).sub(p.z).mul(wave)), slope = cos(angle).mul(wave).mul(pose.w);
+    if (habit.curl) {
+      const act = mood.x.max(0), T = act.mul(habit.curl.turn).max(0.02), R = float(1).div(T); q = mix(q, vec3(0, habit.curl.hinge, pivot.z), axis.w.abs().greaterThan(0).select(act.mul(1.6).min(1), float(0)));
+      const a = q.z.mul(T), sa = sin(a), ca = cos(a), far = R.add(q.y).sub(habit.curl.hinge); q = (vec3 as any)(q.x, float(habit.curl.hinge).sub(R).add(far.mul(ca)), far.mul(sa)); n = (vec3 as any)(n.x, n.y.mul(ca).sub(n.z.mul(sa)), n.z.mul(ca).add(n.y.mul(sa)));
+    }
     const x = q.x.add(sin(angle).mul(move.y).mul(pose.w)).add(q.z.mul(q.z).mul(mood.z)), y = q.y.add(sin(angle).mul(move.z).mul(pose.w)); // mood.z bends the body into a turn
     const sy = sin(pose.x), cy = cos(pose.x), sp = sin(pose.y), cp = cos(pose.y), sr = sin(mood.w), cr = cos(mood.w);
     const forward = (vec3 as any)(sy.mul(cp), sp, cy.mul(cp)), level = (vec3 as any)(cy, 0, sy.negate()), above = cross(forward, level), right = level.mul(cr).add(above.mul(sr)), up = above.mul(cr).sub(level.mul(sr));
