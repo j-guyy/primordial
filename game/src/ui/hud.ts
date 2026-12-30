@@ -26,7 +26,7 @@ export class Hud {
   threat(angle: number, level: number): void { this.danger = level; const v = level.toFixed(2), a = angle.toFixed(2); this.set('threat', 'o', v, (e) => (e.style.opacity = v)); if (level > 0) this.set('threat', 'a', a, (e) => (e.style.transform = `rotate(${a}rad)`)); }
 
   /** Points to the nearest meal, for a player who is still finding out what to eat. Null hides it. */
-  scent(angle: number | null): void { this.flag('scent', 'show', angle !== null); if (angle !== null) this.set('scent', 'a', angle.toFixed(2), (e) => e.style.setProperty('--turn', `${angle.toFixed(2)}rad`)); }
+  scent(angle: number | null): void { this.flag('scent', 'show', angle !== null); if (angle !== null) this.set('scent', 'a', angle.toFixed(2), (e) => { e.style.setProperty('--turn', `${angle.toFixed(2)}rad`); e.style.setProperty('--in', `${28 + Math.abs(Math.sin(angle)) * 16}px`); }); }
   /** Which way the river is, in a sea that has one. */
   river(angle: number | null): void { this.set('river', 'h', String(angle === null), (e) => { e.hidden = angle === null; }); if (angle !== null) this.set('river', 'a', angle.toFixed(2), (e) => e.style.setProperty('--turn', `${angle.toFixed(2)}rad`)); }
 

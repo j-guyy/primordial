@@ -62,7 +62,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
     if (playing && alive) {
       if (stale > 0.35 && this.once('stale')) hud.tip('This dark water has no oxygen in it. The surge let it out of the mud. Swim up or out of it.', 6);
       if (this.air.level < 0.45 && this.air.falling && this.once('air')) hud.tip('You are running out of oxygen. Rise into clear water to breathe.', 5); if (this.air.level > 0.95) this.told.delete('air');
-      if (cover && this.once('cover')) hud.tip('Among these threads of bacteria a hunter loses sight of you, as long as you hardly move.', 5);
+      if (cover && life.eaten > 0 && this.once('cover')) hud.tip('Among these threads of bacteria a hunter loses sight of you, as long as you hardly move.', 5);
     }
     this.hunt(dt, playing, floor); this.act(dt, playing); this.last.copy(p); this.show(dt, playing, cover, stale, tumble);
     if (this.finish > 0 && (this.finish -= dt) <= 0 && life.alive) this.adult();

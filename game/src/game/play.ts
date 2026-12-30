@@ -10,6 +10,7 @@ import { Chapter, closest, key, NUMB, type Sea } from './chapter.ts';
 import { damp } from '../core/noise.ts';
 import { Life, type Saved } from './life.ts';
 import { Hunter, type Prey } from './hunter.ts';
+import { LEAN } from '../core/controls.ts';
 import { HOME } from '../world/bounds.ts';
 import type { Body } from '../world/apart.ts';
 import { overhead, scorpion, shoal, walker } from '../world/bodies.ts';
@@ -48,7 +49,7 @@ export class TrilobiteLife extends Chapter {
     const { player, life } = this; life.restart(); this.stung = 0; this.emerge = 0; this.meal = null; this.caught = null; this.bites = 0;
     let x = 0, z = 0, yaw = 0.5;
     if (!first) for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 15 + Math.random() * 270; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!this.sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.wide + 5)) break; }
-    player.size = life.length / FULL; this.sea.terrain.follow(x, z); player.place(x, z, yaw); player.group.visible = true; this.sea.controls.reset(yaw); this.worms.offer(x, z, 4); this.face(); player.place(x, z, yaw = player.yaw); this.shoal.settle(0, x, z, 30, 65, 4.5); this.shoal.settle(1, x, z, 55, 105, 4.5); this.overhead.begin(x, z, 90);
+    player.size = life.length / FULL; this.sea.terrain.follow(x, z); player.place(x, z, yaw); player.group.visible = true; this.sea.controls.reset(yaw); this.worms.offer(x, z, 4, yaw - LEAN); this.shoal.settle(0, x, z, 30, 65, 4.5); this.shoal.settle(1, x, z, 55, 105, 4.5); this.overhead.begin(x, z, 90);
     this.hunters.forEach((h, i) => this.post(h, x, z, yaw + Math.PI * (0.75 + i * 0.5), 68 + i * 18));
     this.sea.community.gather(x, z, 11, 78, this.roam.edge); this.overheadTook = false; this.closeCard(); this.told.delete('worm');
   }

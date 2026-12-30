@@ -24,7 +24,7 @@ Around you live *Flexicalymene*, *Rafinesquina*, *Promopalaeaster*, *Cyclonema*,
 
 The Cambrian sea is 8 m across for the small animals and 16 m for *Anomalocaris*. The Ohio sea is 30 m across. There is no wall at the edge of either: a current carries you back (`game/src/world/bounds.ts`). In the Cambrian, the animals and food around you move along with you, so nowhere is empty.
 
-Each life is saved separately. A creature database fills in as you meet animals. It has 18 animals for the Burgess Shale, nine for Sweden, 12 for China and nine for the Ordovician, and each entry says what is fossil evidence, what is inferred and what is our guess. Thirteen of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
+Each life is saved separately, with the food eaten so far; dying costs half of what was eaten since the last growth. A new start faces the nearest meal, and an arrow points to it until the animal has eaten twice. `P` or `Escape` pauses. A creature database fills in as you meet animals. It has 18 animals for the Burgess Shale, nine for Sweden, 12 for China and nine for the Ordovician, and each entry says what is fossil evidence, what is inferred and what is our guess. Thirteen of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)
 - `game/src/periods/`: one file per level, loaded only when it is played
@@ -53,6 +53,8 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 `game/tools/descent.cjs` takes pictures of the opening, and `check` with it tries the Start, Skip and replay buttons. `game/tools/earth.py` makes the maps for it. Add `?straight` to the address to start without the globe and the opening. `game/tools/apart.cjs cambrian olenoides` counts how often animals are inside each other, with and without the step in `game/src/world/apart.ts` that keeps them apart.
 
 `game/tools/title.cjs` takes pictures of the title page at any time, and `check` with it drags the line, picks places and goes back out. `game/tools/timeline.py` makes its maps. A new place needs an entry in `game/src/data/places.ts`, which puts it on the globe and on the line, and its map from `earth.py`.
+
+`game/tools/start.cjs` checks the first moments as every animal (is the first meal in the picture?), the pause menu, and that food is kept. Name a level, a folder for pictures, or `phone` with it.
 
 ## Online
 

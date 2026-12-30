@@ -61,6 +61,8 @@ export abstract class Chapter<C extends Company = Community> {
   /** Which way the river is, if there is one. */ readonly river: number | null = null;
   /** Turns a new start towards its nearest meal, so that the first hint is about something in the picture. */
   protected face(m: { x: number; z: number } | null = this.forage()): void { const p = this.player; if (!m) return; p.yaw = Math.atan2(m.x - p.position.x, m.z - p.position.z) + LEAN; this.sea.controls.reset(p.yaw); }
+  /** Turns only the camera that way, where the body and the hunters behind it are already placed. */
+  protected glance(): void { const m = this.forage(), p = this.player.position, c = this.sea.controls, pitch = c.pitch; if (m) { c.reset(Math.atan2(m.x - p.x, m.z - p.z) + LEAN); c.pitch = pitch; } }
   /** What the smaller animals flee from, and how near and far they gather around the player. */
   get dangers(): Danger[] { return []; } readonly roam = { near: 16, far: 90, edge: HOME };
   /** Everything small steps aside for the player, or races away if it is hunting. */

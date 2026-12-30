@@ -59,7 +59,7 @@ export class MegalograptusLife extends OhioLife {
     if (!first) for (let i = 0; i < 60; i++) { const a = Math.random() * 6.28, r = 40 + Math.random() * 600; x = player.position.x + Math.cos(a) * r; z = player.position.z + Math.sin(a) * r; yaw = Math.random() * 6.28; if (Math.hypot(x, z) < EDGE * 0.7 && !sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.wide + L * 0.6 + 6)) break; }
     player.size = L / FULL; player.reach = player.hold = 0; sea.terrain.follow(x, z); player.place(x, z, yaw); player.group.visible = true; sea.clear(player); sea.controls.reset(player.yaw); yaw = player.yaw;
     this.burrows.offer({ x, z, length: L * 0.7 }, yaw + 0.9); const [grown, young, soft, kin] = herd.list; herd.settle(young, x, z, yaw - LEAN, 14 + L * 1.7, YOUNG[k]); this.face(young.body.position); player.place(x, z, yaw = player.yaw); herd.settle(grown, x, z, yaw + 0.5, 60 + L * 1.6, GROWN[k]); this.moulter(soft, yaw - 0.4, 40 + L * 2.6); herd.settle(kin, x, z, yaw + 2, 40 + L * 3, KIN[k]);
-    this.post(this.rival, RIVAL[k], yaw + Math.PI * (0.8 + Math.random() * 0.4), 5 * RIVAL[k]); this.join(yaw + 0.7); this.closeCard();
+    this.post(this.rival, RIVAL[k], yaw + Math.PI * (0.8 + Math.random() * 0.4), 5 * RIVAL[k]); this.join(yaw + 0.7); this.glance(); this.closeCard();
   }
   leave(): void { super.leave(); this.drop(); this.sea.controls.sticky = false; }
   private join(way: number): void { const p = this.player.position, L = clamp(this.life.now.length * 0.9, 16, 44), r = L * 3 + 40; this.other.mind.begin(p.x + Math.sin(way) * r, p.z + Math.cos(way) * r, L); }
