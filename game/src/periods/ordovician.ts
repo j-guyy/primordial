@@ -6,7 +6,8 @@ import { giantFlock, jawedWorms, treptocerasFlock } from '../creature/treptocera
 import { clamFlock, FLEXI_CURL, flexiFlock, lampFlock, snailFlock, starFlock } from '../creature/residents.ts';
 import { coil } from '../creature/kit.ts';
 import { IsotelusLife } from '../game/isotelus-life.ts';
-import { ISOTELUS_STAGES, TREPTOCERAS_STAGES } from '../game/life.ts';
+import { ISOTELUS_STAGES, MEGALOGRAPTUS_STAGES, TREPTOCERAS_STAGES } from '../game/life.ts';
+import { MegalograptusLife } from '../game/megalograptus-life.ts';
 import { TreptocerasLife } from '../game/treptoceras-life.ts';
 import { standing } from '../ui/studio.ts';
 import { buildOhio } from '../world/ohio.ts';
@@ -27,7 +28,8 @@ export const ordovician: Period = {
   id: 'ordovician', place: 'ohio', where: 'A warm, shallow sea over what is now Ohio', sea: 'the Ordovician sea', growing: 'Scattering shells',
   floor: OHIO_FLOOR, climate: BRIGHT, silt: { count: 440, color: 0x8f8d7c }, near: { edge: EDGE, current: 45 }, far: { edge: EDGE, current: 45 }, first: 'isotelus', creatures: OHIO, calm: true,
   kinds: { isotelus: { make: IsotelusLife, stages: ISOTELUS_STAGES, name: 'Isotelus', blurb: 'A trilobite that grows from 4 cm to a giant. Follow worm burrows, roll up when danger drops from above, and dig in when a storm comes.', verb: 'walk' },
-    treptoceras: { make: TreptocerasLife, stages: TREPTOCERAS_STAGES, name: 'Treptoceras', blurb: 'A relative of squid that hangs head down in a long, straight shell. Drift over your food, drop on it, and jet away from danger.', verb: 'swim' } },
+    treptoceras: { make: TreptocerasLife, stages: TREPTOCERAS_STAGES, name: 'Treptoceras', blurb: 'A relative of squid that hangs head down in a long, straight shell. Drift over your food, drop on it, and jet away from danger.', verb: 'swim' },
+    megalograptus: { make: MegalograptusLife, stages: MEGALOGRAPTUS_STAGES, name: 'Megalograptus', blurb: 'A sea scorpion with long, spiny front limbs. Seize what is soft, keep hunger away, and hide from your own kind after each moult.', verb: 'walk' } },
   grow: (terrain, _silt, preset) => buildOhio(terrain, preset.density, preset.texture, EDGE),
   models: (texture) => { const flat = { height: () => 0, dig: () => {} }; return {
     isotelus: () => standing(new Walker(isotelus, flat, () => {}, texture)),

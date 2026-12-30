@@ -1,5 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { megalograptus, SeaScorpion } from '../creature/megalograptus.ts';
+import { ARMS } from '../creature/treptoceras.ts';
+import type { Flock } from '../creature/kit.ts';
 import type { Input } from '../creature/walker.ts';
 import { damp } from '../core/noise.ts';
 import type { Local } from '../world/community.ts';
@@ -47,6 +49,10 @@ export abstract class OhioLife extends Chapter<Neighbours> {
     if (s.steps !== b.steps) { s.steps = b.steps; const far = length * 3; if (d < far && b.steps % 2 === 0) sea.sound.step(1.5 * (1 - d / far), 0.22, Math.sin(sea.controls.yaw + Math.PI - Math.atan2(b.position.x - q.x, b.position.z - q.z))); }
     return { before, mood, d, strike: o.strike };
   }
+  /** Draws a straight-shelled animal hanging head down with its arms at this height. Returns the height of the middle of its shell. */
+  protected upright(f: Flock, i: number, x: number, y: number, z: number, L: number, yaw: number, tilt: number, phase: number, effort: number, act: number): number {
+    const arm = L * (0.5 + ARMS), s = Math.sin(tilt) * arm; y += arm * Math.cos(tilt); f.set(i, { x: x - Math.sin(yaw) * s, y, z: z - Math.cos(yaw) * s }, L, yaw, -Math.PI / 2 + tilt, phase, effort, act, 0, Math.PI); return y;
+  }
   protected fossilDung = '<p class="proof"><b class="fossil">Fossil evidence</b><a href="https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/geology/GF34_Peter_2021.pdf" target="_blank" rel="noopener">Ohio Geological Survey, 2021</a></p>';
 
   /** How high an animal hanging in the water has to stay to clear whatever stands here. */
@@ -58,15 +64,15 @@ export abstract class OhioLife extends Chapter<Neighbours> {
 
   /** What the small neighbours did just now, as far as the player could see it. */
   protected met(news: { kind: News; x: number; z: number }[]): void {
-    const { journal, hud, sound } = this.sea, { position: p } = this.player;
+    const { journal, hud, sound } = this.sea, { position: p } = this.player, say = (name: string, text: string) => { if (!hud.busy && this.once(name)) hud.tip(text, 6); };
     for (const n of news) {
       this.probe.set(n.x, this.sea.terrain.height(n.x, n.z) + 1, n.z); if (Math.hypot(n.x - p.x, n.z - p.z) > 18 + this.life.length * 1.2 || (n.kind !== 'perched' && !this.onScreen(this.probe))) continue; const learn = (id: string, to: 1 | 2 | 3) => { for (const l of [1, 2, 3] as const) if (l <= to) journal.learn(id, l); };
-      if (n.kind === 'rolled') { learn('flexicalymene', 2); if (this.once('ball')) hud.tip(`<i>Flexicalymene</i> has rolled into a ball. ${this.ballTip}`, 6); }
+      if (n.kind === 'rolled') { learn('flexicalymene', 2); say('ball', `<i>Flexicalymene</i> has rolled into a ball. ${this.ballTip}`); }
       if (n.kind === 'opened') learn('flexicalymene', 3);
-      if (n.kind === 'snapped') { sound.step(2.2, 0.16); this.seen.snap++; learn('rafinesquina', this.seen.snap >= 8 ? 3 : this.seen.snap >= 3 ? 2 : 1); if (this.once('snap')) hud.tip('That shell was alive. <i>Rafinesquina</i> snaps its two halves shut and hops away.', 6); }
-      if (n.kind === 'dugout') { learn('rafinesquina', 3); if (this.once('dugout')) hud.tip('The storm buried the living shells. They clap themselves free of the mud.', 6); }
-      if (n.kind === 'finished') { learn('promopalaeaster', 3); if (this.once('star')) hud.tip('<i>Promopalaeaster</i> has pulled the clam open and eaten it.', 5); }
-      if (n.kind === 'perched') { this.seen.perch++; learn('cyclonema', this.seen.perch >= 5 ? 3 : this.seen.perch >= 3 ? 2 : 1); if (this.once('perch')) hud.tip('A snail sits on top of this sea lily. <i>Cyclonema</i> lived on them, and probably fed on their droppings.', 6); }
+      if (n.kind === 'snapped') { sound.step(2.2, 0.16); this.seen.snap++; learn('rafinesquina', this.seen.snap >= 8 ? 3 : this.seen.snap >= 3 ? 2 : 1); say('snap', 'That shell was alive. <i>Rafinesquina</i> snaps its two halves shut and hops away.'); }
+      if (n.kind === 'dugout') { learn('rafinesquina', 3); say('dugout', 'The storm buried the living shells. They clap themselves free of the mud.'); }
+      if (n.kind === 'finished') { learn('promopalaeaster', 3); say('star', '<i>Promopalaeaster</i> has pulled the clam open and eaten it.'); }
+      if (n.kind === 'perched') { this.seen.perch++; learn('cyclonema', this.seen.perch >= 5 ? 3 : this.seen.perch >= 3 ? 2 : 1); say('perch', 'A snail sits on top of this sea lily. <i>Cyclonema</i> lived on them, and probably fed on their droppings.'); }
     }
   }
 }

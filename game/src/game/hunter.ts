@@ -32,6 +32,8 @@ export class Hunter {
   /** After a bite it is busy, which is the prey's chance to get away. */
   feed(seconds: number): void { this.mood = 'eat'; this.timer = seconds; }
 
+  /** Driven off by its prey: it backs away and leaves it alone for a while. */
+  repel(self: { x: number; z: number }, p: { x: number; z: number }): void { this.rest(self, p); this.timer = 13; }
   /** While it only roams about, sends it towards a place. */
   seek(x: number, z: number): void { if (this.mood === 'roam') { this.goal = { x, z }; this.timer = 30; } }
 
@@ -114,6 +116,6 @@ export class Hunter {
   }
 
   private lose(): void { this.mood = 'search'; this.timer = 4; this.escaped++; this.passing = false; }
-  private rest(self: Self, p: Prey): void { this.mood = 'rest'; this.timer = 9; this.passing = false; const a = Math.atan2(self.x - p.x, self.z - p.z) + (this.rand() - 0.5), x = self.x + Math.sin(a) * 45, z = self.z + Math.cos(a) * 45, d = Math.max(1, Math.hypot(x, z) / this.edge); this.goal = { x: x / d, z: z / d }; }
+  private rest(self: { x: number; z: number }, p: { x: number; z: number }): void { this.mood = 'rest'; this.timer = 9; this.passing = false; const a = Math.atan2(self.x - p.x, self.z - p.z) + (this.rand() - 0.5), x = self.x + Math.sin(a) * 45, z = self.z + Math.cos(a) * 45, d = Math.max(1, Math.hypot(x, z) / this.edge); this.goal = { x: x / d, z: z / d }; }
   private calm(self: Self, p: Prey, rocks: Rock[]): void { this.mood = 'roam'; this.wander(self, p, rocks); }
 }

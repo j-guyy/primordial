@@ -16,6 +16,8 @@ export class Hud {
   quiet = false;
   say(text: string, seconds: number): void { const q = this.quiet; this.quiet = false; this.tip(text, seconds); this.quiet = q; }
   tip(text: string, seconds = 0): void { if (this.quiet && text) return; if (seconds === 0 && this.clock < this.tipUntil) return; if (seconds) this.tipUntil = this.clock + seconds; this.set('tip', 'h', text, (e) => { if (text) e.innerHTML = text; }); this.flag('tip', 'show', !!text); }
+  /** Whether a tip is still being read. */
+  get busy(): boolean { return this.clock < this.tipUntil; }
   toast(html: string, time = 4.5): void { if (!this.quiet) this.queue.push({ html, time }); }
 
   /** An arc at the edge of the picture that points to a hunter. `angle` is clockwise from straight ahead. */
