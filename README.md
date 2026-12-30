@@ -8,6 +8,8 @@ The first level is the Burgess Shale sea, about 505 million years ago. You choos
 - *Pikaia*, an early relative of animals with a backbone: graze slowly on specks above the mud, and hide among the sponges.
 - *Anomalocaris*, the big hunter: chase soft prey through open water, and leave hard shells alone.
 
+Each level opens with the whole Earth as it was then, and falls through the clouds to the very spot. It plays the first time a level is started and then for the first new life of each visit. It can be skipped, or watched again from the title.
+
 A grown animal can let time pass: a mudflow buries it, 505 million years go by, and the shale splits open on the player's own fossil. A calm sea, switched on from the title, has no hunters and no hunger.
 
 The second level has begun: the warm, shallow sea over Ohio about 446 million years ago, in the Ordovician. So far you can walk and plough through its mud as *Isotelus*, a trilobite 37 cm long. Its full life, more animals and an ending are still to come. The period is chosen on the title, or with `?period=ordovician`.
@@ -36,6 +38,8 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 `game/tools/shot.cjs` saves pictures of fixed moments, and `game/tools/play.cjs` plays the built game through its controls, including a whole life as each animal (add `careless` for a player who never runs away). `game/tools/ending.cjs` clicks through the ending of each animal, `game/tools/calm.cjs` checks the calm sea, and `game/tools/ohio.cjs` plays the Ordovician and checks that older saves still open. All of them need Playwright and a build.
 
+`game/tools/descent.cjs` takes pictures of the opening, and `check` with it tries the Start, Skip and replay buttons. `game/tools/earth.py` makes the maps for it. Add `?straight` to the address to start without the opening.
+
 ## Online
 
 `.github/workflows/pages.yml` tests, builds and publishes the game to GitHub Pages whenever `main` changes.
@@ -47,3 +51,5 @@ One unit in the game is one centimetre. The facts behind *Olenoides*, with sourc
 Still to be checked against the original papers: the number of leg pairs under the tail of *Olenoides*, and which legs of *Sidneyia* carried gills. Most of the sponges are *Hazelia*, the commonest in the main quarry, with a few *Vauxia*, which was rare there; how many of each animal and sponge there are is our choice, and so is the exact shape of each sponge. Colours, sounds, speeds (the mudflow's too) and the walking rhythm are guesses, and so is *Anomalocaris* hunting *Pikaia*.
 
 In the Ohio sea, the height, crowding and colours of the sea lilies and moss animals are guesses, and so are the walking and ploughing speeds of *Isotelus*. Its dark bands follow possible traces of pigment in fossils.
+
+The maps in `game/public/earth` are made from the height maps of Scotese and Wright 2018 (PALEOMAP, [doi.org/10.5281/zenodo.5460860](https://doi.org/10.5281/zenodo.5460860), CC BY 4.0) for 505 and 445 million years ago, and the plate model that belongs to them. Each level's position comes from that model; other models differ. `game/src/data/places.ts` says which parts of the opening are guesses.

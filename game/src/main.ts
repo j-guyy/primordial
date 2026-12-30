@@ -12,6 +12,7 @@ import { drifted } from './world/bounds.ts';
 import { texturesReady } from './world/textures.ts';
 import { marineSnow, Silt, Water } from './world/water.ts';
 import { Flock } from './creature/kit.ts';
+import { Descent } from './ui/descent.ts';
 import { Naturalist } from './game/naturalist.ts';
 import { PRESETS, View, type Quality } from './core/view.ts';
 import { Controls } from './core/controls.ts';
@@ -27,7 +28,7 @@ function chosenQuality(): Quality {
 }
 
 const SAVE = 'primordial.life';
-const load = (): { life?: any; lives?: any; journal?: any; animal?: string; animals?: any; period?: string; fossils?: any; calm?: boolean } => { try { const v = JSON.parse(localStorage.getItem(SAVE) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+const load = (): { life?: any; lives?: any; journal?: any; animal?: string; animals?: any; period?: string; fossils?: any; calm?: boolean; seen?: unknown } => { try { const v = JSON.parse(localStorage.getItem(SAVE) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const progress = async (text: string, part: number) => { $('status').textContent = text; $('bar').style.width = `${part * 100}%`; await breathe(); await breathe(); };
@@ -81,7 +82,9 @@ async function main(): Promise<void> {
   const fossils: Record<string, { id: string; length: number; scar: number }> = saved.fossils && typeof saved.fossils === 'object' ? Object.fromEntries(Object.entries(saved.fossils as Record<string, any>).filter(([, v]) => v?.length > 0).map(([k, v]) => [k, { id: k, length: Number(v.length), scar: k === 'olenoides' ? Number(v.scar) || 0 : 0 }])) : {};
   // Saves from before there were periods hold one animal, from the Cambrian.
   const animals: Record<string, string> = saved.animals && typeof saved.animals === 'object' ? { ...saved.animals } : saved.animal ? { cambrian: saved.animal } : {};
-  const store = () => { for (const [id, c] of made) lives[id] = c.life.save(); try { localStorage.setItem(SAVE, JSON.stringify({ lives, journal: journal.save(), fossils, calm: sea.calm, period: era, animals: { ...animals, [era]: play.id } })); } catch { /* playing without saving still works */ } };
+  /** Places whose opening has been watched. */
+  const seen = new Set<string>(Array.isArray(saved.seen) ? saved.seen : []);
+  const store = () => { for (const [id, c] of made) lives[id] = c.life.save(); try { localStorage.setItem(SAVE, JSON.stringify({ lives, journal: journal.save(), fossils, calm: sea.calm, seen: [...seen], period: era, animals: { ...animals, [era]: play.id } })); } catch { /* playing without saving still works */ } };
   const probe = new THREE.Vector3(), onScreen = (p: THREE.Vector3) => { probe.copy(p).project(camera); return Math.abs(probe.x) < 0.95 && Math.abs(probe.y) < 0.95 && probe.z < 1; };
   const naturalist = new Naturalist(journal, community, onScreen);
   const describe = () => { for (const b of document.querySelectorAll<HTMLButtonElement>('#choose button')) { const id = b.dataset.id!, l = lives[id], n = KINDS[id].stages, at = n[l?.stage] ? l.stage : 0; b.querySelector('small')!.textContent = at === n.length - 1 ? 'Fully grown' : l && (at > 0 || l.eaten > 0) ? `${n[at].name}, ${n[at].length} cm` : 'New life'; b.setAttribute('aria-pressed', String(id === play.id)); } $('start').textContent = lives[play.id]?.stage > 0 || lives[play.id]?.eaten > 0 ? 'Continue' : 'Start'; };
@@ -124,9 +127,13 @@ async function main(): Promise<void> {
   $('quality').textContent = quality === 'high' ? 'Graphics: high' : 'Graphics: light';
   $('quality').onclick = () => { const next = quality === 'high' ? 'low' : 'high'; try { localStorage.setItem('primordial.quality', next); location.reload(); } catch { location.search = `?quality=${next}`; } };
 
-  let slow = 0, frames = 0;
+  // The zoom from the ancient Earth down to this sea. It opens a level the first time, then the first new life of each visit, and can be asked for again.
+  const descent = new Descent(renderer, quality); let flown = params.has('straight');
+  descent.onHeight = (km) => sound.wind(km > 60 ? 0.02 : 0.9 / (1 + km / 9));
+  let slow = 0, frames = 0, sharp = ratio; // the flight lowers its own resolution if it must, and gives the sea its own back
   let adrift = false;
   const tick = (dt: number) => {
+    if (descent.running) { descent.update(dt); return; }
     step = dt;
     if (guide.open || ending?.inDark || ending?.inRock) { ending?.update(dt, camera); if (ending?.running) sound.update(dt, { digging: 0, swimming: 0, threat: 0, size: 1 }); return; } // reading pauses the sea
     const input = controls.read(); play.eye.copy(camera.position); play.tick(dt);
@@ -146,10 +153,14 @@ async function main(): Promise<void> {
   camera.position.set(3, 2, 3); tick(1 / 60);
   await renderer.compileAsync(scene, camera); view.render();
   await progress('', 1); document.body.classList.add('ready');
-  $('start').onclick = () => { document.body.classList.add('playing'); controls.enabled = true; journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };
+  let diving = false; const dive = async () => { diving = true; sound.start(); await descent.prepare(period.place).catch(() => { /* play says so */ }); sharp = ratio; ratio = Math.min(ratio, 1.5); frames = 0; renderer.setPixelRatio(ratio); resize(); await descent.play(period.place); ratio = sharp; slow = frames = 0; renderer.setPixelRatio(ratio); resize(); flown = true; seen.add(period.place); store(); sound.wind(0); controls.sink = 1; diving = false; };
+  const enter = () => { document.body.classList.add('playing'); controls.enabled = true; journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };
+  $('start').onclick = async () => { if (diving || descent.busy) return; const l = play.life; if (!flown && (!seen.has(period.place) || !(l.stage > 0 || l.eaten > 0))) { await dive(); l.grace = Math.max(l.grace, 8); } enter(); }; // nothing bites while the camera sinks
+  $('journey').onclick = async () => { if (!diving && !descent.busy) { await dive(); $('journey').focus(); } };
+  void descent.prepare(period.place).catch(() => { /* Start tries again */ });
   $('change').onclick = () => { store(); play.leave(); controls.enabled = false; document.body.classList.remove('playing', 'card'); if (!play.life.alive) play.begin(); $('fresh').hidden = false; describe(); $('start').focus(); };
 
-  const draw = (dt: number) => { if (ending?.inRock) ending.render(dt); else if (ending?.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };
+  const draw = (dt: number) => { if (descent.running) descent.render(); else if (ending?.inRock) ending.render(dt); else if (ending?.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };
   let last = performance.now(); const manual = params.has('manual');
   const frame = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000), real = now - last; last = now; tick(dt); draw(dt);
@@ -157,7 +168,7 @@ async function main(): Promise<void> {
     if (++frames > 60 && document.visibilityState === 'visible') { slow = slow * 0.97 + real * 0.03; if (slow > 24 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.85); renderer.setPixelRatio(ratio); resize(); slow = 12; frames = 0; } }
   };
   if (!manual) renderer.setAnimationLoop(frame);
-  (window as any).primordial = { get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, community, guide, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
+  (window as any).primordial = { get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, descent, community, guide, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
 }
 
 main().catch((e) => { console.error(e); document.body.classList.add('failed'); $('status').textContent = 'This browser could not start the 3D view. Try the latest Chrome, Edge or Safari.'; });

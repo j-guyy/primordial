@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, dist = path.join(__dirname, '..', 'dist');
   const srv = http.createServer((q, r) => { const f = path.join(dist, path.normalize(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(f)] || 'text/plain' }); r.end(d); }); });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  const b = await chromium.launch(), errors = [], base = `http://127.0.0.1:${srv.address().port}/?quality=${process.argv[2] || 'low'}`, fail = [], check = (ok, what) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fail.push(what); };
+  const b = await chromium.launch(), errors = [], base = `http://127.0.0.1:${srv.address().port}/?straight&quality=${process.argv[2] || 'low'}`, fail = [], check = (ok, what) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fail.push(what); };
   // Each game gets a storage of its own, which may start with an older save.
   const open = async (query, save) => {
     const c = await b.newContext({ viewport: { width: 480, height: 270 } }), page = await c.newPage();
