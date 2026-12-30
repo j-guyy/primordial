@@ -16,7 +16,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     await page.click('#start'); await step(520); await page.waitForTimeout(800);
     if (await page.isVisible('#card')) { check(`${id}: the grown-up card offers both ways on`, await page.isVisible('#stayon')); await page.click('#stayon'); await page.waitForTimeout(900); }
     await step(2); check(`${id}: the button to let time pass is there`, await page.isVisible('#end')); await page.click('#end');
-    const at = await page.evaluate(() => window.primordial.animal.position.toArray()); await step(60); check(`${id}: trembling first`, (await act()) === 'rumble'); if (ohio) await step(510); /* a storm gathers first */
+    const at = await page.evaluate(() => window.primordial.animal.position.toArray()); await step(60); check(`${id}: trembling first`, (await act()) === 'rumble'); if (ohio) await step(780); /* a storm gathers first, and its mud settles slowly */
     await step(500); const under = await act(); check(`${id}: buried after about nine seconds (${under})`, under === 'under' || under === 'years');
     check(`${id}: still alive when the mud comes`, await page.evaluate(() => window.primordial.play.life.alive)); await step(300); check(`${id}: then the years`, (await act()) === 'years');
     const p = await page.evaluate(() => window.primordial.animal.position.toArray()); check(`${id}: carried ${Math.hypot(p[0] - at[0], p[2] - at[2]).toFixed(0)} cm`, p.every(Number.isFinite));

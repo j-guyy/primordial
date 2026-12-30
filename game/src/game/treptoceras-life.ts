@@ -184,7 +184,8 @@ export class TreptocerasLife extends OhioLife {
   }
   private over(title: string, html: string): void { this.after(() => { if (!this.life.alive) this.card(title, html, this.life.stage ? 'Start again from your last chamber' : 'Start again'); }, 2.4); }
   /** In the last storm the surge pulls the shell down and rolls it over the bottom. */
-  swept(dt: number, x: number, z: number, speed: number, time: number): void { const d = this.diver, y = this.sea.terrain.height(d.x, d.z) + this.life.length * 0.1; d.x += x * speed * dt; d.z += z * speed * dt; d.y = damp(d.y, y, 1.4, dt); d.vx = d.vy = d.vz = 0; d.tilt = damp(d.tilt, 1.5, 1.6, dt); d.yaw += Math.sin(time * 2.3) * 1.6 * dt; }
+  private fallen = 0;
+  swept(dt: number, x: number, z: number, speed: number, time: number): void { if (time < 0.1) this.fallen = this.diver.tilt; const d = this.diver, y = this.sea.terrain.height(d.x, d.z) + this.life.length * 0.1; d.x += x * speed * dt; d.z += z * speed * dt; d.y = damp(d.y, y, 1.4, dt); d.vx = d.vy = d.vz = 0; d.tilt = this.fallen = damp(this.fallen, 1.52, 0.9, dt) /* the shell keeps righting itself, but the mud wins */; d.yaw += Math.sin(time * 2.3) * 1.6 * dt; }
   private carried(dt: number): void {
     const { diver: d, giant: g, life } = this, k = 1 - Math.exp(-5 * dt); if (this.taker === 'endocerid') this.caught.set(g.x, this.sea.terrain.height(g.x, g.z) + g.h - life.length * 1.1, g.z); else { const b = this.scorpions[0].body, r = b.size * 5.4; this.caught.set(b.position.x + Math.sin(b.yaw) * r, b.position.y, b.position.z + Math.cos(b.yaw) * r); }
     d.x = lerp(d.x, this.caught.x, k); d.y = lerp(d.y, this.caught.y, k); d.z = lerp(d.z, this.caught.z, k); d.vx = d.vy = d.vz = 0; d.tilt = damp(d.tilt, 0.9, 2, dt); d.mode = 'hang';

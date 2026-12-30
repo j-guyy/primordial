@@ -22,3 +22,8 @@ test('the count in Ohio starts at 446 million years, only goes down, and ends to
 test('a storm that gathers first only makes the mud come later', () => {
   const till = (lead?: number) => { const b = new Burial(); b.begin(1, lead); let t = 0; while (b.act !== 'under' && t < 60) { b.update(1 / 60, true); t += 1 / 60; } return t; }; const plain = till(), storm = till(8.5); assert.ok(storm > plain + 3 && storm < 25, `${plain} s, ${storm} s`);
 });
+test('storm mud rises around the animal without a break, and covers it before the light is gone', () => {
+  const b = new Burial(); b.begin(1.4, 8.5, 5); let last = 0, murk = 0, covered = -1, dark = -1;
+  for (let t = 0; b.act !== 'years' && t < 60; t += 1 / 60) { b.update(1 / 60); if (b.act === 'years') break; assert.ok(b.cover >= last - 1e-6 && b.cover - last < 0.02 && b.stirred >= murk - 1e-6 && b.stirred - murk < 0.02); last = b.cover; murk = b.stirred; if (covered < 0 && last > 0.98) covered = t; if (dark < 0 && b.dark > 0.98) dark = t; }
+  assert.ok(covered > 0 && covered < dark, `covered at ${covered} s, dark at ${dark} s`);
+});

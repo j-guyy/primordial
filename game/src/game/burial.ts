@@ -25,9 +25,9 @@ export function dateText(part: number): string {
 }
 
 export class Burial {
-  act: Act = 'none'; time = 0; /** How far the front still has to go to reach the animal, in cm. */ gap = START; scale = 1; /** How long the warning lasts, in seconds. */ lead = RUMBLE;
+  act: Act = 'none'; time = 0; /** How far the front still has to go to reach the animal, in cm. */ gap = START; scale = 1; /** How long the warning lasts, in seconds. */ lead = RUMBLE; /** Extra seconds in which mud settles over the animal before the light is gone. */ linger = 0;
 
-  begin(scale: number, lead = RUMBLE): void { this.lead = lead; this.act = 'rumble'; this.time = 0; this.scale = Math.max(0.8, scale); this.gap = START * this.scale; }
+  begin(scale: number, lead = RUMBLE, linger = 0): void { this.lead = lead; this.linger = linger; this.act = 'rumble'; this.time = 0; this.scale = Math.max(0.8, scale); this.gap = START * this.scale; }
   stop(): void { this.act = 'none'; this.time = 0; }
   private go(act: Act): void { this.act = act; this.time = 0; }
   /** Straight to the rock, for looking at a fossil again. */
@@ -37,15 +37,21 @@ export class Burial {
   update(dt: number, ready = true): void {
     if (this.act === 'none') return; this.time += dt;
     if (this.act === 'rumble' || this.act === 'flow') this.gap -= dt * SPEED * this.scale * (this.act === 'flow' ? 1 : smooth(this.lead - RUMBLE, this.lead, this.time));
-    if (this.act === 'rumble' && this.time > this.lead) this.go('flow');
+    if (this.act === 'rumble' && this.time > this.lead) { this.rest = Math.max(1, this.gap); this.go('flow'); }
     else if (this.act === 'flow' && this.gap <= 0) this.go('under');
-    else if (this.act === 'under' && this.time > UNDER) this.go('years');
+    else if (this.act === 'under' && this.time > UNDER + this.linger) this.go('years');
     else if (this.act === 'years' && this.time > YEARS && ready) this.go('reveal');
   }
   /** Shaking of the ground, 0 to 1. */
   get shake(): number { return this.act === 'rumble' ? 0.3 * smooth(0, 2, this.time) : this.act === 'flow' ? 0.3 + 0.7 * (1 - clamp(this.gap / (START * 0.6 * this.scale))) : this.act === 'under' ? 1 - smooth(0.5, 3, this.time) : 0; }
   /** How thick the water is with mud, 0 to 1, for a camera `back` cm further from the front than the animal (negative: nearer to it). */
   murk(back: number): number { const reach = 34 * this.scale; return this.act === 'rumble' || this.act === 'flow' ? smooth(reach, -reach * 0.35, this.gap + back) : this.act === 'under' ? Math.max(smooth(reach, -reach * 0.35, back - this.time * SPEED * this.scale), smooth(0, 0.8, this.time)) : 0; }
+  private rest = START; /** How much of the second act is over, 0 to 1. */
+  private get near(): number { return 1 - clamp(this.gap / this.rest); }
+  /** The same for a storm, which clouds the whole sea at once. */
+  get stirred(): number { return this.act === 'rumble' ? 0.3 * smooth(this.lead * 0.5, this.lead, this.time) : this.act === 'flow' ? 0.3 + 0.3 * this.near : this.act === 'under' ? 0.6 + 0.12 * smooth(0, 4, this.time) : 0; }
+  /** How far the mud that settles out of it has covered the animal, 0 to 1. */
+  get cover(): number { return this.act === 'flow' ? 0.12 * this.near : this.act === 'under' ? 0.12 + 0.88 * smooth(0, UNDER + this.linger - 1.6, this.time) : 0; }
   /** How much of the light is gone. */
-  get dark(): number { return this.act === 'under' ? smooth(0.4, 3.4, this.time) : this.act === 'years' ? 1 : 0; }
+  get dark(): number { return this.act === 'under' ? smooth(0.4 + this.linger, 3.4 + this.linger, this.time) : this.act === 'years' ? 1 : 0; }
 }

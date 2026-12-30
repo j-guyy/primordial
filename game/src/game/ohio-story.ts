@@ -13,8 +13,7 @@ import { ohioDate, ohioEpoch } from './ohio-years.ts';
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 /** The words of the ending in Ohio. */
 export const OHIO_STORY: Story = {
-  storm: true, heading: 0, first: 'The light is going. This storm is bigger than any you have known.', flow: 'Mud, stirred up by the waves. It is rolling over everything.', epoch: ohioEpoch, dateText: ohioDate, remains: OHIO_REMAINS, notes: OHIO_NOTES, place: OHIO_PLACE, source: OHIO_SOURCE,
-  mud: { loose: true, fold: [0.04, 0.042, 0.034], lobe: [0.31, 0.3, 0.235], glow: [0.24, 0.24, 0.18], dust: [[0.1, 0.1, 0.08], [0.25, 0.245, 0.195]] },
+  storm: true, heading: 0, first: 'The light is going. This storm is bigger than any you have known.', flow: 'The waves have churned up the sea floor. Mud is raining down.', under: 'It settles on you faster than you can shake it off.', epoch: ohioEpoch, dateText: ohioDate, remains: OHIO_REMAINS, notes: OHIO_NOTES, place: OHIO_PLACE, source: OHIO_SOURCE,
   fine: 'Most animals left no fossil at all. Yours is made from the animal you played, so its place in the rock is our invention.',
   told: (r, life) => `You ${r.id === 'isotelus' ? `ate ${n(life.eaten, 'worm', 'worms')}` : r.id === 'treptoceras' ? `had ${n(life.eaten, 'meal', 'meals')}` : `made ${n(life.eaten, 'catch', 'catches')}`} and died ${n(life.deaths, 'time', 'times')} on the way here.`,
 };
