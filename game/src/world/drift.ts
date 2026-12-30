@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { float, instancedBufferAttribute, mix, smoothstep, uv, vec3, vec4 } from 'three/tsl';
 import { clamp, damp, rng } from '../core/noise.ts';
 import type { Terrain } from './terrain.ts';
+import { HOME } from './bounds.ts';
 
 export interface Cloud { x: number; z: number; r: number; left: number; wait: number }
 const EACH = 46;
@@ -17,10 +18,10 @@ export class Drift {
     this.sprite = new THREE.Sprite(m as any); this.sprite.count = total; this.sprite.frustumCulled = false;
     for (let i = 0; i < count; i++) this.list.push({ x: 0, z: 0, r: 3, left: 1, wait: 0 });
   }
-  settle(c: Cloud, x: number, z: number, near: number, far: number): void { for (let k = 0; k < 20; k++) { const a = this.rand() * 6.28, r = near + this.rand() * (far - near); c.x = x + Math.cos(a) * r; c.z = z + Math.sin(a) * r; if (Math.hypot(c.x, c.z) < 104) break; } c.r = 2.2 + this.rand() * 1.6; c.left = 1; c.wait = 0; }
+  settle(c: Cloud, x: number, z: number, near: number, far: number): void { for (let k = 0; k < 20; k++) { const a = this.rand() * 6.28, r = near + this.rand() * (far - near); c.x = x + Math.cos(a) * r; c.z = z + Math.sin(a) * r; if (Math.hypot(c.x, c.z) < HOME) break; } c.r = 2.2 + this.rand() * 1.6; c.left = 1; c.wait = 0; }
   /** Food stirred up from the mud here by something else. It takes a cloud that is used up or far away. */
   stir(x: number, z: number, player: { x: number; z: number }): boolean {
-    const c = this.list.find((c) => c.left <= 0 || Math.hypot(c.x - player.x, c.z - player.z) > 45); if (!c || Math.hypot(x, z) > 104) return false;
+    const c = this.list.find((c) => c.left <= 0 || Math.hypot(c.x - player.x, c.z - player.z) > 45); if (!c || Math.hypot(x, z) > HOME) return false;
     Object.assign(c, { x, z, r: 2.6, left: 1, wait: 0 }); return true;
   }
   scatter(x: number, z: number): void { this.list.forEach((c, i) => this.settle(c, x, z, i === 0 ? 6 : 9, i === 0 ? 8 : 24 + i * 4)); }
@@ -30,6 +31,7 @@ export class Drift {
     let fed = 0; const now = performance.now() / 1000, p = new THREE.Vector3();
     this.list.forEach((c, i) => {
       if (c.left <= 0) { c.wait -= dt; if (c.wait <= 0) this.settle(c, mouth.x, mouth.z, 22, 70); }
+      if (Math.hypot(c.x - mouth.x, c.z - mouth.z) > 112) this.settle(c, mouth.x, mouth.z, 90, 108); // left behind: too far to be seen, and so is where it turns up
       const floor = this.terrain.height(c.x, c.z), near = Math.hypot(c.x - mouth.x, c.z - mouth.z) < c.r + 0.6 && mouth.y < floor + 4.5 && c.left > 0;
       if (near && rate > 0) { const bite = Math.min(c.left, dt * rate); c.left -= bite; fed += bite; if (c.left <= 0) c.wait = 10 + this.rand() * 10; }
       for (let k = 0; k < EACH; k++) {

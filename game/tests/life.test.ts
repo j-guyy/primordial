@@ -127,6 +127,17 @@ test('the big hunter catches prey in the open, but not prey that hides or shelte
   assert.ok(stoop({}).caught); assert.ok(stoop({ speed: 0 }).caught); assert.equal(stoop({ hidden: true, speed: 0 }).noticed, false); assert.equal(stoop({ sheltered: true, speed: 0 }).caught, false); assert.equal(stoop({ wanted: false }).noticed, false);
 });
 
+test('once its prey has hidden, the big hunter goes away and leaves time to come out again', () => {
+  for (const px of [0, 60, 95]) for (let seed = 1; seed <= 12; seed++) {
+    const m = new Raptor(rng(seed)), b = { x: px, y: 24, z: -36, yaw: 0, length: 30, floor: 0 }, t: Target = { x: px, y: 2, z: 0, speed: 3, hidden: false, sheltered: false, wanted: true }; m.mood = 'cruise';
+    const fly = (seconds: number, look = () => {}) => { for (let i = 0; i < seconds * 60; i++) { const w = m.update(1 / 60, b, t), v = (w.dash ? 34 : 21) * 0.95 * Math.hypot(w.x, w.z), e = Math.atan2(w.x, w.z) - b.yaw; assert.ok(Number.isFinite(v)); b.yaw += Math.max(-1.2 / 60, Math.min(1.2 / 60, Math.atan2(Math.sin(e), Math.cos(e)))); b.x += Math.sin(b.yaw) * v / 60; b.z += Math.cos(b.yaw) * v / 60; b.y = Math.max(3.5, b.y + w.up * 14 / 60); look(); } };
+    for (let i = 0; i < 100 && m.mood !== 'stoop'; i++) fly(0.1); assert.equal(m.mood, 'stoop'); t.sheltered = true; t.speed = 0; fly(12);
+    let near = 0, n = 0; fly(90, () => { n++; if (Math.hypot(b.x - t.x, b.z - t.z) < 45) near++; }); assert.ok(near / n < 0.05, `x ${px}, seed ${seed}: beside the hiding place ${Math.round(near / n * 100)}% of the time`);
+    t.sheltered = false; t.speed = 3; fly(6, () => assert.notEqual(m.mood, 'notice', `x ${px}, seed ${seed}: seen again at once`));
+    let back = false; fly(120, () => { back ||= m.mood === 'notice'; }); assert.ok(back, `x ${px}, seed ${seed}: never came back`);
+  }
+});
+
 test('an animal is observed by watching it, and understood from a second point of view', () => {
   const j = new Journal(); j.learn('marrella', 1);
   j.watch('marrella', 'olenoides', 5); assert.equal(j.of('marrella'), 1);

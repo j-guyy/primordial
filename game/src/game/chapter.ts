@@ -10,6 +10,7 @@ import type { Controls } from '../core/controls.ts';
 import type { Sound } from '../core/audio.ts';
 import type { Life } from './life.ts';
 import type { Journal } from './journal.ts';
+import { HOME } from '../world/bounds.ts';
 import { wrapAngle } from '../core/noise.ts';
 import { $, type Hud } from '../ui/hud.ts';
 
@@ -40,7 +41,7 @@ export abstract class Chapter {
 
   constructor(protected sea: Sea) {}
   /** What the smaller animals flee from, and how near and far they gather around the player. */
-  get dangers(): Danger[] { return []; } readonly roam = { near: 14, far: 58, edge: 98 };
+  get dangers(): Danger[] { return []; } readonly roam = { near: 16, far: 90, edge: HOME };
   /** Everything small steps aside for the player, or races away if it is hunting. */
   protected threat(p: THREE.Vector3, speed: number, reach: number): Danger { return { x: p.x, y: p.y, z: p.z, speed, reach }; }
   abstract readonly player: { position: THREE.Vector3; yaw: number; altitude: number };

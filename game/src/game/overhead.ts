@@ -6,13 +6,14 @@ import { damp } from '../core/noise.ts';
 import { sheltered } from '../world/shoal.ts';
 import { inGrasp, Raptor, type Target } from './raptor.ts';
 import type { Sea } from './chapter.ts';
+import { HOME } from '../world/bounds.ts';
 
 /** An Anomalocaris run by the game: the shadow above the other two animals. */
 export class Overhead {
   readonly body: Radiodont; readonly move: Swimmer; readonly mind = new Raptor(); private hold = 0;
   constructor(private sea: Sea, length = 30) { this.body = new Radiodont(sea.texture); this.move = new Swimmer({ ...anomalocarisFins, cruise: 21, dash: 34, turn: 1.15 }, sea.terrain, sea.solids); this.move.size = length / ANOMALOCARIS.length.value; }
 
-  begin(x: number, z: number, away: number): void { const a = Math.random() * 6.28, d = Math.max(1, Math.hypot(x + Math.cos(a) * away, z + Math.sin(a) * away) / 100); this.move.place((x + Math.cos(a) * away) / d, (z + Math.sin(a) * away) / d, Math.atan2(x, z), 26); this.mind.begin(); this.hold = 0; }
+  begin(x: number, z: number, away: number): void { const a = Math.random() * 6.28, d = Math.max(1, Math.hypot(x + Math.cos(a) * away, z + Math.sin(a) * away) / HOME); this.move.place((x + Math.cos(a) * away) / d, (z + Math.sin(a) * away) / d, Math.atan2(x, z), 26); this.mind.begin(); this.hold = 0; }
   covered(p: THREE.Vector3): boolean { return sheltered(this.sea.rocks, p.x, p.y, p.z); }
 
   update(dt: number, target: Target, eye: THREE.Vector3): { near: number; noticed: boolean; caught: boolean; level: number; angle: number } {
