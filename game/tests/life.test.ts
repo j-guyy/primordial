@@ -160,6 +160,13 @@ test('the animal models are sound, and light enough to draw in numbers', () => {
   }
 });
 
+test('Cambroraster has eight pairs of flaps, on the rings behind the first three', () => {
+  const g = buildFauna('cambroraster').geometry(), axis = g.attributes.aAxis, pivot = g.attributes.aPivot, left = new Set<number>(), right = new Set<number>(); // only the flaps beat around z
+  for (let i = 0; i < axis.count; i++) if (axis.getZ(i) === 1 && axis.getW(i) !== 0) (pivot.getX(i) > 0 ? left : right).add(pivot.getZ(i));
+  assert.equal(left.size, 8); assert.deepEqual([...left].sort(), [...right].sort()); assert.ok(Math.max(...left) < -0.05);
+  assert.ok(CREATURES.find((c) => c.id === 'cambroraster')!.known.some((n) => /last eight carried a pair of flaps/.test(n.text)));
+});
+
 test('a long body is stopped by a sponge whichever part of it touches, and never ends up inside', () => {
   const bulk: Bulk = { front: 21, back: 19, wide: 8, tall: 3.2 }, column: number[] = []; for (let y = 0; y < 9; y++) column.push(0, y, 0, 1);
   const world = new Solids(); world.add(0, 0, column);
