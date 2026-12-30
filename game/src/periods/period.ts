@@ -2,6 +2,7 @@ import type * as THREE from 'three/webgpu';
 import type { Preset, Quality } from '../core/view.ts';
 import type { Flock } from '../creature/kit.ts';
 import type { Creature } from '../data/creatures.ts';
+import type { FarCard } from '../data/faraway.ts';
 import type { Chapter, Company, Sea, Seen } from '../game/chapter.ts';
 import type { Ending } from '../game/ending.ts';
 import type { Stage } from '../game/life.ts';
@@ -39,6 +40,8 @@ export interface Period {
   /** For animals so small that the way down goes on, past a fingertip and a grain of sand: the animal to show there. */
   tiny?(id: string, stage: number): Flock;
   kinds: Record<string, Kind>; first: string; creatures: Creature[];
+  /** Animals that lived elsewhere in the same period, for cards of their own. */
+  faraway?: FarCard[];
   /** Whether anything here hunts the player, so that a calm sea makes a difference. */
   calm: boolean;
   grow(terrain: Terrain, silt: Silt, preset: Preset, quality: Quality): Growth;

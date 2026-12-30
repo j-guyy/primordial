@@ -95,7 +95,7 @@ async function main(): Promise<void> {
   const sea: Sea<any> = { community, terrain, silt, rocks: growth.obstacles, near: within(period.near.edge, period.near.current), far: within(period.far.edge, period.far.current), solids: growth.solids, controls, hud, sound, journal, texture: preset.texture / 2, calm: saved.calm === true,
     clear: (b) => { const A = b.anatomy, S = b.size, p = b.position; for (let i = 0; i < 20; i++) { const r = growth.solids.brace(p, b.yaw, A.half * S, A.width * S, p.y - 0.6 * S, p.y + 1.1 * S); if (r.fits) { b.yaw = r.yaw; b.place(p.x, p.z, b.yaw); return true; } b.yaw = r.yaw; } return false; } };
   const KINDS = period.kinds, made = new Map<string, Chapter<any>>(); let steps = 0;
-  const guide = new Guide(journal, period.creatures), studio = new Studio(renderer, quality, period.models(preset.texture / 2), scene.environment, canvas, () => guide.open);
+  const guide = new Guide(journal, period.creatures, period.faraway), studio = new Studio(renderer, quality, period.models(preset.texture / 2), scene.environment, canvas, () => guide.open);
   const fossils: Record<string, { id: string; length: number; scar: number; young?: number }> = saved.fossils && typeof saved.fossils === 'object' ? Object.fromEntries(Object.entries(saved.fossils as Record<string, any>).filter(([, v]) => v?.length > 0).map(([k, v]) => [k, { id: k, length: Number(v.length), scar: k === 'olenoides' ? Number(v.scar) || 0 : 0, young: Number(v.young) || 0 }])) : {};
   // Saves from before there were periods hold one animal, from the Cambrian.
   const animals: Record<string, string> = saved.animals && typeof saved.animals === 'object' ? { ...saved.animals } : saved.animal ? { cambrian: saved.animal } : {};
