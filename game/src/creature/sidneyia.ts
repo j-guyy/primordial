@@ -13,7 +13,7 @@ const N = SIDNEYIA.thoraxSegments.value, SEG = 0.93, THORAX_BACK = HEAD_BACK - N
 const RINGS = SIDNEYIA.abdomenSegments.value, RING = 1.84 / RINGS, FAN = THORAX_BACK - RINGS * RING;
 const ABDOMEN = (RINGS * RING) / SIDNEYIA.abdomenLengthToWidth.value / 2;
 const WIDTHS = [2.28, 2.52, 2.66, 2.7, 2.62, 2.44, 2.18, 1.86, 1.5];
-const BASE = new THREE.Color(0x5e3525), DARK = new THREE.Color(0x1a0d09), PALE = new THREE.Color(0xb08560);
+const BASE = new THREE.Color(0x5e3525), DARK = new THREE.Color(0x1a0d09), PALE = new THREE.Color(0xb08560), PAINT = [BASE, DARK, PALE];
 
 function width(z: number): number {
   if (z > HEAD_BACK) return 2.2 * Math.sqrt(Math.max(0, 1 - ((z - HEAD_BACK) / (HALF - HEAD_BACK)) ** 2.4));
@@ -22,7 +22,7 @@ function width(z: number): number {
 }
 
 /** A double-walled plate from a map of (across -1..1, along 0..1) to a point; `shade` darkens it. */
-function sheet(nu: number, nv: number, point: (u: number, v: number) => [number, number, number], shade: (u: number, v: number) => number, thick = 0.07): THREE.BufferGeometry {
+export function sheet(nu: number, nv: number, point: (u: number, v: number) => [number, number, number], shade: (u: number, v: number) => number, thick = 0.07, [BASE, DARK, PALE] = PAINT): THREE.BufferGeometry {
   const pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [], c = new THREE.Color(), row = nu + 1, layer = row * (nv + 1);
   for (const side of [0, 1]) for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
     const s = (i / nu) * 2 - 1, u = lerp(s, Math.sin((s * Math.PI) / 2), 0.5), v = j / nv, [x, y, z] = point(u, v);

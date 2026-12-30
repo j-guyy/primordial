@@ -23,6 +23,13 @@ export const ANOMALOCARIS_STAGES: Stage[] = [
 ];
 /** How long an Anomalocaris can go without food, and how much of that one Pikaia-sized catch buys back. */
 export const HUNGER_TIME = 100, MEAL = 0.3;
+export const ISOTELUS_STAGES: Stage[] = [
+  { name: 'Very young', length: 4, food: 3 },
+  { name: 'Young', length: 8, food: 4 },
+  { name: 'Growing', length: 15, food: 5 },
+  { name: 'Nearly grown', length: 25, food: 5 },
+  { name: 'Adult', length: 37, food: 0 },
+];
 export const SOFT_TIME = 25, WOUND_TIME = 45, MOULT_TIME = 3, GRACE = 5;
 /** Sidneyia takes small trilobites, or larger ones whose new shell has not hardened. */
 export const PREY_LENGTH = 6;
@@ -32,8 +39,10 @@ export interface Saved { stage: number; scar: number; deaths: number; eaten: num
 export class Life {
   stage = 0; food = 0; soft = 0; wound = 0; grace = 0; scar = 0; deaths = 0; eaten = 0; alive = true; moulting = 0; energy = 1; wear = 0;
   length: number; readonly stages: Stage[];
-  /** Only the trilobite has a shell that keeps the gap where it was bitten. */
-  get shelled(): boolean { return this.stages === STAGES; }
+  /** Only the trilobites have a shell that keeps the gap where it was bitten. */
+  get shelled(): boolean { return this.stages === STAGES || this.stages === ISOTELUS_STAGES; }
+  /** From this length on, a hard shell is enough to be left alone. */
+  private get safe(): number { return this.stages === ISOTELUS_STAGES ? 30 : PREY_LENGTH; }
 
   constructor(saved?: Partial<Saved> | null, stages: Stage[] = STAGES) {
     this.stages = stages; this.length = stages[0].length;
@@ -47,7 +56,7 @@ export class Life {
   get adult(): boolean { return this.stage === this.stages.length - 1; }
   get full(): number { return this.adult ? 1 : clamp(this.food / this.now.food); }
   get ready(): boolean { return this.alive && !this.adult && this.food >= this.now.food; }
-  get hunted(): boolean { return this.alive && (this.now.length < PREY_LENGTH || this.soft > 0.15); }
+  get hunted(): boolean { return this.alive && (this.now.length < this.safe || this.soft > 0.15); }
 
   eat(): void { this.eaten++; if (!this.adult) this.food = Math.min(this.now.food, this.food + 1); }
 
@@ -71,6 +80,9 @@ export class Life {
     this.scar = this.scar > 0.3 ? this.scar * 0.5 : 0; // trilobites regrew damaged parts over several moults
     return true;
   }
+
+  /** Battered against the sea floor by a storm: a wound, but never the end. */
+  batter(): boolean { if (!this.alive || this.wound > 0 || this.grace > 0) return false; this.wound = 1; this.grace = GRACE; return true; }
 
   /** Being caught. A hard-shelled animal gets away once; a second bite before healing, or any bite while soft, is fatal. */
   bite(): 'safe' | 'hurt' | 'dead' {

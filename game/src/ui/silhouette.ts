@@ -12,7 +12,7 @@ const SID: [number, number][] = [[6.5, 0], [6.2, 1.1], [5.6, 1.9], [4.9, 2.2], [
 const table = (z: number) => { for (let i = 1; i < SID.length; i++) if (z >= SID[i][0]) { const [a, w] = SID[i - 1], [b, v] = SID[i]; return w + ((v - w) * (a - z)) / (a - b); } return 0; };
 
 const twice = (d: string) => `${d}<g transform="scale(-1 1)">${d}</g>`, stroke = (w: number, d: string) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round"/>`;
-/** Seen from above and one unit long, except Hallucigenia, Wiwaxia, Haplophrentis and Burgessomedusa, which read better from the side. */
+/** Seen from above and one unit long, except Hallucigenia, Wiwaxia, Haplophrentis, Burgessomedusa and Treptoceras, which read better from the side. */
 const SHAPES: Record<string, string> = {
   marrella: `<ellipse cy="-.38" rx=".07" ry=".12"/>${twice(`<path d="M0 -.32H.045L.2 -.2Q.2 .1 .03 .49H0z"/>${stroke(0.035, 'M.04 -.42C.2 -.42 .27 -.2 .25 .1')}${stroke(0.03, 'M.03 -.36C.12 -.28 .13 .05 .07 .36')}${stroke(0.014, 'M.02 -.48Q.12 -.8 .3 -1.1')}`)}`,
   waptia: `${twice(`<path d="M0 -.44C.09 -.4 .09 -.1 .035 -.03L.022 .4L.08 .49L0 .46z"/><circle cx=".045" cy="-.45" r=".02"/>${stroke(0.012, 'M.012 -.43Q.08 -.6 .18 -.77')}`)}`,
@@ -24,6 +24,9 @@ const SHAPES: Record<string, string> = {
   canadaspis: `${twice(`<path d="M0 -.45C.05 -.45 .1 -.25 .09 -.1Q.08 .04 .03 .05L.045 .1L.02 .44L.04 .54L0 .47z"/><circle cx=".035" cy="-.47" r=".016"/>${stroke(0.018, 'M.02 -.44Q.06 -.5 .09 -.56')}`)}`,
   cambroraster: twice(`<path d="M0 -.5C.22 -.5 .34 -.32 .36 -.06L.3 .19L.2 .06Q.13 -.08 .09 .05L.1 .08L.2 .16L.09 .18L.17 .27L.07 .28L.12 .36L.04 .38L.08 .48L0 .44z"/><circle cx=".125" cy="-.04" r=".032"/>`),
   burgessomedusa: `<path d="M-.165 .37C-.2 .1 -.19 -.5 0 -.5S.2 .1 .165 .37z" opacity=".75"/>${Array.from({ length: 15 }, (_, i) => stroke(0.009, `M${(-0.155 + i * 0.0221).toFixed(3)} .37l${((i - 7) * 0.002).toFixed(3)} .13`)).join('')}`,
+  megalograptus: twice(`<path d="M0 -.5H.09Q.135 -.49 .135 -.42L.13 -.345L.155 -.29Q.175 -.2 .15 -.08L.11 .05L.07 .055L.05 .27L.02 .28L0 .5z"/><path d="M.02 .27Q.12 .28 .13 .42Q.05 .42 .02 .3z"/>${stroke(0.034, 'M.05 -.46Q.2 -.55 .24 -.72Q.25 -.86 .13 -.96')}${stroke(0.012, 'M.2 -.6l-.07 0M.235 -.69l-.09 0M.24 -.78l-.09 -.01M.21 -.87l-.07 -.03')}${stroke(0.02, 'M.12 -.42L.25 -.4L.31 -.3M.12 -.38L.26 -.31L.31 -.18')}${stroke(0.026, 'M.12 -.36L.24 -.22')}<path d="M.22 -.24Q.32 -.17 .28 -.04Q.21 -.09 .21 -.22z"/>`),
+  treptoceras: `<path d="M-.004 -.5H.004L.06 .5H-.06z"/><path d="M-.05 .5H.05L.045 .54H-.045z"/>${[-0.045, -0.025, 0, 0.025, 0.045].map((x) => stroke(0.013, `M${x * 0.7} .53q${x} .1 ${x * 0.9} .2`)).join('')}<circle cx=".055" cy=".52" r=".014"/><circle cx="-.055" cy=".52" r=".014"/>`,
+  oenonites: `${stroke(0.055, 'M0 -.46Q.06 -.25 0 0T0 .46')}${Array.from({ length: 17 }, (_, i) => { const y = -0.42 + i * 0.053, x = 0.03 * Math.sin((y + 0.46) * 6.8); return stroke(0.008, `M${(x - 0.065).toFixed(3)} ${(y + 0.02).toFixed(3)}L${(x + 0.065).toFixed(3)} ${(y + 0.02).toFixed(3)}`); }).join('')}${stroke(0.01, 'M.01 -.47L.04 -.54M-.01 -.47L-.04 -.54')}`,
   sanctacaris: twice(`<path d="M0 -.5C.12 -.5 .2 -.36 .17 -.2L.15 -.1Q.13 .2 .06 .34L.1 .44Q.06 .5 0 .5z"/>${stroke(0.016, 'M.04 -.46L.07 -.58M.08 -.44L.14 -.55')}`),
 };
 

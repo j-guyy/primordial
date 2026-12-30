@@ -149,8 +149,8 @@ export class Terrain {
     return i < 0 || j < 0 || i > N || j > N ? 0 : -this.delta[j * (N + 1) + i];
   }
 
-  /** Scoops mud out around a point and heaps some of it at the rim. */
-  dig(x: number, z: number, radius: number, amount: number): void {
+  /** Scoops mud out around a point and heaps some of it at the rim. `most` is how deep this digger can get. */
+  dig(x: number, z: number, radius: number, amount: number, most = this.floor.deep): void {
     const { size, cells: N, deep, heap } = this.floor, CELL = this.cell, ROW = N + 1;
     const reach = radius * 1.7, ci = (x + size / 2) / CELL - this.ox, cj = (z + size / 2) / CELL - this.oz, r = Math.ceil(reach / CELL);
     const i0 = Math.max(0, Math.floor(ci) - r), i1 = Math.min(N, Math.ceil(ci) + r);
@@ -159,7 +159,7 @@ export class Terrain {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const d = Math.hypot(i - ci, j - cj) * CELL / radius, n = j * ROW + i, a = i - N / 2 + this.ox, b = j - N / 2 + this.oz;
       const scoop = d < 1 ? -((1 - d * d) ** 1.5) : 0, rim = 0.4 * Math.exp(-(((d - 1.22) / 0.2) ** 2));
-      const rough = 0.6 + 0.8 * noise2(a * 0.7 + 900, b * 0.7 + 900, 5), v = this.delta[n] = clamp(this.delta[n] + (scoop + rim) * amount * rough, -deep, heap);
+      const rough = 0.6 + 0.8 * noise2(a * 0.7 + 900, b * 0.7 + 900, 5), old = this.delta[n], v = this.delta[n] = clamp(old + (scoop + rim) * amount * rough, Math.max(-deep, Math.min(old, -most)), Math.max(old, Math.min(heap, most)));
       this.tile(a, b, true)![this.spot(a, b)] = v;
       (this.pos.array as Float32Array)[n * 3 + 1] = this.base[n] + v;
       (this.dug.array as Float32Array)[n] = Math.max(-v, Math.max(0, v) * 1.4);
