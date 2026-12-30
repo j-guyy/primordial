@@ -31,7 +31,7 @@ export class AnomalocarisLife extends Chapter {
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow((this.life.length / 7.2) * 0.86, 0.86), steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 40) }; }
   private get prey(): number { return clamp(this.life.length * 0.2, 2.6, 5.5); }
 
-  readonly roam = { near: 45, far: 165, edge: EDGE - 20 };
+  readonly roam = { near: 45, far: 140, edge: EDGE - 20 };
   get dangers() { return this.life.alive ? [this.threat(this.player.position, this.player.speed, 8 + this.life.length * 0.6)] : []; }
 
   begin(first = false): void {

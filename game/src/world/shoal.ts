@@ -14,6 +14,9 @@ export function sheltered(rocks: Obstacle[], x: number, y: number, z: number, ro
   for (const o of rocks) if (Math.abs(o.x - x) < 6 && Math.abs(o.z - z) < 6 && y < o.top && Math.hypot(o.x - x, o.z - z) < o.r + room) return true; return false;
 }
 
+/** An angle for x = cos, z = sin: any at all, or within a wide fan around `way`. */
+export const towards = (way: number) => (Number.isNaN(way) ? Math.random() * 6.28 : way + (Math.random() - 0.5) * 2.6);
+
 /** Whatever draws the animals. `act` is 1 during a sudden escape. */
 export interface Art { mesh: THREE.Object3D; set(i: number, p: { x: number; y: number; z: number }, length: number, yaw: number, pitch: number, phase: number, effort: number, act?: number): void }
 /** How a kind of animal swims in company. Speeds are cm/s; the beat is how fast its limbs or tail go; `bulk` is its shape for a length of 1. */
@@ -32,9 +35,9 @@ export class Shoal {
     for (let i = 0; i < count; i++) this.list.push({ x: 0, y: 0, z: 0, yaw: Math.random() * 6.28, pitch: 0, speed: 2, length: 4, phase: Math.random() * 6, group: i % groups, alive: true, dart: 0, tired: 0, veer: 0, wait: 0, panic: 0, flee: 0 });
   }
 
-  /** Puts one group somewhere between two distances from a point. */
-  settle(g: number, x: number, z: number, near: number, far: number, length: number): void {
-    const c = this.centres[g]; for (let k = 0; k < 20; k++) { const a = Math.random() * 6.28, r = near + Math.random() * (far - near); c.x = x + Math.cos(a) * r; c.z = z + Math.sin(a) * r; if (Math.hypot(c.x, c.z) < this.range) break; }
+  /** Puts one group somewhere between two distances from a point: anywhere around it, or roughly in the direction `way`. */
+  settle(g: number, x: number, z: number, near: number, far: number, length: number, way = NaN): void {
+    const c = this.centres[g]; for (let k = 0; k < 20; k++) { const a = towards(way), r = near + Math.random() * (far - near); c.x = x + Math.cos(a) * r; c.z = z + Math.sin(a) * r; if (Math.hypot(c.x, c.z) < this.range) break; }
     const d = Math.hypot(c.x, c.z); if (d > this.range) { c.x *= this.range / d; c.z *= this.range / d; } c.goalX = c.x; c.goalZ = c.z;
     for (const f of this.list) if (f.group === g) Object.assign(f, { alive: true, wait: 0, dart: 0, tired: 0, panic: 0, length: length * (0.8 + Math.random() * 0.4), x: c.x + (Math.random() - 0.5) * 2 * this.style.spread, z: c.z + (Math.random() - 0.5) * 2 * this.style.spread, y: this.terrain.height(c.x, c.z) + this.style.low + Math.random() * this.style.band }), this.free(f);
   }
@@ -42,11 +45,11 @@ export class Shoal {
   /** Moves one that was put down inside a sponge out of it. */
   private free(f: Fish): void { for (let i = 0; i < 24; i++) { if (!this.solids.push(f, f.yaw, f.pitch, f.length, this.style.bulk).hit) break; if (i > 6) f.y += 0.4; } }
 
-  update(dt: number, dangers: Danger[], centre: { x: number; z: number }, length: number, near: number, far: number): void {
+  update(dt: number, dangers: Danger[], centre: { x: number; z: number }, length: number, near: number, far: number, way = NaN): void {
     const { style } = this; if ((this.look -= dt) < 0) { this.look = 0.7; this.stones = this.rocks.filter((o) => Math.hypot(o.x - centre.x, o.z - centre.z) < far * 1.5 + 45); }
     this.centres.forEach((c, g) => {
       const mine = this.list.filter((f) => f.group === g), away = Math.hypot(c.x - centre.x, c.z - centre.z);
-      if (away > far * 1.5 || !mine.some((f) => f.alive)) this.settle(g, centre.x, centre.z, near, far, length);
+      if (away > far * 1.5 || !mine.some((f) => f.alive)) this.settle(g, centre.x, centre.z, near, far, length, way);
       if (Math.hypot(c.goalX - c.x, c.goalZ - c.z) < 2) { const a = Math.random() * 6.28, r = 12 + Math.random() * 25; c.goalX = c.x + Math.cos(a) * r; c.goalZ = c.z + Math.sin(a) * r; const d = Math.hypot(c.goalX, c.goalZ); if (d > this.range) { c.goalX *= this.range / d; c.goalZ *= this.range / d; } }
       const d = Math.hypot(c.goalX - c.x, c.goalZ - c.z) || 1; c.x += ((c.goalX - c.x) / d) * dt * 1.6; c.z += ((c.goalZ - c.z) / d) * dt * 1.6;
     });

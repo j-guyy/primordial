@@ -121,7 +121,7 @@ function tuft(seed: number): THREE.BufferGeometry {
 }
 
 export function buildFlora(terrain: Terrain, density: number, texSize: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; stem: Stem; update(eye: THREE.Vector3): void } {
-  const solids = new Solids(), spot3 = new THREE.Vector3(), walls: THREE.InstancedMesh[] = [], group = new THREE.Group(), obstacles: Obstacle[] = [], parts: { mesh: THREE.InstancedMesh; range: number }[] = [], rand = rng(2024);
+  const solids = new Solids(), spot3 = new THREE.Vector3(), walls = new Map<Obstacle, THREE.Mesh>(), group = new THREE.Group(), obstacles: Obstacle[] = [], parts: { mesh: THREE.InstancedMesh; range: number }[] = [], rand = rng(2024);
   const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   // Living things gather in patches, so scatter around a set of centres.
   // Gardens with open mud between them: no two centres are closer than a short swim.
@@ -148,12 +148,12 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
       const wide = far || solid ? 100 : CELL, cell = Math.floor((x + 2000) / wide) * 1000 + Math.floor((z + 2000) / wide);
       const place = new THREE.Matrix4().compose(p, q, s.setScalar(k)); const list = cells.get(cell); if (list) list.push(place); else cells.set(cell, [place]);
       if (solid) { const tall = (shape.userData.tall as number) * 0.75, from = shape.userData.lumps as number[], to = new Float32Array(from.length); for (let n = 0; n < from.length; n += 4) { spot3.set(from[n], from[n + 1], from[n + 2]).applyMatrix4(place); to.set([spot3.x, spot3.y, spot3.z, from[n + 3] * k], n); } solids.add(x, z, to);
-        const ground = terrain.height(x, z); let wide = solid * k; for (let n = 0; n < to.length; n += 4) if (to[n + 1] - to[n + 3] < ground + 2) wide = Math.max(wide, Math.hypot(to[n] - x, to[n + 2] - z) + to[n + 3]); obstacles.push({ x, z, r: solid * k, wide, h: tall * k, top: ground + tall * k, slim: shape.userData.slim }); }
+        const ground = terrain.height(x, z); let wide = solid * k; for (let n = 0; n < to.length; n += 4) if (to[n + 1] - to[n + 3] < ground + 2) wide = Math.max(wide, Math.hypot(to[n] - x, to[n + 2] - z) + to[n + 3]); const o = { x, z, r: solid * k, wide, h: tall * k, top: ground + tall * k, slim: shape.userData.slim }, one = new THREE.Mesh(shape, material); one.matrixWorld.copy(place); obstacles.push(o); walls.set(o, one); }
     }
     for (const list of cells.values()) {
       const mesh = new THREE.InstancedMesh(shape, material, list.length);
       list.forEach((m, i) => mesh.setMatrixAt(i, m)); mesh.computeBoundingSphere(); mesh.matrixAutoUpdate = false;
-      mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); parts.push({ mesh, range }); if (solid) walls.push(mesh);
+      mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); parts.push({ mesh, range });
     }
   };
 
@@ -201,7 +201,8 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   const update = (eye: THREE.Vector3) => {
     for (const { mesh, range } of parts) { const b = mesh.boundingSphere!; mesh.visible = b.center.distanceTo(eye) - b.radius < range; }
   };
+  // Each sponge is felt for by itself, as a mesh that is never drawn: trying all of them held up the picture.
   const ray = new THREE.Raycaster(), from = new THREE.Vector3(), along = new THREE.Vector3();
-  const stem: Stem = (o, a, y) => { ray.set(from.set(o.x + Math.sin(a) * 6, y, o.z + Math.cos(a) * 6), along.set(-Math.sin(a), 0, -Math.cos(a))); ray.far = 7; const hit = ray.intersectObjects(walls, false)[0]; return hit ? hit.point.clone() : null; };
+  const stem: Stem = (o, a, y) => { ray.set(from.set(o.x + Math.sin(a) * 6, y, o.z + Math.cos(a) * 6), along.set(-Math.sin(a), 0, -Math.cos(a))); ray.far = 7; const hit = ray.intersectObject(walls.get(o)!, false)[0]; return hit ? hit.point.clone() : null; };
   return { group, obstacles, solids, stem, update };
 }
