@@ -10,9 +10,13 @@
  *
  * Our guesses: the colours of the land, the clouds, the fine shape of every coast, and the time of day.
  */
+import type { PeriodId } from '../periods/period.ts';
+
 export interface Place {
   /** File name of the map in public/earth. */
   map: string; age: string; name: string; today: string;
+  /** The level it belongs to, when it was, in millions of years ago, and what the title says about it. */
+  level: PeriodId; million: number; scene: string;
   /** Where the spot lay then, in degrees. */
   lat: number; lon: number;
   /** Depth in metres that the water near the spot is coloured by, where the level knows better than the coarse map; 0 to follow the map. */
@@ -28,7 +32,7 @@ export interface Place {
 }
 export const PLACES: Record<string, Place> = {
   burgess: {
-    map: 'cambrian.png', age: 'About 505 million years ago', name: 'The Burgess Shale', today: 'Today: mountains in British Columbia, Canada', lat: 1.31, lon: -79.51, depth: 0, side: 1.15, water: ['#1d5a63', '#071d22'],
+    map: 'cambrian.png', age: 'About 505 million years ago', name: 'The Burgess Shale', today: 'Today: mountains in British Columbia, Canada', level: 'cambrian', million: 505, scene: 'Dim, muddy water at the edge of the deep, in what is now Canada.', lat: 1.31, lon: -79.51, depth: 0, side: 1.15, water: ['#1d5a63', '#071d22'],
     lands: [{ name: 'Laurentia', lat: -17, lon: -72 }, { name: 'Siberia', lat: -9, lon: 2 }, { name: 'Baltica', lat: -50, lon: -10 }, { name: 'Gondwana', lat: -66, lon: -110 }],
     words: [
       [0.5, 'This is the Earth of the Cambrian. The lands are bare rock and sand, and nearly all animals live in the sea.'],
@@ -38,7 +42,7 @@ export const PLACES: Record<string, Place> = {
     ],
   },
   ohio: {
-    map: 'ordovician.png', age: 'About 446 million years ago', name: 'Caesar Creek', today: 'Today: southwest Ohio, USA', lat: -24.53, lon: -56.37, depth: 23, side: 1.35, water: ['#6fc4b4', '#17544f'],
+    map: 'ordovician.png', age: 'About 446 million years ago', name: 'Caesar Creek', today: 'Today: southwest Ohio, USA', level: 'ordovician', million: 446, scene: 'A bright, shallow sea full of shells, over what is now Ohio.', lat: -24.53, lon: -56.37, depth: 23, side: 1.35, water: ['#6fc4b4', '#17544f'],
     lands: [{ name: 'Laurentia', lat: -8, lon: -42 }, { name: 'Siberia', lat: 21, lon: 8 }, { name: 'Baltica', lat: -26, lon: 11 }, { name: 'Gondwana', lat: -62, lon: -105 }],
     words: [
       [0.5, 'This is the Earth of the late Ordovician. The first small plants may have reached the land, but the sea is still where most life is.'],

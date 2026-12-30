@@ -16,6 +16,9 @@ export function frame(lat: number, lon: number): { east: Vec; up: Vec; south: Ve
   return { east: [Math.cos(o), 0, -Math.sin(o)], up: onGlobe(lat, lon), south: [Math.sin(a) * Math.sin(o), -Math.cos(a), Math.sin(a) * Math.cos(o)] };
 }
 
+/** Where the globe stands in the picture while it is far off, in half-screens to the right and up, to leave room for the words. */
+export const ASIDE = (aspect: number): [number, number] => aspect > 1.2 ? [0.34, 0.06] : aspect < 1 ? [0, 0.42] : [0, 0];
+
 /** How far out the whole Earth fits in a picture with these half-angles of view. */
 export const outside = (half: number): number => EARTH / Math.sin(half * 0.8) - EARTH;
 
@@ -30,7 +33,7 @@ export function height(time: number, far: number): number {
 export function camera(time: number, far: number, side: number): { at: Vec; height: number; away: number } {
   const h = height(time, far), turn = 1 - smooth(-3, LOOK + FALL * 0.42, time);
   // From far off it swings round the globe; lower down it hangs back a little, so that the horizon comes into view.
-  const lean = lerp(0.35, 1.15, smooth(3000, 60, h)), away = 0.95 * turn + (lean * h) / (1 + h / 1600) / EARTH;
+  const lean = lerp(0.35, 1.15, smooth(3000, 60, h)), away = 0.5 * turn + (lean * h) / (1 + h / 1600) / EARTH;
   const way = lerp(0, side, turn), x = Math.sin(way), z = Math.cos(way), r = EARTH + h;
   // 1 - cos written with a sine, so that nothing is lost when the camera is metres from the water.
   return { at: [r * Math.sin(away) * x, h - r * 2 * Math.sin(away / 2) ** 2, r * Math.sin(away) * z], height: h, away };
