@@ -16,6 +16,7 @@ export const ORSTEN: Creature[] = [
       { text: 'Such eyes suit an animal that looks for its food and picks it out. It may have been a hunter.', evidence: 'inferred', source: EYES },
       { text: 'The eyes worked in daylight, so it probably lived up near the surface. We brought it down closer to the bottom.', evidence: 'inferred', source: EYES },
       { text: 'What it ate, how it grabbed it, and that it had to hold still to see well are our guesses.', evidence: 'guess' },
+      { text: 'When you play as something else, it hunts whatever small animal is closest, and leaves you alone while it eats. That is our guess.', evidence: 'guess' },
     ],
     known: [
       { text: 'Each eye had fewer than 200 facets. A fly has thousands.', evidence: 'fossil', source: EYES },
@@ -46,6 +47,7 @@ export const ORSTEN: Creature[] = [
       { text: 'It swam with two pairs of limbs under its head, and was no fast swimmer.', evidence: 'inferred', source: AGN },
       { text: 'It could fold up until the two shields closed tightly on each other, with everything soft inside.', evidence: 'fossil', source: AGN },
       { text: 'How long it could go without oxygen, and how it rode out a storm, are our guesses.', evidence: 'guess' },
+      { text: 'When you play as something else, it sinks to the fluff to feed and rests for long spells. That is our guess.', evidence: 'guess' },
     ],
     known: [
       { text: 'It had no eyes on its back. Nobody knows how it found its way.', evidence: 'fossil', source: AGN },
@@ -60,6 +62,7 @@ export const ORSTEN: Creature[] = [
     lived: [
       { text: 'It was probably a hunter that swam after its food.', evidence: 'inferred', source: wiki('Cambropachycope') },
       { text: 'What it hunted is not known. That it goes for the smallest animals here, and how it stares and darts, are our guesses.', evidence: 'guess' },
+      { text: 'In the game it is hungry again soon after a meal, and hunts other small animals as well as you. That is our guess.', evidence: 'guess' },
     ],
     known: [
       { text: 'The eye is made of many facets, like that of an insect, but there is only one of it.', evidence: 'fossil', source: wiki('Cambropachycope') },
@@ -72,6 +75,7 @@ export const ORSTEN: Creature[] = [
     lived: [
       { text: 'A close relative probably brushed and scraped its food together with the limbs of its head, so this one may have done the same.', evidence: 'inferred', source: SKARA },
       { text: 'That it hops along just above the mud is our guess.', evidence: 'guess' },
+      { text: 'Here it comes down to the fluff to feed, and moves on when a spot is used up. Where it fed and for how long is our guess.', evidence: 'guess' },
     ],
     known: [
       { text: 'Behind the head it has eleven rings, and only the first of them carries limbs.', evidence: 'fossil', source: SKARA_WIKI },

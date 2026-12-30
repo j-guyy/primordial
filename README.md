@@ -24,6 +24,8 @@ Around you live *Flexicalymene*, *Rafinesquina*, *Promopalaeaster*, *Cyclonema*,
 
 The Cambrian sea is 8 m across for the small animals and 16 m for *Anomalocaris*. The Ohio sea is 30 m across. There is no wall at the edge of either: a current carries you back (`game/src/world/bounds.ts`). In the Cambrian, the animals and food around you move along with you, so nowhere is empty.
 
+The other animals live by their own needs (`game/src/game/needs.ts` and `hunting.ts`). They get hungry and tired, look for mud or water with food in it, use it up and move on, rest, and hunt each other. A hunter that has just eaten leaves you alone for a while. Which animal eats what follows the fossils where they say something, and the database marks the rest as our guess.
+
 Each life is saved separately. A creature database fills in as you meet animals. It has 18 animals for the Burgess Shale, nine for Sweden, 12 for China and nine for the Ordovician, and each entry says what is fossil evidence, what is inferred and what is our guess. Thirteen of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)
@@ -46,7 +48,7 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 `game/tools/shot.cjs` saves pictures of fixed moments, and `game/tools/play.cjs` plays the built game through its controls, including a whole life as each animal (add `careless` for a player who never runs away). `game/tools/ending.cjs` clicks through the ending of each animal, `game/tools/calm.cjs` checks the calm sea, and `game/tools/ohio.cjs` plays the Ordovician and checks that older saves still open (add `low careful`, `low careless` or `low calm` for a whole life as *Isotelus*, or `low touch` for the phone controls and bumping into things). `game/tools/treptoceras.cjs` and `game/tools/megalograptus.cjs` do the same for the other two. All of them need Playwright and a build.
 
-`game/tools/orsten.cjs low rehbachiella` (or another of its animals, with `careless`) plays a whole life in Sweden, and `game/tools/shrink.cjs` takes pictures of the fall past a fingertip. `game/tools/chengjiang.cjs low fuxianhuia` does the same for China. `game/tools/hunts.cjs chengjiang haikouichthys` lets a sea run by itself and counts whom its hunters go after.
+`game/tools/orsten.cjs low rehbachiella` (or another of its animals, with `careless`) plays a whole life in Sweden, and `game/tools/shrink.cjs` takes pictures of the fall past a fingertip. `game/tools/chengjiang.cjs low fuxianhuia` does the same for China. `game/tools/hunts.cjs chengjiang haikouichthys` lets a sea run by itself and counts whom its hunters go after (`cambrian`, `orsten` and `ordovician` work as well, and `walk` as the last word makes the player wander about).
 
 `game/tools/descent.cjs` takes pictures of the opening, and `check` with it tries the Start, Skip and replay buttons. `game/tools/earth.py` makes the maps for it. Add `?straight` to the address to start without the globe and the opening.
 

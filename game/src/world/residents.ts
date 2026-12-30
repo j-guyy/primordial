@@ -3,6 +3,7 @@ import { clamp, damp, lerp, wrapAngle } from '../core/noise.ts';
 import { clamFlock, FLEXI_CURL, flexiFlock, lampFlock, snailFlock, starFlock } from '../creature/residents.ts';
 import { coil, type Flock } from '../creature/kit.ts';
 import type { Ground, Puff } from '../creature/walker.ts';
+import { Need, Pasture, type Diet } from '../game/needs.ts';
 import type { Local } from './community.ts';
 import type { Obstacle } from './flora.ts';
 import { Settlers, type Held, type Stuck } from './settlers.ts';
@@ -16,7 +17,9 @@ export type News = 'rolled' | 'opened' | 'snapped' | 'dugout' | 'finished' | 'pe
 /** The top of a sea lily with a snail on it. */
 export interface Perch { x: number; y: number; z: number; size: number }
 
-export interface Bug { x: number; z: number; yaw: number; goal: number; length: number; act: number; ball: boolean; calm: number; timer: number; stride: number; vx: number; vz: number; roll: number; mine: boolean; fright: number; pinned: boolean }
+/** Flexicalymene feeds on what lies on the mud, and clears up scraps. How it lived is our guess, and so is every number. */
+const BUG: Diet = { lasts: 80, fills: 20, range: 34, wakes: 200, rests: 14 };
+export interface Bug { need: Need; /** How long a hunter has been close, and how long this one takes to notice it. */ alarm: number; slow: number; x: number; z: number; yaw: number; goal: number; length: number; act: number; ball: boolean; calm: number; timer: number; stride: number; vx: number; vz: number; roll: number; mine: boolean; fright: number; pinned: boolean }
 interface Shell { x: number; z: number; yaw: number; size: number; act: number; shut: number; hop: number; vx: number; vz: number; deep: number; beats: number; wait: number; dug: number; phase: number }
 interface Star { x: number; z: number; yaw: number; span: number; act: number; at: number; time: number; clams: { x: number; z: number; yaw: number; size: number; act: number; up: number }[]; phase: number }
 interface Crawler { x: number; z: number; yaw: number; size: number; hide: number; phase: number }
@@ -40,7 +43,7 @@ export class Residents {
 
   constructor(ground: Ground, rocks: Obstacle[], perches: Perch[], storm: Storm, edge: number, density: number, rand: () => number = Math.random, held: Held[] = [], stuck: Stuck[] = []) {
     this.ground = ground; this.rocks = rocks; this.perches = perches; this.storm = storm; this.edge = edge; this.rand = rand; const many = (n: number) => Math.max(2, Math.round(n * (0.5 + 0.5 * Math.min(1, density)))), fine = density >= 1 ? 1 : 0.6;
-    for (let i = 0; i < many(12); i++) this.bugs.push({ x: 0, z: 0, yaw: 0, goal: 0, length: 1.6 + rand() * 1.6, act: 0, ball: false, calm: 0, timer: 0, stride: rand() * 9, vx: 0, vz: 0, roll: 0, mine: false, fright: 0, pinned: false });
+    for (let i = 0; i < many(12); i++) this.bugs.push({ need: new Need(rand), alarm: 0, slow: 0.3, x: 0, z: 0, yaw: 0, goal: 0, length: 1.6 + rand() * 1.6, act: 0, ball: false, calm: 0, timer: 0, stride: rand() * 9, vx: 0, vz: 0, roll: 0, mine: false, fright: 0, pinned: false });
     for (let i = 0; i < many(18); i++) this.shells.push({ x: 0, z: 0, yaw: 0, size: 2.8 + rand() * 1.4, act: 0.4, shut: 0, hop: 0, vx: 0, vz: 0, deep: 0, beats: 0, wait: 0, dug: 0, phase: rand() * 9 });
     for (let i = 0; i < 3; i++) this.stars.push({ x: 0, z: 0, yaw: 0, span: 6.4 + rand() * 2, act: 0, at: 0, time: 0, clams: [0, 1].map(() => ({ x: 0, z: 0, yaw: 0, size: 3 + rand() * 0.7, act: 0, up: 0 })), phase: rand() * 9 });
     for (let i = 0; i < 4; i++) this.crawlers.push({ x: 0, z: 0, yaw: 0, size: 1.5 + rand() * 0.6, hide: 0, phase: rand() * 9 });
@@ -48,6 +51,7 @@ export class Residents {
     this.settlers = new Settlers(held, stuck, (x, z) => ground.height(x, z), storm, density, rand); this.root.add(this.settlers.root);
   }
 
+  /** The mud, and what lies on it. Isotelus feeds from it too. */ readonly pasture = new Pasture(5, 44);
   private clear(x: number, z: number, r: number): boolean { return Math.hypot(x, z) < this.edge && !this.rocks.some((o) => Math.abs(o.x - x) < o.wide + r && Math.abs(o.z - z) < o.wide + r && Math.hypot(o.x - x, o.z - z) < o.wide + r); }
   /** A free place `near` to `far` from the player, ahead of it once it is under way. */
   private spot(me: Visitor, near: number, far: number, r: number): { x: number; z: number } {
@@ -58,9 +62,9 @@ export class Residents {
 
   /** Puts everybody down around the player, for a start or after a jump. */
   gather(me: Visitor): void { this.started = false; const R = this.reach(me); this.bugs.forEach((b, i) => this.bug(b, me, i < 2 ? 0.25 : 0.35, i < 2 ? 0.4 : 1)); for (let i = 0; i < this.shells.length; i += 6) this.bed(i, me, i ? 0.35 : 0.25, i ? 1 : 0.45); this.stars.forEach((s, i) => this.star(s, me, i ? 0.5 : 0.35, i ? 1 : 0.55)); this.crawlers.forEach((c) => this.crawler(c, me, R * 0.2)); this.settlers.gather(me); this.started = true; }
-  private bug(b: Bug, me: Visitor, a = 0.8, c = 1.05): void { const R = this.reach(me); Object.assign(b, this.spot(me, R * a, R * c, 3), { yaw: this.rand() * 6.283, act: 0, ball: false, timer: this.rand() * 4, vx: 0, vz: 0, roll: 0, mine: false, fright: 0, pinned: false }); b.goal = b.yaw; }
+  private bug(b: Bug, me: Visitor, a = 0.8, c = 1.05): void { const R = this.reach(me); Object.assign(b, this.spot(me, R * a, R * c, 3), { yaw: this.rand() * 6.283, act: 0, ball: false, timer: this.rand() * 4, vx: 0, vz: 0, roll: 0, mine: false, fright: 0, pinned: false, alarm: 0 }); b.goal = b.yaw; b.need.reset(); }
   /** One was eaten, so another turns up elsewhere. */
-  take(b: Bug, me: Visitor): void { this.bug(b, me); }
+  take(b: Bug, me: Visitor): void { this.pasture.drop(b.x, b.z, 3); this.bug(b, me); }
   /** Living shells lie in loose beds of up to six. */
   private bed(i: number, me: Visitor, a = 0.85, c = 1.1): void {
     const R = this.reach(me), at = this.spot(me, R * a, R * c, 10);
@@ -86,7 +90,7 @@ export class Residents {
 
   /** `sees` tells whether a point is in the picture. A snail counts as found only once it has been in view. */
   update(dt: number, me: Visitor, threats: Threat[], alive: boolean, sees: (x: number, y: number, z: number) => boolean = () => true): void {
-    this.news.length = 0; this.locals = []; const far = this.reach(me) * 1.35; if (!this.started || Math.hypot(this.bugs[0].x - me.x, this.bugs[0].z - me.z) > far * 3) this.gather(me);
+    this.news.length = 0; this.locals = []; this.pasture.update(dt); if (this.storm.push > 0.6) this.pasture.renew(); const far = this.reach(me) * 1.35; if (!this.started || Math.hypot(this.bugs[0].x - me.x, this.bugs[0].z - me.z) > far * 3) this.gather(me);
     const gone = (o: { x: number; z: number }) => Math.hypot(o.x - me.x, o.z - me.z) > far;
     for (const b of this.bugs) { if (gone(b)) this.bug(b, me); this.moveBug(dt, b, me, threats, alive); }
     for (let i = 0; i < this.shells.length; i += 6) if (gone(this.shells[i])) this.bed(i, me); for (const s of this.shells) this.moveShell(dt, s, me, alive);
@@ -102,7 +106,9 @@ export class Residents {
     if (b.pinned) { b.stride = Math.abs(b.stride) + dt * 16; b.act = 0; this.locals.push({ id: 'flexicalymene', x: b.x, y: this.ground.height(b.x, b.z) + 0.4, z: b.z, length: b.length }); return; }
     const g = this.gap(me, b.x, b.z), r = BALL.radius * b.length, storm = this.storm.push, scared = alive && (g.d < 2.5 || (g.d < 5 + me.length * 0.16 && me.speed > 2.5)); b.fright = scared ? b.fright + dt : 0;
     // It takes a moment to notice something coming down from straight above.
-    const close = scared && (b.ball || b.fright > (me.stealth ?? (me.above === undefined ? 0 : STARTLE))), hunted = threats.some((t) => Math.hypot(t.x - b.x, t.z - b.z) < t.length * 0.55 + 5);
+    const close = scared && (b.ball || b.fright > (me.stealth ?? (me.above === undefined ? 0 : STARTLE))), stalked = threats.some((t) => Math.hypot(t.x - b.x, t.z - b.z) < t.length * 0.55 + 5);
+    // Nor does it notice a hunter on the bottom at once, so now and then one is caught before it has closed.
+    if (stalked) b.alarm += dt; else { b.alarm = 0; b.slow = 0.15 + this.rand() * 0.75; } const hunted = stalked && (b.ball || b.alarm > b.slow);
     if (close || hunted || storm > 0.25) { if (!b.ball) { b.ball = true; b.mine = close; if (close) this.tell('rolled', b); } b.calm = 3 + this.rand() * 2; if (close) b.mine = true; } else if (b.ball && (b.calm -= dt) <= 0 && Math.hypot(b.vx, b.vz) < 0.4) { b.ball = false; b.timer = 1.5; if (b.mine) this.tell('opened', b); b.mine = false; }
     b.act = damp(b.act, b.ball ? 1 : 0, b.ball ? 9 : 2.2, dt);
     let v = 0;
@@ -114,8 +120,9 @@ export class Residents {
       const sp = Math.hypot(b.vx, b.vz); if (sp > 0.8) { const way = Math.atan2(b.vx, b.vz), turn = wrapAngle(way - b.yaw), side = Math.abs(turn) > Math.PI / 2 ? wrapAngle(turn + Math.PI) : turn; b.yaw += clamp(side, -2 * dt, 2 * dt); }
     } else {
       b.roll = damp(wrapAngle(b.roll), 0, 5, dt); b.vx = b.vz = 0;
-      if ((b.timer -= dt) <= 0) { const walk = this.rand() < 0.7; b.timer = walk ? 4 + this.rand() * 8 : 1 + this.rand() * 4; b.goal = b.yaw + (this.rand() - 0.5) * 2.2; b.stride = walk ? Math.abs(b.stride) : -Math.abs(b.stride) - 1e-3; }
-      const turn = clamp(wrapAngle(b.goal - b.yaw), -0.9, 0.9); if (b.stride > 0 && b.act < 0.1) { v = 0.62 * b.length; b.yaw += turn * dt * 1.4; b.x += Math.sin(b.yaw) * v * dt; b.z += Math.cos(b.yaw) * v * dt; b.stride += dt * 9; }
+      const N = b.need; N.update(dt, { x: b.x, y: 0, z: b.z }, BUG, { pasture: this.pasture }); if (N.doing === 'seek' && N.goal && b.stride > 0) b.goal = Math.atan2(N.goal.x - b.x, N.goal.z - b.z);
+      if ((b.timer -= dt) <= 0) { const walk = N.doing === 'seek' || (N.doing !== 'rest' && this.rand() < 0.7); b.timer = N.still ? 2 + this.rand() * 3 : walk ? 4 + this.rand() * 8 : 1 + this.rand() * 4; b.goal = b.yaw + (this.rand() - 0.5) * 2.2; b.stride = walk ? Math.abs(b.stride) : -Math.abs(b.stride) - 1e-3; }
+      const turn = clamp(wrapAngle(b.goal - b.yaw), -0.9, 0.9); if (b.stride > 0 && b.act < 0.1) { v = (N.doing === 'feed' ? 0.22 : 0.62) * b.length; b.yaw += turn * dt * 1.4; b.x += Math.sin(b.yaw) * v * dt; b.z += Math.cos(b.yaw) * v * dt; b.stride += dt * 9; }
     }
     for (const o of this.rocks) { const w = o.wide + b.length * 0.45, dx = b.x - o.x, dz = b.z - o.z; if (Math.abs(dx) > w || Math.abs(dz) > w) continue; const l = Math.hypot(dx, dz) || 1e-3; if (l < w) { b.x = o.x + (dx / l) * w; b.z = o.z + (dz / l) * w; b.vx *= 0.5; b.vz *= 0.5; b.goal = Math.atan2(dx, dz) + (this.rand() - 0.5); } }
     this.locals.push({ id: 'flexicalymene', x: b.x, y: this.ground.height(b.x, b.z) + 0.4, z: b.z, length: b.length });

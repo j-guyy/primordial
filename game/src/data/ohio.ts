@@ -45,6 +45,7 @@ export const OHIO: Creature[] = [
       { text: 'It could roll up with the head tucked against the tail, which shut its legs and soft underside inside the hard shell. Young ones have been found that way in Warren County, Ohio.', evidence: 'fossil', source: SURVEY },
       { text: 'That rolling up made a hanging nautiloid let go, that it dug in during storms, and that young ones already hunted worms like the adults are our guesses.', evidence: 'guess' },
       { text: 'It may have crept into the empty shells of nautiloids to shed its own shell in safety.', evidence: 'inferred', source: WIKI },
+      { text: 'In the game grown ones plough where the mud is rich and move on when it is worked over. That is our guess.', evidence: 'guess' },
     ],
     known: [
       { text: 'The largest complete one from Ohio was found while digging at Huffman Dam near Dayton. It is 37 cm long and 25.5 cm wide, and the animal here has the same outline.', evidence: 'fossil', source: WIKI },
@@ -65,6 +66,7 @@ export const OHIO: Creature[] = [
       { text: 'Behind the walking legs it had a pair of paddles. The blades beside its tail spine may have helped it steer.', evidence: 'inferred', source: MEGA },
       { text: 'It may also have raked the sea floor for food.', evidence: 'inferred', source: MEGASURVEY },
       { text: 'How fast it was, how long it could swim or go hungry, how often it moulted, and that others hunted it just after a moult are chosen for the game. No young ones have been found.', evidence: 'guess' },
+      { text: 'In the game it also hunts Flexicalymene, young Isotelus and smaller ones of its own kind. Droppings of a close relative hold the last two. Flexicalymene is our guess.', evidence: 'guess' },
     ],
     known: [
       { text: 'This species was found near Clarksville, Ohio, by Carrie Williams, in a bed full of trilobites. Only pieces are known: a tail blade and bits of the back and limbs.', evidence: 'fossil', source: MEGA },
@@ -85,6 +87,7 @@ export const OHIO: Creature[] = [
       { text: 'It lived here, close to the sea floor, and its empty shells did not just drift in from elsewhere.', evidence: 'inferred', source: FREY },
       { text: 'That Treptoceras ate small trilobites and worms is our guess, and so is what hunted it. No fossil shows either.', evidence: 'guess' },
       { text: 'How fast it drifted, how often it could jet, and that a cracked chamber leaked for a while are chosen for the game.', evidence: 'guess' },
+      { text: 'In the game the others drop on Flexicalymene as well as on you. No fossil shows it.', evidence: 'guess' },
     ],
     known: [
       { text: 'One layer of shale in southwest Ohio holds so many of its shells, most of them complete, that it is named after it.', evidence: 'fossil', source: DUSERI },
@@ -100,6 +103,7 @@ export const OHIO: Creature[] = [
     lived: [
       { text: 'Like other long, straight shells it probably hung head down in the water.', evidence: 'inferred', source: PETERMAN },
       { text: 'That it kept to open water and hunted smaller nautiloids is our guess. What it ate is not known.', evidence: 'guess' },
+      { text: 'Here it also takes the smaller Treptoceras around you. That is our guess.', evidence: 'guess' },
     ],
     known: [
       { text: 'Large straight shells of this group are found in the same Ohio rocks as Treptoceras.', evidence: 'fossil', source: SURVEYP },
@@ -131,6 +135,7 @@ export const OHIO: Creature[] = [
       { text: 'Many of the rolled-up ones were probably alive just before a storm buried them in mud.', evidence: 'inferred', source: HUNDA7 },
       { text: 'Plates under its belly slid over one another as it curled, and its legs had room to fold away inside.', evidence: 'inferred', source: LIMBS },
       { text: 'That it rolled up when a larger animal came near, and could be knocked along like a ball, are our guesses.', evidence: 'guess' },
+      { text: 'In the game it seeks out rich mud, feeds and rests, and now and then a hunter catches it before it has rolled up. That is our guess.', evidence: 'guess' },
     ],
     known: [
       { text: 'Its body has 13 segments between the head and the tail, and its shell is covered in fine grains.', evidence: 'fossil', source: HUNDA7 },
