@@ -5,7 +5,19 @@ const path = require('path');
 const PIK = "P.choose('pikaia');", ANO = "P.choose('anomalocaris');", AWAY = "P.play.overhead?.begin(P.animal.position.x,P.animal.position.z,95);";
 const PUT = "const put=(id,d,n=9)=>{const a=P.animal,x=a.position.x+Math.sin(a.yaw)*d,z=a.position.z+Math.cos(a.yaw)*d;P.community.edge=385;for(const s of P.community.swarms)if(s.id===id)s.shoal.settle(0,x,z,0,1,P.community.size[id]);let i=0;for(const l of P.community.loners)if(l.id===id&&i<n){l.path=[];l.x=x+(i%3-1)*5;l.z=z+(i%2)*4;l.yaw=l.goal=a.yaw+1.2+i;l.y=P.terrain.height(l.x,l.z)+(l.id==='opabinia'?2:l.id==='sanctacaris'?4:0);i++}};";
 const LIFE = (n) => `const l=P.play.life;l.stage=${n};l.length=l.now.length;P.play.begin();l.grace=99;P.step(1/60,2);`;
+const ORS = (id, n) => `P.choose('${id}');` + LIFE(n);
 const scenes = {
+  // Sweden, where one unit is a tenth of a millimetre. ORS(animal, stage) starts a life at a size.
+  ...Object.fromEntries([['henn', 'henningsmoenicaris', [0, 3]], ['rehb', 'rehbachiella', [0, 1, 2, 3, 4, 5]], ['agno', 'agnostus', [0, 2, 4]]].flatMap(([n, id, stages]) => stages.flatMap((k) => [[n + k, { js: ORS(id, k), cam: [2.3, 0.18, 13], walk: 1 }], [n + k + 'f', { js: ORS(id, k), cam: [0.6, 0.12, 13], walk: 0.6 }], [n + k + 'w', { js: ORS(id, k), cam: [2.9, 0.2, 34], walk: 1 }]]))),
+  ...Object.fromEntries(['henningsmoenicaris', 'rehbachiella', 'agnostus', 'cambropachycope', 'skara', 'oelandocaris', 'martinssonia', 'hesslandona', 'shadow'].flatMap((id) => [['o' + id, { js: `P.guide.toggle(true,'${id}'); P.guide.onShow('${id}')`, guide: 1 }], ['p' + id, { js: `for(const n of [1,2,3])P.journal.learn('${id}',n); P.guide.toggle(true,'${id}'); P.guide.select('${id}')`, guide: 1, turn: [2.3, 0.6, 0.8] }]])),
+  hennlook: { js: ORS('henningsmoenicaris', 1) + "const t=P.community.small.list.find(t=>t.id==='rehbachiella'),a=P.animal.position;P.play.life.eaten=5;Object.assign(t,{x:a.x+Math.sin(P.animal.yaw)*18,y:a.y+2,z:a.z+Math.cos(P.animal.yaw)*18,gone:0,fear:0})", cam: [2.7, 0.2, 15] },
+  orehfeed: { js: ORS('rehbachiella', 3) + "const c=P.play.low.list[0],a=P.animal.position;c.x=a.x;c.z=a.z+4;a.y=P.play.low.height(c)", cam: [2.3, 0.15, 15] }, orehhigh: { js: ORS('rehbachiella', 1) + "const c=P.play.high.list[0],a=P.animal.position;c.x=a.x;c.z=a.z;a.y=P.play.high.height(c)", cam: [2.3, 0.15, 17], walk: 0.6 },
+  oagfeed: { js: ORS('agnostus', 2) + "const c=P.play.food.list[0],a=P.animal.position;c.x=a.x;c.z=a.z", cam: [2.3, 0.3, 15] }, oagshut: { js: ORS('agnostus', 3), cam: [1.6, 0.15, 13], hold: ['KeyF', 1.2] },
+  otuft: { js: ORS('rehbachiella', 3) + "const a=P.animal.position,t=[...P.community.tufts].sort((p,q)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(q.x-a.x,q.z-a.z))[0];P.animal.place(t.x-t.r-6,t.z,1.57,14);P.play.last.copy(P.animal.position)", cam: [0.4, 0.15, 24] },
+  ...Object.fromEntries([['a', 3], ['b', 6], ['c', 10], ['d', 21]].map(([n, t]) => ['osink' + n, { js: ORS('henningsmoenicaris', 3) + "P.controls.reset(P.animal.yaw+2);P.ending.close();P.ending.begin(P.play);", sink: t }])),
+  osurge: { js: ORS('rehbachiella', 3) + "P.play.life.eaten=9;P.community.storm.start()", cam: [2.7, 0.15, 26], hold: ['KeyQ', 15] }, ostale: { js: ORS('rehbachiella', 3) + "const a=P.animal.position;P.community.stale.spread(a.x,a.z,60);const o=P.community.stale.pools[0];P.controls.yaw=Math.atan2(o.x-a.x,o.z-a.z)", cam: [0, 0.1, 22], look: "const c=P.controls,a=P.animal.position,o=P.community.stale.pools[0],y=Math.atan2(a.x-o.x,a.z-o.z),k=P.camera;k.position.set(a.x+Math.sin(y)*16,a.y+4,a.z+Math.cos(y)*16);k.lookAt(o.x,a.y-6,o.z);k.updateMatrixWorld()" },
+  ohunt: { js: ORS('rehbachiella', 3) + "P.play.life.grace=0;const h=P.play.hunters[1].mind,a=P.animal;h.x=a.position.x+Math.sin(a.yaw)*40;h.z=a.position.z+Math.cos(a.yaw)*40;h.y=a.position.y+6;h.leave=0", cam: [3.3, 0.1, 20] }, oover: { js: ORS('henningsmoenicaris', 3) + "P.play.life.grace=0;const h=P.play.hunters[2].mind,a=P.animal;h.x=a.position.x+Math.sin(a.yaw)*120;h.z=a.position.z+Math.cos(a.yaw)*120;h.y=a.position.y+50;h.leave=0", cam: [3.4, 0.02, 24] },
+  ...Object.fromEntries([['henningsmoenicaris', 25], ['rehbachiella', 17], ['agnostus', 100]].map(([id, length]) => ['scope' + id[0], { scope: { id, length, scar: 0 } }])),
   pikaia: { js: PIK, cam: [2.1, 0.15, 13], walk: 1 }, pikfeed: { js: PIK + "const c=P.play.food.list[0],a=P.animal.position;c.x=a.x+2;c.z=a.z+2", cam: [2.3, 0.3, 17] },
   pikhunt: { js: PIK + "const m=P.play.overhead,a=P.animal; m.move.place(a.position.x+Math.sin(a.yaw)*48,a.position.z+Math.cos(a.yaw)*48,a.yaw+Math.PI,14); m.mind.mood='stoop'; m.mind.timer=9; P.play.life.grace=99", cam: [3.5, 0.02, 24] },
   pikadult: { js: PIK + "const l=P.play.life; l.stage=3; l.length=5.5", cam: [1.7, 0.1, 9], walk: 0.6 },
@@ -74,7 +86,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
 };
 (async () => {
   const [out = '/tmp/shots', ...rest] = process.argv.slice(2), gl = rest.includes('webgl');
-  const names = rest.filter((x) => !['webgl', 'low', 'phone', 'x2', 'ordovician'].includes(x)), root = path.join(__dirname, '..');
+  const names = rest.filter((x) => !['webgl', 'low', 'phone', 'x2', 'ordovician', 'orsten'].includes(x)), root = path.join(__dirname, '..');
   // A tiny static server for the built game, so several runs can go side by side.
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
   const srv = http.createServer((q, r) => {
@@ -88,7 +100,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
     const page = await b.newPage({ viewport: rest.includes('phone') ? { width: 390, height: 780 } : { width: 1200, height: 700 }, deviceScaleFactor: rest.includes('x2') ? 2 : 1, hasTouch: rest.includes('phone'), isMobile: rest.includes('phone') });
     page.on('console', (m) => { if (m.type() !== "log") console.log(m.type(), m.text().slice(0, 700)); });
     page.on('pageerror', (e) => console.log('pageerror', (e.stack||e.message).slice(0, 300)));
-    await page.goto(`http://127.0.0.1:${port}/?manual&quality=${rest.includes('low') ? 'low' : 'high'}${gl ? '&webgl' : ''}${rest.includes('ordovician') ? '&period=ordovician' : ''}`);
+    await page.goto(`http://127.0.0.1:${port}/?manual&quality=${rest.includes('low') ? 'low' : 'high'}${gl ? '&webgl' : ''}${['ordovician', 'orsten'].filter((x) => rest.includes(x)).map((x) => '&period=' + x)}`);
     await page.waitForSelector('body.ready, body.failed', { timeout: 280000 });
     console.log('backend', await page.evaluate(() => window.primordial?.backend));
     for (const n of names.length ? names : Object.keys(scenes)) {
@@ -98,7 +110,8 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
         if (!title) document.body.classList.add('playing');
         c.enabled = !title;
         const run = (codes, sec) => { codes.forEach((k) => dispatchEvent(new KeyboardEvent('keydown', { code: k }))); P.step(1 / 60, Math.round(sec * 60)); };
-        if (P.play.id !== 'isotelus' && !s.guide && !/choose/.test(s.js || '') && P.play.id !== 'olenoides') P.choose('olenoides');
+        if (!/period=o/.test(location.search) && !s.guide && !/choose/.test(s.js || '') && P.play.id !== 'olenoides') P.choose('olenoides');
+        if (s.scope) { const E = P.ending; if (E.inRock) E.close(); E.show(s.scope); while (!E.ready) await new Promise((r) => setTimeout(r, 100)); P.step(1 / 20, 30); P.ending.scope.settle(); for (let i = 0; i < 3; i++) P.render(); await new Promise((r) => setTimeout(r, 300)); P.render(); return {}; }
         if (s.fossil) {
           const E = P.ending; if (E.inRock) E.close(); E.show(s.fossil); while (!E.ready) await new Promise((r) => setTimeout(r, 100));
           E.fossil.time = s.at - 0.5; E.fossil.open = 0; E.burial.act = 'reveal'; E.burial.time = 5; P.step(1 / 60, 2); E.fossil.time = s.at - 0.5; E.fossilTime = s.at < 9 ? -9 : 9; P.step(1 / 60, 1);
@@ -106,6 +119,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
         }
         if (s.js) new Function('P', s.js)(P);
         if (s.guide) { for (let i = 0; i < 30; i++) { const m = P.studio.models.get(P.studio.shown); m.walker?.update(1 / 60, { x: 0, z: 0 }, () => {}); m.live?.(1 / 60); } P.studio.render(1 / 60); await new Promise((r) => setTimeout(r, 200)); for (let i = 0; i < 25; i++) P.studio.render(1 / 60); if (s.turn) { P.studio.yaw = s.turn[0]; P.studio.pitch = s.turn[1]; P.studio.zoom = s.turn[2]; for (let i = 0; i < 25; i++) P.studio.render(1 / 60); } await new Promise((r) => setTimeout(r, 300)); P.studio.render(1 / 60); await new Promise((r) => setTimeout(r, 300)); return {}; }
+        if (s.sink) { P.step(1 / 60, s.sink * 60); P.render(); await new Promise((r) => setTimeout(r, 300)); P.render(); return { act: P.ending.act, alt: P.animal.altitude }; }
         if (P.guide.open) P.guide.toggle(false);
         if (s.walk) run(['KeyW'], s.walk); if (s.plough) run(['KeyW', 'KeyE'], s.plough); if (s.dig) run(['KeyE'], s.dig); if (s.hold) run([s.hold[0]], s.hold[1]); if (s.swim) run(['Space', 'KeyW'], s.swim);
         if (s.cam) { c.yaw = P.animal.yaw + s.cam[0]; c.pitch = s.cam[1]; c.far = s.cam[2]; c.distance = c.far * P.play.view.scale; c.idle = 0; }

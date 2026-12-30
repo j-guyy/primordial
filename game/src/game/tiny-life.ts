@@ -1,0 +1,115 @@
+import * as THREE from 'three/webgpu';
+import { Chapter, type Sea } from './chapter.ts';
+import type { Life } from './life.ts';
+import { Stalker } from './stalker.ts';
+import { Air, HUNTERS, hunts, mm } from './tiny.ts';
+import { Darter, type Oars, type Pull } from '../creature/darter.ts';
+import type { Flock } from '../creature/kit.ts';
+import { tinyFlock } from '../creature/orsten.ts';
+import { FLUFF, type Shallows } from '../world/orsten.ts';
+import { clamp } from '../core/noise.ts';
+import type { Note } from '../data/creatures.ts';
+import { note } from '../ui/guide.ts';
+import { $ } from '../ui/hud.ts';
+
+const NAMES: Record<string, string> = { cambropachycope: '<i>Cambropachycope</i>', henningsmoenicaris: 'a larger <i>Henningsmoenicaris</i>', shadow: 'the long shadow' };
+const CAUGHT: Record<string, [string, string]> = {
+  cambropachycope: ['Caught by Cambropachycope', '<p>Its whole head is one eye, and that eye was on you before you saw it.</p><p>Such an eye, and limbs that could grasp, are why it is thought to have been a hunter. Nobody has found out what it ate, so this catch is our guess.</p>'],
+  henningsmoenicaris: ['Caught by Henningsmoenicaris', '<p>It stared, it measured the distance, and it was on you in one dart.</p><p>Its two long-stalked eyes could judge how far away a thing was. That fits an animal that picks out its food, but no fossil shows what it took. This catch is our guess.</p>'],
+  shadow: ['Taken by something unseen', '<p>You saw a long shape, and then nothing.</p><p>No fossil of a larger hunter has been found in these rocks, which only keep animals up to about two millimetres whole. Something probably did eat the small ones. An arrow worm is one suggestion, and it is our guess.</p>'],
+};
+interface Hunter { id: string; mind: Stalker; flock: Flock; local: { id: string; x: number; y: number; z: number; length: number }; beat: number }
+
+/** What the three animals of the Orsten sea share: thick water, little oxygen, the surges and the hunters. */
+export abstract class TinyLife extends Chapter<Shallows> {
+  abstract readonly life: Life; readonly player: Darter; readonly air = new Air(); readonly hunters: Hunter[]; override readonly roam = { near: 14, far: 200, edge: 1300 };
+  /** Share of the loss of oxygen it is spared. */ protected tough = 0; protected closed = 0; protected hidden = false; protected inFluff = false; protected state = ''; protected done = false; private last = new THREE.Vector3(); private calmly = false; protected full: number; private finish = -1;
+
+  constructor(sea: Sea<Shallows>, full: number, oars: Oars) {
+    super(sea); this.full = full; this.player = new Darter(oars, sea.terrain, sea.solids); $('energy').firstChild!.nodeValue = 'Oxygen';
+    this.hunters = Object.keys(HUNTERS).map((id) => { const flock = tinyFlock(id, 1); this.root.add(flock.mesh); return { id, mind: new Stalker(HUNTERS[id]), flock, local: { id, x: 0, y: 0, z: 0, length: HUNTERS[id].length }, beat: 0 }; });
+  }
+  get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(this.life.length / 7.6, 0.8), steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 40) }; }
+  get dangers() { const p = this.player; return [this.threat(p.position, p.speed + p.burst, 2 + this.life.length * (p.darting ? 1.5 : 0.55)), ...this.hunters.filter((h) => h.mind.mood !== 'roam').map((h) => ({ x: h.mind.x, y: h.mind.y, z: h.mind.z, speed: 60, reach: h.local.length * 0.8 }))]; }
+  /** How high above the mud a new life starts. */
+  protected get start(): number { return 26 + this.life.length * 0.4; }
+
+  begin(first = false): void {
+    const { life, player, sea } = this; life.restart(); this.air.level = 1; this.closed = 0; this.finish = -1; let x = -4, z = 6, yaw = 0.8;
+    if (!first) for (let k = 0; k < 60; k++) { const a = Math.random() * 6.28, r = 40 + Math.random() * 900; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + life.length)) break; }
+    player.size = life.length / this.full; sea.terrain.follow(x, z); player.place(x, z, yaw, this.start); this.last.copy(player.position); sea.controls.reset(yaw); this.far(); const floor = (a: number, b: number) => sea.terrain.height(a, b);
+    for (const h of this.hunters) h.mind.begin(x, z, this.roam.far * 0.85, floor); sea.community.storm.end(); sea.community.stale.clear(); sea.community.gather(x, z, this.roam.near, this.roam.far); this.settle(x, z); this.closeCard();
+  }
+  protected abstract settle(x: number, z: number): void;
+  private far(): void { const s = this.view.scale; this.roam.far = 105 + s * 62; this.roam.near = 6 + this.life.length * 0.9; }
+
+  /** What the keys ask of the body. */ protected abstract steer(dt: number, playing: boolean): Pull;
+  /** Feeding, and the picture of the animal. */ protected abstract act(dt: number, playing: boolean): void;
+  protected abstract advice(threat: number): string;
+
+  update(dt: number): void {
+    const { life, player, sea } = this, { controls, hud, community: C } = sea, playing = controls.enabled, alive = life.alive, S = C.storm, was = S.phase; if (playing) life.update(dt); this.far(); player.size = life.length / this.full;
+    S.update(dt, playing && alive && (life.eaten > 2 || life.stage > 0)); if (S.phase !== was) this.surge(S.phase);
+    // A surge drags everything along, the small ones most.
+    const flow = C.flow, light = 1 / (1 + life.length / 70), low = player.altitude < 48 + life.length * 0.3, tumble = S.push > 0.25 && low && this.closed < 0.5 && alive;
+    if (alive) { const want = this.steer(dt, playing); player.update(dt, { ...want, flow: { x: flow.x * light, z: flow.z * light } }, sea.near); if (tumble) { player.yaw += Math.sin(S.clock * 2.7) * 3.2 * S.push * light * dt; player.pitch += Math.sin(S.clock * 3.9) * 1.6 * dt; } } else { player.position.y = Math.max(player.position.y - dt * 4, sea.terrain.height(player.position.x, player.position.z) + life.length * 0.1); player.velocity.set(0, 0, 0); }
+    const p = player.position, floor = sea.terrain.height(p.x, p.z), stale = C.stale.at3(p), buried = clamp((floor - (p.y - life.length * 0.1)) / (2 + life.length * 0.06)); this.inFluff = p.y - floor < FLUFF + life.length * 0.05; const cover = C.covered(p, floor) && life.length < 30, still = player.speed + player.burst < player.oars.cruise * Math.sqrt(player.size) * 0.62;
+    this.hidden = alive && still && ((this.inFluff && life.length < 34) || cover);
+    if (playing && alive && !sea.calm && this.air.update(dt, { fluff: this.inFluff, stale, mud: buried, tumbling: tumble }, this.tough)) this.suffocate(stale > 0.3, buried > 0.3); if (sea.calm) this.air.level = 1;
+    if (playing && alive) {
+      if (stale > 0.35 && this.once('stale')) hud.tip('This dark water has no oxygen in it. The surge let it out of the mud. Swim up or out of it.', 6);
+      if (this.air.level < 0.45 && this.air.falling && this.once('air')) hud.tip('You are running out of oxygen. Rise into clear water to breathe.', 5); if (this.air.level > 0.95) this.told.delete('air');
+      if (cover && this.once('cover')) hud.tip('Among these threads of bacteria a hunter loses sight of you, as long as you hardly move.', 5);
+    }
+    this.hunt(dt, playing, floor); this.act(dt, playing); this.last.copy(p); this.show(dt, playing, cover, stale, tumble);
+    if (this.finish > 0 && (this.finish -= dt) <= 0 && life.alive) this.adult();
+  }
+
+  private surge(phase: string): void {
+    const { hud, sound, community: C, controls } = this.sea; if (phase === 'clearing') { const p = this.player.position; C.stale.spread(p.x, p.z, 70 + this.view.scale * 34); this.stirred(C.stale.pools); } if (!controls.enabled || !this.life.alive) return;
+    if (phase === 'warning') { sound.cue('danger'); hud.tip(this.warning, 7); } if (phase === 'clearing') hud.tip('The surge has passed. It has thrown up food, and let bad water out of the mud. Look out for the dark patches.', 7);
+  }
+  protected warning = 'It is getting dark. A storm surge is about to tear at the bottom. Swim up, away from the mud, and ride it out.';
+  /** Food is thickest where the surge passed, and so is the bad water. */ protected stirred(_pools: { x: number; z: number }[]): void { /* only for those that sieve */ }
+
+  private hunt(dt: number, playing: boolean, _floor: number): void {
+    const { life, sea, player } = this, { hud, journal, sound } = sea, p = player.position, v = { x: (p.x - this.last.x) / Math.max(dt, 1e-3), z: (p.z - this.last.z) / Math.max(dt, 1e-3) }, ground = (a: number, b: number) => sea.terrain.height(a, b); let level = 0, angle = 0;
+    for (const h of this.hunters) {
+      const wanted = playing && !sea.calm && life.alive && life.grace <= 0 && hunts(h.id, life.length) && this.closed < 0.6 && sea.community.storm.push < 0.3 && !this.hunters.some((o) => o !== h && o.mind.mood !== 'roam'), m = h.mind, before = m.mood, gone = m.escaped; if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.5) m.begin(p.x, p.z, this.roam.far * 1.1, ground);
+      const got = m.update(dt, { x: p.x, y: p.y, z: p.z, vx: clamp(v.x, -60, 60), vz: clamp(v.z, -60, 60), length: life.length, speed: player.speed + player.burst, hidden: this.hidden, wanted }, ground, Math.min(this.roam.far * 0.6, HUNTERS[h.id].sight * 1.9));
+      h.beat += dt * (h.id === 'shadow' ? 2.4 : 8) * (0.5 + m.speed / 20); Object.assign(h.local, { x: m.x, y: m.y, z: m.z }); h.flock.set(0, m, h.local.length, m.yaw, m.pitch, h.beat, m.mood === 'dart' ? 1.4 : m.mood === 'notice' ? 0.25 : 0.7, m.mood === 'dart' ? 1 : m.mood === 'notice' ? 0.6 : 0);
+      if (m.level > level) { level = m.level; angle = Math.atan2(m.x - p.x, m.z - p.z); }
+      // One hunt at a time, and a while to feed in between.
+      if (m.escaped > gone) for (const o of this.hunters) o.mind.spare(18);
+      if (!playing) continue;
+      if (before === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(h.id, 1); hud.tip(h.id === 'shadow' ? 'A long shadow has stopped above you. Get down into the fluff and lie still, or dart aside when it comes.' : `You are being watched by ${NAMES[h.id]}. It darts straight and cannot turn: dart sideways at the last moment, or lie still in the fluff.`, 5); }
+      if (m.escaped > gone && !got && life.alive) journal.learn(h.id, 2);
+      if (got && life.alive) { const bite = life.bite(); this.hit(); sound.cue('crack'); journal.learn(h.id, 1); journal.learn(h.id, 2); if (bite === 'hurt') { player.stamina = 1; player.shoot(); hud.tip('It had you for a moment, but you slipped away. Being caught again before you heal would be the end.', 6); } if (bite === 'dead') { this.onSave(); const [title, text] = CAUGHT[h.id]; this.over(title, `${text}<p class="proof"><b class="guess">Our guess</b></p>`); } }
+    }
+    sea.community.near = this.hunters.map((h) => h.local); this.compass(angle, life.alive ? level : 0);
+  }
+  private over(title: string, text: string): void { this.after(() => { if (!this.life.alive) this.card(title, text, this.life.stage ? 'Start again from your last size' : 'Start again'); }, 1.8); }
+  private suffocate(stale: boolean, mud: boolean): void {
+    this.life.die(); this.hit(); this.onSave(); this.over(mud ? 'Lost in the mud' : 'No oxygen left', `<p>${mud ? 'You sank into the black mud, where there is no oxygen at all.' : stale ? 'The bad water that the surge let out of the mud closed around you.' : 'You stayed in the fluff for too long, just above mud that has no oxygen in it.'}</p><p>This is how the fossils of this place may have begun: almost nothing could live in such mud, so almost nothing disturbed the dead. How long you can hold out is our guess.</p><p class="proof"><b class="inferred">Inferred</b><a href="https://doi.org/10.1016/j.palwor.2006.10.005" target="_blank" rel="noopener">Maas and others, 2006</a></p>`);
+  }
+
+  /** One mouthful more. Grows when it is time. */
+  protected fed(): void {
+    const { life, sea } = this; life.eat(); sea.journal.learn(this.id, 1); sea.journal.learn(this.id, 2);
+    if (life.grow()) { sea.sound.cue('find'); sea.hud.toast(`<b>You have moulted and grown</b> You are now ${mm(life.now.length)} long.${this.news()}`, 6); if (life.adult && !this.done) { this.done = true; sea.journal.learn(this.id, 3); this.finish = 3; } } this.onSave();
+  }
+  /** What is new about the body at this size. */ protected news(): string { return ''; }
+  protected abstract adult(): void;
+  protected proof(n: Note): string { return `<ul>${note(n)}</ul>`; }
+
+  private show(dt: number, playing: boolean, cover: boolean, stale: number, tumble: boolean): void {
+    const { life, player, sea: { hud } } = this; hud.text('stage', `${life.now.name}, ${mm(life.length)}`); hud.bar('growth', life.adult ? 1 : clamp((life.food + this.part) / life.now.food)); hud.flag('growbar', 'ready', false); hud.flag('moult', 'show', false);
+    if (playing !== this.calmly) this.calmly = playing; hud.flag('energy', 'show', playing && this.air.level < 0.985); hud.flag('energy', 'low', this.air.level < 0.35); hud.bar('fuel', this.air.level);
+    const bad = life.wound > 0 || stale > 0.35 || tumble, text = this.closed > 0.6 ? 'Shut tight' : tumble ? 'Tumbled by the surge' : stale > 0.35 ? 'In bad water' : cover && this.hidden ? 'Hidden among the threads' : this.hidden ? 'Hidden in the fluff' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * 45)} s` : this.state || (life.adult ? 'Fully grown' : `Food ${life.food} of ${life.now.food}`);
+    hud.text('state', text); hud.flag('state', 'bad', bad && this.closed <= 0.6); hud.flag('state', 'good', this.hidden || this.closed > 0.6); hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98);
+    if (!playing) return; hud.tip(life.alive ? this.advice(hud.danger) : ''); hud.update(dt);
+  }
+  /** Share of the next mouthful already taken. */ protected part = 0;
+  /** Carried down into the mud, for the end of its life. */
+  override swept(dt: number, x: number, z: number, speed: number, time: number): void { super.swept(dt, x, z, speed, time); const p = this.player.position; p.y = Math.max(p.y - dt * (3 + this.life.length * 0.12), this.sea.terrain.height(p.x, p.z) - this.life.length * 0.3); }
+}

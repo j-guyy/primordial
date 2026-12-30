@@ -8,7 +8,7 @@ import { clamp, damp, smooth } from '../core/noise.ts';
 
 const STEADY = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Within this many million years, letting go of the line settles on a place that can be visited, and its pin is on the globe. */
-const PULL = 12, PIN = 9;
+const PULL = 12, PIN = 18;
 /** Where the light comes from at the start of the way down, so that the picture does not jump. */
 export const MORNING = new THREE.Vector3(0.75, 0.75, 0.35).normalize();
 
@@ -64,7 +64,7 @@ export class Timeline {
     $('now').innerHTML = Math.round(t) === 0 ? '<b>Today</b>' : `<b>${Math.round(t)}</b> million years ago`; if (this.told === a.name) return; this.told = a.name;
     $('span').textContent = a.name; $('tale').textContent = a.tale; const here = placesIn(a);
     $('spots').innerHTML = here.length ? `<p>Choose where to go</p>${here.map(([id, p]) => `<button data-id="${id}"><b>${p.name}</b><span>${p.scene}</span></button>`).join('')}`
-      : `<p>There is nowhere to land here yet. You can visit:</p><div>${Object.values(PLACES).map((p) => `<button data-at="${p.million}">${ageAt(p.million).name}</button>`).join('')}</div>`;
+      : `<p>There is nowhere to land here yet. You can visit:</p><div>${[...new Map(Object.values(PLACES).map((p): [string, number] => [ageAt(p.million).name, p.million]).reverse())].reverse().map(([name, at]) => `<button data-at="${at}">${name}</button>`).join('')}</div>`;
   }
 
   // --- maps

@@ -1,5 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import type { Preset, Quality } from '../core/view.ts';
+import type { Flock } from '../creature/kit.ts';
 import type { Creature } from '../data/creatures.ts';
 import type { Chapter, Company, Sea, Seen } from '../game/chapter.ts';
 import type { Ending } from '../game/ending.ts';
@@ -14,6 +15,8 @@ import type { Climate, Silt, Water } from '../world/water.ts';
 export interface Kind { make: new (sea: any, saved: any) => Chapter<any>; stages: Stage[]; name: string; blurb: string; verb: 'walk' | 'swim' }
 /** `edge` in cm, `current` in cm/s; the current has to be faster than the animal. */
 export interface Edge { edge: number; current: number }
+/** The end of a life, from the last moments in the sea to the fossil. */
+export type Finale = Pick<Ending, 'running' | 'inRock' | 'inDark' | 'danger' | 'begin' | 'show' | 'update' | 'render' | 'close' | 'onOver' | 'onBack' | 'onFound'>;
 /** Everything that stands or lives on the sea floor. */
 export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: Solids; company: Company; update(eye: THREE.Vector3, player: Seen): void;
   /** A storm overhead: how muddy and dark the water is and how loud, each 0 to 1, and the current in cm/s. */
@@ -26,22 +29,28 @@ export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: 
 export interface Period {
   id: PeriodId;
   /** Where on the ancient Earth it lies, for the way down from space. */
-  place: 'burgess' | 'ohio';
+  place: 'burgess' | 'ohio' | 'orsten';
   where: string; sea: string; growing: string;
   floor: Floor; climate: Climate; silt: { count: number; color: number };
   /** How far from the middle a small animal and a large one can go, and how fast the current at the edge carries them back. */
   near: Edge; far: Edge;
+  /** How a length is written, where centimetres are too big. */
+  size?(length: number): string;
+  /** For animals so small that the way down goes on, past a fingertip and a grain of sand: the animal to show there. */
+  tiny?(id: string, stage: number): Flock;
   kinds: Record<string, Kind>; first: string; creatures: Creature[];
   /** Whether anything here hunts the player, so that a calm sea makes a difference. */
   calm: boolean;
   grow(terrain: Terrain, silt: Silt, preset: Preset, quality: Quality): Growth;
   models(texture: number): Record<string, () => Model>;
-  ending?(sea: Sea<any>, scene: THREE.Scene, water: Water, renderer: THREE.WebGPURenderer, quality: Quality, texture: number, canvas: HTMLElement): Ending;
+  ending?(sea: Sea<any>, scene: THREE.Scene, water: Water, renderer: THREE.WebGPURenderer, quality: Quality, texture: number, canvas: HTMLElement): Finale;
 }
 
-export type PeriodId = 'cambrian' | 'ordovician';
-/** Every period, oldest first, with what the title needs before any of it is loaded. */
+export type PeriodId = 'cambrian' | 'orsten' | 'ordovician';
+/** Every level, oldest first, with what the title needs before any of it is loaded. */
 export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Promise<Period> }> = {
   cambrian: { name: 'Cambrian', ago: '505 million years ago', load: async () => (await import('./cambrian.ts')).cambrian },
+  // Its name is that of its period, which it shares with the Burgess Shale.
+  orsten: { name: 'Cambrian', ago: '498 million years ago', load: async () => (await import('./orsten.ts')).orsten },
   ordovician: { name: 'Ordovician', ago: '446 million years ago', load: async () => (await import('./ordovician.ts')).ordovician },
 };
