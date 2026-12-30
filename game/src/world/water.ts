@@ -130,27 +130,28 @@ export class Silt {
   readonly mesh: THREE.InstancedMesh;
   /** A current that carries the clouds along, in cm/s. */
   readonly wind = { x: 0, z: 0 };
-  private n: number; private next = 0; private p: Float32Array; private v: Float32Array; private life: Float32Array; private size: Float32Array;
+  private n: number; private next = 0; private p: Float32Array; private v: Float32Array; private life: Float32Array; private size: Float32Array; private thick: Float32Array;
   private fade: THREE.InstancedBufferAttribute;
 
-  constructor(count: number, private ground: Ground, tint = 0x6f624d) {
+  constructor(count: number, private ground: Ground, tint = 0x6f624d, /** The colour of the mud in a dim half, towards +x, if a level has one. */ dim = tint) {
     this.n = count; this.p = new Float32Array(count * 3); this.v = new Float32Array(count * 3);
-    this.life = new Float32Array(count).fill(1); this.size = new Float32Array(count);
+    this.life = new Float32Array(count).fill(1); this.size = new Float32Array(count); this.thick = new Float32Array(count).fill(1);
     this.fade = new THREE.InstancedBufferAttribute(new Float32Array(count), 1).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
     const m = new THREE.MeshLambertNodeMaterial({ transparent: true, depthWrite: false });
     const d = uv().sub(0.5).length().mul(2), a = instancedBufferAttribute(this.fade) as any;
-    m.colorNode = vec4(color(tint), 1); m.normalNode = vec3(0, 1, 0).toVar();
+    m.colorNode = vec4(dim === tint ? color(tint) : mix(color(tint), color(dim), smoothstep(-110, 150, positionWorld.x)), 1); m.normalNode = vec3(0, 1, 0).toVar();
     m.opacityNode = smoothstep(1, 0, d).pow(1.6).mul(a);
     m.positionNode = positionLocal;
     this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), m, count); this.mesh.frustumCulled = false; this.mesh.renderOrder = 2;
   }
 
-  puff = (x: number, y: number, z: number, strength: number): void => {
+  /** `thick` makes a denser cloud than a small animal does. */
+  puff = (x: number, y: number, z: number, strength: number, thick = 1): void => {
     for (let k = 0; k < (strength > 0.6 ? 3 : 1); k++) {
       const i = this.next; this.next = (i + 1) % this.n;
       this.p.set([x + (Math.random() - 0.5) * 0.5, y, z + (Math.random() - 0.5) * 0.5], i * 3);
       this.v.set([(Math.random() - 0.5) * 1.8 * strength, (0.5 + Math.random() * 1.5) * strength, (Math.random() - 0.5) * 1.8 * strength], i * 3);
-      this.life[i] = 0; this.size[i] = (0.5 + Math.random() * 0.9) * (0.5 + strength * 0.5);
+      this.life[i] = 0; this.thick[i] = thick; this.size[i] = (0.5 + Math.random() * 0.9) * (0.5 + strength * 0.5);
     }
   };
 
@@ -163,7 +164,7 @@ export class Silt {
       this.p[i * 3] += this.wind.x * dt; this.p[i * 3 + 2] += this.wind.z * dt;
       if (t > 0.3) this.p[i * 3 + 1] -= dt * 0.16;
       this.p[i * 3 + 1] = Math.max(this.p[i * 3 + 1], this.ground.height(this.p[i * 3], this.p[i * 3 + 2]) + 0.1);
-      this.fade.setX(i, t >= 1 ? 0 : 0.3 * Math.min(1, t * 12) * (1 - t) ** 1.4);
+      this.fade.setX(i, t >= 1 ? 0 : 0.3 * this.thick[i] * Math.min(1, t * 12) * (1 - t) ** 1.4);
       s.setScalar(t >= 1 ? 0 : this.size[i] * (0.6 + 2.6 * Math.sqrt(t)));
       this.mesh.setMatrixAt(i, m.compose(p.fromArray(this.p, i * 3), camera.quaternion, s));
     }

@@ -1,0 +1,27 @@
+// Lets a sea run by itself and counts whom its hunters go after, to check that they do not only have eyes for the player.
+// Usage: node tools/hunts.cjs chengjiang|cambrian <animal> [stage] [x] [minutes]
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+(async () => {
+  const [period = 'chengjiang', id = 'haikouichthys', stage = '2', x = '', minutes = '4'] = process.argv.slice(2), root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+  const srv = http.createServer((q, r) => fs.readFile(path.join(root, path.normalize(q.url.split('?')[0]).replace(/^\/$/, '/index.html')), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(q.url.split('?')[0]) || '.html'] || 'application/octet-stream' }); r.end(d); })); await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const b = await chromium.launch({ args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-angle=swiftshader', '--use-webgpu-adapter=swiftshader', '--disable-vulkan-surface'] });
+  try {
+    const page = await b.newPage({ viewport: { width: 300, height: 200 } }); page.on('pageerror', (e) => console.log('pageerror', e.stack)); await page.goto(`http://127.0.0.1:${srv.address().port}/?manual&quality=low&period=${period}`); await page.waitForSelector('body.ready, body.failed', { timeout: 120000 });
+    await page.evaluate(([id, stage, x]) => {
+      const P = window.primordial; P.choose(id); const l = P.play.life; l.stage = stage; l.length = l.now.length; P.play.begin(true); document.body.classList.add('playing'); P.controls.enabled = true; const p = P.animal; if (x !== '') { P.terrain.follow(+x, 0); p.position.set(+x, P.terrain.height(+x, 0) + 6 + l.length * 0.25, 0); }
+      window.S = { T: 0, player: 0, others: 0, caught: {}, eaten: 0, clashes: 0, rises: 0, above: 0, flood: 0, tips: [] }; window.was = {};
+    }, [id, +stage, x]);
+    const start = Date.now(); let out;
+    do out = await page.evaluate(() => {
+      const P = window.primordial, C = P.community, DT = 1 / 30, near = (k, v) => { const w = was[k]; was[k] = v; return v && !w; };
+      for (let n = 0; n < 300; n++) {
+        const play = P.play, l = play.life; S.T += DT; if (!l.alive) { S.eaten++; l.restart(); l.grace = 1; document.body.classList.remove('card'); } l.wound = 0; l.energy = 1; if (play.breath) play.breath.level = 1; l.food = 0;
+        P.step(DT, 1); const tip = document.getElementById('tip')?.textContent; if (tip && S.tips.at(-1) !== tip && !S.tips.includes(tip)) S.tips.push(tip);
+        if (play.hunters?.[0]?.flock) { play.hunters.forEach((h) => { if (near(h.id, h.mind.mood === 'notice')) h.after ? S.others++ : S.player++; if (near('m' + h.id, h.meal.length > 0)) S.caught[h.id + ' ' + h.meal[0].id] = (S.caught[h.id + ' ' + h.meal[0].id] ?? 0) + 1; if (near('g' + h.id, !!h.grip)) S.clashes++; if (h.mind.y > C.top && play.present(h.id)) S.above += DT; }); if (near('up', C.lurkers.list.some((o) => o.mind.gape > 0.9))) S.rises++; if (C.top < 1e9) { S.flood += DT; if (P.animal.position.y > C.top) S.above += DT; } }
+        const o = play.overhead; if (o) { if (near('o', o.mind.mood === 'notice')) o.after ? S.others++ : S.player++; if (near('om', !!o.meal)) S.caught[o.meal.id] = (S.caught[o.meal.id] ?? 0) + 1; }
+      }
+      return { ...S, T: Math.round(S.T), x: Math.round(P.animal.position.x), above: +S.above.toFixed(1), flood: Math.round(S.flood) };
+    }); while (out.T < minutes * 60 && Date.now() - start < 60000);
+    console.log(period, id, JSON.stringify(out, null, 1));
+  } finally { await b.close(); srv.close(); }
+})().catch((e) => { console.error(e); process.exit(1); });

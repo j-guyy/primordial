@@ -1,13 +1,13 @@
 import { key, type Sea } from './chapter.ts';
 import { DeltaLife } from './delta-life.ts';
-import { AMPLECTOBELUA_STAGES, filling, handful } from './delta.ts';
+import { AMPLECTOBELUA_STAGES, dimness, filling, handful } from './delta.ts';
 import { Life, type Saved } from './life.ts';
 import { inGrasp } from './raptor.ts';
 import type { Fins, Steer } from '../creature/swimmer.ts';
 import { CREATURES } from '../data/creatures.ts';
 import type { DeltaCompany } from '../world/chengjiang.ts';
 import type { Dweller } from '../world/dwellers.ts';
-import { clamp, damp } from '../core/noise.ts';
+import { clamp, damp, lerp } from '../core/noise.ts';
 
 const FULL = 90, FINS: Fins = { cruise: 44, dash: 128, turn: 2.5, climb: 26, keel: 11, ceiling: 86, dashTime: 2.1, rest: 6, bulk: { front: 45, back: 45, wide: 17, tall: 6 } };
 const SOFT = new Set(['yunnanozoon', 'haikouichthys', 'isoxys', 'leanchoilia']), HARD = new Set(['eoredlichia', 'fuxianhuia']);
@@ -17,7 +17,7 @@ export class AmplectobeluaLife extends DeltaLife {
   readonly id = 'amplectobelua'; readonly buttons = { swim: 'Rise', dig: 'Dive', action: 'Pinch', dash: 'Dash' }; readonly keys = 'Shift dash, F pinch, Space rise, E dive'; readonly life: Life; protected override readonly moults = true; protected override readonly frail = false;
   readonly held: Dweller[] = []; private snap = 0; private cool = 0; private was = false; private struck = false; private eatTime = 0; private catchId = ''; private worth = 1; override readonly roam = { near: 20, far: 160, edge: 2150 };
   constructor(sea: Sea<DeltaCompany>, saved: Partial<Saved> | null) {
-    super(sea, 'amplectobelua', FULL, FINS, 1.8); this.life = new Life(saved, AMPLECTOBELUA_STAGES); this.done = this.life.adult; this.hide = 'It is far bigger than you. Dash aside when it comes.'; this.warning = 'The light is turning brown. The river is in flood. Its mud will soon hide you, and your prey as well.'; this.raining = 'Now the mud comes down. You can hardly see, and near the river you tire faster.'; this.after_ = 'The flood is over. The swarms are coming back to feed.'; this.begin(true);
+    super(sea, 'amplectobelua', FULL, { ...FINS }, 1.8); this.life = new Life(saved, AMPLECTOBELUA_STAGES); this.done = this.life.adult; this.hide = 'It is far bigger than you. Dash aside when it comes.'; this.warning = 'The light is turning brown. The river is in flood, and its fresh water spreads overhead. Stay under it, and make for the deeper, dim side.'; this.raining = 'Now the mud comes down. The flood pushes you out to deeper water. Go with it: near the river you tire faster.'; this.after_ = 'The flood is over. The swarms are coming back to feed.'; this.begin(true);
   }
   protected override get start(): number { return 7 + this.life.length * 0.22; }
   private get big(): boolean { return this.life.stage >= 2; }
@@ -31,9 +31,11 @@ export class AmplectobeluaLife extends DeltaLife {
     const { life, player, sea } = this, c = sea.controls, i = c.read(), p = player.position, able = playing && life.alive, action = able && c.holding('KeyF', 'moult');
     if (playing) { if (sea.calm) life.energy = 1; else { if (life.hunger(dt * 0.72)) this.starved(); life.energy = Math.max(0, life.energy - (sea.community.flood.at(p.x, 20) * dt) / 160); } }
     const shed = life.ready && action && !this.held.length; if (life.moult(dt, shed)) { this.was = true; life.soft = 0.75; sea.sound.cue('crack'); this.bigger('Moulted', ' Your new claws are soft, and cannot hold anything yet.'); if (life.stage === 2) this.after(() => sea.hud.tip('You have outgrown the shallows by the river. From now on you live out in the deeper, dimmer water.', 8), 5); }
-    this.cool -= dt; if (action && !this.was && !life.ready && this.cool <= 0 && !this.held.length && life.soft < 0.4) { this.snap = 0.5; this.cool = 0.95; this.struck = false; } this.was = action;
+    this.cool -= dt; if (action && !this.was && !this.seized && !life.ready && this.cool <= 0 && !this.held.length && life.soft < 0.4) { this.snap = 0.5; this.cool = 0.95; this.struck = false; } this.was = action;
     // The bright half is too shallow for a grown one: the slope turns it back.
     if (this.big && p.x < -40) { p.x += (-40 - p.x) * 0.9 * dt + 6 * dt; if (p.x < -70 && this.once('shoals')) sea.hud.tip('The water near the river is too shallow for an animal of your size. Turn back to the dim side.', 6); }
+    // A flood presses it down under the brown water and out to the deeper half: it can swim against that, but hardly gets anywhere.
+    const F = sea.community.flood; player.fins.ceiling = lerp(FINS.ceiling, 12 + life.length * 0.34, F.cover); p.x += FINS.cruise * Math.sqrt(player.size) * 0.75 * Math.max(F.murk, F.cover * 0.35) * (1 - dimness(p.x - 40)) * dt;
     player.pace = (1 - 0.3 * life.soft) * (this.held.length ? 0.72 : 1); let up = (i.swim ? 1 : 0) - (i.dig ? 1 : 0); const t = this.nearest(); if (up === 0 && player.dashing && t) up = clamp((t.y + life.length * 0.05 - p.y) / (3 + life.length * 0.08), -1, 1);
     return shed ? { x: 0, z: 0, up: 0, dash: false } : { x: i.x, z: i.z, up, dash: c.dash };
   }

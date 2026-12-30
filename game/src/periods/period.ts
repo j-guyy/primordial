@@ -32,7 +32,7 @@ export interface Period {
   /** Where on the ancient Earth it lies, for the way down from space. */
   place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang';
   where: string; sea: string; growing: string;
-  floor: Floor; climate: Climate; silt: { count: number; color: number };
+  floor: Floor; climate: Climate; silt: { count: number; color: number; /** Its colour in the dim half, if there is one. */ dim?: number };
   /** How far from the middle a small animal and a large one can go, and how fast the current at the edge carries them back. */
   near: Edge; far: Edge;
   /** How a length is written, where centimetres are too big. */

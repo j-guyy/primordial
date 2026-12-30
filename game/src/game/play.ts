@@ -1,3 +1,4 @@
+import { CREATURES } from '../data/creatures.ts';
 import * as THREE from 'three/webgpu';
 import { Walker, type Input } from '../creature/walker.ts';
 import { olenoides } from '../creature/olenoides.ts';
@@ -29,7 +30,7 @@ export class TrilobiteLife extends Chapter {
     this.life = new Life(saved); this.player = new Walker(olenoides, terrain, silt.puff, texture); this.root.add(this.player.group);
     this.worms = new Worms(terrain, 44, rocks); this.root.add(this.worms.group);
     for (let i = 0; i < 2; i++) { const body = new Walker(sidneyia, terrain, silt.puff, texture); body.nimble = 0.6; this.root.add(body.group); this.hunters.push({ body, mind: new Hunter(), order: { x: 0, z: 0, run: false, swim: false, dig: false }, steps: 0 }); }
-    this.shoal = new Shoal(terrain, rocks, sea.solids, 10, 2); this.root.add(this.shoal.art.mesh); this.overhead = new Overhead(sea); this.root.add(this.overhead.body.group);
+    this.shoal = new Shoal(terrain, rocks, sea.solids, 10, 2); this.root.add(this.shoal.art.mesh); this.overhead = new Overhead(sea); this.overhead.onCatch = (id) => this.feast(id); this.root.add(this.overhead.body.group);
     this.begin(true);
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(p.size, 0.8), steps: p.steps, weight: Math.sqrt(p.size), digging: p.digging, swimming: p.swimming }; }
@@ -173,6 +174,8 @@ export class TrilobiteLife extends Chapter {
     const x = h.position.x + Math.sin(h.yaw) * 2.6, z = h.position.z + Math.cos(h.yaw) * 2.6;
     p.position.x = damp(p.position.x, x, 5, dt); p.position.z = damp(p.position.z, z, 5, dt); this.hold(dt);
   }
+  /** Anomalocaris has caught somebody else. */
+  private feast(id: string): void { if (!this.life.alive || !this.sea.controls.enabled || this.overhead.move.position.distanceTo(this.player.position) > 85 || !this.onScreen(this.overhead.body.group.position)) return; this.sea.sound.cue('eat'); this.sea.journal.learn('anomalocaris', 1); if (this.once('feast')) this.sea.hud.tip(`<i>Anomalocaris</i> has caught <i>${CREATURES.find((c) => c.id === id)!.name}</i>. While it eats, it leaves you alone.`, 5); }
   private hold(dt: number): void { const p = this.player, at = p.position.clone(); p.velocity.set(0, 0, 0); p.stamina = 1; p.update(dt, { x: 0, z: 0, run: false, swim: false, dig: false }, () => {}); if (this.overheadTook) p.position.copy(at); p.tremble = 0; }
 
   private show(dt: number, threat: number, angle: number): void {

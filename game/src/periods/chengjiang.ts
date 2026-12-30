@@ -25,13 +25,13 @@ const now = (t: number, pace: number) => Math.min(1, Math.max(0, Math.sin(t * pa
 /** China, about 518 million years ago: the muddy front of a river delta, rich near the river and still and dim farther out. */
 export const chengjiang: Period = {
   id: 'chengjiang', place: 'chengjiang', where: 'A muddy river delta in what is now China', sea: 'the sea off the Chengjiang delta', growing: 'Planting sponges',
-  floor: DELTA_FLOOR, climate: HAZE, silt: { count: 380, color: 0x7d6238 }, near: { edge: 700, current: 60 }, far: { edge: 2200, current: 150 }, first: 'haikouichthys', creatures: CHENGJIANG, calm: true,
+  floor: DELTA_FLOOR, climate: HAZE, silt: { count: 560, color: 0x7d6238, dim: 0x6b6853 }, near: { edge: 700, current: 60 }, far: { edge: 2200, current: 150 }, first: 'haikouichthys', creatures: CHENGJIANG, calm: true,
   kinds: {
     haikouichthys: { make: HaikouichthysLife, stages: HAIKOUICHTHYS_STAGES, name: 'Haikouichthys', blurb: 'One of the first fish, 2.5 cm long and perhaps with four eyes. Feed in the haze, and stay with the shoal.', verb: 'swim' },
     fuxianhuia: { make: FuxianhuiaLife, stages: FUXIANHUIA_STAGES, name: 'Fuxianhuia', blurb: 'A walker with a crowd of legs. Sweep the mud for food, dig in when the river floods, and raise four young.', verb: 'walk' },
     amplectobelua: { make: AmplectobeluaLife, stages: AMPLECTOBELUA_STAGES, name: 'Amplectobelua', blurb: 'A giant with pincers, up to 90 cm long. Start small, dash into swarms, and outgrow the shallows.', verb: 'swim' },
   },
-  grow: (terrain, _silt, preset) => buildChengjiang(terrain, preset.density, preset.texture),
+  grow: (terrain, silt, preset) => buildChengjiang(terrain, preset.density, preset.texture, silt.puff),
   models: () => ({
     haikouichthys: turning('haikouichthys'), fuxianhuia: turning('fuxianhuia', { y: 0.62, mid: 0.9, pitch: 0, effort: 0.7, act: (t) => 0.3 + 0.3 * Math.sin(t * 2) }), amplectobelua: turning('amplectobelua', { act: (t) => now(t, 0.6), beat: 3, long: 6.4, size: 5 }), yunnanozoon: turning('yunnanozoon'), isoxys: turning('isoxys', { act: (t) => now(t, 0.5) }), leanchoilia: turning('leanchoilia', { act: (t) => now(t, 0.45) }),
     eoredlichia: turning('eoredlichia', { y: 0.58, mid: 0.8, pitch: 0, long: 7 }), kunmingella: turning('kunmingella', { long: 5.4, y: 2.6 }), cricocosmia: turning('cricocosmia', { effort: 0.5, beat: 1.6 }), diandongia: turning('diandongia', { long: 6.4, y: 2.8, mid: 3, pitch: 0, act: (t) => 0.5 + 0.4 * Math.sin(t * 0.9) }), omnidens: turning('omnidens', { beat: 1.4, act: (t) => now(t, 0.5), effort: 0.3 }), leptomitus: turning('leptomitus', { long: 6, y: 0, mid: 3, pitch: 0, effort: 0 }),
