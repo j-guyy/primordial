@@ -10,7 +10,8 @@ export class Naturalist {
 
   update(dt: number, me: THREE.Vector3, scale: number, as: string): void {
     this.quiet -= dt; const near = new Map<string, number>();
-    for (const a of this.community.all()) { this.at.set(a.x, a.y, a.z); const d = this.at.distanceTo(me) - a.length; if (d < 12 + scale * 14 && d < (near.get(a.id) ?? 1e9) && this.onScreen(this.at)) near.set(a.id, d); }
+    for (const a of this.community.all()) { this.at.set(a.x, a.y, a.z); const d = this.at.distanceTo(me) - a.length; if (d < (a.length < 1 ? 14 : 12 + scale * 14) && // something a few millimetres long is only made out from close by
+       d < (near.get(a.id) ?? 1e9) && this.onScreen(this.at)) near.set(a.id, d); }
     for (const id of this.held.keys()) if (!near.has(id)) this.held.delete(id);
     for (const [id, d] of near) {
       const t = (this.held.get(id) ?? 0) + dt; this.held.set(id, t);

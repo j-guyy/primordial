@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { BELL, makeFlock } from '../creature/fauna.ts';
+import { BELL, makeFlock, makeShells } from '../creature/fauna.ts';
 import type { Flock } from '../creature/kit.ts';
 import { clamp, damp, wrapAngle } from '../core/noise.ts';
 import { Shoal, sheltered, towards, type Danger, type Fish, type Style } from './shoal.ts';
@@ -9,9 +9,9 @@ import type { Obstacle } from './flora.ts';
 import type { Bulk, Solids } from './solid.ts';
 
 /** Sizes are typical adults in cm, kept within the range of the fossils. */
-export const SIZE: Record<string, number> = { marrella: 2, waptia: 5, metaspriggina: 6, opabinia: 6, sanctacaris: 8, hallucigenia: 2.6, wiwaxia: 3.6, haplophrentis: 3, canadaspis: 5, cambroraster: 22, burgessomedusa: 15 };
+export const SIZE: Record<string, number> = { marrella: 2, waptia: 5, metaspriggina: 6, opabinia: 6, sanctacaris: 8, hallucigenia: 2.6, wiwaxia: 3.6, haplophrentis: 3, canadaspis: 5, cambroraster: 22, burgessomedusa: 15, liangshanella: 0.32, elrathina: 2 };
 /** Thick shell or stiff spines: ruinous for the thin limbs of Anomalocaris. */
-export const ARMOURED = new Set(['hallucigenia', 'wiwaxia', 'haplophrentis', 'cambroraster']);
+export const ARMOURED = new Set(['hallucigenia', 'wiwaxia', 'haplophrentis', 'cambroraster', 'elrathina']);
 // How many of each there are is a guess, chosen so that the sea feels alive; Metaspriggina was very rare at the main quarry.
 const SWARMS: Record<string, { count: number; groups: number; style: Style }> = {
   marrella: { count: 26, groups: 2, style: { cruise: 2.2, flee: 7, dart: 13, low: 0.7, band: 2.4, spread: 7, full: 2, beat: 2.4, bulk: { front: 0.55, back: 0.45, wide: 0.2, tall: 0.09 } } },
@@ -19,7 +19,11 @@ const SWARMS: Record<string, { count: number; groups: number; style: Style }> = 
   metaspriggina: { count: 6, groups: 2, style: { cruise: 5, flee: 13, dart: 22, low: 4, band: 6, spread: 6, full: 6, beat: 1.5, bulk: { front: 0.5, back: 0.5, wide: 0.045, tall: 0.07 } } },
   canadaspis: { count: 18, groups: 2, style: { cruise: 1.7, flee: 7, dart: 14, low: 0.95, band: 0.5, spread: 11, full: 5, beat: 2.2, bulk: { front: 0.55, back: 0.52, wide: 0.1, tall: 0.12 } } }, // herds just off the mud
 };
-const LONERS: Record<string, number> = { opabinia: 2, sanctacaris: 1, hallucigenia: 5, wiwaxia: 5, haplophrentis: 6, cambroraster: 1, burgessomedusa: 2 };
+const LONERS: Record<string, number> = { opabinia: 2, sanctacaris: 1, hallucigenia: 5, wiwaxia: 5, haplophrentis: 6, cambroraster: 1, burgessomedusa: 2, elrathina: 6, liangshanella: 60 };
+/** Liangshanella keeps together in patches of this many, this far across. Its empty shells lie scattered over a square with sides of `FIELD` cm that repeats as you move. */
+const PATCH = 10, PATCH_WIDE = 6, SHELLS = 170, FIELD = 130;
+/** Too small for the limbs of Anomalocaris to close on. */
+export const TINY = 1;
 /** How much of a meal an animal is for its length, where that is less than it looks. */
 export const FILLING: Record<string, number> = { canadaspis: 0.5 };
 /** A crowd of Canadaspis this close, and this many, makes one animal among them hard to pick out. */
@@ -28,7 +32,7 @@ const CROWD = 11, MANY = 4;
 const MURK = 7, CLOUD = 5;
 
 /** The shapes of the others, for a length of 1. */
-const BULK: Record<string, Bulk> = { opabinia: { front: 0.82, back: 0.5, wide: 0.16, tall: 0.08 }, sanctacaris: { front: 0.56, back: 0.5, wide: 0.2, tall: 0.09 }, hallucigenia: { front: 0.45, back: 0.45, wide: 0.09, tall: 0.08 }, wiwaxia: { front: 0.45, back: 0.5, wide: 0.3, tall: 0.25 }, haplophrentis: { front: 0.42, back: 0.5, wide: 0.28, tall: 0.1 }, cambroraster: { front: 0.5, back: 0.5, wide: 0.36, tall: 0.09 }, burgessomedusa: { front: 0.18, back: 0.18, wide: 0.18, tall: 0.18 } };
+const BULK: Record<string, Bulk> = { opabinia: { front: 0.82, back: 0.5, wide: 0.16, tall: 0.08 }, sanctacaris: { front: 0.56, back: 0.5, wide: 0.2, tall: 0.09 }, hallucigenia: { front: 0.45, back: 0.45, wide: 0.09, tall: 0.08 }, wiwaxia: { front: 0.45, back: 0.5, wide: 0.3, tall: 0.25 }, haplophrentis: { front: 0.42, back: 0.5, wide: 0.28, tall: 0.1 }, cambroraster: { front: 0.5, back: 0.5, wide: 0.36, tall: 0.09 }, burgessomedusa: { front: 0.18, back: 0.18, wide: 0.18, tall: 0.18 }, elrathina: { front: 0.5, back: 0.5, wide: 0.26, tall: 0.1 } };
 /** Cambroraster as a set of balls, for a length of 1: across, along and radius. */
 const PLATE: [number, number, number][] = [[0, 0.4, 0.07], [0, 0.25, 0.085], [0, 0.1, 0.085], [0, -0.05, 0.07], [0, -0.2, 0.055], [0, -0.35, 0.045], ...[-1, 1].flatMap((s): [number, number, number][] => [[s * 0.14, 0.36, 0.07], [s * 0.13, 0.22, 0.08], [s * 0.13, 0.08, 0.07], [s * 0.25, 0.26, 0.065], [s * 0.25, 0.12, 0.065], [s * 0.25, -0.02, 0.055], [s * 0.3, 0.05, 0.055], [s * 0.29, -0.14, 0.045]])];
 
@@ -40,7 +44,7 @@ export type Stem = (o: Obstacle, angle: number, y: number) => THREE.Vector3 | nu
 
 /** Everything that shares the sea with the player and is neither played nor feared. It lives around whichever animal is chosen. */
 export class Community {
-  readonly root = new THREE.Group(); readonly swarms: { id: string; shoal: Shoal }[] = []; readonly loners: Loner[] = []; readonly size = SIZE; private art: Record<string, Flock> = {}; private stones: Obstacle[] = []; private look = 0; private edge = HOME; /** Loners further off than this turn back towards the player. */ private stray = 60; private last = { x: 0, z: 0 }; private pace = { x: 0, z: 0 }; private fresh = true; private clouds: { x: number; z: number; age: number }[] = []; private raked = 0; private bared = 5; private mark = { x: 0, z: 0, t: 0 }; private backing = 0; private veer = 1;
+  readonly root = new THREE.Group(); readonly swarms: { id: string; shoal: Shoal }[] = []; readonly loners: Loner[] = []; readonly size = SIZE; private art: Record<string, Flock> = {}; private stones: Obstacle[] = []; private look = 0; private edge = HOME; /** Loners further off than this turn back towards the player. */ private stray = 60; private last = { x: 0, z: 0 }; private pace = { x: 0, z: 0 }; private fresh = true; private clouds: { x: number; z: number; age: number }[] = []; private raked = 0; private bared = 5; private mark = { x: 0, z: 0, t: 0 }; private backing = 0; private veer = 1; private shells: Flock; private lie: number[][] = [];
   /** Told where Cambroraster has just laid the mud bare behind it. */
   onRake: (x: number, z: number) => void = () => {};
 
@@ -48,6 +52,7 @@ export class Community {
   constructor(terrain: Terrain, rocks: Obstacle[], solids: Solids, stem: Stem, puff: (x: number, y: number, z: number, strength: number) => void, detail: number, share = 1) {
     this.terrain = terrain; this.rocks = rocks; this.solids = solids; this.stem = stem; this.puff = puff;
     for (const id in SWARMS) { const s = SWARMS[id], n = Math.max(s.groups * 3, Math.round(s.count * share)), art = makeFlock(id, n, detail), shoal = new Shoal(terrain, rocks, solids, n, s.groups, 0, HOME, art, s.style); this.swarms.push({ id, shoal }); this.root.add(art.mesh); }
+    this.shells = makeShells(SHELLS, detail); this.root.add(this.shells.mesh); for (let i = 0; i < SHELLS; i++) this.lie.push([Math.random() * FIELD, Math.random() * FIELD, Math.random() * 6.28, 0.15 + Math.random() * 0.25, (Math.random() - 0.5) * 0.5]);
     for (const id in LONERS) { this.art[id] = makeFlock(id, LONERS[id], detail); this.root.add(this.art[id].mesh); for (let i = 0; i < LONERS[id]; i++) this.loners.push({ id, i, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bend: 0, length: SIZE[id] * (0.8 + 0.25 * Math.random()), phase: Math.random() * 6, speed: 0, act: 0, timer: 1, mood: 'go', goal: 0, gone: 0, path: [], along: 0, way: 1 }); }
   }
 
@@ -59,6 +64,8 @@ export class Community {
   private settle(l: Loner, x: number, z: number, near: number, far: number, way = NaN): void {
     if (l.id === 'cambroraster' || l.id === 'burgessomedusa') { near += 16; far += 16; } // big, or best kept clear of at first
     l.gone = 0; l.act = 0; l.mood = 'go'; l.timer = 1 + Math.random() * 6; l.path = []; l.speed = 0;
+    const first = l.id === 'liangshanella' && l.i % PATCH ? this.loners.find((o) => o.id === l.id && o.i === l.i - (l.i % PATCH)) : null;
+    if (first) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * PATCH_WIDE; l.x = first.x + Math.cos(a) * r; l.z = first.z + Math.sin(a) * r; l.yaw = l.goal = Math.random() * 6.28; l.y = this.terrain.height(l.x, l.z); l.pitch = 0; return; }
     if (l.id === 'hallucigenia' && l.i % 5 < 2 && this.climb(l, x, z, near, far)) return; // some are on sponges: a few fossils lie beside Vauxia
     for (let k = 0; k < 20; k++) { const a = towards(way), r = near + Math.random() * (far - near), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, d = Math.max(1, Math.hypot(X, Z) / this.edge); l.x = X / d; l.z = Z / d; if (!this.rocks.some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.wide + (l.id === 'cambroraster' ? l.length * 0.5 : l.id === 'burgessomedusa' ? 4 : l.length))) break; }
     l.yaw = l.goal = Math.random() * 6.28; l.y = this.terrain.height(l.x, l.z) + (l.id === 'sanctacaris' ? 5 : l.id === 'opabinia' ? 3 : l.id === 'cambroraster' ? 2.2 : l.id === 'burgessomedusa' ? 12 : 0); l.pitch = 0;
@@ -85,7 +92,7 @@ export class Community {
 
   /** `near` and `far` set how close newcomers appear; dangers are what the animals flee from. */
   update(dt: number, me: { x: number; y: number; z: number }, dangers: Danger[], near: number, far: number, edge: number): void {
-    if ((this.look -= dt) < 0) { this.look = 0.7; this.stones = this.rocks.filter((o) => Math.hypot(o.x - me.x, o.z - me.z) < far * 1.5 + 20); }
+    if ((this.look -= dt) < 0) { this.look = 0.7; this.stones = this.rocks.filter((o) => Math.hypot(o.x - me.x, o.z - me.z) < far * 1.5 + 20); this.strew(me); }
     if (this.fresh) this.gather(me.x, me.z, near, far, edge); this.edge = edge; this.stray = far * 0.7;
     const back = far * 0.7, off = far * 1.1; // whatever was left behind turns up again too far away to be seen arriving, and ahead of a player on the move
     const dx = me.x - this.last.x, dz = me.z - this.last.z, jump = Math.hypot(dx, dz) > 20; this.last = { x: me.x, z: me.z }; this.pace.x = jump ? 0 : damp(this.pace.x, dx / Math.max(dt, 1e-3), 0.4, dt); this.pace.z = jump ? 0 : damp(this.pace.z, dz / Math.max(dt, 1e-3), 0.4, dt); const way = Math.hypot(this.pace.x, this.pace.z) > 1.5 ? Math.atan2(this.pace.z, this.pace.x) : NaN;
@@ -96,6 +103,7 @@ export class Community {
       if (Math.hypot(l.x - me.x, l.z - me.z) > far * 1.5) this.settle(l, me.x, me.z, back, off, way);
       let scare: Danger | null = null; for (const d of dangers) if (Math.hypot(l.x - d.x, l.y - d.y, l.z - d.z) < d.reach * (d.speed > 14 ? 1 : 0.6)) scare = d;
       if (l.id === 'cambroraster') { this.rake(l, dt, me, dangers); continue; } if (l.id === 'burgessomedusa') { this.hang(l, dt, me); continue; }
+      if (l.id === 'liangshanella') { this.scuttle(l, dt, me, scare); continue; }
       this[l.id === 'opabinia' || l.id === 'sanctacaris' ? 'swim' : l.id === 'haplophrentis' ? 'sit' : 'crawl'](l, dt, me, scare);
     }
   }
@@ -168,9 +176,26 @@ export class Community {
     });
   }
 
+  /** Lays the empty shells out around a point. Each keeps its place on the mud, and only moves on once it is too far off to be made out. */
+  private strew(me: { x: number; z: number }): void {
+    this.lie.forEach(([a, b, yaw, length, lean], i) => { const x = a + Math.round((me.x - a) / FIELD) * FIELD, z = b + Math.round((me.z - b) / FIELD) * FIELD; this.shells.set(i, { x, y: this.terrain.height(x, z), z }, length, yaw, 0, 0, 0, 0, 0, lean); });
+  }
+  /** Liangshanella: short runs over the mud with stops to feed, and a quick dash when something comes close. */
+  private scuttle(l: Loner, dt: number, me: { x: number; y: number; z: number }, scare: Danger | null): void {
+    l.timer -= dt; const x = l.x - me.x, z = l.z - me.z, near = Math.hypot(x, l.y - me.y, z) < 2.2;
+    if ((scare || near) && l.mood !== 'flee') { const from = scare ?? me; l.mood = 'flee'; l.timer = 0.5 + Math.random() * 0.7; l.goal = Math.atan2(l.x - from.x, l.z - from.z) + (Math.random() - 0.5) * 1.6; }
+    else if (l.timer <= 0) {
+      l.mood = l.mood === 'go' ? 'stop' : 'go'; l.timer = l.mood === 'go' ? 0.8 + Math.random() * 1.8 : 1.5 + Math.random() * 4; l.goal = l.yaw + (Math.random() - 0.5) * 2.4;
+      const first = this.loners.find((o) => o.id === l.id && o.i === l.i - (l.i % PATCH))!; if (Math.hypot(first.x - l.x, first.z - l.z) > PATCH_WIDE) l.goal = Math.atan2(first.x - l.x, first.z - l.z);
+    }
+    for (const o of this.stones) if (Math.abs(o.x - l.x) < o.r + 0.4 && Math.abs(o.z - l.z) < o.r + 0.4 && Math.hypot(o.x - l.x, o.z - l.z) < o.r + 0.4) l.goal = l.yaw = Math.atan2(l.x - o.x, l.z - o.z);
+    const want = l.mood === 'flee' ? 4.5 : l.mood === 'go' ? 0.7 : 0; l.yaw += clamp(wrapAngle(l.goal - l.yaw) * 6, -5, 5) * dt; l.speed = damp(l.speed, want, 9, dt); l.x += Math.sin(l.yaw) * l.speed * dt; l.z += Math.cos(l.yaw) * l.speed * dt; l.phase += dt * (2 + l.speed * 11);
+    this.ground(l, 0.27); this.art[l.id].set(l.i, l, l.length, l.yaw, l.pitch, l.phase, 0.25 + clamp(l.speed) * 0.75);
+  }
+
   private crawl(l: Loner, dt: number, me: { x: number; z: number }, scare: Danger | null): void {
     l.timer -= dt; const going = l.mood === 'go' && !scare; if (l.timer <= 0) { l.mood = l.mood === 'go' ? 'stop' : 'go'; l.timer = l.mood === 'go' ? 6 + Math.random() * 10 : 2 + Math.random() * 4; if (l.mood === 'go') l.goal = l.yaw + (Math.random() - 0.5) * 1.8; }
-    const pace = l.id === 'wiwaxia' ? 0.32 : 0.42; l.speed = damp(l.speed, going ? pace : 0, 3, dt); l.phase += dt * l.speed * (l.id === 'wiwaxia' ? 9 : 7);
+    const pace = l.id === 'wiwaxia' ? 0.32 : l.id === 'elrathina' ? 0.9 : 0.42; l.speed = damp(l.speed, going ? pace : 0, 3, dt); l.phase += dt * l.speed * (l.id === 'wiwaxia' ? 9 : 7);
     if (l.path.length) {
       l.along += (l.way * l.speed * dt) / 0.4; const end = l.path.length - 1; if (l.along > end || l.along < 0) { l.along = clamp(l.along, 0, end); l.way *= -1; l.mood = 'stop'; l.timer = 5 + Math.random() * 6; }
       const q = this.perch(l, l.along); l.pitch = damp(l.pitch || 1.57, Math.PI / 2 - q.lean, 3, dt); l.yaw = q.yaw; l.x = q.x; l.y = q.y; l.z = q.z;
@@ -179,7 +204,7 @@ export class Community {
     if (Math.hypot(l.x - me.x, l.z - me.z) > this.stray) l.goal = Math.atan2(me.x - l.x, me.z - l.z);
     l.yaw += clamp(wrapAngle(l.goal - l.yaw), -1, 1) * 0.35 * dt * (l.speed / pace); l.x += Math.sin(l.yaw) * l.speed * dt; l.z += Math.cos(l.yaw) * l.speed * dt;
     const b = BULK[l.id], held = this.solids.brace(l, l.yaw, b.back * l.length, b.wide * l.length, l.y - 0.2 * l.length, l.y + 0.7 * l.length); if (held.hit) { l.yaw = held.yaw; const o = this.stones.reduce((n, q) => (Math.hypot(q.x - l.x, q.z - l.z) < Math.hypot(n.x - l.x, n.z - l.z) ? q : n)); l.goal = Math.atan2(l.x - o.x, l.z - o.z); }
-    this.ground(l, l.id === 'wiwaxia' ? 0 : 0.215); this.art[l.id].set(l.i, l, l.length, l.yaw, l.pitch, l.phase, l.id === 'wiwaxia' ? 1 : 0.25 + l.speed * 1.8);
+    this.ground(l, l.id === 'wiwaxia' ? 0 : l.id === 'elrathina' ? 0.07 : 0.215); this.art[l.id].set(l.i, l, l.length, l.yaw, l.pitch, l.phase, l.id === 'wiwaxia' ? 1 : 0.25 + l.speed * 1.8);
   }
   private sit(l: Loner, dt: number, me: { x: number; y: number; z: number }, scare: Danger | null): void { // shuts its lid when anything comes close, then opens slowly
     const close = scare || Math.hypot(l.x - me.x, l.y - me.y, l.z - me.z) < 3.2; l.act = damp(l.act, close ? 1 : 0, close ? 14 : 0.9, dt); l.phase += dt * 2.2; this.ground(l, 0.08); this.art[l.id].set(l.i, l, l.length, l.yaw, l.pitch + 0.13, l.phase, 1, l.act);

@@ -18,7 +18,7 @@ The second level has begun: the warm, shallow sea over Ohio about 446 million ye
 
 The Cambrian sea is 8 m across for the small animals and 16 m for *Anomalocaris*. The Ohio sea is 30 m across. There is no wall at the edge of either: a current carries you back (`game/src/world/bounds.ts`). In the Cambrian, the animals and food around you move along with you, so nowhere is empty.
 
-Each life is saved separately. A creature database fills in as you meet animals. It has 17 animals for the Cambrian and four for the Ordovician, and each entry says what is fossil evidence, what is inferred and what is our guess. Eleven of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
+Each life is saved separately. A creature database fills in as you meet animals. It has 19 animals for the Cambrian and four for the Ordovician, and each entry says what is fossil evidence, what is inferred and what is our guess. Thirteen of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)
 - `game/src/periods/`: one file per level, loaded only when it is played

@@ -6,6 +6,8 @@ const LAYERS: [string, string] = ['Mángano and others, 2019', 'https://doi.org/
 /** What the open rock teaches: the same for every animal, then what is special about each. */
 export const BURIAL_NOTES: Note[] = [
   { text: 'You were buried by a fast, dense flow of fine mud. Single layers are mostly a few centimetres thick today, after being squashed; some reach about 10 cm. Whether the mud came off a steep cliff or down a gentler slope is still argued about.', evidence: 'inferred', source: LAYERS },
+  { text: 'Still argued about: how far the mud carried you. The museum that studies these fossils says that most animals lived close to where they were buried.', evidence: 'inferred', source: ROM('science/the-burgess-shale/the-fossils/the-walcott-quarry-community/') },
+  { text: 'In a 2021 experiment, worms tumbled in a tank of muddy water stayed whole for so long that a real flow could have carried them 20 km or more. If so, animals from different places may lie side by side.', evidence: 'inferred', source: ['Bath Enright and others, 2021', 'https://doi.org/10.1038/s43247-021-00176-w'] },
   { text: 'Soft parts survived because the mud was fine and held little oxygen. What is left is mostly a thin film of carbon that shines when you tilt the rock.', evidence: 'fossil', source: ROM('science/the-burgess-shale/geological-background/transforming-the-dead-organisms-into-fossils/') },
   { text: 'A fossil is a weak spot, so shale tends to split right through it. That is why there are two halves, each with its own print.', evidence: 'fossil', source: ROM('science/the-burgess-shale/geological-background/turning-a-mudstone-into-a-shale/') },
 ];

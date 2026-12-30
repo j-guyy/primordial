@@ -54,7 +54,7 @@ export class FossilScene {
     if (id === 'olenoides') { const w = new Walker(olenoides, FLAT, () => {}, this.texture); w.size = size / (olenoides.half * 2); w.scar.value = scar; w.place(0, 0, turn); for (let i = 0; i < 90; i++) w.update(1 / 60, STILL, () => {}); this.splay(w, turn); s.add(w.group); }
     else if (id === 'pikaia') { const p = new Pikaias(1); p.set(0, { x: 0, y: 0, z: 0 }, size, 0, 0.12, 2, 0.5); s.add(p.mesh); }
     else { const r = new Radiodont(this.texture); r.reach = 0.75; for (let i = 0; i < 40; i++) r.pose(1 / 30, { position: new THREE.Vector3(0.2, 2, 0.2), yaw: turn, pitch: 0, turn: 0.35, size: size / ANOMALOCARIS.length.value, phase: 1.5, effort: 0.25 }); s.add(r.group); }
-    // Marrella, the commonest animal in this rock, buried in the same slurry.
+    // Marrella, one of the commonest animals in this rock, buried in the same slurry.
     const spots: [number, number, number][] = side ? [[-2.9, 1.6, 1.1], [3.6, -1.6, 2.6], [-3.6, -2.4, 4.4], [3.3, 2.9, 5.3]] : [[-4.6, 1.9, 1.1], [4.3, -2.7, 2.6], [3.1, 4.2, 4.4], [-3.9, -3.7, 5.3], [5.1, 1.7, 0.4]], f = makeFlock('marrella', spots.length, 0.7);
     spots.forEach(([x, z, yaw], i) => (side ? f.set(i, { x: -1, y: x, z }, 1.9 * k * (0.8 + i * 0.09), 0, yaw, i, 0.6, 0, 0.1, Math.PI / 2) : f.set(i, { x, y: 0.4, z }, 1.9 * k * (0.8 + i * 0.09), yaw, 0, i, 0.6, 0, 0.1))); s.add(f.mesh);
     if (side) { cam.position.set(30, 0, 0); cam.up.set(0, 1, 0); } else { cam.position.set(0, 30, 0); cam.up.set(0, 0, -1); } cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);

@@ -10,7 +10,7 @@ import { CREATURES } from '../data/creatures.ts';
 import { Swimmer } from '../creature/swimmer.ts';
 import { ANOMALOCARIS } from '../data/swimmers.ts';
 import { sheltered, Shoal, type Fish } from '../world/shoal.ts';
-import { ARMOURED, FILLING, type Local } from '../world/community.ts';
+import { ARMOURED, FILLING, TINY, type Local } from '../world/community.ts';
 import { clamp, damp } from '../core/noise.ts';
 import { BIG } from '../world/bounds.ts';
 
@@ -83,12 +83,12 @@ export class AnomalocarisLife extends Chapter {
       life.blunt(); this.hit(); sea.sound.cue('crack'); sea.journal.learn('anomalocaris', 1); sea.journal.learn('anomalocaris', 2); sea.journal.learn('anomalocaris', 3); sea.hud.tip(n.body.anatomy === olenoides ? 'Hard shell. Your limb spines are bent, and will be slow and clumsy for a while. Only a pale, freshly moulted trilobite is soft enough.' : '<i>Sidneyia</i> is far too tough. Your limb spines are bent.', 6); return true;
     }
     for (const a of sea.community.all()) {
-      if (!inGrasp(b, a.x, a.y, a.z, ease)) continue; if (sea.community.hidden(a)) { hiding = true; continue; }
+      if (a.length < TINY || !inGrasp(b, a.x, a.y, a.z, ease)) continue; if (sea.community.hidden(a)) { hiding = true; continue; }
       if (a.id === 'burgessomedusa') { // mostly water, and it stings
         this.stung = this.cool = STING; life.snack(0.1); this.hit(); sea.journal.learn(a.id, 1); sea.journal.learn(a.id, 2); sea.hud.tip('<i>Burgessomedusa</i> is mostly water, and it stings. Your limbs are numb for a few seconds.', 5); return true;
       }
       if (!ARMOURED.has(a.id)) { this.held = { local: a }; this.bitten(); return true; }
-      life.blunt(); this.hit(); sea.sound.cue('crack'); const c = CREATURES.find((x) => x.id === a.id)!; sea.journal.learn(a.id, 1); sea.hud.tip(`<i>${c.name}</i> is protected by ${a.id === 'haplophrentis' ? 'a hard shell' : a.id === 'cambroraster' ? 'a wide, stiff head shield' : 'stiff spines'}. Your limb spines are bent.`, 5); return true;
+      life.blunt(); this.hit(); sea.sound.cue('crack'); const c = CREATURES.find((x) => x.id === a.id)!; sea.journal.learn(a.id, 1); sea.hud.tip(`<i>${c.name}</i> is protected by ${a.id === 'haplophrentis' || a.id === 'elrathina' ? 'a hard shell' : a.id === 'cambroraster' ? 'a wide, stiff head shield' : 'stiff spines'}. Your limb spines are bent.`, 5); return true;
     }
     if (hiding) sea.hud.tip('It is down among the sponge stems, where your limbs cannot reach.', 3); return false;
   }

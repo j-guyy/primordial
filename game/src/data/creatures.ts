@@ -54,7 +54,7 @@ export const BURGESS_SHALE: Creature[] = [
     ],
     known: [
       { text: 'Broken shell collected in a pocket near the end of its gut. Reading that pocket is like reading a menu 505 million years old.', evidence: 'fossil', source: ZACAI },
-      { text: 'That is why Sidneyia is the main hunter of trilobites here: small trilobites are found inside this animal. They belong to small kinds, not to Olenoides.', evidence: 'fossil', source: ZACAI },
+      { text: 'That is why Sidneyia is the main hunter of trilobites here: small trilobites are found inside this animal. They belong to small kinds, such as Elrathina, not to Olenoides.', evidence: 'fossil', source: ZACAI },
       { text: 'Still argued about: how much of its food it caught alive, and how much was already dead.', evidence: 'inferred', source: ZACAI },
       { text: 'Family: an early arthropod on a branch close to the trilobites, but without their hard, mineral shell.', source: wiki('Sidneyia') },
     ],
@@ -103,6 +103,7 @@ export const BURGESS_SHALE: Creature[] = [
     ],
     known: [
       { text: 'Its name means strange shrimp. The first fossils found were loose front limbs, and they were taken for the bodies of shrimps.', evidence: 'fossil', source: wiki('Anomalocaris') },
+      { text: 'It is rare in the main quarry here, with fewer than 50 pieces, mostly loose limbs and mouthparts. About ten whole bodies come from the Raymond Quarry close by.', evidence: 'fossil', source: ROM('anomalocaris-canadensis') },
       { text: 'A close relative from Australia had an estimated 24,000 or more lenses in each eye, among the sharpest eyes of its time.', evidence: 'inferred', source: ['Paterson and others, 2020', 'https://doi.org/10.1126/sciadv.abc6721'] },
       { text: 'Still argued about: whether it ever ate trilobites. Healed bites were long blamed on it, but the 2023 model of its limbs says hard shell was beyond it.', evidence: 'inferred', source: PREY },
       { text: 'Family: a radiodont, an early branch on the way to arthropods such as insects and crabs. None are alive today.', source: wiki('Radiodonta') },
