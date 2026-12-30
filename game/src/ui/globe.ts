@@ -24,7 +24,7 @@ export class Globe {
   readonly scene = new THREE.Scene(); private lens = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private at = uniform(new THREE.Vector3()); private high = uniform(20000); private right = uniform(new THREE.Vector3()); private up = uniform(new THREE.Vector3()); private ahead = uniform(new THREE.Vector3());
   private east = uniform(new THREE.Vector3()); private zenith = uniform(new THREE.Vector3()); private south = uniform(new THREE.Vector3());
-  readonly sun = uniform(new THREE.Vector3(0.5, 0.7, 0.4).normalize()); /** How strongly today's coastline is drawn, 0 to 1. */ readonly trace = uniform(0);
+  readonly sun = uniform(new THREE.Vector3(0.5, 0.7, 0.4).normalize()); /** How strongly today's coastline is drawn, 0 to 1. */ readonly trace = uniform(0); /** Depth of the water around the spot, in metres, or 0 to follow the map. */ readonly depth = uniform(0);
   readonly map: any; private mesh: THREE.Mesh;
 
   constructor(private renderer: THREE.WebGPURenderer, detail: 'high' | 'low') {
@@ -51,26 +51,26 @@ export class Globe {
       const read = (q: any): any => map.sample(q).level(float(0));
       const seen = read(st).toVar();
       const rough = n2(g.div(1500)).r.sub(0.5).add(n2(g.div(330)).g.sub(0.5).mul(0.6)).add(n2(g.div(70)).r.sub(0.5).mul(0.35)).add(n2(g.div(13)).g.sub(0.5).mul(0.2)).toVar();
-      const calm = smoothstep(40, 420, length(g)), base = metres(seen.r).toVar();
+      const calm = smoothstep(40, 420, length(g)), known = smoothstep(1000, 80, length(g).add(n2(g.div(1300)).g.sub(0.5).mul(900))).mul(this.depth.greaterThan(0).select(float(1), float(0))), base = mix(metres(seen.r), this.depth.negate(), known).toVar();
       const h = base.add(rough.mul(min(abs(base).mul(0.75).add(60), 900)).mul(calm)).toVar();
       const dx = vec2(1 / 2048, 0), dy = vec2(0, 1 / 1024), slope = vec2(read(st.add(dx)).r.sub(read(st.sub(dx)).r), read(st.add(dy)).r.sub(read(st.sub(dy)).r));
       const fine = n2(g.div(330)).ba.sub(0.5).add(n2(g.div(70)).ba.sub(0.5)).toVar();
       const land = smoothstep(-4, 6, h).toVar();
-      const bump = normalize(n.add(vec3(slope.x.negate().mul(5).sub(fine.x.mul(0.35)), 0, slope.y.mul(5).sub(fine.y.mul(0.35))).mul(land)));
+      const bump = normalize(n.add(vec3(slope.x.negate().mul(9).sub(fine.x.mul(0.5)), 0, slope.y.mul(9).sub(fine.y.mul(0.5))).mul(land)));
       const day = dot(n, sun).toVar(), dusk = smoothstep(-0.12, 0.25, day);
       const light = vec3(1, 0.96, 0.9).mul(exp(vec3(0.0058, 0.0135, 0.0331).mul(-6).div(max(day, 0).add(0.06)))).mul(smoothstep(-0.08, 0.1, day)).toVar();
 
       // Bare ground: sand near the sea, darker rock inland, pale heights. There were no plants to turn it green.
-      const dirt = n2(g.div(900)).g.add(n2(g.div(140)).r.sub(0.5).mul(0.6)), ground = mix(mix(vec3(0.33, 0.21, 0.125), vec3(0.2, 0.125, 0.085), smoothstep(0.35, 0.65, dirt)), vec3(0.42, 0.31, 0.21), smoothstep(0.62, 0.3, dirt).mul(smoothstep(900, 100, h)));
+      const dirt = n2(g.div(2600)).g.mul(0.6).add(n2(g.div(520)).r.mul(0.28)).add(n2(g.div(90)).g.mul(0.12)), ground = mix(mix(vec3(0.36, 0.21, 0.115), vec3(0.17, 0.1, 0.07), smoothstep(0.42, 0.66, dirt)), vec3(0.46, 0.34, 0.22), smoothstep(0.5, 0.32, dirt).mul(smoothstep(900, 100, h)));
       const rock = mix(mix(vec3(0.4, 0.33, 0.24), ground, smoothstep(0, 130, h)), vec3(0.3, 0.27, 0.25), smoothstep(1200, 3500, h));
-      const earth = rock.mul(max(dot(bump, sun), 0).mul(1.25).add(0.05)).mul(light);
+      const earth = rock.mul(max(dot(bump, sun), 0).mul(1.45).add(0.04)).mul(light);
 
       const depth = max(h.negate(), 0), sea = mix(mix(vec3(0.055, 0.25, 0.25), vec3(0.018, 0.11, 0.16), smoothstep(5, 130, depth)), vec3(0.004, 0.022, 0.06), smoothstep(90, 1900, depth));
       const near = smoothstep(120, 6, reach), wind = vec2(time.mul(0.004), time.mul(0.0025));
       const swell = n2(g.div(3.1).add(wind.mul(0.6))).ba.sub(0.5).mul(0.6).add(n2(g.div(0.61).sub(wind.yx.mul(1.6))).ba.sub(0.5)).add(n2(g.div(0.093).add(wind.mul(5))).ba.sub(0.5).mul(0.9)).add(n2(g.div(0.017).sub(wind.yx.mul(14))).ba.sub(0.5).mul(0.7)).mul(near).mul(0.42);
       const face = normalize(n.sub(vec3(swell.x, 0, swell.y))), r = reflect(d, face), fres = pow(float(1).sub(max(dot(face, d.negate()), 0)), 5).mul(0.94).add(0.02);
       const above = mix(vec3(0.5, 0.62, 0.72), vec3(0.09, 0.22, 0.46), pow(max(r.y, 0), 0.55));
-      const spark = max(dot(r, sun), 0), glint = pow(spark, 900).mul(26).mul(near).add(pow(spark, mix(float(26), float(260), near)).mul(mix(float(0.16), float(1.6), near)));
+      const spark = max(dot(r, sun), 0), glint = pow(spark, 900).mul(26).mul(near).add(pow(spark, mix(float(22), float(260), near)).mul(mix(mix(float(0.16), float(0.035), smoothstep(100, 3000, high)), float(1.6), near)));
       const water = sea.mul(max(day, 0).mul(1.1).add(0.03)).mul(light).add(above.mul(fres).mul(dusk).mul(near.mul(0.85).add(0.15))).add(light.mul(glint));
       const colour = mix(water, earth, land).toVar();
 
@@ -81,15 +81,15 @@ export class Globe {
       // --- clouds, as a few thin sheets one above the other
       const cloud = (v: any, lift: any, soft: any) => {
         const c = flat(v), up = normalize(v.add(vec3(0, R, 0))), y = dot(vec3(this.east.y, this.zenith.y, this.south.y), up);
-        const bend = n2(c.div(5200)).ba.sub(0.5).mul(900).add(n2(c.div(1900)).ba.sub(0.5).mul(420)), e = c.add(bend).add(time.mul(2));
-        const big = n2(e.div(6100).add(0.37)).g, mid = n2(e.div(1250)).r, small = n2(e.div(260)).g, tiny = n2(c.div(37)).r, wisp = n2(c.div(6.3)).g, puff = n2(c.div(1.1)).r;
+        const soft1 = n2(c.div(7400)), soft2 = n2(c.div(2300).add(0.21)), bend = soft1.rg.sub(0.5).mul(3800).add(soft2.rg.sub(0.5).mul(560)), e = c.add(bend).add(time.mul(2));
+        const big = n2(e.div(vec2(9800, 6100)).add(0.37)).g, mid = n2(e.div(vec2(2300, 1500))).r, small = n2(e.div(330)).g, tiny = n2(c.div(37)).r, wisp = n2(c.div(6.3)).g, puff = n2(c.div(1.1)).r;
         // Wet belts at the equator and the middle latitudes, drier ones between, as on any turning globe with this much sun.
         const belt = exp(y.mul(y).mul(-60)).mul(0.07).add(smoothstep(0.55, 0.85, abs(y)).mul(0.09)).sub(exp(abs(y).sub(0.4).pow(2).mul(-50)).mul(0.05));
         const open = smoothstep(900, 60, length(c)).mul(0.045);
-        const m = big.mul(0.4).add(mid.mul(0.3)).add(small.mul(0.16)).add(tiny.mul(0.085)).add(wisp.mul(0.055)).add(puff.mul(0.035)).add(belt).sub(open);
-        return smoothstep(float(0.535).add(lift), float(0.535).add(lift).add(soft), m).pow(1.25);
+        const m = big.mul(0.44).add(mid.mul(0.31)).add(small.mul(0.12)).add(tiny.mul(0.07)).add(wisp.mul(0.04)).add(puff.mul(0.03)).add(belt).sub(open);
+        return smoothstep(float(0.52).add(lift), float(0.52).add(lift).add(soft), m).pow(1.25);
       };
-      const shadow = cloud(p.add(sun.mul(float(CLOUDS + 6).div(max(sun.y, 0.3)))), float(0.012), float(0.12)).mul(0.55);
+      const shadow = cloud(p.add(sun.mul(float(CLOUDS + 6).div(max(sun.y, 0.3)))), float(0.012), float(0.2)).mul(0.55);
       colour.mulAssign(float(1).sub(shadow.mul(smoothstep(0, 0.3, day))));
       colour.assign(select(hit, colour, vec3(0)));
 
@@ -100,16 +100,16 @@ export class Globe {
       const tau = vec3(0.0058, 0.0135, 0.0331).mul(through), pass = exp(tau.negate());
       const mid = normalize(select(hit, p, at.add(d.mul(max(b.negate(), 0)))).add(vec3(0, R, 0))), sunny = dot(mid, sun);
       // From space the blue veil is held back a little, as a photographer would, so that the lands keep their colour.
-      const glow = vec3(0.62, 0.74, 0.92).mul(select(hit, mix(float(1), float(0.42), smoothstep(30, 2500, high).mul(smoothstep(0.12, 0.6, dot(n, d).negate()))), float(1))).mul(smoothstep(-0.22, 0.35, sunny)).mul(mix(vec3(1.25, 0.72, 0.4), vec3(1), smoothstep(-0.05, 0.3, sunny)));
+      const glow = vec3(0.62, 0.74, 0.92).mul(select(hit, mix(float(1), float(0.27), smoothstep(30, 2500, high).mul(smoothstep(0.12, 0.6, dot(n, d).negate()))), float(1))).mul(smoothstep(-0.22, 0.35, sunny)).mul(mix(vec3(1.25, 0.72, 0.4), vec3(1), smoothstep(-0.05, 0.3, sunny)));
       const halo = pow(max(dot(d, sun), 0), 24).mul(0.6).mul(thin);
       // Stars only show where there is no air in front of them.
-      const cell = d.mul(170), id = floor(cell), seed = hash(id.x.add(id.y.mul(157)).add(id.z.mul(3137)).add(40000)), star = smoothstep(0.32, 0.04, length(fract(cell).sub(0.5))).mul(smoothstep(0.985, 1, seed)).mul(1.4);
+      const cell = d.mul(170), id = floor(cell).add(200), seed = hash(id.x.add(id.y.mul(401)).add(id.z.mul(160801))), star = smoothstep(0.32, 0.04, length(fract(cell).sub(0.5))).mul(smoothstep(0.985, 1, seed)).mul(1.4);
       const veil = (from: any) => from.mul(pass).add(glow.mul(vec3(1).sub(pass)).mul(halo.add(0.72)));
       const out = veil(select(hit, colour, vec3(star))).toVar();
       // The sheets go over the air below them; from up here nearly all of it is.
       for (let i = 0; i < layers; i++) {
         const lift = i / Math.max(1, layers - 1), k = CLOUDS - 1.6 + lift * 3.2, tc = shell(float(k)).toVar(), v = at.add(d.mul(max(tc, 0)));
-        const seenFrom = smoothstep(0, 0.5, high.sub(k)), a = cloud(v, float(lift * 0.055 - 0.012), float(0.17)).mul(detail === 'high' ? 0.5 : 0.72).mul(select(tc.greaterThan(0), seenFrom, float(0)));
+        const seenFrom = smoothstep(0, 0.5, high.sub(k)), a = cloud(v, float(lift * 0.055 - 0.012), float(0.235)).mul(detail === 'high' ? 0.5 : 0.72).mul(select(tc.greaterThan(0), seenFrom, float(0)));
         const nc = normalize(v.add(vec3(0, R, 0))), lit = max(dot(nc, sun), 0), sunlight = exp(vec3(0.0058, 0.0135, 0.0331).mul(-5).div(lit.add(0.06))).mul(smoothstep(-0.06, 0.12, dot(nc, sun)));
         const edge = smoothstep(0, 0.12, dot(nc, d).negate());
         out.assign(mix(out, sunlight.mul(lit.mul(0.75).add(0.2)).mul(0.62 + lift * 0.5).add(vec3(0.02, 0.03, 0.05).mul(lit)), a.mul(edge)));
@@ -124,12 +124,13 @@ export class Globe {
     this.scene.add(this.mesh);
   }
 
-  /** Points the camera. `half` is the tangent of half the vertical angle of view. */
-  aim(frame: { east: number[]; up: number[]; south: number[] }, at: number[], height: number, ahead: THREE.Vector3, up: THREE.Vector3, half: number, aspect: number): void {
+  /** Points the camera. `half` is the tangent of half the vertical angle of view, `aside` moves the picture right and up in half-screens, to leave room for the words. */
+  aim(frame: { east: number[]; up: number[]; south: number[] }, at: number[], height: number, ahead: THREE.Vector3, up: THREE.Vector3, half: number, aspect: number, aside: [number, number]): void {
     // The frame's vectors are given in globe coordinates.
     this.east.value.fromArray(frame.east); this.zenith.value.fromArray(frame.up); this.south.value.fromArray(frame.south);
     this.at.value.fromArray(at); this.high.value = height; const right = new THREE.Vector3().crossVectors(ahead, up).normalize();
-    this.ahead.value.copy(ahead); this.right.value.copy(right).multiplyScalar(half * aspect); this.up.value.crossVectors(right, ahead).normalize().multiplyScalar(half);
+    this.right.value.copy(right).multiplyScalar(half * aspect); this.up.value.crossVectors(right, ahead).normalize().multiplyScalar(half);
+    this.ahead.value.copy(ahead).addScaledVector(this.right.value, -aside[0]).addScaledVector(this.up.value, -aside[1]);
   }
   async warm(): Promise<void> { await this.renderer.compileAsync(this.scene, this.lens); }
   render(): void { this.renderer.render(this.scene, this.lens); }

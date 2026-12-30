@@ -146,7 +146,7 @@ async function main(): Promise<void> {
   const dive = async () => { sound.start(); await descent.play(PLACE); flown = true; sound.wind(0); controls.sink = 1; };
   const enter = () => { document.body.classList.add('playing'); controls.enabled = true; journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };
   $('start').onclick = async () => { if (descent.busy) return; const l = play.life; if (!flown && !(l.stage > 0 || l.eaten > 0)) await dive(); enter(); };
-  $('where').onclick = async () => { if (!descent.busy) { await dive(); $('where').focus(); } };
+  $('journey').onclick = async () => { if (!descent.busy) { await dive(); $('journey').focus(); } };
   void descent.prepare(PLACE).catch(() => { /* Start tries again */ });
   $('change').onclick = () => { store(); play.leave(); controls.enabled = false; document.body.classList.remove('playing', 'card'); if (!play.life.alive) play.begin(); $('fresh').hidden = false; describe(); $('start').focus(); };
 

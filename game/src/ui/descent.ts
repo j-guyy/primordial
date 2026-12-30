@@ -26,7 +26,7 @@ export class Descent {
     const place = PLACES[id]; if (this.loaded === id) return;
     const map = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}earth/${place.map}`);
     map.colorSpace = THREE.NoColorSpace; map.generateMipmaps = false; map.minFilter = map.magFilter = THREE.LinearFilter; map.wrapS = THREE.RepeatWrapping;
-    this.globe ??= new Globe(this.renderer, this.detail); this.globe.map.value = map; this.axes = frame(place.lat, place.lon); this.place = place; this.loaded = id; this.set(0); await this.globe.warm();
+    this.globe ??= new Globe(this.renderer, this.detail); this.globe.map.value = map; this.globe.depth.value = place.depth; this.axes = frame(place.lat, place.lon); this.place = place; this.loaded = id; this.set(0); await this.globe.warm();
   }
 
   /** Plays the opening, and resolves at the moment the sea should appear. If the map cannot be had, the level simply begins. */
@@ -52,16 +52,17 @@ export class Descent {
     this.time = time; const eye = camera(time, outside(Math.atan(half * Math.min(1, aspect))), p.side), at = new THREE.Vector3(...eye.at);
     // Looks at the middle of the Earth from afar, at the spot on the way down, and a little ahead of it at the end.
     const near = smooth(9000, 900, eye.height), ahead = new THREE.Vector3(0, -6371 * (1 - near), 0).sub(at).normalize(), up = new THREE.Vector3(0, near, -1).normalize();
+    const off = smooth(3000, 14000, eye.height), aside: [number, number] = aspect > 1.2 ? [0.3 * off, 0] : aspect < 1 ? [0, 0.14 * off] : [0, 0];
     // Under the clouds it levels out over the water, and at the last moment it tips over and goes in.
     const level = smooth(60, 1.5, eye.height) * (1 - 0.8 * smooth(0.11, 0.018, eye.height)); ahead.lerp(FLAT, level * 0.8).normalize();
     // The sun moves round from behind the lens to in front of it, so the lands are lit from the side first and the sea glitters at the end.
     g.sun.value.set(...SUN[0]).lerp(LATER, smooth(LOOK, LOOK + FALL * 0.6, time)).normalize();
-    g.aim(this.axes, eye.at, eye.height, ahead, up, half, aspect);
-    g.trace.value = smooth(1.6, 3.2, time) * (1 - smooth(LOOK + FALL * 0.42, LOOK + FALL * 0.6, time));
+    g.aim(this.axes, eye.at, eye.height, ahead, up, half, aspect, aside);
+    g.trace.value = smooth(3.2, 5, time) * (1 - smooth(LOOK + FALL * 0.24, LOOK + FALL * 0.4, time));
 
     const right = new THREE.Vector3().crossVectors(ahead, up).normalize(), top = new THREE.Vector3().crossVectors(right, ahead), v = new THREE.Vector3();
     /** Where a point of the frame falls in the picture, or null if it is behind the camera. */
-    const screen = (q: THREE.Vector3): [number, number] | null => { v.copy(q).sub(at); const z = v.dot(ahead); return z <= 0 ? null : [w * (0.5 + v.dot(right) / z / half / aspect / 2), h * (0.5 - v.dot(top) / z / half / 2)]; };
+    const screen = (q: THREE.Vector3): [number, number] | null => { v.copy(q).sub(at); const z = v.dot(ahead); return z <= 0 ? null : [w * (0.5 + (v.dot(right) / z / half / aspect + aside[0]) / 2), h * (0.5 - (v.dot(top) / z / half + aside[1]) / 2)]; };
     for (const t of this.tags) {
       const n = new THREE.Vector3(dot(t.at, this.axes.east), dot(t.at, this.axes.up), dot(t.at, this.axes.south)), q = n.clone().multiplyScalar(6371); q.y -= 6371;
       const s = screen(q), facing = v.copy(at).sub(q).normalize().dot(n); t.el.style.opacity = String(s ? smooth(0.12, 0.35, facing) * smooth(0.8, 2, time) * (1 - smooth(LOOK + 0.8, LOOK + 2.6, time)) : 0); if (s) t.el.style.transform = `translate(-50%, -50%) translate(${s[0].toFixed(1)}px, ${s[1].toFixed(1)}px)`;
