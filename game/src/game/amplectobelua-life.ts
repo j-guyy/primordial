@@ -39,7 +39,7 @@ export class AmplectobeluaLife extends DeltaLife {
   }
   private suits(t: Dweller): boolean { return SOFT.has(t.id) && t.gone <= 0 && !t.held; }
   /** The closest thing ahead that is worth a dash. */
-  nearest(): Dweller | null { const p = this.player.position, y = this.player.yaw; let best: Dweller | null = null, d = 46 + this.life.length * 1.4; for (const t of this.sea.community.small.list) { if (!this.suits(t)) continue; const x = t.x - p.x, z = t.z - p.z, l = Math.hypot(x, z); if (l < d && (x * Math.sin(y) + z * Math.cos(y)) / l > 0.5) { d = l; best = t; } } return best; }
+  nearest(): Dweller | null { const p = this.player.position, y = this.player.yaw; let best: Dweller | null = null, d = 46 + this.life.length * 1.4; for (const t of this.sea.community.small.list) { if (!this.suits(t) || (this.big && t.x < -30)) continue; const x = t.x - p.x, z = t.z - p.z, l = Math.hypot(x, z); if (l < d && (x * Math.sin(y) + z * Math.cos(y)) / l > 0.5) { d = l; best = t; } } return best; }
 
   protected live(dt: number, playing: boolean): void {
     const { life, player, sea } = this, C = sea.community, p = player.position, s = Math.sin(player.yaw), c = Math.cos(player.yaw), L = life.length;

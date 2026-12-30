@@ -32,6 +32,9 @@ export class Hunter {
   /** After a bite it is busy, which is the prey's chance to get away. */
   feed(seconds: number): void { this.mood = 'eat'; this.timer = seconds; }
 
+  /** While it only roams about, sends it towards a place. */
+  seek(x: number, z: number): void { if (this.mood === 'roam') { this.goal = { x, z }; this.timer = 30; } }
+
   private wander(self: Self, p: Prey, rocks: Rock[]): void {
     // It often drifts towards the busier water around the player, so that a quiet spell never lasts.
     // Somewhere worth walking to: on open mud, not at its own feet, and rather ahead of it than behind.

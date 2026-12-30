@@ -2,11 +2,12 @@ import { Walker } from '../creature/walker.ts';
 import { isotelus } from '../creature/isotelus.ts';
 import { OHIO } from '../data/ohio.ts';
 import { SeaScorpion } from '../creature/megalograptus.ts';
-import { jawedWorms, treptocerasFlock } from '../creature/treptoceras.ts';
+import { giantFlock, jawedWorms, treptocerasFlock } from '../creature/treptoceras.ts';
 import { clamFlock, FLEXI_CURL, flexiFlock, lampFlock, snailFlock, starFlock } from '../creature/residents.ts';
 import { coil } from '../creature/kit.ts';
 import { IsotelusLife } from '../game/isotelus-life.ts';
-import { ISOTELUS_STAGES } from '../game/life.ts';
+import { ISOTELUS_STAGES, TREPTOCERAS_STAGES } from '../game/life.ts';
+import { TreptocerasLife } from '../game/treptoceras-life.ts';
 import { standing } from '../ui/studio.ts';
 import { buildOhio } from '../world/ohio.ts';
 import { OHIO_FLOOR } from '../world/ohio-floor.ts';
@@ -25,12 +26,14 @@ const EDGE = 1500;
 export const ordovician: Period = {
   id: 'ordovician', place: 'ohio', where: 'A warm, shallow sea over what is now Ohio', sea: 'the Ordovician sea', growing: 'Scattering shells',
   floor: OHIO_FLOOR, climate: BRIGHT, silt: { count: 440, color: 0x8f8d7c }, near: { edge: EDGE, current: 45 }, far: { edge: EDGE, current: 45 }, first: 'isotelus', creatures: OHIO, calm: true,
-  kinds: { isotelus: { make: IsotelusLife, stages: ISOTELUS_STAGES, name: 'Isotelus', blurb: 'A trilobite that grows from 4 cm to a giant. Follow worm burrows, roll up when danger drops from above, and dig in when a storm comes.', verb: 'walk' } },
+  kinds: { isotelus: { make: IsotelusLife, stages: ISOTELUS_STAGES, name: 'Isotelus', blurb: 'A trilobite that grows from 4 cm to a giant. Follow worm burrows, roll up when danger drops from above, and dig in when a storm comes.', verb: 'walk' },
+    treptoceras: { make: TreptocerasLife, stages: TREPTOCERAS_STAGES, name: 'Treptoceras', blurb: 'A relative of squid that hangs head down in a long, straight shell. Drift over your food, drop on it, and jet away from danger.', verb: 'swim' } },
   grow: (terrain, _silt, preset) => buildOhio(terrain, preset.density, preset.texture, EDGE),
   models: (texture) => { const flat = { height: () => 0, dig: () => {} }; return {
     isotelus: () => standing(new Walker(isotelus, flat, () => {}, texture)),
     megalograptus: () => { const w = new SeaScorpion(flat, () => {}, texture), m = standing(w); let t = 0; return { ...m, size: 7.6, live: (dt) => { t += dt; w.reach = Math.max(0, Math.sin(t * 0.55)) ** 6; w.pose2(dt); } }; },
     treptoceras: () => { const f = treptocerasFlock(1, 1.4), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 7, mid: 7.4, live: (dt) => { t += dt; f.set(0, { x: 0, y: 8.6 + 0.25 * Math.sin(t * 0.8), z: 0 }, 11, 0.4, -Math.PI / 2 + 0.05 * Math.sin(t * 0.6), t * 1.6, 1, 0.5 * Math.max(0, Math.sin(t * 0.5)) ** 4); } }; },
+    endocerid: () => { const f = giantFlock(1, 1.4), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 7, mid: 7.4, live: (dt) => { t += dt; f.set(0, { x: 0, y: 8.6 + 0.15 * Math.sin(t * 0.5), z: 0 }, 11, 0.4, -Math.PI / 2 + 0.03 * Math.sin(t * 0.4), t * 1.1, 0.8, 0.4 * Math.max(0, Math.sin(t * 0.35)) ** 4); } }; },
     oenonites: () => { const f = jawedWorms(1, 1.6), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 5, live: (dt) => { t += dt; f.set(0, { x: 0, y: 0.45, z: 0 }, 11, 0, 0, t * 3.2, 0.9); } }; },
     flexicalymene: () => { const f = flexiFlock(1, 1.7), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 5, mid: 1.4, live: (dt) => { t += dt; const act = Math.min(1, Math.max(0, Math.sin(t * 0.5) * 2.4 - 0.9)); f.set(0, { x: 0, y: 0.1 + coil(FLEXI_CURL, act).sink * 9, z: 0 }, 9, 0, 0, t * 5, act > 0.05 ? 0 : 0.8, act); } }; },
     promopalaeaster: () => { const f = starFlock(1, 1.7), c = clamFlock(1, 1.6), group = new THREE.Group(); let t = 0; group.add(f.mesh, c.mesh); return { group, size: 5, mid: 1.2, live: (dt) => { t += dt; const act = Math.min(1, Math.max(0, 0.5 - Math.cos(t * 0.35) * 0.9)); f.set(0, { x: 0, y: act * 2.2, z: 0 }, 9.4, 0.3, 0, 0, 0, act); c.set(0, { x: 0, y: act * 0.4 - 1.2, z: 0 }, act > 0.5 ? 4.2 : 0, 0.9, 0, 0, 0, act * 0.25); } }; },

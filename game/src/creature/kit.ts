@@ -91,7 +91,7 @@ export interface Placed { x: number; y: number; z: number }
 /** Any number of one kind of animal, in one draw call. */
 export class Flock {
   readonly mesh: THREE.Mesh; private pose: THREE.InstancedInterleavedBuffer;
-  readonly count: number;
+  readonly count: number; /** One closer to the lens than this share of its length is not drawn. */ room = 0.62;
   constructor(count: number, kit: Kit, habit: Habit = {}) {
     this.count = count;
     // Interleaved, because graphics cards promise only eight separate vertex buffers.
@@ -128,7 +128,7 @@ export class Flock {
   static eye = { x: 1e6, y: 0, z: 0 };
   /** `act` drives the special movement, `bend` curves the body into a turn, `roll` leans it over. */
   set(i: number, p: Placed, length: number, yaw: number, pitch: number, phase: number, effort: number, act = 0, bend = 0, roll = 0): void {
-    const e = Flock.eye; if (Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z) < length * 0.62) length = 0;
+    const e = Flock.eye; if (Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z) < length * this.room) length = 0;
     this.pose.array.set([p.x, p.y, p.z, length, yaw, pitch, phase, effort, act, ((i * 0.37) % 1) * 0.3 - 0.15, bend, roll], i * 12); this.pose.needsUpdate = true;
   }
 }

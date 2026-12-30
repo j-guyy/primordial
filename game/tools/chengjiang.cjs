@@ -28,7 +28,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
           const R = play.brood && play.raider.mood !== 'roam';
           if (l.ready) want.push('KeyF'); else if (!careless && R) want.push('Space'); else if (!careless && (h || (flood && p.x < 150))) want.push('KeyE'); else { window.dir ??= 0; if (T % 9 < DT) dir += 1.2; if (play.barren > 0.8) dir += DT * 1.5; if (p.x > 0) dir = -1.57; if (p.x < -520) dir = 1.57; go(p.x + Math.sin(dir) * 20, p.z + Math.cos(dir) * 20); want.push('KeyE'); }
         } else {
-          const t = play.nearest(), any = t ?? C.small.list.filter((t) => ['yunnanozoon', 'haikouichthys', 'isoxys', 'leanchoilia'].includes(t.id) && t.gone <= 0).sort((u, v) => dist(u) - dist(v))[0];
+          const t = play.nearest(), any = t ?? C.small.list.filter((t) => ['yunnanozoon', 'haikouichthys', 'isoxys', 'leanchoilia'].includes(t.id) && t.gone <= 0 && !(l.stage > 1 && t.x < -30)).sort((u, v) => dist(u) - dist(v))[0];
           if (l.ready) { if (T % 1 > 0.1) want.push('KeyF'); } else if (!careless && h) aside(); else if (any && !play.held.length) { const flat = Math.hypot(any.x - p.x, any.z - p.z); go(any.x, any.z); level(any.y + l.length * 0.06, l.length * 0.04); if (flat < 24 + l.length * 1.6 && a.stamina > 0.3 && !(flat < l.length * 0.5)) want.push('ShiftLeft'); if (flat < l.length * 1.1 && T % 0.4 < 0.2) want.push('KeyF'); } else go(p.x + Math.sin(a.yaw) * 9, p.z + Math.cos(a.yaw) * 9);
         }
         const wound = l.wound; keys(want); P.step(DT, 1); T += DT;

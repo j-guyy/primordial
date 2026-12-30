@@ -45,6 +45,7 @@ export class Burrows {
     this.group.add(this.mesh, this.worms.mesh, this.speck);
     for (let i = 0; i < count; i++) this.list.push({ x: 0, z: 0, yaw: 0, bend: 0, long: 10, wide: 1, tip: 0, state: 'gone', dug: 0, timer: 1e9, left: 1, length: 2, wx: 0, wz: 0, wyaw: 0, phase: i * 1.7, act: 0, stale: true });
   }
+  /** For a player who cannot dig: nothing marks where the worms are down in the mud. */ quiet = false;
   private speck: THREE.Sprite; private grain = uniform(0.2) as any;
 
   /** Is this place clear of everything solid, with `room` to spare? */
@@ -90,7 +91,7 @@ export class Burrows {
         if (b !== eating) { b.wx += Math.sin(b.wyaw) * dt * b.length * 0.16; b.wz += Math.cos(b.wyaw) * dt * b.length * 0.16; b.wyaw += Math.sin(this.clock * 0.7 + i) * 0.4 * dt; if (b.timer <= 0) { b.x = b.wx; b.z = b.wz; this.bury(b, me, Math.max(near * 2, 30), far); } }
       }
       if (b.stale || (me.digging && Math.hypot(b.x - me.x, b.z - me.z) < b.long + L * 1.5)) { this.ridge(i, b); b.stale = false; }
-      const e = Math.hypot(tip.x - eye.x, tip.z - eye.z), smell = b.state === 'in' ? clamp(1.35 - Math.hypot(tip.x - me.x, tip.z - me.z) / (30 + L * 5)) * clamp((e - 1) / 3) : 0, y = this.terrain.height(tip.x, tip.z), up = 1.6 + L * 0.42;
+      const e = Math.hypot(tip.x - eye.x, tip.z - eye.z), smell = b.state === 'in' && !this.quiet ? clamp(1.35 - Math.hypot(tip.x - me.x, tip.z - me.z) / (30 + L * 5)) * clamp((e - 1) / 3) : 0, y = this.terrain.height(tip.x, tip.z), up = 1.6 + L * 0.42;
       for (let k = 0; k < MOTES; k++) { const t = (this.clock * 0.13 + k / MOTES + i * 0.37) % 1, a = k * 2.4 + i + t * 2, r = (0.05 + t * 0.16) * up; this.mote.setXYZW(i * MOTES + k, tip.x + Math.cos(a) * r, y + 0.15 + t * up, tip.z + Math.sin(a) * r, smell * Math.sin(Math.PI * t) * 0.85); }
       if (b.state === 'out' && used < this.worms.count) { const k = b.length * (0.35 + 0.65 * b.left), h = this.terrain.height(b.wx, b.wz); b.phase += dt * (3 + b.act * 9); this.worms.set(used++, { x: b.wx, y: h + k * 0.03, z: b.wz }, k, b.wyaw, this.slope(b, k), b.phase, 0.7 + b.act * 0.6, 0, Math.sin(this.clock * 1.1 + i) * 0.5); }
     });

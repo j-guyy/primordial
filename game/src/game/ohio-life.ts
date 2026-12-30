@@ -1,0 +1,72 @@
+import * as THREE from 'three/webgpu';
+import { megalograptus, SeaScorpion } from '../creature/megalograptus.ts';
+import type { Input } from '../creature/walker.ts';
+import { damp } from '../core/noise.ts';
+import type { Local } from '../world/community.ts';
+import type { Neighbours } from '../world/ohio.ts';
+import type { News } from '../world/residents.ts';
+import type { Lumps } from '../world/solid.ts';
+import type { Phase } from '../world/storm.ts';
+import { Chapter } from './chapter.ts';
+import { Hunter, type Mood } from './hunter.ts';
+
+export const EDGE = 1450;
+export interface Stalker { body: SeaScorpion; mind: Hunter; order: Input; steps: number }
+/** What a sea scorpion can tell about the player. `altitude` is how far it would have to reach up, in cm. */
+export interface Quarry { x: number; z: number; altitude: number; length: number; speed: number; digging: boolean; hidden: boolean; soft: boolean; wanted: boolean }
+
+/** What every life in the Ohio sea has in common: the sea scorpion, and meeting the small neighbours. */
+export abstract class OhioLife extends Chapter<Neighbours> {
+  protected probe = new THREE.Vector3(); private seen = { snap: 0, perch: 0 };
+  /** What to do about a Flexicalymene that has rolled up. */
+  protected ballTip = 'Stand back and keep still, and it will open again.';
+
+  /** What the player is told when the weather turns. */
+  protected abstract weather(p: Phase): void;
+  /** Hears of the weather from now on, instead of the animal played before. */
+  protected listen(): void { this.sea.community.storm.onPhase = this.heard; } private heard = (p: Phase): void => { if (this.root.visible && this.sea.controls.enabled && this.life.alive) this.weather(p); };
+
+  protected scorpion(): Stalker { const { terrain, silt, texture } = this.sea, body = new SeaScorpion(terrain, silt.puff, texture); body.nimble = 0.6; this.root.add(body.group); return { body, mind: new Hunter(), order: { x: 0, z: 0, run: false, swim: false, dig: false }, steps: 0 }; }
+  /** Puts one of `length` cm down on free ground, about `r` away in roughly the direction `way`. */
+  protected post(s: Stalker, length: number, way: number, r: number): void {
+    const p = this.player.position, b = s.body, k = length / 13; b.size = k;
+    for (let i = 0; i < 20; i++) { const a = way + i * 0.31, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, d = Math.max(1, Math.hypot(x, z) / EDGE); b.place(x / d, z / d, a + Math.PI * 0.7); if (this.sea.clear(b)) break; }
+    s.mind.edge = EDGE / k; s.mind.begin(b.position.x / k, b.position.z / k);
+  }
+  /** One moment of a sea scorpion. `rush` is how fast it runs, in cm/s. Its mind thinks in the size of the animal it was first written for. */
+  protected stalk(dt: number, s: Stalker, length: number, q: Quarry, rush: number, shape: Lumps[]): { before: Mood; mood: Mood; d: number; strike: boolean } {
+    const { sea } = this, b = s.body, k = length / 13, before = s.mind.mood, d = Math.hypot(b.position.x - q.x, b.position.z - q.z), alive = this.life.alive;
+    // One that was left far behind turns up again, a long way off and out of view.
+    if (alive && (d > length * 7 + 50 || (Math.abs(b.size - k) > 0.01 && d > length * 4))) this.post(s, length, sea.controls.yaw + (Math.random() - 0.5) * 2, length * 5.5);
+    const S = b.size, prey = { ...q, x: q.x / S, z: q.z / S, altitude: q.altitude / S, length: q.length / S, speed: q.speed / S };
+    const sees = q.wanted && (before === 'chase' || before === 'notice'), rocks = sea.rocks.filter((o) => Math.abs(o.x - b.position.x) < 30 * S + 30 && Math.abs(o.z - b.position.z) < 30 * S + 30).map((o) => ({ x: o.x / S, z: o.z / S, r: o.r / S, wide: o.wide / S })); if (!sees && alive && q.altitude < length * 0.2) rocks.push({ x: prey.x, z: prey.z, r: prey.length * 0.45, wide: prey.length * 0.45 });
+    const o = s.mind.update(dt, { x: b.position.x / S, z: b.position.z / S, yaw: b.yaw, half: megalograptus.half, radius: megalograptus.width }, prey, rocks);
+    b.pace = rush / (megalograptus.run * Math.pow(S, 0.35)); Object.assign(s.order, { x: o.x, z: o.z, run: o.run, back: o.back }); b.nimble = damp(b.nimble, o.run ? 1 : 0.6, 3, dt); b.feeding = 0;
+    b.group.visible = b.position.distanceTo(this.eye) < 520; b.update(dt, s.order, sea.near, b.group.visible, { sponges: sea.solids, others: shape });
+    const mood = s.mind.mood; b.reach = mood === 'chase' ? (d < length * 0.95 ? 1 : 0.35) : mood === 'notice' ? 0.15 : 0; b.hold = mood === 'eat' ? 1 : 0; if (b.group.visible) b.pose2(dt);
+    if (s.steps !== b.steps) { s.steps = b.steps; const far = length * 3; if (d < far && b.steps % 2 === 0) sea.sound.step(1.5 * (1 - d / far), 0.22, Math.sin(sea.controls.yaw + Math.PI - Math.atan2(b.position.x - q.x, b.position.z - q.z))); }
+    return { before, mood, d, strike: o.strike };
+  }
+  protected fossilDung = '<p class="proof"><b class="fossil">Fossil evidence</b><a href="https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/geology/GF34_Peter_2021.pdf" target="_blank" rel="noopener">Ohio Geological Survey, 2021</a></p>';
+
+  /** How high an animal hanging in the water has to stay to clear whatever stands here. */
+  protected above(x: number, z: number, length: number): number { let y = 0; const floor = this.sea.terrain.height(x, z); for (const o of this.sea.community.tall) if (Math.abs(o.x - x) < o.r + 8 && Math.abs(o.z - z) < o.r + 8 && Math.hypot(o.x - x, o.z - z) < o.r + length * 0.09) y = Math.max(y, o.top - floor + length * 0.06); return y; }
+
+  /** In a calm sea there are no escapes to learn from, so staying close for a good while teaches the rest. */
+  protected linger(dt: number, near: Local[], x: number, z: number): void { const { journal } = this.sea; for (const a of near) if (journal.of(a.id) === 2 && Math.hypot(a.x - x, a.z - z) < a.length * 3 + 10 && (this.watched += dt) > 12) { this.watched = 0; journal.learn(a.id, 3); } }
+  private watched = 0;
+
+  /** What the small neighbours did just now, as far as the player could see it. */
+  protected met(news: { kind: News; x: number; z: number }[]): void {
+    const { journal, hud, sound } = this.sea, { position: p } = this.player;
+    for (const n of news) {
+      this.probe.set(n.x, this.sea.terrain.height(n.x, n.z) + 1, n.z); if (Math.hypot(n.x - p.x, n.z - p.z) > 18 + this.life.length * 1.2 || (n.kind !== 'perched' && !this.onScreen(this.probe))) continue; const learn = (id: string, to: 1 | 2 | 3) => { for (const l of [1, 2, 3] as const) if (l <= to) journal.learn(id, l); };
+      if (n.kind === 'rolled') { learn('flexicalymene', 2); if (this.once('ball')) hud.tip(`<i>Flexicalymene</i> has rolled into a ball. ${this.ballTip}`, 6); }
+      if (n.kind === 'opened') learn('flexicalymene', 3);
+      if (n.kind === 'snapped') { sound.step(2.2, 0.16); this.seen.snap++; learn('rafinesquina', this.seen.snap >= 8 ? 3 : this.seen.snap >= 3 ? 2 : 1); if (this.once('snap')) hud.tip('That shell was alive. <i>Rafinesquina</i> snaps its two halves shut and hops away.', 6); }
+      if (n.kind === 'dugout') { learn('rafinesquina', 3); if (this.once('dugout')) hud.tip('The storm buried the living shells. They clap themselves free of the mud.', 6); }
+      if (n.kind === 'finished') { learn('promopalaeaster', 3); if (this.once('star')) hud.tip('<i>Promopalaeaster</i> has pulled the clam open and eaten it.', 5); }
+      if (n.kind === 'perched') { this.seen.perch++; learn('cyclonema', this.seen.perch >= 5 ? 3 : this.seen.perch >= 3 ? 2 : 1); if (this.once('perch')) hud.tip('A snail sits on top of this sea lily. <i>Cyclonema</i> lived on them, and probably fed on their droppings.', 6); }
+    }
+  }
+}
