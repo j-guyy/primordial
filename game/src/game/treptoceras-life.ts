@@ -15,6 +15,8 @@ import { Hangman } from './hangman.ts';
 import { Ring } from './ring.ts';
 import { Life, TREPTOCERAS_STAGES, WOUND_TIME, type Saved } from './life.ts';
 import { EDGE, OhioLife, type Quarry, type Stalker } from './ohio-life.ts';
+import type { Body } from '../world/apart.ts';
+import { grazers, hanging, scorpion } from '../world/bodies.ts';
 
 /** How long the hunters are that come after each size of shell, in cm, and the young Isotelus it can take. All of it is a guess. */
 const SCORPION = [18, 28, 38, 46, 50], GIANT = [48, 80, 120, 165, 200], YOUNG = [0, 0, 5.5, 8.5, 12];
@@ -50,6 +52,12 @@ export class TreptocerasLife extends OhioLife {
   }
   leave(): void { super.leave(); this.drop(); }
   /** The camera looks at the head, and lower still when the floor is far below, so that what lies under it stays in the picture, and on a phone held upright above the buttons. */
+  *outlines(): Generator<Body> {
+    const d = this.diver, g = this.giant, land = (q: { x: number; z: number; h: number }) => this.sea.terrain.height(q.x, q.z) + q.h;
+    // It comes down on top of its food.
+    if (this.life.alive) yield hanging(d, d.y, { player: true, touches: d.mode === 'hang' ? [] : [...this.herd.list.map((h) => h.body.position), ...this.sea.community.small.bugs] });
+    for (const s of this.scorpions) yield scorpion(s, d); yield hanging(g, land(g), { touches: g.mood === 'reach' ? [d] : [] }); for (const o of this.others) yield hanging(o.mind, land(o.mind)); yield* grazers(this.herd);
+  }
   private settle(): void { const d = this.diver, p = this.player, L = this.life.length, tall = innerHeight > innerWidth; p.position.set(d.x, d.y + L * (tall ? 0 : 0.2) - Math.min(d.height, L * 1.5) * (tall ? 0.9 : 0.72), d.z); p.yaw = d.yaw; p.altitude = d.height; }
   private call(way: number, r: number): void { const d = this.diver, x = d.x + Math.sin(way) * r, z = d.z + Math.cos(way) * r; this.giant.begin(x, z, GIANT[this.life.stage], this.life.now.length); this.missed = this.giant.escaped; }
   private join(h: TreptocerasLife['others'][number], way: number, far: number): void { const d = this.diver, L = this.life.now.length, size = clamp(L * 1.5, 14, 44); h.mind.begin(d.x + Math.sin(way) * (L * far + 25), d.z + Math.cos(way) * (L * far + 25), size); }

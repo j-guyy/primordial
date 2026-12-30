@@ -7,6 +7,7 @@ import type { Company } from '../game/chapter.ts';
 import { Ambush, dimness, Flood, Swept } from '../game/delta.ts';
 import type { Local } from './community.ts';
 import { Dwellers } from './dwellers.ts';
+import { chengjiang } from './bodies.ts';
 import type { Obstacle } from './flora.ts';
 import { lean, Lying, plain, threads, tuft, type Spot } from './orsten.ts';
 import type { Danger } from './shoal.ts';
@@ -91,7 +92,7 @@ export class DeltaCompany implements Company {
   *all(): Generator<Local> { yield* this.near; yield* this.small.locals(); yield* this.lurkers.shown(); yield* this.close; }
   gather(x: number, z: number, near: number, far: number, edge: number): void { this.small.gather(x, z, near, far, edge); }
   update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void { this.clock += dt; if (this.close.length === 0 || Math.floor(this.clock) !== Math.floor(this.clock - dt)) this.close = this.sponges.filter((s) => Math.hypot(s.x - me.x, s.z - me.z) < 90); this.small.top = this.top; this.small.update(dt, me, dangers, near, far, edge); this.lurkers.update(dt, this.clock, me); }
-  stinging() { return null; }
+  stinging() { return null; } outlines() { return chengjiang(this.small, this.lurkers); }
   /** Down among stems, where a hunter loses sight of something small. */
   covered(p: { x: number; y: number; z: number }, floor: number): boolean { return this.cover.some((t) => Math.abs(t.x - p.x) < t.r && Math.abs(t.z - p.z) < t.r && Math.hypot(t.x - p.x, t.z - p.z) < t.r && p.y - floor < t.top); }
 }

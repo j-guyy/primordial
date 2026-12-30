@@ -11,6 +11,8 @@ import { damp } from '../core/noise.ts';
 import { Life, type Saved } from './life.ts';
 import { Hunter, type Prey } from './hunter.ts';
 import { HOME } from '../world/bounds.ts';
+import type { Body } from '../world/apart.ts';
+import { overhead, scorpion, shoal, walker } from '../world/bodies.ts';
 
 /** How deep a dent must be, in cm, to hide a trilobite that is still digging it. */
 const FULL = olenoides.half * 2, DEEP = 0.3;
@@ -35,6 +37,8 @@ export class TrilobiteLife extends Chapter {
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(p.size, 0.8), steps: p.steps, weight: Math.sqrt(p.size), digging: p.digging, swimming: p.swimming }; }
 
+  *outlines(): Generator<Body> { const p = this.player, at = p.position; if (this.life.alive) yield walker(p, { player: true }); for (const h of this.hunters) yield scorpion(h, at); yield* shoal(this.shoal); yield overhead(this.overhead, at); }
+  override get clasped() { const m = this.overhead.meal; return [m?.fish, m?.loner]; }
   get dangers() { const m = this.overhead.move, p = this.player; return [this.threat(p.position, 0, 1.5 + this.life.length * 0.5), this.threat(m.position, m.speed, 20), ...this.hunters.map((h) => this.threat(h.body.position, 0, 11))]; }
 
   /** Starts, or restarts, from the last moult. */
