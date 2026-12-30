@@ -10,9 +10,12 @@ The first level is the Burgess Shale sea, about 505 million years ago. You choos
 
 A grown animal can let time pass: a mudflow buries it, 505 million years go by, and the shale splits open on the player's own fossil. A calm sea, switched on from the title, has no hunters and no hunger.
 
-Each life is saved separately. A creature database fills in as you meet animals. It has 16 animals, and each entry says what is fossil evidence, what is inferred and what is our guess. Eleven of them (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
+The second level has begun: the warm, shallow sea over Ohio about 446 million years ago, in the Ordovician. So far you can walk and plough through its mud as *Isotelus*, a trilobite 37 cm long. Its full life, more animals and an ending are still to come. The period is chosen on the title, or with `?period=ordovician`.
+
+Each life is saved separately. A creature database fills in as you meet animals. It has 17 animals, and each entry says what is fossil evidence, what is inferred and what is our guess. Eleven of them (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)
+- `game/src/periods/`: one file per level, loaded only when it is played
 - `reference/prototype/`: the original browser prototype, kept for reference only
 
 ## Run it
@@ -29,7 +32,7 @@ npm test         # leg geometry, rules of a life, hunting behaviour, database
 
 Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the address to force that, or `?quality=low` or `?quality=high` to pick the graphics level.
 
-`game/tools/shot.cjs` saves pictures of fixed moments, and `game/tools/play.cjs` plays the built game through its controls, including a whole life as each animal (add `careless` for a player who never runs away). `game/tools/ending.cjs` clicks through the ending of each animal, and `game/tools/calm.cjs` checks the calm sea. All of them need Playwright and a build.
+`game/tools/shot.cjs` saves pictures of fixed moments, and `game/tools/play.cjs` plays the built game through its controls, including a whole life as each animal (add `careless` for a player who never runs away). `game/tools/ending.cjs` clicks through the ending of each animal, `game/tools/calm.cjs` checks the calm sea, and `game/tools/ohio.cjs` plays the Ordovician and checks that older saves still open. All of them need Playwright and a build.
 
 ## Online
 
@@ -37,6 +40,8 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 ## Science
 
-One unit in the game is one centimetre. The facts behind *Olenoides*, with sources and how sure we are of each, are in `game/src/data/olenoides.ts`, the same for *Sidneyia* in `sidneyia.ts`, and for *Pikaia* and *Anomalocaris* in `swimmers.ts`. The text of the creature database is in `creatures.ts`, and the text beside the fossil in `burial.ts`.
+One unit in the game is one centimetre. The facts behind *Olenoides*, with sources and how sure we are of each, are in `game/src/data/olenoides.ts`, the same for *Sidneyia* in `sidneyia.ts`, and for *Pikaia* and *Anomalocaris* in `swimmers.ts`. *Isotelus* is in `isotelus.ts`. The text of the creature database is in `creatures.ts` and `ohio.ts`, and the text beside the fossil in `burial.ts`.
 
 Still to be checked against the original papers: the number of leg pairs under the tail of *Olenoides*, and which legs of *Sidneyia* carried gills. Most of the sponges are *Hazelia*, the commonest in the main quarry, with a few *Vauxia*, which was rare there; how many of each animal and sponge there are is our choice, and so is the exact shape of each sponge. Colours, sounds, speeds (the mudflow's too) and the walking rhythm are guesses, and so is *Anomalocaris* hunting *Pikaia*.
+
+In the Ohio sea, the height, crowding and colours of the sea lilies and moss animals are guesses, and so are the walking and ploughing speeds of *Isotelus*. Its dark bands follow possible traces of pigment in fossils.

@@ -217,7 +217,8 @@ const stony = (size: number, scale: number) => { const m = new THREE.MeshPhysica
 export function buildOhio(terrain: Terrain, density: number, texSize: number, edge: number) {
   const group = new THREE.Group(), solids = new Solids(), obstacles: Obstacle[] = [], rand = rng(446), tex = texSize / 2, fine = density >= 1 ? 1 : 0.6, stands: Stand[] = [];
   const v = new THREE.Vector3(), q = new THREE.Quaternion(), tilt = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3(), taken: [number, number, number][] = [];
-  const free = (x: number, z: number, r: number) => Math.hypot(x, z) > 34 + r && Math.hypot(x, z) < edge + 260 && taken.every(([a, b, c]) => Math.hypot(a - x, b - z) > c + r);
+  // Between any two solid things there is always room for the widest animal.
+  const GAP = 34, free = (x: number, z: number, r: number, gap = GAP) => Math.hypot(x, z) > 34 + r && Math.hypot(x, z) < edge + 260 && taken.every(([a, b, c]) => Math.hypot(a - x, b - z) > c + r + gap);
   const put = (st: Stand, x: number, z: number, k: number, sink: number, lean: number, solid = true, yaw = rand() * 6.2832, slope = 0) => {
     const y = terrain.height(x, z), g = st.mesh.geometry; q.setFromAxisAngle(up, yaw).multiply(tilt.setFromEuler(new THREE.Euler((rand() - 0.5) * lean + slope, 0, (rand() - 0.5) * lean)));
     const m = new THREE.Matrix4().compose(v.set(x, y - sink * k, z), q, s.setScalar(k)); st.list.push({ x, z, m, root: new THREE.Vector4(x, y, z, rand()) }); if (!solid) return;
@@ -235,9 +236,9 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
   const area = Math.PI * (edge + 200) ** 2, gardens: [number, number][] = [[52, 58], [-64, 40], [18, 120]]; for (let i = 0; i < area / 30000; i++) { const a = rand() * 6.2832, r = Math.sqrt(rand()) * (edge + 200); gardens.push([Math.cos(a) * r, Math.sin(a) * r]); }
   const beside = (g: [number, number], wide: number): [number, number] => { const a = rand() * 6.2832, r = Math.sqrt(rand()) * wide; return [g[0] + Math.cos(a) * r, g[1] + Math.sin(a) * r]; };
   for (const g of gardens) {
-    for (let i = 0, n = 3 + rand() * 4; i < n; i++) { const [x, z] = beside(g, 52), k = 0.85 + rand() * 0.75; if (free(x, z, 9 * k)) put(bush[Math.floor(rand() * 4)], x, z, k, 0.1, 0.15); }
-    for (let i = 0; i < 2; i++) { const [x, z] = beside(g, 75), k = 0.8 + rand() * 1.1; if (free(x, z, 4 * k)) put(low[Math.floor(rand() * 2)], x, z, k, 0.3, 0.2); }
-    for (let c = 0; c < 1 + (rand() < 0.4 ? 1 : 0); c++) { const at = beside(g, 58); for (let i = 0, n = 3 + rand() * 5; i < n; i++) { const [x, z] = beside(at, 15); if (free(x, z, 1.5)) put(lilies[Math.floor(rand() * 3)], x, z, 0.5 + rand() * 0.62, 0.2, 0.12, false); } }
+    for (let i = 0, n = 3 + rand() * 4; i < n; i++) { const [x, z] = beside(g, 95), k = 0.85 + rand() * 0.75; if (free(x, z, 13 * k)) put(bush[Math.floor(rand() * 4)], x, z, k, 0.1, 0.15); }
+    for (let i = 0; i < 2; i++) { const [x, z] = beside(g, 75), k = 0.8 + rand() * 1.1; if (free(x, z, 6 * k)) put(low[Math.floor(rand() * 2)], x, z, k, 0.3, 0.2); }
+    for (let c = 0; c < 1 + (rand() < 0.4 ? 1 : 0); c++) { const at = beside(g, 58); for (let i = 0, n = 3 + rand() * 5; i < n; i++) { const [x, z] = beside(at, 15); if (free(x, z, 1.5, 0)) put(lilies[Math.floor(rand() * 3)], x, z, 0.5 + rand() * 0.62, 0.2, 0.12, false); } }
     for (let i = 0; i < 4; i++) { const [x, z] = beside(g, 95), k = 0.75 + rand() * 0.8; if (free(x, z, 3 * k)) put(corals[Math.floor(rand() * 2)], x, z, k, 0.1, 0.5); }
   }
 

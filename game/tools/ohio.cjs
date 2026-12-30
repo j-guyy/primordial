@@ -24,14 +24,15 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
       while (performance.now() - t0 < 25000 && n < 400) {
         n++; C.yaw = n < 90 ? 0.4 : Math.sin(n * 12.9898) * 3.1; key('ShiftLeft', n < 90 || n % 3 === 0); key('KeyE', n > 90 && n % 4 === 0); P.step(1 / 60, 30);
         if (![p.x, p.y, p.z, ...P.camera.position.toArray()].every(Number.isFinite)) { out.broke = n; break; }
-        most = Math.max(most, Math.hypot(p.x, p.z)); for (const s of solids) worst = Math.max(worst, (s.r ?? 0) - Math.hypot(s.x - p.x, s.z - p.z));
+        most = Math.max(most, Math.hypot(p.x, p.z)); const q = { x: p.x, z: p.z }, S = A.size; solids.brace(q, A.yaw, A.anatomy.half * S, A.anatomy.width * S, p.y - 0.6 * S, p.y + 1.1 * S); const moved = Math.hypot(q.x - p.x, q.z - p.z); if (moved > worst) { worst = moved; out.where = [p.x, p.z]; }
         const under = P.terrain.height(P.camera.position.x, P.camera.position.z) - P.camera.position.y; out.sunk = Math.max(out.sunk ?? -99, under);
       }
-      out.steps = n; out.farthest = most; out.inside = worst; out.solids = solids.length; out.ms = (performance.now() - t0) / (n * 30); ['KeyW', 'KeyE', 'ShiftLeft'].forEach((k) => key(k, false));
-      out.level = P.play.journal?.of?.('isotelus') ?? P.play.sea.journal.of('isotelus'); return out;
+      out.steps = n; out.farthest = most; out.inside = worst; out.ms = (performance.now() - t0) / (n * 30); ['KeyW', 'KeyE', 'ShiftLeft'].forEach((k) => key(k, false));
+      out.level = P.play.sea.journal.of('isotelus'); return out;
     });
     console.log(r);
     check(r.walked > 5, 'walks'); check(r.hurried > r.walked, 'hurries'); check(r.digging > 0.3 && r.ploughed > 3 && r.ploughed < r.walked * 5 / 3, 'ploughs, and more slowly than it walks');
+    check(r.farthest > 400, 'never gets stuck');
     check(!r.broke, 'nothing breaks on a long walk'); check(r.sunk < 0, 'the camera stays above the mud'); check(r.inside < 1, 'solid things are not walked through'); check(r.level >= 2, 'ploughing teaches');
     // Over to the Cambrian by the button on the title, and back: each period remembers its own animal.
     await page.reload(); await page.waitForSelector('body.ready'); const save = await page.evaluate(() => JSON.parse(localStorage.getItem('primordial.life')));
