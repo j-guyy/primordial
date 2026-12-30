@@ -148,8 +148,8 @@ export class IsotelusLife extends Chapter<Neighbours> {
     }
     this.hangers.forEach((h, i) => {
       const m = h.mind, before = m.mood, d = Math.hypot(m.x - me.x, m.z - me.z), len = HANGER[life.stage];
-      if (alive && (d > len * 8.5 + 40 || (m.length !== len && d > len * 3.5 && m.mood === 'drift'))) this.hang(h, (speed > 1 ? me.yaw : Math.random() * 6.28) + (Math.random() - 0.5) * 1.6, 6 + Math.random() * 2);
-      const grab = m.update(dt, { x: me.x, z: me.z, length: L, walk: this.walk, hidden: this.hidden, rolled, wanted, visit: sea.calm }, (x, z) => this.above(x, z, m.length)), mood = m.mood;
+      if (alive && (d > len * 7.5 + 30 || (m.length !== len && d > len * 3.5 && m.mood === 'drift'))) this.hang(h, (speed > 1 ? me.yaw : Math.random() * 6.28) + (Math.random() - 0.5) * 1.4, 5 + Math.random() * 1.5);
+      const grab = m.update(dt, { x: me.x, z: me.z, length: L, walk: this.walk, hidden: this.hidden, rolled, wanted, visit: sea.calm ? 1.8 : 2.4 }, (x, z) => this.above(x, z, m.length)), mood = m.mood;
       h.act = damp(h.act, mood === 'drop' ? 0.95 : mood === 'grope' ? 0.35 : mood === 'eat' ? -0.35 : 0, 6, dt); h.phase += dt * (mood === 'grope' ? 5 : 1.6); const floor = sea.terrain.height(m.x, m.z);
       // The shell trails a little behind whenever it moves sideways.
       const lean = clamp(Math.hypot(m.vx, m.vz) / (m.length * 2.2), 0, 0.3), way = Math.atan2(m.vx, m.vz); h.tilt = damp(h.tilt, lean, 2, dt); h.yaw += clamp(Math.atan2(Math.sin(way - h.yaw), Math.cos(way - h.yaw)), -0.5, 0.5) * dt; const y = floor + m.h + m.length * (0.5 + ARMS) * Math.cos(h.tilt);

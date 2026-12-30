@@ -1,7 +1,7 @@
 import { clamp, damp } from '../core/noise.ts';
 
 /** What a hanging Treptoceras knows about its prey. `walk` is how fast that prey walks, in cm/s, so that the chase is fair at any size. */
-export interface Below { x: number; z: number; length: number; walk: number; hidden: boolean; rolled: boolean; wanted: boolean; /** In a calm sea it still comes by, to be looked at. */ visit?: boolean }
+export interface Below { x: number; z: number; length: number; walk: number; hidden: boolean; rolled: boolean; wanted: boolean; /** Between hunts it still comes by, to be looked at: how close, in its own lengths. */ visit?: number }
 export type HangMood = 'drift' | 'notice' | 'drop' | 'grope' | 'rise' | 'eat';
 
 /**
@@ -25,7 +25,7 @@ export class Hangman {
     let goal = L * (d < L * 1.6 ? 0.85 : 0.35), speed = p.walk * 0.22, gx = Math.sin(this.way), gz = Math.cos(this.way), quick = 0.9;
     if (this.mood === 'drift') {
       if (after && this.sated <= 0 && d < L * 9) { gx = dx / (d || 1); gz = dz / (d || 1); speed = p.walk * 0.62; if (d < L * 0.3 + p.length * 0.5) { this.mood = 'notice'; this.timer = 1.7; } }
-      else if (p.visit && d > L * 1.8 && d < L * 12) { gx = dx / d; gz = dz / d; speed = p.walk * 0.5; }
+      else if (p.visit && d > L * p.visit && d < L * 14) { gx = dx / d; gz = dz / d; speed = p.walk * 0.6; }
       else if (Math.hypot(this.x, this.z) > this.edge) this.way = Math.atan2(-this.x, -this.z); else this.way += (this.rand() - 0.5) * dt;
     } else if (this.mood === 'notice') {
       gx = dx / (d || 1); gz = dz / (d || 1); speed = Math.min(d * 1.2, p.walk * 0.5); goal = L * 0.6; quick = 1.6;
