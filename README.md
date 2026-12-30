@@ -8,7 +8,7 @@ The first level is the Burgess Shale sea, about 505 million years ago. You choos
 - *Pikaia*, an early relative of animals with a backbone: graze slowly on specks above the mud, and hide among the sponges.
 - *Anomalocaris*, the big hunter: chase soft prey through open water, and leave hard shells alone.
 
-The title page is the Earth through time. Drag the line from the Cambrian to today and the lands drift, join and part, with a map for every 5 million years; turn the globe with a drag, and choose a place to go to its sea. So far two places can be visited, and the other periods say what the time was like. The sea is built only once a place is chosen.
+The title page is the Earth through time. Drag the line from the Cambrian to today and the lands drift, join and part, with a map for every 5 million years; turn the globe with a drag, and choose a place to go to its sea. So far four places can be visited, and the other periods say what the time was like. The sea is built only once a place is chosen.
 
 Each level opens with the whole Earth as it was then, and falls through the clouds to the very spot. It plays the first time a level is started and then for the first new life of each visit. It can be skipped, or watched again from the title.
 
@@ -18,9 +18,11 @@ The second level has begun: the warm, shallow sea over Ohio about 446 million ye
 
 A second Cambrian place is the stormy sea over Sweden, about 498 million years ago, known for its *Orsten* fossils. Everything there is about the size of a grain of sand, so the way down goes on past a fingertip. You choose one of three animals: *Henningsmoenicaris* (0.6 to 2.5 mm) holds still so that its two eyes can measure a distance, then grabs in one dart; *Rehbachiella* grows from a larva of 0.16 mm that rows after its food to a sieving animal of 1.7 mm; and *Agnostus* (0.6 to 10 mm) grazes in the fluff and shuts itself like a clam. The mud has no oxygen, storm surges let bad water out of it, and hunters dart in a straight line. At the end, acid dissolves the limestone and the player's own fossil is turned by hand under an electron microscope. `?period=orsten` goes straight there.
 
+A third Cambrian place is the muddy front of a river delta in what is now Chengjiang, China, at most 518 million years ago. You choose one of three animals: *Haikouichthys*, one of the first fish (1 to 2.5 cm), feeds in the haze and is safe in its shoal; *Fuxianhuia* (2 to 8 cm) sweeps the mud for food, digs in, and raises four young, which is marked as our guess because scientists dispute it; and *Amplectobelua* (10 to 90 cm) pinches prey out of swarms until the bright shallows are too small for it. When the river floods, fresh brown water spreads overhead and its mud rains down: swim to the dim side or stay low. At the end a flood buries you, and the fossil is a rust-coloured print in yellow mudstone. `?period=chengjiang` goes straight there.
+
 The Cambrian sea is 8 m across for the small animals and 16 m for *Anomalocaris*. The Ohio sea is 30 m across. There is no wall at the edge of either: a current carries you back (`game/src/world/bounds.ts`). In the Cambrian, the animals and food around you move along with you, so nowhere is empty.
 
-Each life is saved separately. A creature database fills in as you meet animals. It has 18 animals for the Burgess Shale, nine for Sweden and eight for the Ordovician, and each entry says what is fossil evidence, what is inferred and what is our guess. Thirteen of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
+Each life is saved separately. A creature database fills in as you meet animals. It has 18 animals for the Burgess Shale, nine for Sweden, 12 for China and eight for the Ordovician, and each entry says what is fossil evidence, what is inferred and what is our guess. Thirteen of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)
 - `game/src/periods/`: one file per level, loaded only when it is played
@@ -42,7 +44,7 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 `game/tools/shot.cjs` saves pictures of fixed moments, and `game/tools/play.cjs` plays the built game through its controls, including a whole life as each animal (add `careless` for a player who never runs away). `game/tools/ending.cjs` clicks through the ending of each animal, `game/tools/calm.cjs` checks the calm sea, and `game/tools/ohio.cjs` plays the Ordovician and checks that older saves still open (add `low careful`, `low careless` or `low calm` for a whole life as *Isotelus*, or `low touch` for the phone controls and bumping into things). All of them need Playwright and a build.
 
-`game/tools/orsten.cjs low rehbachiella` (or another of its animals, with `careless`) plays a whole life in Sweden, and `game/tools/shrink.cjs` takes pictures of the fall past a fingertip.
+`game/tools/orsten.cjs low rehbachiella` (or another of its animals, with `careless`) plays a whole life in Sweden, and `game/tools/shrink.cjs` takes pictures of the fall past a fingertip. `game/tools/chengjiang.cjs low fuxianhuia` does the same for China.
 
 `game/tools/descent.cjs` takes pictures of the opening, and `check` with it tries the Start, Skip and replay buttons. `game/tools/earth.py` makes the maps for it. Add `?straight` to the address to start without the globe and the opening.
 
@@ -60,6 +62,8 @@ Still to be checked against the original papers: the number of leg pairs under t
 
 In the sea over Sweden, all speeds, how long oxygen lasts, what hunted whom, the colours, the size of the food clouds and the unknown long hunter are guesses. Water at that size is thick and small animals are quick, so time there is slowed to about a tenth. The text is in `game/src/data/orsten.ts`.
 
+In the sea off Chengjiang, all speeds and colours, how long an animal can stand fresh water, what hunted whom, the body of *Omnidens* and *Fuxianhuia* looking after its young are guesses. Where it lay is not settled: the map model puts it at 35.5 N, and rock magnetism at about 13.6 S. The text is in `game/src/data/chengjiang.ts`.
+
 In the Ohio sea, the height, crowding and colours of the sea lilies and moss animals are guesses, and so are the walking and ploughing speeds of *Isotelus*, the number of its moults, what *Treptoceras* ate and how it caught it, and the size and habits of the worms. That *Megalograptus* ate *Isotelus* rests on droppings of a close relative. The dark bands of *Isotelus* follow possible traces of pigment in fossils.
 
-The maps in `game/public/earth` are made from the height maps of Scotese and Wright 2018 (PALEOMAP, [doi.org/10.5281/zenodo.5460860](https://doi.org/10.5281/zenodo.5460860), CC BY 4.0) for 505 and 445 million years ago, and the plate model that belongs to them. Each level's position comes from that model; other models differ. The 109 maps in `game/public/earth/time` come from the same sources, one every 5 million years. Where it was green and how far the ice reached are our rough guesses, made by a simple rule in `timeline.py` and a few dates in `game/src/data/ages.ts`, which also holds the sources for the periods. `game/src/data/places.ts` says which parts of the opening are guesses.
+The maps in `game/public/earth` are made from the height maps of Scotese and Wright 2018 (PALEOMAP, [doi.org/10.5281/zenodo.5460860](https://doi.org/10.5281/zenodo.5460860), CC BY 4.0) for 520, 505, 500 and 445 million years ago, and the plate model that belongs to them. Each level's position comes from that model; other models differ. The 109 maps in `game/public/earth/time` come from the same sources, one every 5 million years. Where it was green and how far the ice reached are our rough guesses, made by a simple rule in `timeline.py` and a few dates in `game/src/data/ages.ts`, which also holds the sources for the periods. `game/src/data/places.ts` says which parts of the opening are guesses.

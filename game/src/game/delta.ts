@@ -3,8 +3,8 @@ import type { Stage } from './life.ts';
 import type { Hunting } from './stalker.ts';
 
 /** The rules of the muddy delta at Chengjiang, free of graphics. Lengths are cm. The river lies towards -x and deeper water towards +x. */
-export const HAIKOUICHTHYS_STAGES: Stage[] = [{ name: 'Very young', length: 1, food: 4 }, { name: 'Young', length: 1.5, food: 6 }, { name: 'Nearly grown', length: 2, food: 8 }, { name: 'Adult', length: 2.5, food: 0 }];
-export const FUXIANHUIA_STAGES: Stage[] = [{ name: 'Very young', length: 2, food: 5 }, { name: 'Young', length: 3.5, food: 6 }, { name: 'Nearly grown', length: 5.5, food: 8 }, { name: 'Adult', length: 8, food: 0 }];
+export const HAIKOUICHTHYS_STAGES: Stage[] = [{ name: 'Very young', length: 1, food: 7 }, { name: 'Young', length: 1.5, food: 11 }, { name: 'Nearly grown', length: 2, food: 15 }, { name: 'Adult', length: 2.5, food: 0 }];
+export const FUXIANHUIA_STAGES: Stage[] = [{ name: 'Very young', length: 2, food: 7 }, { name: 'Young', length: 3.5, food: 10 }, { name: 'Nearly grown', length: 5.5, food: 13 }, { name: 'Adult', length: 8, food: 0 }];
 export const AMPLECTOBELUA_STAGES: Stage[] = [{ name: 'Young hunter', length: 10, food: 5 }, { name: 'Growing', length: 22, food: 7 }, { name: 'Nearly grown', length: 45, food: 10 }, { name: 'Adult', length: 90, food: 0 }];
 
 /** How far from the river: 0 in the bright, muddy half and 1 in the calm, dim one. */
@@ -16,7 +16,7 @@ export interface Prowler extends Hunting { least: number; most: number }
 /** Who hunts whom, by the length of the prey. All of it is our guess. */
 export const PROWLERS: Record<string, Prowler> = {
   isoxys: { length: 3.2, sight: 17, pace: 5, leap: 48, grasp: 0.8, stare: 1.5, high: [3, 11], tries: 2, least: 0, most: 2.8 },
-  amplectobelua: { length: 62, sight: 74, pace: 15, leap: 135, grasp: 5.5, stare: 2.1, high: [18, 44], tries: 1, least: 1.8, most: 30 },
+  amplectobelua: { length: 62, sight: 74, pace: 15, leap: 112, grasp: 4, stare: 2.4, high: [18, 44], tries: 1, least: 1.8, most: 30 },
 };
 export const prowls = (id: string, length: number): boolean => { const h = PROWLERS[id]; return length >= h.least && length <= h.most; };
 

@@ -38,13 +38,13 @@ export class FuxianhuiaLife extends DeltaLife {
       // The bright mud by the river is full of food; the dark mud far out has little.
       got = n * (0.1 / (1 + L * 0.22)) * (1 - 0.65 * dimness(p.x)); this.barren = n ? 0 : this.barren + dt; if (got > 0) { this.part += got; if ((this.sound -= dt) < 0) { this.sound = 0.3; sea.sound.step(0.5, 1.6); } while (this.part >= 1) { this.part -= 1; this.fed(); if (life.ready) { sea.sound.cue('find'); sea.hud.tip(this.ripe(), 7); } } }
     }
-    if (this.sheltered > 0.3 && this.sheltered < 1 && life.alive) { terrain.dig(p.x, p.z, L * 0.42, dt * 1.2, 0.35 + L * 0.07); if (Math.random() < dt * 16) silt.puff(p.x, p.y, p.z, 0.35); }
+    if (this.sheltered > 0.3 && this.sheltered < 1 && life.alive) { terrain.dig(p.x, p.z, L * 0.42, dt * 1.2, 0.12 + L * 0.035); if (Math.random() < dt * 16) silt.puff(p.x, p.y, p.z, 0.35); }
     // Follow the slope under the body.
-    const h = L * 0.35, slope = Math.atan2(terrain.height(p.x + s * h, p.z + c * h) - terrain.height(p.x - s * h, p.z - c * h), 2 * h); this.tilt = damp(this.tilt, slope, 10, dt); player.pitch = this.tilt; this.roll = damp(this.roll, Math.atan2(terrain.height(p.x - c * h * 0.4, p.z + s * h * 0.4) - terrain.height(p.x + c * h * 0.4, p.z - s * h * 0.4), h * 0.8), 8, dt);
+    const h = L * 0.35, at = (d: number) => terrain.height(p.x + s * d, p.z + c * d); if (life.alive) p.y = Math.max(p.y - 9 * dt, (at(h) + at(-h) + at(0)) / 3 + FINS.keel * player.size, at(0) + L * 0.03); const slope = Math.atan2(terrain.height(p.x + s * h, p.z + c * h) - terrain.height(p.x - s * h, p.z - c * h), 2 * h); this.tilt = damp(this.tilt, slope, 10, dt); player.pitch = this.tilt; this.roll = damp(this.roll, Math.atan2(terrain.height(p.x - c * h * 0.4, p.z + s * h * 0.4) - terrain.height(p.x + c * h * 0.4, p.z - s * h * 0.4), h * 0.8), 8, dt);
     this.act = damp(this.act, this.sweeping > 0.3 ? 0.5 + 0.5 * Math.sin(performance.now() / 120) : 0.1, 12, dt); this.hidden = life.alive && this.sheltered > 0.85; this.state = this.hidden ? 'Dug in' : this.sweeping > 0.5 ? (this.barren > 0.6 ? 'Already swept clean' : 'Sweeping for food') : '';
     this.rear(dt, playing, got);
   }
-  protected override draw(): void { const q = this.player.position, y = q.y; q.y -= this.sheltered * this.life.length * 0.035; super.draw(); q.y = y; }
+  protected override draw(): void { const q = this.player.position, y = q.y; q.y -= this.sheltered * this.life.length * 0.09; super.draw(); q.y = y; }
 
   private hatch(): void {
     const p = this.player.position, a = this.player.yaw; this.brood = new Brood(); this.followers.length = 0; this.brood.young.forEach((child, i) => this.followers.push({ child, x: p.x - Math.sin(a) * (5 + i) + (i - 1.5) * 1.6, y: p.y, z: p.z - Math.cos(a) * (5 + i), yaw: a, phase: i * 2, speed: 0, pitch: 0 })); this.raider.begin(p.x, p.z, 60, (x, z) => this.sea.terrain.height(x, z)); this.raider.spare(14); this.target = null;

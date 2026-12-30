@@ -12,7 +12,7 @@ const FINS: Fins = { cruise: 17, dash: 54, turn: 5, climb: 12, keel: 0.42, ceili
 
 /** One life as Haikouichthys: a fish the length of a paper clip that feeds in the haze off the river and is safest in its shoal. */
 export class HaikouichthysLife extends DeltaLife {
-  readonly id = 'haikouichthys'; readonly buttons = { swim: 'Rise', dig: 'Sink', action: '', dash: 'Dart' }; readonly keys = 'Shift dart, Space rise, E sink'; readonly life: Life; readonly food: Motes; override readonly sweep = 1.5; protected override readonly wary = 1.9;
+  readonly id = 'haikouichthys'; readonly buttons = { swim: 'Rise', dig: 'Sink', action: '', dash: 'Dart' }; readonly keys = 'Shift dart, Space rise, E sink'; readonly life: Life; readonly food: Motes; override readonly sweep = 1.22; protected override readonly wary = 1.9;
   private mouth = new THREE.Vector3(); private nibble = 0; private eating = 0; /** How many of its kind swim close by. */ company = 0;
   constructor(sea: Sea<DeltaCompany>, saved: Partial<Saved> | null) {
     super(sea, 'haikouichthys', 2.5, FINS, 2.2); this.life = new Life(saved, HAIKOUICHTHYS_STAGES); this.done = this.life.adult; this.hide = 'Slip into a shoal or down among stems, and it will lose you. Or dart aside when it comes.';
@@ -28,7 +28,7 @@ export class HaikouichthysLife extends DeltaLife {
     const { life, player, sea } = this, p = player.position, C = sea.community, able = playing && life.alive; this.mouth.set(Math.sin(player.yaw), 0, Math.cos(player.yaw)).multiplyScalar(life.length * 0.45).add(p);
     // Out in the clear, dim half the clouds are thin.
     const moving = player.speed > FINS.cruise * Math.sqrt(player.size) * 0.3 && !player.dashing, got = this.food.update(dt, this.mouth, able && moving ? 0.36 * (1 - 0.72 * dimness(p.x)) : 0, 1.1 + life.length * 0.5);
-    if (got > 0) { this.eating = 0.4; this.part += got * 1.5; if ((this.nibble -= dt) < 0) { this.nibble = 0.35; sea.sound.step(0.35, 2.2); } while (this.part >= 1) { this.part -= 1; this.fed(); } if (life.grow()) this.bigger('You have grown', ''); } this.eating = Math.max(0, this.eating - dt);
+    if (got > 0) { this.eating = 0.4; this.part += got * 1.1; if ((this.nibble -= dt) < 0) { this.nibble = 0.35; sea.sound.step(0.35, 2.2); } while (this.part >= 1) { this.part -= 1; this.fed(); } if (life.grow()) this.bigger('You have grown', ''); } this.eating = Math.max(0, this.eating - dt);
     this.company = C.small.around('haikouichthys', p, 7.5); const shoal = this.company >= 4 && !player.dashing, stems = !shoal && player.speed < 6 && C.covered(p, sea.terrain.height(p.x, p.z)); this.hidden = life.alive && (shoal || stems); this.state = shoal ? 'Safe in the shoal' : stems ? 'Hidden among stems' : this.eating > 0 ? 'Feeding' : '';
     if (playing && shoal && this.once('shoal')) sea.hud.tip('You are one of many now. A hunter cannot pick you out while you stay with the shoal.', 5);
   }

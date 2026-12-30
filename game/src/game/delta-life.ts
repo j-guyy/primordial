@@ -81,7 +81,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
       const seen = this.present(h.id); h.beat += dt * (h.id === 'isoxys' ? 11 : 3) * (0.5 + m.speed / 14); Object.assign(h.local, { x: m.x, y: seen ? m.y : -999, z: m.z }); h.flock.set(0, m, seen ? h.local.length : 0, m.yaw, m.pitch, h.beat, m.mood === 'dart' ? 1.4 : 0.7, m.mood === 'dart' ? 1 : m.mood === 'notice' ? 0.35 : 0);
       if (m.level > level) { level = m.level; angle = Math.atan2(m.x - p.x, m.z - p.z); }
       if (wanted && this.wary && m.mood === 'roam') { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z), k = 0.3 * clamp((h.mind.how.sight * this.wary - d) / (h.mind.how.sight * 0.4)); if (k > level) { level = k; angle = Math.atan2(m.x - p.x, m.z - p.z); } }
-      if (m.escaped > gone) for (const o of this.hunters) o.mind.spare(16); if (!playing) continue;
+      if (m.escaped > gone) for (const o of this.hunters) o.mind.spare(got ? 45 : 26); if (!playing) continue;
       if (before === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(h.id, 1); hud.tip(`You are being watched by ${NAMES[h.id]}. ${this.hide}`, 5); } if (m.escaped > gone && !got && life.alive) journal.learn(h.id, 2);
       if (got && life.alive) { journal.learn(h.id, 1); journal.learn(h.id, 2); this.bitten(h.id); }
     }
@@ -108,7 +108,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
   /** One meal more. */
   protected fed(): void { const { life, sea } = this; life.eat(); sea.journal.learn(this.id, 1); sea.journal.learn(this.id, 2); this.onSave(); }
   /** Bigger now, with or without a moult. */
-  protected bigger(title: string, news: string): void { const { life, sea } = this; sea.sound.cue('find'); sea.hud.toast(`<b>${title}</b> You are now ${life.now.length} cm long.${news}`, 6); if (life.adult && !this.done) { this.done = true; sea.journal.learn(this.id, 3); this.finish = 3; } this.onSave(); }
+  protected bigger(title: string, news: string): void { const { life, sea } = this; sea.sound.cue('find'); sea.hud.toast(`<b>${title}</b> You are now ${life.now.length} cm long.${news}`, 6); if (life.adult && !this.done) { this.done = true; sea.journal.learn(this.id, 3); this.finish = 3; life.grace = Math.max(life.grace, 6); } this.onSave(); }
   protected ripe(): string { return `You have outgrown your skin. Hold ${key('F', this.buttons.action)} to shed it.`; }
 
   /** What the gauge under the growth bar shows: how well it bears the water, or how hungry it is. */

@@ -63,7 +63,7 @@ export class Timeline {
     const a = ageAt(t), words = spoken(t); this.bar.value = String(Math.round(OLDEST - t)); this.bar.setAttribute('aria-valuetext', `${words}, ${a.name}`); this.bar.style.setProperty('--at', String(1 - t / OLDEST));
     $('now').innerHTML = Math.round(t) === 0 ? '<b>Today</b>' : `<b>${Math.round(t)}</b> million years ago`; if (this.told === a.name) return; this.told = a.name;
     $('span').textContent = a.name; $('tale').textContent = a.tale; const here = placesIn(a);
-    $('spots').innerHTML = here.length ? `<p>Choose where to go</p>${here.map(([id, p]) => `<button data-id="${id}"><b>${p.name}</b><span>${p.scene}</span></button>`).join('')}`
+    $('spots').innerHTML = here.length ? `<p>Choose where to go</p>${here.map(([id, p]) => `<button data-id="${id}"><b>${p.name}<em>${/what is now ([^.]+)/.exec(p.scene)?.[1] ?? ''}</em></b><span>${p.scene}</span></button>`).join('')}`
       : `<p>There is nowhere to land here yet. You can visit:</p><div>${[...new Map(Object.values(PLACES).map((p): [string, number] => [ageAt(p.million).name, p.million]).reverse())].reverse().map(([name, at]) => `<button data-at="${at}">${name}</button>`).join('')}</div>`;
   }
 

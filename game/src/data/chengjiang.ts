@@ -21,7 +21,7 @@ export const CHENGJIANG: Creature[] = [
       { text: 'It had a skull, gills, bent blocks of muscle and a fin along its back. More than 500 fossils were known by 2003.', evidence: 'fossil', source: wiki('Haikouichthys') },
       { text: 'A 2026 study reads two dark spots between its eyes as a second, smaller pair of eyes. They used to be taken for nostrils.', evidence: 'inferred', source: wiki('Haikouichthys') },
       { text: 'It is an early relative of every animal with a backbone, and so of you.', evidence: 'inferred', source: wiki('Haikouichthys') },
-      { text: 'It had no hard skin to shed, so it grows here without moulting.', evidence: 'inferred' },
+      { text: 'It had no hard skin to shed, so it grows here without moulting. How long that took is not known.', evidence: 'guess' },
     ],
   },
   {
@@ -99,14 +99,14 @@ export const CHENGJIANG: Creature[] = [
   {
     id: 'omnidens', name: 'Omnidens', full: 'Omnidens amplus', kind: 'Giant with a ring of teeth', size: 'Up to about 1.5 m, worked out from its mouth alone', lengthCm: 130, ready: true,
     intro: 'A mouth full of teeth in the mud. Hardly anything else of it is known.', toObserve: 'Get away from one, or watch one from a safe distance.', toUnderstand: AGAIN,
-    lived: [{ text: 'It was probably a hunter. That it lies buried in the dim water and waits is our guess.', evidence: 'guess' }],
+    lived: [{ text: 'It was probably a hunter. That it lies buried in the dim water and waits is our guess.', evidence: 'guess' }, { text: 'In this game its mouth opens slowly and then snaps shut. Nobody knows how fast it really was.', evidence: 'guess' }],
     known: [{ text: 'Only its mouthparts and front limbs have been found. The body you see is our guess.', evidence: 'guess' }, { text: 'If it was built like its relatives, it may have been the largest animal of this sea.', evidence: 'inferred', source: wiki('Omnidens') }],
   },
   {
     id: 'leptomitus', name: 'Leptomitus', full: 'Leptomitus teretiusculus', kind: 'Sponge', size: 'Up to 11 cm tall and about 1.2 cm wide', lengthCm: 11, ready: true,
     intro: 'A slim tube, stiffened with long glassy rods and open at the top.', toObserve: LOOK, toUnderstand: AGAIN,
     lived: [{ text: 'It stood in the mud and pumped water through its walls to take out its food.', evidence: 'inferred', source: wiki('Sponge') }, { text: 'Sponges are easily choked by mud, so we let them grow only far from the river. That is our guess.', evidence: 'guess' }],
-    known: [{ text: 'The size comes from fossils found on Maotianshan, the hill where the first soft-bodied animals of Chengjiang were discovered.', evidence: 'fossil', source: ['The Fossil Forum', 'https://www.thefossilforum.com/collections-database/sponges/leptomitus-teretiusculus-chen-et-al-1989-r2018/'] }],
+    known: [{ text: 'The size comes from fossils found on Maotianshan, the hill where the first soft-bodied animals of Chengjiang were discovered.', evidence: 'fossil', source: ['The Fossil Forum', 'https://www.thefossilforum.com/collections-database/sponges/leptomitus-teretiusculus-chen-et-al-1989-r2018/'] }, { text: 'Its colour, and the loose fringe around its opening, are our guess.', evidence: 'guess' }],
   },
 ];
 
