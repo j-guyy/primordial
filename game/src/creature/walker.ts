@@ -18,6 +18,8 @@ export interface Anatomy {
   belly: { x: number; y: number; z: number; lift: number };
   feelers: { root: [number, number, number]; dir: [number, number, number]; length: number; radius: number; rings: number }[]; // right side; mirrored
   limb: number; gill: number;
+  /** For an animal that pushes through the mud: how fast it cuts down (cm/s), how much of its speed that costs, and how wide the furrow is. */
+  plough?: { rate: number; drag: number; radius: number; ahead: number };
   walk: number; run: number; swim: number; turn: number; // cm/s and radians/s at full size
 }
 
@@ -187,7 +189,7 @@ export class Walker {
     if (moving) {
       const diff = wrapAngle(Math.atan2(input.x, input.z) - this.yaw), rate = lerp(A.turn, A.turn * 0.73, this.swimming);
       const spin = clamp(diff * 4, -rate, rate) * this.nimble; this.turn = damp(this.turn, spin, 8, dt);
-      speed = amount * quick * lerp(input.run ? A.run : A.walk, A.swim, this.swimming) * (1 - 0.72 * this.digging) * Math.max(0.12, Math.cos(diff)); if (input.back) speed = -amount * quick * A.walk * 0.7;
+      speed = amount * quick * lerp(input.run ? A.run : A.walk, A.swim, this.swimming) * (1 - (A.plough?.drag ?? 0.72) * this.digging) * Math.max(0.12, Math.cos(diff)); if (input.back) speed = -amount * quick * A.walk * 0.7;
     } else this.turn = damp(this.turn, 0, 8, dt);
     const was = this.yaw; this.yaw += this.turn * dt;
     const k = this.swimming > 0.5 ? 2 : 7;
@@ -210,8 +212,8 @@ export class Walker {
     this.pose();
 
     if (this.digging > 0.5) {
-      const ahead = 1.1 * S, dx = x + Math.sin(this.yaw) * ahead, dz = z + Math.cos(this.yaw) * ahead;
-      g.dig(dx, dz, Math.max(1.15, 2.1 * S), dt * 0.75);
+      const plough = A.plough, ahead = (plough?.ahead ?? 1.1) * S, dx = x + Math.sin(this.yaw) * ahead, dz = z + Math.cos(this.yaw) * ahead;
+      g.dig(dx, dz, Math.max(1.15, (plough?.radius ?? 2.1) * S), dt * (plough?.rate ?? 0.75));
       if (Math.random() < dt * 34) {
         const s = Math.random() < 0.5 ? -1 : 1, w = (1.5 + Math.random() * 1.2) * S, l = (Math.random() - 0.5) * 5 * S;
         const px = x + Math.cos(this.yaw) * s * w + Math.sin(this.yaw) * l, pz = z - Math.sin(this.yaw) * s * w + Math.cos(this.yaw) * l;

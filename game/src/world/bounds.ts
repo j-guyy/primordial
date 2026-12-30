@@ -1,5 +1,5 @@
 /**
- * How far the sea goes, as distances from the middle in cm. No graphics here, so that hunts can be simulated in tests.
+ * How far the Cambrian sea goes, as distances from the middle in cm. No graphics here, so that hunts can be simulated in tests.
  * A small animal needs about a minute and a half at a walk to get from the middle to the edge, and most never see it.
  */
 export const SMALL = 400, BIG = 800;
