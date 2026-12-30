@@ -155,7 +155,7 @@ async function main(): Promise<void> {
   await progress('', 1); document.body.classList.add('ready');
   let diving = false; const dive = async () => { diving = true; sound.start(); await descent.prepare(period.place).catch(() => { /* play says so */ }); sharp = ratio; ratio = Math.min(ratio, 1.5); frames = 0; renderer.setPixelRatio(ratio); resize(); await descent.play(period.place); ratio = sharp; slow = frames = 0; renderer.setPixelRatio(ratio); resize(); flown = true; seen.add(period.place); store(); sound.wind(0); controls.sink = 1; diving = false; };
   const enter = () => { document.body.classList.add('playing'); controls.enabled = true; journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };
-  $('start').onclick = async () => { if (diving || descent.busy) return; const l = play.life; if (!flown && (!seen.has(period.place) || !(l.stage > 0 || l.eaten > 0))) await dive(); enter(); };
+  $('start').onclick = async () => { if (diving || descent.busy) return; const l = play.life; if (!flown && (!seen.has(period.place) || !(l.stage > 0 || l.eaten > 0))) { await dive(); l.grace = Math.max(l.grace, 8); } enter(); }; // nothing bites while the camera sinks
   $('journey').onclick = async () => { if (!diving && !descent.busy) { await dive(); $('journey').focus(); } };
   void descent.prepare(period.place).catch(() => { /* Start tries again */ });
   $('change').onclick = () => { store(); play.leave(); controls.enabled = false; document.body.classList.remove('playing', 'card'); if (!play.life.alive) play.begin(); $('fresh').hidden = false; describe(); $('start').focus(); };
