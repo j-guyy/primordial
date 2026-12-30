@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { attribute, cameraViewMatrix, float, hash, instanceIndex, instancedBufferAttribute, mix, normalView, normalWorldGeometry, positionGeometry, positionViewDirection, positionWorld, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraViewMatrix, float, hash, instanceIndex, instancedBufferAttribute, mix, normalView, normalWorldGeometry, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { clamp, damp, fbm, noise2, rng, smooth } from '../core/noise.ts';
 import { emptyShield } from '../creature/orsten.ts';
 import { Kit } from '../creature/kit.ts';
@@ -39,11 +39,11 @@ type Spot = { x: number; z: number; size: number; yaw: number; tilt: number; sin
 /** Things that always lie in the same place, of which only those near the eye are drawn. */
 class Lying {
   readonly mesh: THREE.InstancedMesh; readonly spots: Spot[]; private last = new THREE.Vector3(1e9, 0, 0); private reach = 0; private terrain: Terrain;
-  constructor(terrain: Terrain, shape: THREE.BufferGeometry, material: THREE.Material, most: number, spots: Spot[], shadow = true) { this.terrain = terrain; this.spots = spots; this.mesh = new THREE.InstancedMesh(shape, material, most); this.mesh.castShadow = shadow; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; }
+  constructor(terrain: Terrain, shape: THREE.BufferGeometry, material: THREE.Material, most: number, spots: Spot[], shadow = true) { this.terrain = terrain; this.spots = spots; if (shape.attributes.shade) shape.setAttribute('grow', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); this.mesh = new THREE.InstancedMesh(shape, material, most); this.mesh.castShadow = shadow; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; }
   update(eye: THREE.Vector3, reach: number): void {
     if (Math.hypot(eye.x - this.last.x, eye.z - this.last.z) < 40 && Math.abs(reach - this.reach) < 60) return; this.last.copy(eye); this.reach = reach;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), most = this.mesh.instanceMatrix.count; let near = this.spots.filter((s) => Math.hypot(s.x - eye.x, s.z - eye.z) < reach + s.size); if (near.length > most) near = near.sort((a, b) => Math.hypot(a.x - eye.x, a.z - eye.z) - Math.hypot(b.x - eye.x, b.z - eye.z)).slice(0, most);
-    near.forEach((s, i) => { q.setFromEuler(e.set(s.tilt, s.yaw, s.tilt * 0.6, 'YXZ')); m.compose(new THREE.Vector3(s.x, this.terrain.height(s.x, s.z) - s.sink, s.z), q, new THREE.Vector3().setScalar(s.size)); this.mesh.setMatrixAt(i, m); }); this.mesh.count = near.length; this.mesh.instanceMatrix.needsUpdate = true;
+    near.forEach((s, i) => { q.setFromEuler(e.set(s.tilt, s.yaw, s.tilt * 0.6, 'YXZ')); m.compose(new THREE.Vector3(s.x, this.terrain.height(s.x, s.z) - s.sink, s.z), q, new THREE.Vector3().setScalar(s.size)); this.mesh.setMatrixAt(i, m); this.mesh.geometry.attributes.grow?.setX(i, s.size); }); if (this.mesh.geometry.attributes.grow) this.mesh.geometry.attributes.grow.needsUpdate = true; this.mesh.count = near.length; this.mesh.instanceMatrix.needsUpdate = true;
   }
 }
 
@@ -52,15 +52,15 @@ function tuft(seed: number, strands: number): THREE.BufferGeometry {
   const rand = rng(seed), parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < strands; i++) {
     const a = rand() * 6.28, r = 0.11 * Math.sqrt(rand()), top = 0.35 + 0.65 * rand(), out = 0.1 + rand() * 0.22, curl = (rand() - 0.5) * 0.35, at = [0, 0.3, 0.62, 1].map((t) => new THREE.Vector3(Math.cos(a) * (r + out * t * t) + curl * Math.sin(t * 4) * t, t * top - 0.03, Math.sin(a) * (r + out * t * t) + curl * Math.cos(t * 3) * t * 0.6));
-    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(at), 11, 0.0028 + rand() * 0.003, 4), pale = 0.6 + rand() * 0.6; g.setAttribute('shade', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(pale), 1)); parts.push(g);
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(at), 11, 0.0013 + rand() * 0.0014, 4), pale = 0.6 + rand() * 0.6; g.setAttribute('shade', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(pale), 1)); parts.push(g);
   }
   return mergeGeometries(parts);
 }
 function threads(): THREE.Material {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.45 }), p = positionGeometry as any, h = p.y.max(0), k = hash(instanceIndex).mul(6.28), slow = sin(time.mul(0.9).add(k).add(p.x.mul(3))).mul(0.05).add(sin(time.mul(0.53).add(k.mul(2)).add(p.z.mul(4))).mul(0.05)), pull = h.mul(h);
-  // The instance turns the shape afterwards, so every tuft leans its own way a little; a surge beats them all down.
-  m.positionNode = (vec3 as any)(p.x.add(slow.mul(pull)).add(lean.x.mul(pull).mul(0.7)), p.y.sub(lean.length().mul(pull).mul(0.35)), p.z.add(slow.mul(pull).mul(0.7)).add(lean.y.mul(pull).mul(0.7)));
-  const rim = float(1).sub(normalView.dot(positionViewDirection).abs()), c = mix(vec3(0.3, 0.33, 0.2), vec3(0.72, 0.74, 0.55), smoothstep(0, 1, h)).mul(attribute('shade', 'float')); m.colorNode = vec4(c, 1); m.emissiveNode = c.mul(rim.mul(0.3).add(0.05)); return m;
+  // Bent after the tuft has been put in its place, so that a surge beats them all down the same way.
+  const big = attribute('grow', 'float') as any, at = positionLocal as any; m.positionNode = at.add((vec3 as any)(slow.add(lean.x.mul(0.7)), lean.length().mul(-0.35), slow.mul(0.7).add(lean.y.mul(0.7))).mul(pull).mul(big));
+  const rim = float(1).sub(normalView.dot(positionViewDirection).abs()), c = mix(vec3(0.17, 0.22, 0.1), vec3(0.56, 0.64, 0.38), smoothstep(0, 1, h)).mul(attribute('shade', 'float')); m.colorNode = vec4(c, 1); m.emissiveNode = c.mul(rim.mul(0.3).add(0.05)); return m;
 }
 const plain = (k: Kit): THREE.BufferGeometry => { const s = k.geometry(), g = new THREE.BufferGeometry(); g.setAttribute('position', s.attributes.position); g.setAttribute('normal', s.attributes.normal); g.setAttribute('tint', s.attributes.aColor); g.setIndex(s.index); return g; };
 function shell(gloss: number): THREE.Material { const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, roughness: 0.42, clearcoat: gloss, clearcoatRoughness: 0.3 }), k = hash(instanceIndex); m.colorNode = vec4((attribute('tint', 'vec4') as any).xyz.mul(k.mul(0.6).add(0.75)), 1); return m; }
@@ -120,7 +120,7 @@ export class Stale {
 export class Shallows implements Company {
   readonly root = new THREE.Group(); readonly storm = new Storm(); readonly stale: Stale; readonly small: Tinies; readonly tufts: { x: number; z: number; r: number; top: number }[]; /** The hunters of whoever is being played. */ near: Local[] = [];
   constructor(stale: Stale, small: Tinies, tufts: { x: number; z: number; r: number; top: number }[]) {
-    this.stale = stale; this.small = small; this.tufts = tufts; this.root.add(small.root, stale.sprite); this.storm.wait = 75; const s = this.storm; s.onPhase = (p) => { if (p === 'calm') s.wait = 70 + Math.random() * 45; };
+    this.stale = stale; this.small = small; this.tufts = tufts; this.root.add(small.root, stale.sprite); this.storm.wait = 55; const s = this.storm; s.onPhase = (p) => { if (p === 'calm') s.wait = 70 + Math.random() * 45; };
   }
   /** The current of a surge, in units a second. */
   get flow(): { x: number; z: number } { const s = this.storm; return { x: s.x * s.push * 54, z: s.z * s.push * 54 }; }
@@ -146,7 +146,7 @@ export function buildOrsten(terrain: Terrain, density: number, tex: number, edge
   const scrap = new THREE.MeshStandardNodeMaterial({ roughness: 1, side: THREE.DoubleSide }), k1 = hash(instanceIndex), k2 = hash(instanceIndex.add(77)); scrap.colorNode = vec4(mix(mix(vec3(0.2, 0.17, 0.09), vec3(0.1, 0.12, 0.05), k1), vec3(0.42, 0.33, 0.19), smoothstep(0.7, 1, k2)), 1);
   const quartz = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.16, clearcoat: 1, flatShading: true }), q = hash(instanceIndex); quartz.colorNode = vec4(mix(vec3(0.42, 0.44, 0.38), vec3(0.62, 0.47, 0.3), smoothstep(0.55, 1, q)), 1);
   const cap = plain(emptyShield(density < 1 ? 0.8 : 1)); cap.translate(0, -0.01, -0.262);
-  const many = (n: number) => Math.round(n * (0.4 + 0.6 * density)), sheets = [0, 1, 2].map((i) => new Lying(terrain, tuft(11 + i, density < 1 ? 9 : 16), threads(), many(190), bundles.filter((_, n) => n % 3 === i), density >= 1));
+  const many = (n: number) => Math.round(n * (0.4 + 0.6 * density)), sheets = [0, 1, 2].map((i) => new Lying(terrain, tuft(11 + i, density < 1 ? 15 : 30), threads(), many(190), bundles.filter((_, n) => n % 3 === i), density >= 1));
   const things = [new Lying(terrain, pellet(), dung(tex), many(200), dungs), new Lying(terrain, cap, shell(0.6), many(170), shields), new Lying(terrain, plain(half), shell(0.8), many(170), valves), new Lying(terrain, grain(), quartz, many(900), grains), new Lying(terrain, flake, scrap, many(1500), litter, false), ...sheets];
   for (const t of things) group.add(t.mesh); const fluff = new Fluff(terrain, density < 1 ? 11 : 22, tex); group.add(fluff.sprite);
   const company = new Shallows(new Stale(terrain), new Tinies(terrain, solids, edge - 30, density < 1 ? 0.62 : 1, density < 1 ? 0.75 : 1), bundles.map((b) => ({ x: b.x, z: b.z, r: b.size * 0.2 + 3, top: b.size }))); const S = company.storm; let bad = 0, before = performance.now();

@@ -11,6 +11,8 @@ export class Stalker {
   constructor(how: Hunting, rand: () => number = Math.random) { this.how = how; this.rand = rand; }
 
   begin(x: number, z: number, away: number, floor: (x: number, z: number) => number): void { const a = this.rand() * 6.283; this.x = x + Math.cos(a) * away; this.z = z + Math.sin(a) * away; this.high = lerp(...this.how.high, this.rand()); this.y = floor(this.x, this.z) + this.high; this.yaw = this.goal = a + 2; this.mood = 'roam'; this.timer = 0; this.level = 0; this.leave = 5; this.tries = 0; this.speed = 0; }
+  /** Leaves the prey in peace for at least this long. */
+  spare(seconds: number): void { this.leave = Math.max(this.leave, seconds); }
   private give(): void { this.mood = 'roam'; this.level = 0; this.tries = 0; this.leave = 12 + this.rand() * 8; this.timer = 0; this.escaped++; }
 
   /** Returns true at the moment it has its prey. `roam` is how far from the prey it keeps wandering. */
@@ -26,7 +28,7 @@ export class Stalker {
       if (!easy) { if (this.timer < h.stare * 0.75 || !prey.wanted) this.give(); } else if (d > h.sight * 1.5) this.give();
       else if (this.timer <= 0) {
         // It aims a little ahead of where the prey is now, and is then committed.
-        const T = d / h.leap * 0.7, ax = dx + prey.vx * T, az = dz + prey.vz * T, l = Math.hypot(ax, dy, az) || 1; this.aim = { x: ax / l, y: dy / l, z: az / l }; this.yaw = Math.atan2(ax, az); this.left = Math.min(d * 1.35, h.sight * 1.25); this.mood = 'dart'; this.tries++;
+        const T = d / h.leap * 0.35, ax = dx + prey.vx * T, az = dz + prey.vz * T, l = Math.hypot(ax, dy, az) || 1; this.aim = { x: ax / l, y: dy / l, z: az / l }; this.yaw = Math.atan2(ax, az); this.left = Math.min(d * 1.35, h.sight * 1.25); this.mood = 'dart'; this.tries++;
       }
     } else if (this.mood === 'dart') {
       const go = Math.min(this.left, h.leap * dt * clamp(this.left / (h.sight * 0.25), 0.35, 1)); this.x += this.aim.x * go; this.y += this.aim.y * go; this.z += this.aim.z * go; this.left -= go; this.speed = 0; this.level = 1;

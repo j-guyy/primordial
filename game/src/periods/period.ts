@@ -1,5 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import type { Preset, Quality } from '../core/view.ts';
+import type { Flock } from '../creature/kit.ts';
 import type { Creature } from '../data/creatures.ts';
 import type { Chapter, Company, Sea, Seen } from '../game/chapter.ts';
 import type { Ending } from '../game/ending.ts';
@@ -35,8 +36,8 @@ export interface Period {
   near: Edge; far: Edge;
   /** How a length is written, where centimetres are too big. */
   size?(length: number): string;
-  /** The animals are so small that the way down goes on, past a fingertip and a grain of sand. */
-  tiny?: boolean;
+  /** For animals so small that the way down goes on, past a fingertip and a grain of sand: the animal to show there. */
+  tiny?(id: string, stage: number): Flock;
   kinds: Record<string, Kind>; first: string; creatures: Creature[];
   /** Whether anything here hunts the player, so that a calm sea makes a difference. */
   calm: boolean;

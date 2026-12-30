@@ -16,9 +16,11 @@ A grown animal can let time pass: a mudflow buries it, 505 million years go by, 
 
 The second level has begun: the warm, shallow sea over Ohio about 446 million years ago, in the Ordovician. You live the life of *Isotelus*, a trilobite that grows from 4 to 37 cm: follow burrows through the mud to catch worms, moult four times, dig in when a storm passes, roll up when the nautiloid *Treptoceras* drops from above, and outrun or hide from the sea scorpion *Megalograptus*. More animals and an ending are still to come. `?period=ordovician` in the address skips the globe and goes straight to that sea.
 
+A second Cambrian place is the stormy sea over Sweden, about 498 million years ago, known for its *Orsten* fossils. Everything there is about the size of a grain of sand, so the way down goes on past a fingertip. You choose one of three animals: *Henningsmoenicaris* (0.6 to 2.5 mm) holds still so that its two eyes can measure a distance, then grabs in one dart; *Rehbachiella* grows from a larva of 0.16 mm that rows after its food to a sieving animal of 1.7 mm; and *Agnostus* (0.6 to 10 mm) grazes in the fluff and shuts itself like a clam. The mud has no oxygen, storm surges let bad water out of it, and hunters dart in a straight line. At the end, acid dissolves the limestone and the player's own fossil is turned by hand under an electron microscope. `?period=orsten` goes straight there.
+
 The Cambrian sea is 8 m across for the small animals and 16 m for *Anomalocaris*. The Ohio sea is 30 m across. There is no wall at the edge of either: a current carries you back (`game/src/world/bounds.ts`). In the Cambrian, the animals and food around you move along with you, so nowhere is empty.
 
-Each life is saved separately. A creature database fills in as you meet animals. It has 18 animals for the Cambrian and eight for the Ordovician, and each entry says what is fossil evidence, what is inferred and what is our guess. Thirteen of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
+Each life is saved separately. A creature database fills in as you meet animals. It has 18 animals for the Burgess Shale, nine for Sweden and eight for the Ordovician, and each entry says what is fossil evidence, what is inferred and what is our guess. Thirteen of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)
 - `game/src/periods/`: one file per level, loaded only when it is played
@@ -40,6 +42,8 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 `game/tools/shot.cjs` saves pictures of fixed moments, and `game/tools/play.cjs` plays the built game through its controls, including a whole life as each animal (add `careless` for a player who never runs away). `game/tools/ending.cjs` clicks through the ending of each animal, `game/tools/calm.cjs` checks the calm sea, and `game/tools/ohio.cjs` plays the Ordovician and checks that older saves still open (add `low careful`, `low careless` or `low calm` for a whole life as *Isotelus*, or `low touch` for the phone controls and bumping into things). All of them need Playwright and a build.
 
+`game/tools/orsten.cjs low rehbachiella` (or another of its animals, with `careless`) plays a whole life in Sweden, and `game/tools/shrink.cjs` takes pictures of the fall past a fingertip.
+
 `game/tools/descent.cjs` takes pictures of the opening, and `check` with it tries the Start, Skip and replay buttons. `game/tools/earth.py` makes the maps for it. Add `?straight` to the address to start without the globe and the opening.
 
 `game/tools/title.cjs` takes pictures of the title page at any time, and `check` with it drags the line, picks places and goes back out. `game/tools/timeline.py` makes its maps. A new place needs an entry in `game/src/data/places.ts`, which puts it on the globe and on the line, and its map from `earth.py`.
@@ -50,9 +54,11 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 ## Science
 
-One unit in the game is one centimetre. The facts behind *Olenoides*, with sources and how sure we are of each, are in `game/src/data/olenoides.ts`, the same for *Sidneyia* in `sidneyia.ts`, and for *Pikaia* and *Anomalocaris* in `swimmers.ts`. *Isotelus* is in `isotelus.ts`. The text of the creature database is in `creatures.ts` and `ohio.ts`, and the text beside the fossil in `burial.ts`.
+One unit in the game is one centimetre, except in Sweden, where it is a tenth of a millimetre. The facts behind *Olenoides*, with sources and how sure we are of each, are in `game/src/data/olenoides.ts`, the same for *Sidneyia* in `sidneyia.ts`, and for *Pikaia* and *Anomalocaris* in `swimmers.ts`. *Isotelus* is in `isotelus.ts`. The text of the creature database is in `creatures.ts` and `ohio.ts`, and the text beside the fossil in `burial.ts`.
 
 Still to be checked against the original papers: the number of leg pairs under the tail of *Olenoides*, and which legs of *Sidneyia* carried gills. Most of the sponges are *Hazelia*, the commonest in the main quarry, with a few *Vauxia*, which was rare there; how many of each animal and sponge there are is our choice, and so is the exact shape of each sponge. Colours, sounds, speeds (the mudflow's too) and the walking rhythm are guesses, and so is *Anomalocaris* hunting *Pikaia*.
+
+In the sea over Sweden, all speeds, how long oxygen lasts, what hunted whom, the colours, the size of the food clouds and the unknown long hunter are guesses. Water at that size is thick and small animals are quick, so time there is slowed to about a tenth. The text is in `game/src/data/orsten.ts`.
 
 In the Ohio sea, the height, crowding and colours of the sea lilies and moss animals are guesses, and so are the walking and ploughing speeds of *Isotelus*, the number of its moults, what *Treptoceras* ate and how it caught it, and the size and habits of the worms. That *Megalograptus* ate *Isotelus* rests on droppings of a close relative. The dark bands of *Isotelus* follow possible traces of pigment in fossils.
 

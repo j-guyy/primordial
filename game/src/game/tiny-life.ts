@@ -48,7 +48,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
   protected abstract advice(threat: number): string;
 
   update(dt: number): void {
-    const { life, player, sea } = this, { controls, hud, journal, community: C } = sea, playing = controls.enabled, alive = life.alive, S = C.storm, was = S.phase; if (playing) life.update(dt); this.far(); player.size = life.length / this.full;
+    const { life, player, sea } = this, { controls, hud, community: C } = sea, playing = controls.enabled, alive = life.alive, S = C.storm, was = S.phase; if (playing) life.update(dt); this.far(); player.size = life.length / this.full;
     S.update(dt, playing && alive && (life.eaten > 2 || life.stage > 0)); if (S.phase !== was) this.surge(S.phase);
     // A surge drags everything along, the small ones most.
     const flow = C.flow, light = 1 / (1 + life.length / 70), low = player.altitude < 48 + life.length * 0.3, tumble = S.push > 0.25 && low && this.closed < 0.5 && alive;
@@ -75,10 +75,12 @@ export abstract class TinyLife extends Chapter<Shallows> {
   private hunt(dt: number, playing: boolean, _floor: number): void {
     const { life, sea, player } = this, { hud, journal, sound } = sea, p = player.position, v = { x: (p.x - this.last.x) / Math.max(dt, 1e-3), z: (p.z - this.last.z) / Math.max(dt, 1e-3) }, ground = (a: number, b: number) => sea.terrain.height(a, b); let level = 0, angle = 0;
     for (const h of this.hunters) {
-      const wanted = playing && !sea.calm && life.alive && life.grace <= 0 && hunts(h.id, life.length) && this.closed < 0.6 && sea.community.storm.push < 0.3, m = h.mind, before = m.mood, gone = m.escaped; if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.5) m.begin(p.x, p.z, this.roam.far * 1.1, ground);
+      const wanted = playing && !sea.calm && life.alive && life.grace <= 0 && hunts(h.id, life.length) && this.closed < 0.6 && sea.community.storm.push < 0.3 && !this.hunters.some((o) => o !== h && o.mind.mood !== 'roam'), m = h.mind, before = m.mood, gone = m.escaped; if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.5) m.begin(p.x, p.z, this.roam.far * 1.1, ground);
       const got = m.update(dt, { x: p.x, y: p.y, z: p.z, vx: clamp(v.x, -60, 60), vz: clamp(v.z, -60, 60), length: life.length, speed: player.speed + player.burst, hidden: this.hidden, wanted }, ground, Math.min(this.roam.far * 0.6, HUNTERS[h.id].sight * 1.9));
       h.beat += dt * (h.id === 'shadow' ? 2.4 : 8) * (0.5 + m.speed / 20); Object.assign(h.local, { x: m.x, y: m.y, z: m.z }); h.flock.set(0, m, h.local.length, m.yaw, m.pitch, h.beat, m.mood === 'dart' ? 1.4 : m.mood === 'notice' ? 0.25 : 0.7, m.mood === 'dart' ? 1 : m.mood === 'notice' ? 0.6 : 0);
       if (m.level > level) { level = m.level; angle = Math.atan2(m.x - p.x, m.z - p.z); }
+      // One hunt at a time, and a while to feed in between.
+      if (m.escaped > gone) for (const o of this.hunters) o.mind.spare(18);
       if (!playing) continue;
       if (before === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(h.id, 1); hud.tip(h.id === 'shadow' ? 'A long shadow has stopped above you. Get down into the fluff and lie still, or dart aside when it comes.' : `You are being watched by ${NAMES[h.id]}. It darts straight and cannot turn: dart sideways at the last moment, or lie still in the fluff.`, 5); }
       if (m.escaped > gone && !got && life.alive) journal.learn(h.id, 2);
