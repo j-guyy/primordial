@@ -45,13 +45,14 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
     const { life, player, sea } = this; life.restart(); this.breath.level = 1; this.finish = -1; this.act = 0; let x = this.home.x, z = this.home.z, yaw = 1.1;
     if (!first) for (let k = 0; k < 60; k++) { x = this.home.x + (Math.random() - 0.5) * this.home.wide; z = (Math.random() - 0.5) * this.home.wide * 3; yaw = Math.random() * 6.28; if (!sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + life.length)) break; }
     player.size = life.length / this.full; sea.terrain.follow(x, z); player.place(x, z, yaw, this.start); this.last.copy(player.position); sea.controls.reset(yaw); this.far(); const floor = (a: number, b: number) => sea.terrain.height(a, b);
-    for (const h of this.hunters) { h.mind.begin(x, z, this.roam.far * 0.9, floor); this.drop(h); h.full = h.wary = h.peace = 0; h.grip = null; } for (const o of sea.community.lurkers.list) Object.assign(o.mind, new Ambush()); this.seized = null; sea.community.flood.end(); sea.community.gather(x, z, this.roam.near, this.roam.far, this.roam.edge); this.settle(x, z); this.closeCard();
+    for (const h of this.hunters) { h.mind.begin(x, z, this.roam.far * 0.9, floor); this.drop(h); h.full = h.wary = h.peace = 0; h.grip = null; } for (const o of sea.community.lurkers.list) Object.assign(o.mind, new Ambush()); this.seized = null; sea.community.flood.end(); sea.community.gather(x, z, this.roam.near, this.roam.far, this.roam.edge); this.settle(x, z); this.face(); this.closeCard();
   }
   protected abstract settle(x: number, z: number): void;
   /** What the keys ask of the body. */ protected abstract steer(dt: number, playing: boolean): Steer;
   /** Feeding, and whatever is special about it. */ protected abstract live(dt: number, playing: boolean): void;
   protected abstract advice(threat: number): string;
   protected abstract adult(): void;
+  /** The river comes in from this side. */ override readonly river = -Math.PI / 2;
   protected roll = 0; protected effort(): number { const p = this.player; return p.dashing ? 1.2 : 0.4 + clamp(p.speed / (p.fins.cruise * Math.sqrt(p.size))) * 0.5; }
 
   update(dt: number): void {

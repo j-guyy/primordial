@@ -9,6 +9,7 @@ import { $, Hud } from './ui/hud.ts';
 import { CREATURES } from './data/creatures.ts';
 import { Terrain } from './world/terrain.ts';
 import { drifted } from './world/bounds.ts';
+import { wrapAngle } from './core/noise.ts';
 import { texturesReady } from './world/textures.ts';
 import { marineSnow, Silt, Water } from './world/water.ts';
 import { Flock } from './creature/kit.ts';
@@ -83,11 +84,18 @@ async function main(): Promise<void> {
   const act: Record<string, () => void> = {
     KeyL: () => { water.lampOn = !water.lampOn; $('lamp').setAttribute('aria-pressed', String(water.lampOn)); },
     KeyM: () => { sound.toggle(); $('sound').setAttribute('aria-pressed', String(!sound.muted)); },
-    KeyC: () => guide.toggle(true, fresh()),
-    KeyH: () => document.body.classList.toggle('clean'),
+    KeyC: () => { if (!halted) guide.toggle(true, fresh()); },
+    KeyP: () => pause(!halted), Escape: () => pause(!halted),
+    KeyH: () => { if (!halted) document.body.classList.toggle('clean'); },
   };
   const controls = new Controls(canvas, $('stick'), (code) => { if (!ending?.running || code === 'KeyM') act[code]?.(); });
   controls.hold($('swim'), 'swim'); controls.hold($('dig'), 'dig'); controls.hold($('moult'), 'moult'); controls.hold($('dash'), 'dash');
+
+  /** Stops the sea and opens the menu. Nothing to stop while a card, the database or the ending is on the screen. */
+  let halted = false; const pause = (on: boolean) => {
+    if (on === halted || (on && (!controls.enabled || guide.open || ending?.running || document.body.classList.contains('card')))) return;
+    halted = controls.paused = on; document.body.classList.toggle('paused', on); $('menu').inert = !on; $('hud').inert = on; unsure(); if (on) { store(); $('resume').focus(); } else canvas.focus();
+  };
 
   const journal = new Journal(saved.journal), hud = new Hud();
   // Saves from the first build held only the trilobite's life.
@@ -102,7 +110,7 @@ async function main(): Promise<void> {
   /** Places whose opening has been watched. */
   const seen = new Set<string>(Array.isArray(saved.seen) ? saved.seen : []);
   const store = () => { for (const [id, c] of made) lives[id] = c.life.save(); try { localStorage.setItem(SAVE, JSON.stringify({ lives, journal: journal.save(), fossils, calm: sea.calm, seen: [...seen], period: era, animals: { ...animals, [era]: play.id } })); } catch { /* playing without saving still works */ } };
-  const probe = new THREE.Vector3(), onScreen = (p: THREE.Vector3) => { probe.copy(p).project(camera); return Math.abs(probe.x) < 0.95 && Math.abs(probe.y) < 0.95 && probe.z < 1; };
+  const probe2 = new THREE.Vector3(), probe = new THREE.Vector3(), onScreen = (p: THREE.Vector3) => { probe.copy(p).project(camera); return Math.abs(probe.x) < 0.95 && Math.abs(probe.y) < 0.95 && probe.z < 1; };
   const naturalist = new Naturalist(journal, community, onScreen);
   const measure = period.size ?? ((l: number) => `${l} cm`), describe = () => { for (const b of document.querySelectorAll<HTMLButtonElement>('#choose button')) { const id = b.dataset.id!, l = lives[id], n = KINDS[id].stages, at = n[l?.stage] ? l.stage : 0; b.querySelector('small')!.textContent = at === n.length - 1 ? 'Fully grown' : l && (at > 0 || l.eaten > 0) ? `${n[at].name}, ${measure(n[at].length)}` : 'New life'; b.setAttribute('aria-pressed', String(id === play.id)); } $('start').textContent = lives[play.id]?.stage > 0 || lives[play.id]?.eaten > 0 ? 'Continue' : 'Start'; };
 
@@ -113,7 +121,7 @@ async function main(): Promise<void> {
     else if (!c.life.alive) c.begin(); else { controls.reset(c.view.yaw); community.gather(c.view.position.x, c.view.position.z, c.roam.near, c.roam.far, c.roam.edge); }
     play = c; resize(); steps = c.view.steps; for (const x of made.values()) x.root.visible = x === c; document.body.classList.remove('card'); hud.clear();
     hud.flag('energy', 'show', false); hud.flag('moult', 'show', false);
-    $('help').innerHTML = [`W-A-S-D ${KINDS[id].verb}`, ...c.keys.split(', '), 'C creatures', 'Drag look', 'Scroll zoom', 'H hide this'].map((k) => { const i = k.indexOf(' '); return `<span><b>${k.slice(0, i).replace(/-/g, ' ')}</b> ${k.slice(i + 1)}</span>`; }).join('');
+    $('help').innerHTML = [`W-A-S-D ${KINDS[id].verb}`, ...c.keys.split(', '), 'C creatures', 'P pause', 'Drag look', 'Scroll zoom', 'H hide this'].map((k) => { const i = k.indexOf(' '); return `<span><b>${k.slice(0, i).replace(/-/g, ' ')}</b> ${k.slice(i + 1)}</span>`; }).join(''); $('menukeys').innerHTML = $('help').innerHTML;
     for (const [el, label] of [['swim', c.buttons.swim], ['dig', c.buttons.dig], ['moult', c.buttons.action], ['dash', c.buttons.dash]]) { $(el).textContent = label; $(el).hidden = !label; }
     canvas.setAttribute('aria-label', `${CREATURES.find((x) => x.id === id)!.name} in ${period.sea}`); describe();
   };
@@ -138,9 +146,13 @@ async function main(): Promise<void> {
   if (journal.met > 0) $('fresh').hidden = false;
   let sure = false; $('fresh').onclick = () => { if (!sure) { sure = true; $('fresh').textContent = 'Erase every life and the database?'; return; } try { localStorage.removeItem(SAVE); } catch { /* nothing was stored */ } location.reload(); };
 
+  $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
+  // Coming back to the page finds the sea as it was left, and closing it loses nothing.
+  document.addEventListener('visibilitychange', () => { if (document.hidden && controls.enabled) { store(); if (!manual) pause(true); } });
   $('lamp').onclick = act.KeyL; $('sound').onclick = act.KeyM;
-  $('quality').textContent = quality === 'high' ? 'Graphics: high' : 'Graphics: light';
-  $('quality').onclick = () => { const next = quality === 'high' ? 'low' : 'high'; try { localStorage.setItem('primordial.quality', next); location.reload(); } catch { location.search = `?quality=${next}`; } };
+  // Another picture quality needs a fresh start of the page, so it asks first.
+  let asked = false; const unsure = () => { asked = false; $('quality').textContent = quality === 'high' ? 'Graphics: high' : 'Graphics: light'; }; unsure();
+  $('quality').onclick = () => { const next = quality === 'high' ? 'low' : 'high'; if (!asked) { asked = true; $('quality').textContent = `Reload with ${next === 'high' ? 'high' : 'light'} graphics? Your life is saved.`; return; } store(); try { localStorage.setItem('primordial.quality', next); location.reload(); } catch { location.search = `?quality=${next}`; } };
 
   // The zoom from the ancient Earth down to this sea. It opens a level the first time, then the first new life of each visit, and can be asked for again.
   const descent = new Descent(renderer, quality); let flown = params.has('straight');
@@ -150,6 +162,7 @@ async function main(): Promise<void> {
     if (descent.running) { descent.update(dt); return; }
     if (shrink.running) { shrink.update(dt); return; }
     if (title?.showing) { title.update(dt); return; }
+    if (halted) { sound.update(dt, { digging: 0, swimming: 0, threat: 0, size: 1 }); return; }
     step = dt;
     if (guide.open || ending?.inDark || ending?.inRock) { ending?.update(dt, camera); if (ending?.running) sound.update(dt, { digging: 0, swimming: 0, threat: 0, size: 1 }); return; } // reading pauses the sea
     const input = controls.read(); play.eye.copy(camera.position); play.tick(dt);
@@ -160,6 +173,9 @@ async function main(): Promise<void> {
     const sky = growth.weather?.(); if (sky) { water.cloud(sky.murk, sky.dark, sky.warm); snow.flow.value.y -= (sky.fall ?? 0) * dt; sound.rumble(sky.roar); silt.wind.x = sky.x; silt.wind.z = sky.z; snow.flow.value.x += sky.x * dt; snow.flow.value.z += sky.z * dt; }
     water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); growth.update(camera.position, at);
     ending?.update(dt, camera); hud.flag('end', 'show', !!ending && play.life.adult && play.life.alive && !ending.running);
+    // The way to food, until it has eaten twice, and the way to the river. Straight ahead of the camera is 0.
+    const bearing = (way: number) => -wrapAngle(way - controls.yaw - Math.PI), l = play.life, meal = controls.enabled && l.alive && l.stage === 0 && l.eaten < 2 && hud.danger < 0.3 && !ending?.running ? play.forage() : null;
+    hud.scent(meal && !onScreen(probe2.set(meal.x, meal.y, meal.z)) ? bearing(Math.atan2(meal.x - at.position.x, meal.z - at.position.z)) : null); hud.river(play.river === null ? null : bearing(play.river));
     view.focus.value = Math.max(1.2, camera.position.distanceTo(at.position) - scale);
     if (at.steps !== steps) { sound.step((input.run ? 0.9 : 0.55) * at.weight); steps = at.steps; }
     sound.update(dt, { digging: at.digging, swimming: at.swimming, threat: hud.danger, size: scale });
@@ -171,14 +187,14 @@ async function main(): Promise<void> {
   if (title) title.hold = true; await renderer.compileAsync(scene, camera); view.render(); if (title) title.hold = false;
   await progress('', 1); document.body.classList.add('ready');
   let diving = false; const dive = async () => { diving = true; sound.start(); await descent.prepare(period.place).catch(() => { /* play says so */ }); space(true); await descent.play(period.place); if (period.tiny) { const l = play.life; await shrink.prepare(period.tiny(play.id, l.stage), l.now.length / 10, PLACES[period.place].water); await shrink.play(); } title?.close(); space(false); flown = true; seen.add(period.place); store(); sound.wind(0); controls.sink = 1; diving = false; };
-  const enter = () => { document.body.classList.add('playing'); controls.enabled = true; journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };
+  const enter = () => { document.body.classList.add('playing'); controls.enabled = true; const m = play.life.eaten < 2 ? play.forage() : null, p = play.player.position; if (m) controls.turnTo(Math.atan2(m.x - p.x, m.z - p.z)); journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };
   $('start').onclick = async () => { if (diving || descent.busy) return; const l = play.life; if (!flown && (!seen.has(period.place) || !(l.stage > 0 || l.eaten > 0))) { await dive(); l.grace = Math.max(l.grace, 8); } else if (title?.showing) { diving = true; await descent.wash(period.place); title.close(); space(false); diving = false; } enter(); }; // nothing bites while the camera sinks
   $('journey').onclick = async () => { if (!diving && !descent.busy) { await dive(); $('journey').focus(); } };
   // Back out to the whole Earth.
   keep = store;
   $('back').onclick = async () => { if (diving || descent.busy) return; if (title) { space(true); title.open(''); } else { title = new Timeline(renderer, quality, canvas); title.onChoose = travel; space(true); await title.begin(period.place, 'look'); } $('when').focus({ preventScroll: true }); };
   void descent.prepare(period.place).catch(() => { /* Start tries again */ });
-  $('change').onclick = () => { store(); play.leave(); controls.enabled = false; document.body.classList.remove('playing', 'card'); if (!play.life.alive) play.begin(); $('fresh').hidden = false; describe(); $('start').focus(); };
+  $('change').onclick = () => { pause(false); store(); play.leave(); controls.enabled = false; document.body.classList.remove('playing', 'card'); if (!play.life.alive) play.begin(); $('fresh').hidden = false; describe(); $('start').focus(); };
 
   const draw = (dt: number) => { if (descent.running) descent.render(); else if (shrink.running) shrink.render(); else if (title?.showing) title.render(); else if (ending?.inRock) ending.render(dt); else if (ending?.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };
   let last = performance.now();

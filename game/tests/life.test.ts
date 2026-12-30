@@ -222,3 +222,8 @@ test('the mud raker is never stuck between sponges for long', (t) => {
   const sea = new Community({ height: () => 0, dig: () => {} } as any, stones, solids, () => null, () => {}, 0.55, 0.7); sea.gather(0, 0, 9, 50, 98); const l = sea.loners.find((l) => l.id === 'cambroraster')!; let x = l.x, z = l.z, run = 0, worst = 0;
   for (let i = 0; i < 60 * 180; i++) { sea.update(1 / 60, { x: 0, y: 0, z: 0 }, [], 9, 50, 98); if (i % 120 === 0) { run = Math.hypot(l.x - x, l.z - z) < 1.5 ? run + 2 : 0; worst = Math.max(worst, run); x = l.x; z = l.z; } } assert.ok(worst < 20, `${worst} s`);
 });
+test('food survives a reload, and half of it survives a death', () => {
+  const l = new Life(); l.eat(); l.eat(); l.eat(); assert.equal(new Life(JSON.parse(JSON.stringify(l.save()))).food, 3);
+  l.die(); assert.equal(l.kept, 1); assert.equal(new Life(l.save()).food, 1); l.restart(); assert.equal(l.food, 1); assert.equal(l.kept, 1); l.restart(); assert.equal(l.food, 1);
+  assert.equal(new Life({ stage: 0, food: 99 }).food, 4); assert.equal(new Life({ stage: 3, food: 5 }).food, 0); assert.equal(new Life({ stage: 1, eaten: 6 }).food, 0);
+});

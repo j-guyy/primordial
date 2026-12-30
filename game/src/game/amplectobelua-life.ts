@@ -1,4 +1,4 @@
-import { key, type Sea } from './chapter.ts';
+import { closest, key, type Sea } from './chapter.ts';
 import { DeltaLife } from './delta-life.ts';
 import { AMPLECTOBELUA_STAGES, dimness, filling, handful } from './delta.ts';
 import { Life, type Saved } from './life.ts';
@@ -22,6 +22,7 @@ export class AmplectobeluaLife extends DeltaLife {
   protected override get start(): number { return 7 + this.life.length * 0.22; }
   private get big(): boolean { return this.life.stage >= 2; }
   protected override far(): void { const s = this.view.scale; this.roam.far = 118 + 34 * s; this.roam.near = 16 + this.life.length * 0.7; this.home.x = this.big ? 420 : -90; }
+  override forage() { return closest(this.player.position, this.sea.community.small.list.filter((t) => this.suits(t) && !(this.big && t.x < -30))); }
   protected settle(): void { this.release(); this.snap = this.cool = 0; }
   protected override present(id: string): boolean { return id === 'amplectobelua'; }
   protected override lost(): void { this.release(); }

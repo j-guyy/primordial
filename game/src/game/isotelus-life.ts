@@ -5,11 +5,12 @@ import { ARMS, treptocerasFlock } from '../creature/treptoceras.ts';
 import { Walker } from '../creature/walker.ts';
 import { clamp, damp, lerp } from '../core/noise.ts';
 import type { Flock } from '../creature/kit.ts';
-import { Burrows, type Burrow } from '../world/burrows.ts';
+import { along, Burrows, type Burrow } from '../world/burrows.ts';
 import type { Local } from '../world/community.ts';
 import type { Neighbours } from '../world/ohio.ts';
 import type { Phase } from '../world/storm.ts';
-import { key, type Sea } from './chapter.ts';
+import { closest, key, type Sea } from './chapter.ts';
+import { LEAN } from '../core/controls.ts';
 import { Hangman } from './hangman.ts';
 import { EDGE, OhioLife, type Quarry, type Stalker } from './ohio-life.ts';
 import { Life, SOFT_TIME, WOUND_TIME, type Saved, ISOTELUS_STAGES } from './life.ts';
@@ -38,12 +39,14 @@ export class IsotelusLife extends OhioLife {
   /** How fast it walks at this size, in cm/s, unhurt and with a hard shell. */
   private get walk(): number { return isotelus.walk * Math.pow(this.player.size, 0.35); }
 
+  override forage() { const y = this.player.position.y; return closest(this.player.position, this.burrows.list.filter((b) => b.state !== 'gone').map((b) => (b.state === 'out' ? { x: b.wx, y, z: b.wz } : { ...along(b, b.tip), y }))); }
+
   begin(first = false): void {
     const { player, life, sea } = this; life.restart(); this.meal = null; this.taker = null; this.emerge = this.bites = this.beaten = 0; player.rolled = 0; sea.community.storm.end();
     let x = 0, z = 0, yaw = 0.5; const L = life.length, clear = (r: number) => !sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.wide + r);
     if (!first) for (let k = 0; k < 60; k++) { const a = Math.random() * 6.28, r = 40 + Math.random() * 600; x = player.position.x + Math.cos(a) * r; z = player.position.z + Math.sin(a) * r; yaw = Math.random() * 6.28; if (Math.hypot(x, z) < EDGE * 0.7 && clear(L + 8)) break; }
     player.size = L / ISOTELUS_LENGTH; sea.terrain.follow(x, z); player.place(x, z, yaw); player.group.visible = true; sea.clear(player); sea.controls.reset(player.yaw);
-    this.burrows.offer({ x, z, length: L }, yaw); this.hangers.forEach((h, i) => { this.hang(h, yaw + 1 + i * 2.6, 7 + i * 3); h.mind.sated = 12 + i * 10; }); for (const s of this.scorpions) this.post(s, SCORPION[life.stage], yaw + Math.PI * (0.8 + Math.random() * 0.4), 6.5 * SCORPION[life.stage]);
+    this.burrows.offer({ x, z, length: L }, player.yaw - LEAN); this.face(); player.place(x, z, yaw = player.yaw); this.hangers.forEach((h, i) => { this.hang(h, yaw + 1 + i * 2.6, 7 + i * 3); h.mind.sated = 12 + i * 10; }); for (const s of this.scorpions) this.post(s, SCORPION[life.stage], yaw + Math.PI * (0.8 + Math.random() * 0.4), 6.5 * SCORPION[life.stage]);
     this.closeCard();
   }
 

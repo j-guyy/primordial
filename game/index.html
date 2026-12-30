@@ -26,13 +26,17 @@
 <p id="credit">Maps: Scotese and Wright 2018, CC BY 4.0, with coasts roughened. Colours, ice and clouds are a guess. The glowing line is the coast of a land of today.</p>
 <div id="hud">
   <div id="help" class="keys"></div>
-  <div id="life"><div id="stage"></div><div id="growbar"><div id="growth"></div></div><div id="energy">Energy<div><div id="fuel"></div></div></div><div id="state"></div></div>
+  <div id="life"><div id="stage"></div><div id="growbar"><div id="growth"></div></div><div id="energy">Energy<div><div id="fuel"></div></div></div><div id="state"></div><div id="river" hidden><i aria-hidden="true"></i>River</div></div>
   <div id="toast" role="status"></div><div id="tip" role="status"></div>
-  <div id="threat" aria-hidden="true"><i></i></div>
-  <div id="tools"><button id="end">Let time pass</button><button id="book">Creatures</button><button id="change">Change animal</button><button id="lamp" aria-pressed="true">Lamp</button><button id="sound" aria-pressed="true">Sound</button><button id="quality">Graphics</button></div>
+  <div id="threat" aria-hidden="true"><i></i></div><div id="scent" aria-hidden="true"><i></i><b>Food</b></div>
+  <div id="tools"><button id="end">Let time pass</button><button id="book">Creatures</button><button id="pause">Pause</button></div>
   <div id="effort" aria-hidden="true"><div id="stamina"></div></div>
   <div id="touch"><div id="stick"><div></div></div><div><button id="moult">Moult</button><button id="dig">Dig</button><button id="swim">Swim</button><button id="dash">Dash</button></div></div>
 </div>
+<section id="menu" role="dialog" aria-modal="true" aria-labelledby="menutitle" inert><div><h2 id="menutitle">Paused</h2>
+  <button id="resume">Back to the sea</button><button id="change">Change animal</button>
+  <div class="row"><button id="sound" aria-pressed="true">Sound</button><button id="lamp" aria-pressed="true">Lamp</button></div>
+  <button id="quality">Graphics</button><div id="menukeys" class="keys"></div></div></section>
 <section id="card" role="dialog" aria-labelledby="cardtitle"><div><h2 id="cardtitle"></h2><div id="cardtext"></div><button id="again"></button> <button id="stayon" hidden></button></div></section>
 <section id="ending" aria-live="polite"><div id="veil"></div><div id="years"><p id="ago"></p><p id="epoch"></p></div><div id="micron" aria-hidden="true"></div><button id="skip">Skip</button><article id="found"><div id="foundtext"></div><div id="foundgo"><button id="again2">Live another life</button><button id="stay">Back to the sea</button></div></article></section>
 <section id="sky" aria-label="The Earth at the time"><p id="era"></p><p id="telling" aria-live="polite"></p><div id="spot"><i></i><p><b></b><span></span></p></div><p id="source">Map: Scotese and Wright 2018, CC BY 4.0, with coasts roughened. Colours, ice and clouds are a guess.</p><button id="dive">Skip</button></section>

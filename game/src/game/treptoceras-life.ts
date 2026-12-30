@@ -8,7 +8,7 @@ import type { Local } from '../world/community.ts';
 import type { Neighbours } from '../world/ohio.ts';
 import { SHUT, type Bug } from '../world/residents.ts';
 import type { Phase } from '../world/storm.ts';
-import { key, type Sea } from './chapter.ts';
+import { closest, key, type Sea } from './chapter.ts';
 import { Giant } from './giant.ts';
 import { Grazers, type Grazer } from './grazers.ts';
 import { Hangman } from './hangman.ts';
@@ -39,6 +39,8 @@ export class TreptocerasLife extends OhioLife {
     this.root.add(this.art.mesh, this.kin.mesh, this.big.mesh, this.burrows.group, this.herd.root, this.ring.mesh); this.begin(true);
   }
   get view() { const L = this.life.length, d = this.diver, scale = Math.pow(L / 7.2, 0.82) * 1.6; return { position: this.player.position, yaw: d.yaw, scale, steps: 0, weight: 0, digging: 0, swimming: clamp(d.jetted < 1 ? 1 - d.jetted : 0), foot: d.height < L * 0.5 ? scale * 0.18 : 0.05 }; }
+
+  override forage() { const d = this.diver, y = this.sea.terrain.height(d.x, d.z); return closest({ x: d.x, y, z: d.z }, [...this.burrows.list.filter((b) => b.state === 'out').map((b) => ({ x: b.wx, y, z: b.wz })), ...this.sea.community.small.bugs.filter((b) => b.act <= SHUT).map((b) => ({ x: b.x, y, z: b.z }))]); }
 
   begin(first = false): void {
     const { life, diver, sea } = this; life.restart(); this.drop(); this.taker = null; this.beaten = this.filling = this.act = 0; this.was = true; this.fresh = 0; sea.community.storm.end();

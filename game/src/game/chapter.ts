@@ -13,6 +13,7 @@ import type { Journal } from './journal.ts';
 import { HOME } from '../world/bounds.ts';
 import { wrapAngle } from '../core/noise.ts';
 import { $, type Hud } from '../ui/hud.ts';
+import { LEAN } from '../core/controls.ts';
 
 /** The animals that share a sea with the player, as far as every level needs to know them. */
 export interface Company {
@@ -29,6 +30,10 @@ export interface Sea<C extends Company = Community> { terrain: Terrain; silt: Si
   clear(body: Walker): boolean }
 /** What the camera, the lights and the sound need to know about the player each frame. `scale` is 1 for a full-size trilobite. */
 export interface Seen { position: THREE.Vector3; yaw: number; scale: number; steps: number; weight: number; digging: number; swimming: number; /** How big its feet are, on the same scale, if that is not its size: what it can step over, and what it flattens. */ foot?: number }
+
+export interface Spot { x: number; y: number; z: number }
+/** The closest of these places to a point. One far above or below counts as farther, as it is harder to see and to reach. */
+export function closest(p: { x: number; y: number; z: number }, spots: Iterable<Spot>): Spot | null { let best: Spot | null = null, d = Infinity; for (const s of spots) { const k = Math.hypot(s.x - p.x, (s.y - p.y) * 3, s.z - p.z); if (k < d) { d = k; best = { x: s.x, y: s.y, z: s.z }; } } return best; }
 
 /** How long a jellyfish sting lasts, in seconds, and how much of its speed the animal keeps. */
 export const STING = 5, NUMB = 0.55;
@@ -49,6 +54,11 @@ export abstract class Chapter<C extends Company = Community> {
   protected told = new Set<string>();
 
   constructor(protected sea: Sea<C>) {}
+  /** The nearest thing it could eat now, to point a beginner to it, or null if food lies everywhere or nowhere. */
+  forage(): Spot | null { return null; }
+  /** Which way the river is, if there is one. */ readonly river: number | null = null;
+  /** Turns a new start towards its nearest meal, so that the first hint is about something in the picture. */
+  protected face(m: { x: number; z: number } | null = this.forage()): void { const p = this.player; if (!m) return; p.yaw = Math.atan2(m.x - p.position.x, m.z - p.position.z) + LEAN; this.sea.controls.reset(p.yaw); }
   /** What the smaller animals flee from, and how near and far they gather around the player. */
   get dangers(): Danger[] { return []; } readonly roam = { near: 16, far: 90, edge: HOME };
   /** Everything small steps aside for the player, or races away if it is hunting. */
@@ -81,7 +91,9 @@ export abstract class Chapter<C extends Company = Community> {
   protected closeCard(): void { document.body.classList.remove('card'); $('view').focus(); }
   protected card(title: string, html: string, button: string): void {
     if (!this.root.visible) return; // the player has gone to another animal meanwhile
-    $('cardtitle').textContent = title; $('cardtext').innerHTML = html; $('again').textContent = button; $('stayon').hidden = true; document.body.classList.add('card');
+    $('cardtitle').textContent = title; $('cardtext').innerHTML = html;
+    const l = this.life; if (!l.alive && l.kept > 0) $('cardtext').insertAdjacentHTML('beforeend', `<p>You keep half of what you had eaten: ${l.kept} of ${l.now.food}.</p>`);
+    $('again').textContent = button; $('stayon').hidden = true; document.body.classList.add('card');
     $('again').onclick = () => { if (!this.life.alive) this.begin(); else this.closeCard(); };
   }
   protected hit(): void { document.body.classList.remove('hit'); void document.body.offsetWidth; document.body.classList.add('hit'); }
