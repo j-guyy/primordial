@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs');
 const path = require('path');
 const PIK = "P.choose('pikaia');", ANO = "P.choose('anomalocaris');", AWAY = "P.play.overhead?.begin(P.animal.position.x,P.animal.position.z,95);";
-const PUT = "const put=(id,d,n=9)=>{const a=P.animal,x=a.position.x+Math.sin(a.yaw)*d,z=a.position.z+Math.cos(a.yaw)*d;P.community.edge=98;for(const s of P.community.swarms)if(s.id===id)s.shoal.settle(0,x,z,0,1,P.community.size[id]);let i=0;for(const l of P.community.loners)if(l.id===id&&i<n){l.path=[];l.x=x+(i%3-1)*5;l.z=z+(i%2)*4;l.yaw=l.goal=a.yaw+1.2+i;l.y=P.terrain.height(l.x,l.z)+(l.id==='opabinia'?2:l.id==='sanctacaris'?4:0);i++}};";
+const PUT = "const put=(id,d,n=9)=>{const a=P.animal,x=a.position.x+Math.sin(a.yaw)*d,z=a.position.z+Math.cos(a.yaw)*d;P.community.edge=385;for(const s of P.community.swarms)if(s.id===id)s.shoal.settle(0,x,z,0,1,P.community.size[id]);let i=0;for(const l of P.community.loners)if(l.id===id&&i<n){l.path=[];l.x=x+(i%3-1)*5;l.z=z+(i%2)*4;l.yaw=l.goal=a.yaw+1.2+i;l.y=P.terrain.height(l.x,l.z)+(l.id==='opabinia'?2:l.id==='sanctacaris'?4:0);i++}};";
 const scenes = {
   pikaia: { js: PIK, cam: [2.1, 0.15, 13], walk: 1 }, pikfeed: { js: PIK + "const c=P.play.food.list[0],a=P.animal.position;c.x=a.x+2;c.z=a.z+2", cam: [2.3, 0.3, 17] },
   pikhunt: { js: PIK + "const m=P.play.overhead,a=P.animal; m.move.place(a.position.x+Math.sin(a.yaw)*48,a.position.z+Math.cos(a.yaw)*48,a.yaw+Math.PI,14); m.mind.mood='stoop'; m.mind.timer=9; P.play.life.grace=99", cam: [3.5, 0.02, 24] },

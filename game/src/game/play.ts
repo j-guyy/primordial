@@ -9,6 +9,7 @@ import { Chapter, key, NUMB, type Sea } from './chapter.ts';
 import { damp } from '../core/noise.ts';
 import { Life, type Saved } from './life.ts';
 import { Hunter, type Prey } from './hunter.ts';
+import { HOME } from '../world/bounds.ts';
 
 const FULL = olenoides.half * 2;
 
@@ -38,16 +39,19 @@ export class TrilobiteLife extends Chapter {
   begin(first = false): void {
     const { player, life } = this; life.restart(); this.stung = 0; this.emerge = 0; this.meal = null; this.caught = null; this.bites = 0;
     let x = 0, z = 0, yaw = 0.5;
-    if (!first) for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 15 + Math.random() * 60; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!this.sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.wide + 5)) break; }
-    player.size = life.length / FULL; player.place(x, z, yaw); player.group.visible = true; this.sea.controls.reset(yaw); this.shoal.settle(0, x, z, 25, 50, 4.5); this.shoal.settle(1, x, z, 40, 80, 4.5); this.overhead.begin(x, z, 90); this.worms.offer(x, z, 4);
-    this.hunters.forEach((h, i) => {
-      for (let k = 0; k < 20; k++) {
-        const a = yaw + Math.PI * (0.75 + i * 0.5) + k * 0.13, r = 62 + i * 14, d = Math.max(1, Math.hypot(x + Math.sin(a) * r, z + Math.cos(a) * r) / 95);
-        h.body.place((x + Math.sin(a) * r) / d, (z + Math.cos(a) * r) / d, a); if (this.sea.clear(h.body)) break;
-      }
-      h.mind.begin(h.body.position.x, h.body.position.z);
-    });
-    this.sea.community.gather(x, z, 9, 50, this.roam.edge); this.overheadTook = false; this.closeCard(); this.told.delete('worm');
+    if (!first) for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 15 + Math.random() * 270; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!this.sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.wide + 5)) break; }
+    player.size = life.length / FULL; player.place(x, z, yaw); player.group.visible = true; this.sea.controls.reset(yaw); this.shoal.settle(0, x, z, 30, 65, 4.5); this.shoal.settle(1, x, z, 55, 105, 4.5); this.overhead.begin(x, z, 90); this.worms.offer(x, z, 4);
+    this.hunters.forEach((h, i) => this.post(h, x, z, yaw + Math.PI * (0.75 + i * 0.5), 68 + i * 18));
+    this.sea.community.gather(x, z, 11, 78, this.roam.edge); this.overheadTook = false; this.closeCard(); this.told.delete('worm');
+  }
+
+  /** Puts a hunter down at a distance from a point, in this direction or close to it. */
+  private post(h: TrilobiteLife['hunters'][number], x: number, z: number, way: number, r: number): void {
+    for (let k = 0; k < 20; k++) {
+      const a = way + k * 0.13, d = Math.max(1, Math.hypot(x + Math.sin(a) * r, z + Math.cos(a) * r) / HOME);
+      h.body.place((x + Math.sin(a) * r) / d, (z + Math.cos(a) * r) / d, a); if (this.sea.clear(h.body)) break;
+    }
+    h.mind.begin(h.body.position.x, h.body.position.z);
   }
 
   update(dt: number): void {
@@ -92,6 +96,8 @@ export class TrilobiteLife extends Chapter {
     const plates = community.bulky(), big = community.hazards.filter((c) => c.reach > 9).map((c) => ({ x: c.x, z: c.z, r: c.reach * 0.6 }));
     let threat = 0, angle = 0; const shape = alive ? [player.lumps()] : [];
     for (const h of this.hunters) {
+      // One that was left far behind turns up again, still a long way off and behind the player's back.
+      if (alive && Math.hypot(h.body.position.x - me.x, h.body.position.z - me.z) > 165) this.post(h, me.x, me.z, this.sea.controls.yaw + (Math.random() - 0.5) * 2, 125);
       const b = h.body, before = h.mind.mood, d = Math.hypot(b.position.x - me.x, b.position.z - me.z);
       const other = this.hunters.find((x) => x !== h)!.body, sees = prey.wanted && (before === 'chase' || before === 'notice');
       // It walks round the other hunter, and round the player unless that is what it is after.
@@ -108,7 +114,7 @@ export class TrilobiteLife extends Chapter {
       const level = h.mind.mood === 'chase' ? 1 : h.mind.mood === 'notice' ? 0.75 : h.mind.mood === 'search' ? 0.35 : 0;
       if (level > threat) { threat = level; angle = Math.atan2(b.position.x - me.x, b.position.z - me.z); }
     }
-    this.shoal.update(dt, [], { x: me.x, z: me.z }, 4.5, 40, 90);
+    this.shoal.update(dt, [], { x: me.x, z: me.z }, 4.5, 75, 120);
     if (playing && this.shoal.list.some((f) => f.alive && Math.hypot(f.x - me.x, f.z - me.z) < 16 && this.onScreen(this.probe.set(f.x, f.y, f.z)))) journal.learn('pikaia', 1);
     // Anomalocaris passes overhead, and only a trilobite whose shell is still soft interests it.
     const above = this.overhead.update(dt, { x: me.x, y: player.position.y, z: me.z, speed: prey.speed, hidden: this.hidden, sheltered: this.overhead.covered(player.position), wanted: playing && !this.sea.calm && alive && life.soft > 0.15 }, this.eye);

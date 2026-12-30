@@ -6,11 +6,12 @@ import { spongeTexture } from './textures.ts';
 import { Solids } from './solid.ts';
 import type { Stem } from './community.ts';
 import type { Terrain } from './terrain.ts';
+import { BIG, SMALL } from './bounds.ts';
 
 /** `r` is the base; `wide` is how far the lowest branches reach, which is what stops an animal on the sea floor. `slim` marks the thin branches of Vauxia. */
 export interface Obstacle { x: number; z: number; r: number; wide: number; h: number; top: number; slim: boolean }
 
-const START_CLEAR = 9, CELL = 48;
+const START_CLEAR = 9, CELL = 48, INNER = SMALL + 20, OUTER = BIG + 200;
 
 /** Vauxia: a branching sponge made of slim, open-ended tubes. Rare here, and no taller than 8 cm. */
 function vauxia(seed: number): THREE.BufferGeometry {
@@ -123,18 +124,20 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   const solids = new Solids(), spot3 = new THREE.Vector3(), walls: THREE.InstancedMesh[] = [], group = new THREE.Group(), obstacles: Obstacle[] = [], parts: { mesh: THREE.InstancedMesh; range: number }[] = [], rand = rng(2024);
   const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   // Living things gather in patches, so scatter around a set of centres.
-  const patches = Array.from({ length: 17 }, () => { const a = rand() * 6.2832, r = 20 + Math.sqrt(rand()) * 96; return [Math.cos(a) * r, Math.sin(a) * r]; });
+  // Gardens with open mud between them: no two centres are closer than a short swim.
+  const patches: number[][] = [], garden = 135;
+  for (let k = 0; patches.length < garden && k < 9000; k++) { const a = rand() * 6.2832, r = 20 + Math.sqrt(rand()) * (INNER - 22), x = Math.cos(a) * r, z = Math.sin(a) * r; if (!patches.some((p) => Math.hypot(p[0] - x, p[1] - z) < 24)) patches.push([x, z]); }
   patches[0] = [9, 21]; patches[1] = [-17, 13];
   const spot = (spread: number, clear: number): [number, number] => {
     for (;;) {
       const c = patches[Math.floor(rand() * patches.length)], a = rand() * 6.2832, r = Math.pow(rand(), 0.7) * spread;
       const x = c[0] + Math.cos(a) * r, z = c[1] + Math.sin(a) * r;
-      if (Math.hypot(x, z) > clear && Math.abs(x) < 114 && Math.abs(z) < 114) return [x, z];
+      if (Math.hypot(x, z) > clear && Math.hypot(x, z) < INNER) return [x, z];
     }
   };
   // The outer sea floor, which only the big swimmer reaches: the same life, thinner on the ground.
-  const groves = Array.from({ length: 34 }, () => { const a = rand() * 6.2832, r = 135 + Math.sqrt(rand()) * 300; return [Math.cos(a) * r, Math.sin(a) * r]; });
-  const distant = (): [number, number] => { for (;;) { const c = groves[Math.floor(rand() * groves.length)], a = rand() * 6.2832, r = Math.pow(rand(), 0.7) * 26, x = c[0] + Math.cos(a) * r, z = c[1] + Math.sin(a) * r; if (Math.max(Math.abs(x), Math.abs(z)) > 122) return [x, z]; } };
+  const groves = Array.from({ length: 110 }, () => { const a = rand() * 6.2832, r = Math.sqrt(lerp(INNER * INNER, OUTER * OUTER, rand())); return [Math.cos(a) * r, Math.sin(a) * r]; });
+  const distant = (): [number, number] => { for (;;) { const c = groves[Math.floor(rand() * groves.length)], a = rand() * 6.2832, r = Math.pow(rand(), 0.7) * 26, x = c[0] + Math.cos(a) * r, z = c[1] + Math.sin(a) * r; if (Math.hypot(x, z) > INNER) return [x, z]; } };
   // Instances are grouped into square cells, so that cells out of view, or outside a shadow, cost nothing.
   const scatter = (shape: THREE.BufferGeometry, material: THREE.Material, count: number, spread: number, clear: number, size: () => number, sink: number, tilt: number, range: number, solid = 0, far = false) => {
     const cells = new Map<number, THREE.Matrix4[]>();
@@ -142,14 +145,14 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
       const [x, z] = far ? distant() : spot(spread, clear), k = size();
       p.set(x, terrain.height(x, z) - sink * k, z);
       q.setFromAxisAngle(up, rand() * 6.2832).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((rand() - 0.5) * tilt, 0, (rand() - 0.5) * tilt)));
-      const cell = Math.floor((x + 600) / (far ? 100 : CELL)) * 100 + Math.floor((z + 600) / (far ? 100 : CELL));
-      const place = new THREE.Matrix4().compose(p, q, s.setScalar(k)); cells.set(cell, [...(cells.get(cell) ?? []), place]);
+      const wide = far || solid ? 100 : CELL, cell = Math.floor((x + 2000) / wide) * 1000 + Math.floor((z + 2000) / wide);
+      const place = new THREE.Matrix4().compose(p, q, s.setScalar(k)); const list = cells.get(cell); if (list) list.push(place); else cells.set(cell, [place]);
       if (solid) { const tall = (shape.userData.tall as number) * 0.75, from = shape.userData.lumps as number[], to = new Float32Array(from.length); for (let n = 0; n < from.length; n += 4) { spot3.set(from[n], from[n + 1], from[n + 2]).applyMatrix4(place); to.set([spot3.x, spot3.y, spot3.z, from[n + 3] * k], n); } solids.add(x, z, to);
         const ground = terrain.height(x, z); let wide = solid * k; for (let n = 0; n < to.length; n += 4) if (to[n + 1] - to[n + 3] < ground + 2) wide = Math.max(wide, Math.hypot(to[n] - x, to[n + 2] - z) + to[n + 3]); obstacles.push({ x, z, r: solid * k, wide, h: tall * k, top: ground + tall * k, slim: shape.userData.slim }); }
     }
     for (const list of cells.values()) {
       const mesh = new THREE.InstancedMesh(shape, material, list.length);
-      list.forEach((m, i) => mesh.setMatrixAt(i, m)); mesh.computeBoundingSphere();
+      list.forEach((m, i) => mesh.setMatrixAt(i, m)); mesh.computeBoundingSphere(); mesh.matrixAutoUpdate = false;
       mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); parts.push({ mesh, range }); if (solid) walls.push(mesh);
     }
   };
@@ -165,16 +168,16 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   };
   // Hazelia makes up most of the cover, as it does in the quarry. Vauxia was rare there: a few clumps. Sizes are heights in cm.
   const cup = fibre([0.4, 0.27, 0.15], [0.42, 0.36, 0.24], 0.42, 3), twig = fibre([0.34, 0.2, 0.1], [0.46, 0.33, 0.17], 0.2, 1);
-  const stand = (shape: THREE.BufferGeometry, material: THREE.Material, count: number, low: number, high: number, solid: number, far = false) => scatter(shape, material, count, 17, START_CLEAR + 2, () => lerp(low, high, rand()) / shape.userData.tall, far ? 0.1 : 0, 0.16, far ? 330 : 999, solid, far);
-  for (let v = 0; v < 6; v++) stand(hazelia(400 + v * 7, 1 + (v % 4)), cup, 12, 5, 11, 1.15);
-  for (let v = 0; v < 3; v++) stand(vauxia(100 + v * 7), twig, 4, 5, 7.8, 0.95);
+  const stand = (shape: THREE.BufferGeometry, material: THREE.Material, count: number, low: number, high: number, solid: number, far = false) => scatter(shape, material, count, 17, START_CLEAR + 2, () => lerp(low, high, rand()) / shape.userData.tall, far ? 0.1 : 0, 0.16, 330, solid, far);
+  for (let v = 0; v < 6; v++) stand(hazelia(400 + v * 7, 1 + (v % 4)), cup, 84, 5, 11, 1.15);
+  for (let v = 0; v < 3; v++) stand(vauxia(100 + v * 7), twig, 28, 5, 7.8, 0.95);
   const lots = 0.5 + density / 2;
-  for (let v = 0; v < 4; v++) stand(hazelia(500 + v * 7, 1 + (v % 4)), cup, Math.round(48 * lots), 7, 14.5, 1.15, true);
-  stand(vauxia(200), twig, Math.round(12 * lots), 6, 7.8, 0.95, true);
+  for (let v = 0; v < 4; v++) stand(hazelia(500 + v * 7, 1 + (v % 4)), cup, Math.round(150 * lots), 7, 14.5, 1.15, true);
+  stand(vauxia(200), twig, Math.round(36 * lots), 6, 7.8, 0.95, true);
 
   const glass = new THREE.MeshPhysicalNodeMaterial({ color: 0x9a8f72, roughness: 0.35, clearcoat: 0.3 });
   glass.emissiveNode = vec3(0.32, 0.3, 0.24).mul(rim).mul(0.12);
-  scatter(choia(), glass, 60, 30, 5, () => 0.6 + rand() * 0.7, 0.03, 0.12, 160);
+  scatter(choia(), glass, 460, 30, 5, () => 0.6 + rand() * 0.7, 0.03, 0.12, 160);
 
   const thread = new THREE.MeshStandardNodeMaterial({ roughness: 0.6, side: THREE.DoubleSide });
   const tip = attribute('tip', 'float'), green = mix(vec3(0.02, 0.036, 0.022), vec3(0.1, 0.105, 0.045), hash(instanceIndex.add(7)));
@@ -182,8 +185,8 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   thread.emissiveNode = green.mul(tip).mul(0.12);
   const phase = hash(instanceIndex).mul(6.28), wave = tip.mul(tip).mul(0.16);
   thread.positionNode = positionLocal.add(vec3(sin(time.mul(1.1).add(phase)).mul(wave), 0, sin(time.mul(0.83).add(phase.mul(1.7))).mul(wave)));
-  for (let v = 0; v < 3; v++) scatter(tuft(300 + v), thread, Math.round(120 * density), 24, 3, () => 0.6 + rand() * 1.1, 0.02, 0.3, 125);
-  scatter(tuft(310), thread, Math.round(200 * density), 0, 0, () => 1.2 + rand() * 1.6, 0.06, 0.3, 190, 0, true);
+  for (let v = 0; v < 3; v++) scatter(tuft(300 + v), thread, Math.round(900 * density), 24, 3, () => 0.6 + rand() * 1.1, 0.02, 0.3, 125);
+  scatter(tuft(310), thread, Math.round(640 * density), 0, 0, () => 1.2 + rand() * 1.6, 0.06, 0.3, 190, 0, true);
 
   // Shell hash: broken plates and small cones lying on the mud.
   const chip = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.55, vertexColors: true, side: THREE.DoubleSide });
@@ -192,9 +195,9 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   const plateChip = paint(new THREE.SphereGeometry(0.34, 14, 6, 0, 4.4, 0, 0.9).scale(1, 0.7, 0.75).translate(0, -0.2, 0), 0.4, 0.34, 0.25);
   const cone = paint(new THREE.CylinderGeometry(0.16, 0.012, 1.1, 14, 5, true).scale(1, 1, 0.7).rotateZ(1.5), 0.36, 0.28, 0.2);
   const rock = new THREE.IcosahedronGeometry(0.3, 2); rock.deleteAttribute('normal'); rock.deleteAttribute('uv'); const lump = mergeVertices(rock); { const a = lump.attributes.position as THREE.BufferAttribute, r = rng(3); const o = r(); for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), k = 1 + 0.22 * Math.sin(x * 11 + o) * Math.cos(z * 9 + y * 7); a.setXYZ(i, x * k, y * k * 0.55, z * k); } lump.computeVertexNormals(); }
-  scatter(plateChip, chip, Math.round(700 * density), 60, 1.5, () => 0.35 + rand() * 0.8, -0.05, 0.9, 90);
-  scatter(cone, chip, Math.round(120 * density), 60, 3, () => 0.5 + rand() * 0.8, -0.12, 0.4, 100);
-  scatter(paint(lump, 0.17, 0.15, 0.125), chip, Math.round(1600 * density), 70, 1.5, () => 0.15 + Math.pow(rand(), 3) * 1.3, 0, 0.5, 90);
+  scatter(plateChip, chip, Math.round(6500 * density), 60, 1.5, () => 0.35 + rand() * 0.8, -0.05, 0.9, 90);
+  scatter(cone, chip, Math.round(1100 * density), 60, 3, () => 0.5 + rand() * 0.8, -0.12, 0.4, 100);
+  scatter(paint(lump, 0.17, 0.15, 0.125), chip, Math.round(15000 * density), 70, 1.5, () => 0.15 + Math.pow(rand(), 3) * 1.3, 0, 0.5, 90);
   const update = (eye: THREE.Vector3) => {
     for (const { mesh, range } of parts) { const b = mesh.boundingSphere!; mesh.visible = b.center.distanceTo(eye) - b.radius < range; }
   };

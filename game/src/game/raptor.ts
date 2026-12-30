@@ -1,4 +1,5 @@
 import { clamp } from '../core/noise.ts';
+import { HOME } from '../world/bounds.ts';
 
 /** How an Anomalocaris hunts from open water: cruise, notice, stoop, strike, climb away. No graphics, so it can be tested. */
 export interface Target { x: number; y: number; z: number; speed: number; hidden: boolean; sheltered: boolean; wanted: boolean }
@@ -32,7 +33,7 @@ export class Raptor {
       if (flat < sight && (flat < 12 || dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw) > 0)) { this.mood = 'notice'; this.timer = 2.2; }
       else if (this.timer <= 0 || Math.hypot(this.goal.x - b.x, this.goal.z - b.z) < 20) {
         // Wide passes that keep crossing the water above the player.
-        const a = this.rand() * Math.PI * 2, r = 15 + this.rand() * 75; this.goal = { x: t.x + Math.cos(a) * r, z: t.z + Math.sin(a) * r }; const d = Math.hypot(this.goal.x, this.goal.z); if (d > 100) { this.goal.x *= 100 / d; this.goal.z *= 100 / d; } this.timer = 14;
+        const a = this.rand() * Math.PI * 2, r = 15 + this.rand() * 75; this.goal = { x: t.x + Math.cos(a) * r, z: t.z + Math.sin(a) * r }; const d = Math.hypot(this.goal.x, this.goal.z); if (d > HOME) { this.goal.x *= HOME / d; this.goal.z *= HOME / d; } this.timer = 14;
       }
     } else if (this.mood === 'notice') {
       if (sight === 0) this.lose(); else if (this.timer <= 0) { this.mood = 'stoop'; this.timer = STOOP; }

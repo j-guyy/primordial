@@ -1,4 +1,5 @@
 import { clamp, wrapAngle } from '../core/noise.ts';
+import { HOME } from '../world/bounds.ts';
 
 /** How a Sidneyia decides where to go. No graphics here, so that hunts can be simulated in tests. */
 export interface Prey { x: number; z: number; altitude: number; length: number; speed: number; digging: boolean; hidden: boolean; soft: boolean; wanted: boolean }
@@ -19,7 +20,7 @@ export function noticeRange(p: Prey): number {
 }
 
 export class Hunter {
-  mood: Mood = 'roam'; timer = 0; escaped = 0;
+  mood: Mood = 'roam'; timer = 0; escaped = 0; /** How far from the middle of the sea it may wander. */ edge = HOME;
   private goal = { x: 0, z: 0 }; private seen = { x: 0, z: 0 }; private breath = BURST; private passing = false;
   /** The way it has settled on, kept until another is clearly better, so that it never dithers between two. */
   private way = NaN; private mark = { x: 0, z: 0, t: 0 }; private backing = 0; private stuck = 0;
@@ -36,9 +37,9 @@ export class Hunter {
     // Somewhere worth walking to: on open mud, not at its own feet, and rather ahead of it than behind.
     let best = Infinity;
     for (let k = 0; k < 8; k++) {
-      const near = this.rand() < (p.soft && p.wanted ? 0.55 : 0.4), a = this.rand() * Math.PI * 2, r = near ? (p.soft ? 14 + this.rand() * 18 : 16 + this.rand() * 26) : Math.sqrt(this.rand()) * 95;
-      const g = near ? { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r } : { x: Math.cos(a) * r, z: Math.sin(a) * r };
-      const d = Math.hypot(g.x, g.z); if (d > 92) { g.x *= 92 / d; g.z *= 92 / d; }
+      const near = this.rand() < (p.soft && p.wanted ? 0.55 : 0.4), a = this.rand() * Math.PI * 2, r = near ? (p.soft ? 14 + this.rand() * 18 : 16 + this.rand() * 26) : Math.sqrt(this.rand()) * 110;
+      const g = { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r };
+      const d = Math.hypot(g.x, g.z); if (d > this.edge) { g.x *= this.edge / d; g.z *= this.edge / d; }
       const far = Math.hypot(g.x - self.x, g.z - self.z), turn = Math.abs(wrapAngle(Math.atan2(g.x - self.x, g.z - self.z) - self.yaw));
       const cost = turn + (far < self.half * 3 ? 6 : 0) + (rocks.some((o) => Math.hypot(o.x - g.x, o.z - g.z) < (o.wide ?? o.r) + self.half) ? 4 : 0) + (near ? 0 : 0.6);
       if (cost < best) { best = cost; this.goal = g; }
@@ -110,6 +111,6 @@ export class Hunter {
   }
 
   private lose(): void { this.mood = 'search'; this.timer = 4; this.escaped++; this.passing = false; }
-  private rest(self: Self, p: Prey): void { this.mood = 'rest'; this.timer = 9; this.passing = false; const a = Math.atan2(self.x - p.x, self.z - p.z) + (this.rand() - 0.5), x = self.x + Math.sin(a) * 45, z = self.z + Math.cos(a) * 45, d = Math.max(1, Math.hypot(x, z) / 92); this.goal = { x: x / d, z: z / d }; }
+  private rest(self: Self, p: Prey): void { this.mood = 'rest'; this.timer = 9; this.passing = false; const a = Math.atan2(self.x - p.x, self.z - p.z) + (this.rand() - 0.5), x = self.x + Math.sin(a) * 45, z = self.z + Math.cos(a) * 45, d = Math.max(1, Math.hypot(x, z) / this.edge); this.goal = { x: x / d, z: z / d }; }
   private calm(self: Self, p: Prey, rocks: Rock[]): void { this.mood = 'roam'; this.wander(self, p, rocks); }
 }

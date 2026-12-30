@@ -2,6 +2,7 @@ import type * as THREE from 'three/webgpu';
 import { Pikaias } from '../creature/pikaia.ts';
 import { clamp, damp, lerp, wrapAngle } from '../core/noise.ts';
 import type { Terrain } from './terrain.ts';
+import { HOME } from './bounds.ts';
 import type { Obstacle } from './flora.ts';
 import type { Bulk, Solids } from './solid.ts';
 
@@ -24,7 +25,7 @@ export class Shoal {
   readonly list: Fish[] = []; readonly art: Art; readonly style: Style; private stones: Obstacle[] = []; private look = 0; private centres: { x: number; z: number; goalX: number; goalZ: number }[] = [];
   /** `first` leaves room at the front of the draw call, which the player uses when playing as Pikaia. */
   private terrain: Terrain; private rocks: Obstacle[]; private solids: Solids; private first: number; range: number;
-  constructor(terrain: Terrain, rocks: Obstacle[], solids: Solids, count: number, groups: number, first = 0, range = 100, art?: Art, style: Style = PIKAIA_STYLE) {
+  constructor(terrain: Terrain, rocks: Obstacle[], solids: Solids, count: number, groups: number, first = 0, range = HOME, art?: Art, style: Style = PIKAIA_STYLE) {
     this.terrain = terrain; this.rocks = rocks; this.solids = solids; this.first = first; this.range = range;
     this.art = art ?? new Pikaias(count + first); this.style = style;
     for (let g = 0; g < groups; g++) this.centres.push({ x: 0, z: 0, goalX: 0, goalZ: 0 });

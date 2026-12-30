@@ -32,9 +32,9 @@ export class PikaiaLife extends Chapter {
 
   begin(first = false): void {
     const { life, player, sea } = this; life.restart(); this.stung = 0; this.taken = false; this.fill = 0;
-    let x = -4, z = 2, yaw = 0.8; if (!first) for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 12 + Math.random() * 60; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 3)) break; }
-    player.size = life.length / FULL; player.place(x, z, yaw, 2.6); sea.controls.reset(yaw); this.food.scatter(x, z); this.shoal.settle(0, x, z, 8, 16, 4); this.shoal.settle(1, x, z, 40, 70, 4); this.overhead.begin(x, z, 95);
-    this.crowd.settle(this.crowd.list[0], x, z, 30, 60); this.crowd.settle(this.crowd.list[1], x, z, 14, 30); sea.community.gather(x, z, 9, 50, this.roam.edge); this.closeCard();
+    let x = -4, z = 2, yaw = 0.8; if (!first) for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 12 + Math.random() * 270; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 3)) break; }
+    player.size = life.length / FULL; player.place(x, z, yaw, 2.6); sea.controls.reset(yaw); this.food.scatter(x, z); this.shoal.settle(0, x, z, 8, 16, 4); this.shoal.settle(1, x, z, 50, 90, 4); this.overhead.begin(x, z, 95);
+    this.crowd.settle(this.crowd.list[0], x, z, 35, 80); this.crowd.settle(this.crowd.list[1], x, z, 16, 40); sea.community.gather(x, z, 11, 78, this.roam.edge); this.closeCard();
   }
 
   update(dt: number): void {
@@ -56,8 +56,8 @@ export class PikaiaLife extends Chapter {
     const pace = pikaiaFins.cruise * Math.sqrt(player.size), slow = player.speed < pace * 1.15, got = this.food.update(dt, this.mouth, playing && alive && slow ? 0.22 : 0, player.size + 0.35);
     if (got > 0) { this.fill += got; if ((this.nibble -= dt) < 0) { this.nibble = 0.35; sea.sound.step(0.5, 1.8); } while (this.fill >= SLOW) { this.fill -= SLOW; this.fed(); } }
 
-    this.shoal.update(dt, [{ x: this.overhead.move.position.x, y: this.overhead.move.position.y, z: this.overhead.move.position.z, speed: this.overhead.move.speed, reach: 24 }], player.position, 4, 30, 70);
-    this.crowd.update(dt, player.position, this.eye, 60);
+    this.shoal.update(dt, [{ x: this.overhead.move.position.x, y: this.overhead.move.position.y, z: this.overhead.move.position.z, speed: this.overhead.move.speed, reach: 24 }], player.position, 4, 65, 105);
+    this.crowd.update(dt, player.position, this.eye, 90);
     const above = this.overhead.update(dt, { x: player.position.x, y: player.position.y, z: player.position.z, speed: player.speed, hidden: this.hidden, sheltered: this.cover, wanted: playing && !sea.calm && alive && life.grace <= 0 }, this.eye);
     if (playing) {
       if (above.near < 80 && this.onScreen(this.overhead.body.group.position)) journal.learn('anomalocaris', 1);

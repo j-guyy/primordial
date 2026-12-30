@@ -10,7 +10,8 @@ import { Guide } from './ui/guide.ts';
 import { Studio } from './ui/studio.ts';
 import { $, Hud } from './ui/hud.ts';
 import { CREATURES } from './data/creatures.ts';
-import { Terrain, WORLD } from './world/terrain.ts';
+import { Terrain } from './world/terrain.ts';
+import { BIG, drifted, SMALL } from './world/bounds.ts';
 import { texturesReady } from './world/textures.ts';
 import { buildFlora } from './world/flora.ts';
 import { marineSnow, Silt, Water } from './world/water.ts';
@@ -58,8 +59,8 @@ async function main(): Promise<void> {
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 50 : 36; camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); resize();
 
-  // Sponges stop each animal by its own shape (see Solids); this only keeps it inside the level.
-  const within = (edge: number) => (p: THREE.Vector3) => { const d = Math.hypot(p.x, p.z); if (d > edge) { p.x *= edge / d; p.z *= edge / d; } };
+  // Sponges stop each animal by its own shape (see Solids); this only carries it back into the level.
+  let step = 1 / 60; const REACH = 0.14, within = (edge: number, strength: number) => (p: THREE.Vector3) => { const d = Math.hypot(p.x, p.z); if (d < edge * (1 - REACH)) return; const k = drifted(d, edge, edge * REACH, strength, step) / d; p.x *= k; p.z *= k; };
 
   const act: Record<string, () => void> = {
     KeyL: () => { water.lampOn = !water.lampOn; $('lamp').setAttribute('aria-pressed', String(water.lampOn)); },
@@ -74,7 +75,7 @@ async function main(): Promise<void> {
   // Saves from the first build held only the trilobite's life.
   const lives: Record<string, any> = saved.lives && typeof saved.lives === 'object' ? { ...saved.lives } : saved.life ? { olenoides: saved.life } : {};
   const community = new Community(terrain, flora.obstacles, flora.solids, flora.stem, silt.puff, quality === 'high' ? 1 : 0.55, quality === 'high' ? 1 : 0.7); scene.add(community.root);
-  const sea: Sea = { community, terrain, silt, rocks: flora.obstacles, near: within(WORLD / 2 - 9), far: within(400), solids: flora.solids, controls, hud, sound, journal, texture: preset.texture / 2, calm: saved.calm === true,
+  const sea: Sea = { community, terrain, silt, rocks: flora.obstacles, near: within(SMALL, 16), far: within(BIG, 85), solids: flora.solids, controls, hud, sound, journal, texture: preset.texture / 2, calm: saved.calm === true,
     clear: (b) => { const A = b.anatomy, S = b.size, p = b.position; for (let i = 0; i < 20; i++) { const r = flora.solids.brace(p, b.yaw, A.half * S, A.width * S, p.y - 0.6 * S, p.y + 1.1 * S); if (r.fits) { b.yaw = r.yaw; b.place(p.x, p.z, b.yaw); return true; } b.yaw = r.yaw; } return false; } };
   const KINDS = { olenoides: { make: TrilobiteLife, stages: STAGES }, pikaia: { make: PikaiaLife, stages: PIKAIA_STAGES }, anomalocaris: { make: AnomalocarisLife, stages: ANOMALOCARIS_STAGES } }; type Kind = keyof typeof KINDS;
   const made = new Map<Kind, Chapter>(); let play!: Chapter, steps = 0;
@@ -120,11 +121,14 @@ async function main(): Promise<void> {
   $('quality').onclick = () => { const next = quality === 'high' ? 'low' : 'high'; try { localStorage.setItem('primordial.quality', next); location.reload(); } catch { location.search = `?quality=${next}`; } };
 
   let slow = 0, frames = 0;
+  let adrift = false;
   const tick = (dt: number) => {
+    step = dt;
     if (guide.open || ending.inDark || ending.inRock) { ending.update(dt, camera); if (ending.running) sound.update(dt, { digging: 0, swimming: 0, threat: 0, size: 1 }); return; } // reading pauses the sea
     const input = controls.read(); play.eye.copy(camera.position); play.tick(dt);
     // Everything about the camera follows the size of the animal, so that a young one sees a bigger world.
     const at = play.view, scale = at.scale; Object.assign(Flock.eye, { x: camera.position.x, y: camera.position.y, z: camera.position.z }); community.update(dt, at.position, [...play.dangers, ...ending.danger, { ...Flock.eye, speed: 0, reach: 3 + scale * 3 }], play.roam.near, play.roam.far, play.roam.edge); if (controls.enabled && play.life.alive && !ending.running) naturalist.update(dt, at.position, scale, play.id); controls.scale = view.scale.value = snow.scale.value = scale;
+    const edge = play.roam.edge > SMALL ? BIG : SMALL, out = Math.hypot(at.position.x, at.position.z) / edge; if (out < 1 - REACH) adrift = false; else if (!adrift && out > 1 - REACH * 0.6 && controls.enabled && !ending.running) { adrift = true; hud.tip('The current is strong out here, and carries you back. Turn round to find more life.', 5); }
     controls.update(dt, camera, at.position, at.yaw, Math.hypot(input.x, input.z) > 0.05, terrain, flora.obstacles);
     water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); flora.update(camera.position);
     ending.update(dt, camera); hud.flag('end', 'show', play.life.adult && play.life.alive && !ending.running);

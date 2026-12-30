@@ -21,7 +21,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
       const s = performance.now(); P.step(1 / 60, 20); worst = Math.max(worst, (performance.now() - s) / 20);
       if (i % 3 === 2) keys.forEach((x) => dispatchEvent(new KeyboardEvent('keyup', { code: x })));
       const p = P.animal.position; if (![p.x, p.y, p.z, P.animal.yaw, ...P.camera.position.toArray()].every(Number.isFinite)) return 'broke at ' + i;
-      if (Math.hypot(p.x, p.z) > 112) return 'left the world'; sink = Math.min(sink, p.y - P.terrain.height(p.x, p.z));
+      if (Math.hypot(p.x, p.z) > 401) return 'left the world'; sink = Math.min(sink, p.y - P.terrain.height(p.x, p.z));
     }
     return { simulatedSeconds: 83, msPerStep: +((performance.now() - t) / 5000).toFixed(2), worst: +worst.toFixed(2), lowestAboveMud: +sink.toFixed(2) };
   });
@@ -35,7 +35,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     while (t < 900 && performance.now() - t0 < 30000 && !(L.adult && L.soft === 0)) {
       const p = P.animal.position, near = P.play.hunters.map((h) => ({ m: h.mind.mood, d: Math.hypot(h.body.position.x - p.x, h.body.position.z - p.z), h })).sort((a, b) => a.d - b.d)[0];
       if (!L.alive) { const by = P.play.overheadTook ? "Anomalocaris" : "Sidneyia"; P.step(1 / 60, 150); t += 2.5; document.getElementById("again").click(); log.push(`died ${Math.round(t)}s at ${L.now.length} by ${by}`); continue; }
-      const stem = P.play.sea.rocks.filter((r) => Math.hypot(r.x, r.z) < 100).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (P.play.hidden) hid++; ticks++;
+      const stem = P.play.sea.rocks.filter((r) => Math.hypot(r.x, r.z) < 400).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (P.play.hidden) hid++; ticks++;
       const flee = !careless && L.hunted && (near.m === 'chase' || near.m === 'notice') && near.d < 34; if (flee && !chased) hunts++; chased = flee;
       const w = W.list.filter((x) => x.state !== 'gone').sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0], d = Math.hypot(w.x - p.x, w.z - p.z);
       const cover = !careless && !P.play.hidden && (flee || L.soft > 0), rest = !careless && L.soft > 0 && P.play.hidden, go = cover ? Math.atan2(stem.x - p.x, stem.z - p.z) : flee ? Math.atan2(p.x - near.h.body.position.x, p.z - near.h.body.position.z) : Math.atan2(w.x - p.x, w.z - p.z);
@@ -56,7 +56,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
       if (!L.alive) { key('KeyW', false); P.step(1 / 60, 150); t += 2.5; document.getElementById('again').click(); log.push(`died ${Math.round(t)}s at ${L.now.length}`); continue; }
       if (id === 'pikaia') {
         const o = P.play.overhead, m = o.mind.mood, danger = !careless && (m === 'notice' || m === 'stoop' || m === 'strike'), q = o.move.position; if (danger && !was) hunts++; was = danger;
-        const c = P.play.food.list.filter((c) => c.left > 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0], r = P.play.sea.rocks.filter((r) => Math.hypot(r.x, r.z) < 100).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+        const c = P.play.food.list.filter((c) => c.left > 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0], r = P.play.sea.rocks.filter((r) => Math.hypot(r.x, r.z) < 400).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
         const near = Math.hypot(r.x - p.x, r.z - p.z), inside = near < r.r + 1.6, side = Math.atan2(q.x - p.x, q.z - p.z) + 1.57, go = m === 'strike' ? side : danger ? Math.atan2(r.x - p.x, r.z - p.z) : Math.atan2(c.x - p.x, c.z - p.z), d = Math.hypot(c.x - p.x, c.z - p.z);
         C.yaw = go + Math.PI; key('KeyW', danger ? !inside : d > c.r * 0.5); key('KeyE', P.animal.altitude > 1.6); key('ShiftLeft', m === 'strike' || (danger && near < 25)); key('Space', false);
       } else {

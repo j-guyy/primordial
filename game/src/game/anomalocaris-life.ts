@@ -12,8 +12,9 @@ import { ANOMALOCARIS } from '../data/swimmers.ts';
 import { sheltered, Shoal, type Fish } from '../world/shoal.ts';
 import { ARMOURED, FILLING, type Local } from '../world/community.ts';
 import { clamp, damp } from '../core/noise.ts';
+import { BIG } from '../world/bounds.ts';
 
-const FULL = ANOMALOCARIS.length.value, EDGE = 400;
+const FULL = ANOMALOCARIS.length.value, EDGE = BIG;
 
 /** One life as Anomalocaris: fast in open water, always hungry, with limbs that hard shell would ruin. */
 export class AnomalocarisLife extends Chapter {
@@ -30,14 +31,14 @@ export class AnomalocarisLife extends Chapter {
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow((this.life.length / 7.2) * 0.86, 0.86), steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 40) }; }
   private get prey(): number { return clamp(this.life.length * 0.2, 2.6, 5.5); }
 
-  readonly roam = { near: 40, far: 120, edge: EDGE - 20 };
+  readonly roam = { near: 45, far: 165, edge: EDGE - 20 };
   get dangers() { return this.life.alive ? [this.threat(this.player.position, this.player.speed, 8 + this.life.length * 0.6)] : []; }
 
   begin(first = false): void {
     const { life, player, sea } = this; life.restart(); this.held = null; this.stung = 0; this.snap = 0;
-    let x = 0, z = 0, yaw = 0.6; if (!first) { const a = Math.random() * 6.28, r = Math.random() * 90; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; }
+    let x = 0, z = 0, yaw = 0.6; if (!first) { const a = Math.random() * 6.28, r = Math.random() * 450; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; }
     player.size = life.length / FULL; player.place(x, z, yaw, 12); sea.controls.reset(yaw);
-    for (let g = 0; g < 4; g++) this.shoal.settle(g, x, z, g ? 50 : 32, g ? 130 : 42, this.prey); for (const n of this.crowd.list) this.crowd.settle(n, x, z, 25, 90, EDGE); sea.community.gather(x, z, 26, 95, this.roam.edge); this.closeCard();
+    for (let g = 0; g < 4; g++) this.shoal.settle(g, x, z, g ? 60 : 32, g ? 170 : 42, this.prey); for (const n of this.crowd.list) this.crowd.settle(n, x, z, 32, 130, EDGE); sea.community.gather(x, z, 30, 135, this.roam.edge); this.closeCard();
   }
 
   update(dt: number): void {
@@ -57,7 +58,7 @@ export class AnomalocarisLife extends Chapter {
     body.pose(dt, { position: player.position, yaw: player.yaw, pitch: player.pitch, turn: player.turn, size: player.size, phase: player.phase, effort: alive ? (player.dashing ? 1 : 0.35 + clamp(player.speed / 30) * 0.4) : 0 });
 
     const p = player.position, danger = { x: p.x, y: p.y, z: p.z, speed: player.speed, reach: 10 + life.length * 0.72 };
-    this.shoal.update(dt, alive ? [danger] : [], p, this.prey, 70, 150); this.crowd.update(dt, p, this.eye, 130, EDGE);
+    this.shoal.update(dt, alive ? [danger] : [], p, this.prey, 95, 185); this.crowd.update(dt, p, this.eye, 170, EDGE);
     if (this.held) this.chew(dt);
     if (playing) {
       const seen = (at: THREE.Vector3, r: number) => at.distanceTo(p) < r + life.length && this.onScreen(at);

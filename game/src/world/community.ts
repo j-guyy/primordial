@@ -4,6 +4,7 @@ import type { Flock } from '../creature/kit.ts';
 import { clamp, damp, wrapAngle } from '../core/noise.ts';
 import { Shoal, sheltered, type Danger, type Fish, type Style } from './shoal.ts';
 import type { Terrain } from './terrain.ts';
+import { HOME } from './bounds.ts';
 import type { Obstacle } from './flora.ts';
 import type { Bulk, Solids } from './solid.ts';
 
@@ -39,14 +40,14 @@ export type Stem = (o: Obstacle, angle: number, y: number) => THREE.Vector3 | nu
 
 /** Everything that shares the sea with the player and is neither played nor feared. It lives around whichever animal is chosen. */
 export class Community {
-  readonly root = new THREE.Group(); readonly swarms: { id: string; shoal: Shoal }[] = []; readonly loners: Loner[] = []; readonly size = SIZE; private art: Record<string, Flock> = {}; private stones: Obstacle[] = []; private look = 0; private edge = 98; private fresh = true; private clouds: { x: number; z: number; age: number }[] = []; private raked = 0; private bared = 5; private mark = { x: 0, z: 0, t: 0 }; private backing = 0; private veer = 1;
+  readonly root = new THREE.Group(); readonly swarms: { id: string; shoal: Shoal }[] = []; readonly loners: Loner[] = []; readonly size = SIZE; private art: Record<string, Flock> = {}; private stones: Obstacle[] = []; private look = 0; private edge = HOME; /** Loners further off than this turn back towards the player. */ private stray = 60; private fresh = true; private clouds: { x: number; z: number; age: number }[] = []; private raked = 0; private bared = 5; private mark = { x: 0, z: 0, t: 0 }; private backing = 0; private veer = 1;
   /** Told where Cambroraster has just laid the mud bare behind it. */
   onRake: (x: number, z: number) => void = () => {};
 
   private terrain: Terrain; private rocks: Obstacle[]; private solids: Solids; private stem: Stem; private puff: (x: number, y: number, z: number, strength: number) => void;
   constructor(terrain: Terrain, rocks: Obstacle[], solids: Solids, stem: Stem, puff: (x: number, y: number, z: number, strength: number) => void, detail: number, share = 1) {
     this.terrain = terrain; this.rocks = rocks; this.solids = solids; this.stem = stem; this.puff = puff;
-    for (const id in SWARMS) { const s = SWARMS[id], n = Math.max(s.groups * 3, Math.round(s.count * share)), art = makeFlock(id, n, detail), shoal = new Shoal(terrain, rocks, solids, n, s.groups, 0, 98, art, s.style); this.swarms.push({ id, shoal }); this.root.add(art.mesh); }
+    for (const id in SWARMS) { const s = SWARMS[id], n = Math.max(s.groups * 3, Math.round(s.count * share)), art = makeFlock(id, n, detail), shoal = new Shoal(terrain, rocks, solids, n, s.groups, 0, HOME, art, s.style); this.swarms.push({ id, shoal }); this.root.add(art.mesh); }
     for (const id in LONERS) { this.art[id] = makeFlock(id, LONERS[id], detail); this.root.add(this.art[id].mesh); for (let i = 0; i < LONERS[id]; i++) this.loners.push({ id, i, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bend: 0, length: SIZE[id] * (0.8 + 0.25 * Math.random()), phase: Math.random() * 6, speed: 0, act: 0, timer: 1, mood: 'go', goal: 0, gone: 0, path: [], along: 0, way: 1 }); }
   }
 
@@ -85,12 +86,13 @@ export class Community {
   /** `near` and `far` set how close newcomers appear; dangers are what the animals flee from. */
   update(dt: number, me: { x: number; y: number; z: number }, dangers: Danger[], near: number, far: number, edge: number): void {
     if ((this.look -= dt) < 0) { this.look = 0.7; this.stones = this.rocks.filter((o) => Math.hypot(o.x - me.x, o.z - me.z) < far * 1.5 + 20); }
-    if (this.fresh) this.gather(me.x, me.z, near, far, edge); this.edge = edge;
+    if (this.fresh) this.gather(me.x, me.z, near, far, edge); this.edge = edge; this.stray = far * 0.7;
+    const back = far * 0.7, off = far * 1.1; // whatever was left behind turns up again too far away to be seen arriving
     const wary = [...dangers, ...this.hazards]; for (const c of this.clouds) c.age += dt; if (this.clouds[0]?.age > MURK) this.clouds.shift();
-    for (const { id, shoal } of this.swarms) { shoal.range = edge; shoal.update(dt, wary, me, SIZE[id], near, far); }
+    for (const { id, shoal } of this.swarms) { shoal.range = edge; shoal.update(dt, wary, me, SIZE[id], back, off); }
     for (const l of this.loners) {
-      if (l.gone > 0) { l.gone -= dt; if (l.gone <= 0) this.settle(l, me.x, me.z, near, far); else { this.art[l.id].set(l.i, l, 0, 0, 0, 0, 0); continue; } }
-      if (Math.hypot(l.x - me.x, l.z - me.z) > far * 1.5) this.settle(l, me.x, me.z, near, far);
+      if (l.gone > 0) { l.gone -= dt; if (l.gone <= 0) this.settle(l, me.x, me.z, back, off); else { this.art[l.id].set(l.i, l, 0, 0, 0, 0, 0); continue; } }
+      if (Math.hypot(l.x - me.x, l.z - me.z) > far * 1.5) this.settle(l, me.x, me.z, back, off);
       let scare: Danger | null = null; for (const d of dangers) if (Math.hypot(l.x - d.x, l.y - d.y, l.z - d.z) < d.reach * (d.speed > 14 ? 1 : 0.6)) scare = d;
       if (l.id === 'cambroraster') { this.rake(l, dt, me, dangers); continue; } if (l.id === 'burgessomedusa') { this.hang(l, dt, me); continue; }
       this[l.id === 'opabinia' || l.id === 'sanctacaris' ? 'swim' : l.id === 'haplophrentis' ? 'sit' : 'crawl'](l, dt, me, scare);
@@ -102,7 +104,7 @@ export class Community {
     if (scare) { l.mood = 'flee'; l.timer = 1.6; l.goal = Math.atan2(l.x - scare.x, l.z - scare.z) + Math.sin(l.phase) * 0.6; }
     if (l.timer <= 0) {
       if (opabinia && l.mood === 'go') { l.mood = 'work'; l.timer = 6 + Math.random() * 5; } // settle down to feel through the mud
-      else { l.mood = 'go'; l.timer = 5 + Math.random() * 7; l.goal = Math.hypot(l.x - me.x, l.z - me.z) > 40 ? Math.atan2(me.x - l.x, me.z - l.z) + (Math.random() - 0.5) * 1.6 : l.yaw + (Math.random() - 0.5) * 2.4; }
+      else { l.mood = 'go'; l.timer = 5 + Math.random() * 7; l.goal = Math.hypot(l.x - me.x, l.z - me.z) > this.stray ? Math.atan2(me.x - l.x, me.z - l.z) + (Math.random() - 0.5) * 1.6 : l.yaw + (Math.random() - 0.5) * 2.4; }
     }
     if (Math.hypot(l.x, l.z) > this.edge - 6) l.goal = Math.atan2(-l.x, -l.z);
     // Curve round a sponge well before reaching it.
@@ -121,7 +123,7 @@ export class Community {
   /** Cambroraster: ploughs slowly along just off the mud, raking it, and turns away from anything it would run into. */
   private rake(l: Loner, dt: number, me: { x: number; z: number }, dangers: Danger[]): void {
     l.timer -= dt; const floor = this.terrain.height(l.x, l.z), L = l.length, half = L * 0.42, S = Math.sin(l.yaw), C = Math.cos(l.yaw), away = Math.hypot(l.x - me.x, l.z - me.z);
-    if (l.timer <= 0) { l.mood = l.mood === 'go' ? 'work' : 'go'; l.timer = l.mood === 'work' ? 12 + Math.random() * 10 : 3 + Math.random() * 4; l.goal = away > 45 ? Math.atan2(me.x - l.x, me.z - l.z) + (Math.random() < 0.5 ? -0.45 : 0.45) : l.yaw + (Math.random() - 0.5) * 1.8; }
+    if (l.timer <= 0) { l.mood = l.mood === 'go' ? 'work' : 'go'; l.timer = l.mood === 'work' ? 12 + Math.random() * 10 : 3 + Math.random() * 4; l.goal = away > this.stray ? Math.atan2(me.x - l.x, me.z - l.z) + (Math.random() < 0.5 ? -0.45 : 0.45) : l.yaw + (Math.random() - 0.5) * 1.8; }
     if (Math.hypot(l.x, l.z) > this.edge - 14) l.goal = Math.atan2(-l.x, -l.z);
     let turnBy = 0; const view = L * 1.5, shy = (x: number, z: number, r: number) => { const ox = x - l.x, oz = z - l.z, on = ox * S + oz * C, off = ox * C - oz * S; if (on > -r && on < view + r && Math.abs(off) < r + half) turnBy += (off > 0 ? -1 : 1) * (1.25 - Math.abs(off) / (r + half)) * (1 - Math.max(0, on) / (view + r)) * 2.6; };
     for (const o of this.stones) shy(o.x, o.z, o.wide); for (const d of dangers) if (d.y < floor + 6) shy(d.x, d.z, 3.5); for (const o of this.loners) if (o !== l && o.gone <= 0 && ARMOURED.has(o.id) && !o.path.length) shy(o.x, o.z, o.length * 0.6);
@@ -141,7 +143,7 @@ export class Community {
   }
   /** Burgessomedusa: beats slowly up and drifts down again, often close to the bottom, and sees nothing. */
   private hang(l: Loner, dt: number, me: { x: number; z: number }): void {
-    l.timer -= dt; if (l.timer <= 0) { l.timer = 8 + Math.random() * 9; l.goal = Math.hypot(l.x - me.x, l.z - me.z) > 38 ? Math.atan2(me.x - l.x, me.z - l.z) + (Math.random() - 0.5) * 1.4 : Math.random() * 6.28; if (Math.hypot(l.x, l.z) > this.edge - 8) l.goal = Math.atan2(-l.x, -l.z); l.act = 3.4 + Math.random() * 8; }
+    l.timer -= dt; if (l.timer <= 0) { l.timer = 8 + Math.random() * 9; l.goal = Math.hypot(l.x - me.x, l.z - me.z) > this.stray ? Math.atan2(me.x - l.x, me.z - l.z) + (Math.random() - 0.5) * 1.4 : Math.random() * 6.28; if (Math.hypot(l.x, l.z) > this.edge - 8) l.goal = Math.atan2(-l.x, -l.z); l.act = 3.4 + Math.random() * 8; }
     let gx = Math.sin(l.goal), gz = Math.cos(l.goal); for (const o of this.stones) { const x = l.x - o.x, z = l.z - o.z, d = Math.hypot(x, z) || 1, r = o.wide + 6; if (d < r && l.y - l.length * 0.5 < o.top) { gx += (x / d) * (r - d) * 0.9; gz += (z / d) * (r - d) * 0.9; } }
     const g = Math.hypot(gx, gz) || 1, stroke = Math.max(0, Math.sin(l.phase)), want = this.terrain.height(l.x, l.z) + (l.act || 7) - BELL.mouth * l.length; l.speed = damp(l.speed, 0.7 + stroke * 1.5, 2, dt); l.x += (gx / g) * l.speed * dt; l.z += (gz / g) * l.speed * dt;
     l.y += clamp((want - l.y) * 0.4, -0.7, 0.5 + stroke) * dt; this.solids.push(l, l.yaw, 0, l.length, BULK.burgessomedusa); l.y = Math.max(l.y, this.terrain.height(l.x, l.z) + l.length * 0.53);
@@ -173,7 +175,7 @@ export class Community {
       const q = this.perch(l, l.along); l.pitch = damp(l.pitch || 1.57, Math.PI / 2 - q.lean, 3, dt); l.yaw = q.yaw; l.x = q.x; l.y = q.y; l.z = q.z;
       this.art[l.id].set(l.i, l, l.length, l.yaw, l.pitch, l.phase, 0.25 + l.speed * 1.8); return;
     }
-    if (Math.hypot(l.x - me.x, l.z - me.z) > 45) l.goal = Math.atan2(me.x - l.x, me.z - l.z);
+    if (Math.hypot(l.x - me.x, l.z - me.z) > this.stray) l.goal = Math.atan2(me.x - l.x, me.z - l.z);
     l.yaw += clamp(wrapAngle(l.goal - l.yaw), -1, 1) * 0.35 * dt * (l.speed / pace); l.x += Math.sin(l.yaw) * l.speed * dt; l.z += Math.cos(l.yaw) * l.speed * dt;
     const b = BULK[l.id], held = this.solids.brace(l, l.yaw, b.back * l.length, b.wide * l.length, l.y - 0.2 * l.length, l.y + 0.7 * l.length); if (held.hit) { l.yaw = held.yaw; const o = this.stones.reduce((n, q) => (Math.hypot(q.x - l.x, q.z - l.z) < Math.hypot(n.x - l.x, n.z - l.z) ? q : n)); l.goal = Math.atan2(l.x - o.x, l.z - o.z); }
     this.ground(l, l.id === 'wiwaxia' ? 0 : 0.215); this.art[l.id].set(l.i, l, l.length, l.yaw, l.pitch, l.phase, l.id === 'wiwaxia' ? 1 : 0.25 + l.speed * 1.8);
