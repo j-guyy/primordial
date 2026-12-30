@@ -20,13 +20,15 @@ export interface Anatomy {
   limb: number; gill: number;
   /** For an animal that pushes through the mud: how fast it cuts down (cm/s), how much of its speed that costs, and how wide the furrow is. */
   plough?: { rate: number; drag: number; radius: number; ahead: number };
+  /** For an animal that can roll up: the height its joints turn at, how far it bends in all (radians), and how the ball is moved to rest on the mud. */
+  curl?: { hinge: number; turn: number; back: number; lift: number };
   walk: number; run: number; swim: number; turn: number; // cm/s and radians/s at full size
 }
 
 export interface Input { x: number; z: number; run: boolean; swim: boolean; dig: boolean; back?: boolean }
 /** What a walking animal cannot pass through: the sponges, and any other animals in its way. */
 export interface Firm { sponges: Solids; others: Lumps[] }
-export interface Ground { height(x: number, z: number): number; dig(x: number, z: number, r: number, amount: number): void }
+export interface Ground { height(x: number, z: number): number; dig(x: number, z: number, r: number, amount: number, most?: number): void }
 export type Limit = (p: THREE.Vector3, radius: number) => void;
 export type Puff = (x: number, y: number, z: number, strength: number) => void;
 
@@ -43,9 +45,11 @@ export class Walker {
   yaw = 0; altitude = 0; stamina = 1; digging = 0; swimming = 0; steps = 0;
   /** Size against the full model, and a multiplier on speed for animals that are hurt or soft. */
   size = 1; pace = 1; nimble = 1; feeding = 0; tremble = 0;
+  /** How far it is rolled up into a ball, 0 to 1. Only an animal with `curl` can. */
+  rolled = 0;
   /** 1 just after a moult, when the shell is pale and soft; and how large the bite scar is. */
   readonly soft = uniform(0); readonly scar = uniform(0);
-  private body = new THREE.Group();
+  private body = new THREE.Group(); private belly!: THREE.Mesh; private core?: THREE.Mesh;
   private plates: { mesh: THREE.Object3D; z: number }[] = [];
   private legs: Leg[] = [];
   private podomeres: THREE.InstancedMesh[] = [];
@@ -70,7 +74,9 @@ export class Walker {
 
     // Soft underside that the legs hang from.
     const belly = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24).scale(A.belly.x, A.belly.y, A.belly.z).translate(0, A.belly.lift, 0), soft);
-    belly.castShadow = true; this.body.add(belly);
+    belly.castShadow = true; this.body.add(belly); this.belly = belly;
+    // Rolled up, the folded legs and gills fill the ball. From outside they are only a dark mass in the gap.
+    if (A.curl) { this.core = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), new THREE.MeshStandardNodeMaterial({ color: 0x1c130c, roughness: 0.75 })); this.core.visible = false; this.body.add(this.core); }
 
     A.legs.forEach((g, i) => {
       for (const side of [1, -1]) {
@@ -90,6 +96,10 @@ export class Walker {
     }
     for (const f of this.feelers) this.group.add(f.mesh);
   }
+
+  /** The head plate and the last one, for whatever is fastened to them. */
+  get head(): THREE.Object3D { return this.plates[0].mesh; }
+  get tail(): THREE.Object3D { return this.plates[this.plates.length - 1].mesh; }
 
   private shellMaterial(size: number): THREE.Material {
     const m = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, clearcoat: 0.28, clearcoatRoughness: 0.42, metalness: 0 });
@@ -203,7 +213,7 @@ export class Walker {
     const g = this.ground, x = this.position.x, z = this.position.z, fx = Math.sin(this.yaw) * A.half * 0.61 * S, fz = Math.cos(this.yaw) * A.half * 0.61 * S;
     const floor = (g.height(x, z) * 2 + g.height(x + fx, z + fz) + g.height(x - fx, z - fz)) / 4;
     const bob = this.swimming * Math.sin(this.time * 2.1) * 0.12 * S;
-    const wantY = floor + (A.ride - 0.3 * this.digging - 0.12 * this.feeding) * S + this.altitude + bob;
+    const wantY = floor + (A.ride - 0.3 * this.digging - 0.12 * this.feeding + (A.curl?.lift ?? 0) * this.rolled) * S + this.altitude + bob;
     this.position.y = this.altitude > 0.05 ? wantY : damp(this.position.y, wantY, 14, dt);
 
     this.bendYaw = damp(this.bendYaw, clamp(this.turn * 0.028, -0.07, 0.07), 6, dt);
@@ -212,8 +222,9 @@ export class Walker {
     this.pose();
 
     if (this.digging > 0.5) {
-      const plough = A.plough, ahead = (plough?.ahead ?? 1.1) * S, dx = x + Math.sin(this.yaw) * ahead, dz = z + Math.cos(this.yaw) * ahead;
-      g.dig(dx, dz, Math.max(1.15, (plough?.radius ?? 2.1) * S), dt * (plough?.rate ?? 0.75));
+      // An animal that stays put works its whole length into the mud; one that walks cuts with its head.
+      const plough = A.plough, still = plough ? 1 - clamp(Math.hypot(this.velocity.x, this.velocity.z) / (A.walk * quick * 0.3)) : 0, ahead = lerp(plough?.ahead ?? 1.1, 1.9 * Math.sin(this.time * 7), still) * S, dx = x + Math.sin(this.yaw) * ahead, dz = z + Math.cos(this.yaw) * ahead;
+      g.dig(dx, dz, Math.max(1.15, (plough?.radius ?? 2.1) * S), dt * (plough ? plough.rate * Math.sqrt(Math.min(1, S / 5)) : 0.75), plough ? 0.3 + 0.75 * S : undefined);
       if (Math.random() < dt * 34) {
         const s = Math.random() < 0.5 ? -1 : 1, w = (1.5 + Math.random() * 1.2) * S, l = (Math.random() - 0.5) * 5 * S;
         const px = x + Math.cos(this.yaw) * s * w + Math.sin(this.yaw) * l, pz = z - Math.sin(this.yaw) * s * w + Math.cos(this.yaw) * l;
@@ -237,10 +248,22 @@ export class Walker {
   }
 
   private updatePlates(): void {
+    const show = this.rolled < 0.45; this.gills.visible = show; for (const p of this.podomeres) p.visible = show; for (const f of this.feelers) f.mesh.visible = show; this.belly.scale.setScalar(Math.max(0.01, 1 - this.rolled * 1.3)); this.belly.visible = this.rolled < 0.75; if (this.core) this.core.visible = this.rolled > 0.6;
+    if (this.anatomy.curl && this.rolled > 0.002) { this.coil(this.anatomy.curl, this.rolled); return; }
     for (const p of this.plates) {
       const v = new THREE.Vector3(0, 0, p.z); this.bend(v, p.z);
-      p.mesh.position.copy(v); p.mesh.rotation.set(this.bendPitch * p.z, this.bendYaw * p.z, 0);
+      p.mesh.scale.z = 1; p.mesh.position.copy(v); p.mesh.rotation.set(this.bendPitch * p.z, this.bendYaw * p.z, 0);
     }
+  }
+
+  /** Bends the body joint by joint until the tail shield closes against the head from below. */
+  private coil(c: NonNullable<Anatomy['curl']>, k: number): void {
+    const P = this.plates, n = P.length - 1, step = (c.turn * k) / n, first = P[0].z, seg = (first - P[n].z) / (n - 1); let a = (c.turn - Math.PI) * 0.5 * k, y = c.hinge, z = first - c.back * k;
+    const set = (i: number, py: number, pz: number) => { P[i].mesh.position.set(0, py - Math.cos(a) * c.hinge, pz - Math.sin(a) * c.hinge); P[i].mesh.rotation.set(a, 0, 0); };
+    set(0, y, z);
+    for (let i = 1; i < n; i++) { a -= step; const y2 = y + Math.sin(a) * seg, z2 = z - Math.cos(a) * seg; set(i, (y + y2) / 2, (z + z2) / 2); P[i].mesh.scale.z = 1 + 0.6 * k; y = y2; z = z2; }
+    a -= step; set(n, y, z);
+    const top = P[0].mesh.position, low = P[n].mesh.position, A = this.anatomy, full = smooth(0.6, 1, k); this.core!.position.set(0, (top.y + low.y) / 2 + c.hinge * 0.1, (top.z + low.z) / 2 + A.half * 0.16); this.core!.scale.set(A.width * 0.76, Math.max(0.05, Math.abs(top.y - low.y) * 0.5 + c.hinge * 0.35), A.half * 0.29).multiplyScalar(Math.max(0.01, full));
   }
 
   private updateLegs(dt: number): void {

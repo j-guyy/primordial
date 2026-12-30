@@ -15,7 +15,9 @@ export interface Kind { make: new (sea: any, saved: any) => Chapter<any>; stages
 /** `edge` in cm, `current` in cm/s; the current has to be faster than the animal. */
 export interface Edge { edge: number; current: number }
 /** Everything that stands or lives on the sea floor. */
-export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: Solids; company: Company; update(eye: THREE.Vector3, player: Seen): void }
+export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: Solids; company: Company; update(eye: THREE.Vector3, player: Seen): void;
+  /** A storm overhead: how muddy and dark the water is and how loud, each 0 to 1, and the current in cm/s. */
+  weather?(): { murk: number; dark: number; roar: number; x: number; z: number } }
 
 /**
  * One level: a place at a time, with its own ground, water, life and database. Each is its own file, loaded only when it is

@@ -14,11 +14,11 @@ Each level opens with the whole Earth as it was then, and falls through the clou
 
 A grown animal can let time pass: a mudflow buries it, 505 million years go by, and the shale splits open on the player's own fossil. A calm sea, switched on from the title, has no hunters and no hunger.
 
-The second level has begun: the warm, shallow sea over Ohio about 446 million years ago, in the Ordovician. So far you can walk and plough through its mud as *Isotelus*, a trilobite 37 cm long. Its full life, more animals and an ending are still to come. `?period=ordovician` in the address skips the globe and goes straight to that sea.
+The second level has begun: the warm, shallow sea over Ohio about 446 million years ago, in the Ordovician. You live the life of *Isotelus*, a trilobite that grows from 4 to 37 cm: follow burrows through the mud to catch worms, moult four times, dig in when a storm passes, roll up when the nautiloid *Treptoceras* drops from above, and outrun or hide from the sea scorpion *Megalograptus*. More animals and an ending are still to come. `?period=ordovician` in the address skips the globe and goes straight to that sea.
 
 The Cambrian sea is 8 m across for the small animals and 16 m for *Anomalocaris*. The Ohio sea is 30 m across. There is no wall at the edge of either: a current carries you back (`game/src/world/bounds.ts`). In the Cambrian, the animals and food around you move along with you, so nowhere is empty.
 
-Each life is saved separately. A creature database fills in as you meet animals. It has 17 animals, and each entry says what is fossil evidence, what is inferred and what is our guess. Eleven of them (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
+Each life is saved separately. A creature database fills in as you meet animals. It has 17 animals for the Cambrian and four for the Ordovician, and each entry says what is fossil evidence, what is inferred and what is our guess. Eleven of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)
 - `game/src/periods/`: one file per level, loaded only when it is played
@@ -38,7 +38,7 @@ npm test         # leg geometry, rules of a life, hunting behaviour, database
 
 Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the address to force that, or `?quality=low` or `?quality=high` to pick the graphics level.
 
-`game/tools/shot.cjs` saves pictures of fixed moments, and `game/tools/play.cjs` plays the built game through its controls, including a whole life as each animal (add `careless` for a player who never runs away). `game/tools/ending.cjs` clicks through the ending of each animal, `game/tools/calm.cjs` checks the calm sea, and `game/tools/ohio.cjs` plays the Ordovician and checks that older saves still open. All of them need Playwright and a build.
+`game/tools/shot.cjs` saves pictures of fixed moments, and `game/tools/play.cjs` plays the built game through its controls, including a whole life as each animal (add `careless` for a player who never runs away). `game/tools/ending.cjs` clicks through the ending of each animal, `game/tools/calm.cjs` checks the calm sea, and `game/tools/ohio.cjs` plays the Ordovician and checks that older saves still open (add `low careful`, `low careless` or `low calm` for a whole life as *Isotelus*). All of them need Playwright and a build.
 
 `game/tools/descent.cjs` takes pictures of the opening, and `check` with it tries the Start, Skip and replay buttons. `game/tools/earth.py` makes the maps for it. Add `?straight` to the address to start without the globe and the opening.
 
@@ -54,6 +54,6 @@ One unit in the game is one centimetre. The facts behind *Olenoides*, with sourc
 
 Still to be checked against the original papers: the number of leg pairs under the tail of *Olenoides*, and which legs of *Sidneyia* carried gills. Most of the sponges are *Hazelia*, the commonest in the main quarry, with a few *Vauxia*, which was rare there; how many of each animal and sponge there are is our choice, and so is the exact shape of each sponge. Colours, sounds, speeds (the mudflow's too) and the walking rhythm are guesses, and so is *Anomalocaris* hunting *Pikaia*.
 
-In the Ohio sea, the height, crowding and colours of the sea lilies and moss animals are guesses, and so are the walking and ploughing speeds of *Isotelus*. Its dark bands follow possible traces of pigment in fossils.
+In the Ohio sea, the height, crowding and colours of the sea lilies and moss animals are guesses, and so are the walking and ploughing speeds of *Isotelus*, the number of its moults, what *Treptoceras* ate and how it caught it, and the size and habits of the worms. That *Megalograptus* ate *Isotelus* rests on droppings of a close relative. The dark bands of *Isotelus* follow possible traces of pigment in fossils.
 
 The maps in `game/public/earth` are made from the height maps of Scotese and Wright 2018 (PALEOMAP, [doi.org/10.5281/zenodo.5460860](https://doi.org/10.5281/zenodo.5460860), CC BY 4.0) for 505 and 445 million years ago, and the plate model that belongs to them. Each level's position comes from that model; other models differ. The 109 maps in `game/public/earth/time` come from the same sources, one every 5 million years. Where it was green and how far the ice reached are our rough guesses, made by a simple rule in `timeline.py` and a few dates in `game/src/data/ages.ts`, which also holds the sources for the periods. `game/src/data/places.ts` says which parts of the opening are guesses.

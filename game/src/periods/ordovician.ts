@@ -1,12 +1,16 @@
 import { Walker } from '../creature/walker.ts';
 import { isotelus } from '../creature/isotelus.ts';
 import { OHIO } from '../data/ohio.ts';
-import { ISOTELUS_STAGES, IsotelusLife } from '../game/isotelus-life.ts';
+import { SeaScorpion } from '../creature/megalograptus.ts';
+import { jawedWorms, treptocerasFlock } from '../creature/treptoceras.ts';
+import { IsotelusLife } from '../game/isotelus-life.ts';
+import { ISOTELUS_STAGES } from '../game/life.ts';
 import { standing } from '../ui/studio.ts';
 import { buildOhio } from '../world/ohio.ts';
 import { OHIO_FLOOR } from '../world/ohio-floor.ts';
 import type { Climate } from '../world/water.ts';
 import type { Period } from './period.ts';
+import * as THREE from 'three/webgpu';
 
 /** A warm sea 20 to 25 m deep, hazy with mud that storms stir up. How green it was is our guess. */
 const BRIGHT: Climate = {
@@ -18,8 +22,13 @@ const EDGE = 1500;
 /** Ohio, about 446 million years ago: a shallow, bright sea floor covered in shells. */
 export const ordovician: Period = {
   id: 'ordovician', place: 'ohio', where: 'A warm, shallow sea over what is now Ohio', sea: 'the Ordovician sea', growing: 'Scattering shells',
-  floor: OHIO_FLOOR, climate: BRIGHT, silt: { count: 440, color: 0x8f8d7c }, near: { edge: EDGE, current: 45 }, far: { edge: EDGE, current: 45 }, first: 'isotelus', creatures: OHIO, calm: false,
-  kinds: { isotelus: { make: IsotelusLife, stages: ISOTELUS_STAGES, name: 'Isotelus', blurb: 'A giant trilobite. Walk, and plough through the shells. More of its life is still to come.', verb: 'walk' } },
+  floor: OHIO_FLOOR, climate: BRIGHT, silt: { count: 440, color: 0x8f8d7c }, near: { edge: EDGE, current: 45 }, far: { edge: EDGE, current: 45 }, first: 'isotelus', creatures: OHIO, calm: true,
+  kinds: { isotelus: { make: IsotelusLife, stages: ISOTELUS_STAGES, name: 'Isotelus', blurb: 'A trilobite that grows from 4 cm to a giant. Follow worm burrows, roll up when danger drops from above, and dig in when a storm comes.', verb: 'walk' } },
   grow: (terrain, _silt, preset) => buildOhio(terrain, preset.density, preset.texture, EDGE),
-  models: (texture) => ({ isotelus: () => standing(new Walker(isotelus, { height: () => 0, dig: () => {} }, () => {}, texture)) }),
+  models: (texture) => { const flat = { height: () => 0, dig: () => {} }; return {
+    isotelus: () => standing(new Walker(isotelus, flat, () => {}, texture)),
+    megalograptus: () => { const w = new SeaScorpion(flat, () => {}, texture), m = standing(w); let t = 0; return { ...m, size: 7.6, live: (dt) => { t += dt; w.reach = Math.max(0, Math.sin(t * 0.55)) ** 6; w.pose2(dt); } }; },
+    treptoceras: () => { const f = treptocerasFlock(1, 1.4), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 7, mid: 7.4, live: (dt) => { t += dt; f.set(0, { x: 0, y: 8.6 + 0.25 * Math.sin(t * 0.8), z: 0 }, 11, 0.4, -Math.PI / 2 + 0.05 * Math.sin(t * 0.6), t * 1.6, 1, 0.5 * Math.max(0, Math.sin(t * 0.5)) ** 4); } }; },
+    oenonites: () => { const f = jawedWorms(1, 1.6), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 5, live: (dt) => { t += dt; f.set(0, { x: 0, y: 0.45, z: 0 }, 11, 0, 0, t * 3.2, 0.9); } }; },
+  }; },
 };

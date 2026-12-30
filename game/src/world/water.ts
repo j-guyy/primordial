@@ -106,26 +106,28 @@ function lightShafts(climate: Climate): { mesh: THREE.Mesh; centre: any; scale: 
 }
 
 /** Drifting organic specks that wrap around the camera, so the water always has depth. */
-export function marineSnow(count: number, tint: RGB = DIM.snow): { mesh: THREE.Sprite; centre: any; scale: any } {
-  const rand = rng(8), seeds = new Float32Array(count * 4), centre = uniform(new THREE.Vector3()), scale = uniform(1), box = 46;
+export function marineSnow(count: number, tint: RGB = DIM.snow): { mesh: THREE.Sprite; centre: any; scale: any; flow: any } {
+  const rand = rng(8), seeds = new Float32Array(count * 4), centre = uniform(new THREE.Vector3()), scale = uniform(1), flow = uniform(new THREE.Vector3()), box = 46;
   for (let i = 0; i < seeds.length; i++) seeds[i] = rand();
   const s = instancedBufferAttribute(new THREE.InstancedBufferAttribute(seeds, 4)) as any;
   const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false });
   const span = scale.max(1).mul(box);
   const drift = (vec3 as any)(sin(time.mul(0.21).add(s.w.mul(40))).mul(0.9).add(time.mul(0.35)), time.mul(-0.32).mul(s.w.add(0.4)), sin(time.mul(0.17).add(s.x.mul(50))).mul(0.9));
-  const p = (mod as any)(s.xyz.mul(span).add(drift).sub(centre), span).sub(span.div(2));
+  const p = (mod as any)(s.xyz.mul(span).add(drift).add(flow).sub(centre), span).sub(span.div(2));
   m.positionNode = p.add(centre);
   m.scaleNode = s.w.pow(5).mul(0.085).add(0.018).mul(scale.mul(0.6).add(0.4));
   const d = uv().sub(0.5).length(), edge = p.length().div(span.div(2));
   m.colorNode = vec4(vec3(...tint), 1);
   m.opacityNode = smoothstep(0.5, 0.1, d).mul(0.34).mul(smoothstep(1, 0.7, edge)).mul(smoothstep(3, 8, p.add(centre).sub(cameraPosition).length().div(scale)));
   const mesh = new THREE.Sprite(m as any); mesh.count = count; mesh.frustumCulled = false;
-  return { mesh, centre, scale };
+  return { mesh, centre, scale, flow };
 }
 
 /** Clouds of disturbed mud that swell, hang and settle. */
 export class Silt {
   readonly mesh: THREE.InstancedMesh;
+  /** A current that carries the clouds along, in cm/s. */
+  readonly wind = { x: 0, z: 0 };
   private n: number; private next = 0; private p: Float32Array; private v: Float32Array; private life: Float32Array; private size: Float32Array;
   private fade: THREE.InstancedBufferAttribute;
 
@@ -156,6 +158,7 @@ export class Silt {
       this.life[i] = Math.min(1, this.life[i] + dt / 3.6);
       const t = this.life[i];
       for (let k = 0; k < 3; k++) { this.v[i * 3 + k] *= slow; this.p[i * 3 + k] += this.v[i * 3 + k] * dt; }
+      this.p[i * 3] += this.wind.x * dt; this.p[i * 3 + 2] += this.wind.z * dt;
       if (t > 0.3) this.p[i * 3 + 1] -= dt * 0.16;
       this.p[i * 3 + 1] = Math.max(this.p[i * 3 + 1], this.ground.height(this.p[i * 3], this.p[i * 3 + 2]) + 0.1);
       this.fade.setX(i, t >= 1 ? 0 : 0.3 * Math.min(1, t * 12) * (1 - t) ** 1.4);
