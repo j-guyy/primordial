@@ -20,6 +20,8 @@ export interface OpenAir extends Climate { air: Sky }
 export const isOpen = (c: Climate): c is OpenAir => 'air' in c;
 
 const V = (c: RGB) => uniform(new THREE.Vector3(...c)), zenith = V([0, 0, 0]), horizon = V([0, 0, 0]), low = V([0, 0, 0]), toSun = V([0, 1, 0]), tint = V([1, 1, 1]), steamy = V([1, 1, 1]), glow = uniform(0), cover = uniform(0), dark = uniform(0), dusk = uniform(0), night = uniform(0);
+/** The way to the sun, and how much of its light gets through, for whatever lets light shine through itself. */
+export const SUNLIT = { way: toSun, on: dark.oneMinus().mul(night.oneMinus()) as any };
 let veilOfCloud: THREE.Texture | null = null;
 /** The sky in one direction, without the disc of the sun. */
 export const heaven = (way: any): any => {
