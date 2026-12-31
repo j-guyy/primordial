@@ -59,13 +59,13 @@ function pauline(k: Kit, size: number): Kit {
   const S = PAULINE[size], amber: P3 = [0.6, 0.3, 0.13], deep: P3 = [0.26, 0.085, 0.07], pale: P3 = [0.86, 0.66, 0.42], flesh: P3 = [0.78, 0.4, 0.26], glass: P3 = [0.9, 0.74, 0.55];
   crew(k, { y: -0.03, big: 1, oar: S.oar, setae: S.setae, eye: S.eye, eyeAt: [0.075, 0.055, 0.345], flesh, pale: glass, gut: [0.2, 0.24, 0.08] });
   // Thin leaves in a row on the back of the body: its gills.
-  both((s) => { for (let i = 0; i < S.gills; i++) { const z = -0.12 - i * 0.045, r: P3 = [s * (0.03 + i * 0.004), 0.13 - i * 0.014, z]; k.blade([[r[0], r[1], z + 0.02], [r[0], r[1], z - 0.02]], [[s * (0.085 + i * 0.004), -0.01 - i * 0.01, z - 0.02], [s * (0.08 + i * 0.004), -0.02 - i * 0.01, z - 0.1]], { color: (u) => mix3([0.85, 0.3, 0.25], glass, u), thin: 0.85, pivot: r, axis: X, loose: 0.05 }, 0.01, 7, 6); } });
+  both((s) => { for (let i = 0; i < S.gills; i++) { const z = -0.12 - i * 0.045, r: P3 = [s * (0.03 + i * 0.004), 0.13 - i * 0.014, z]; k.blade([[r[0], r[1], z + 0.02], [r[0], r[1], z - 0.02]], [[s * (0.085 + i * 0.004), -0.01 - i * 0.01, z - 0.045], [s * (0.08 + i * 0.004), -0.02 - i * 0.01, z - 0.07]], { color: (u) => mix3([0.85, 0.3, 0.25], glass, u), thin: 0.85, pivot: r, axis: X, loose: 0.05 }, 0.01, 7, 6); } });
   fork(k, [0, -0.14, -0.2], 4, 0.17, flesh);
   const wing = (z: number, d: number) => S.wing * bump(z + 0.33, 0.13) * bump(d - 0.4, 0.2), top = (z: number, d: number) => S.wing * bump(z + 0.36, 0.12) * bump(d - 0.16, 0.11);
   // The groove runs down as a weak Z and is widest at the top.
   const groove = (z: number, d: number) => bump(z - 0.005 - 0.03 * Math.sin((d - 0.35) * 7), lerp(0.036, 0.016, clamp(d * 1.4))) * smooth(0.86, 0.5, d), lobe = (z: number, d: number) => bump(z - 0.2, 0.125) * bump(d - 0.42, 0.3);
   valves(k, {
-    top: 0.25, deep: 0.52, gape: 0.2, thin: 0.5,
+    top: 0.25, deep: 0.52, gape: 0.2, thin: 0.24,
     wide: (z, d) => 0.112 + 0.062 * lobe(z, d) - 0.05 * groove(z, d) + 0.012 * bump(z - 0.1, 0.025) * bump(d - 0.18, 0.08) + 0.022 * bump(z + 0.17, 0.12) * smooth(0.35, 0.7, d) + 0.125 * wing(z, d) + 0.05 * top(z, d),
     pull: (z, d) => [0.115 * wing(z, d) + 0.075 * top(z, d), 0.09 * wing(z, d) + 0.05 * top(z, d)],
     paint: (z, d) => {
@@ -175,7 +175,7 @@ function sollasina(k: Kit): Kit {
     const o: Part = { color: (t, v) => mix3(mix3(mix3(foot, pale, 0.25 + 0.6 * t), seam, 0.62 * (1 - scales(t, v))), [0.98, 0.82, 0.66], smooth(0.93, 1, t)), pivot: path[0], ...(walk ? { axis: e, swing: 0.4, lag: ((n * 2) % 5) * (TAU / 5) + (j % 2) * Math.PI + (j >> 1) * 0.6, knee: knee(path, 1, 0.42) } : { axis: e, loose: f.kind === 'top' ? 0.3 : 0.14, lag: n * 1.3 + j }) };
     // A thin crossways hinge for the ones that only wave about.
     if (!walk) o.axis = [-e[2], 0, e[0]];
-    k.tube(path, (t) => f.thick * lerp(1, 0.5, t) * (0.94 + 0.09 * (1 - (t * rows - Math.floor(t * rows)))) * (t > 0.95 ? Math.sqrt(Math.max(0.05, 1 - ((t - 0.95) / 0.055) ** 2)) : 1), o, walk ? 40 : 18, 10);
+    k.tube(path, (t) => f.thick * lerp(1, 0.5, t) * (0.94 + 0.09 * (1 - (t * rows - Math.floor(t * rows)))) * (t > 0.95 ? Math.sqrt(Math.max(0.05, 1 - ((t - 0.95) / 0.055) ** 2)) : 1), o, walk ? (k.detail > 0.9 ? rows * 2 + 8 : 40) : k.detail > 0.9 ? 44 : 22, 12);
   }); return k;
 }
 

@@ -101,8 +101,8 @@ export const PLACES: Record<string, Place> = {
     words: [
       [0.5, 'This is the Earth in the middle of the Silurian. The ice of the great extinction has melted, and warm seas are full of life again.'],
       [4.2, 'The glowing line is the coast of today’s Britain, moved back in one piece. Its two halves were still apart: Scotland belonged to Laurentia.'],
-      [9.2, 'We are going to a sea about 25 degrees south of the equator. That is an estimate. Volcanoes nearby throw out ash.'],
-      [12.8, 'No daylight reaches the bottom, 100 to 200 metres down. An old, dead reef lies there in the dark.'],
+      [9.2, 'We are going to a sea about 25 degrees south of the equator. That is an estimate. Volcanoes, probably far away, throw out ash.'],
+      [12.8, 'Little or no daylight reaches the bottom, perhaps 100 to 200 metres down. An old, dead reef lies there in the dark.'],
     ],
   },
   qujing: {

@@ -24,14 +24,22 @@ import type { Climate } from './water.ts';
 
 /** Deep, dark blue, and never quite black. Whatever light there is comes from the water itself. */
 export const NIGHT: Climate = {
-  below: [0.0007, 0.0019, 0.0046], level: [0.0017, 0.0052, 0.0125], above: [0.0042, 0.0135, 0.031], haze: 0.0075, absorb: [1.6, 0.95, 0.8], glow: 0.1, sun: 0x86b4ff, sunlight: 0.085, sky: 0x5f8ed0, bounce: 0x1c2436, skylight: 0.06, fill: 0.11,
-  mirror: [[0.005, 0.008, 0.013], [0.012, 0.03, 0.06], [0.07, 0.17, 0.32]], exposure: 1.5, ripple: 0, shafts: 0, snow: [0.01, 0.02, 0.034], lamp: 0.6, stirred: 23,
+  below: [0.0007, 0.0019, 0.0046], level: [0.0017, 0.0052, 0.0125], above: [0.0042, 0.0135, 0.031], haze: 0.0075, absorb: [1.6, 0.95, 0.8], glow: 0.1, sun: 0xc4d4f2, sunlight: 0.085, sky: 0x9db4d2, bounce: 0x2a2c33, skylight: 0.06, fill: 0.11,
+  mirror: [[0.005, 0.008, 0.013], [0.012, 0.03, 0.06], [0.07, 0.17, 0.32]], exposure: 1.5, ripple: 0, shafts: 0, snow: [0.01, 0.02, 0.034], lamp: 0.22, stirred: 23,
 };
 /** Soft, cream-grey mud, and pale, bare limestone where the old reef comes through. */
+const STRETCH = REEF * 2.2;
+/** Darker mud at the foot of everything that stands on it, where little light gets in. */
+function shade(): THREE.DataTexture {
+  const n = 640, d = new Uint8Array(n * n).fill(255), cell = STRETCH / n, reef = layOut(), put = (x: number, z: number, r: number, reach: number, deep: number) => { const R = r + reach, a = Math.floor((x - R) / cell + n / 2), b = Math.ceil((x + R) / cell + n / 2), c = Math.floor((z - R) / cell + n / 2), e = Math.ceil((z + R) / cell + n / 2); for (let j = Math.max(0, c); j <= Math.min(n - 1, e); j++) for (let i = Math.max(0, a); i <= Math.min(n - 1, b); i++) { const q = Math.hypot((i + 0.5 - n / 2) * cell - x, (j + 0.5 - n / 2) * cell - z), k = clamp((R - q) / reach); d[j * n + i] = Math.round(d[j * n + i] * (1 - deep * k * k * (3 - 2 * k))); } };
+  for (const c of reef.colonies) put(c.x, c.z, c.r * 0.75, c.r * 0.6 + 3, 0.62); for (const p of reef.patches) put(p.x, p.z, p.r * 0.5, p.r * 0.6, 0.4);
+  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
 function mud(size: number): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial(), grain = mudTexture(size), mask = maskTexture(size), p = positionWorld.xz, a = texture(grain, p.div(6.3)), b = texture(grain, p.yx.div(27).add(0.37)), c = texture(grain, p.div(143).add(0.2)), big = texture(mask, p.div(330)), mid = texture(mask, p.yx.div(47).add(0.31));
   const up = (normalWorldGeometry as any).y, dug = smoothstep(0.06, 0.6, attribute('dug', 'float')), tone = a.a.mul(0.42).add(b.a.mul(0.36)).add(big.g.mul(0.3)), soft = mix(vec3(0.2, 0.19, 0.17), vec3(0.52, 0.49, 0.42), smoothstep(0.28, 0.9, tone)), bare = smoothstep(0.975, 0.87, up).max(smoothstep(0.58, 0.75, mid.r.add(b.a.sub(0.5).mul(0.6))).mul(0.5)), stone = mix(vec3(0.26, 0.21, 0.19), vec3(0.66, 0.58, 0.5), a.a.mul(0.6).add(mid.g.mul(0.5))), crust = smoothstep(0.55, 0.72, mid.g.add(a.a.sub(0.5).mul(0.4)));
-  m.colorNode = vec4(mix(mix(soft, mix(stone, vec3(0.42, 0.24, 0.27), crust.mul(0.7)), bare), vec3(0.15, 0.14, 0.13).mul(a.a.mul(0.8).add(0.6)), dug.mul(0.8)), 1); m.roughnessNode = mix(float(0.93), float(0.8), dug); m.metalness = 0;
+  const foot = (texture(shade(), p.div(STRETCH).add(0.5)) as any).r, hole = smoothstep(0.8, 0.9, texture(mask, p.div(19).add(0.7)).g).mul(0.45).oneMinus();
+  m.colorNode = vec4((mix(mix(soft, mix(stone, vec3(0.42, 0.24, 0.27), crust.mul(0.7)), bare), vec3(0.15, 0.14, 0.13).mul(a.a.mul(0.8).add(0.6)), dug.mul(0.8)) as any).mul(foot).mul(hole), 1); m.roughnessNode = mix(float(0.93), float(0.8), dug); m.metalness = 0;
   const bump = a.xy.sub(0.5).mul(1.05).add(b.xy.sub(0.5).yx.mul(0.85)).add(c.xy.sub(0.5).mul(0.6)); m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
 }
 export const REEF_FLOOR: Floor = { size: 230, cells: 460, deep: 0.8, heap: 0.4, height: bed, material: mud, span: 3200, coarse: 16 };
@@ -39,8 +47,8 @@ export const REEF_FLOOR: Floor = { size: 230, cells: 460, deep: 0.8, heap: 0.4, 
 /** `rhamphoverritor0` is the larva of a barnacle's kin, `aquilonifer0` one without young. */
 const FOLK: Species[] = [
   { id: 'rhamphoverritor0', style: 'zip', length: [2.3, 3.3], count: 17, high: [3, 13], pace: 2.2, kick: 17, beat: 2.1, side: 0 },
-  { id: 'nymphatelina', style: 'zip', length: [4.6, 5.9], count: 7, high: [5, 20], pace: 5, kick: 15, beat: 1.5, side: 0 },
-  { id: 'offacolus', style: 'walk', length: [3, 4.4], count: 26, high: [0, 0], pace: 5, kick: 0, beat: 2.6, side: 0, lift: STAND.offacolus },
+  { id: 'nymphatelina', style: 'zip', length: [4.6, 5.9], count: 12, high: [5, 20], pace: 5, kick: 15, beat: 1.5, side: 0 },
+  { id: 'offacolus', style: 'walk', length: [3, 4.4], count: 44, high: [0, 0], pace: 5, kick: 0, beat: 2.6, side: 0, lift: STAND.offacolus },
   { id: 'kenostrychus', style: 'walk', length: [11, 16], count: 5, high: [0, 0], pace: 5, kick: 0, beat: 5, side: 0, lift: STAND.kenostrychus },
   { id: 'aquilonifer', style: 'walk', length: [8.5, 9.8], count: 3, high: [0, 0], pace: 5, kick: 0, beat: 4, side: 0, lift: STAND.aquilonifer },
   { id: 'sollasina', style: 'walk', length: [12, 15], count: 3, high: [0, 0], pace: 2.6, kick: 0, beat: 6, side: 0, lift: STAND.sollasina },
@@ -68,11 +76,13 @@ export class ReefCompany implements Company {
   /** Few triangles and few sparks. */ readonly low: boolean; readonly reef: Reef; private ground: Terrain; private art: Flock; private worms: Flock; private colony: Flock; private flakes: THREE.InstancedMesh; private clock = 0; private held: { t: any; left: number } | null = null; private at = new THREE.Vector3(); private rate: number; private leftover = 0;
   constructor(terrain: Terrain, solids: Solids, reef: Reef, low: boolean) {
     this.ground = terrain; this.reef = reef; this.low = low; this.rate = low ? 0.55 : 1; this.small = new Dwellers(terrain, solids, low ? 0.42 : 1, low ? 0.75 : 1, rng(430), REEFFOLK); this.root.add(this.small.root); this.sparks = new Sparks(low ? 900 : 2200); this.root.add(this.sparks.mesh);
-    this.art = herefordshireFlock('haliestes', 1, low ? 1 : 1.6); this.worms = herefordshireFlock('kenostrychus', 5, low ? 0.6 : 1); this.colony = herefordshireFlock('graptolite', 5, 1); this.art.room = 0.5; this.worms.room = this.colony.room = 0.2; this.root.add(this.art.mesh, this.worms.mesh, this.colony.mesh);
+    this.art = herefordshireFlock('haliestes', 1, low ? 1 : 1.6); this.worms = herefordshireFlock('kenostrychus', 5, low ? 0.6 : 1); this.colony = herefordshireFlock('graptolite', 5, 1); this.art.room = 0.5; this.worms.room = this.colony.room = 0.2; lookThrough(this.art.mesh.material as any); this.root.add(this.art.mesh, this.worms.mesh, this.colony.mesh);
     const heap = new Kit(0.6), some = rng(31); for (let i = 0; i < 9; i++) { const a = some() * 6.283, r = some() * 0.45, q = 0.16 + some() * 0.2, tone = 0.7 + some() * 0.5; heap.ball([Math.cos(a) * r, 0.1 + some() * 0.25, Math.sin(a) * r], [q, q * 0.55, q * 0.8], { color: [0.95 * tone, 0.62 * tone, 0.2 * tone] }, 4, 6); }
     const film = new THREE.MeshStandardNodeMaterial({ roughness: 0.5, side: THREE.DoubleSide }), hue = (attribute('tint', 'vec4') as any).xyz; film.colorNode = vec4(hue, 1); film.emissiveNode = hue.mul(0.22); this.flakes = new THREE.InstancedMesh(plain(heap), film, 130); this.flakes.frustumCulled = false; this.flakes.count = 0; this.root.add(this.flakes);
     // Scraps lie where the current has dropped them: behind each patch of sponges and just outside it.
     const r = rng(77); reef.patches.forEach((p, i) => { for (let k = 0; k < 6; k++) { const a = (r() - 0.5) * 2.9 + 0.4 + (k > 3 ? 3.1 : 0), d = p.r * (0.92 + r() * 0.75), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (reef.colonies.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 5)) continue; this.crumbs.push({ x, y: bed(x, z) + 0.7 + r() * 1.6, z, here: true, wait: 0, seed: i * 7 + k, size: 0.62 + r() * 0.35 }); } });
+    // A few lie on the open mud, on the way from where a life begins to the first sponges.
+    [[31, 246], [33, 240], [36, 234]].forEach(([x, z], i) => this.crumbs.push({ x, y: bed(x, z) + 1.4, z, here: true, wait: 0, seed: 900 + i, size: 0.85 }));
     for (let i = 0; i < 5; i++) this.dead.push({ x: 0, z: 0, yaw: 0, left: 0, whole: 2, gone: 1, length: 13 }); for (let i = 0; i < 5; i++) this.drift.push({ x: 0, y: -999, z: 0, yaw: 0, length: 26 + i * 3 });
   }
   private floor = (x: number, z: number) => this.ground.height(x, z);
@@ -176,7 +186,8 @@ export function buildReef(terrain: Terrain, density: number, texture: number): {
   }
   const clear = (x: number, z: number, gap: number) => reef.colonies.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + gap), garden = new Garden(terrain), MUD: P3 = [0.33, 0.31, 0.27];
   // Sponges crowd in their patches, mostly the little thistle that was found most often.
-  const inside = (seed: number, each: [number, number], size: [number, number], most = 1.2) => { const r = rng(seed), list: Spot[] = []; for (const p of reef.patches) { const n = Math.round(lerp(...each, r()) * (p.r / 14) ** 2); for (let i = 0; i < n; i++) { const a = r() * TAU, d = Math.sqrt(r()) * p.r, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (clear(x, z, 0.6)) list.push({ x, z, size: lerp(...size, r() ** most), yaw: r() * TAU, tilt: (r() - 0.5) * 0.24, sink: 0 }); } } return list; };
+  const grown: { x: number; z: number; size: number }[] = [];
+  const inside = (seed: number, each: [number, number], size: [number, number], most = 1.2) => { const r = rng(seed), list: Spot[] = []; for (const p of reef.patches) { const n = Math.round(lerp(...each, r()) * (p.r / 14) ** 2); for (let i = 0; i < n; i++) { const a = r() * TAU, d = Math.sqrt(r()) * p.r, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; const big = lerp(...size, r() ** most); if (clear(x, z, 0.6) && !(p === reef.patches[0] && seed === 2 && z > p.z) && grown.every((o) => Math.hypot(o.x - x, o.z - z) > (o.size + big) * 0.3)) { grown.push({ x, z, size: big }); list.push({ x, z, size: big, yaw: r() * TAU, tilt: (r() - 0.5) * 0.24, sink: 0 }); } } } return list; };
   garden.add([shaped(herefordshireKit('carduispongia', low ? 0.22 : 1.1))], lookThrough(rooted(MUD, 0.55, 9)), low ? 60 : 170, inside(1, [10, 15], [7, 11.5]), { id: 'carduispongia', shadow: !low });
   garden.add([0, 1, 2].map((s) => shaped(sponge(new Kit(low ? 0.7 : 1), s))), lookThrough(rooted(MUD, 0.4, 9)), low ? 60 : 150, inside(2, [7, 11], [5, 13], 1.6), { shadow: !low });
   // Sea lilies on hard ground along the gap and round the mound, where the current is strong.
@@ -185,9 +196,10 @@ export function buildReef(terrain: Terrain, density: number, texture: number): {
   // Broken branches, loose valves, and the winding trails of worms on the mud.
   const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, side: THREE.DoubleSide }); skin.colorNode = vec4((attribute('tint', 'vec4') as any).xyz, 1);
   const strew = (count: number, size: () => number, tilt: number, sink: number, onReef: number): Spot[] => { const list: Spot[] = []; for (let i = 0; i < count; i++) { const reefy = rand() < onReef, a = rand() * TAU, d = reefy ? 30 + Math.sqrt(rand()) * 190 : Math.sqrt(rand()) * REEF, s = size(); list.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, size: s, yaw: rand() * TAU, tilt: (rand() - 0.5) * tilt, sink: s * sink }); } return list; };
-  const twig = new Kit(0.7); twig.tube([[0, 0.03, -0.5], [0.05, 0.05, -0.1], [0, 0.04, 0.2], [-0.08, 0.07, 0.5]], (t) => 0.075 - 0.02 * t, { color: (t) => [0.5 + 0.1 * Math.sin(t * 40), 0.45, 0.38] }, 12, 8); twig.tube([[0.03, 0.05, 0], [0.18, 0.09, 0.18], [0.26, 0.14, 0.36]], (t) => 0.06 - 0.02 * t, { color: [0.53, 0.47, 0.39] }, 7, 7);
+  const twig = new Kit(0.7); const knob = (from: number, to: number) => (t: number) => lerp(from, to, t) * (1 + 0.13 * Math.sin(t * 23) + 0.08 * Math.sin(t * 51)) * Math.sqrt(clamp(Math.min(t, 1 - t) / 0.035, 0.02, 1)), pored = (t: number, v: number): P3 => { const q = Math.pow(Math.abs(Math.sin(t * 58 + v * 3) * Math.sin(v * TAU * 4 + Math.floor(t * 18.5) * 1.6)), 0.5), g = (0.55 + 0.45 * q) * (0.85 + 0.15 * Math.sin(t * 9 + v * 6)); return [0.54 * g, 0.47 * g, 0.38 * g]; };
+  twig.tube([[0, 0.005, -0.5], [0.05, 0.02, -0.1], [0, 0.01, 0.2], [-0.08, 0.03, 0.5]], knob(0.062, 0.045), { color: pored }, 34, 12); twig.tube([[0.03, 0.02, 0], [0.18, 0.05, 0.18], [0.26, 0.1, 0.36]], knob(0.052, 0.034), { color: pored }, 20, 10);
   const valve = new Kit(0.7); valve.surface(9, 24, (u, v) => { const a = v * TAU, r = 0.02 + 0.98 * u; return [Math.sin(a) * 0.52 * r, 0.17 * Math.sqrt(Math.max(0, 1 - r ** 2.4)), Math.cos(a) * 0.42 * r]; }, { color: (u, v) => { const k = 0.66 + 0.34 * u - 0.32 * Math.pow(Math.abs(Math.cos(v * TAU * 11)), 6) * u; return [0.62 * k, 0.56 * k, 0.46 * k]; } });
-  const wind = (seed: number): Kit => { const k = new Kit(0.7), way = (t: number): P3 => [0.16 * Math.sin(t * 9 + seed) + 0.07 * Math.sin(t * 21), 0, t - 0.5], w = 0.021; for (const s of [-1, 1]) k.surface(44, 4, (u, v) => { const p = way(u), h = Math.sin(v * Math.PI) * 0.011 * Math.sqrt(Math.sin(Math.PI * clamp(u, 0.01, 0.99))); return [p[0] + s * (w * 0.45 + v * w), h - 0.0015, p[2]]; }, { color: (u) => { const q = 0.85 + 0.15 * Math.sin(u * 150); return [0.5 * q, 0.47 * q, 0.41 * q]; } }); return k; };
+  const wind = (seed: number): Kit => { const k = new Kit(0.7), way = (t: number): P3 => [0.16 * Math.sin(t * 9 + seed) + 0.07 * Math.sin(t * 21), 0, t - 0.5], w = 0.021; for (const s of [-1, 1]) k.surface(44, 4, (u, v) => { const p = way(u), h = Math.sin(v * Math.PI) * 0.0045 * Math.sqrt(Math.sin(Math.PI * clamp(u, 0.01, 0.99))); return [p[0] + s * (w * 0.45 + v * w), h - 0.0015, p[2]]; }, { color: (u) => { const q = 0.85 + 0.15 * Math.sin(u * 150); return [0.27 * q, 0.255 * q, 0.225 * q]; } }); return k; };
   const things = [new Lying(terrain, plain(twig), skin, low ? 170 : 330, strew(5200, () => 1.6 + rand() ** 2 * 9, 0.4, 0, 0.6), !low), new Lying(terrain, plain(valve), skin, low ? 110 : 210, strew(3600, () => 0.9 + rand() ** 2 * 3.4, 0.7, 0.01, 0.3), false), new Lying(terrain, plain(wind(1)), skin, low ? 26 : 44, strew(620, () => 26 + rand() * 34, 0, -0.002, 0), false)]; for (const t of things) { t.every = 16; group.add(t.mesh); }
   const company = new ReefCompany(terrain, solids, reef, low);
   return { group, obstacles, solids, company, garden,
