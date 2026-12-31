@@ -4,6 +4,7 @@ import { clamp, damp, lerp, smooth, wrapAngle } from '../core/noise.ts';
 import { cuticleTexture } from '../world/textures.ts';
 import { EYE, HIDE, hollow, SOFT } from '../world/wet.ts';
 import { buildGill, buildPodomere, type Plate } from './shell.ts';
+import { watch } from '../core/watch.ts';
 import { LEG_SEGMENTS, solveLeg } from './chain.ts';
 import type { Lumps, Solids } from '../world/solid.ts';
 
@@ -254,6 +255,7 @@ export class Walker {
         this.puff(px, g.height(px, pz) + 0.15 * S, pz, 0.35 + 0.65 * S);
       }
     }
+    watch.see?.(this, 0, { x: this.position.x, y: this.position.y, z: this.position.z, length: show ? A.half * 2 * S : 0, yaw: this.yaw, pitch: 0, phase: this.gait * 6.283, effort: this.swimming, act: this.rolled, bend: this.bendYaw * 5, roll: 0 });
     if (!show) return;
     this.updateLegs(dt); this.updatePlates(); this.updateFeelers(dt, firm);
   }

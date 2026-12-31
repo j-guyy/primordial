@@ -1,3 +1,4 @@
+import type { Pikaias } from '../creature/pikaia.ts';
 import { CREATURES } from '../data/creatures.ts';
 import * as THREE from 'three/webgpu';
 import { Chapter, closest, key, NUMB, type Sea } from './chapter.ts';
@@ -34,7 +35,7 @@ export class PikaiaLife extends Chapter {
 
   constructor(sea: Sea, saved: Partial<Saved> | null) {
     super(sea); this.life = new Life(saved, PIKAIA_STAGES); this.player = new Swimmer(pikaiaFins, sea.terrain, sea.solids);
-    this.shoal = new Shoal(sea.terrain, sea.rocks, sea.solids, 11, 2, 1); this.shoal.web = sea.community.web; this.overhead = new Overhead(sea); this.overhead.onCatch = (id) => this.feast(id); this.food = new Drift(sea.terrain, 26); this.crowd = new Crowd(sea);
+    this.shoal = new Shoal(sea.terrain, sea.rocks, sea.solids, 11, 2, 1); this.shoal.web = sea.community.web; (this.shoal.art as Pikaias).exact.add(0); this.overhead = new Overhead(sea); this.overhead.onCatch = (id) => this.feast(id); this.food = new Drift(sea.terrain, 26); this.crowd = new Crowd(sea);
     this.crowd.add(sidneyia, 13); this.crowd.add(olenoides, 7); this.done = this.life.adult;
     this.waptia = makeFlock('waptia', 1, sea.texture > 256 ? 1 : 0.6); this.root.add(this.waptia.mesh, this.shoal.art.mesh, this.overhead.body.group, this.food.sprite, this.crowd.root); this.begin(true);
   }

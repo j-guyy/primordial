@@ -3,6 +3,8 @@ import { clamp, lerp, smooth } from '../core/noise.ts';
 import { attribute, cameraViewMatrix, cos, cross, float, instanceIndex, mix, normalGeometry, positionGeometry, positionViewDirection, sin, smoothstep, texture, time, varying, vec3, vec4 } from 'three/tsl';
 import { cuticleTexture } from '../world/textures.ts';
 import { EYE, HIDE, hollow } from '../world/wet.ts';
+import { Eased } from '../core/motion.ts';
+import { watch } from '../core/watch.ts';
 
 /**
  * A small kit for the animals the player only meets. Each is one mesh, one unit long, head towards +z, and
@@ -204,8 +206,14 @@ export class Flock {
   }
   /** Where the camera is. An animal that brushes past the lens is left out, so that nobody looks at its insides. */
   static eye = { x: 1e6, y: 0, z: 0 };
+  /** The time in the sea. It stands at -1 where nothing swims by itself, as on the turntable. */ static clock = -1;
+  /** Those drawn exactly as they are told, as the animal that is played has to be: its player steers it. */ readonly exact = new Set<number>(); private eased: Eased[] = [];
   /** `act` drives the special movement, `bend` curves the body into a turn, `roll` leans it over. */
   set(i: number, p: Placed, length: number, yaw: number, pitch: number, phase: number, effort: number, act = 0, bend = 0, roll = 0): void {
+    if (!this.exact.has(i) && Flock.clock >= 0) {
+      const one = (this.eased[i] ??= new Eased()); if (!(length > 0)) one.forget(); else { const q = one.follow([p.x, p.y, p.z, yaw, pitch, phase, effort, act, bend, roll], length, Flock.clock); p = { x: q[0], y: q[1], z: q[2] }; [, , , yaw, pitch, phase, effort, act, bend, roll] = q; }
+    }
+    watch.see?.(this, i, { x: p.x, y: p.y, z: p.z, length, yaw, pitch, phase, effort, act, bend, roll });
     const e = Flock.eye; if (Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z) < length * this.room) length = 0;
     this.pose.array.set([p.x, p.y, p.z, length, yaw, pitch, phase, effort, act, ((i * 0.37) % 1) * 0.3 - 0.15, bend, roll], i * 12); this.pose.needsUpdate = true;
   }

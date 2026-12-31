@@ -4,6 +4,7 @@ import { float, mix, normalView, positionViewDirection, sin, smoothstep, texture
 import { clamp, damp, fbm, lerp, smooth } from '../core/noise.ts';
 import { cuticleTexture } from '../world/textures.ts';
 import { EYE, hollow, SOFT } from '../world/wet.ts';
+import { watch } from '../core/watch.ts';
 import { ANOMALOCARIS } from '../data/swimmers.ts';
 import type { Fins } from './swimmer.ts';
 
@@ -140,6 +141,7 @@ export class Radiodont {
 
   pose(dt: number, s: Stance): void {
     this.bend = damp(this.bend, clamp(s.turn * 0.035, -0.05, 0.05), 4, dt); this.roll = damp(this.roll, clamp(-s.turn * 0.42, -0.6, 0.6), 4, dt); this.arch = damp(this.arch, 0.008 * Math.sin(s.phase * 0.5), 5, dt);
+    watch.see?.(this, 0, { x: s.position.x, y: s.position.y, z: s.position.z, length: s.size * HALF * 2, yaw: s.yaw, pitch: s.pitch, phase: s.phase, effort: s.effort, act: this.grab, bend: this.bend * 10, roll: this.roll });
     const g = this.group; g.position.copy(s.position); g.scale.setScalar(s.size); g.rotation.set(-s.pitch, s.yaw, this.roll, 'YXZ'); g.updateMatrixWorld(true);
     const cx = (z: number) => (this.bend * z * Math.abs(z)) / 2 * Math.sign(z), cy = (z: number) => (this.arch * z * z) / 2, turn = (z: number) => this.bend * z;
     for (const p of this.parts) { p.node.position.set(cx(p.z), cy(p.z), p.z); p.node.rotation.set(-this.arch * p.z, turn(p.z), 0); }
