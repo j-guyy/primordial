@@ -149,7 +149,7 @@ test('an animal is observed by watching it, and understood from a second point o
 });
 
 test('every database entry is complete and says where its facts come from', () => {
-  assert.equal(CREATURES.length, 57); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 57);
+  assert.equal(CREATURES.length, 75); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 75);
   for (const c of CREATURES) { assert.ok(c.ready && c.intro && c.lengthCm > 0 && c.toObserve && c.toUnderstand, c.id); assert.ok(c.lived.length >= 2 && c.known.length >= 2, c.id); for (const n of [...c.lived, ...c.known]) assert.ok(n.source?.[1].startsWith('https://') || n.evidence === 'guess', `${c.id}: ${n.text}`); }
 });
 

@@ -31,7 +31,7 @@ function pentecopterus(k: Kit): Kit {
 }
 
 /** Aegirocassis: a filter feeder with a long head shield, eleven body segments with an upper and a lower pair of flaps each, and combs in front. */
-function aegirocassis(k: Kit): Kit {
+export function aegirocassis(k: Kit, combs = true): Kit {
   const top: P3 = [0.13, 0.2, 0.24], side: P3 = [0.38, 0.42, 0.4], under: P3 = [0.7, 0.66, 0.55], comb: P3 = [0.72, 0.38, 0.18], tall = line([0, 0.012], [0.12, 0.062], [0.4, 0.072], [0.7, 0.05], [1, 0.008]), wide = line([0, 0.012], [0.12, 0.066], [0.4, 0.085], [0.7, 0.058], [1, 0.008]);
   spindle(k, 0.42, -0.5, tall, wide, () => 0, { color: (u, v) => { const up = Math.cos(v * TAU), ring = Math.pow(Math.abs(Math.cos((u - 0.36) * Math.PI * 17)), 10) * smooth(0.34, 0.42, u); return mix3(mix3(mix3(under, side, smooth(-0.8, 0.1, up)), top, smooth(0.1, 0.8, up)), [0.05, 0.06, 0.06], 0.5 * ring); }, lift: (u) => 0.02 * u * u }, 70, 26);
   // The head shield: one long piece above and one on each side.
@@ -40,7 +40,7 @@ function aegirocassis(k: Kit): Kit {
     k.surface(cut(k, 26), cut(k, 14), (u, v) => { const z = lerp(0.49, 0.13, u), h = 0.07 * bump(u, 0.03, 0.92, 0.6); return [s * (0.062 + 0.032 * Math.sin(v * Math.PI) * bump(u, 0.1, 0.9)), 0.045 - v * h * 1.45, z]; }, { color: (u) => mix3(side, top, 0.5 + 0.4 * Math.sin(u * 40)), thin: 0.05 });
     k.ball([s * 0.088, 0.03, 0.17], [0.017, 0.017, 0.019], { color: EYE }, 9, 12);
     // Each limb in front carries five plates with rows of fine bristles, like a comb of combs.
-    for (let i = 0; i < 5; i++) { const root: P3 = [s * (0.022 + i * 0.007), -0.045, 0.44 - i * 0.03]; k.surface(cut(k, 9), cut(k, 30), (u, v) => { const q = v - 0.5; return [root[0] + s * (0.012 * Math.sin(u * 3) + 0.03 * q), root[1] - 0.085 * u * (1 - 0.5 * q * q), root[2] + 0.035 * u + q * 0.034 * (1 + 0.6 * u)]; }, { color: (u, v) => mix3(comb, [0.98, 0.8, 0.5], u * (0.4 + 0.6 * Math.abs(Math.sin(v * 75)))), thin: (u) => 0.3 + 0.7 * u, pivot: root, axis: X, swing: 0.22, lag: i * 0.35 }); }
+    if (combs) for (let i = 0; i < 5; i++) { const root: P3 = [s * (0.022 + i * 0.007), -0.045, 0.44 - i * 0.03]; k.surface(cut(k, 9), cut(k, 30), (u, v) => { const q = v - 0.5; return [root[0] + s * (0.012 * Math.sin(u * 3) + 0.03 * q), root[1] - 0.085 * u * (1 - 0.5 * q * q), root[2] + 0.035 * u + q * 0.034 * (1 + 0.6 * u)]; }, { color: (u, v) => mix3(comb, [0.98, 0.8, 0.5], u * (0.4 + 0.6 * Math.abs(Math.sin(v * 75)))), thin: (u) => 0.3 + 0.7 * u, pivot: root, axis: X, swing: 0.22, lag: i * 0.35 }); }
     for (let i = 0; i < 11; i++) { const t = i / 10, z = 0.1 - i * 0.053, w = wide((0.42 - z) / 0.92) * 0.85, L = lerp(0.185, 0.05, t ** 1.4), gills = i < 10;
       for (const low of [0, 1]) { const y = low ? -0.03 * (1 - t * 0.6) : 0.024 * (1 - t * 0.6), long = L * (low ? 1 : 0.62), hip: P3 = [s * w, y, z]; k.surface(cut(k, 11), cut(k, 8), (u, v) => { const c = lerp(0.046, 0.022, u) * (1 - 0.6 * smooth(0.7, 1, u)); return [s * (w + u * long), y + (low ? -0.03 : 0.022) * u * u - 0.007 * Math.sin(v * Math.PI), z + (0.5 - v) * 2 * c - u * long * 0.5]; }, { color: (u, v) => mix3(mix3(side, low ? under : top, u * 0.7), [0.07, 0.08, 0.08], 0.55 * Math.pow(Math.abs(Math.cos(u * 26)), 7) * smooth(0.5, 0, v)), thin: (u) => 0.2 + 0.45 * u, pivot: hip, axis: Z, swing: s * (low ? 0.36 : 0.24), lag: i * 0.55 + (low ? 0 : 0.7) }); }
       if (gills) k.surface(3, cut(k, 26), (u, v) => [s * lerp(0.012, w * 0.95, v), tall((0.42 - z) / 0.92) * Math.sqrt(1 - (v * 0.8) ** 2) + 0.004 + 0.008 * u, z + 0.017 - 0.036 * u], { color: (_, v) => mix3([0.5, 0.17, 0.13], [0.24, 0.08, 0.08], 0.5 + 0.5 * Math.cos(v * 90)), thin: 0.4 }); }
@@ -93,7 +93,7 @@ function promissum(k: Kit): Kit {
   both((s) => { for (let i = 0; i < 5; i++) { const y = -0.003 - i * 0.003; k.tube([[s * 0.009, y, 0.496], [s * 0.004, y - 0.001, 0.504], [s * 0.001, y - 0.001, 0.501]], point(0.0013, 0.2), { color: [0.95, 0.8, 0.5], side: 0.012 }, 4, 4); } }); return k;
 }
 
-const MAKE: Record<string, { build(k: Kit): Kit; habit: Habit }> = { pentecopterus: { build: pentecopterus, habit: { wave: 0, roughness: 0.42, coat: 0.5 } }, aegirocassis: { build: aegirocassis, habit: { wave: 3, roughness: 0.4, coat: 0.5 } }, astraspis: { build: astraspis, habit: { wave: 5, roughness: 0.5, coat: 0.5 } }, sacabambaspis: { build: sacabambaspis, habit: { wave: 5, roughness: 0.5, coat: 0.5 } }, promissum: { build: promissum, habit: { wave: 11, roughness: 0.25, coat: 0.9 } } };
+const MAKE: Record<string, { build(k: Kit): Kit; habit: Habit }> = { pentecopterus: { build: pentecopterus, habit: { wave: 0, roughness: 0.42, coat: 0.5 } }, farAegirocassis: { build: aegirocassis, habit: { wave: 3, roughness: 0.4, coat: 0.5 } }, astraspis: { build: astraspis, habit: { wave: 5, roughness: 0.5, coat: 0.5 } }, sacabambaspis: { build: sacabambaspis, habit: { wave: 5, roughness: 0.5, coat: 0.5 } }, promissum: { build: promissum, habit: { wave: 11, roughness: 0.25, coat: 0.9 } } };
 export const FARAWAY_MODELS = Object.keys(MAKE);
 export const buildFaraway = (id: string, detail = 1): Kit => MAKE[id].build(new Kit(detail));
 export const farawayFlock = (id: string, detail = 1): Flock => new Flock(1, buildFaraway(id, detail), MAKE[id].habit);
