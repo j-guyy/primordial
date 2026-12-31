@@ -212,7 +212,8 @@ export class Flock {
     }
     if (habit.clear) { m.transparent = true; m.opacityNode = mix(float(0.95), rim.mul(0.62).add(0.13), col.w); }
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = !habit.clear; if (habit.clear) this.mesh.renderOrder = 1; this.mesh.frustumCulled = false;
-    sight.add({ mesh: this.mesh, thin: () => { const s = this.shares ??= new Shares(this.mesh, this.pose, 12, dress), t = this.told, far = s.far * 1.15; s.begin(); for (let i = 0; i < count; i++) { const o = i * 12, k = sight.judge(t[o], t[o + 1], t[o + 2], t[o + 3], far); if (k >= 0) s.put(this.exact.has(i) ? 0 : k, t, o); } s.end(); } });
+    const shares = () => (this.shares ??= new Shares(this.mesh, this.pose, 12, dress));
+    sight.add({ mesh: this.mesh, prepare: (k) => shares().prepare(k), thin: () => { const s = shares(), t = this.told, far = s.far * 1.15; s.begin(); for (let i = 0; i < count; i++) { const o = i * 12, k = sight.judge(t[o], t[o + 1], t[o + 2], t[o + 3], far); if (k >= 0) s.put(this.exact.has(i) ? 0 : k, t, o); } s.end(); } });
   }
   /** Where the camera is. An animal that brushes past the lens is left out, so that nobody looks at its insides. */
   static eye = { x: 1e6, y: 0, z: 0 };

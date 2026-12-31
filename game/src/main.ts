@@ -32,6 +32,8 @@ import type { Origins } from './ui/origins.ts';
 import type { Flourish } from './ui/flourish.ts';
 import { Apart } from './world/apart.ts';
 import { Naturalist } from './game/naturalist.ts';
+import { Pace } from './core/pace.ts';
+import { sight } from './core/thrift.ts';
 import { PRESETS, View, type Quality } from './core/view.ts';
 import { Controls } from './core/controls.ts';
 import { Sound } from './core/audio.ts';
@@ -84,13 +86,13 @@ async function main(): Promise<void> {
   const saved = load(), quality = chosenQuality(), preset = PRESETS[quality], canvas = $<HTMLCanvasElement>('view'), manual = params.has('manual');
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
   await renderer.init();
-  let ratio = Math.min(devicePixelRatio, preset.ratio), sharp = 0; renderer.toneMapping = THREE.AgXToneMapping;
+  const below = new Pace(Math.min(devicePixelRatio, preset.ratio)), above = new Pace(Math.min(below.ratio, 1.5)); let pace = below; renderer.toneMapping = THREE.AgXToneMapping;
   let resize = () => renderer.setSize(innerWidth, innerHeight, false); addEventListener('resize', () => resize());
   /** Out in space every pixel is worked out in full, so fewer are drawn; the sea gets its own number back. */
-  const space = (on: boolean) => { if (on === sharp > 0) return; if (on) { sharp = ratio; ratio = Math.min(ratio, 1.5); } else { ratio = sharp; sharp = 0; } slow = frames = 0; renderer.setPixelRatio(ratio); resize(); };
-  let slow = 0, frames = 0; renderer.setPixelRatio(ratio); resize();
-  /** If the machine cannot keep up, lowers the resolution in steps before anything else. */
-  const ease = (real: number) => { if (++frames > 60 && document.visibilityState === 'visible') { slow = slow * 0.97 + real * 0.03; if (slow > 24 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.85); renderer.setPixelRatio(ratio); resize(); slow = 12; frames = 0; } } };
+  const space = (on: boolean) => { const next = on ? above : below; if (next === pace) return; pace = next; pace.rest(); renderer.setPixelRatio(pace.ratio); resize(); };
+  renderer.setPixelRatio(pace.ratio); resize();
+  /** Fewer dots if the machine cannot keep up, more again when it can. */
+  const ease = (real: number) => { if (document.visibilityState !== 'visible') pace.rest(); else if (pace.feel(real)) { renderer.setPixelRatio(pace.ratio); resize(); } };
 
   const journal = new Journal(saved.journal);
   const fossils: Record<string, { id: string; length: number; scar: number; young?: number }> = saved.fossils && typeof saved.fossils === 'object' ? Object.fromEntries(Object.entries(saved.fossils as Record<string, any>).filter(([, v]) => v?.length > 0).map(([k, v]) => [k, { id: k, length: Number(v.length), scar: k === 'olenoides' ? Number(v.scar) || 0 : 0, young: Number(v.young) || 0 }])) : {};
@@ -274,7 +276,7 @@ async function main(): Promise<void> {
   await progress('Painting mud and shell', 0.78); await texturesReady();
   await progress('Adjusting the lights', 0.85);
   camera.position.set(3, 2, 3); tick(1 / 60);
-  if (title) title.hold = true; await renderer.compileAsync(scene, camera); view.render(); if (title) title.hold = false;
+  if (title) title.hold = true; await view.warm(); if (manual) sight.prepare(Infinity); view.render(); if (title) title.hold = false;
   await progress('', 1); document.body.classList.add('ready');
   // With the keyboard, Enter starts at once and Escape goes back to the globe.
   if (!phone && [document.body, canvas].includes(document.activeElement as HTMLElement)) $('start').focus({ preventScroll: true });
@@ -309,6 +311,8 @@ async function main(): Promise<void> {
     ease(real);
   };
   if (!manual) renderer.setAnimationLoop(frame);
+  // The simpler shapes of far animals are made a few at a time between pictures. Until one is ready the whole shape stands in.
+  if (!manual) { const more = () => { if (sight.prepare(4)) setTimeout(more, 40); }; setTimeout(more, 200); }
   (window as any).primordial = { watch, apart, bodies, get title() { return title; }, get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, descent, shrink, community, garden: growth.garden, guide, record, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
 }
 

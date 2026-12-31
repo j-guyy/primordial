@@ -1,7 +1,8 @@
 // How long the game's own code takes per frame, without the picture: a CPU profile of each level, on a processor slowed down like a phone's.
-// Usage: node tools/cpu.cjs [folder of a build, dist] [levels, or level:animal ...] [top] . For readable names: npx vite build --minify false --outDir dist-trials/cpu
+// Usage: node tools/cpu.cjs [folder of a build, dist] [levels, or level:animal ...] [top] . `jolts` plays 20 seconds while looking round and lists the frames that took longest, with what they built.
+// For readable names: npx vite build --minify false --outDir dist-trials/cpu
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const words = process.argv.slice(2), top = words.includes('top'), rest = words.filter((w) => w !== 'top'), root = path.resolve(rest[0] && fs.existsSync(rest[0]) ? rest.shift() : 'dist');
+const words = process.argv.slice(2), top = words.includes('top'), jolts = words.includes('jolts'), rest = words.filter((w) => w !== 'top' && w !== 'jolts'), root = path.resolve(rest[0] && fs.existsSync(rest[0]) ? rest.shift() : 'dist');
 const levels = rest.length ? rest : ['cambrian', 'orsten', 'chengjiang', 'fezouata', 'ordovician', 'qujing', 'bertie'], SLOW = 4, STEPS = 240;
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json' };
 (async () => {
@@ -13,6 +14,21 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     await page.addInitScript(() => { let s = 7; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; });
     const t0 = Date.now(); await page.goto(`http://localhost:${port}/?period=${level}&straight&manual&webgl&quality=low${animal ? `&as=${animal}` : ''}`); await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 }); const load = Date.now() - t0;
     await page.evaluate(() => { const P = window.primordial; P.controls.enabled = true; P.step(1 / 60, 240); P.render(); });
+    if (jolts) {
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
+      await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start');
+      const r = await page.evaluate(async () => {
+        const P = window.primordial, I = P.renderer.info, all = []; P.play.life.grace = 99; let shaders = 0; const gl = P.renderer.backend.gl, link = gl?.linkProgram.bind(gl); if (gl) gl.linkProgram = (p) => { shaders++; link(p); };
+        dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
+        for (let i = 0; i < 600; i++) { P.controls.yaw += i % 200 < 60 ? 0.03 : 0; const g = I.memory.geometries, s = shaders, t = performance.now(); P.step(1 / 30, 1); const u = performance.now(); P.render(); const v = performance.now(); gl?.finish(); all.push({ i, at: t, end: v, step: u - t, draw: v - u, shaders: shaders - s, shapes: I.memory.geometries - g }); if (i % 5 === 0) await new Promise((r) => setTimeout(r)); }
+        const mid = [...all].sort((a, b) => a.step + a.draw - b.step - b.draw)[300]; return { mid, long: all.sort((a, b) => b.step + b.draw - a.step - a.draw).slice(0, 14), shaders };
+      });
+      // What the longest of them spent their time on: everything on the way to the work, from the picture down.
+      const { profile: p } = await cdp.send('Profiler.stop'), by = new Map(p.nodes.map((n) => [n.id, n])), up = new Map(); for (const n of p.nodes) for (const c of n.children ?? []) up.set(c, n.id);
+      const origin = await page.evaluate(() => performance.now()), stamp = p.endTime / 1000 - origin; let t = p.startTime; const times = p.samples.map((id, i) => [(t += p.timeDeltas[i]) / 1000 - stamp, id, p.timeDeltas[i] / 1000]);
+      for (const f of r.long) { const sum = new Map(); for (const [at, id, d] of times) if (at >= f.at - 1 && at <= f.end + 1) { const seen = new Set(); for (let n = id; n !== undefined; n = up.get(n)) { const k = by.get(n).callFrame.functionName; if (k && !seen.has(k)) { seen.add(k); sum.set(k, (sum.get(k) ?? 0) + d); } } } f.why = [...sum].filter(([k]) => /^(simpler|build|getNodeBuilderState|updateTexture|generateMipmaps|createProgram|_completeCompile|getProgramParameter|linkProgram|texImage2D|texSubImage2D|bufferData|bufferSubData|thin|look|dig|scatter|gather|settle|\(garbage collector\)|\(program\)|drawElementsInstanced|drawArrays|getUniformBlockIndex|compileShader|normals|follow)$/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', '); }
+      console.log(`${word}: middle ${(r.mid.step + r.mid.draw).toFixed(1)} ms, ${r.shaders} shaders built while playing`); for (const f of r.long) console.log(`   frame ${String(f.i).padStart(3)}: step ${f.step.toFixed(0)} ms, draw ${f.draw.toFixed(0)} ms, ${f.shaders} shaders, ${f.shapes} shapes: ${f.why}`); await page.close(); continue;
+    }
     await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
     if (top) await cdp.send('Profiler.start');
     const r = await page.evaluate((n) => { const P = window.primordial, all = []; gc(); const m0 = performance.memory.usedJSHeapSize; for (let i = 0; i < 40; i++) P.step(1 / 60, 1); const m1 = performance.memory.usedJSHeapSize; for (let i = 0; i < n; i++) { const t = performance.now(); P.step(1 / 60, 1); all.push(performance.now() - t); } const mean = all.reduce((a, b) => a + b) / n; all.sort((a, b) => a - b); return { mean, mid: all[n >> 1], p95: all[Math.floor(n * 0.95)], worst: all[n - 1], kb: (m1 - m0) / 40 / 1024 }; }, STEPS);

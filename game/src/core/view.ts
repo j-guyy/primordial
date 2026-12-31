@@ -4,6 +4,7 @@ import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
 import { sight } from './thrift.ts';
+import { reveal } from './warm.ts';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 
 export type Quality = 'high' | 'low';
@@ -18,11 +19,13 @@ export class View {
   readonly focus = uniform(14);
   /** 1 for a full-grown trilobite. Smaller animals need a shallower focus and finer contact shading. */
   readonly scale = uniform(1);
-  readonly sight = sight; private pipeline: THREE.RenderPipeline; private look: () => void;
+  readonly sight = sight; private pipeline: THREE.RenderPipeline; private look: () => void; private compile: () => Promise<void>;
 
   constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, quality: Quality) {
     const p = new THREE.RenderPipeline(renderer), shot = pass(scene, camera, { samples: 0 });
     const size = new THREE.Vector2(); this.look = () => sight.look(scene, camera, renderer.getDrawingBufferSize(size).y);
+    // Built for the same target as the pictures: shaders for the bare screen are other ones, and would only be thrown away.
+    this.compile = async () => { const hide = reveal(scene); try { await shot.compileAsync(renderer); p.render(); } finally { hide(); } };
     let image: any;
     if (quality === 'high') {
       // Specks, mud clouds and shafts of light have no surface: without this they would leave dark patches on what is behind them.
@@ -47,5 +50,7 @@ export class View {
     p.outputNode = vec4(final.rgb.add(rand(screenUV.add(time.fract())).sub(0.5).mul(0.022)), 1);
     this.pipeline = p;
   }
+  /** Builds every shader before the first picture, also of what is hidden for now and of its shadows, so that nothing stutters when it first shows. */
+  warm(): Promise<void> { return this.compile(); }
   render(): void { this.look(); this.pipeline.render(); }
 }
