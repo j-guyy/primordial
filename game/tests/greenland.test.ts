@@ -6,7 +6,7 @@ import { Limbed, LimbedHide, type Age, type Going, type LimbedKind } from '../sr
 import { Fish, FishHide, type FishKind } from '../src/creature/greenland-fish.ts';
 import { GREENLAND } from '../src/data/greenland.ts';
 
-const LIMBED: [LimbedKind, Age][] = [['ichthyostega', 'young'], ['ichthyostega', 'half'], ['ichthyostega', 'grown'], ['acanthostega', 'young'], ['acanthostega', 'half'], ['brittagnathus', 'grown']], FISH: FishKind[] = ['eusthenodon', 'holoptychius', 'jarvikia', 'remigolepis'];
+const LIMBED: [LimbedKind, Age][] = [['ichthyostega', 'young'], ['ichthyostega', 'half'], ['ichthyostega', 'grown'], ['acanthostega', 'young'], ['acanthostega', 'half'], ['brittagnathus', 'grown']], FISH: FishKind[] = ['eusthenodon', 'holoptychius', 'oervigia', 'remigolepis'];
 const hides = new Map<string, LimbedHide>(), hide = (k: LimbedKind, a: Age) => { const id = k + a; let h = hides.get(id); if (!h) hides.set(id, (h = new LimbedHide(k, a, 0.4))); return h; };
 /** The bone that a point hangs on most. */
 const main = (h: Hide, i: number) => { const { data, wide } = h.raw, o = i * wide; let b = data[o + 10], w = data[o + 14]; for (let k = 1; k < 4; k++) if (data[o + 14 + k] > w) { w = data[o + 14 + k]; b = data[o + 10 + k]; } return [h.bones[b].name, w] as const; };

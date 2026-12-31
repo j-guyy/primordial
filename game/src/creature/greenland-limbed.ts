@@ -11,6 +11,8 @@ const TAU = Math.PI * 2, mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0
 export const EYE: P3 = [0.028, 0.026, 0.022];
 /** A smooth line through a few points, each a place along z and a value. */
 export const line = (...p: [number, number][]) => (t: number): number => { if (t <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (t <= p[i][0]) { const u = (t - p[i - 1][0]) / (p[i][0] - p[i - 1][0]); return lerp(p[i - 1][1], p[i][1], u * u * (3 - 2 * u)); } return p[p.length - 1][1]; };
+/** A tail fin comes to a soft point. */
+const end = (t: number) => Math.sqrt(clamp((1 - t) / 0.16));
 export type LimbedKind = 'ichthyostega' | 'acanthostega' | 'brittagnathus';
 export type Age = 'young' | 'half' | 'grown';
 
@@ -26,14 +28,14 @@ const ichthyostega = (y: number): Plan => {
   const L = lerp(1, 0.72, y), H = 0.5 - lerp(0.2, 0.235, y), W = lerp(1, 0.86, y);
   return {
     neck: H, hip: -0.12, jaw: H + 0.012,
-    wide: line([-0.5, 0.004], [-0.4, 0.013], [-0.26, 0.03 * W], [-0.14, 0.052 * W], [-0.05, 0.078 * W], [0.09, 0.098 * W], [0.2, 0.092 * W], [H, 0.079], [H + 0.05, 0.081], [H + 0.115, 0.066], [0.465, 0.046], [0.489, 0.027], [0.5, 0.008]),
+    wide: line([-0.5, 0.004], [-0.4, 0.013], [-0.26, 0.03 * W], [-0.14, 0.052 * W], [-0.05, 0.078 * W], [0.09, 0.098 * W], [0.2, 0.092 * W], [H, 0.079], [H + 0.05, 0.081], [H + 0.115, 0.07], [0.465, 0.055], [0.489, 0.035], [0.5, 0.01]),
     up: line([-0.5, 0.004], [-0.4, 0.014], [-0.26, 0.036], [-0.12, 0.057], [0.02, 0.072], [0.16, 0.074], [H - 0.02, 0.058], [H + 0.03, 0.046], [H + 0.1, 0.036], [0.46, 0.024], [0.49, 0.015], [0.5, 0.005]),
     down: line([-0.5, 0.004], [-0.4, 0.012], [-0.26, 0.031], [-0.1, 0.055], [0.06, 0.071], [0.2, 0.064], [H, 0.046], [H + 0.08, 0.036], [0.46, 0.024], [0.49, 0.014], [0.5, 0.004]),
     mid: line([-0.5, -0.012], [-0.25, -0.006], [0, 0], [0.2, 0], [0.36, -0.004], [0.5, -0.008]), box: line([-0.2, 2], [0.1, 2.3], [H, 2.7], [0.5, 2.5]),
-    eye: { x: 0.036, z: H + lerp(0.104, 0.118, y), r: lerp(0.0135, 0.02, y) },
+    eye: { x: 0.036, z: H + lerp(0.104, 0.118, y), r: lerp(0.0162, 0.021, y) },
     arm: { root: [0.072 * W, -0.022, 0.222], joint: [0.072 * W + 0.062 * L, -0.034, 0.196], end: [0.072 * W + 0.088 * L, -0.078, 0.226], thick: [0.031 * L, 0.0265 * L, 0.0185 * L], hand: { long: 0.046 * L, wide: 0.027 * L, toes: [0.62, 0.86, 1, 0.98, 0.8], web: 0.55 } },
     leg: { root: [0.042 * W, -0.03, -0.12], joint: [0.042 * W + 0.05 * L, -0.036, -0.112], end: [0.042 * W + 0.077 * L, -0.056, -0.142], thick: [0.0225 * L, 0.0195 * L, 0.0165 * L], hand: { long: 0.056 * L, wide: 0.031 * L, toes: [0.42, 0.5, 0.56, 0.92, 1, 0.98, 0.84], web: 0.8 } },
-    fin: { from: -0.2, top: (t) => lerp(0.03, 0.036, y) * smooth(0, 0.35, t) * (1 - 0.35 * smooth(0.7, 1, t)), low: (t) => lerp(0.016, 0.026, y) * smooth(0.35, 0.8, t) },
+    fin: { from: -0.2, top: (t) => lerp(0.03, 0.036, y) * smooth(0, 0.35, t) * (1 - 0.35 * smooth(0.7, 0.92, t)) * end(t), low: (t) => lerp(0.016, 0.026, y) * smooth(0.35, 0.8, t) * end(t) },
     teeth: { n: 16, long: 0.0078, fang: 0.012 }, skin: { back: [0.2, 0.165, 0.095], side: [0.4, 0.32, 0.18], belly: [0.72, 0.62, 0.44], dark: [0.075, 0.06, 0.038], fin: [0.36, 0.26, 0.14], bars: 0.25 },
   };
 };
@@ -49,7 +51,7 @@ const acanthostega = (y: number): Plan => {
     eye: { x: 0.026, z: H + lerp(0.092, 0.105, y), r: lerp(0.0155, 0.021, y) },
     arm: { root: [0.05, -0.02, 0.236], joint: [0.05 + 0.046 * L, -0.03, 0.216], end: [0.05 + 0.08 * L, -0.046, 0.222], thick: [0.019 * L, 0.0155 * L, 0.013 * L], hand: { long: 0.044 * L, wide: 0.028 * L, toes: [0.6, 0.78, 0.9, 0.98, 1, 0.96, 0.84, 0.66], web: 0.72 } },
     leg: { root: [0.032, -0.022, -0.06], joint: [0.032 + 0.045 * L, -0.03, -0.062], end: [0.032 + 0.078 * L, -0.044, -0.086], thick: [0.0185 * L, 0.0155 * L, 0.013 * L], hand: { long: 0.048 * L, wide: 0.029 * L, toes: [0.55, 0.72, 0.86, 0.96, 1, 0.95, 0.82, 0.62], web: 0.8 } },
-    fin: { from: -0.09, top: (t) => 0.056 * smooth(0, 0.4, t) * (1 - 0.62 * smooth(0.62, 1, t)), low: (t) => 0.043 * smooth(0.12, 0.5, t) * (1 - 0.55 * smooth(0.66, 1, t)) },
+    fin: { from: -0.09, top: (t) => 0.056 * smooth(0, 0.4, t) * (1 - 0.5 * smooth(0.62, 0.94, t)) * end(t), low: (t) => 0.043 * smooth(0.12, 0.5, t) * (1 - 0.45 * smooth(0.66, 0.94, t)) * end(t) },
     teeth: { n: 24, long: 0.0042, fang: 0.0068 }, skin: { back: [0.1, 0.145, 0.085], side: [0.28, 0.32, 0.17], belly: [0.66, 0.64, 0.45], dark: [0.04, 0.058, 0.036], fin: [0.3, 0.3, 0.15], bars: 0.85 },
   };
 };
@@ -96,7 +98,7 @@ export class LimbedHide extends Hide {
       // Sense organs for movement in the water lie in grooves of the skull.
       const lat = isHead * Math.max(groove(Math.abs(x) - P.wide(z) * 0.72, 0.0016) * smooth(0.2, 0.4, up), groove(up + 0.55, 0.035) * (z > P.jaw ? 1 : 0)); c = mix3(c, C.dark, 0.5 * lat);
       const inside = z > P.jaw - 0.006 && trunk(x, y, z) < -0.0028 && Math.hypot(Math.abs(x) - E.x, y - eyeY, z - E.z) > E.r * 1.5 ? smooth(-0.0028, -0.006, trunk(x, y, z)) : 0; c = mix3(c, mix3([0.5, 0.24, 0.2], [0.17, 0.07, 0.06], smooth(0.47, P.jaw, z)), inside);
-      return { color: c, thin: 0.06 + 0.12 * limb, scales: (1 - isHead) * (1 - limb) * (1 - inside) * smooth(0, -0.6, up) * 0.7, bone: isHead * (1 - inside) * smooth(-0.95, -0.5, up) * 0.85 };
+      return { color: c, thin: 0.06 + 0.12 * limb, scales: (1 - isHead) * (1 - limb) * (1 - inside) * smooth(0, -0.6, up) * 0.7, bone: inside > 0.3 ? -inside : isHead * smooth(-0.95, -0.5, up) * 0.85 };
     };
     const fine = 0.0031 / Math.sqrt(detail), rough = 0.0062 / Math.sqrt(detail), hx = 0.1, split = P.neck - 0.03, floor = Math.min(P.arm.end[1], P.leg.end[1]) - 0.05, cutAt = snap(split, -0.5, rough);
     this.skin(new Solid2(skull, body, P.jaw - 0.004), [-hx - 0.004, -0.09, cutAt], [hx, 0.09, 0.506], fine, paint, 0.008, P.mid); this.skin(chin, [-hx - 0.004, -0.09, P.jaw - 0.045], [hx, 0.04, 0.506], fine, paint, 0.008, P.mid);
@@ -151,7 +153,7 @@ export class Limbed {
     if (land > 0.5) { this.phase += this.pace > 0.01 ? dt * Math.max(0.35, this.pace / STEP) : 0; const u = this.phase % 1, was = before % 1; ahead = this.phase === before ? 0 : (Limbed.ride(u) - (u < was ? Limbed.ride(was) - 1 : Limbed.ride(was))) * STEP; } else { this.phase += dt * lerp(0.45, 2.1, clamp(this.pace)); ahead = this.pace * dt; }
     const f = Math.sin(this.yaw), c = Math.cos(this.yaw); this.x += f * ahead * L; this.z += c * ahead * L; if (land < 0.5) this.y += (go.climb ?? 0) * L * dt;
     // The slope below it, and how high its belly rides.
-    const u = this.phase % 1, rest = this.hide.plan.down(0.1) * 0.97, hoist = land * (0.028 * Math.sin(Math.PI * clamp((u - 0.36) / 0.58)) * clamp(this.pace * 8) + this.prop * 0.035), gz = (s: number) => ground(this.x + f * s * L, this.z + c * s * L), front = gz(0.2), rear = gz(-0.14), slope = Math.atan2(front - rear, 0.34 * L), tilt = land * (slope + hoist * 2.6) + (1 - land) * clamp((go.climb ?? 0) * 1.1, -0.7, 0.7);
+    const u = this.phase % 1, rest = this.hide.plan.down(0.1) * 0.97, hoist = land * (0.042 * Math.sin(Math.PI * clamp((u - 0.36) / 0.58)) * clamp(this.pace * 8) + this.prop * 0.035), gz = (s: number) => ground(this.x + f * s * L, this.z + c * s * L), front = gz(0.2), rear = gz(-0.14), slope = Math.atan2(front - rear, 0.34 * L), tilt = land * (slope + hoist * 2.6) + (1 - land) * clamp((go.climb ?? 0) * 1.1, -0.7, 0.7);
     this.pitch = damp(this.pitch, tilt, 9, dt); this.lean = damp(this.lean, (1 - land) * (go.turn ?? 0) * -0.22, 4, dt); if (land > 0.02) this.y = damp(this.y, lerp(front, rear, 0.32) + (rest + hoist * 0.75) * L, land * 14, dt);
     const s = this.stance; s.place.set(this.x, this.y, this.z); s.aim.setFromEuler(new THREE.Euler(-this.pitch, this.yaw, this.lean, 'YXZ')); this.pose(u, land, hoist, ground, P); this.haul = Limbed.ride(u);
   }
@@ -169,7 +171,7 @@ export class Limbed {
       for (const [n, l] of [['arm', P.arm], ['leg', P.leg]] as [string, Limb][]) {
         const arm = n === 'arm', b = [0, 1, 2].map((i) => id(`${n}${side}${i}`)), root = s.on(arm ? chest : id('hip'), [q * l.root[0], l.root[1], l.root[2]]); s.at[b[0]].copy(root);
         // On land: where the sole is, first swung forwards through the air, then left where it stands while the body moves over it.
-        const swing = smooth(0.02, 0.34, u), back = Limbed.ride(u) * this.stride, reach = arm ? lerp(-0.45 * this.stride, 0.55 * this.stride, swing) - (u > 0.4 ? back : 0) : lerp(-0.075, 0.03, swing) - (u > 0.4 ? back * 0.7 : 0), up = go * Math.sin(Math.PI * clamp((u - 0.02) / 0.34)) * (arm ? 0.03 : 0.007), stand = lerp(arm ? 0.02 : -0.02, reach, go);
+        const swing = smooth(0.02, 0.34, u), back = Limbed.ride(u) * this.stride, reach = arm ? lerp(-0.45 * this.stride, 0.55 * this.stride, swing) - (u > 0.4 ? back : 0) : lerp(-0.078, -0.046, swing) - (u > 0.4 ? back * 0.21 : 0), up = go * Math.sin(Math.PI * clamp((u - 0.02) / 0.34)) * (arm ? 0.03 : 0.003), stand = lerp(arm ? 0.02 : -0.045, reach, go);
         const wristUp = arm ? 0.013 : 0.012, onLand = flat(q * (l.root[0] + (arm ? 0.078 : 0.07) * (l.end[0] - l.root[0]) / 0.088), (arm ? l.root[2] : l.root[2] - 0.02) + stand, up + wristUp);
         // In the water: held close, and rowing. The arms of Ichthyostega steer, and its legs kick in turn.
         const beat = W * 0.5 + (q > 0 ? 0 : Math.PI) + (arm ? 0.8 : 0), kick = go * Math.sin(beat), idle = 0.012 * Math.sin(this.t * 1.3 + k * 2 + (arm ? 0 : 1)), strong = arm ? (row ? 0.3 : 0.7) : 1, spanX = l.end[0] - l.root[0], inWater = new V(q * (l.root[0] + spanX * (0.92 - 0.3 * go * (arm ? 1 : 0.4) + 0.12 * Math.cos(beat) * go * strong)), l.root[1] - 0.026 + idle + 0.012 * Math.cos(beat) * go * strong, l.root[2] - 0.022 - (arm ? 0.03 * go : 0.02) + 0.034 * kick * strong);
@@ -178,7 +180,7 @@ export class Limbed {
         // Turn each part from how it rests to where it has to point.
         const m = (p: P3) => new V(q * p[0], p[1], p[2]), r0 = m(l.root), r1 = m(l.joint), r2 = m(l.end), rest = r2.clone().sub(r0), bendy = r1.clone().sub(r0); aim(s.turn[b[0]], bendy.clone(), rest, elbow.clone().sub(root), to); aim(s.turn[b[1]], r2.clone().sub(r1), rest, s.at[b[2]].clone().sub(elbow), to);
         // The sole lies flat on the ground, and trails like an oar in the water.
-        const level = inv.clone().multiply(Q().setFromAxisAngle(Y, this.yaw)), slack = arm ? clamp((0.3 - u) / 0.3) * go * 0.7 : 0; level.multiply(Q().setFromAxisAngle(X, slack * Math.sin(Math.PI * clamp(u / 0.34)))); const oar = Q().setFromEuler(new THREE.Euler(arm ? 0.5 * go : 0.35, q * (arm ? 0.9 * go : 0.25) + q * 0.5 * kick * (arm ? 0.3 : 1), q * (-0.5 - 0.45 * kick * strong), 'YXZ')); s.turn[b[2]].copy(oar).slerp(level, land);
+        const level = inv.clone().multiply(Q().setFromAxisAngle(Y, this.yaw)), slack = arm ? clamp((0.3 - u) / 0.3) * go * 0.7 : 0; level.multiply(Q().setFromAxisAngle(X, slack * Math.sin(Math.PI * clamp(u / 0.34)))); const oar = Q().setFromEuler(new THREE.Euler(arm ? 0.5 * go : 0.35, q * (arm ? 0.9 * go : 0.25) + q * 0.5 * kick * (arm ? 0.3 : 1), q * (-0.5 - 0.45 * kick * strong), 'YXZ')); if (!arm) level.multiply(Q().setFromEuler(new THREE.Euler(0, q * -0.35, q * -0.22, 'YXZ'))); /* the hind feet trail, their soles turned a little outwards */ s.turn[b[2]].copy(oar).slerp(level, land);
       }
     });
   }

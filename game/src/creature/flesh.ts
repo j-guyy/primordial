@@ -44,7 +44,7 @@ export const rod = (a: P3, b: P3, ra: number, rb: number, thin?: P3, flat = 1): 
 /** An egg with its axes along x, y and z. */
 export const egg = (c: P3, r: P3): Fn => (x, y, z) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2], k = Math.hypot(a, b, d); return (k - 1) * Math.min(r[0], r[1], r[2]); };
 
-export interface Paint { color: P3; /** How far light passes through it. */ thin?: number; /** How strongly scales show. */ scales?: number; /** How strongly the pitted bone of a skull shows. */ bone?: number }
+export interface Paint { color: P3; /** How far light passes through it. */ thin?: number; /** How strongly scales show. */ scales?: number; /** How strongly the pitted bone of a skull shows; -1 for the smooth lining of a mouth. */ bone?: number }
 export interface Bone { name: string; parent: number; at: P3 }
 const WIDE = 22;
 /** The skin of one kind, ready to be drawn or measured. */
@@ -138,14 +138,14 @@ export class Herd {
     const S = coat.scales ?? 60, s = (vec2 as any)(skin.x.mul(S), skin.y.mul(S * 0.075)), line = s.x.floor(), cx = s.x.fract(), cy = s.y.add(line.mul(0.5)).fract().sub(0.5), far = (vec2 as any)(cx, cy.mul(1.25)).length().div(0.8), over = smoothstep(1, 0.93, far), tile = mix(float(0.1), far.mul(0.5).add(0.45), over), seam = smoothstep(0.75, 0.98, far).mul(smoothstep(1.16, 1, far)), odd = sin(line.mul(12.9).add(s.y.add(line.mul(0.5)).floor().mul(78.2))).mul(0.5).add(0.5);
     // A skull is pitted like the bottom of a thimble, with ridges in between.
     const pitted = smoothstep(0.6, 0.2, laid(11, 0.37).a) as any;
-    const high = grain.a.mul(0.2).add(fine.a.mul(0.05)).add(tile.mul(skin.z).mul(0.5)).sub(pitted.mul(skin.w).mul(0.05)).mul(paint.w.mul(0.6).oneMinus()).mul(dark.oneMinus()), size = varying(at(int(n * 3)).y) as any;
-    const px = dFdx(positionView), py = dFdy(positionView), r1 = py.cross(lit), r2 = lit.cross(px), det = px.dot(r1), bump = r1.mul(dFdx(high)).add(r2.mul(dFdy(high))).mul(det.sign()).mul(size.mul(0.0075));
+    const pit = skin.w.max(0), smoothed = skin.w.min(0).add(1).mul(pit.mul(-0.6).add(1)), high = grain.a.mul(0.2).add(fine.a.mul(0.05)).mul(smoothed).add(tile.mul(skin.z).mul(0.5)).sub(pitted.mul(pit).mul(0.05)).mul(paint.w.mul(0.6).oneMinus()).mul(dark.oneMinus()), size = varying(at(int(n * 3)).y) as any;
+    const px = dFdx(positionView), py = dFdy(positionView), r1 = py.cross(lit), r2 = lit.cross(px), det = px.dot(r1), steep = px.length().max(py.length()).mul(0.55), rise = (d: any) => d.mul(size.mul(0.0075)).clamp(steep.negate(), steep), bump = r1.mul(rise(dFdx(high))).add(r2.mul(rise(dFdy(high)))).mul(det.sign()); // no slope steeper than this, or the edges of scales glitter
     m.normalNode = lit.mul(det.abs()).sub(bump).normalize();
     const [span, strong] = coat.blotch ?? [16, 0.3], w = here.mul(span).add(seed.mul(30)), cloud = sin(w.x.mul(1.7).add(sin(w.z.mul(1.3)).mul(1.6))).mul(sin(w.z.mul(1.9).add(sin(w.y.mul(1.7)).mul(1.5)))).add(sin(w.z.mul(4.1).add(w.x.mul(3.3))).mul(sin(w.x.mul(4.7).sub(w.y.mul(3)))).mul(0.5));
-    const col = paint.xyz.pow(1.2).mul(cloud.mul(strong).add(1)).mul(grain.a.mul(0.5).add(0.74)).mul(hollow(fine.b, 0.45)).mul(mix(float(1), odd.mul(0.28).add(0.88).mul(seam.mul(0.6).oneMinus()), skin.z)).mul(mix(float(1), pitted.mul(-0.4).add(1.12), skin.w)).mul(seed.sub(0.5).mul(0.24).add(1)), colour = mix(col, paint.xyz.pow(1.2), dark) as any;
+    const col = paint.xyz.pow(1.2).mul(cloud.mul(strong).add(1)).mul(mix(float(1), grain.a.mul(0.5).add(0.74).mul(hollow(fine.b, 0.45)), smoothed)).mul(mix(float(1), odd.mul(0.28).add(0.88).mul(seam.mul(0.6).oneMinus()), skin.z)).mul(mix(float(1), pitted.mul(-0.4).add(1.12), pit)).mul(seed.sub(0.5).mul(0.24).add(1)), colour = mix(col, paint.xyz.pow(1.2), dark) as any;
     const rim = float(1).sub(lit.dot(positionViewDirection).abs()).pow(2) as any, through = smoothstep(0.15, -0.75, (cameraViewMatrix as any).mul(vec4(0, 1, 0, 0)).xyz.dot(positionViewDirection)).mul(paint.w).mul(0.42);
     // In air a wet skin shines; as it dries it goes dull and pale. `wet` is 0 under water, 1 just out of it and above 1 when it has dried.
-    const shine = smoothstep(0, 0.4, wet).mul(smoothstep(2, 1.2, wet)), dry = smoothstep(1.1, 2, wet), rough = float(coat.roughness ?? 0.46).sub(grain.a.mul(0.1)).add(0.16);
+    const shine = smoothstep(0, 0.4, wet).mul(smoothstep(2, 1.2, wet)), dry = smoothstep(1.1, 2, wet), rough = float(coat.roughness ?? 0.46).sub(grain.a.mul(0.08)).add(0.17).add(skin.w.min(0).mul(0.2));
     m.roughnessNode = mix(mix(rough, rough.mul(0.62), shine).add(dry.mul(0.35)).min(1), float(0.08), dark); m.iorNode = mix(mix(float(SOFT), float(1.42), smoothstep(0, 0.4, wet)), float(EYE), dark);
     const last = mix(colour, colour.mul(0.55).add(colour.dot(vec3(0.33)).mul(0.62).add(0.045)), dry.mul(0.65)) as any; m.colorNode = (vec4 as any)(last, 1); m.emissiveNode = last.mul(rim.mul(mix(float(0.1), float(0.45), paint.w)).add(mix(float(0.015), float(0.14), paint.w)).add(through));
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
