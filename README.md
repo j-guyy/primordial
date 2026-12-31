@@ -2,6 +2,8 @@
 
 A realistic, scientifically grounded game about life on Earth, from the Cambrian to the present day. It runs in a web browser.
 
+What every level must be is in [CONSTITUTION.md](CONSTITUTION.md).
+
 The first level is the Burgess Shale sea, about 505 million years ago. You choose one of three animals and live its life:
 
 - *Olenoides*, a trilobite: dig for worms, shed your shell to grow from 2.5 to 8 cm, and hide from the hunter *Sidneyia*.
