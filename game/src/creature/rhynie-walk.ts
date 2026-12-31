@@ -54,7 +54,7 @@ const reaches = new Map<string, Bent>();
 /** What all of them share. Whoever steers one sets its place, `ahead` and `up`, and it works out its steps. */
 export abstract class Crawler {
   readonly pose: Pose; readonly plan: Plan; readonly id: string; x = 0; y = 0; z = 0; ahead: V3 = [0, 0, 1]; up: V3 = [0, 1, 0]; length = 1; /** 1 for the youngest, 0 when grown. */ youth = 0;
-  /** What it is doing, each 0 to 1. What they mean for each animal is said beside it. */ feed = 0; reach = 0; crouch = 0; tuck = 0; jump = 0; grip = 0; groom = 0; swim = 0; search = 0;
+  /** What it is doing, each 0 to 1. What they mean for each animal is said beside it. */ feed = 0; reach = 0; crouch = 0; tuck = 0; jump = 0; grip = 0; groom = 0; swim = 0; search = 0; /** Turned head over heels in the air, in radians. */ tumble = 0;
   /** Lengths a second over the surface, how fast it turns, and where it is in its steps. */ speed = 0; turning = 0; gait = Math.random(); /** The same without its jump when it sets off, for whatever sways with the steps. */ protected beat = Math.random(); clock = Math.random() * 20;
   /** Feet that stand still at this moment, for the checks and for footprints. */ get planted(): boolean[] { return this.feet.map((f, i) => f.t < 0 && f.w < 0.01 && !this.plan.limbs[i].arm); }
   protected readonly feet: Foot[]; protected now = { feed: 0, reach: 0, crouch: 0, tuck: 0, jump: 0, grip: 0, groom: 0, swim: 0, search: 0 }; private was: V3 = [0, 0, 0]; private wasAhead: V3 = [0, 0, 1]; private ready = false; private tick = 0; private going = false; /** Share of its feet that have nothing to stand on. */ protected loose = 0;

@@ -4,11 +4,11 @@ import type { Model } from '../ui/studio.ts';
 import { cross, type V3 } from '../world/footing.ts';
 
 /** What an animal on the turntable is doing, by the seconds since it was put there. */
-interface How { long?: number; size?: number; act?: (t: number) => Partial<RhynieAnimal> }
+interface How { long?: number; size?: number; act?: (t: number) => Partial<RhynieAnimal>; /** How high it is off the ground, in lengths. */ high?: (t: number) => number }
 /** One animal on the turntable. All are shown at about one size: the real one is in the text beside them. */
 const turning = (id: RhynieId, how: How = {}) => (): Model => {
   const kind = rhynie(id, 1, 2), group = new THREE.Group(), a = kind.animal(), L = how.long ?? 5; let t = 0; group.add(kind.troupe.mesh); a.length = L; const y = 2.2; a.place([0, y, 0]);
-  return { group, size: how.size ?? 4.4, mid: y, live: (dt) => { t += dt; Object.assign(a, how.act?.(t)); a.update(dt, (p) => [p[0], y - a.ride * L, p[2]]); kind.troupe.show(0, a.pose); } };
+  return { group, size: how.size ?? 4.4, mid: y, live: (dt) => { t += dt; Object.assign(a, how.act?.(t)); a.y = y + (how.high?.(t) ?? 0) * L; a.update(dt, (p) => [p[0], y - a.ride * L, p[2]]); kind.troupe.show(0, a.pose); } };
 };
 export interface Moving { speed: number; turn: number; youth: number; soft: number; acts: Partial<RhynieAnimal>; /** Half the width of an upright stem to climb, in lengths, or 0 for level ground. */ stem: number; /** Climbs down, head first. */ down: boolean; /** Goes round the stem, in lengths a second. */ round: number; long: number; mid: number; size: number }
 /** One animal on the move over ground or up a stem, with the camera keeping up, for checking how it walks: see tools/models.ts. */
@@ -24,9 +24,10 @@ export const travelling = (id: RhynieId, o: Moving): Model => {
   return { group, size: o.size, mid: y0 + o.mid, live: (dt) => { t += dt; put(dt); a.update(dt, foot); kind.troupe.show(0, a.pose, o.soft); group.rotation.y = r ? 0 : -turn; group.position.set(r ? 0 : -(x * Math.cos(turn) - z * Math.sin(turn)), r ? -go : 0, r ? 0 : -(x * Math.sin(turn) + z * Math.cos(turn))); } };
 };
 const on = (x: number) => (x > 0 ? 1 : 0);
+/** How far it is through a leap, once every five seconds. */ const hop = (t: number) => Math.min(1, Math.max(0, ((t + 3.4) % 5) - 4) / 0.8) % 1;
 export const rhynieModels = (): Record<RhynieId, () => Model> => ({
   palaeocharinus: turning('palaeocharinus', { act: (t) => ({ reach: on(Math.sin(t * 0.8 - 1.9) - 0.75), grip: on(Math.sin(t * 0.8 - 2.6) - 0.5), feed: on(Math.sin(t * 0.8 - 3.4) - 0.3), groom: on(Math.sin(t * 0.8 + 1.4) - 0.9) }) }),
   crussolum: turning('crussolum', { long: 6, act: (t) => ({ search: on(Math.sin(t * 0.6) - 0.2), reach: on(Math.sin(t * 0.6 - 2) - 0.8), grip: on(Math.sin(t * 0.6 - 2.5) - 0.8) }) }),
-  rhyniella: turning('rhyniella', { act: (t) => ({ feed: on(Math.sin(t * 0.7) - 0.3), jump: on(Math.sin(t * 0.9 - 2) - 0.93) }) }),
+  rhyniella: turning('rhyniella', { size: 5.5, act: (t) => ({ feed: on(Math.sin(t * 1.26 + 0.6) - 0.6), jump: on(0.4 - hop(t)) * on(hop(t)), tumble: hop(t) * Math.PI * 2 }), high: (t) => 2.4 * hop(t) * (1 - hop(t)) }),
   heterocrania: turning('heterocrania', { long: 6, act: (t) => ({ swim: on(Math.sin(t * 0.5 - 1)) }) }),
 });
