@@ -63,7 +63,7 @@ export function graptolite(k: Kit): Kit {
   return k;
 }
 
-const flock = (n: number, k: Kit, roughness: number, coat: number) => new Flock(n, k, { wave: 0, roughness, coat });
+const flock = (n: number, k: Kit, roughness: number, coat: number) => new Flock(n, k, { wave: 0, roughness, coat, grain: 0.25 });
 export const ambonychiaFlock = (n: number, detail: number) => flock(n, ambonychia(new Kit(detail)), 0.6, 0.25);
 export const carneyellaFlock = (n: number, detail: number) => flock(n, carneyella(new Kit(detail)), 0.7, 0.15);
 export const graptoliteFlock = (n: number, detail: number) => flock(n, graptolite(new Kit(detail)), 0.5, 0.4);

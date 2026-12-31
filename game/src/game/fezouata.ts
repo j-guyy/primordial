@@ -5,7 +5,7 @@ import type { Hunting } from './stalker.ts';
 /** The rules of the Moroccan level that need no graphics. Lengths are cm. How fast anything grew, and in how many steps, is chosen for play. */
 export const AGE = 478;
 /** Its fossils reach more than 2 m (doi.org/10.1038/nature14256). No young one has ever been found. */
-export const AEGIROCASSIS_STAGES: Stage[] = [{ name: 'Very young', length: 20, food: 16 }, { name: 'Young', length: 70, food: 28 }, { name: 'Nearly grown', length: 150, food: 34 }, { name: 'Adult', length: 210, food: 0 }];
+export const AEGIROCASSIS_STAGES: Stage[] = [{ name: 'Very young', length: 20, food: 16 }, { name: 'Young', length: 70, food: 28 }, { name: 'Nearly grown', length: 150, food: 30 }, { name: 'Adult', length: 210, food: 0 }];
 /** Bodies of 16 to 22 mm walked in the lines (doi.org/10.1038/s41598-019-51012-3). */
 export const AMPYX_STAGES: Stage[] = [{ name: 'Very young', length: 0.6, food: 7 }, { name: 'Young', length: 1.1, food: 10 }, { name: 'Nearly grown', length: 1.6, food: 9 }, { name: 'Adult', length: 2, food: 0 }];
 /** Estimated from pieces at up to 20 to 30 cm (doi.org/10.1098/rspb.2025.2061). */

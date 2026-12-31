@@ -29,7 +29,7 @@ import * as THREE from 'three/webgpu';
 
 /** A warm sea 20 to 25 m deep, hazy with mud that storms stir up. How green it was is our guess. */
 const BRIGHT: Climate = {
-  below: [0.03, 0.085, 0.075], level: [0.065, 0.235, 0.225], above: [0.27, 0.72, 0.62], haze: 0.0105, absorb: [1.75, 0.9, 0.92], glow: 0.45, sun: 0xfff0cf, sunlight: 3.3, sky: 0x9adfcf, bounce: 0x80714f, skylight: 0.8, fill: 0.62,
+  below: [0.018, 0.066, 0.062], level: [0.036, 0.175, 0.182], above: [0.25, 0.72, 0.64], haze: 0.0088, absorb: [1.6, 0.9, 0.94], glow: 0.55, sun: 0xffedc6, sunlight: 3.5, sky: 0x9adfcf, bounce: 0x80714f, skylight: 0.68, fill: 0.55,
   mirror: [[0.07, 0.07, 0.05], [0.12, 0.3, 0.26], [0.9, 1.35, 1.15]], exposure: 1.06, ripple: 0.8, shafts: 0.1, snow: [0.75, 0.85, 0.7], lamp: 0.5,
 };
 const EDGE = 1500;

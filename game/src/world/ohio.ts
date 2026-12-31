@@ -11,7 +11,7 @@ import type { Danger } from './shoal.ts';
 import { DISC, type Held, type Stuck } from './settlers.ts';
 import { CLAM } from '../creature/settlers.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { attribute, cameraPosition, cameraViewMatrix, cos, float, hash, instanceIndex, interleavedGradientNoise, mix, normalView, positionLocal, positionViewDirection, positionWorld, screenCoordinate, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraPosition, cameraViewMatrix, cos, float, hash, instanceIndex, interleavedGradientNoise, mix, normalView, normalWorldGeometry, positionLocal, positionViewDirection, positionWorld, screenCoordinate, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { clamp, lerp, noise2, rng, smooth } from '../core/noise.ts';
 import type { Company, Seen } from '../game/chapter.ts';
 import type { Obstacle } from './flora.ts';
@@ -22,7 +22,7 @@ import { Storm } from './storm.ts';
 import type { Local } from './community.ts';
 import type { Ground } from '../creature/walker.ts';
 import type { Terrain } from './terrain.ts';
-import { cuticleTexture, spongeTexture } from './textures.ts';
+import { cuticleTexture, maskTexture, spongeTexture } from './textures.ts';
 import { HIDE, hollow, settled } from './wet.ts';
 
 /** The empty nautiloid shells that lie about, for whoever comes near. */
@@ -54,8 +54,8 @@ export function skin(nu: number, nv: number, f: (u: number, v: number) => [numbe
 
 // ---------------------------------------------------------------- shells and scraps
 /** One half of a Rafinesquina or Strophomena: a thin half-moon with a straight hinge, 1 unit wide. uv is along the ribs and across them. */
-export const valve = (whole = 1) => skin(5, Math.round(22 * whole) + 2, (u, v) => {
-  const a = v * Math.PI * whole, c = Math.cos(a), s = Math.sin(a), R = 1 / Math.pow(Math.pow(Math.abs(c) / 0.5, 2.5) + Math.pow(Math.abs(s) / 0.74, 2.5), 1 / 2.5), r = R * (0.03 + 0.97 * u), edge = whole < 1 ? 1 - 0.3 * noise2(v * 7, 3, 5) * smooth(0.5, 1, u) : 1;
+export const valve = (whole = 1) => skin(whole < 1 ? 7 : 5, Math.round(22 * whole) + 2, (u, v) => {
+  const a = v * Math.PI * whole + (whole < 1 ? 0.17 * (noise2(u * 6, 1.7, 8) - 0.5) * (v > 0.5 ? smooth(0.55, 1, v) * 1.5 : smooth(0.45, 0, v)) : 0), c = Math.cos(a), s = Math.sin(a), R = 1 / Math.pow(Math.pow(Math.abs(c) / 0.5, 2.5) + Math.pow(Math.abs(s) / 0.74, 2.5), 1 / 2.5), r = R * (0.03 + 0.97 * u), edge = whole < 1 ? 1 - 0.3 * noise2(v * 7, 3, 5) * smooth(0.5, 1, u) : 1;
   return [c * r * edge, 0.15 * (1 - u ** 2.6) * smooth(-0.12, 0.2, u) + 0.012, s * r * edge - 0.3];
 }, (u, v) => [u, v * whole]);
 /** A plump, strongly ribbed shell with both halves shut, like Platystrophia or Hebertella. */
@@ -161,8 +161,8 @@ class Litter {
 export function thicket(seed: number, detail: number): THREE.BufferGeometry {
   const rand = rng(seed), parts: THREE.BufferGeometry[] = [], lumps: number[] = [];
   const twig = (from: THREE.Vector3, dir: THREE.Vector3, long: number, r: number, left: number) => {
-    const a = from, b = a.clone().addScaledVector(dir, long * 0.5).add(new THREE.Vector3((rand() - 0.5) * 0.25, 0, (rand() - 0.5) * 0.25)), c = b.clone().addScaledVector(dir, long * 0.5), curve = new THREE.CatmullRomCurve3([a, b, c]), sides = Math.round(6 * detail) + 1, g = new THREE.TubeGeometry(curve, left ? 4 : 6, r, sides), p = g.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3(), m = new THREE.Vector3(), n = left ? 4 : 6;
-    const tips = new Float32Array(p.count); for (let i = 0; i <= n; i++) { curve.getPointAt(i / n, m); const t = i / n, k = left ? lerp(1, 0.9, t) * (1 + 0.1 * Math.sin(t * 7 + seed)) : lerp(1, 0.72, t) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.72) / 0.28) ** 2)); for (let q = 0; q <= sides; q++) { const j = i * (sides + 1) + q; v.fromBufferAttribute(p, j).sub(m).multiplyScalar(k).add(m); p.setXYZ(j, v.x, v.y, v.z); tips[j] = left ? 0 : t; } }
+    const a = from, b = a.clone().addScaledVector(dir, long * 0.5).add(new THREE.Vector3((rand() - 0.5) * 0.25, 0, (rand() - 0.5) * 0.25)), c = b.clone().addScaledVector(dir, long * 0.5), curve = new THREE.CatmullRomCurve3([a, b, c]), n = left ? 4 : 8, sides = Math.round(6 * detail) + (left ? 1 : 3), g = new THREE.TubeGeometry(curve, n, r, sides), p = g.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3(), m = new THREE.Vector3(), end = (i: number) => (left ? i / n : i < 4 ? i * 0.2 : [0.76, 0.88, 0.96, 0.99, 1][i - 4]);
+    const tips = new Float32Array(p.count); for (let i = 0; i <= n; i++) { const t = end(i), k = left ? lerp(1, 0.9, t) * (1 + 0.1 * Math.sin(t * 7 + seed)) : lerp(1, 0.86, t) * (1 + 0.07 * Math.sin(t * 9 + seed)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.76) / 0.24) ** 2)); curve.getPointAt(i / n, m); const on = curve.getPointAt(t); for (let q = 0; q <= sides; q++) { const j = i * (sides + 1) + q; v.fromBufferAttribute(p, j).sub(m).multiplyScalar(k).add(on); p.setXYZ(j, v.x, v.y, v.z); tips[j] = left ? 0 : t; } }
     const at = g.attributes.uv as THREE.BufferAttribute; for (let j = 0; j < at.count; j++) at.setXY(j, at.getY(j) * 2, at.getX(j) * long * 0.7);
     g.computeVertexNormals(); g.setAttribute('tip', new THREE.BufferAttribute(tips, 1)); parts.push(g); for (const q of [a, b]) lumps.push(q.x, q.y, q.z, r * 1.25); if (!left) { lumps.push(c.x, c.y, c.z, r); return; }
     const turn = rand() * 6.28, forks = rand() < 0.18 ? 3 : 2, open = 0.42 + rand() * 0.2;
@@ -181,7 +181,7 @@ export function horn(seed: number): THREE.BufferGeometry {
   const rand = rng(seed), bend = 0.9 + rand() * 0.8, at = (t: number) => new THREE.Vector3(Math.sin(t * bend) * 4.2 * t, -0.9 + 5.4 * t * (1 - 0.14 * t), 0), R = (t: number) => 0.28 + 1.25 * Math.pow(t, 0.8), N = new THREE.Vector3(), B = new THREE.Vector3(0, 0, 1), T = new THREE.Vector3();
   const place = (t: number, r: number, a: number): [number, number, number] => { const c = at(t); T.copy(at(t + 0.01)).sub(at(t - 0.01)).normalize(); N.crossVectors(B, T).normalize(); return [c.x + N.x * Math.cos(a) * r, c.y + N.y * Math.cos(a) * r, Math.sin(a) * r]; };
   const stone: Paint = [0.42, 0.36, 0.27], flesh: Paint = [0.5, 0.2, 0.13], pale: Paint = [0.72, 0.5, 0.3];
-  const parts = [tinted(skin(34, 36, (u, v) => { const a = v * 6.2832; return place(u, R(u) * (1 + 0.035 * Math.sin(u * 47) + 0.03 * Math.sin(u * 13) + 0.018 * Math.cos(a * 22)), a); }), stone), tinted(skin(8, 36, (u, v) => place(1 - 0.12 * Math.sin(u * 1.57), R(1) * (1 - u) * 0.98, v * 6.2832)), flesh)];
+  const parts = [tinted(skin(34, 36, (u, v) => { const a = v * 6.2832; return place(u, R(u) * (1 + 0.035 * Math.sin(u * 47) + 0.03 * Math.sin(u * 13) ), a); }), stone), tinted(skin(8, 36, (u, v) => place(1 - 0.12 * Math.sin(u * 1.57), R(1) * (1 - u) * 0.98, v * 6.2832)), flesh)];
   for (let i = 0; i < 30; i++) { const a = (i / 30) * 6.2832, k = i % 2 ? 0.8 : 1, root = new THREE.Vector3(...place(0.96, R(1) * 0.74 * k, a)), out = new THREE.Vector3(...place(1.12, R(1) * 1.15 * k, a)), tip = new THREE.Vector3(...place(1.17 + 0.05 * k, R(1) * (1.55 + 0.25 * rand()) * k, a + 0.12)); const c = new THREE.CatmullRomCurve3([root, out, tip]), g = new THREE.TubeGeometry(c, 5, 0.085, 5), p = g.attributes.position as THREE.BufferAttribute, w = new THREE.Vector3(), m = new THREE.Vector3(); for (let n = 0; n < p.count; n++) { const t = Math.floor(n / 6) / 5; c.getPointAt(t, m); w.fromBufferAttribute(p, n).sub(m).multiplyScalar(1.15 * Math.sqrt(1.0001 - t ** 3)).add(m); p.setXYZ(n, w.x, w.y, w.z); } g.computeVertexNormals(); parts.push(tinted(g, (n) => { const t = Math.floor(n / 6) / 5; return flesh.map((c, q) => lerp(c, pale[q], t)) as Paint; })); }
   const g = mergeGeometries(parts); Object.assign(g.userData, { lumps: [0.1, 0.1, 0, 0.8, 0.9, 1.8, 0, 1.1, 2.1, 3.1, 0, 1.4], tall: 5 }); return g;
 }
@@ -256,16 +256,27 @@ function swaying(): THREE.Material {
 /** Moss animals: stony twigs covered in pinprick holes, each the home of one tiny animal. Their colours are guesses. */
 export function mossy(size: number, one: Paint, two: Paint): THREE.Material {
   const m = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.75 }), t = texture(spongeTexture(size), uv().mul(1.6)), root = attribute('root', 'vec4') as any, tip = attribute('tip', 'float') as any, base = mix(vec3(...one), vec3(...two), root.w), rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(2);
-  const c = mix(base.mul(mix(float(0.45), float(1.05), smoothstep(0.2, 0.75, t.a))), vec3(0.78, 0.66, 0.5), smoothstep(0.35, 1, tip).mul(0.75)); m.colorNode = vec4(settled(c.mul(hollow(t.b)), MUD, 0.45, 9), 1); m.emissiveNode = c.mul(rim).mul(0.08);
+  const c = mix(base.mul(mix(float(0.45), float(1.05), smoothstep(0.2, 0.75, t.a))), base.mul(1.25).add(vec3(0.2, 0.16, 0.1)), smoothstep(0.3, 1, tip).mul(0.7)); m.colorNode = vec4(settled(c.mul(hollow(t.b)), MUD, 0.45, 9), 1); m.emissiveNode = c.mul(rim).mul(0.08);
   m.normalNode = normalView.add(cameraViewMatrix.mul(vec4(t.x.sub(0.5), 0, t.y.sub(0.5), 0)).xyz.mul(0.8)).normalize(); return m;
 }
 const stony = (size: number, scale: number) => { const m = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.6, ior: HIDE, side: THREE.DoubleSide }), t = texture(cuticleTexture(size), uv().mul(vec2(scale, 3))); m.colorNode = vec4(settled((attribute('color', 'vec3') as any).mul(t.a.mul(0.7).add(0.62)).mul(hollow(t.b, 0.7)), MUD, 0.7, 11), 1); m.vertexColors = false; m.normalNode = normalView.add(cameraViewMatrix.mul(vec4(t.x.sub(0.5), 0, t.y.sub(0.5), 0)).xyz.mul(0.6)).normalize(); return m; };
+
+/** The wall of a horn coral: ribs that run down its length, one for each of the walls inside, crossed by fine rings and coarse wrinkles of growth. */
+const horned = (size: number) => { const m = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.72, ior: HIDE, side: THREE.DoubleSide }), at = uv(), t = texture(spongeTexture(size), at.mul(vec2(2, 3))), paint = attribute('color', 'vec3') as any, stone = smoothstep(0.62, 0.75, paint.y.div(paint.x)), a = at.y.mul(6.2832 * 40), rib = sin(a).mul(0.5).add(0.5), ring = sin(at.x.mul(150).add(sin(at.x.mul(31)).mul(3)).add(t.a.mul(2))).mul(0.5).add(0.5), old = smoothstep(0.75, 0.1, at.x);
+  const hard = paint.mul(rib.mul(0.5).add(0.6)).mul(ring.mul(0.28).add(0.8)).mul(t.a.mul(0.6).add(0.7)).mul(mix(vec3(1), vec3(0.72, 0.78, 0.55), old)); m.vertexColors = false; m.colorNode = vec4(settled(mix(paint, hard, stone), MUD, 0.6, 7), 1);
+  m.normalNode = normalView.add(cameraViewMatrix.mul(vec4(cos(a).mul(0.3).mul(stone), t.y.sub(0.5).mul(0.5), cos(a).mul(-0.2).mul(stone), 0)).xyz).normalize(); return m; };
+/** Stromatocerium: thin sheets of lime, one on the other, that show as lines round its sides, with small knobs, darker living skin and pale scars on top. */
+const layered = () => {
+  const m = rooted(MUD, 0, 14), was = m.colorNode as any, w = positionWorld as any, blot = texture(maskTexture(256), w.xz.div(31)) as any, fine = texture(maskTexture(256), w.zx.div(9)) as any, steep = smoothstep(0.97, 0.7, (normalWorldGeometry as any).y.abs()) as any;
+  const line = sin(w.y.mul(9).add(blot.g.mul(7)).add(fine.a.mul(1.6))).mul(0.5).add(0.5) as any, skin = mix(vec3(0.62, 0.5, 0.5), vec3(1.12, 0.98, 0.78), smoothstep(0.3, 0.7, blot.g.add(fine.a.sub(0.5).mul(0.6)))) as any, knob = smoothstep(0.35, 0.75, fine.a) as any;
+  const c = was.xyz.mul(skin).mul(mix(knob.mul(0.5).add(0.68), line.mul(0.55).add(0.55), steep)) as any; m.colorNode = vec4(mix(c, vec3(0.4, 0.35, 0.26), smoothstep(0.62, 0.8, blot.r).mul(0.4)), 1); return m;
+};
 
 /** Models for the database. */
 export const stander = (id: 'batostoma' | 'cyphotrypa' | 'grewingkia' | 'glyptocrinus', size: number) => (): Model => {
   const group = new THREE.Group(), painted = () => new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }), [g, m, tall, mid] = ({
     batostoma: () => [thicket(60, 1.6), mossy(size / 2, [0.5, 0.25, 0.12], [0.5, 0.36, 0.17]), 5, 2.2], cyphotrypa: () => [dome(31), mossy(size / 2, [0.5, 0.25, 0.12], [0.5, 0.36, 0.17]), 3, 1.1],
-    grewingkia: () => [horn(41), stony(size / 2, 9), 4.4, 2.2], glyptocrinus: () => [lily(20, 1.4), painted(), 6.6, 3.4] } as Record<string, () => [THREE.BufferGeometry, THREE.Material, number, number]>)[id]();
+    grewingkia: () => [horn(41), horned(size / 2), 4.4, 2.2], glyptocrinus: () => [lily(20, 1.4), painted(), 6.6, 3.4] } as Record<string, () => [THREE.BufferGeometry, THREE.Material, number, number]>)[id]();
   const n = g.attributes.position.count; g.setAttribute('root', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.computeBoundingBox(); const b = g.boundingBox!, mesh = new THREE.Mesh(g, m), k = tall / b.max.y; mesh.scale.setScalar(k); mesh.position.set(-0.5 * k * (b.min.x + b.max.x), 0, -0.5 * k * (b.min.z + b.max.z)); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
   if (id === 'batostoma') { const foot = dome(31); foot.setAttribute('root', new THREE.BufferAttribute(new Float32Array(foot.attributes.position.count * 4), 4)); const f = new THREE.Mesh(foot, m); f.scale.set(0.3, 0.16, 0.3).multiplyScalar(k * 1.3); f.position.copy(mesh.position); f.castShadow = f.receiveShadow = true; group.add(f); }
   return { group, size: 4.4, mid };
@@ -313,7 +324,7 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
   lay(70, 96); lay(-128, 60); for (let i = 0; i < 70; i++) { const a = rand() * 6.2832, r = 160 + Math.sqrt(rand()) * edge, x = Math.cos(a) * r, z = Math.sin(a) * r; if (free(x, z, 30)) lay(x, z); }
 
   // Gardens: moss animals make the thickets, and sea lilies rise in clumps beside them.
-  const twigA = mossy(tex, [0.5, 0.25, 0.12], [0.5, 0.36, 0.17]), twigB = mossy(tex, [0.4, 0.19, 0.2], [0.34, 0.27, 0.3]), bush = [0, 1, 2, 3].map((i) => stand(thicket(60 + i * 7, fine), i % 2 ? twigB : twigA, 26, 420)), low = [0, 1].map((i) => stand(dome(30 + i), i ? twigA : twigB, 24, 380)), sway = swaying(), lilies = [0, 1, 2].map((i) => stand(lily(20 + i, fine, i === 1), sway, 46, 460)), perches: Perch[] = [], corals = [0, 1].map((i) => stand(horn(40 + i), stony(tex, 2), 30, 330));
+  const twigA = mossy(tex, [0.5, 0.25, 0.12], [0.5, 0.36, 0.17]), twigB = mossy(tex, [0.4, 0.19, 0.2], [0.34, 0.27, 0.3]), bush = [0, 1, 2, 3].map((i) => stand(thicket(60 + i * 7, fine), i % 2 ? twigB : twigA, 26, 420)), low = [0, 1].map((i) => stand(dome(30 + i), i ? twigA : twigB, 24, 380)), sway = swaying(), lilies = [0, 1, 2].map((i) => stand(lily(20 + i, fine, i === 1), sway, 46, 460)), perches: Perch[] = [], corals = [0, 1].map((i) => stand(horn(40 + i), horned(tex), 30, 330));
   const area = Math.PI * (edge + 200) ** 2, gardens: [number, number][] = [[52, 58], [-64, 40], [18, 120]]; for (let i = 0; i < area / 30000; i++) { const a = rand() * 6.2832, r = Math.sqrt(rand()) * (edge + 200); gardens.push([Math.cos(a) * r, Math.sin(a) * r]); }
   const beside = (g: [number, number], wide: number): [number, number] => { const a = rand() * 6.2832, r = Math.sqrt(rand()) * wide; return [g[0] + Math.cos(a) * r, g[1] + Math.sin(a) * r]; };
   for (const g of gardens) {
@@ -327,10 +338,10 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
 
   // Between the gardens: bushes of tubes (Prismostylus), low wavy mounds laid down by sponges, and green balls of seaweed on the shells and rubble. The first two are solid, or walked over when they are low.
   const own = rng(4461), tubes = [1, 2].map((s) => { const g = shaped(tubebush(new Kit(fine), s)); g.userData = { lumps: [0, 0.35, 0, 0.42, 0, 0.62, 0, 0.36, 0.5, 0.42, 0, 0.36, -0.5, 0.42, 0, 0.36, 0, 0.42, 0.5, 0.36, 0, 0.42, -0.5, 0.36], tall: 1 }; return g; }), sheets = [1, 2].map((s) => { const g = shaped(sheetmound(new Kit(fine), s)).scale(1, 0.42, 1); g.userData = { lumps: [0, -0.42, 0, 0.84, 0.45, -0.32, 0.2, 0.62, -0.4, -0.32, 0.3, 0.62, 0, -0.32, -0.5, 0.62], tall: 0.44 }; return g; });
-  const garden = new Garden(terrain), firm = rooted(MUD, 0, 14), solidly = (id: string, shapes: THREE.BufferGeometry[], most: number, count: number, size: [number, number], sites: [number, number][]) => { const spots: Spot[][] = shapes.map(() => []); for (let i = 0, k = 0; k < count && i < count * 12; i++) { const a = own() * 6.2832, d = Math.sqrt(own()) * (edge + 200), [x, z] = sites[i] ?? [Math.cos(a) * d, Math.sin(a) * d], R = lerp(size[0], size[1], own() ** 1.6), n = k % shapes.length; if (!free(x, z, R)) continue; k++; const yaw = own() * 6.2832, y = terrain.height(x, z), from = shapes[n].userData.lumps as number[], to = new Float32Array(from.length); let wide = 0; for (let j = 0; j < from.length; j += 4) { const X = (from[j] * Math.cos(yaw) + from[j + 2] * Math.sin(yaw)) * R, Z = (from[j + 2] * Math.cos(yaw) - from[j] * Math.sin(yaw)) * R; to.set([x + X, y + from[j + 1] * R, z + Z, from[j + 3] * R], j); wide = Math.max(wide, Math.hypot(X, Z) + from[j + 3] * R * 0.8); }
+  const garden = new Garden(terrain), firm = rooted(MUD, 0, 14), solidly = (id: string, shapes: THREE.BufferGeometry[], most: number, count: number, size: [number, number], sites: [number, number][], coat = firm) => { const spots: Spot[][] = shapes.map(() => []); for (let i = 0, k = 0; k < count && i < count * 12; i++) { const a = own() * 6.2832, d = Math.sqrt(own()) * (edge + 200), [x, z] = sites[i] ?? [Math.cos(a) * d, Math.sin(a) * d], R = lerp(size[0], size[1], own() ** 1.6), n = k % shapes.length; if (!free(x, z, R)) continue; k++; const yaw = own() * 6.2832, y = terrain.height(x, z), from = shapes[n].userData.lumps as number[], to = new Float32Array(from.length); let wide = 0; for (let j = 0; j < from.length; j += 4) { const X = (from[j] * Math.cos(yaw) + from[j + 2] * Math.sin(yaw)) * R, Z = (from[j + 2] * Math.cos(yaw) - from[j] * Math.sin(yaw)) * R; to.set([x + X, y + from[j + 1] * R, z + Z, from[j + 3] * R], j); wide = Math.max(wide, Math.hypot(X, Z) + from[j + 3] * R * 0.8); }
       const h = (shapes[n].userData.tall as number) * R; spots[n].push({ x, z, size: R, yaw, tilt: 0, sink: 0 }); solids.add(x, z, to); mounds.push({ x, z, wide, y, top: y + h, lumps: to }); obstacles.push({ x, z, r: wide * 0.6, wide, h, top: y + h, slim: false }); tall.push({ x, z, r: wide, top: y + h }); taken.push([x, z, wide]); }
-    shapes.forEach((g, n) => garden.add([g], firm, Math.max(6, Math.round(most * (0.4 + 0.6 * density) / shapes.length)), spots[n], { id })); };
-  solidly('tetradium', tubes, 40, 230, [4.5, 11], [[-46, -52], [66, -28], [-20, 78]]); solidly('stromatocerium', sheets, 36, 190, [7, 19], [[30, -70], [-88, -14]]);
+    shapes.forEach((g, n) => garden.add([g], coat, Math.max(6, Math.round(most * (0.4 + 0.6 * density) / shapes.length)), spots[n], { id })); };
+  solidly('tetradium', tubes, 40, 230, [4.5, 11], [[-46, -52], [66, -28], [-20, 78]]); solidly('stromatocerium', sheets, 36, 190, [7, 19], [[30, -70], [-88, -14]], layered());
   const balls = beds(4462, { clumps: Math.round(620 * (0.5 + density / 2)), each: [2, 8], apart: 13, size: [1.6, 6.4], mostly: 2.4, tilt: 0.3, at: (r, i) => { const a = r() * 6.2832, d = Math.sqrt(r()) * (edge + 200); return i < 4 ? [[26, 20], [-30, 14], [12, -34], [-14, -26]][i] as [number, number] : [Math.cos(a) * d, Math.sin(a) * d]; }, ok: (x, z) => Math.hypot(x, z) > 12 && taken.every(([a, b, c]) => Math.hypot(a - x, b - z) > c * 0.8 + 2) });
   garden.add([1, 2, 3].map((s) => shaped(ballweed(new Kit(fine), s))), rooted(MUD, 0.8, 5), Math.round(210 * (0.4 + 0.6 * density)), balls, { id: 'cyclocrinites' }); group.add(garden.group);
   garden.note('batostoma', standing(bush)); garden.note('cyphotrypa', standing(low)); garden.note('grewingkia', standing(corals)); garden.note('glyptocrinus', standing(lilies, 26));

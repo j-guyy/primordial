@@ -1,4 +1,4 @@
-// Usage: node tools/megalograptus.cjs low [careful|careless|calm|touch]: a whole life that way, or a phone, or without one bumping into things.
+// Usage: node tools/megalograptus.cjs low [careful|careless|calm|touch|strike]: a whole life that way, or a phone, or striking back at a hunter, or without one bumping into things.
 // Plays the life of Megalograptus in the built game through its real controls.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 (async () => {
@@ -35,7 +35,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     const name = calm ? 'calm sea' : careful ? 'careful life' : 'careless life', page = await open('&period=ordovician&manual'); if (calm) await page.click('#calm'); await page.click('#start'); await enter(page);
     const r = await page.evaluate(([careful]) => {
       const P = window.primordial, G = P.play, L = G.life, out = { stages: [], seen: {}, storms: 0, bites: [], by: [], meals: {} }; let t = 0, hurt = false, was = 'calm', dead = 0, chewing = false, t0 = performance.now();
-      while (t < 1500 && (!L.adult || (!careful && !L.deaths)) && performance.now() - t0 < 70000) {
+      while (t < 1500 && (!L.adult || (!careful && !L.deaths)) && performance.now() - t0 < 130000) {
         if (L.adult && !careful) { L.stage = 0; out.stages.length = 0; G.begin(); }
         if (L.alive) { think(careful); dead = 0; } else { press([]); if (!dead) out.by.push([Math.round(t), L.stage, G.dead ? 'rival' : 'hunger', L.soft > 0.15 ? 'soft' : '']); dead += 0.1; if (dead > 4) { P.controls.enabled = true; G.begin(); } }
         P.step(1 / 30, 3); t += 0.1; if (L.wound > 0 !== hurt) { hurt = L.wound > 0; if (hurt) out.bites.push([Math.round(t), G.sea.community.storm.push > 0.3 ? 'surge' : 'rival']); } if (out.stages.length < L.stage) out.stages.push(Math.round(t));
@@ -67,6 +67,17 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     check(v.names.join() === 'Swim,Rake,Seize,Hurry', 'touch: the buttons carry its own names'); check(v.up > 1.5, 'touch: Swim lifts it off the bottom'); check(v.dig > 0.5, 'touch: Rake digs in'); check(v.reach > 0, 'touch: Seize lunges'); check(v.moved > 4, 'touch: the stick moves it'); check(v.dashed > v.moved * 1.2, 'touch: Hurry is faster than walking'); check(v.swap.join() === 'isotelus,Moult,megalograptus,Seize,treptoceras,Drop,megalograptus,Seize', 'changing animals changes the buttons');
     return c.close();
   };
+  // Hunted: the red ring and the hint come up before the bite, and one press then drives the hunter off. A miss says why.
+  const strike = async () => {
+    const page = await open('&period=ordovician&manual'); await page.click('#start'); await enter(page);
+    const r = await page.evaluate(() => {
+      const P = window.primordial, G = P.play, a = G.player, L = G.life, s = G.scorpions[0], tip = () => document.querySelector('#tip').textContent, out = { hint: 0, hits: 0, bites: 0, tries: 0 }; G.sea.community.storm.wait = 1e9; P.step(1 / 30, 60);
+      for (let n = 0; n < 6; n++) { G.begin(); L.grace = 0; L.wear = 0; L.wound = 0; L.energy = 1; let done = false; out.tries++; const S = s.body.size, w = s.body.yaw; s.hunger.reset(); s.mind.begin(s.body.position.x / S, s.body.position.z / S); s.hunger.lure(s.mind, a.position.x / S, a.position.z / S);
+        for (let i = 0; i < 900 && !done; i++) { const b = s.body.position; L.energy = 1; P.controls.yaw = Math.atan2(a.position.x - b.x, a.position.z - b.z); const near = Math.hypot(b.x - a.position.x, b.z - a.position.z) < L.length * 2.2, now = /strike back/.test(tip()) && !!G.foe; if (now) out.hint++; const off = Math.abs(Math.atan2(Math.sin(Math.atan2(b.x - a.position.x, b.z - a.position.z) - a.yaw), Math.cos(Math.atan2(b.x - a.position.x, b.z - a.position.z) - a.yaw))); (out.log ??= []).push(`${s.mind.mood} ${(Math.hypot(b.x - a.position.x, b.z - a.position.z)/L.length).toFixed(1)} ${off.toFixed(1)} ${G.foe ? 'F' : ''}`); press(now ? (i % 2 ? ['KeyF'] : []) : off > 0.3 ? ['KeyW'] : []); P.step(1 / 30, 1); if (/You struck back/.test(tip())) { out.hits++; done = true; } if (L.wound > 0 || !L.alive) { out.bites++; done = true; L.wound = 0; } } press([]); P.step(1 / 30, 10); }
+      G.begin(); P.step(1 / 30, 200); G.told.delete('x'); L.grace = 1e9; for (let i = 0; i < 300 && !out.miss; i++) { if (!G.target) press(i % 4 < 2 ? ['KeyF'] : []); else press(['KeyW', 'ShiftLeft']); P.step(1 / 30, 2); if (/^(Too|Nothing was|You were not|It slipped)/.test(tip())) out.miss = tip(); } press([]); return out;
+    });
+    const log = r.log; delete r.log; if (process.argv[4]) console.log(log.filter((x) => /chase|notice/.test(x)).filter((x, i, a) => i % 4 === 0 || /F/.test(x)).slice(0, 90).join('; ')); console.log(r); check(r.hint > 0 && r.hits >= 1, `struck back in ${r.hits} of ${r.tries} tries, bitten in ${r.bites}`); check(!!r.miss, 'a miss says why'); return page.context().close();
+  };
   // Solid things: it comes to rest against them, also while swimming and lunging, and is never thrown back.
   const solid = async () => {
     const page = await open('&period=ordovician&manual'); await page.click('#start'); await enter(page);
@@ -78,6 +89,6 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     });
     console.log(r); check(r.back < 0.15, 'nothing solid throws it back'); check(r.sunk < 0, 'the camera stays above the mud'); check(r.edge < 1540, 'the current holds it inside the level'); return page.context().close();
   };
-  const only = process.argv[3]; await (only === 'careful' ? life(true) : only === 'careless' ? life(false) : only === 'calm' ? life(true, true) : only === 'touch' ? touch() : solid());
+  const only = process.argv[3]; await (only === 'careful' ? life(true) : only === 'careless' ? life(false) : only === 'calm' ? life(true, true) : only === 'touch' ? touch() : only === 'strike' ? strike() : solid());
   check(!errors.length, `no errors ${errors.join('; ')}`); await b.close(); srv.close(); if (fail.length) process.exit(1);
 })().catch((e) => { console.error(e); process.exit(1); });
