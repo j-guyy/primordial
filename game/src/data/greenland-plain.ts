@@ -14,5 +14,5 @@ const TELL: Record<string, { intro: string; lived: Note[]; observe?: string; und
 };
 export const PLAIN_ANIMALS: Creature[] = Object.entries(TELL).map(([id, t]) => {
   const k = GREENLAND[id], cm = k.lengthCm; return { id, name: k.name, full: k.name, kind: k.kind, size: cm >= 100 ? `About ${(cm / 100).toFixed(1).replace(/\.0$/, '')} m long` : `About ${cm} cm long`, lengthCm: cm, ready: true, intro: t.intro, toObserve: t.observe ?? LOOK, toUnderstand: t.understand ?? GROW,
-    lived: t.lived, known: [...k.known.map((n, i) => (i ? n : { ...n, source: k.source })), ...(k.found ? [{ text: `Known from: ${k.found.toLowerCase()}.`, evidence: 'fossil', source: k.source } as Note] : []), g(`What we made up in the model: ${k.made.charAt(0).toLowerCase()}${k.made.slice(1)}`)] };
+    lived: t.lived, known: [...k.known.map((n) => (n.source || n.evidence === 'guess' ? n : { ...n, source: k.source })), ...(k.found ? [{ text: `Known from: ${k.found.toLowerCase()}.`, evidence: 'fossil', source: k.source } as Note] : []), g(`What we made up in the model: ${k.made.charAt(0).toLowerCase()}${k.made.slice(1)}`)] };
 });
