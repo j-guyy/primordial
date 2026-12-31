@@ -36,7 +36,7 @@ export class Eased {
     if (this.before < 0 || !(dt > 0) || dt > 0.25 || far > length * 1.2 + 0.5 || Math.abs(length - this.length) > length * 0.5) { now.set(to); was.set(to); speed.fill(0); pace.fill(0); this.length = length; return now; }
     this.length = length; const n = nimble(length), soon = 1 - Math.exp(-14 * dt);
     for (let i = 0; i < 10; i++) {
-      const turns = i === 3 || i === 8 || i === 9, quick = i < 3 ? 16 : i === 3 ? n : i === 4 ? n * 0.8 : i === 5 ? 9 : i === 6 ? 8 : i === 7 ? 20 : 7;
+      const turns = i === 3 || i === 4 || i === 8 || i === 9, quick = i < 3 ? 16 : i === 3 ? n : i === 4 ? n * 0.8 : i === 5 ? 9 : i === 6 ? 8 : i === 7 ? 20 : 7;
       // Its place and its beat follow without falling behind: it aims for where they are going, not for where they are.
       if (i === 5 && Math.abs(to[5] - was[5]) > 2) { now[5] = to[5]; speed[5] = pace[5]; continue; }
       if (i < 3 || i === 5) pace[i] += ((to[i] - was[i]) / dt - pace[i]) * soon; const drift = pace[i];

@@ -51,7 +51,7 @@ export class TreptocerasLife extends OhioLife {
   }
   get view() { const L = this.life.length, d = this.diver, scale = Math.pow(L / 7.2, 0.82) * 1.6; return { position: this.player.position, yaw: d.yaw, scale, steps: 0, weight: 0, digging: 0, swimming: clamp(d.jetted < 1 ? 1 - d.jetted : 0), foot: d.height < L * 0.5 ? scale * 0.18 : 0.05 }; }
 
-  override forage() { const d = this.diver, y = this.sea.terrain.height(d.x, d.z); return closest({ x: d.x, y, z: d.z }, [...this.burrows.list.filter((b) => b.state === 'out').map((b) => ({ x: b.wx, y, z: b.wz })), ...this.sea.community.small.bugs.filter((b) => b.act <= SHUT).map((b) => ({ x: b.x, y, z: b.z }))]); }
+  override forage() { const d = this.diver, y = this.sea.terrain.height(d.x, d.z); return closest(this.player.position, [...this.burrows.list.filter((b) => b.state === 'out').map((b) => ({ x: b.wx, y, z: b.wz })), ...this.sea.community.small.bugs.filter((b) => b.act <= SHUT).map((b) => ({ x: b.x, y, z: b.z }))]); }
 
   protected override freshest() {
     const S = this.life.stage, g = this.herd.grown.body.position, H = this.scorpions[0].hunger, y = g.y; if (S === HOLDS) return this.herd.young.body.group.visible ? this.herd.young.body.position : null;

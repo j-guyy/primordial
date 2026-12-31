@@ -49,6 +49,8 @@ export function layOut(seed = 420): Lagoon {
 /** How far it is from here to the nearest and the second nearest mound. */
 export function beside(L: Lagoon, p: Spot): [number, number] { let a = 1e9, b = 1e9; for (const m of L.mounds) { const d = far(m, p) - m.r; if (d < a) { b = a; a = d; } else if (d < b) b = d; } return [a, b]; }
 /** Whether an animal of this length sits in a crack between two mounds. */
+/** A place to start from, this far from a point: the way given, or the next one round that is clear of the mounds. */
+export function clearing(L: Lagoon, at: Spot, x: number, z: number): Spot { const r = Math.hypot(x, z), way = Math.atan2(x, z); let best = { x: at.x + x, z: at.z + z }, most = -1e9; for (let k = 0; k < 16; k++) { const a = way + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.4, p = { x: at.x + Math.sin(a) * r, z: at.z + Math.cos(a) * r }, room = inland(p.x, p.z) > -120 ? -1e8 : beside(L, p)[0]; if (room > 22) return p; if (room > most) { most = room; best = p; } } return best; }
 export const CRACK = 6, cracked = (L: Lagoon, p: Spot, length: number): boolean => { if (length > CRACK) return false; const [a, b] = beside(L, p); return a < 4.6 && b < 6.4; };
 /** The nearest crack that it can get into. */
 export function crack(L: Lagoon, p: Spot, reach = 1e9): Spot | null {
@@ -103,10 +105,12 @@ export interface Runner extends Spot { yaw: number; left: number; age: number; s
 export class Lodgers {
   readonly loose: Runner[] = []; readonly husks: Husk[]; private rand: () => number;
   constructor(husks: Husk[], rand: () => number = Math.random) { this.husks = husks; this.rand = rand; }
+  /** Who lives under this one: a small scorpion, or now and then one of the smaller swimmers. */
+  kind(h: Husk): Runner['kind'] { return (this.husks.indexOf(h) * 7) % 10 < 3 ? 'diploaspis' : 'proscorpius'; }
   /** Somebody walks into a skin. It tips and slides, and whoever lives under it runs away from them. */
   nudge(h: Husk, from: Spot, push: number): Runner | null {
     const d = far(h, from) || 1, x = (h.x - from.x) / d, z = (h.z - from.z) / d; h.vx = x * push; h.vz = z * push; h.tip = Math.max(h.tip, 0.8); if (!h.lodger) return null; h.lodger = false; h.wait = 24 + this.rand() * 20;
-    const yaw = Math.atan2(x, z) + (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 0.5), small = this.rand() < 0.3, r: Runner = { x: h.x + Math.sin(yaw) * 5, z: h.z + Math.cos(yaw) * 5, yaw, left: 3.6, age: 0, seed: this.rand() * 9, kind: small ? 'diploaspis' : 'proscorpius', length: small ? 2.6 : lerp(2.6, 4, this.rand()), turn: 0 }; this.loose.push(r); return r;
+    const yaw = Math.atan2(x, z) + (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 0.5), small = this.kind(h) === 'diploaspis', r: Runner = { x: h.x + Math.sin(yaw) * 5, z: h.z + Math.cos(yaw) * 5, yaw, left: 4.4, age: 0, seed: this.rand() * 9, kind: small ? 'diploaspis' : 'proscorpius', length: small ? 2.6 : lerp(2.6, 4, this.rand()), turn: 0 }; this.loose.push(r); return r;
   }
   update(dt: number, me: Spot): void {
     for (const h of this.husks) { h.x += h.vx * dt; h.z += h.vz * dt; h.vx = damp(h.vx, 0, 3.4, dt); h.vz = damp(h.vz, 0, 3.4, dt); h.tip = Math.max(0, h.tip - dt * 0.7); if (!h.lodger && (h.wait -= dt) < 0 && far(h, me) > 110) { h.wait = 30; h.lodger = this.rand() < 0.7; } }

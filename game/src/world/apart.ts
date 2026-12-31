@@ -11,12 +11,12 @@ export interface Body {
   /** Its middle, and which way it points. Up is a pitch of 90 degrees. */ x: number; y: number; z: number; yaw: number; pitch: number;
   /** Its shape in units: from the middle to the nose and to the tail, half its width and half its height. */ front: number; back: number; wide: number; tall: number;
   /** Walks on the ground. */ floor?: boolean; /** Cannot be moved. */ rooted?: boolean; /** So flat that anything much bigger just walks over it. */ flat?: boolean;
-  /** Played by a person: nothing shoves it while it stands still. */ player?: boolean; /** Works out for itself what happens when the player touches it. */ own?: boolean;
+  /** Played by a person: nothing shoves it while it stands still. */ player?: boolean; /** So small among giants that they would throw it about: others stop it, but never carry it along. */ firm?: boolean; /** Works out for itself what happens when the player touches it. */ own?: boolean;
   /** Turns it a little, to the right if positive, so that it curves round others. */ turn?: (by: number) => void;
   /** The part of its speed that goes into another animal is lost. */ velocity?: { x: number; z: number };
   /** Those it may touch, such as a hunter its prey; true for everybody. */ touches?: Place[] | true;
 }
-interface Mover extends Body { r: number; h: number; ax: number; ay: number; az: number; nose: number; tail: number; long: number; mass: number; mx: number; my: number; mz: number; still: boolean; reach: number; veer: number; /** How fast it was being turned until now, and how fast it can be: one that hardly moves does not spin on the spot. */ was: number; most: number; dx: number; dy: number; dz: number; held: boolean; /** How deep it was in somebody at worst. */ worst: number; /** Which way it was pushed. */ hx: number; hz: number; /** How far its ends swung round. */ swung: number }
+interface Mover extends Body { r: number; h: number; ax: number; ay: number; az: number; nose: number; tail: number; long: number; mass: number; mx: number; my: number; mz: number; still: boolean; reach: number; veer: number; /** How fast it was being turned until now, and how fast it can be: one that hardly moves does not spin on the spot. */ was: number; most: number; dx: number; dy: number; dz: number; held: boolean; /** How deep it was in somebody at worst. */ worst: number; /** Which way it was pushed. */ hx: number; hz: number; /** How far its ends swung round. */ swung: number; /** How far a firm one has already been moved back in this frame. */ gave: number }
 interface Pair { a: Mover; b: Mover; R: number; k: number; left: number }
 /** How two bodies meet: how far they are inside each other, and which way `a` has to go. */
 interface Meet { deep: number; x: number; y: number; z: number }
@@ -54,7 +54,7 @@ export class Apart {
       if (!(q.front + q.back > 0) || !Number.isFinite(q.x + q.y + q.z)) continue;
       const cp = Math.cos(q.pitch), r = q.wide * SNUG, long = q.front + q.back, was = this.last.get(q.at), nose = q.front - r, tail = r - q.back; let mx = was ? q.x - was.x : 0, my = was ? q.y - was.y : 0, mz = was ? q.z - was.z : 0;
       const jumped = !was || Math.hypot(mx, my, mz) > long * 1.5 + 4; if (jumped) mx = my = mz = 0;
-      out.push({ ...q, r, h: q.tall * SNUG, ax: Math.sin(q.yaw) * cp, ay: Math.sin(q.pitch), az: Math.cos(q.yaw) * cp, nose: nose > tail ? nose : (q.front - q.back) / 2, tail: nose > tail ? tail : (q.front - q.back) / 2, long, mass: long * q.wide * q.tall, was: was?.veer ?? 0, most: Math.min(TURN, 0.2 + (1.8 * (was?.pace ?? 0)) / long), mx: jumped ? NaN : mx, my, mz, still: !!q.player && !jumped && Math.hypot(mx, mz) < long * 1e-3, reach: Math.max(q.front, q.back, q.wide) + Math.hypot(mx, mz), veer: 0, dx: 0, dy: 0, dz: 0, held: false, worst: 0, hx: 0, hz: 0, swung: jumped ? 0 : Math.abs(wrapAngle(q.yaw - was!.yaw)) * long * 0.5 * Math.abs(cp) });
+      out.push({ ...q, r, h: q.tall * SNUG, ax: Math.sin(q.yaw) * cp, ay: Math.sin(q.pitch), az: Math.cos(q.yaw) * cp, nose: nose > tail ? nose : (q.front - q.back) / 2, tail: nose > tail ? tail : (q.front - q.back) / 2, long, mass: long * q.wide * q.tall, was: was?.veer ?? 0, most: Math.min(TURN, 0.2 + (1.8 * (was?.pace ?? 0)) / long), mx: jumped ? NaN : mx, my, mz, still: !!q.player && !jumped && Math.hypot(mx, mz) < long * 1e-3, reach: Math.max(q.front, q.back, q.wide) + Math.hypot(mx, mz), veer: 0, dx: 0, dy: 0, dz: 0, held: false, worst: 0, hx: 0, hz: 0, gave: 0, swung: jumped ? 0 : Math.abs(wrapAngle(q.yaw - was!.yaw)) * long * 0.5 * Math.abs(cp) });
     } return out;
   }
   /** All pairs closer together than their bodies and `more` lengths. */
@@ -106,6 +106,8 @@ export class Apart {
     const swims = (q: Mover) => q.at.y !== undefined && !q.floor; if (Math.abs(m.y) > 0.6 && !A && !B) { if (!swims(a)) w = 0; else if (!swims(b)) w = 1; }
     // Nobody is pressed into the mud from above, however small: then the upper one lifts.
     if (Math.abs(m.y) > 0.3 && !A && !B) { const low = m.y > 0 ? b : a, up = m.y > 0 ? a : b; if (swims(up) && low.y - low.h * 1.3 - deep <= ground(low.x, low.z)) w = up === a ? 1 : 0; }
+    // A firm one gives up its own last step at most, and the other makes room for the rest.
+    if (!!a.firm !== !!b.firm && !A && !B) { const f = a.firm ? a : b, own = Math.max(0, -(f.mx * m.x + f.mz * m.z) * (f === a ? 1 : -1) || 0), by = Math.min(deep * (f === a ? w : 1 - w), Math.max(0, own - f.gave)); f.gave += by; w = f === a ? by / deep : 1 - by / deep; }
     this.shift(a, m, deep * w, 1); this.shift(b, m, deep * (1 - w), -1);
   }
   private shift(q: Mover, m: Meet, by: number, way: number): void {

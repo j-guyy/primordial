@@ -58,3 +58,11 @@ test('a long one that swings round pushes a small one along instead of sweeping 
   const big = one(0, 0, 0, 0, 80), small = one(14.5, 28, 0, 0, 3), r = { deep: 0 }, apart = new Apart(), all = () => [body(big, { floor: true }), body(small)]; apart.update(1 / 60, all(), flat);
   for (let i = 0; i < 90; i++) { big.yaw += 1.4 / 60; apart.update(1 / 60, all(), flat); r.deep = Math.max(r.deep, ...apart.overlaps(all()).map((o) => o.deep)); } assert.ok(r.deep < 0.1, `${r.deep}`);
 });
+
+test('a tiny firm one is never carried off by a giant, whichever way they meet', () => {
+  for (const yaw of [0, 0.4, 1.2, 2.5]) for (const speed of [0, 3, 6]) {
+    const giant = one(0, -20, 0, 7, 28), me = one(1, 0, yaw, speed, 2), apart = new Apart(), all = () => [body(giant, { floor: true }), body(me, { floor: true, player: true, firm: true })]; let worst = 0; apart.update(1 / 60, all(), flat);
+    for (let i = 0; i < 480; i++) { if (i === 200) { giant.x = me.x + 1; giant.z = me.z; giant.yaw += 1; } go(giant, 1 / 60); go(me, 1 / 60); const x = me.x, z = me.z; apart.update(1 / 60, all(), flat); worst = Math.max(worst, Math.hypot(me.x - x, me.z - z)); }
+    assert.ok(worst <= speed / 60 + 1e-6, `yaw ${yaw}, speed ${speed}: moved ${worst}`); assert.equal(apart.overlaps(all()).filter((o) => o.deep > 0.1).length, 0);
+  }
+});

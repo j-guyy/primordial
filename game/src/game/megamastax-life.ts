@@ -60,7 +60,7 @@ export class MegamastaxLife extends Chapter<BayCompany> {
   /** What a rush would go for: the closest one ahead. */
   private target(reach: number) { const p = this.mouth, yaw = this.player.yaw; let best = null, d = reach; for (const t of this.wanted()) { const k = Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z), off = Math.abs(wrapAngle(Math.atan2(t.x - p.x, t.z - p.z) - yaw)); if (off < 0.75 && k * (1 + off * 0.6) < d) { d = k * (1 + off * 0.6); best = t; } } return best; }
   override forage(): Spot | null { if (this.life.stage > 2 || this.hold) return null; const p = this.player.position, small = this.life.length * 0.09; let best: Spot | null = null, d = 1e9; for (const t of this.wanted()) { if (t.length < small || t.id === 'kuantitrilobite') continue; const k = Math.hypot(t.x - p.x, t.z - p.z) * (t.length > this.life.length * GULP ? 0.8 : 1); if (k < d) { d = k; best = { x: t.x, y: t.y, z: t.z }; } } return best; }
-  override get errand(): Mark | null { return this.life.alive && this.life.stage === 3 && this.foe.here && this.foe.mood !== 'flee' ? ({ x: this.foe.x, z: this.foe.z, label: 'The other giant' } as Mark) : null; }
+  override get errand(): Mark | null { return this.life.alive && this.life.stage === 3 && this.foe.here && this.foe.mood !== 'flee' ? ({ x: this.foe.x, y: this.foe.y, z: this.foe.z, label: 'The other giant' } as Mark) : null; }
 
   /** Lets go of whatever hangs on its teeth. */
   private release(): void { const c = this.prey, C = this.sea.community; if (c?.fish) { c.fish.held = false; c.fish.fear = 2; c.fish.goal = this.player.yaw + (Math.random() - 0.5); } else if (c?.other) { C.seize(c.other, false); c.other.mind.flee(this.player.position, 3); } this.prey = null; this.hold = null; }

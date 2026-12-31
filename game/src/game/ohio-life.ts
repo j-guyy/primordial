@@ -34,7 +34,7 @@ export abstract class OhioLife extends Chapter<Neighbours> {
   /** Hears of the weather from now on, instead of the animal played before. */
   protected listen(): void { this.sea.community.storm.onPhase = this.heard; } private heard = (p: Phase): void => { if (this.root.visible && this.sea.controls.enabled && this.life.alive) this.weather(p); };
 
-  protected scorpion(): Stalker { const { terrain, silt, texture } = this.sea, body = new SeaScorpion(terrain, silt.puff, texture); body.nimble = 0.6; this.root.add(body.group); return { body, mind: new Hunter(), order: { x: 0, z: 0, run: false, swim: false, dig: false }, steps: 0, go: 0, hunger: new Appetite() }; }
+  protected scorpion(): Stalker { const { terrain, silt, texture } = this.sea, body = new SeaScorpion(terrain, silt.puff, texture); body.nimble = 0.6; body.alone = true; this.root.add(body.group); return { body, mind: new Hunter(), order: { x: 0, z: 0, run: false, swim: false, dig: false }, steps: 0, go: 0, hunger: new Appetite() }; }
   /** Puts one of `length` cm down on free ground, about `r` away in roughly the direction `way`. */
   protected post(s: Stalker, length: number, way: number, r: number): void {
     const p = this.player.position, b = s.body, k = length / 13; b.size = k;

@@ -78,7 +78,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
             else { go(p.x + Math.sin(a.yaw + 0.02) * 9, p.z + Math.cos(a.yaw + 0.02) * 9); level(floor + L * 0.6 + 4, 2); } }
           else { go(p.x + Math.sin(a.yaw + 0.02) * 9, p.z + Math.cos(a.yaw + 0.02) * 9); level(floor + L * 0.6 + 6, 2); }
         }
-        const wound = l.wound; keys(want); P.step(DT, 1); T += DT;
+        const wound = l.wound; keys(want); const px = p.x, pz = p.z; P.step(DT, 1); T += DT; if (id === 'ampyx' && l.alive) { const far = Math.hypot(p.x - px, p.z - pz) / l.length; near.jump = Math.max(near.jump ?? 0, +far.toFixed(2)); /* the longest step in one frame, in body lengths */ if (far > 0.5) log.push(`${T.toFixed(0)}s JUMP ${far.toFixed(1)} lengths, storm ${S.phase}`); }
         if (l.stage !== last.stage) { log.push(`${T.toFixed(0)}s ${l.now.name}, ${l.eaten} meals`); last.stage = l.stage; } if (play.quest !== last.quest) { log.push(`${T.toFixed(0)}s quest ${play.quest}`); last.quest = play.quest; } if (l.wound > wound) near.bites = (near.bites ?? 0) + 1; if (l.wound > wound) log.push(`${T.toFixed(0)}s wounded`);
         for (const e of document.querySelectorAll('#tip, #toast')) { const s = e.textContent; if (s && !seen[s] && !/^\d|Caught \d|Feed at the bloom/.test(s)) { seen[s] = 1; log.push(`${T.toFixed(0)}s   "${s.slice(0, 110)}"`); } }
       }

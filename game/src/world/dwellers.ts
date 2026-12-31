@@ -109,7 +109,7 @@ export class Dwellers {
   /** How many of a kind swim close around a point. */
   around(id: string, p: { x: number; y: number; z: number }, r: number): number { let n = 0; for (const t of this.list) if (t.id === id && t.gone <= 0 && Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z) < r) n++; return n; }
   /** Draws one that is held in a claw. */
-  hold(t: Dweller, at: { x: number; y: number; z: number }, share: number, yaw: number): void { t.held = true; Object.assign(t, { x: at.x, y: at.y, z: at.z, yaw }); t.phase += 0.35; const i = this.list.filter((o) => o.kind === t.kind).indexOf(t); this.flocks[t.kind].set(i, t, t.length * share, yaw, 0.3, t.phase, 1.5); }
+  hold(t: Dweller, at: { x: number; y: number; z: number }, share: number, yaw: number): void { t.held = true; Object.assign(t, { x: at.x, y: at.y, z: at.z, yaw }); t.phase += 21 * this.step; const i = this.list.filter((o) => o.kind === t.kind).indexOf(t); this.flocks[t.kind].set(i, t, t.length * share, yaw, 0.3, t.phase, 1.5); }
 
   /** One with roots does not turn, whoever brushes past it. */
   private root_(t: Dweller): void { if (Number.isNaN(t.faced)) t.faced = t.yaw; t.yaw = t.goal = t.faced; }
@@ -118,8 +118,9 @@ export class Dwellers {
     const s = Math.sin(way), c = Math.cos(way), x = g.x + ox - t.x, z = g.z + oz - t.z, on = x * s + z * c, side = x * c - z * s, lead = 5 + t.length, lost = Math.hypot(x, z) > lead * 4, ahead = lost ? on : lead + Math.max(on, -lead * 0.5); t.goal = way + Math.atan2(side, ahead); return clamp(least * (lost ? 1 : clamp(1 + on / (lead * 2), 0.15)) + (lost ? lead * 2 : Math.max(on, Math.abs(side) * 0.5)) * more, 0, most);
   }
 
+  private step = 0;
   update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void {
-    const DWELLERS = this.folk.species, DIETS = this.folk.diets, dimness = this.folk.dim; this.edge = edge; this.ticks++; this.clock += dt; this.pasture.update(dt); const seen = DWELLERS.map(() => 0), lost = DWELLERS.map(() => new Set<number>());
+    const DWELLERS = this.folk.species, DIETS = this.folk.diets, dimness = this.folk.dim; this.edge = edge; this.ticks++; this.clock += dt; this.step = dt; this.pasture.update(dt); const seen = DWELLERS.map(() => 0), lost = DWELLERS.map(() => new Set<number>());
     this.schools.forEach((G, kind) => G.forEach((g, i) => {
       const s = DWELLERS[kind]; g.timer -= dt; g.fear = Math.max(0, g.fear - dt); if (Math.hypot(g.x - me.x, g.z - me.z) > far * 1.2) { if (this.school(kind, i, me.x, me.z, Math.max(near, far * 0.86), far * 1.08)) lost[kind].add(i); }
       if (g.timer <= 0) { g.timer = 2 + this.rand() * 4; g.goal = g.yaw + (this.rand() - 0.5) * 1.6; g.high = clamp(g.high + (this.rand() - 0.5) * 6, ...s.high); if (s.side < 0 && dimness(g.x) > 0.6) g.goal = -Math.PI / 2; if (Math.hypot(g.x, g.z) > edge * 0.95) g.goal = Math.atan2(-g.x, -g.z); }

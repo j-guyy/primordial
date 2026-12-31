@@ -16,7 +16,7 @@ export const fezouata: Period = {
   floor: SILT_FLOOR, climate: COLD, silt: { count: 620, color: 0x7f7a60 }, near: { edge: 520, current: 60 }, far: { edge: 8200, current: 420 }, first: 'aegirocassis', creatures: FEZOUATA, calm: true, size: (l) => (l < 1 ? `${(l * 10).toFixed(0)} mm` : l < 100 ? `${l} cm` : `${l / 100} m`),
   kinds: {
     aegirocassis: { make: AegirocassisLife, stages: AEGIROCASSIS_STAGES, name: 'Aegirocassis', blurb: 'A gentle giant. Sweep drifting clouds of food with your net, hide in them while you are small, and grow past 2 m.', verb: 'swim' },
-    ampyx: { make: AmpyxLife, stages: AMPYX_STAGES, name: 'Ampyx', blurb: 'A blind trilobite, 2 cm long. Feel tremors, follow smells, and walk in line with your own kind.', verb: 'walk' },
+    ampyx: { make: AmpyxLife, stages: AMPYX_STAGES, name: 'Ampyx', blurb: 'A blind trilobite, 2 cm long. Follow the smell of food to grow, stand still for hunters, then lead a line of your own kind to its meeting place.', verb: 'walk' },
     carcinosoma: { make: CarcinosomaLife, stages: CARCINOSOMA_STAGES, name: '?Carcinosoma', blurb: 'The oldest sea scorpion known. Open your spiny limbs and strike from above, from under the mud, and in front of a storm.', verb: 'swim' },
   },
   grow: (terrain, _silt, preset) => buildFezouata(terrain, preset.density), models: fezouataModels,

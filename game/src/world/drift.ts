@@ -26,6 +26,8 @@ export class Drift {
     this.sprite = new THREE.Sprite(m as any); this.sprite.count = total; this.sprite.frustumCulled = false;
     for (let i = 0; i < count; i++) this.list.push({ x: 0, z: 0, r: 3, left: 1, wait: 0, high: 0 });
   }
+  /** The middle of a patch. */
+  height(c: Cloud): number { return this.terrain.height(c.x, c.z) + c.high + this.look.tall * 0.4; }
   settle(c: Cloud, x: number, z: number, near: number, far: number): void { for (let k = 0; k < 20; k++) { const a = this.rand() * 6.28, r = near + this.rand() * (far - near); c.x = x + Math.cos(a) * r; c.z = z + Math.sin(a) * r; if (Math.hypot(c.x, c.z) < HOME) break; } c.r = 2.2 + this.rand() * 1.6; c.left = 1; c.wait = 0; c.high = this.list.indexOf(c) < this.lofty ? 9 + this.rand() * 4 : 0; }
   /** Food stirred up from the mud here by something else. It takes a cloud that is used up or far away. */
   stir(x: number, z: number, player: { x: number; z: number }): boolean {

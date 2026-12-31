@@ -47,7 +47,7 @@ export class PikaiaLife extends Chapter {
   override get clasped() { const m = this.overhead.meal; return [m?.fish, m?.loner]; }
   get dangers() { const m = this.overhead.move, p = this.player; return [this.threat(p.position, 0, 1.2 + this.life.length * 0.4), this.threat(m.position, m.speed, 22), this.threat(this.crowd.list[0].body.position, 0, 11)]; }
 
-  override forage() { const y = this.player.position.y; return closest(this.player.position, this.food.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y, z: c.z }))); }
+  override forage() { return closest(this.player.position, this.food.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y: this.food.height(c), z: c.z }))); }
 
   begin(first = false): void {
     const { life, player, sea } = this; life.restart(); this.stung = 0; this.taken = false; this.fill = this.cloud = 0;

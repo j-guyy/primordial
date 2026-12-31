@@ -10,6 +10,7 @@ import { CREATURES } from './data/creatures.ts';
 import { Terrain } from './world/terrain.ts';
 import { drifted } from './world/bounds.ts';
 import { wrapAngle } from './core/noise.ts';
+import { FoodArrow } from './game/food-arrow.ts';
 import { texturesReady } from './world/textures.ts';
 import { marineSnow, Silt, skylight, Water } from './world/water.ts';
 import { Flock } from './creature/kit.ts';
@@ -131,6 +132,7 @@ async function main(): Promise<void> {
   const probe2 = new THREE.Vector3(), probe = new THREE.Vector3(), onScreen = (p: THREE.Vector3) => { probe.copy(p).project(camera); return Math.abs(probe.x) < 0.95 && Math.abs(probe.y) < 0.95 && probe.z < 1; };
   // Once everybody has moved, those that would overlap are eased apart.
   const apart = new Apart(), height = (x: number, z: number) => terrain.height(x, z), bodies = function* () { const held = new Set<unknown>(play.clasped); for (const b of community.outlines(height)) if (!held.has(b.at)) yield b; for (const b of play.outlines()) if (!held.has(b.at)) yield b; if (play.epilogue) yield* play.epilogue.bodies(); };
+  const pointer = new FoodArrow(), inView = (p: { x: number; y: number; z: number }) => onScreen(probe2.set(p.x, p.y, p.z));
   const naturalist = new Naturalist(journal, community, onScreen);
   const measure = period.size ?? ((l: number) => `${l} cm`), describe = () => { for (const b of document.querySelectorAll<HTMLButtonElement>('#choose button')) { const id = b.dataset.id!; b.setAttribute('aria-pressed', String(id === play.id)); if (FREE.includes(id)) { b.hidden = !may(id); continue; } b.querySelector<HTMLElement>('.laid')!.hidden = !fossils[id]; const l = lives[id], n = KINDS[id].stages, at = n[l?.stage] ? l.stage : 0; b.querySelector('small')!.textContent = at === n.length - 1 ? 'Fully grown' : l && (at > 0 || l.eaten > 0) ? `${n[at].name}, ${measure(n[at].length)}` : 'New life'; } $('free').hidden = !FREE.some(may); $('start').textContent = lives[play.id]?.stage > 0 || lives[play.id]?.eaten > 0 ? 'Continue' : 'Start'; };
 
@@ -203,10 +205,12 @@ async function main(): Promise<void> {
     const sky = growth.weather?.(); if (sky) { if (!ending?.running) water.cloud(sky.murk, sky.dark, sky.warm, sky.overcast, sky.moon); snow.flow.value.y -= (sky.fall ?? 0) * dt; sound.rumble(sky.roar); silt.wind.x = sky.x; silt.wind.z = sky.z; snow.flow.value.x += sky.x * dt; snow.flow.value.z += sky.z * dt; }
     water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); growth.update(camera.position, at);
     ending?.update(dt, camera); hud.flag('end', 'show', !!ending && !play.free && play.life.adult && play.life.alive && !ending.running);
-    // The way out of bad water, or to food until it has eaten twice, and to whatever is new at each size until it has tried that; and the way to the river. Straight ahead of the camera is 0.
-    const bearing = (way: number) => -wrapAngle(way - controls.yaw - Math.PI), l = play.life, meal = controls.enabled && l.alive && hud.danger < 0.3 && !ending?.running ? (l.stage === 0 && l.eaten < 2 ? play.forage() : play.newFood()) : null;
-    const goal = meal ?? (controls.enabled && !ending?.running ? play.errand : null), far = !!goal && !meal && Math.hypot(goal.x - at.position.x, goal.z - at.position.z) > l.now.length * 6;
-    const away = controls.enabled && l.alive && !ending?.running ? play.haven : null; if (away) hud.scent(bearing(away.way), away.label, true); else hud.scent(goal && (far || !onScreen(probe2.set(goal.x, meal ? meal.y : at.position.y, goal.z))) ? bearing(Math.atan2(goal.x - at.position.x, goal.z - at.position.z)) : null, meal ? play.goal : play.errand?.label); const to = away ?? play.aim; if (to) hud.river(bearing(to.way), to.label, !!away); else hud.river(play.river === null ? null : bearing(play.river));
+    // The way out of bad water, or else to food; and the way to the river. Straight ahead of the camera is 0.
+    // Food comes in this order: the first meals and whatever is new at this size, then a place the animal has to go to, then the nearest thing to eat for as long as it still grows or is hungry.
+    const bearing = (way: number) => -wrapAngle(way - controls.yaw - Math.PI), l = play.life, able = controls.enabled && l.alive && !ending?.running, calm = able && hud.danger < 0.3;
+    const lead = calm ? (l.stage === 0 && l.eaten < 2 ? play.forage() : play.newFood()) : null, errand = able && !lead ? play.errand : null, eats = calm && !errand && !l.ready && (play.free || !l.adult || l.energy < 0.6), me = { x: at.position.x, y: at.position.y, z: at.position.z, length: l.length };
+    const find = lead ? () => lead : errand ? () => ({ x: errand.x, y: errand.y ?? me.y, z: errand.z }) : eats ? () => play.forage() : null, away = able ? play.haven : null, goal = pointer.update(dt, me, away ? null : find, inView, height, errand ? 6 : 18);
+    if (away) hud.scent(bearing(away.way), away.label, true); else hud.scent(goal && bearing(goal.way), errand?.label ?? play.goal, false, goal?.lift, goal?.sheer); const to = away ?? play.aim; if (to) hud.river(bearing(to.way), to.label, !!away); else hud.river(play.river === null ? null : bearing(play.river));
     view.focus.value = Math.max(1.2, camera.position.distanceTo(at.position) - scale);
     if (at.steps !== steps) { sound.step((input.run ? 0.9 : 0.55) * at.weight); steps = at.steps; }
     sound.update(dt, { digging: at.digging, swimming: at.swimming, threat: hud.danger, size: scale });

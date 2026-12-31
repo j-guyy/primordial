@@ -78,7 +78,7 @@ class Hangers implements Cast {
 /** One that walks on legs of its own, with everything solid in its way. */
 class Afoot implements Cast {
   readonly root = new THREE.Group(); private body: Walker; private place: Any; private one: Kin | null = null; private stuck = 0; private aside = 0; private way = 1; /** Whether it is on its way, and how fast it means to walk. */ private going = false; private stride = 0;
-  constructor(place: Any, make: () => Walker) { this.place = place; this.body = make(); this.root.add(this.body.group); }
+  constructor(place: Any, make: () => Walker) { this.place = place; this.body = make(); this.body.alone = true; this.root.add(this.body.group); }
   step(dt: number, [k]: Kin[], water: Sea): void {
     const b = this.body, A = b.anatomy; this.one = k; b.group.visible = !k.gone; if (k.gone) return; b.size = k.length / (A.half * 2); /* a big one swings round more slowly */ b.nimble = clamp(1.75 - k.length / 65, 1, 1.6);
     if (Math.hypot(b.position.x - k.x, b.position.z - k.z) > k.length * 1.2 + 3) { b.place(k.x, k.z, k.yaw); this.place.clear(b); this.stuck = this.aside = 0; this.stride = k.pace; k.turn = 0; }
