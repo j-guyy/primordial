@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coral chase</title>
+<meta name="claude:search" content="Coral chase, a rough playable test in plain 3D shapes. You are a small armoured fish with real jaws. Dash out of a coral maze, bite as much food as you dare, and race a metre-long hunter back to a gap that fits you. Green water, simple corals, keyboard or touch. An arcade chase, like a maze game crossed with tag.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { color-scheme: dark; --ink: #f3f5e4; --quiet: #bfd0b4; --gold: #ffcf5c; --deep: #11291f; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #3d6a52; color: var(--ink); font: 16px/1.5 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; outline: 0; }
+button { font: inherit; color: inherit; min-height: 44px; padding: 0 16px; border: 1px solid #f3f5e455; border-radius: 6px; background: #11291fb8; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+h1, h2 { font: 400 clamp(34px, 7vw, 52px)/1.05 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; margin: 0 0 12px; }
+p { margin: 0 0 10px; } [hidden] { display: none !important; }
+#hud { position: fixed; inset: 0; pointer-events: none; } .menu #hud { visibility: hidden; } #hud button { pointer-events: auto; }
+#life { position: absolute; left: 12px; top: 12px; width: 212px; padding: 8px 12px 10px; border-radius: 6px; background: #11291fb8; }
+#life b { font-weight: 600; } .bar { height: 7px; border-radius: 4px; background: #ffffff2e; overflow: hidden; margin: 5px 0 6px; position: relative; } .bar i { position: absolute; inset: 0; transform-origin: left; background: var(--gold); } .bar i.soon { background: #ffcf5c70; }
+#meal { font-size: 15px; min-height: 23px; color: var(--quiet); } #meal.on { color: var(--gold); }
+#tools { position: absolute; right: 12px; top: 12px; display: flex; gap: 8px; }
+#breath { position: absolute; left: 50%; bottom: 26px; width: 200px; margin-left: -100px; font-size: 14px; text-align: center; color: var(--ink); padding: 3px 12px 9px; border-radius: 6px; background: #11291fb8; transition: opacity .3s; } #breath .bar { margin: 2px 0 0; } #breath i { background: #bfe6d0; } #breath.low i { background: #ff8a5c; }
+#say { position: absolute; left: 50%; top: 21%; transform: translateX(-50%); width: max-content; max-width: min(30rem, calc(100vw - 32px)); text-align: center; padding: 8px 18px; border-radius: 6px; background: #11291fd0; opacity: 0; transition: opacity .25s; } #say.on { opacity: 1; } #say.big { font-size: 20px; } #say.bad { background: #6b2413e6; }
+#tip { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); width: max-content; max-width: min(32rem, calc(100vw - 32px)); padding: 7px 16px; border-radius: 6px; background: #11291fb8; text-align: center; opacity: 0; transition: opacity .3s; } #tip.on { opacity: 1; }
+#ear { position: absolute; left: 50%; top: 50%; opacity: 0; } #ear::before { content: ''; position: absolute; left: calc(min(66vmin, 480px) / -2); top: calc(min(66vmin, 480px) / -2); width: min(66vmin, 480px); height: min(66vmin, 480px); border-radius: 50%; border: 9px solid #ff8a5c; mask: conic-gradient(from -20deg, transparent, #000 12deg 28deg, transparent 40deg); -webkit-mask: conic-gradient(from -20deg, transparent, #000 12deg 28deg, transparent 40deg); }
+#scent { position: absolute; left: 50%; top: 50%; opacity: 0; transition: opacity .4s; } #scent::before { content: ''; position: absolute; left: -9px; top: calc(min(58vmin, 420px) / -2); border: 9px solid transparent; border-top: 0; border-bottom: 15px solid var(--gold); filter: drop-shadow(0 1px 2px #0008); }
+#red { position: absolute; inset: 0; opacity: 0; background: radial-gradient(transparent 42%, #4a1408c9); }
+.pop { position: absolute; left: 0; top: 0; font-weight: 600; color: var(--gold); text-shadow: 0 1px 4px #0009; will-change: transform, opacity; }
+#stick { position: absolute; width: 116px; height: 116px; margin: -58px; border-radius: 50%; border: 2px solid #f3f5e455; background: #11291f55; } #stick i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; border-radius: 50%; background: #f3f5e4aa; }
+#sprint { position: absolute; right: 22px; bottom: 34px; width: 104px; height: 104px; border-radius: 50%; font-weight: 600; touch-action: none; } #sprint.on { background: var(--gold); color: #2a1d00; }
+.touch #breath { bottom: 14px; width: 130px; margin-left: -65px; } .touch #tip { bottom: 156px; }
+.sheet { position: fixed; inset: 0; overflow: auto; display: flex; padding: 24px max(6vw, 20px); background: linear-gradient(90deg, #0c2118f0, #0c2118b0 60%, #0c211850); } .sheet > div { margin: auto 0; max-width: 31rem; }
+.go { background: var(--gold); color: #2a1d00; border: 0; font-weight: 600; padding: 0 34px; font-size: 18px; min-height: 52px; } .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; } small { font-size: 14px; color: var(--quiet); display: block; margin-top: 16px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 12px 0; } dt { color: var(--quiet); } dd { margin: 0; font-weight: 600; } ul { margin: 6px 0; padding-left: 20px; }
+@media (max-width: 480px) { #life { width: 176px; } #tools button { padding: 0 11px; } #say { top: 24%; } }
+</style>
+</head>
+<body class="menu">
+<canvas id="view" tabindex="0" aria-label="A coral maze seen from above"></canvas>
+<div id="hud">
+  <div id="red"></div><div id="ear"></div><div id="scent"></div>
+  <div id="life"><b id="name"></b><div class="bar"><i class="soon" id="soon"></i><i id="grown"></i></div><div id="meal"></div></div>
+  <div id="tools"><button id="look">View</button><button id="pause">Pause</button></div>
+  <div id="say" role="status"></div><div id="tip"></div>
+  <div id="breath">Sprint<div class="bar"><i id="air"></i></div></div>
+  <div id="stick" hidden><i></i></div><button id="sprint" hidden>Sprint</button>
+</div>
+<section class="sheet" id="start"><div>
+  <h1>Coral chase</h1>
+  <p>A rough test in plain shapes. You are <i>Entelognathus</i>, a small armoured fish. Food lies out on the open mud, and so does something a metre long.</p>
+  <ul>
+    <li>Dash out and bite. Each further bite of a trip is worth more.</li>
+    <li>Food only counts once you are back in the coral. Get caught and it is lost.</li>
+    <li>The gold arrow points to food.</li>
+    <li>Bright marks on the mud show gaps that fit you. As you grow, there are fewer.</li>
+  </ul>
+  <p id="how"></p>
+  <div class="row"><button class="go" id="play">Play</button></div>
+  <small>Plain shapes on purpose: this only asks whether the chase is fun. The maze, the speeds and the hunting are our guesses. Best with sound.</small>
+</div></section>
+<section class="sheet" id="stop" hidden><div>
+  <h2 id="head"></h2><div id="sum"></div>
+  <div class="row"><button class="go" id="on">Carry on</button><button id="new">New maze</button></div>
+</div></section>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

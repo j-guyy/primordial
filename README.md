@@ -64,6 +64,10 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 `game/tools/start.cjs` checks the first moments as every animal (is the first meal in the picture?), the pause menu, and that food is kept. Name a level, a folder for pictures, or `phone` with it.
 
+## Trials
+
+`game/trials/` holds rough tests in plain shapes, to find out whether an idea is fun before it is drawn. They are not part of the site. `game/trials/coral-chase/` is the chase through the corals for the Silurian of Qujing, China: `maze.ts` and `chase.ts` are its rules, without any drawing. Run in `game`, `node trials/coral-chase/build.mjs out.html` makes one page that opens by itself, and `node trials/coral-chase/bot.ts` lets test players play it. The maze, the speeds and how the giant hunts are guesses.
+
 ## Online
 
 `.github/workflows/pages.yml` tests, builds and publishes the game to GitHub Pages whenever `main` changes.
