@@ -33,7 +33,7 @@ export interface Period {
   id: PeriodId;
   /** Where on the ancient Earth it lies, for the way down from space. */
   place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire';
-  /** A first piece of a level, to try out: it has no place on the globe yet, starts with no lamp, and opens only by its address. */ rough?: boolean;
+  /** It starts with the lamp off, as its dark is part of the game. */ unlit?: boolean;
   where: string; sea: string; growing: string;
   floor: Floor; climate: Climate; silt: { count: number; color: number; /** Its colour in the dim half, if there is one. */ dim?: number };
   /** How far from the middle a small animal and a large one can go, and how fast the current at the edge carries them back. */

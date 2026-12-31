@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445 and 425 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430 and 425 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -16,6 +16,9 @@
  *
  * Qujing: the map for 425 million years ago; another model puts it at about 2 S, so the words say that it is not settled. The coarse map has low land there, so the depth is set by hand, and only
  * colours the water: the study of the rocks says below low tide, and gives no metres.
+ *
+ * Herefordshire: the map for 430 million years ago, with England and Wales moved as one block. It has an island there, where the rocks show a sea floor below the light, 100 to 200 m deep, so the depth is set by hand
+ * (the finders, in American Scientist; the address is with the ending, in herefordshire-burial.ts).
  *
  * Shells and soft bodies in the Ordovician: the sources are in tours.ts.
  *
@@ -100,6 +103,16 @@ export const PLACES: Record<string, Place> = {
       [4.2, 'The glowing line is the coast of today’s North America. The sea stands so high that most of it is under water.'],
       [9.2, 'We are going to a warm sea over what is now Ohio, only about 20 to 25 metres deep. Storms can stir it to the bottom.'],
       [12.8, 'Soft animals live there too. Most rot away before they can turn to stone, so few of their fossils are found.'],
+    ],
+  },
+  herefordshire: {
+    map: 'herefordshire.png', age: 'About 430 million years ago', name: 'Herefordshire', today: 'Today: farmland in western England', level: 'herefordshire', million: 430, scene: 'A drowned reef too deep for daylight, where the water shines wherever something moves, over what is now England.', lat: -25.29, lon: -15.39, depth: 150, side: 1.2, water: ['#123a5c', '#01040c'],
+    lands: [{ name: 'Laurentia', lat: -2, lon: -45 }, { name: 'Baltica', lat: -14, lon: 6 }, { name: 'Gondwana', lat: -60, lon: 40 }],
+    words: [
+      [0.5, 'This is the Earth in the middle of the Silurian. The ice of the great extinction has melted, and warm seas are full of life again.'],
+      [4.2, 'The glowing line is the coast of today’s Britain, moved back in one piece. Its two halves were still apart: Scotland belonged to Laurentia.'],
+      [9.2, 'We are going to a sea about 25 degrees south of the equator. That is an estimate. Volcanoes nearby throw out ash.'],
+      [12.8, 'No daylight reaches the bottom, 100 to 200 metres down. An old, dead reef lies there in the dark.'],
     ],
   },
   qujing: {
