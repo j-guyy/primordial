@@ -19,9 +19,9 @@ from scipy.spatial import cKDTree
 
 SRC, W, H, FAR = sys.argv[1], 2048, 1024, 640
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'earth')
-LEVELS = {'cambrian': (505, 'Burgess Shale', 51.44, -116.48, 'america'), 'ordovician': (445, 'Caesar Creek', 39.49, -84.06, 'america'), 'orsten': (500, 'Kinnekulle', 58.6, 13.4, 'europe'), 'chengjiang': (520, 'Haikou', 24.78, 102.57, 'asia')}
-# The block that each of today's coasts is moved with: the old cores of North America and northern Europe, and South China.
-BLOCK = {'america': 101, 'europe': 301, 'asia': 611}
+LEVELS = {'cambrian': (505, 'Burgess Shale', 51.44, -116.48, 'america'), 'ordovician': (445, 'Caesar Creek', 39.49, -84.06, 'america'), 'orsten': (500, 'Kinnekulle', 58.6, 13.4, 'europe'), 'chengjiang': (520, 'Haikou', 24.78, 102.57, 'asia'), 'fezouata': (480, 'Bni Zoli', 30.4, -6.0, 'africa')}
+# The block that each of today's coasts is moved with: the old cores of North America and northern Europe, South China, and north-west Africa.
+BLOCK = {'america': 101, 'europe': 301, 'asia': 611, 'africa': 701}
 rot = pg.RotationModel(f'{SRC}/Rotations/PALEOMAP_PlateModel.rot'); coasts = pg.FeatureCollection(f'{SRC}/Coastlines/PALEOMAP_coastlines.gpmlz')
 parts = pg.PlatePartitioner(glob.glob(f'{SRC}/StaticPolygons/*')[0], rot)
 
@@ -48,7 +48,7 @@ def home(name):
     if name not in HOMES:
         if name == 'america': land, y, x = shape(america)
         else:  # only this stretch of coast is drawn; the land behind it goes on
-            land, y, x = shape(lambda plate, p: np.ptp(p[:, 1]) < 170); south, north, west, east = {'europe': (54, 71.5, 4.5, 31), 'asia': (18, 41.5, 105, 129)}[name]; k = (y > south) & (y < north) & (x > west) & (x < east); y, x = y[k], x[k]
+            land, y, x = shape(lambda plate, p: np.ptp(p[:, 1]) < 170); south, north, west, east = {'europe': (54, 71.5, 4.5, 31), 'asia': (18, 41.5, 105, 129), 'africa': (12, 37.4, -19, 11)}[name]; k = (y > south) & (y < north) & (x > west) & (x < east); y, x = y[k], x[k]
         HOMES[name] = land, cKDTree(ball(y, x))
     return HOMES[name]
 

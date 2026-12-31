@@ -7,8 +7,8 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch(), page = await b.newPage({ viewport: { width: 640, height: 400 } }), errors = [], check = (what, ok) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) process.exitCode = 1; };
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(m.text()); });
-  const ohio = /iso|trep|mega/.test(process.argv[2] || '');
-  await page.goto(`http://127.0.0.1:${srv.address().port}/?straight&quality=low&manual${/haik|fuxi|ampl/.test(process.argv[2] || '') ? '&period=chengjiang' : ohio ? '&period=ordovician' : ''}`); await page.waitForSelector('body.ready', { timeout: 40000 });
+  const ohio = /iso|trep|mega/.test(process.argv[2] || ''), storm = ohio || /aegi|ampy|carc/.test(process.argv[2] || '');
+  await page.goto(`http://127.0.0.1:${srv.address().port}/?straight&quality=low&manual${/haik|fuxi|ampl/.test(process.argv[2] || '') ? '&period=chengjiang' : /aegi|ampy|carc/.test(process.argv[2] || '') ? '&period=fezouata' : ohio ? '&period=ordovician' : ''}`); await page.waitForSelector('body.ready', { timeout: 40000 });
   const step = (n) => page.evaluate((n) => { window.primordial.step(1 / 60, n); }, n), act = () => page.evaluate(() => window.primordial.ending.burial.act), saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('primordial.life')));
   const animals = process.argv.slice(2).filter((a) => a !== 'cross').length ? process.argv.slice(2).filter((a) => a !== 'cross') : ['olenoides', 'pikaia', 'anomalocaris'];
   for (const id of animals) {
@@ -17,7 +17,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     if (await page.isVisible('#card')) { check(`${id}: the grown-up card offers both ways on`, await page.isVisible('#stayon')); await page.click('#again'); /* begins the last chapter, which is then left half done */ await page.waitForTimeout(900); }
     const told = { pikaia: /school|feeding ground/i, isotelus: /eggs|nest/i, amplectobelua: /feeding ground|rival/i }[id]; /* as if these had finished it */ if (told) await page.evaluate(() => { window.primordial.play.life.legacy = 1; });
     await step(2); check(`${id}: the button to let time pass is there`, await page.isVisible('#end')); await page.click('#end');
-    const at = await page.evaluate(() => window.primordial.animal.position.toArray()); await step(60); check(`${id}: trembling first`, (await act()) === 'rumble'); if (ohio) await step(780); /* a storm gathers first, and its mud settles slowly */
+    const at = await page.evaluate(() => window.primordial.animal.position.toArray()); await step(60); check(`${id}: trembling first`, (await act()) === 'rumble'); if (storm) await step(780); /* a storm gathers first, and its mud settles slowly */
     await step(500); const under = await act(); check(`${id}: buried after about nine seconds (${under})`, under === 'under' || under === 'years');
     check(`${id}: still alive when the mud comes`, await page.evaluate(() => window.primordial.play.life.alive)); await step(300); check(`${id}: then the years`, (await act()) === 'years');
     const p = await page.evaluate(() => window.primordial.animal.position.toArray()); check(`${id}: carried ${Math.hypot(p[0] - at[0], p[2] - at[2]).toFixed(0)} cm`, p.every(Number.isFinite));

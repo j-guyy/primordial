@@ -54,6 +54,17 @@ export class Sound {
     (kind === 'find' ? [392, 587] : [73, 69]).forEach((hz, i) => this.note(hz, t + i * (kind === 'find' ? 0.13 : 0.45), kind === 'find' ? 0.11 : 0.5, 0.06, 1.45, i ? this.pad : this.master));
   }
 
+  private hum: { g: GainNode; o: OscillatorNode[] } | null = null;
+  /** The hum of a net full of food, or of quiet chewing. `rise` lifts it by up to an octave. */
+  flow(level: number, rise = 0): void {
+    const c = this.ctx; if (!c || (!this.hum && level < 0.01)) return; if (!this.hum) { const g = c.createGain(); g.gain.value = 0; g.connect(this.master); this.hum = { g, o: [1, 1.5, 2.005].map((k) => { const o = c.createOscillator(); o.frequency.value = 196 * k; o.connect(g); o.start(); return o; }) }; }
+    const t = c.currentTime; this.hum.g.gain.setTargetAtTime(level * 0.07, t, 0.12); this.hum.o.forEach((o, i) => o.frequency.setTargetAtTime(196 * [1, 1.5, 2.005][i] * 2 ** (rise * 0.8), t, 0.25));
+  }
+  /** A thud that comes through the mud. `side` runs from -1 (left) to 1 (right). */
+  thud(level: number, side: number, hz = 62): void {
+    const c = this.ctx; if (!c || level < 0.02) return; const t = c.currentTime, o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(); o.frequency.setValueAtTime(hz * 1.7, t); o.frequency.exponentialRampToValueAtTime(hz, t + 0.09); g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.3); p.pan.value = clamp(side, -1, 1); o.connect(g).connect(p).connect(this.master); o.start(t); o.stop(t + 0.32);
+  }
+
   /** The mudflow, 0 to 1: more felt than heard at first, then everything. */
   rumble(level: number): void { if (!this.ctx || level === this.low) return; this.low = level; const t = this.ctx.currentTime; this.mud.gain.gain.setTargetAtTime(level * 3.6, t, 0.25); this.mud.filter.frequency.setTargetAtTime(70 + level * level * 420, t, 0.25); }
   /** Wind on the mountain, for the rock scene, where the sea is silent. */
