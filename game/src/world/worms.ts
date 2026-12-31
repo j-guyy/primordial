@@ -48,10 +48,10 @@ export class Worms {
     for (let i = 0; i < count; i++) { this.list.push({ x: 0, z: 0, yaw: 0, length: 1.4, state: 'buried', dug: 0, timer: 0, left: 1, wriggle: 0 }); this.bury(this.list[i], 0, 0, 14, RANGE); }
   }
 
-  /** Digs a worm in somewhere new, away from a point. */
-  bury(w: Worm, x: number, z: number, near: number, far: number): void {
+  /** Digs a worm in somewhere new, away from a point: anywhere around it, or roughly in the direction `way`. */
+  bury(w: Worm, x: number, z: number, near: number, far: number, way = NaN): void {
     for (let k = 0; k < 60; k++) {
-      const a = this.rand() * 6.2832, r = near + this.rand() * (far - near), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r;
+      const a = Number.isNaN(way) ? this.rand() * 6.2832 : Math.PI / 2 - way + (this.rand() - 0.5) * (0.3 + k * 0.1), r = near + this.rand() * (far - near), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r;
       if (Math.hypot(X, Z) > HOME || this.blocked.some((o) => Math.hypot(o.x - X, o.z - Z) < o.r + 1.8)) continue;
       this.put(w, X, Z); return;
     }
@@ -59,8 +59,8 @@ export class Worms {
   }
   put(w: Worm, x: number, z: number): void { Object.assign(w, { x, z, yaw: this.rand() * 6.2832, state: 'buried', dug: 0, timer: 0, left: 1, wriggle: 0 }); }
 
-  /** Spreads the worms around a new start, and makes sure something to eat is close. */
-  offer(x: number, z: number, count: number): void { for (const w of this.list) this.bury(w, x, z, 14, RANGE); for (let i = 0; i < count; i++) this.bury(this.list[i], x, z, i === 0 ? 7 : 11, i === 0 ? 9 : 26); }
+  /** Spreads the worms around a new start, and makes sure something to eat is close, in the direction `way`. */
+  offer(x: number, z: number, count: number, way: number): void { for (const w of this.list) this.bury(w, x, z, 14, RANGE); for (let i = 0; i < count; i++) this.bury(this.list[i], x, z, i === 0 ? 7 : 11, i === 0 ? 9 : 26, i ? NaN : way); }
 
   /** A worm raked out of the mud by something else. It takes one that is out of sight, so nothing vanishes in front of the player. */
   unearth(x: number, z: number, player: { x: number; z: number }): Worm | null {

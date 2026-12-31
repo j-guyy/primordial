@@ -2,6 +2,9 @@ import * as THREE from 'three/webgpu';
 import { clamp, damp, lerp, smooth } from './noise.ts';
 import type { Ground, Input } from '../creature/walker.ts';
 
+/** How far to one side of its animal the camera stands at a new start. */
+export const LEAN = 0.5;
+
 /** Keyboard, mouse and touch, plus the follow camera. */
 export class Controls {
   yaw = 2.5; pitch = 0.3; distance = 15; enabled = false; scale = 1; paused = false; /** 1 when the camera has just come down from the surface, easing to 0 as it reaches the animal. */ sink = 0;
@@ -11,7 +14,7 @@ export class Controls {
   constructor(canvas: HTMLElement, stick: HTMLElement, onKey: (code: string) => void) {
     addEventListener('keydown', (e) => {
       if (!this.enabled || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && !this.paused) e.preventDefault(); // in a menu they work its buttons
       if (!e.repeat) onKey(e.code); this.keys.add(e.code);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -25,7 +28,7 @@ export class Controls {
         const other = [...touches].find(([id]) => id !== e.pointerId)![1];
         const before = Math.hypot(p[0] - other[0], p[1] - other[1]), now = Math.hypot(e.clientX - other[0], e.clientY - other[1]);
         this.far = clamp(this.far * (before / Math.max(1, now)), 6, 34);
-      } else { this.yaw -= (e.clientX - p[0]) * 0.0052; this.pitch = clamp(this.pitch + (e.clientY - p[1]) * 0.004, -0.04, 1.25); this.idle = 0; }
+      } else { this.yaw -= (e.clientX - p[0]) * 0.0052; this.pitch = clamp(this.pitch + (e.clientY - p[1]) * 0.004, -0.04, 1.25); this.idle = 0; this.turning = null; }
       touches.set(e.pointerId, [e.clientX, e.clientY]);
     });
     for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, (e) => touches.delete((e as PointerEvent).pointerId));
@@ -59,8 +62,10 @@ export class Controls {
   get dash(): boolean { return this.holding('ShiftLeft', 'dash') || this.holding('ShiftRight', 'dash') || (this.keep && this.enabled && !this.paused); }
   /** Whether a tap on the button for hurrying keeps it on. */
   sticky = false; private keep = false; private lit: HTMLElement | null = null;
+  /** Swings the camera round until it looks this way, unless the player takes over. */
+  turnTo(way: number): void { this.turning = way + Math.PI; this.idle = 0; } private turning: number | null = null;
   /** Puts the camera behind the animal at once, for a new start. */
-  reset(heading: number): void { this.yaw = heading + Math.PI - 0.5; this.pitch = 0.32; this.fresh = true; this.lift = 0; this.idle = 0; }
+  reset(heading: number): void { this.yaw = heading + Math.PI - LEAN; this.turning = null; this.pitch = 0.32; this.fresh = true; this.lift = 0; this.idle = 0; }
 
   read(): Input {
     if (!this.enabled || this.paused) return { x: 0, z: 0, run: false, swim: false, dig: false };
@@ -74,6 +79,7 @@ export class Controls {
   update(dt: number, camera: THREE.PerspectiveCamera, target: THREE.Vector3, heading: number, moving: boolean, ground: Ground, blockers: { x: number; z: number; r: number; top: number }[]): void {
     const k = this.scale; this.idle += dt; this.distance = damp(this.distance, this.far * k, 6, dt);
     if (!this.enabled) this.yaw += dt * 0.09;
+    else if (this.turning !== null) { const d = Math.atan2(Math.sin(this.turning - this.yaw), Math.cos(this.turning - this.yaw)); this.yaw += d * (1 - Math.exp(-3 * dt)); if (Math.abs(d) < 0.03) this.turning = null; }
     else if (moving && this.idle > 1.6) {
       const want = heading + Math.PI, d = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw));
       this.yaw += clamp(d, -1, 1) * dt * 0.55 * (Math.abs(d) > 2.4 ? 0 : 1); // drift round behind, but never fight someone walking at the lens

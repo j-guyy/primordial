@@ -1,6 +1,5 @@
 import * as THREE from 'three/webgpu';
-import type { Sea } from './chapter.ts';
-import { key } from './chapter.ts';
+import { closest, key, type Sea } from './chapter.ts';
 import { Life, type Saved } from './life.ts';
 import { HENNINGSMOENICARIS_STAGES, mm, Stare } from './tiny.ts';
 import { TinyLife } from './tiny-life.ts';
@@ -8,6 +7,7 @@ import type { Oars, Pull } from '../creature/darter.ts';
 import { tinyFlock } from '../creature/orsten.ts';
 import type { Shallows } from '../world/orsten.ts';
 import type { Tiny } from '../world/tinies.ts';
+import { LEAN } from '../core/controls.ts';
 import { clamp, damp, smooth, wrapAngle } from '../core/noise.ts';
 
 const OARS: Oars = { cruise: 34, dart: 230, turn: 5, climb: 24, keel: 0.14, ceiling: 170, stop: 9, beat: 2.2, jerk: 0.5, cost: 0.34, rest: 4.5, bulk: { front: 0.5, back: 0.45, wide: 0.3, tall: 0.2 } };
@@ -22,7 +22,12 @@ export class HenningsmoenicarisLife extends TinyLife {
   constructor(sea: Sea<Shallows>, saved: Partial<Saved> | null) {
     super(sea, 25, OARS); this.life = new Life(saved, HENNINGSMOENICARIS_STAGES); this.done = this.life.adult; this.ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 48), this.paint); this.ring.renderOrder = 5; this.ring.visible = false; this.root.add(this.art.mesh, this.ring); this.begin(true);
   }
-  protected settle(): void { this.stare.sharp = 0; this.prey = this.target = null; this.grab = this.rest = 0; }
+  override forage() { return closest(this.player.position, this.sea.community.small.list.filter((t) => t.gone <= 0 && t.y > -900 && t.length <= this.life.length * BITE)); }
+  protected settle(): void {
+    // For a first catch, something small hangs in the water not far ahead.
+    const p = this.player, q = p.position, a = p.yaw - LEAN, r = this.reach * 1.1, t = this.sea.community.small.list.find((t) => t.id === 'rehbachiella' && t.length <= this.life.length * BITE); if (t) { t.x = q.x + Math.sin(a) * r; t.z = q.z + Math.cos(a) * r; t.high = Math.max(24, p.altitude); t.y = q.y - p.altitude + t.high; t.gone = 0; t.timer = 3; }
+    this.stare.sharp = 0; this.prey = this.target = null; this.grab = this.rest = 0;
+  }
   /** How far one dart carries, and so how far a prey may be. */
   get reach(): number { return (OARS.dart * Math.sqrt(this.player.size)) / 4.6 * 0.86 + this.life.length * 0.45; }
 
