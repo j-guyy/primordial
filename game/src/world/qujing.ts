@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
-import { clamp, lerp, rng, smooth } from '../core/noise.ts';
+import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import { Kit, type Flock } from '../creature/kit.ts';
 import { qujingFlock } from '../creature/qujing.ts';
 import { BAY, bed, channel, cover, deep, GUIYU, layOut, MEGAMASTAX, nearest, Nests, Prowler, type Bay, type Event, type Target } from '../game/bay.ts';
@@ -101,6 +101,7 @@ export class BayCompany implements Company {
   }
   /** Puts a hunter down out of sight; the giant comes along the channel if that is close. */
   private bring(h: Hunter, r: number): void {
+    h.flock.moved(h.slot);
     for (let k = 0; k < 24; k++) { const a = Math.random() * 6.283, d = r * (1 + Math.random() * 0.25); let x = this.me.x + Math.cos(a) * d; const z = this.me.z + Math.sin(a) * d; if (h.id === 'megamastax' && Math.abs(channel(z) - this.me.x) > r * 0.8 && Math.abs(channel(z) - x) < 160) x = channel(z); if (Math.hypot(x, z) > BAY || Math.hypot(x - this.me.x, z - this.me.z) < r * 0.8) continue; h.mind.place(x, z, this.floor(x, z)); h.mind.goal = { x: this.me.x + (Math.random() - 0.5) * r * 0.9, z: this.me.z + (Math.random() - 0.5) * r * 0.9 }; h.mind.yaw = Math.atan2(h.mind.goal.x - x, h.mind.goal.z - z); return; }
     h.mind.place(this.me.x + r, this.me.z, this.floor(this.me.x + r, this.me.z));
   }
@@ -120,6 +121,7 @@ export class BayCompany implements Company {
   private hunt(dt: number, h: Hunter): void {
     const m = h.mind, L = h.local.length, me = this.quarry, menu = MENU[h.id], sight = 1 - 0.62 * clamp(this.storm.murk * 2.4), far = Math.max(420, this.small.list.length ? 300 * this.scale : 0) + L * 4;
     if (h.held) { h.beat += dt; h.local.x = m.x; h.local.y = m.y; h.local.z = m.z; return; }
+    if (this.hunters.some((o) => o.meal?.other === h)) { h.beat += dt; h.local.y = -999; return; } // it hangs in the mouth of a bigger one, which says where it is
     if (h.gone > 0) { h.gone -= dt; if (h.gone <= 0) { this.drop(h); this.bring(h, 380); } h.local.y = -999; h.flock.set(h.slot, m, 0, 0, 0, 0, 0); return; }
     if (Math.hypot(m.x - this.me.x, m.z - this.me.z) > far * 1.3) { this.drop(h); this.bring(h, far * 0.95); }
     h.full -= dt; h.beat += dt; if (!h.keen && (h.off -= dt) <= 0) h.keen = true;
@@ -148,7 +150,7 @@ export class BayCompany implements Company {
   /** A rush into a shoal closes on whoever is in the way. */
   private snap(h: Hunter): boolean { const q = h.mind.mouth, r = h.local.length * 0.055 + 2, t = this.small.quarry(MENU[h.id].eats, q, r); if (t) h.prey = t; return !!t; }
   private chew(dt: number, h: Hunter): void {
-    const M = h.meal!, q = h.mind.mouth, k = clamp(M.left / 5, 0.05, 1); M.left -= dt; const shake = Math.sin(h.beat * 9) * 0.25; if (M.fish) this.small.hold(M.fish, q, clamp(k * 1.4, 0.1, 1), h.mind.yaw + 1.4 + shake); if (M.other) { const g = M.other; g.gone = Math.max(g.gone, 0.0001); g.flock.set(g.slot, { x: q.x, y: q.y, z: q.z }, g.local.length * clamp(k * 1.3, 0.1, 1), h.mind.yaw + 1.5 + shake, 0.2, g.beat, 0.2); }
+    const M = h.meal!, q = h.mind.mouth, k = clamp(M.left / 5, 0.05, 1); M.left -= dt; const shake = Math.sin(h.beat * 9) * 0.25 * Math.max(0, Math.sin(h.beat * 1.3)) ** 2; /* it shakes its catch now and then, not all the time */ if (M.fish) this.small.hold(M.fish, q, clamp(k * 1.4, 0.1, 1), h.mind.yaw + 1.4 + shake); if (M.other) { const g = M.other; g.gone = Math.max(g.gone, 0.0001); Object.assign(g.mind, q); g.mind.phase += dt * 2; g.flock.set(g.slot, { x: q.x, y: q.y, z: q.z }, g.local.length * clamp(k * 1.3, 0.1, 1), h.mind.yaw + 1.5 + shake, 0.2, g.mind.phase, 0.2); }
     if (h.local.length > 50 && Math.random() < dt * 1.1) this.spill(q, 1, 0.8, h.local.length * 0.12); if (M.left > 0) return; if (M.fish) this.small.take(M.fish); if (M.other) { M.other.gone = 30; this.drop(M.other); } h.meal = null; h.full = h.id === 'megamastax' ? 13 + Math.random() * 11 : 6 + Math.random() * 8; h.keen = true; h.waits = 0;
   }
 
@@ -180,8 +182,8 @@ export class BayCompany implements Company {
     for (const t of this.small.list) {
       if (t.gone > 0 || t.held) continue;
       // Frightened fish make for the corals, the small ones into the tight thickets.
-      if (t.fear > 0.2 && t.id !== 'kuantitrilobite' && t.id !== 'kuantibrachiopod') { const c = nearest(this.bay, t, (o) => o.ways !== 'tight' || t.length < 9); if (c && Math.hypot(c.x - t.x, c.z - t.z) < c.r + 170) t.goal = Math.atan2(c.x - t.x, c.z - t.z); }
-      if (t.id === 'kuantitrilobite' && t.act > 0) { t.act = t.fear > 0 || t.ox > 0 ? Math.min(1, t.act + dt * 3) : Math.max(0, t.act - dt * 0.8); t.ox = Math.max(0, t.ox - dt); t.speed = 0; t.timer = 1; }
+      if (t.fear > 0.2 && t.id !== 'kuantitrilobite' && t.id !== 'kuantibrachiopod') { const c = nearest(this.bay, t, (o) => o.ways !== 'tight' || t.length < 9); const d = c ? Math.hypot(c.x - t.x, c.z - t.z) : 0; if (c && d > c.r * 0.6 /* once well inside it swims on, and does not spin about the middle */ && d < c.r + 170) t.goal = Math.atan2(c.x - t.x, c.z - t.z); }
+      if (t.id === 'kuantitrilobite' && t.act > 0) { t.act = t.fear > 0 || t.ox > 0 ? Math.min(1, t.act + dt * 3) : Math.max(0, t.act - dt * 0.8); t.ox = Math.max(0, t.ox - dt); t.speed = Math.max(0, t.speed - 45 * dt); t.timer = 1; }
     }
     for (const h of this.hunters) this.hunt(dt, h);
     // What falls from their mouths sinks and tumbles, and small fish take it if nobody else does.
@@ -198,7 +200,7 @@ export class BayCompany implements Company {
   /** The ribbons of food. A Qilinyu that finds one works its way along it. */
   private strew(dt: number, far: number): void {
     this.crumbs.visible = this.settles; if (!this.settles) return; const D = this.drifts, M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), size = D.lay.gap * 0.36; D.update(dt, this.me, far); this.nip -= dt; const bite = this.nip <= 0; if (bite) this.nip = 0.9;
-    for (const t of this.small.list) { if (t.id !== 'qilinyu' || t.gone > 0 || t.held || t.fear > 0) continue; const c = D.start(t); if (!c) continue; const d = Math.hypot(c.x - t.x, c.z - t.z); if (d < 150 && t.need.doing !== 'rest') { t.goal = Math.atan2(c.x - t.x, c.z - t.z); t.high = t.length * 0.5; t.timer = Math.max(t.timer, 0.3); if (d < t.length) t.speed = Math.min(t.speed, 7); } if (bite) D.steal(t, t.length * 0.55); }
+    for (const t of this.small.list) { if (t.id !== 'qilinyu' || t.gone > 0 || t.held || t.fear > 0) continue; const c = D.start(t); if (!c) continue; const d = Math.hypot(c.x - t.x, c.z - t.z); if (d < 150 && t.need.doing !== 'rest') { if (d > t.length * 0.35) t.goal += wrapAngle(Math.atan2(c.x - t.x, c.z - t.z) - t.goal) * (1 - Math.exp(-2.2 * dt)); /* round to it in a bow */ t.high = damp(t.high, t.length * 0.5, 2, dt); t.timer = Math.max(t.timer, 0.3); if (d < t.length && t.speed > 7) t.speed = damp(t.speed, 7, 5, dt); } if (bite) D.steal(t, t.length * 0.55); }
     let n = 0; D.list.forEach((d, i) => d.crumbs.forEach((c, k) => { const s = size * (0.85 + 0.3 * Math.sin(i * 3 + k * 2.1)) * (c.here ? 1 : Math.max(0, 1 - c.gone * 5)); if (s < 0.05 || n >= DRIFTS * LONGEST) return; this.crumbs.setMatrixAt(n++, M.compose(new THREE.Vector3(c.x, this.floor(c.x, c.z) + 0.05 + (c.here ? 0 : c.gone * 9), c.z), q.setFromAxisAngle(up, i + k * 2.4), new THREE.Vector3(s, s, s))); })); this.crumbs.count = n; if (n) this.crumbs.instanceMatrix.needsUpdate = true;
   }
   private nip = 0;

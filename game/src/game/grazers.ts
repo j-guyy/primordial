@@ -15,21 +15,21 @@ export interface Shadow { x: number; z: number; height: number; length: number; 
 /** Grown ones and young ones, young ones that have just moulted, and young sea scorpions. */
 export type Kind = 'grown' | 'young' | 'soft' | 'kin';
 /** One Isotelus that nobody plays. A grown one ploughs along and fears nothing. A young one looks up, hurries away, and rolls up as a last resort. */
-export interface Grazer { need: Need; /** Something other than the player is after it: where it is, and how long the fright lasts. */ chased: { x: number; z: number; left: number; for: number }; body: Walker; kind: Kind; /** Seconds until one that was eaten is replaced. */ away: number; young: boolean; length: number; goal: number; timer: number; alarm: number; ball: number; held: boolean; ploughing: boolean; mark: { x: number; z: number; t: number }; turned: number }
+export interface Grazer { need: Need; /** Something other than the player is after it: where it is, and how long the fright lasts. */ chased: { x: number; z: number; left: number; for: number }; body: Walker; kind: Kind; /** Seconds until one that was eaten is replaced. */ away: number; young: boolean; length: number; goal: number; timer: number; alarm: number; ball: number; held: boolean; ploughing: boolean; mark: { x: number; z: number; t: number }; turned: number; /** How fast it means to walk just now, as a share of its best. */ go: number; /** How hard whoever caught it pulls it in. */ tug: number; /** The way it walks just now, which swings round to where it wants to go. */ way: number }
 
 export class Grazers {
   readonly root = new THREE.Group(); readonly list: Grazer[] = []; private order: Input = { x: 0, z: 0, run: false, swim: false, dig: false }; private sea: Sea<Neighbours>; private edge: number;
   constructor(sea: Sea<Neighbours>, edge: number, kinds: Kind[] = ['grown', 'young']) {
     this.sea = sea; this.edge = edge;
-    for (const kind of kinds) { const young = kind !== 'grown', ground = { height: (x: number, z: number) => sea.terrain.height(x, z), dig: (...a: Parameters<typeof sea.terrain.dig>) => sea.terrain.dig(...a) }, body = kind === 'kin' ? new SeaScorpion(ground, sea.silt.puff, sea.texture) : new Walker(isotelus, ground, sea.silt.puff, sea.texture); if (kind === 'soft') { body.soft.value = 0.85; body.pace = 0.55; } this.root.add(body.group); this.list.push({ need: new Need(), chased: { x: 0, z: 0, left: 0, for: 0 }, body, kind, away: 0, young, length: 37, goal: 0, timer: 0, alarm: 0, ball: 0, held: false, ploughing: false, mark: { x: 0, z: 0, t: 0 }, turned: 0 }); }
+    for (const kind of kinds) { const young = kind !== 'grown', ground = { height: (x: number, z: number) => sea.terrain.height(x, z), dig: (...a: Parameters<typeof sea.terrain.dig>) => sea.terrain.dig(...a) }, body = kind === 'kin' ? new SeaScorpion(ground, sea.silt.puff, sea.texture) : new Walker(isotelus, ground, sea.silt.puff, sea.texture); body.alone = true; if (kind === 'soft') { body.soft.value = 0.85; body.pace = 0.55; } this.root.add(body.group); this.list.push({ need: new Need(), chased: { x: 0, z: 0, left: 0, for: 0 }, body, kind, away: 0, young, length: 37, goal: 0, timer: 0, alarm: 0, ball: 0, held: false, ploughing: false, mark: { x: 0, z: 0, t: 0 }, turned: 0, go: 0, tug: 0, way: 0 }); }
   }
   get young(): Grazer { return this.list[1]; }
   get grown(): Grazer { return this.list[0]; }
 
   /** Puts one down on free ground about `r` away in the direction `way`. */
   settle(g: Grazer, x: number, z: number, way: number, r: number, length = g.length): void {
-    g.length = length; g.body.size = length / (g.kind === 'kin' ? megalograptus.half * 2 : ISOTELUS_LENGTH); Object.assign(g, { alarm: 0, ball: 0, held: false, ploughing: false, timer: 3, turned: 0 }); g.need.reset(); g.chased.left = g.chased.for = 0; g.body.tremble = 0; g.body.rolled = 0;
-    for (let i = 0; i < 20; i++) { const a = way + i * 0.31, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, d = Math.max(1, Math.hypot(X, Z) / this.edge); g.goal = Math.random() * 6.28; g.body.place(X / d, Z / d, g.goal); if (this.sea.clear(g.body)) break; }
+    g.length = length; g.body.size = length / (g.kind === 'kin' ? megalograptus.half * 2 : ISOTELUS_LENGTH); Object.assign(g, { alarm: 0, ball: 0, held: false, ploughing: false, timer: 3, turned: 0, go: 0, tug: 0, way: 0 }); g.need.reset(); g.chased.left = g.chased.for = 0; g.body.tremble = 0; g.body.rolled = 0;
+    for (let i = 0; i < 20; i++) { const a = way + i * 0.31, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, d = Math.max(1, Math.hypot(X, Z) / this.edge); g.goal = Math.random() * 6.28; g.way = g.goal; g.body.place(X / d, Z / d, g.goal); if (this.sea.clear(g.body)) break; }
     g.mark = { x: g.body.position.x, z: g.body.position.z, t: 0 };
   }
 
@@ -52,15 +52,20 @@ export class Grazers {
         else this.lookUp(dt, g, me, d, flee, o, dx, dz);
         // Chased by somebody else it runs, and rolls up if that does not help.
         const C = g.chased; C.left -= dt; C.for = C.left > 0 ? C.for + dt : 0; if (C.left > 0 && g.ball <= 0 && !g.held) { N.startle(); g.goal = Math.atan2(p.x - C.x, p.z - C.z); g.timer = 1; o.run = true; if (g.kind === 'young' && C.for > 1.6) { g.ball = 5; C.for = 0; } }
-        if (g.kind !== 'kin') b.rolled = damp(b.rolled, g.ball > 0 && !g.held ? 1 : 0, g.ball > 0 ? 7 : 3, dt); if (g.held) b.rolled = 0;
+        if (g.kind !== 'kin') b.rolled = damp(b.rolled, g.ball > 0 && !g.held ? 1 : 0, g.ball > 0 ? 7 : 3, dt); if (g.held) b.rolled = damp(b.rolled, 0, 12, dt);
       }
-      const still = g.held || b.rolled > 0.1, slow = o.run ? 1 : N.doing === 'rest' ? 0 : g.ploughing ? 0.8 : feeds ? 0.2 : 0.45; if (!still) { const a = b.yaw + Math.max(-1.1, Math.min(1.1, wrapAngle(g.goal - b.yaw))); o.x = Math.sin(a) * slow; o.z = Math.cos(a) * slow; o.dig = g.ploughing; }
-      b.tremble = g.held ? 1 : 0; b.update(dt, o, this.sea.near, p.distanceTo(eye) < 520, { sponges: this.sea.solids, others: [] }); if (b instanceof SeaScorpion) b.pose2(dt);
+      const still = g.held || b.rolled > 0.1, slow = o.run ? 1 : N.doing === 'rest' ? 0 : g.ploughing ? 0.8 : feeds ? 0.2 : 0.45; g.go = still ? 0 : damp(g.go, slow, o.run ? 9 : 2.5, dt); if (!g.held) g.tug = 0; if (!still) { g.way = o.run ? g.goal : g.way + wrapAngle(this.round(g) - g.way) * (1 - Math.exp(-1.8 * dt)); const a = b.yaw + Math.max(-1.1, Math.min(1.1, wrapAngle(g.way - b.yaw))); o.x = Math.sin(a) * g.go; o.z = Math.cos(a) * g.go; o.dig = g.ploughing; }
+      b.tremble = damp(b.tremble, g.held ? 1 : 0, 9, dt); b.update(dt, o, this.sea.near, p.distanceTo(eye) < 520, { sponges: this.sea.solids, others: [] }); if (b instanceof SeaScorpion) b.pose2(dt);
       // Stopped by something solid: turn away from it.
       if (!still && slow > 0.3 && (g.mark.t += dt) > 1.6) { if (Math.hypot(p.x - g.mark.x, p.z - g.mark.z) < g.length * 0.08) g.goal = b.yaw + (Math.random() < 0.5 ? 1 : -1) * (1.2 + Math.random()); g.mark = { x: p.x, z: p.z, t: 0 }; }
       if (g.ploughing && b.digging > 0.5 && (g.turned += dt) > 6) { g.turned = 0; turned = true; }
     }
     return turned;
+  }
+  /** The way for one that walks at its ease: it begins to go round a rock before it runs into it, on the side that it already faces. */
+  private round(g: Grazer): number {
+    const { x, z } = g.body.position, L = g.length, s = Math.sin(g.goal), c = Math.cos(g.goal); let way = g.goal, least = 1e9;
+    for (const o of this.sea.rocks ?? []) { const w = o.wide + L * 0.34, dx = o.x - x, dz = o.z - z; if (Math.abs(dx) > w + L || Math.abs(dz) > w + L) continue; const d = Math.hypot(dx, dz), on = dx * s + dz * c; if (on <= 0 || Math.abs(dx * c - dz * s) >= w || d > w + L || d >= least) continue; least = d; const at = Math.atan2(dx, dz), side = Math.sign(wrapAngle(g.body.yaw - at)) || 1; way = at + side * (d > w ? Math.asin(w / d) : Math.PI / 2 + 0.3); } return way;
   }
   /** Meeting a hunter on the bottom. It sees one that hurries from farther off, runs, and rolls up when it is nearly caught. One that has just moulted cannot. */
   private beware(dt: number, g: Grazer, me: Shadow, d: number, flee: boolean, o: Input, dx: number, dz: number): void {

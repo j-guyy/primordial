@@ -1,3 +1,4 @@
+import { Follow, swing } from '../core/motion.ts';
 import { clamp, damp, fbm, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import type { Stage } from './life.ts';
 
@@ -60,6 +61,17 @@ export const screened = (L: Lagoon, a: Spot, b: Spot, tall: number): boolean => 
 /** Keeps a walker out of the mounds. */
 export function clear(L: Lagoon, p: Spot, r: number): void { for (const m of L.mounds) { const x = p.x - m.x, z = p.z - m.z; if (Math.abs(x) > m.r + r || Math.abs(z) > m.r + r) continue; const d = Math.hypot(x, z) || 1e-3, in_ = m.r * 0.94 + r - d; if (in_ > 0) { p.x += (x / d) * in_; p.z += (z / d) * in_; } } }
 
+/** The way to go for somebody who wants to get to `to`: straight there, or past the mounds that stand in between. `side` is the side that it passed the last one on, and it keeps to that until it is past, so it never dithers. */
+export function past(L: Lagoon, p: Spot, to: Spot, r: number, reach: number, side: number): { way: number; side: number } {
+  const dx = to.x - p.x, dz = to.z - p.z, D = Math.hypot(dx, dz), straight = Math.atan2(dx, dz), ahead = Math.min(reach, D); let way = straight, keep = side, met = false;
+  for (let k = 0; k < 4; k++) {
+    let first: Mound | null = null, at = ahead, off = 0; const s = Math.sin(way), c = Math.cos(way);
+    for (const m of L.mounds) { const x = m.x - p.x, z = m.z - p.z; if (Math.abs(x) > ahead + 40 || Math.abs(z) > ahead + 40) continue; const along = x * s + z * c, aside = x * c - z * s, wide = m.r + r; if (along <= 0 || along - m.r > at || Math.abs(aside) >= wide || Math.hypot(to.x - m.x, to.z - m.z) < wide) continue; at = Math.max(0, along - m.r); first = m; off = aside; }
+    if (!first) break; met = true; if (!keep) keep = off > 0 ? -1 : 1; const x = first.x - p.x, z = first.z - p.z, d = Math.hypot(x, z); way = Math.atan2(x, z) + keep * (Math.asin(clamp((first.r + r) / Math.max(d, 1e-3), 0, 1)) + 0.04);
+  }
+  return Math.abs(wrapAngle(way - straight)) > 2 ? { way: straight, side: 0 } : { way, side: met ? keep : 0 };
+}
+
 /** A day and a night in the lagoon. It goes as fast as the player does: morning at the start of a size, too much salt at noon, dusk when it is time to moult, night while the new skin is soft. */
 export class Day {
   /** The hour. It runs from 6 to 30, which is the next morning. */ hour = 7; /** How far the water sinks at noon: 1 on the driest days. */ dry = 1; private idle = 0;
@@ -88,7 +100,7 @@ export function drifts(L: Lagoon, count: number, seed = 77): Husk[] {
 }
 
 /** What was under a skin and bolts for the next one. */
-export interface Runner extends Spot { yaw: number; left: number; age: number; seed: number; kind: 'proscorpius' | 'diploaspis'; length: number }
+export interface Runner extends Spot { yaw: number; left: number; age: number; seed: number; kind: 'proscorpius' | 'diploaspis'; length: number; /** How fast it turns. */ turn: number }
 /** Small things that live under empty skins. A nudge sends them running, and within seconds they are under another one. That they lived there is our guess. */
 export class Lodgers {
   readonly loose: Runner[] = []; readonly husks: Husk[]; private rand: () => number;
@@ -98,30 +110,33 @@ export class Lodgers {
   /** Somebody walks into a skin. It tips and slides, and whoever lives under it runs away from them. */
   nudge(h: Husk, from: Spot, push: number): Runner | null {
     const d = far(h, from) || 1, x = (h.x - from.x) / d, z = (h.z - from.z) / d; h.vx = x * push; h.vz = z * push; h.tip = Math.max(h.tip, 0.8); if (!h.lodger) return null; h.lodger = false; h.wait = 24 + this.rand() * 20;
-    const yaw = Math.atan2(x, z) + (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 0.5), small = this.kind(h) === 'diploaspis', r: Runner = { x: h.x + Math.sin(yaw) * 5, z: h.z + Math.cos(yaw) * 5, yaw, left: 4.4, age: 0, seed: this.rand() * 9, kind: small ? 'diploaspis' : 'proscorpius', length: small ? 2.6 : lerp(2.6, 4, this.rand()) }; this.loose.push(r); return r;
+    const yaw = Math.atan2(x, z) + (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 0.5), small = this.kind(h) === 'diploaspis', r: Runner = { x: h.x + Math.sin(yaw) * 5, z: h.z + Math.cos(yaw) * 5, yaw, left: 4.4, age: 0, seed: this.rand() * 9, kind: small ? 'diploaspis' : 'proscorpius', length: small ? 2.6 : lerp(2.6, 4, this.rand()), turn: 0 }; this.loose.push(r); return r;
   }
   update(dt: number, me: Spot): void {
     for (const h of this.husks) { h.x += h.vx * dt; h.z += h.vz * dt; h.vx = damp(h.vx, 0, 3.4, dt); h.vz = damp(h.vz, 0, 3.4, dt); h.tip = Math.max(0, h.tip - dt * 0.7); if (!h.lodger && (h.wait -= dt) < 0 && far(h, me) > 110) { h.wait = 30; h.lodger = this.rand() < 0.7; } }
-    for (let i = this.loose.length - 1; i >= 0; i--) { const r = this.loose[i]; r.age += dt; r.left -= dt; const pace = r.age < 0.25 ? 10 : 27, d = far(r, me); if (d < 16) r.yaw += clamp(wrapAngle(Math.atan2(r.x - me.x, r.z - me.z) - r.yaw), -1.5 * dt, 1.5 * dt); r.yaw += Math.sin(r.age * 7 + r.seed) * 2.1 * dt; r.x += Math.sin(r.yaw) * pace * dt; r.z += Math.cos(r.yaw) * pace * dt; if (r.left <= 0) this.loose.splice(i, 1); }
+    for (let i = this.loose.length - 1; i >= 0; i--) { const r = this.loose[i]; r.age += dt; r.left -= dt; /* it gets going within a few steps, and runs in curves */ const pace = 10 + 17 * smooth(0.05, 0.45, r.age), d = far(r, me), away = d < 16 ? clamp(wrapAngle(Math.atan2(r.x - me.x, r.z - me.z) - r.yaw) * 4, -1.5, 1.5) : 0; r.turn = damp(r.turn, away + Math.sin(r.age * 3.4 + r.seed) * 1.05, 9, dt); r.yaw += r.turn * dt; r.x += Math.sin(r.yaw) * pace * dt; r.z += Math.cos(r.yaw) * pace * dt; if (r.left <= 0) this.loose.splice(i, 1); }
   }
   /** Catches one near a mouth. */
   snap(p: Spot, reach: number): Runner | null { let best = -1, d = reach; this.loose.forEach((r, i) => { const k = far(r, p); if (k < d) { d = k; best = i; } }); return best < 0 ? null : this.loose.splice(best, 1)[0]; }
 }
 
 /** Ceratiocaris that the sinking water has left in a hollow. Too much salt makes them slow. */
-export interface Stranded extends Spot { pool: number; yaw: number; length: number; gone: number; flop: number }
+export interface Stranded extends Spot { pool: number; yaw: number; length: number; gone: number; flop: number; /** The way it wants to go, how fast it turns, and how hard it is beating right now. */ goal: number; turn: number; kick: number }
 export class Strandings {
   readonly list: Stranded[] = []; private rand: () => number;
   constructor(rand: () => number = Math.random) { this.rand = rand; }
-  fill(): void { this.list.length = 0; POOLS.forEach((_, i) => { for (let k = 0; k < (i % 3 ? 1 : 2); k++) this.list.push(this.put({ pool: i, x: 0, z: 0, yaw: 0, length: 7, gone: 0, flop: 0 })); }); }
-  private put(s: Stranded): Stranded { const p = POOLS[s.pool], a = this.rand() * 6.283, r = this.rand() * p.r * 0.45; Object.assign(s, { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r, yaw: this.rand() * 6.283, length: 6 + this.rand() * 2.5, gone: 0, flop: 0 }); return s; }
-  update(dt: number, me: Spot): void { for (const s of this.list) { const p = POOLS[s.pool]; if (s.gone > 0) { s.gone -= dt; if (s.gone <= 0) { if (far(p, me) < 90) s.gone = 1; else this.put(s); } continue; } s.flop = Math.max(0, s.flop - dt * 1.2); if (far(s, me) < 15 && s.flop <= 0.1) { s.flop = 1; s.yaw = Math.atan2(s.x - me.x, s.z - me.z) + (this.rand() - 0.5) * 1.8; } const v = 1 + 15 * s.flop, x = s.x + Math.sin(s.yaw) * v * dt, z = s.z + Math.cos(s.yaw) * v * dt; if (Math.hypot(x - p.x, z - p.z) < p.r * 0.62) { s.x = x; s.z = z; } else s.yaw += 2.6 * dt; } }
+  fill(): void { this.list.length = 0; POOLS.forEach((_, i) => { for (let k = 0; k < (i % 3 ? 1 : 2); k++) this.list.push(this.put({ pool: i, x: 0, z: 0, yaw: 0, length: 7, gone: 0, flop: 0, goal: 0, turn: 0, kick: 0 })); }); }
+  private put(s: Stranded): Stranded { const p = POOLS[s.pool], a = this.rand() * 6.283, r = this.rand() * p.r * 0.45; Object.assign(s, { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r, yaw: this.rand() * 6.283, length: 6 + this.rand() * 2.5, gone: 0, flop: 0, turn: 0, kick: 0 }); s.goal = s.yaw; return s; }
+  update(dt: number, me: Spot): void { for (const s of this.list) { const p = POOLS[s.pool]; if (s.gone > 0) { s.gone -= dt; if (s.gone <= 0) { if (far(p, me) < 90) s.gone = 1; else this.put(s); } continue; } s.flop = Math.max(0, s.flop - dt * 1.2); if (far(s, me) < 15 && s.flop <= 0.1) { s.flop = 1; s.goal = Math.atan2(s.x - me.x, s.z - me.z) + (this.rand() - 0.5) * 1.8; }
+    // It feels the edge of its hollow coming and curves away from it. If it gets there all the same, it slides along.
+    const R = p.r * 0.62, x = s.x - p.x, z = s.z - p.z, d = Math.hypot(x, z) || 1e-3, out = Math.atan2(x, z), off = wrapAngle(s.goal - out); if (d > R * 0.6 && Math.abs(off) < 1.75) s.goal = out + (off < 0 ? -1 : 1) * 1.8;
+    s.kick = damp(s.kick, s.flop, s.flop > s.kick ? 14 : 5, dt); s.turn = swing(s.turn, wrapAngle(s.goal - s.yaw), 1.3 + 8 * s.flop, 5 + 75 * s.flop, dt); s.yaw += s.turn * dt; const v = 1 + 15 * s.kick, nx = x + Math.sin(s.yaw) * v * dt, nz = z + Math.cos(s.yaw) * v * dt, n = Math.hypot(nx, nz), k = n > R ? R / n : 1; s.x = p.x + nx * k; s.z = p.z + nz * k; } }
   take(s: Stranded): void { s.gone = 13; }
   near(p: Spot, reach: number): Stranded | null { let best: Stranded | null = null, d = reach; for (const s of this.list) { const k = far(s, p); if (s.gone <= 0 && k < d) { d = k; best = s; } } return best; }
 }
 
 export type Mode = 'day' | 'salt' | 'dusk' | 'night' | 'mass';
-export interface Fellow extends Spot { /** Set by whoever draws it. */ y: number; up: number; yaw: number; length: number; speed: number; swim: number; feed: number; soft: number; mood: 'go' | 'rake' | 'still' | 'flee'; t: number; gx: number; gz: number; seed: number; /** Turns up only for the great gathering. */ guest: boolean; gone: boolean; /** Seconds until it sheds, or below 0 once it has. */ shed: number; /** Seconds until it dares to go for a hollow. */ raid: number; prize: Stranded | null; vx: number; vz: number }
+export interface Fellow extends Spot { /** Set by whoever draws it. */ y: number; up: number; yaw: number; length: number; speed: number; swim: number; feed: number; soft: number; mood: 'go' | 'rake' | 'still' | 'flee'; t: number; gx: number; gz: number; seed: number; /** Turns up only for the great gathering. */ guest: boolean; gone: boolean; /** Seconds until it sheds, or below 0 once it has. */ shed: number; /** Seconds until it dares to go for a hollow. */ raid: number; prize: Stranded | null; vx: number; vz: number; /** How fast it turns, and how hard somebody it touches turns it, both in radians per second. */ turn: number; nudged: number; /** The side it passes mounds on, 0 if none is in its way. */ side: number; /** Whether it is on a long way and swims, and whether it stands where it wanted to go. */ far: boolean; there: boolean }
 /** What the crowd is up to, for whoever draws it or feeds on it. */
 export type Doing = { what: 'crumbs' | 'shed' | 'robbed'; who: Fellow };
 /** How far apart two of them stand in the crowd. */
@@ -130,11 +145,11 @@ const ELBOW = 15.5;
 /** The grown sea scorpions of the lagoon. By day they rake the mud, at noon they go down to the deep, at dusk they come together to moult. That they came together for it is the leading idea about the crowds of skins. How they went about it is our guess. */
 export class Herd {
   readonly list: Fellow[] = []; readonly news: Doing[] = []; /** Where the middle of the crowd is, and where it is going. */ readonly at: Spot = { x: 0, z: 110 }; readonly to: Spot = { x: 0, z: 110 }; private timer = 0; private rand: () => number; private L: Lagoon; private was: Mode = 'day'; /** Seconds of holding still because something big is near. */ hush = 0; /** For how long they run after a charge. */ panic = 0; strand: Strandings | null = null;
-  constructor(L: Lagoon, count: number, guests: number, rand: () => number = Math.random) { this.L = L; this.rand = rand; for (let i = 0; i < count + guests; i++) this.list.push({ x: 0, y: 0, z: 0, up: 0, yaw: rand() * 6.283, length: lerp(15.5, 20, rand()), speed: 0, swim: 0, feed: 0, soft: 0, mood: 'go', t: rand() * 3, gx: 0, gz: 0, seed: rand() * 100, guest: i >= count, gone: i >= count, shed: 0, raid: 0, prize: null, vx: 0, vz: 0 }); }
+  constructor(L: Lagoon, count: number, guests: number, rand: () => number = Math.random) { this.L = L; this.rand = rand; for (let i = 0; i < count + guests; i++) this.list.push({ x: 0, y: 0, z: 0, up: 0, yaw: rand() * 6.283, length: lerp(15.5, 20, rand()), speed: 0, swim: 0, feed: 0, soft: 0, mood: 'go', t: rand() * 3, gx: 0, gz: 0, seed: rand() * 100, guest: i >= count, gone: i >= count, shed: 0, raid: 0, prize: null, vx: 0, vz: 0, turn: 0, nudged: 0, side: 0, far: false, there: false }); }
   /** Where they come together at dusk. */
   static readonly PLACES: Spot[] = [{ x: 20, z: 118 }, { x: -230, z: 118 }, { x: 226, z: 176 }];
   /** Puts everybody down around a place. */
-  gather(x: number, z: number, wide = 125): void { Object.assign(this.at, { x, z }); Object.assign(this.to, { x, z }); this.timer = 14; this.hush = this.panic = 0; this.news.length = 0; this.list.forEach((f, i) => { const a = i * 2.4 + this.rand() * 0.5, r = wide * Math.sqrt((i + 0.5) / this.list.length); Object.assign(f, { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, speed: 0, soft: 0, mood: 'go', t: 0, shed: 0, prize: null, swim: 0, up: 0, feed: 0, raid: 4 + this.rand() * 10, gone: f.guest, vx: 0, vz: 0 }); this.aim(f, wide); f.t = this.rand() * 4; if (i % 2) f.mood = 'rake'; clear(this.L, f, 4); }); }
+  gather(x: number, z: number, wide = 125): void { Object.assign(this.at, { x, z }); Object.assign(this.to, { x, z }); this.timer = 14; this.hush = this.panic = 0; this.news.length = 0; this.list.forEach((f, i) => { const a = i * 2.4 + this.rand() * 0.5, r = wide * Math.sqrt((i + 0.5) / this.list.length); Object.assign(f, { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, speed: 0, soft: 0, mood: 'go', t: 0, shed: 0, prize: null, swim: 0, up: 0, feed: 0, raid: 4 + this.rand() * 10, gone: f.guest, vx: 0, vz: 0, turn: 0, nudged: 0, side: 0, far: false, there: false }); this.aim(f, wide); f.t = this.rand() * 4; if (i % 2) f.mood = 'rake'; clear(this.L, f, 4); }); }
   private aim(f: Fellow, wide: number): void { for (let k = 0; k < 8; k++) { const a = this.rand() * 6.283, r = wide * Math.sqrt(this.rand()); f.gx = this.at.x + Math.cos(a) * r; f.gz = this.at.z + Math.sin(a) * r; if (beside(this.L, { x: f.gx, z: f.gz })[0] > 7 && this.list.every((o) => o === f || o.gone || Math.hypot(o.gx - f.gx, o.gz - f.gz) > 26)) return; } }
   /** Everybody runs from here. */
   scatter(from: Spot, reach: number, seconds: number): void { for (const f of this.list) { if (f.gone || far(f, from) > reach) continue; f.mood = 'flee'; f.t = seconds * (0.7 + this.rand() * 0.5); const a = Math.atan2(f.x - from.x, f.z - from.z) + (this.rand() - 0.5) * 0.7; f.gx = f.x + Math.sin(a) * 300; f.gz = f.z + Math.cos(a) * 300; f.prize = null; } }
@@ -155,8 +170,14 @@ export class Herd {
   /** Guests come in from all sides. */
   invite(): void { this.list.forEach((f, i) => { if (!f.guest || !f.gone) return; const a = i * 1.9; f.gone = false; f.x = this.at.x + Math.cos(a) * 330; f.z = this.at.z + Math.sin(a) * 260; if (basin(f.x, f.z) < 0.3 && inland(f.x, f.z) > -160) f.z = 380; f.soft = 0; f.up = 0; f.mood = 'go'; }); }
 
+  /** Swings it round towards a heading, at up to `most` radians per second. Whoever it touches turns it as well. */
+  private steer(dt: number, f: Fellow, off: number, most: number, force: number): void { /* a small correction is made without haste, or it would shake in a crowd */ const want = off * 0.5 + clamp(f.nudged, -1.5, 1.5) * 0.3; f.turn = swing(f.turn, want, most, force * clamp(Math.abs(want) * 2, 0.3, 1), dt); f.yaw += f.turn * dt; f.nudged = damp(f.nudged, 0, 5, dt); }
   private step(dt: number, f: Fellow, x: number, z: number, pace: number, swim: number): number {
-    const dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz), turn = wrapAngle(Math.atan2(dx, dz) - f.yaw), rate = 1.5 + pace * 0.03; if (d > 1.5) f.yaw += clamp(turn * 2.4, -rate, rate) * dt; f.speed = damp(f.speed, d < 3 ? 0 : pace * clamp(d / 14, 0.25, 1) * Math.max(0.15, Math.cos(turn)), 3, dt); f.x += Math.sin(f.yaw) * f.speed * dt; f.z += Math.cos(f.yaw) * f.speed * dt; clear(this.L, f, 3.5); f.swim = swim; f.up = damp(f.up, swim * (7 + (f.seed % 9)), 1.6, dt); return d;
+    const dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz); f.there = d < (f.there ? 6 : 3); let off = 0;
+    if (!f.there) { const to = past(this.L, f, { x, z }, 5, 22 + pace * 0.9, f.side); f.side = to.side; off = wrapAngle(to.way - f.yaw); }
+    // It turns in an arc: slowly while it hardly moves, and it always keeps some way on until it has turned.
+    this.steer(dt, f, off, Math.min(1.5 + pace * 0.03, 1 + (f.speed / f.length) * 1.6), 5 + pace * 0.12); f.speed = damp(f.speed, f.there ? 0 : pace * clamp(d / 14, 0.25, 1) * Math.max(0.42, Math.cos(off)), 3, dt);
+    f.vx = Math.sin(f.yaw) * f.speed; f.vz = Math.cos(f.yaw) * f.speed; f.x += f.vx * dt; f.z += f.vz * dt; clear(this.L, f, 3.5); f.swim = swim; f.up = damp(f.up, swim * (7 + (f.seed % 9)), 1.6, dt); return d;
   }
   private live(dt: number, f: Fellow, mode: Mode): void {
     f.t -= dt; f.feed = f.mood === 'rake' && !this.hush ? 1 : 0;
@@ -168,9 +189,9 @@ export class Herd {
       f.raid -= dt; if (f.raid <= 0 && !f.prize) { const open = this.strand.list.filter((s) => s.gone <= 0 && !this.list.some((o) => o.prize === s)); f.prize = open.length ? open[Math.floor(this.rand() * open.length)] : null; f.raid = 9 + this.rand() * 8; }
       if (f.prize) { if (f.prize.gone > 0) f.prize = null; else { if (this.step(dt, f, f.prize.x, f.prize.z, 34, 1) < 8) { this.strand.take(f.prize); f.prize = null; f.raid = 14 + this.rand() * 10; this.aim(f, 120); f.mood = 'go'; this.news.push({ what: 'robbed', who: f }); } return; } }
     }
-    const trek = Math.hypot(this.at.x - f.x, this.at.z - f.z) > 175 || mode === 'dusk';
+    f.far = Math.hypot(this.at.x - f.x, this.at.z - f.z) > (f.far ? 150 : 175); const trek = f.far || mode === 'dusk';
     if (f.mood === 'go') { const d = this.step(dt, f, f.gx, f.gz, trek ? 44 : 15, trek && Math.hypot(f.gx - f.x, f.gz - f.z) > 40 ? 1 : 0); if (d < 6 || (f.t < -9 && !trek)) { f.mood = mode === 'dusk' || mode === 'night' ? 'still' : 'rake'; f.t = 4.5 + this.rand() * 4; if (f.mood === 'still') { f.gx = f.x; f.gz = f.z; } } return; }
-    this.step(dt, f, f.x + Math.sin(f.yaw) * 5, f.z + Math.cos(f.yaw) * 5, 3, 0); f.yaw += Math.sin(f.t * 1.3 + f.seed) * 0.35 * dt; if (Math.floor(f.t * 1.15) !== Math.floor((f.t + dt) * 1.15)) this.news.push({ what: 'crumbs', who: f }); if (f.t <= 0) { this.aim(f, 125); f.mood = 'go'; f.t = 0; }
+    /* while it rakes it creeps along, and sways slowly from side to side */ const sway = f.yaw + 0.042 * Math.sin(f.t * 1.3 + f.seed); this.step(dt, f, f.x + Math.sin(sway) * 9, f.z + Math.cos(sway) * 9, 3, 0); if (Math.floor(f.t * 1.15) !== Math.floor((f.t + dt) * 1.15)) this.news.push({ what: 'crumbs', who: f }); if (f.t <= 0) { this.aim(f, 125); f.mood = 'go'; f.t = 0; }
   }
 
   /** How many others stand between a place and the open water outside the crowd. */
@@ -180,39 +201,44 @@ export class Herd {
   private mill(dt: number, me: Spot & { length: number; shove?: boolean }, push: Spot): void {
     const here = this.list.filter((f) => !f.gone); let mx = 0, mz = 0, n = 0; for (const f of here) if (far(f, this.at) < 170) { mx += f.x; mz += f.z; n++; } Object.assign(this.middle, n > 6 ? { x: mx / n, z: mz / n } : this.at);
     for (const f of here) {
-      f.feed = 0; if (f.soft > 0 && f.shed !== -2) f.soft = Math.max(0, f.soft - dt / 34); if (f.mood === 'flee') { f.t -= dt; if (f.t <= 0) f.mood = 'go'; this.step(dt, f, f.gx, f.gz, 78, 1); f.vx = f.vz = 0; continue; }
-      const cx = this.at.x - f.x, cz = this.at.z - f.z, d = Math.hypot(cx, cz) || 1; if (d > 130) { this.step(dt, f, this.at.x, this.at.z, 62, 1); f.vx = Math.sin(f.yaw) * f.speed; f.vz = Math.cos(f.yaw) * f.speed; continue; }
+      f.feed = 0; if (f.soft > 0 && f.shed !== -2) f.soft = Math.max(0, f.soft - dt / 34); if (f.mood === 'flee') { f.t -= dt; if (f.t <= 0) f.mood = 'go'; this.step(dt, f, f.gx, f.gz, 78, 1); continue; }
+      const cx = this.at.x - f.x, cz = this.at.z - f.z, d = Math.hypot(cx, cz) || 1; f.far = d > (f.far ? 112 : 130); if (f.far) { this.step(dt, f, this.at.x, this.at.z, 62, 1); continue; }
       // In towards the middle, harder from the rim, and slowly round it.
       const rim = smooth(25, 75, d), pull = 5 + 17 * rim, swirl = 5.5 * Math.sin(f.seed); let ax = (cx / d) * pull + (cz / d) * swirl, az = (cz / d) * pull - (cx / d) * swirl;
       for (const o of here) { if (o === f) continue; const x = f.x - o.x, z = f.z - o.z; if (Math.abs(x) > ELBOW || Math.abs(z) > ELBOW) continue; const k = Math.hypot(x, z) || 0.1; if (k < ELBOW) { const s = (1 - k / ELBOW) * 62; ax += (x / k) * s; az += (z / k) * s; } }
       const x = f.x - me.x, z = f.z - me.z, k = Math.hypot(x, z) || 0.1, room = ELBOW * 0.82; if (k < room) { const s = 1 - k / room; ax += (x / k) * s * (me.shove ? 190 : 62); az += (z / k) * s * (me.shove ? 190 : 62); push.x -= (x / k) * s * (me.shove ? 13 : 46); push.z -= (z / k) * s * (me.shove ? 13 : 46); }
-      f.vx = damp(f.vx, ax, 5, dt); f.vz = damp(f.vz, az, 5, dt); f.x += f.vx * dt; f.z += f.vz * dt; clear(this.L, f, 4); f.speed = Math.hypot(f.vx, f.vz); if (f.speed > 3) f.yaw += clamp(wrapAngle(Math.atan2(f.vx, f.vz) - f.yaw), -1.7 * dt, 1.7 * dt); f.swim = 0; f.up = damp(f.up, 0, 1.6, dt);
+      // Legs carry it forwards far better than sideways, so it turns the way it wants to go, unless it hardly wants to go anywhere.
+      const want = Math.hypot(ax, az), s = Math.sin(f.yaw), c = Math.cos(f.yaw), on = ax * s + az * c, by = (ax * c - az * s) * 0.45, fore = on < 0 ? on * 0.6 : on; f.there = want < (f.there ? 9 : 5); this.steer(dt, f, f.there ? 0 : wrapAngle(Math.atan2(ax, az) - f.yaw), Math.min(1.7, 0.7 + f.speed * 0.09), 5);
+      f.vx = damp(f.vx, s * fore + c * by, 4, dt); f.vz = damp(f.vz, c * fore - s * by, 4, dt); f.x += f.vx * dt; f.z += f.vz * dt; clear(this.L, f, 4); f.speed = Math.hypot(f.vx, f.vz); f.swim = 0; f.up = damp(f.up, 0, 1.6, dt);
     }
   }
   /** The one with the fewest others around it on the side that looks towards `from`. */
   loner(from: Spot): Fellow | null { const c = this.middle, a = Math.atan2(from.x - c.x, from.z - c.z); let best: Fellow | null = null, most = -1e9; for (const f of this.list) { if (f.gone) continue; const s = Math.cos(Math.atan2(f.x - c.x, f.z - c.z) - a) * far(f, c) - this.depth(f, f) * 9; if (s > most) { most = s; best = f; } } return best; }
 }
 
-export interface How { id: string; length: number; cruise: number; stalk: number; lunge: number; sight: number; /** Seconds of drawing back before it lunges, how long it then needs to recover, how far a lunge goes, and how close its claws have to come. */ rear: number; spent: number; run: number; reach: number; tries: number; /** How far off it draws back. */ range: number }
+export interface How { id: string; length: number; cruise: number; stalk: number; lunge: number; sight: number; /** Seconds of drawing back before it lunges, how long it then needs to recover, how far a lunge goes, and how close its claws have to come. */ rear: number; spent: number; run: number; reach: number; tries: number; /** How far off it draws back. */ range: number; /** How fast it can turn as it swims, in radians per second, and how fast it can change that. */ turn: number; force: number }
 /** Acutiramus macrophthalmus, 1.25 m, with long toothed claws and eyes that were not very sharp. */
-export const GIANT: How = { id: 'acutiramus', length: 125, cruise: 52, stalk: 72, lunge: 265, sight: 300, rear: 1.15, spent: 1.9, run: 215, reach: 17, tries: 3, range: 165 };
+export const GIANT: How = { id: 'acutiramus', length: 125, cruise: 52, stalk: 72, lunge: 265, sight: 300, rear: 1.15, spent: 1.9, run: 215, reach: 17, tries: 3, range: 165, turn: 1.5, force: 3.6 };
 /** Dolichopterus, 25 to 30 cm, with spiny walking legs. */
-export const LURKER: How = { id: 'dolichopterus', length: 27, cruise: 21, stalk: 33, lunge: 118, sight: 125, rear: 0.75, spent: 1.35, run: 74, reach: 5, tries: 3, range: 50 };
+export const LURKER: How = { id: 'dolichopterus', length: 27, cruise: 21, stalk: 33, lunge: 118, sight: 125, rear: 0.75, spent: 1.35, run: 74, reach: 5, tries: 3, range: 50, turn: 2.1, force: 8 };
 export type Mood = 'roam' | 'stalk' | 'rear' | 'lunge' | 'spent' | 'search' | 'visit' | 'lift' | 'feed';
 export type Event = 'seen' | 'rears' | 'lunges' | 'bite' | 'miss' | 'lost' | 'quit' | 'lifted' | 'put';
 export interface Prey extends Spot { length: number; /** Whether it can be made out from where the hunter is. */ plain: boolean; /** How brisk it is: 0 lies still, 1 moves. */ stir: number }
 
 /** One that hunts by sight: it comes closer, draws back, and lunges along a straight line. Whoever steps aside in time gets away, and whoever is out of sight is soon given up. */
 export class Raider {
-  readonly how: How; x = 0; z = 0; yaw = 0; speed = 0; mood: Mood = 'roam'; t = 0; tries = 0; readonly goal: Spot = { x: 0, z: 0 }; private last: Spot = { x: 0, z: 0 }; private unseen = 0; private run = 0; private struck = false; /** How far its claws are stretched out, 0 to 1. */ reach = 0;
+  readonly how: How; x = 0; z = 0; yaw = 0; speed = 0; mood: Mood = 'roam'; t = 0; tries = 0; readonly goal: Spot = { x: 0, z: 0 }; private last: Spot = { x: 0, z: 0 }; private unseen = 0; private run = 0; private struck = false; /** How fast it turns, and how hard it is thrusting. */ turn = 0; private thrust = new Follow(); /** Whether it has come to where it lost somebody. */ private near = false; /** How far its claws are stretched out, 0 to 1. */ reach = 0;
   constructor(how: How) { this.how = how; }
-  place(x: number, z: number, yaw: number): void { this.x = x; this.z = z; this.yaw = yaw; this.speed = 0; this.calm(); }
+  place(x: number, z: number, yaw: number): void { this.x = x; this.z = z; this.yaw = yaw; this.speed = this.turn = 0; this.calm(); }
   calm(): void { this.mood = 'roam'; this.t = this.tries = this.unseen = 0; }
   /** Its mind is on somebody. */ get after(): boolean { return this.mood === 'stalk' || this.mood === 'rear' || this.mood === 'lunge' || this.mood === 'search' || (this.mood === 'spent' && this.tries > 0); }
   get claws(): Spot { const l = this.how.length * 0.52; return { x: this.x + Math.sin(this.yaw) * l, z: this.z + Math.cos(this.yaw) * l }; }
   /** How well it makes somebody out: from 0 to 1 at the moment it sees them. Its eyes are for what moves. */
   sees(p: Prey): boolean { return p.plain && far(p, this) < this.how.sight * lerp(0.45, 1, p.stir); }
-  private go(dt: number, to: Spot, pace: number, turn = 1.7): number { const x = to.x - this.x, z = to.z - this.z, d = Math.hypot(x, z), off = wrapAngle(Math.atan2(x, z) - this.yaw); if (d > 2) this.yaw += clamp(off * 3, -turn, turn) * dt; this.speed = damp(this.speed, d < this.how.length * 0.08 ? 0 : pace * Math.max(0.25, Math.cos(off)), 2.6, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; return d; }
+  /** Moves it on the way it points, turning by `off` at most this fast. */
+  private swim(dt: number, off: number, most = this.how.turn, force = this.how.force): void { this.turn = swing(this.turn, off, most, force, dt); this.yaw += this.turn * dt; this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; }
+  /** It never stops to turn, but swings round in an arc. When it gets to where it was going it swims on until it knows better. */
+  private go(dt: number, to: Spot, pace: number): number { const x = to.x - this.x, z = to.z - this.z, L = this.how.length, d = Math.hypot(x, z), off = d < L * 0.4 ? 0 : wrapAngle(Math.atan2(x, z) - this.yaw); this.speed = damp(this.speed, Math.max(pace * Math.cos(off), Math.min(pace, L * 0.34)), 2.6, dt); this.swim(dt, off); return d; }
   private to(m: Mood): void { this.mood = m; this.t = 0; }
   /** Sends it to a skin, to look under it. */
   visit(p: Spot): void { Object.assign(this.goal, { x: p.x, z: p.z }); this.to('visit'); }
@@ -226,15 +252,15 @@ export class Raider {
     if (!prey && this.after && this.mood !== 'lunge') this.calm(); const d = prey ? far(prey, this) : 1e9;
     switch (this.mood) {
       case 'roam': this.go(dt, this.goal, H.cruise); if (prey && this.sees(prey)) { this.tries = 0; this.to('stalk'); return 'seen'; } return null;
-      case 'stalk': { if (this.unseen > 0.45) { this.to('search'); return null; } const off = wrapAngle(Math.atan2(prey!.x - this.x, prey!.z - this.z) - this.yaw); this.go(dt, prey!, d < H.range * 0.75 ? H.stalk * 0.3 : H.stalk, 2.4); if (d < H.range && Math.abs(off) < 0.3) { this.to('rear'); return 'rears'; } if (this.t > 14) { this.calm(); return 'quit'; } return null; }
+      case 'stalk': { if (this.unseen > 0.45) { this.to('search'); return null; } const off = wrapAngle(Math.atan2(prey!.x - this.x, prey!.z - this.z) - this.yaw); this.go(dt, prey!, d < H.range * 0.75 ? H.stalk * 0.3 : H.stalk); if (d < H.range && Math.abs(off) < 0.3) { this.to('rear'); return 'rears'; } if (this.t > 14) { this.calm(); return 'quit'; } return null; }
       case 'rear': { // it draws back a little, still turning with its prey, and for the last moment aims at one spot
-        this.speed = damp(this.speed, -L * 0.13, 5, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; if (this.t < H.rear - 0.22) { const aim = prey?.plain ? prey : this.last; this.yaw += clamp(wrapAngle(Math.atan2(aim.x - this.x, aim.z - this.z) - this.yaw) * 7, -2.6, 2.6) * dt; } if (this.t >= H.rear) { this.to('lunge'); this.run = 0; this.struck = false; this.tries++; return 'lunges'; } return null; }
-      case 'lunge': { this.speed = damp(this.speed, H.lunge, 14, dt); const s = this.speed * dt, n = Math.max(1, Math.ceil(s / (H.reach * 0.6))); this.run += s; for (let i = 0; i < n; i++) { this.x += (Math.sin(this.yaw) * s) / n; this.z += (Math.cos(this.yaw) * s) / n; if (prey && !this.struck && far(this.claws, prey) < H.reach + prey.length * 0.22) { this.struck = true; this.to('spent'); return 'bite'; } } if (this.run > H.run) { this.to('spent'); return 'miss'; } return null; }
-      case 'spent': this.speed = damp(this.speed, H.cruise * 0.2, 3, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; if (this.t > H.spent) { if (!prey || this.tries >= H.tries) { this.calm(); return prey ? 'quit' : null; } this.to(this.unseen > 0.3 ? 'search' : 'stalk'); } return null;
-      case 'search': { const near = far(this, this.last) < L * 0.75; if (near) { this.speed = damp(this.speed, 0, 4, dt); this.yaw += Math.sin(this.t * 2.1) * 0.7 * dt; } else this.go(dt, this.last, H.stalk * 0.8); if (prey && this.sees(prey) && this.unseen < 0.1 && this.t > 0.35) { this.to('stalk'); return null; } if (this.t > (near ? 2.6 : 5)) { this.calm(); return 'lost'; } return null; }
-      case 'visit': { const d = far(this, this.goal); if (d > L * 0.62) this.go(dt, this.goal, H.cruise * 1.15, 2.6); else { this.speed = damp(this.speed, 0, 6, dt); const off = wrapAngle(Math.atan2(this.goal.x - this.x, this.goal.z - this.z) - this.yaw); this.yaw += clamp(off * 4, -2, 2) * dt; if (Math.abs(off) < 0.2 || this.t > 6) this.to('lift'); } return null; }
-      case 'lift': this.speed = damp(this.speed, 0, 6, dt); if (this.t - dt < LOOK && this.t >= LOOK) return 'lifted'; if (this.t > LOOK + HELD) { this.calm(); return 'put'; } return null;
-      case 'feed': this.speed = damp(this.speed, 0, 2, dt); if (this.t > 4) this.calm(); return null;
+        this.speed = damp(this.speed, -L * 0.13, 5, dt); const aim = prey?.plain ? prey : this.last; if (this.t < H.rear - 0.22) this.swim(dt, wrapAngle(Math.atan2(aim.x - this.x, aim.z - this.z) - this.yaw) * 0.6, 2.6, 16); else { this.turn = damp(this.turn, 0, 14, dt); this.swim(dt, 0, 1e3, 0); } if (this.t >= H.rear) { this.to('lunge'); this.thrust.at = this.speed; this.thrust.speed = 0; this.run = 0; this.struck = false; this.tries++; return 'lunges'; } return null; }
+      case 'lunge': { this.speed = this.thrust.to(H.lunge, 28, dt); this.turn = damp(this.turn, 0, 14, dt); const s = this.speed * dt, n = Math.max(1, Math.ceil(s / (H.reach * 0.6))); this.run += s; for (let i = 0; i < n; i++) { this.x += (Math.sin(this.yaw) * s) / n; this.z += (Math.cos(this.yaw) * s) / n; if (prey && !this.struck && far(this.claws, prey) < H.reach + prey.length * 0.22) { this.struck = true; this.to('spent'); return 'bite'; } } if (this.run > H.run) { this.to('spent'); return 'miss'; } return null; }
+      case 'spent': this.speed = damp(this.speed, H.cruise * 0.2, 3, dt); this.swim(dt, 0); if (this.t > H.spent) { if (!prey || this.tries >= H.tries) { this.calm(); return prey ? 'quit' : null; } this.to(this.unseen > 0.3 ? 'search' : 'stalk'); } return null;
+      case 'search': { /* it glides over the place and looks from side to side */ const near = this.near = (this.near && this.t > dt * 1.5) || far(this, this.last) < L * 0.75; if (near) { this.speed = damp(this.speed, L * 0.07, 2.2, dt); this.swim(dt, 0.45 * Math.sin(this.t * 1.7)); } else this.go(dt, this.last, H.stalk * 0.8); if (prey && this.sees(prey) && this.unseen < 0.1 && this.t > 0.35) { this.to('stalk'); return null; } if (this.t > (near ? 2.6 : 5)) { this.calm(); return 'lost'; } return null; }
+      case 'visit': { const d = far(this, this.goal); if (d > L * 0.62) this.go(dt, this.goal, H.cruise * 1.15); else { this.speed = damp(this.speed, 0, 5, dt); const off = wrapAngle(Math.atan2(this.goal.x - this.x, this.goal.z - this.z) - this.yaw); this.swim(dt, off); if (Math.abs(off) < 0.2 || this.t > 6) this.to('lift'); } return null; }
+      case 'lift': this.speed = damp(this.speed, 0, 5, dt); this.swim(dt, 0); if (this.t - dt < LOOK && this.t >= LOOK) return 'lifted'; if (this.t > LOOK + HELD) { this.calm(); return 'put'; } return null;
+      case 'feed': this.speed = damp(this.speed, 0, 2, dt); this.swim(dt, 0); if (this.t > 4) this.calm(); return null;
     }
   }
 }

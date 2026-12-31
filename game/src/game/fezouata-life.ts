@@ -23,7 +23,7 @@ const CAUGHT: Record<string, [string, string]> = {
   scorpion: ['Caught by a sea scorpion', `<p>You were crossing open water, and it came from the side.</p><p>Only pieces of the sea scorpions of this sea are known, up to about 30 cm of body. One this large, and hunting up here, is our guess.</p>${GUESS}`],
   elder: ['Caught by one of your own kind', `<p>It was several times your length, and hungry.</p><p>Many hunters of today eat the young of their own kind. That these did too is our guess.</p>${GUESS}`],
 };
-interface Prowler { id: string; mind: Stalker; flock: Flock; local: { id: string; x: number; y: number; z: number; length: number }; beat: number; after: Dweller | null; meal: Dweller | null; eat: number; full: number; peace: number; keen: boolean }
+interface Prowler { id: string; mind: Stalker; flock: Flock; local: { id: string; x: number; y: number; z: number; length: number }; after: Dweller | null; meal: Dweller | null; eat: number; full: number; peace: number; keen: boolean }
 export interface Self { readonly position: THREE.Vector3; yaw: number; readonly altitude: number }
 
 /** What the three animals of the Fezouata share: storms, hunters, and a last journey once they are grown. */
@@ -32,7 +32,7 @@ export abstract class FezouataLife extends Chapter<FezouataCompany> {
   protected state = ''; protected part = 0; protected act = 0; protected hidden = false; protected done = false; /** The last chapter: 0 not begun, 1 under way, 2 finished. */ quest = 0; private pause = 0; private last = new THREE.Vector3(); protected going = { x: 0, z: 0, speed: 0 }; private heard = 'calm' as Phase;
 
   constructor(sea: Sea<FezouataCompany>, hunters: string[]) {
-    super(sea); this.hunters = hunters.map((id) => { const flock = fezouataFlock(CARD[id], 1, 1.2), how = { ...PROWLERS[id].how }; flock.room = 0.4; this.root.add(flock.mesh); return { id, mind: new Stalker(how), flock, local: { id: CARD[id], x: 0, y: -900, z: 0, length: how.length }, beat: 0, after: null, meal: null, eat: 0, full: 0, peace: 0, keen: true }; });
+    super(sea); this.hunters = hunters.map((id) => { const flock = fezouataFlock(CARD[id], 1, 1.2), how = { ...PROWLERS[id].how }; flock.room = 0.4; this.root.add(flock.mesh); return { id, mind: new Stalker(how), flock, local: { id: CARD[id], x: 0, y: -900, z: 0, length: how.length }, after: null, meal: null, eat: 0, full: 0, peace: 0, keen: true }; });
   }
   get ground() { return (x: number, z: number) => this.sea.terrain.height(x, z); }
   /** The body of the player, and those that live only in this life. */ protected abstract body(): Body | null;
@@ -71,12 +71,12 @@ export abstract class FezouataLife extends Chapter<FezouataCompany> {
   private hunt(dt: number, playing: boolean): void {
     const { life, sea, player } = this, { hud, journal, sound, community: C } = sea, p = player.position, s = this.view.scale, open = playing && !this.dying && !sea.calm && life.alive && life.grace <= 0 && this.quest !== 2, rough = C.storm.murk > 0.15; let level = 0, angle = 0; C.near.length = 0;
     for (const h of this.hunters) {
-      const m = h.mind, L = h.local.length, was = m.mood, gone = m.escaped, base = PROWLERS[h.id].how; m.how.sight = Math.min(base.sight, 30 + 38 * s + L * 0.5); h.full -= dt; h.peace -= dt; h.beat += dt * 3 * (0.5 + m.speed / 30);
+      const m = h.mind, L = h.local.length, was = m.mood, gone = m.escaped, base = PROWLERS[h.id].how; m.how.sight = Math.min(base.sight, 30 + 38 * s + L * 0.5); h.full -= dt; h.peace -= dt; m.show(dt, { rate: h.id === 'elder' ? 3.4 : h.id === 'scorpion' ? 5 : 4.9, open: 0.4, holds: !!h.meal }); 
       if (!this.present(h)) { h.flock.set(0, m, 0, 0, 0, 0, 0); h.local.y = -900; if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.5) m.begin(p.x, p.z, this.roam.far * 1.2, this.ground); continue; }
-      if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.7) { this.drop(h); m.begin(p.x, p.z, this.roam.far * 1.15, this.ground); }
+      if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.7 + h.local.length) { this.drop(h); h.flock.moved(0); m.begin(p.x, p.z, this.roam.far * 1.15 + h.local.length * 0.5, this.ground); }
       if (h.meal) { const t = h.meal, k = clamp(h.eat / 0.9, 0.05, 1); h.eat -= dt; C.small.hold(t, { x: m.x + Math.sin(m.yaw) * L * 0.45, y: m.y - L * 0.05, z: m.z + Math.cos(m.yaw) * L * 0.45 }, k, m.yaw + 1.4); if (h.eat <= 0) { C.small.take(t); h.meal = null; h.full = 9 + Math.random() * 8; h.keen = true; } m.lead(m.yaw + 0.15, 0.5); }
       const mine = open && this.fits(h.id) && this.reach(h.id) && !rough && h.peace <= 0 && h.full <= 0 && !h.meal && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam' && this.present(o));
-      if (m.mood === 'roam') { h.after = null; if (m.ready && !h.meal && h.full <= (h.keen && mine && !this.hidden ? -PATIENCE : 0)) { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (!h.keen || !mine || this.hidden || d > m.how.sight) h.after = C.small.quarry(MENU[h.id], m, m.how.sight * 0.8); } }
+      if (m.mood === 'roam' && !(m.drawn > 0 && h.after && h.after.gone <= 0 && !h.after.held)) { h.after = null; if (m.ready && !h.meal && h.full <= (h.keen && mine && !this.hidden ? -PATIENCE : 0)) { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (!h.keen || !mine || this.hidden || d > m.how.sight) h.after = C.small.quarry(MENU[h.id], m, m.how.sight * 0.8); } }
       const t = h.after, prey = t ? { x: t.x, y: t.y, z: t.z, vx: Math.sin(t.yaw) * t.speed, vz: Math.cos(t.yaw) * t.speed, length: t.length, speed: 14, hidden: false, wanted: t.gone <= 0 && !t.held } : { x: p.x, y: p.y, z: p.z, vx: this.going.x, vz: this.going.z, length: life.length, speed: this.going.speed, hidden: this.hidden, wanted: mine };
       const got = m.update(dt, prey, this.ground, Math.min(this.roam.far * 0.7, m.how.sight * 1.4));
       if (t) { if (m.mood === 'notice') m.timer = Math.min(m.timer, 0.8); if (got) { h.meal = t; t.held = true; h.eat = 2.6; h.after = null; if (this.onScreen(new THREE.Vector3(m.x, m.y, m.z)) && Math.hypot(m.x - p.x, m.z - p.z) < m.how.sight && playing && this.once('feast' + h.id)) hud.tip(`${CALLED[h.id].replace(/^a/, 'A')} has caught <i>${this.called(t.id)}</i>. While it eats, it leaves you alone.`, 5); } else if (m.escaped > gone) { m.leave = Math.min(m.leave, 4 + Math.random() * 4); h.keen ||= Math.random() < 0.5; h.after = null; } }
@@ -85,7 +85,7 @@ export abstract class FezouataLife extends Chapter<FezouataCompany> {
         if (playing && was === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(CARD[h.id], 1); hud.tip(`${CALLED[h.id].replace(/^a/, 'A')} has seen you. ${this.escape(h.id)}`, 5); }
         if (playing && m.escaped > gone && !got && was !== 'roam' && life.alive) { journal.learn(CARD[h.id], 2); if (this.hidden) hud.tip('It has lost sight of you, and turns to something else.', 4); } if (got && life.alive && playing) this.bitten(h.id);
       }
-      const dart = m.mood === 'dart'; h.flock.set(0, m, L, m.yaw, m.pitch, h.beat, dart ? 1.4 : 0.7, dart || h.meal ? 1 : m.mood === 'notice' ? 0.4 : 0); Object.assign(h.local, { x: m.x, y: m.y, z: m.z }); C.near.push(h.local);
+      h.flock.set(0, m, L, m.yaw, m.pitch, m.phase, m.effort, m.act, m.bend(h.id === 'falciscaris' ? 1 : 0.5), m.lean); Object.assign(h.local, { x: m.x, y: m.y, z: m.z }); C.near.push(h.local);
     }
     const [l, a] = this.menace(); if (l > level) { level = l; angle = a; } this.compass(angle, life.alive ? level : 0);
   }

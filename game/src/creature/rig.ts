@@ -3,6 +3,7 @@ import { attribute, cameraViewMatrix, float, instanceIndex, int, ivec2, mix, pos
 import { clamp, lerp } from '../core/noise.ts';
 import { cuticleTexture } from '../world/textures.ts';
 import { EYE, HIDE, hollow } from '../world/wet.ts';
+import { watch } from '../core/watch.ts';
 import { Flock, Kit, type P3, type Part } from './kit.ts';
 
 /**
@@ -122,8 +123,9 @@ export class Troupe {
   }
   /** Shows one animal as it is held now. `soft` is 1 just after a moult. */
   show(i: number, pose: Pose, soft = 0): void {
+    watch.see?.(this, i, { x: pose.world[3], y: pose.world[7], z: pose.world[11], length: pose.size[0], yaw: pose.turn[1], pitch: -pose.turn[0], phase: NaN, effort: 0, act: 0, bend: 0, roll: pose.turn[2] });
     const o = i * this.wide * 4, e = Flock.eye, w = pose.world, near = Math.hypot(w[3] - e.x, w[7] - e.y, w[11] - e.z) < pose.size[0] * this.room, end = o + (this.wide - 1) * 4;
     if (near) this.data.fill(0, o, end); else this.data.set(w, o); this.data[end] = soft; this.data[end + 1] = pose.youth; this.data[end + 2] = (i * 0.37 + 0.13) % 1; this.map.needsUpdate = true;
   }
-  hide(i: number): void { const o = i * this.wide * 4; this.data.fill(0, o, o + this.wide * 4); this.map.needsUpdate = true; }
+  hide(i: number): void { watch.see?.(this, i, { x: 0, y: 0, z: 0, length: 0, yaw: 0, pitch: 0, phase: NaN, effort: 0, act: 0, bend: 0, roll: 0 }); const o = i * this.wide * 4; this.data.fill(0, o, o + this.wide * 4); this.map.needsUpdate = true; }
 }

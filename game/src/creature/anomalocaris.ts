@@ -1,9 +1,11 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { float, mix, normalView, positionViewDirection, sin, smoothstep, texture, uniform, uv, vec3, vec4, vertexColor } from 'three/tsl';
+import { Follow } from '../core/motion.ts';
 import { clamp, damp, fbm, lerp, smooth } from '../core/noise.ts';
 import { cuticleTexture } from '../world/textures.ts';
 import { EYE, hollow, SOFT } from '../world/wet.ts';
+import { watch } from '../core/watch.ts';
 import { ANOMALOCARIS } from '../data/swimmers.ts';
 import type { Fins } from './swimmer.ts';
 
@@ -104,7 +106,7 @@ export class Radiodont {
   readonly group = new THREE.Group();
   /** 0: limbs held ready, 1: curled shut around prey. `reach` stretches them forwards for speed. */
   grab = 0; reach = 0; readonly soft = uniform(0);
-  private parts: { node: THREE.Group; z: number }[] = []; private limbs: THREE.InstancedMesh[] = []; private flaps: THREE.Mesh; private bend = 0; private arch = 0; private roll = 0; private curl = 0.13;
+  private parts: { node: THREE.Group; z: number }[] = []; private limbs: THREE.InstancedMesh[] = []; private flaps: THREE.Mesh; /** The front half bends into a turn, and the rest follows a little later. */ private bend = new Follow(); private rear = new Follow(); private arch = new Follow(); private roll = new Follow(); private power = new Follow(); /** The curl of the front limbs at the root and at the tip, which trails behind. */ private curl = 0.13; private tip = 0.13; private lift = 0.3; private wide = 0.13; private fresh = true;
   private readonly nu = 9; private readonly nv = 6;
 
   constructor(texSize: number) {
@@ -139,23 +141,26 @@ export class Radiodont {
   mouth(out: THREE.Vector3): THREE.Vector3 { return this.group.localToWorld(out.set(0, -1.6, HALF + 3.5)); }
 
   pose(dt: number, s: Stance): void {
-    this.bend = damp(this.bend, clamp(s.turn * 0.035, -0.05, 0.05), 4, dt); this.roll = damp(this.roll, clamp(-s.turn * 0.42, -0.6, 0.6), 4, dt); this.arch = damp(this.arch, 0.008 * Math.sin(s.phase * 0.5), 5, dt);
-    const g = this.group; g.position.copy(s.position); g.scale.setScalar(s.size); g.rotation.set(-s.pitch, s.yaw, this.roll, 'YXZ'); g.updateMatrixWorld(true);
-    const cx = (z: number) => (this.bend * z * Math.abs(z)) / 2 * Math.sign(z), cy = (z: number) => (this.arch * z * z) / 2, turn = (z: number) => this.bend * z;
-    for (const p of this.parts) { p.node.position.set(cx(p.z), cy(p.z), p.z); p.node.rotation.set(-this.arch * p.z, turn(p.z), 0); }
-    this.parts[this.parts.length - 1].node.rotation.z = this.roll * -0.5;
+    if (this.fresh) { this.fresh = false; this.power.set(s.effort); } // nothing here ever changes from one frame to the next, however suddenly its owner makes up its mind
+    const lean = clamp(s.turn * 0.035, -0.05, 0.05), bend = this.bend.to(lean, 8, dt), rear = this.rear.to(bend * 1.1, 6, dt), roll = this.roll.to(clamp(-s.turn * 0.42, -0.6, 0.6), 7, dt), power = this.power.to(s.effort, 7, dt), climb = this.arch.to(0.008 * Math.sin(s.phase * 0.5) + clamp(s.pitch, -0.6, 0.6) * 0.006, 6, dt), steers = bend / 0.035;
+    watch.see?.(this, 0, { x: s.position.x, y: s.position.y, z: s.position.z, length: s.size * HALF * 2, yaw: s.yaw, pitch: s.pitch, phase: s.phase, effort: power, act: this.grab, bend: bend * 10, roll });
+    const g = this.group; g.position.copy(s.position); g.scale.setScalar(s.size); g.rotation.set(-s.pitch, s.yaw, roll, 'YXZ'); g.updateMatrixWorld(true);
+    const cx = (z: number) => ((z > 0 ? bend : rear) * z * z) / 2, cy = (z: number) => (climb * z * z) / 2, turn = (z: number) => (z > 0 ? bend : rear) * z;
+    for (const p of this.parts) { p.node.position.set(cx(p.z), cy(p.z), p.z); p.node.rotation.set(-climb * p.z, turn(p.z), 0); }
+    // The fan at the end is its rudder: it swings further into the turn than the body, and stays more level.
+    const fan = this.parts[this.parts.length - 1].node.rotation; fan.z = roll * -0.5; fan.y -= rear * 5;
 
-    // Front limbs: a chain that bends the same way at every joint.
-    this.curl = damp(this.curl, lerp(lerp(0.13, 0.035, this.reach), 0.36, this.grab), 22, dt);
+    // Front limbs: a chain that bends the same way at every joint. The tips follow the roots, so that they whip shut and unroll.
+    this.curl = damp(this.curl, lerp(lerp(0.13, 0.035, this.reach), 0.36, this.grab), 22, dt); this.tip = damp(this.tip, this.curl, 14, dt); this.lift = damp(this.lift, lerp(0.32, 0.05, this.reach), 9, dt); this.wide = damp(this.wide, lerp(0.13, -0.035, this.grab), 22, dt);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = new THREE.Vector3(), size = new THREE.Vector3();
     for (const side of [1, -1]) {
-      let a = lerp(0.32, 0.05, this.reach) + 0.05 * Math.sin(s.phase * 0.4 + side), x = 1.15 * side, y = -0.75, z = 16.0 - NECK; const spread = side * lerp(0.13, -0.035, this.grab);
+      let a = this.lift + 0.05 * Math.sin(s.phase * 0.4 + side), x = 1.15 * side, y = -0.75, z = 16.0 - NECK; const spread = side * this.wide;
       for (let i = 0; i < JOINTS; i++) {
         const l = i === 0 ? 2.0 : lerp(1.25, 0.5, i / (JOINTS - 1)), w = lerp(1.25, 0.26, (i / (JOINTS - 1)) ** 0.85);
         // Local +x runs along the limb; bending turns it down and then back towards the mouth.
         q.setFromEuler(e.set(0, -Math.PI / 2 + spread, 0, 'YXZ')); q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -a));
         this.limbs[i % 2].setMatrixAt((i >> 1) + (side > 0 ? 0 : JOINTS / 2), m.compose(at.set(x, y, z), q, size.set(l * 1.06, w, w)));
-        const f = new THREE.Vector3(l, 0, 0).applyQuaternion(q); x += f.x; y += f.y; z += f.z; a += this.curl * (i === 0 ? 0.4 : 1);
+        const f = new THREE.Vector3(l, 0, 0).applyQuaternion(q); x += f.x; y += f.y; z += f.z; a += lerp(this.curl, this.tip, i / (JOINTS - 1)) * (i === 0 ? 0.4 : 1);
       }
     }
     for (const l of this.limbs) l.instanceMatrix.needsUpdate = true;
@@ -163,7 +168,7 @@ export class Radiodont {
     // Side flaps: every pair a little later than the one in front, so that a wave runs down the body.
     const P = this.flaps.geometry.attributes.position as THREE.BufferAttribute, A = P.array as Float32Array; let n = 0;
     for (let k = -NECK_FLAPS; k < N; k++) for (const side of [1, -1]) {
-      const L = flapSpan(k), z0 = NECK - (k + 0.35) * SEG * (k < 0 ? 0.75 : 1), w = core(clamp(z0, REAR, NECK)) * (k < 0 ? 0.93 : 0.94), chord = k < 0 ? 1.5 : SEG * lerp(1.95, 1.5, k / N), beat = lerp(0.12, 0.34, s.effort) * (k < 0 ? 0.6 : 1), steer = 1 + clamp(s.turn * side * -0.25, -0.5, 0.5);
+      const L = flapSpan(k), z0 = NECK - (k + 0.35) * SEG * (k < 0 ? 0.75 : 1), w = core(clamp(z0, REAR, NECK)) * (k < 0 ? 0.93 : 0.94), chord = k < 0 ? 1.5 : SEG * lerp(1.95, 1.5, k / N), beat = lerp(0.12, 0.34, power) * (k < 0 ? 0.6 : 1), steer = 1 + clamp(steers * side * -0.25, -0.5, 0.5);
       for (let j = 0; j <= this.nv; j++) for (let i = 0; i <= this.nu; i++) {
         const u = i / this.nu, v = j / this.nv, wave = s.phase - k * 0.52 - u * 0.8 - v * 0.7, z = z0 - 0.42 * u * L * (0.4 + 0.6 * u) - (v - 0.15) * chord * (1 - 0.82 * u ** 2.4), x = side * (w + u * L), lift = Math.sin(wave) * beat * steer * u * (0.55 + 0.45 * u) * L * 1.25 + 0.1 - 0.28 * v * (1 - u) - 0.1 * u * L * 0.3;
         const t = turn(z0), dz = z - z0; A[n++] = x * Math.cos(t) + Math.sin(t) * dz + cx(z0); A[n++] = lift + cy(z0); A[n++] = z0 + dz * Math.cos(t) - x * Math.sin(t);
