@@ -76,6 +76,8 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 `game/tools/legacy.cjs` plays the last chapter of every grown animal, or of the ones named after a folder for its pictures (add `calm`, `idle`, `phone` or `quick`).
 
+`game/tools/motion.cjs fezouata aegirocassis 1 30` measures how smoothly every animal that nobody plays moves: sudden turns, jolts, sliding sideways, spinning on the spot and blinking out, per kind and minute (add `walk`, a file name and `last` for the last chapter). `game/src/core/motion.ts` holds the springs and limited turns that all of them go through; the animal that is played is left out, so that it answers its keys at once.
+
 `game/tools/start.cjs` checks the first moments as every animal (is the first meal in the picture?), the pause menu, and that food is kept. Name a level, a folder for pictures, or `phone` with it.
 
 ## Online
