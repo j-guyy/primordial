@@ -16,6 +16,8 @@ const load: Record<string, () => Promise<{ models(t: number): Record<string, () 
   iowa: async () => { const m = await import('../src/periods/iowa-models.ts'), n = (k: string) => Number(q.get(k) ?? 0), moving = ['speed', 'swim', 'reach', 'grip', 'feed', 'turn', 'soft', 'dead'].some((k) => q.has(k)); return { models: (t) => m.iowaModels(t, moving ? { speed: n('speed'), swim: n('swim'), reach: n('reach'), grip: n('grip'), feed: n('feed'), turn: n('turn'), soft: n('soft'), dead: q.has('dead') } : undefined) }; },
   // `land=1` puts an animal of these rivers on a bank, and `wet` (0 to 2) says how dry its skin is.
   greenland: async () => { const m = await import('../src/periods/greenland-models.ts'), n = (k: string) => Number(q.get(k) ?? 0), told = ['speed', 'land', 'turn', 'climb', 'jaw', 'prop', 'wet'].some((k) => q.has(k)); return { models: (t) => m.greenlandModels(t, told ? { speed: n('speed'), land: n('land'), turn: n('turn'), climb: n('climb'), jaw: n('jaw'), prop: n('prop'), wet: q.has('wet') ? n('wet') : undefined } : undefined) }; },
+  // `open` (0 to 1) holds the jaws at one place.
+  gogo: async () => { const m = await import('../src/periods/gogo-models.ts'); return { models: (t) => m.gogoModels(t, q.has('open') ? Number(q.get('open')) : undefined) }; },
   herefordshire: async () => ({ models: (await import('../src/periods/herefordshire-models.ts')).herefordshireModels }),
 };
 const SIDES: [number, number, number][] = [[0.75, 0.35, 1], [Math.PI / 2, 0.06, 1], [0.12, 0.16, 0.8], [0.02, 1.45, 1], [2.5, 0.4, 1]];
