@@ -1,16 +1,17 @@
-// Measures how smoothly every animal that nobody plays moves and turns, as it is drawn. Usage: node tools/motion.cjs <period> <animal> [stage] [seconds] [still|walk] [json file]
+// Measures how smoothly every animal that nobody plays moves and turns, as it is drawn. Usage: node tools/motion.cjs <period> <animal> [stage] [seconds] [still|walk] [json file] [last]
 // Per kind and minute: `snap` its turning changes in one frame; `twitch` it turns left and right in quick succession; `lurch` its speed changes in one frame; `beat` its limbs or tail skip;
 // `pose` it leans, bends or strikes in one frame; `pop` it comes, goes or jumps inside the picture. As a share of its time: `slide` it glides sideways or tail first; `pivot` it turns fast on the spot.
+// `last` plays the last chapter of a grown animal: whoever plays goes where the arrow points, and presses on in a duel.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 (async () => {
-  const [period = 'cambrian', id = 'olenoides', stage = '1', seconds = '90', how = 'walk', file = ''] = process.argv.slice(2), root = path.join(__dirname, '..', process.env.DIST ?? 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+  const [period = 'cambrian', id = 'olenoides', stage = '1', seconds = '90', how = 'walk', file = '', last = ''] = process.argv.slice(2), root = path.join(__dirname, '..', process.env.DIST ?? 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
   const srv = http.createServer((q, r) => fs.readFile(path.join(root, path.normalize(q.url.split('?')[0]).replace(/^\/$/, '/index.html')), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(q.url.split('?')[0]) || '.html'] || 'application/octet-stream' }); r.end(d); })); await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({ args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-angle=swiftshader', '--use-webgpu-adapter=swiftshader', '--disable-vulkan-surface'] });
   try {
     const page = await b.newPage({ viewport: { width: 300, height: 200 } }); page.on('pageerror', (e) => console.log('pageerror', e.stack)); await page.goto(`http://127.0.0.1:${srv.address().port}/?manual&quality=low&period=${period}`); await page.waitForSelector('body.ready, body.failed', { timeout: 120000 });
-    await page.evaluate(([id, stage, how]) => {
-      const P = window.primordial; P.choose(id); const l = P.play.life; l.stage = Math.min(stage, 9); while (!l.now && l.stage > 0) l.stage--; l.length = l.now.length; P.play.begin(true); document.body.classList.add('playing'); P.controls.enabled = true;
-      if (how !== 'still') dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); window.how = how;
+    await page.evaluate(([id, stage, how, last]) => {
+      const P = window.primordial; P.choose(id); const l = P.play.life; l.stage = Math.min(stage, 9); while (!l.now && l.stage > 0) l.stage--; l.length = l.now.length; if (last) l.eaten = 20; P.play.begin(true); document.body.classList.add('playing'); P.controls.enabled = true;
+      if (how !== 'still') dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); window.how = how; window.last = last;
       const DT = 1 / 60, S = window.S = { T: 0, kinds: {} }, tracks = new Map(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)); let order = 0;
       const label = (by, h) => { let best = null, d = h.length * 0.6 + 0.05; for (const a of P.community.all()) { const q = a.fish ?? a.loner ?? a, k = Math.hypot(q.x - h.x, q.z - h.z) + Math.abs((q.y ?? h.y) - h.y) * 0.3; if (k < d && Math.abs((a.length ?? h.length) - h.length) < h.length * 0.5 + 0.1) { d = k; best = a.id; } } const o = P.play.hunters?.find?.((x) => x.flock === by); return o?.id ?? best ?? `${by.constructor.name}~${h.length.toFixed(0)}`; };
       P.watch.see = (by, i, h) => {
@@ -30,8 +31,8 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
         const flat = Math.hypot(v[0], v[2]); if (flat > 0.3 && v[0] * Math.sin(h.yaw) + v[2] * Math.cos(h.yaw) < flat * 0.5 && c > 0.5) k.slide += DT; if (Math.abs(w) > 1.5 && speed < 0.25) k.pivot += DT;
         t.v = v; t.w = w; t.p = p;
       };
-      window.run = (n) => { for (let i = 0; i < n; i++) { const play = P.play, l = play.life; S.T += DT; if (how === 'walk') P.controls.yaw += DT * 0.7 * Math.sin(S.T * 0.23); if (!l.alive) { l.restart(); l.grace = 1; document.body.classList.remove('card'); } l.wound = 0; l.energy = 1; if (play.breath) play.breath.level = 1; l.food = 0; P.step(DT, 1); } return S.T; };
-    }, [id, +stage, how]);
+      window.run = (n) => { for (let i = 0; i < n; i++) { const play = P.play, l = play.life; S.T += DT; const G = last && play.epilogue?.game, m = G && (G.mood === 'spent' ? G.raider : G.mark), q = G && play.me(); if (m) P.controls.yaw = Math.atan2(m.x - q.x, m.z - q.z) + Math.PI; if (last && document.body.classList.contains('card')) document.getElementById('again')?.click(); if (!m && how === 'walk') P.controls.yaw += DT * 0.7 * Math.sin(S.T * 0.23); if (!l.alive) { l.restart(); l.grace = 1; document.body.classList.remove('card'); } l.wound = 0; l.energy = 1; if (play.breath) play.breath.level = 1; l.food = 0; P.step(DT, 1); } return S.T; };
+    }, [id, +stage, how, last]);
     const start = Date.now(); let T = 0; while (T < +seconds && Date.now() - start < 400000) T = await page.evaluate(() => window.run(120));
     const S = await page.evaluate(() => window.S); if (file) fs.writeFileSync(file, JSON.stringify(S));
     console.log(`${period} ${id} stage ${stage} ${how}, ${T.toFixed(0)} s`); const cols = ['snap', 'twitch', 'lurch', 'beat', 'pose', 'pop'];
