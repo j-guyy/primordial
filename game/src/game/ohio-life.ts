@@ -9,7 +9,7 @@ import type { Neighbours } from '../world/ohio.ts';
 import { SHUT, type Bug, type News } from '../world/residents.ts';
 import type { Grazer, Grazers } from './grazers.ts';
 import type { Below, Hangman } from './hangman.ts';
-import { Appetite, KEEN, PATIENCE, SCENT } from './hunting.ts';
+import { Appetite, PATIENCE, SCENT } from './hunting.ts';
 import type { Lumps } from '../world/solid.ts';
 import type { Phase } from '../world/storm.ts';
 import { Chapter } from './chapter.ts';
@@ -64,19 +64,19 @@ export abstract class OhioLife extends Chapter<Neighbours> {
   protected under<T>(m: Hangman, player: T): (T | Bug)[] { const T = this.table.get(m); return ['drop', 'grope', 'eat'].includes(m.mood) ? [T?.after ?? T?.meal ?? player] : []; }
   /** One moment of a Treptoceras that nobody plays. It drops on Flexicalymene as well as on the player, `p`. `own` tells that it is not after the player now. What it ate is not known. */
   protected angle(dt: number, m: Hangman, p: Below, need: (x: number, z: number) => number): { grab: boolean; own: boolean } {
-    let T = this.table.get(m); if (!T) this.table.set(m, (T = { after: null, meal: null, eat: 0, full: Math.random() * 12, keen: Math.random() < KEEN })); const { small } = this.sea.community; T.full -= dt;
+    let T = this.table.get(m); if (!T) this.table.set(m, (T = { after: null, meal: null, eat: 0, full: Math.random() * 12, keen: true })); const { small } = this.sea.community; T.full -= dt;
     if (T.meal) { // it stays down over its catch until that is gone
-      const b = T.meal; if (!b.pinned) { T.meal = null; m.leave(); } else { b.x = damp(b.x, m.x, 5, dt); b.z = damp(b.z, m.z, 5, dt); m.mood = 'grope'; m.timer = 0.5; if ((T.eat -= dt) <= 0) { small.take(b, { x: p.x, z: p.z, yaw: this.player.yaw, length: p.length, speed: 0, digging: false }); T.meal = null; T.full = 14 + Math.random() * 14; T.keen = Math.random() < KEEN; m.leave(true); } }
+      const b = T.meal; if (!b.pinned) { T.meal = null; m.leave(); } else { b.x = damp(b.x, m.x, 5, dt); b.z = damp(b.z, m.z, 5, dt); m.mood = 'grope'; m.timer = 0.5; if ((T.eat -= dt) <= 0) { small.take(b, { x: p.x, z: p.z, yaw: this.player.yaw, length: p.length, speed: 0, digging: false }); T.meal = null; T.full = 14 + Math.random() * 14; T.keen = true; m.leave(true); } }
       const s = m.sated; m.update(dt, { x: m.x, z: m.z, length: 1, walk: p.walk, hidden: false, rolled: true, wanted: true }, need); m.sated = Math.min(m.sated, Math.max(s, 8)); return { grab: false, own: true };
     }
     if (m.mood === 'drift') {
       if (T.after && (T.after.pinned || T.after.ball || Math.hypot(T.after.x - m.x, T.after.z - m.z) > m.length * 9)) T.after = null;
-      if (!T.after && T.full <= (p.wanted && T.keen ? -PATIENCE : 0) && m.sated <= 0) { let d = m.length * 6; for (const b of small.bugs) { const k = Math.hypot(b.x - m.x, b.z - m.z); if (k < d && !b.pinned && !b.ball && need(b.x, b.z) <= 0) { d = k; T.after = b; } } if (!T.after) T.full += 1; }
+      if (!T.after && T.full <= (p.wanted && T.keen && !p.hidden ? -PATIENCE : 0) && m.sated <= 0) { let d = m.length * 6; for (const b of small.bugs) { const k = Math.hypot(b.x - m.x, b.z - m.z); if (k < d && !b.pinned && !b.ball && need(b.x, b.z) <= 0) { d = k; T.after = b; } } if (!T.after) T.full += 1; }
     }
-    const b = T.after; if (!b) return { grab: m.update(dt, p, need), own: false };
+    const b = T.after; if (!b) { const lost = m.foiled + m.missed, grab = m.update(dt, p, need); if (p.wanted && m.foiled + m.missed > lost) { T.keen = false; T.full = 0; } return { grab, own: false }; }
     const was = m.mood, f = m.foiled, l = m.missed, grab = m.update(dt, { x: b.x, z: b.z, length: b.length, walk: p.walk, hidden: false, rolled: b.act > SHUT, wanted: !b.pinned }, need); m.foiled = f; m.missed = l;
     if (was !== 'drop' && m.mood === 'drop' && Math.random() < 0.4) { b.ball = true; b.calm = 4; } // it felt the shadow
-    if (grab) { T.meal = b; T.after = null; T.eat = 2.6; b.pinned = true; b.ball = false; } else if (m.mood === 'rise') { T.after = null; T.full = 4 + Math.random() * 6; T.keen = Math.random() < KEEN; m.sated = Math.min(m.sated, 7); }
+    if (grab) { T.meal = b; T.after = null; T.eat = 2.6; b.pinned = true; b.ball = false; } else if (m.mood === 'rise') { T.after = null; T.full = 4 + Math.random() * 6; T.keen ||= Math.random() < 0.5; m.sated = Math.min(m.sated, 7); }
     return { grab: false, own: true };
   }
 

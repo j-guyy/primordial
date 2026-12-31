@@ -26,7 +26,7 @@ export class Overhead {
   update(dt: number, target: Target, eye: THREE.Vector3): { near: number; noticed: boolean; caught: boolean; level: number; angle: number } {
     const m = this.move, p = m.position, length = m.size * ANOMALOCARIS.length.value, before = this.mind.mood;
     const b = { x: p.x, y: p.y, z: p.z, yaw: m.yaw, length, floor: this.sea.terrain.height(p.x, p.z) }, C = this.sea.community; this.full -= dt;
-    // With both in reach it goes now for the player and now for somebody else; and when it has just eaten, for nobody.
+    // It goes for the player first, and for somebody else when the player is hidden, far off or has just got away; and when it has just eaten, for nobody.
     if (before === 'cruise' && (this.look -= dt) < 0) { this.look = 0.4; const seen = Math.hypot(p.x - target.x, p.z - target.z) < sightRange(target); this.after = this.full <= 0 && (!this.keen || !seen) ? this.quarry(b) : null; }
     if (this.after && !this.there(this.after)) this.after = null;
     const other = this.after, gone = this.mind.escaped, at = other && this.where(other), prey: Target = other ? { x: at!.x, y: at!.y, z: at!.z, speed: 7, hidden: false, sheltered: C.hidden({ ...other, ...{ x: at!.x, y: at!.y, z: at!.z } }), wanted: true, quick: true } : { ...target, wanted: target.wanted && this.full <= 0 }, w = this.mind.update(dt, b, prey);
@@ -34,7 +34,7 @@ export class Overhead {
     const caught = w.grab && !other && prey.wanted && !target.hidden && !target.sheltered && inGrasp(b, target.x, target.y, target.z);
     if (w.grab) this.hold = caught ? 4 : 0.5; this.hold -= dt; if (caught) this.mind.leave();
     if (other && w.grab) { for (const a of C.all()) if (a.length >= BITE && this.there(a) && !ARMOURED.has(a.id) && a.id !== 'burgessomedusa' && inGrasp(b, a.x, a.y, a.z, 1.5)) { this.meal = a; this.eat = this.hold = 4; this.mind.leave(); this.onCatch(a.id); break; } if (!this.meal) this.mind.again(5); }
-    if (this.mind.escaped > gone || w.grab) { if (!other) this.escaped += this.mind.escaped - gone; else if (!w.grab) this.mind.again(5); this.after = null; this.keen = Math.random() < 0.5; }
+    if (this.mind.escaped > gone || w.grab) { if (!other) this.escaped += this.mind.escaped - gone; else if (!w.grab) this.mind.again(5); this.after = null; this.keen = other ? w.grab || this.keen || Math.random() < 0.5 : caught; } // once the player has got away, it looks for somebody else
     if (this.meal) { this.eat -= dt; C.hold(this.meal, this.body.mouth(this.probe), clamp(this.eat / 1.5, 0.05, 1), m.yaw + 1.4, this.eat * 5); if (this.eat <= 0) { C.take(this.meal); this.meal = null; this.full = 12 + Math.random() * 10; } }
     this.body.grab = damp(this.body.grab, this.hold > 0 ? 1 : 0, 16, dt); this.body.reach = damp(this.body.reach, this.mind.mood === 'stoop' ? 1 : this.mind.mood === 'strike' ? 0.6 : 0.1, 5, dt);
     this.body.group.visible = p.distanceTo(eye) < 170; if (this.body.group.visible) this.body.pose(dt, { position: p, yaw: m.yaw, pitch: m.pitch, turn: m.turn, size: m.size, phase: m.phase, effort: m.dashing ? 1 : 0.55 });

@@ -24,7 +24,7 @@ Around you live *Flexicalymene*, *Rafinesquina*, *Promopalaeaster*, *Cyclonema*,
 
 The Cambrian sea is 8 m across for the small animals and 16 m for *Anomalocaris*. The Ohio sea is 30 m across. There is no wall at the edge of either: a current carries you back (`game/src/world/bounds.ts`). In the Cambrian, the animals and food around you move along with you, so nowhere is empty.
 
-The other animals live by their own needs (`game/src/game/needs.ts` and `hunting.ts`). They get hungry and tired, look for mud or water with food in it, use it up and move on, rest, and hunt each other. A hunter that has just eaten leaves you alone for a while. Which animal eats what follows the fossils where they say something, and the database marks the rest as our guess.
+The other animals live by their own needs (`game/src/game/needs.ts` and `hunting.ts`). They get hungry and tired, look for mud or water with food in it, use it up and move on, rest, and hunt each other. A hunter goes for you first. Once you have hidden or got away it swims or walks off and goes after somebody else, and when it has just eaten it leaves you alone for a while. Which animal eats what follows the fossils where they say something, and the database marks the rest as our guess.
 
 Each life is saved separately. A creature database fills in as you meet animals. It has 18 animals for the Burgess Shale, nine for Sweden, 12 for China and nine for the Ordovician, and each entry says what is fossil evidence, what is inferred and what is our guess. Thirteen of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
 

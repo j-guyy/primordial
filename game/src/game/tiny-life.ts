@@ -6,7 +6,7 @@ import { Air, HUNTERS, hunts, mm } from './tiny.ts';
 import { Darter, type Oars, type Pull } from '../creature/darter.ts';
 import type { Flock } from '../creature/kit.ts';
 import { tinyFlock } from '../creature/orsten.ts';
-import { KEEN, PATIENCE } from './hunting.ts';
+import { PATIENCE } from './hunting.ts';
 import type { Tiny } from '../world/tinies.ts';
 import { FLUFF, type Shallows } from '../world/orsten.ts';
 import { clamp, lerp } from '../core/noise.ts';
@@ -22,7 +22,7 @@ const CAUGHT: Record<string, [string, string]> = {
   henningsmoenicaris: ['Caught by Henningsmoenicaris', '<p>It stared, it measured the distance, and it was on you in one dart.</p><p>Its two long-stalked eyes could judge how far away a thing was. That fits an animal that picks out its food, but no fossil shows what it took. This catch is our guess.</p>'],
   shadow: ['Taken by something unseen', '<p>You saw a long shape, and then nothing.</p><p>No fossil of a larger hunter has been found in these rocks, which only keep animals up to about two millimetres whole. Something probably did eat the small ones. An arrow worm is one suggestion, and it is our guess.</p>'],
 };
-interface Hunter { id: string; mind: Stalker; flock: Flock; local: { id: string; x: number; y: number; z: number; length: number }; beat: number; /** The other animal it is after, and what it has caught. */ after: Tiny | null; meal: Tiny | null; eat: number; /** Seconds until it is hungry again. */ full: number; /** Whether it would rather have the player, if both are in sight. */ keen: boolean }
+interface Hunter { id: string; mind: Stalker; flock: Flock; local: { id: string; x: number; y: number; z: number; length: number }; beat: number; /** The other animal it is after, and what it has caught. */ after: Tiny | null; meal: Tiny | null; eat: number; /** Seconds until it is hungry again. */ full: number; /** Whether its mind is on the player. Not after the player has got away, until it has eaten somebody else. */ keen: boolean }
 
 /** What the three animals of the Orsten sea share: thick water, little oxygen, the surges and the hunters. */
 export abstract class TinyLife extends Chapter<Shallows> {
@@ -31,7 +31,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
 
   constructor(sea: Sea<Shallows>, full: number, oars: Oars) {
     super(sea); this.full = full; this.player = new Darter(oars, sea.terrain, sea.solids); $('energy').firstChild!.nodeValue = 'Oxygen';
-    this.hunters = Object.keys(HUNTERS).map((id) => { const flock = tinyFlock(id, 1); this.root.add(flock.mesh); return { id, mind: new Stalker(HUNTERS[id]), flock, local: { id, x: 0, y: 0, z: 0, length: HUNTERS[id].length }, beat: 0, after: null, meal: null, eat: 0, full: Math.random() * 10, keen: Math.random() < KEEN }; });
+    this.hunters = Object.keys(HUNTERS).map((id) => { const flock = tinyFlock(id, 1); this.root.add(flock.mesh); return { id, mind: new Stalker(HUNTERS[id]), flock, local: { id, x: 0, y: 0, z: 0, length: HUNTERS[id].length }, beat: 0, after: null, meal: null, eat: 0, full: Math.random() * 10, keen: true }; });
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(this.life.length / 7.6, 0.8), steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 40) }; }
   *outlines(): Generator<Body> { const p = this.player; if (this.life.alive) yield darter(p, this.life.length, { player: true }); for (const h of this.hunters) yield stalker(h.id, h.mind, h.local.length, h.after ?? p.position); }
@@ -87,23 +87,23 @@ export abstract class TinyLife extends Chapter<Shallows> {
   }
   private chew(dt: number, h: Hunter): void {
     const t = h.meal!, m = h.mind, c = Math.cos(m.pitch), r = h.local.length * 0.48 + t.length * 0.35; h.eat -= dt; if (!t.held) { h.meal = null; return; }
-    if (h.eat <= 0) { this.sea.community.small.take(t); h.meal = null; h.full = 5 + Math.random() * 7; h.keen = Math.random() < KEEN; return; } this.sea.community.small.hold(t, { x: m.x + Math.sin(m.yaw) * c * r, y: m.y + Math.sin(m.pitch) * r - h.local.length * 0.16, z: m.z + Math.cos(m.yaw) * c * r }, lerp(0.1, 1, clamp(h.eat / 1.4)), m.yaw + 1.3);
+    if (h.eat <= 0) { this.sea.community.small.take(t); h.meal = null; h.full = 5 + Math.random() * 7; h.keen = true; return; } this.sea.community.small.hold(t, { x: m.x + Math.sin(m.yaw) * c * r, y: m.y + Math.sin(m.pitch) * r - h.local.length * 0.16, z: m.z + Math.cos(m.yaw) * c * r }, lerp(0.1, 1, clamp(h.eat / 1.4)), m.yaw + 1.3);
   }
 
   private hunt(dt: number, playing: boolean, _floor: number): void {
     const { life, sea, player } = this, { hud, journal, sound } = sea, p = player.position, v = { x: (p.x - this.last.x) / Math.max(dt, 1e-3), z: (p.z - this.last.z) / Math.max(dt, 1e-3) }, ground = (a: number, b: number) => sea.terrain.height(a, b); let level = 0, angle = 0;
     for (const h of this.hunters) {
       const wanted = playing && !sea.calm && life.alive && life.grace <= 0 && hunts(h.id, life.length) && h.full <= 0 && !h.meal && this.closed < 0.6 && sea.community.storm.push < 0.3 && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam'), m = h.mind, before = m.mood, gone = m.escaped; if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.5) this.drop(h), m.begin(p.x, p.z, this.roam.far * 1.1, ground);
-      // Hungry, it takes whoever is in reach. With both in sight it goes now for the player and now for somebody else.
-      h.full -= dt; if (h.meal) this.chew(dt, h); if (m.mood === 'roam') { h.after = null; const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (m.ready && h.full <= (h.keen && wanted ? -PATIENCE : 0) && !h.meal && sea.community.storm.push < 0.3 && (!h.keen || !wanted || this.hidden || d > m.how.sight)) h.after = sea.community.small.quarry(...this.range(h), m, m.how.sight * 0.8); }
+      // Hungry, it takes whoever is in reach. The player comes first, and somebody else once the player has hidden or got away.
+      h.full -= dt; if (h.meal) this.chew(dt, h); if (m.mood === 'roam') { h.after = null; const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (m.ready && h.full <= (h.keen && wanted && !this.hidden ? -PATIENCE : 0) && !h.meal && sea.community.storm.push < 0.3 && (!h.keen || !wanted || this.hidden || d > m.how.sight)) h.after = sea.community.small.quarry(...this.range(h), m, m.how.sight * 0.8); }
       const t = h.after, got = m.update(dt, t ? { x: t.x, y: t.y, z: t.z, vx: Math.sin(t.yaw) * t.speed, vz: Math.cos(t.yaw) * t.speed, length: t.length, speed: 14, hidden: false, wanted: t.gone <= 0 && !t.held } : { x: p.x, y: p.y, z: p.z, vx: clamp(v.x, -60, 60), vz: clamp(v.z, -60, 60), length: life.length, speed: player.speed + player.burst, hidden: this.hidden, wanted }, ground, Math.min(this.roam.far * 0.6, HUNTERS[h.id].sight * 1.9));
       h.beat += dt * (h.id === 'shadow' ? 2.4 : 8) * (0.5 + m.speed / 20); Object.assign(h.local, { x: m.x, y: m.y, z: m.z }); h.flock.set(0, m, h.local.length, m.yaw, m.pitch, h.beat, m.mood === 'dart' ? 1.4 : m.mood === 'notice' ? 0.25 : 0.7, m.mood === 'dart' ? 1 : m.mood === 'notice' ? 0.6 : 0);
       if (t) { // the player has nothing to do with this one
-        if (m.mood === 'notice') m.timer = Math.min(m.timer, 1); if (got) this.caught(h, t); if (m.escaped > gone) { m.escaped = gone; m.leave = Math.min(m.leave, 3 + Math.random() * 4); h.keen = Math.random() < KEEN; h.after = null; } continue;
+        if (m.mood === 'notice') m.timer = Math.min(m.timer, 1); if (got) this.caught(h, t); if (m.escaped > gone) { m.escaped = gone; m.leave = Math.min(m.leave, 3 + Math.random() * 4); h.keen ||= Math.random() < 0.5; h.after = null; } continue;
       }
       if (m.level > level) { level = m.level; angle = Math.atan2(m.x - p.x, m.z - p.z); }
       // One hunt at a time, and a while to feed in between.
-      if (m.escaped > gone) for (const o of this.hunters) o.mind.spare(18);
+      if (m.escaped > gone) { h.keen = got; if (!got) h.full = Math.min(h.full, 0); for (const o of this.hunters) o.mind.spare(18); } // it swims off, and looks for somebody else
       if (!playing) continue;
       if (before === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(h.id, 1); hud.tip(h.id === 'shadow' ? 'A long shadow has stopped above you. Get down into the fluff and lie still, or dart aside when it comes.' : `You are being watched by ${NAMES[h.id]}. It darts straight and cannot turn: dart sideways at the last moment, or lie still in the fluff.`, 5); }
       if (m.escaped > gone && !got && life.alive) journal.learn(h.id, 2);

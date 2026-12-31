@@ -34,19 +34,19 @@ test('a hungry animal hunts, eats what it catches, and lets go of it when it is 
   n.timer = 0; n.update(0.1, me, diet, w); assert.equal(n.doing, 'hunt'); n.seize(); let eaten = null; const before = n.full; for (let i = 0; i < 30 && !eaten; i++) eaten = n.update(0.1, me, diet, w); assert.equal(eaten, prey); assert.ok(n.full > before + 0.4); prey.held = false;
   n.full = 0.3; n.timer = 0; n.update(0.1, me, diet, w); for (let i = 0; i < 60 && n.doing === 'hunt'; i++) n.update(0.1, me, diet, w); assert.equal(n.missed, 1);
 });
-test('a walking hunter goes for other animals and still goes for the player', () => {
-  let others = 0, player = 0, ate = 0;
-  for (let s = 1; s < 13; s++) {
-    const r = rng(s), mind = new Hunter(r), me = { x: 0, z: 0, yaw: 0, half: 6, radius: 3 }, app = new Appetite<{ x: number; z: number; length: number }>(r), dish = { x: 20, z: 10, length: 3 }; let was = '';
-    const you = { x: -25, z: 5, altitude: 0, length: 6, speed: 4, digging: false, hidden: false, soft: false, wanted: true };
-    for (let i = 0; i < 60 * 240; i++) {
-      if (i % 1200 === 0) { me.x = me.z = 0; you.x = -25; dish.x = 20; }
-      const aim = app.aim(1 / 60, mind, me, you, () => dish, () => true, (t) => ({ ...t, altitude: 0, speed: 1, digging: false, hidden: false, soft: false, wanted: true })), o = mind.update(1 / 60, me, aim, []);
-      const v = o.run ? 7 : 3; if (o.x || o.z) { me.yaw = Math.atan2(o.x, o.z); me.x += o.x * v / 60; me.z += o.z * v / 60; }
-      if (mind.mood !== was && mind.mood === 'notice') app.other ? others++ : player++; was = mind.mood; if (o.strike && app.after) app.bite(mind); else if (o.strike) mind.feed(4); if (app.chew(1 / 60)) ate++;
+test('a walking hunter goes for the player first, and for somebody else once the player hides', () => {
+  type Dish = { x: number; z: number; length: number }; const as = (t: Dish) => ({ ...t, altitude: 0, speed: 1, digging: false, hidden: false, soft: false, wanted: true });
+  let first = 0, turned = 0, back = 0;
+  for (let s = 1; s < 21; s++) {
+    const r = rng(s), mind = new Hunter(r), me = { x: 0, z: 0, yaw: 0, half: 6, radius: 3 }, app = new Appetite<Dish>(r), dish = { x: 14, z: 12, length: 3 }, you = { x: -24, z: 5, altitude: 0, length: 6, speed: 4, digging: false, hidden: false, soft: false, wanted: true };
+    let mood = '', phase = 0, t = 0; mind.begin(0, 0);
+    for (let i = 0; i < 60 * 150 && phase < 3; i++) {
+      const o = mind.update(1 / 60, me, app.aim(1 / 60, mind, me, you, () => dish, () => true, as), []), v = o.run ? 7 : 3; if (o.x || o.z) { me.yaw = Math.atan2(o.x, o.z); me.x += o.x * v / 60; me.z += o.z * v / 60; } t += 1 / 60;
+      if (mind.mood !== mood && mind.mood === 'notice') { if (phase === 0) { if (!app.other) first++; you.hidden = true; phase = 1; t = 0; } else if (phase === 1) { if (app.other) turned++; if (t < 60) phase = 2; } else if (!app.other) { back++; phase = 3; } } mood = mind.mood;
+      if (phase === 2 && app.meal) you.hidden = false; if (o.strike && app.after) app.bite(mind); app.chew(1 / 60);
     }
   }
-  assert.ok(others > 5 && player > 5, `others ${others}, player ${player}`); assert.ok(ate > 2, `${ate}`);
+  assert.ok(first >= 19, `player first ${first}`); assert.ok(turned >= 18, `turned to others ${turned}`); assert.ok(back >= 15, `came back ${back}`);
 });
 test('an eating hunter has no eyes for the player, and lets its meal go when it is put elsewhere', () => {
   const a = new Appetite<{ x: number; z: number; length: number }>(rng(3)), mind = new Hunter(rng(3)), t = { x: 1, z: 1, length: 2 }, you = { x: 3, z: 0, altitude: 0, length: 6, speed: 4, digging: false, hidden: false, soft: false, wanted: true };

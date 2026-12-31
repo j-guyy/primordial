@@ -16,7 +16,7 @@ export const ORSTEN: Creature[] = [
       { text: 'Such eyes suit an animal that looks for its food and picks it out. It may have been a hunter.', evidence: 'inferred', source: EYES },
       { text: 'The eyes worked in daylight, so it probably lived up near the surface. We brought it down closer to the bottom.', evidence: 'inferred', source: EYES },
       { text: 'What it ate, how it grabbed it, and that it had to hold still to see well are our guesses.', evidence: 'guess' },
-      { text: 'When you play as something else, it hunts whatever small animal is closest, and leaves you alone while it eats. That is our guess.', evidence: 'guess' },
+      { text: 'When you play as something else, it comes for you first. When you have hidden or got away, it goes after another small animal. That is our guess.', evidence: 'guess' },
     ],
     known: [
       { text: 'Each eye had fewer than 200 facets. A fly has thousands.', evidence: 'fossil', source: EYES },

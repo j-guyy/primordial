@@ -172,7 +172,7 @@ export class MegalograptusLife extends OhioLife {
     const soft = life.soft > 0.15, wanted = playing && !sea.calm && alive && (life.hunted || life.wound > 0) && life.grace <= 0 && community.storm.push < 0.4, s = this.rival, len = RIVAL[life.stage], b = s.body;
     const q: Quarry = { x: me.x, z: me.z, altitude: player.altitude, length: L, speed, digging: player.digging > 0.5, hidden: this.hidden, soft, wanted }, { before, mood, d, strike } = this.stalk(dt, s, len, q, this.walk * 2 * 0.92, alive && player.altitude < 2 ? [player.lumps()] : []);
     // Between its visits the rival wanders. A soft or bleeding one draws it at once.
-    this.quiet = !wanted || mood !== 'roam' ? (soft ? this.quiet : 0) : this.quiet + dt; if (mood === 'roam' && wanted && this.quiet > (soft || life.wound > 0 ? 2 : 24)) { this.quiet = 0; s.hunger.lure(s.mind, me.x / b.size, me.z / b.size); }
+    this.quiet = !wanted || mood !== 'roam' ? (soft ? this.quiet : 0) : this.quiet + dt; if (mood === 'roam' && wanted && !this.hidden && this.quiet > (soft || life.wound > 0 ? 2 : 24)) { this.quiet = 0; s.hunger.lure(s.mind, me.x / b.size, me.z / b.size); }
     near.push({ id: 'megalograptus', x: b.position.x, y: b.position.y, z: b.position.z, length: len * 0.5 });
     if (playing && d < len * 1.6 + 14 && this.onScreen(b.position) && this.once('rival')) hud.tip(`Another <i>Megalograptus</i>, bigger than you. ${sea.calm ? 'In a calm sea it leaves you alone.' : 'It would eat a small one, or one that has just moulted.'}`, 6);
     if (before !== mood) {
