@@ -140,7 +140,7 @@ export class Radiodont {
   }
 
   /** Where the limbs close, in world space. */
-  mouth(out: THREE.Vector3): THREE.Vector3 { return this.group.localToWorld(out.set(0, -1.6, HALF + 3.5)); }
+  mouth(out: THREE.Vector3): THREE.Vector3 { return this.group.localToWorld(out.set(0, -4.3, HALF - 0.2)); } // inside the loop that they curl into
 
   pose(dt: number, s: Stance): void {
     if (this.fresh) { this.fresh = false; this.power.set(s.effort); } // nothing here ever changes from one frame to the next, however suddenly its owner makes up its mind

@@ -18,7 +18,7 @@ import type { Period } from './period.ts';
 
 /** Bright, but thick with river mud and tiny algae. The colours are our guess. */
 const HAZE: Climate = {
-  below: [0.035, 0.04, 0.018], level: [0.13, 0.185, 0.085], above: [0.62, 0.86, 0.5], haze: 0.0125, absorb: [1.12, 0.88, 1.5], glow: 0.55, sun: 0xfff0c8, sunlight: 3.7, sky: 0xbfe0a8, bounce: 0x6b5230, skylight: 0.8, fill: 0.58,
+  below: [0.035, 0.04, 0.018], level: [0.13, 0.185, 0.085], above: [0.62, 0.86, 0.5], haze: 0.0125, absorb: [1.12, 0.88, 1.5], glow: 0.55, sun: 0xfff0c8, sunlight: 4.5, sky: 0xbfe0a8, bounce: 0x6b5230, skylight: 0.68, fill: 0.42,
   mirror: [[0.06, 0.05, 0.028], [0.2, 0.27, 0.14], [1.1, 1.35, 0.95]], exposure: 1.18, ripple: 0.7, shafts: 0.16, snow: [0.76, 0.74, 0.5], lamp: 0.5,
 };
 /** One animal on the turntable. All are shown at about one size: the real one is in the text beside them. */

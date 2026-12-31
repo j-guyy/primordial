@@ -1,4 +1,4 @@
-import { closest, key, type Sea } from './chapter.ts';
+import { closest, key, type Sea, type Spot } from './chapter.ts';
 import { DeltaLife } from './delta-life.ts';
 import { Brood, dimness, FUXIANHUIA_STAGES, PROWLERS, type Child } from './delta.ts';
 import { Life, type Saved } from './life.ts';
@@ -31,7 +31,14 @@ export class FuxianhuiaLife extends DeltaLife {
   }
   protected override get start(): number { return 0.7; }
   override get young(): number { return this.brood?.here.length ?? 0; }
-  override forage() { const S = this.life.stage; return S < WORMS ? null : closest(this.player.position, this.sea.community.small.list.filter((t) => t.gone <= 0 && !t.held && (t.id === (S >= SMALL ? 'kunmingella' : 'cricocosmia')))); }
+  override forage() { const S = this.life.stage; if (this.life.adult) return null; this.goal = ['Fresh mud', 'Worm', 'Kunmingella'][Math.min(S, SMALL)]; return S < WORMS ? this.untouched() : closest(this.player.position, this.sea.community.small.list.filter((t) => t.gone <= 0 && !t.held && (t.id === (S >= SMALL ? 'kunmingella' : 'cricocosmia')))); }
+  /** At the first size food lies in all mud, so the arrow shows only where this mud is spent or poor: the closest patch it has not swept, or the rich mud towards the river. */
+  private untouched(): Spot | null {
+    const p = this.player.position, T = this.sea.terrain, at = (x: number, z: number) => ({ x, y: T.height(x, z), z }); if (dimness(p.x) > 0.5) return at(-60, p.z); if (this.barren < 0.8 && !this.patch) return null;
+    const S = this.sea.community.swept, clean = (x: number, z: number) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => !S.has(x + a, z + b)); if (this.patch && this.barren === 0) this.patch = null; if (this.patch && clean(this.patch.x, this.patch.z)) return this.patch; if (this.barren < 0.8) return (this.patch = null);
+    for (let d = 5; d < 45; d += 4) for (let k = 0; k < 8; k++) { const a = this.player.yaw + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.785, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (dimness(x) < 0.5 && clean(x, z)) return (this.patch = at(x, z)); } return null;
+  }
+  private patch: Spot | null = null;
   protected settle(): void { this.letGo(); this.part = this.mouth = this.gulp = this.stir = 0; this.act = 0; this.brood = null; this.followers.length = 0; if (this.life.adult) this.hatch(); }
   private letGo(): void { if (this.worm) this.worm.held = false; this.worm = null; }
   protected override lost(): void { this.letGo(); this.brood = null; this.followers.length = 0; }
@@ -69,7 +76,7 @@ export class FuxianhuiaLife extends DeltaLife {
       if (this.chewing <= 0) { this.worm = null; C.small.take(t); sea.sound.cue('eat'); if (life.stage === WORMS) this.lesson.used(); this.swallowed(t.id, 2); } return;
     }
     if (life.stage >= WORMS && this.sweeping > 0.5) { const t = C.small.quarry(['cricocosmia'], { x, y: terrain.height(x, z), z }, 0.8 + L * 0.2); if (t) { this.worm = t; this.chewing = 1.5; terrain.dig(t.x, t.z, 1.4, 0.5, 0.5); silt.puff(t.x, t.y + 0.3, t.z, 0.6); return; } }
-    if (life.stage >= SMALL && player.dashing) { const t = C.small.quarry(['kunmingella'], { x, y: p.y + 0.4, z }, 0.9 + L * 0.16); if (t) { C.small.take(t); sea.sound.step(1.2, 2); silt.puff(x, p.y + 0.3, z, 0.3); this.scooped++; this.part += 0.4; if (this.scooped > 2 && life.stage === SMALL) this.lesson.used(); if (this.part >= 1) { this.part -= 1; this.swallowed(t.id, 1); } } }
+    if (life.stage >= SMALL && player.dashing) { const t = C.small.quarry(['kunmingella'], { x, y: p.y + 0.4, z }, 1.4 + L * 0.18); if (t) { C.small.take(t); sea.sound.step(1.2, 2); silt.puff(x, p.y + 0.3, z, 0.3); this.scooped++; this.part += 0.5; if (this.scooped > 2 && life.stage === SMALL) this.lesson.used(); if (this.part >= 1) { this.part -= 1; this.swallowed(t.id, 1); } } }
   }
   private scooped = 0;
   private swallowed(id: string, worth: number): void { const { sea, life } = this; sea.journal.learn(id, 1); sea.journal.learn(id, 2); this.fed(worth); if (life.ready) { sea.sound.cue('find'); sea.hud.tip(this.ripe(), 7); } }
@@ -82,7 +89,7 @@ export class FuxianhuiaLife extends DeltaLife {
   protected override draw(): void { const q = this.player.position, y = q.y; q.y -= this.sheltered * this.life.length * 0.09; super.draw(); q.y = y; }
 
   private hatch(): void {
-    const p = this.player.position, a = this.player.yaw; this.brood = new Brood(); this.followers.length = 0; this.brood.young.forEach((child, i) => this.followers.push({ child, x: p.x - Math.sin(a) * (5 + i) + (i - 1.5) * 1.6, y: p.y, z: p.z - Math.cos(a) * (5 + i), yaw: a, phase: i * 2, speed: 0, pitch: 0, turn: 0 })); this.raider.begin(p.x, p.z, 60, (x, z) => this.sea.terrain.height(x, z)); this.raider.spare(14); this.target = null;
+    const p = this.player.position, a = this.player.yaw; this.brood = new Brood(); this.followers.length = 0; this.brood.young.forEach((child, i) => this.followers.push({ child, x: p.x - Math.sin(a) * (5 + i) + (i - 1.5) * 1.6, y: p.y, z: p.z - Math.cos(a) * (5 + i), yaw: a, phase: i * 2, speed: 0, pitch: 0, turn: 0 })); this.raider.begin(p.x, p.z, 60, (x, z) => this.sea.terrain.height(x, z)); this.raider.spare(8); this.target = null;
   }
   /** The young walk behind, eat what it stirs up, and crowd in under it when it gathers them. */
   private rear(dt: number, playing: boolean, got: number): void {
@@ -92,14 +99,14 @@ export class FuxianhuiaLife extends DeltaLife {
       // Close to its place it looks where the big one looks, and it settles instead of stopping dead.
       f.turn = swing(f.turn, wrapAngle(Math.atan2(dx + s * 0.9, dz + c * 0.9) - f.yaw), 5 * clamp(0.25 + f.speed / 3), 26, dt); f.yaw += f.turn * dt; f.speed = damp(f.speed, clamp((d - 0.2) * 2.2, 0, 21) * clamp(0.4 + Math.cos(Math.atan2(dx, dz) - f.yaw), 0, 1), 6, dt); f.x += Math.sin(f.yaw) * f.speed * dt; f.z += Math.cos(f.yaw) * f.speed * dt; if (d > 90) { f.x = tx; f.z = tz; }
       f.y = terrain.height(f.x, f.z) + f.child.length * 0.078; f.phase += dt * f.speed / f.child.length * 9; this.babies.set(i, f, f.child.length, f.yaw, 0, f.phase, clamp(f.speed / 2) + 0.05, got > 0 && d < 9 ? 0.6 : 0, clamp(f.turn * 0.05, -0.15, 0.15));
-      if (playing && got > 0 && Math.hypot(f.x - p.x, f.z - p.z) < 11 && brood!.feed(f.child, got * 1.15)) { sound.cue('find'); hud.toast('<b>Half grown</b> One of your young can look after itself now.', 5); }
+      if (playing && got > 0 && !this.gathered && Math.hypot(f.x - p.x, f.z - p.z) < 11 && brood!.feed(f.child, got * 1.15)) { sound.cue('find'); hud.toast('<b>Half grown</b> One of your young can look after itself now.', 5); }
     });
-    if (!brood) { this.raid.set(0, this.raider, 0, 0, 0, 0, 0); return; } brood.update(dt);
+    if (!brood) { this.raid.set(0, this.raider, 0, 0, 0, 0, 0); return; } brood.update(dt); life.goal = brood.fed; life.task = `Raising ${brood.here.length} young`;
     // An Isoxys that is after the young, and never after you.
     const left = brood.here; if (!this.target || this.target.state !== 'here') this.target = left[Math.floor(Math.random() * left.length)] ?? null; const f = this.followers.find((q) => q.child === this.target), R = this.raider, before = R.mood, close = f && Math.hypot(f.x - p.x, f.z - p.z) < 4.2;
     if (f) {
       const wanted = playing && life.alive && !sea.calm && sea.community.flood.murk < 0.4, took = R.update(dt, { x: f.x, y: f.y + 0.2, z: f.z, vx: Math.sin(f.yaw) * f.speed, vz: Math.cos(f.yaw) * f.speed, length: f.child.length, speed: Math.max(4, f.speed), hidden: !!close && (this.gathered || this.hidden), wanted }, (x, z) => terrain.height(x, z), 34);
-      if (Math.hypot(R.x - p.x, R.z - p.z) > 130) R.begin(p.x, p.z, 70, (x, z) => terrain.height(x, z)); if (before === 'roam' && R.mood === 'notice') { sound.cue('danger'); journal.learn('isoxys', 1); hud.tip(`An <i>Isoxys</i> is after your young. Hold ${key('Space', 'Gather')} to gather them under you.`, 5); }
+      if (Math.hypot(R.x - p.x, R.z - p.z) > 130) R.begin(p.x, p.z, 70, (x, z) => terrain.height(x, z)); if (before === 'roam' && R.mood === 'notice') { sound.cue('danger'); journal.learn('isoxys', 1); hud.tip(`An <i>Isoxys</i> is after your young. Hold ${key('Space', 'Gather')} to gather them under you, and let go once it has missed: they cannot eat there.`, 5); }
       if (R.mood !== 'roam') this.compass(Math.atan2(R.x - p.x, R.z - p.z), Math.max(0.4, R.level)); if (took) { brood.lose(f.child); this.hit(); sound.cue('crack'); hud.tip(left.length > 1 ? 'It has taken one of your young. The others are still with you.' : 'It has taken the last of your young.', 5); }
     }
     R.show(dt, { rate: 9.4, open: 0.35 }); this.raid.set(0, R, f ? 3 : 0, R.yaw, R.pitch, R.phase, R.effort, R.act, R.bend(0.15), R.lean);

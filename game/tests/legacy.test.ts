@@ -119,3 +119,11 @@ test('a place to go to is never inside something solid or beyond the edge', () =
   const me = { ...start(20), x: 500, z: 0 }; // near the edge, with rock on all sides but for a gap far away
   for (let seed = 0; seed < 20; seed++) { const sea: Sea = { ...water(seed), free: (x, z, r) => Math.hypot(x + 200, z - 100) < 90 - r }, n = new Nesting(sea, 40, me, 10), k = n.kin[0]; assert.ok(sea.free(k.x, k.z, 5) && Math.hypot(k.x, k.z) < 600, `${k.x} ${k.z}`); }
 });
+
+test('the shoal never leads a giant into shallows where it cannot swim round it', () => {
+  for (let seed = 1; seed < 9; seed++) {
+    const sea = water(seed); Object.assign(sea, { edge: 1300, west: 150 }); sea.free = () => false; /* sponges stand everywhere */
+    const me = start(90); me.x = 0; const q = new Herding(sea, 44, me, 4), herd = herder(0.3); let least = Infinity;
+    play(q, me, sea, 44, (l, m) => { least = Math.min(least, q.hub.x); return herd(l, m); }); assert.ok(q.done, `seed ${seed}`); assert.ok(least >= 149, `seed ${seed}: ${least}`);
+  }
+});

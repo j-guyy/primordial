@@ -28,7 +28,7 @@ export class Controls {
         const other = [...touches].find(([id]) => id !== e.pointerId)![1];
         const before = Math.hypot(p[0] - other[0], p[1] - other[1]), now = Math.hypot(e.clientX - other[0], e.clientY - other[1]);
         this.far = clamp(this.far * (before / Math.max(1, now)), 6, 34);
-      } else { this.yaw -= (e.clientX - p[0]) * 0.0052; this.pitch = clamp(this.pitch + (e.clientY - p[1]) * 0.004, -0.04, 1.25); this.idle = 0; this.turning = null; }
+      } else { this.yaw -= (e.clientX - p[0]) * 0.0052; this.pitch = clamp(this.pitch + (e.clientY - p[1]) * 0.004, this.under, 1.25); this.idle = 0; this.turning = null; }
       touches.set(e.pointerId, [e.clientX, e.clientY]);
     });
     for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, (e) => touches.delete((e as PointerEvent).pointerId));
@@ -62,6 +62,10 @@ export class Controls {
   get dash(): boolean { return this.holding('ShiftLeft', 'dash') || this.holding('ShiftRight', 'dash') || (this.keep && this.enabled && !this.paused); }
   /** Whether a tap on the button for hurrying keeps it on. */
   sticky = false; private keep = false; private lit: HTMLElement | null = null;
+  /** How far below its animal the camera may go, to look up at what swims above: less than 0. */ under = -0.04;
+  /** How high the rocks stand, where there are any that the lens has to rise over. */ over: ((x: number, z: number) => number) | null = null;
+  /** Tips the camera gently, unless the player has just moved it. */
+  tilt(pitch: number, dt: number): void { if (this.idle > 1.6) this.pitch = damp(this.pitch, clamp(pitch, this.under, 1.25), 1.1, dt); }
   /** Swings the camera round until it looks this way, unless the player takes over. */
   turnTo(way: number): void { this.turning = way + Math.PI; this.idle = 0; } private turning: number | null = null;
   /** Puts the camera behind the animal at once, for a new start. */
@@ -97,8 +101,8 @@ export class Controls {
     const at = new THREE.Vector3(Math.sin(this.yaw) * c, Math.sin(this.pitch), Math.cos(this.yaw) * c).multiplyScalar(this.near).add(this.look);
     at.y = Math.max(at.y, ground.height(at.x, at.z) + 0.3 + 0.8 * k);
     // Rise over any hump that would hide the animal, easing so that small bumps do not shake the picture.
-    let need = at.y;
-    for (let t = 0.25; t < 1; t += 0.125) need = Math.max(need, this.look.y + (ground.height(lerp(this.look.x, at.x, t), lerp(this.look.z, at.z, t)) + 0.5 * k - this.look.y) / t);
+    let need = at.y; const top = this.over ?? ((x: number, z: number) => ground.height(x, z));
+    for (let t = 0.25; t < (this.over ? 1.1 : 1); t += 0.125) need = Math.max(need, this.look.y + (top(lerp(this.look.x, at.x, t), lerp(this.look.z, at.z, t)) + 0.5 * k - this.look.y) / t);
     this.lift = damp(this.lift, Math.min(need - at.y, this.near), 5, dt); at.y += this.lift;
     // After the opening it sinks out of the blue, so the floor comes up through the haze.
     this.sink = Math.max(0, this.sink - dt / 5.5); at.y += 170 * Math.max(1, k) ** 0.65 * smooth(0, 1, this.sink) ** 1.5;

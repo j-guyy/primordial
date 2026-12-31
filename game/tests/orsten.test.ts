@@ -51,3 +51,11 @@ test('the years run from the first days to today', () => {
 });
 
 test('nothing unknown is passed off as a fossil', () => { const s = ORSTEN.find((c) => c.id === 'shadow')!; assert.ok(s.lived.every((n) => n.evidence === 'guess')); assert.equal(ORSTEN.length, 10); });
+
+test('a hunter draws back before it darts, and gathers speed over several frames', () => {
+  for (const id in HUNTERS) {
+    const h = HUNTERS[id], s = new Stalker(h, seeded(5)), me = { x: 0, y: 20, z: 0, vx: 0, vz: 0, length: 10, speed: 14, hidden: false, wanted: true }; s.begin(0, 0, 50, flat); let back = 0, most = 0, was = s.speed, darted = false, drew = false;
+    for (let t = 0; t < 40 && !s.escaped; t += 1 / 60) { s.update(1 / 60, me, flat, 90); if (s.mood === 'notice') back = Math.min(back, s.speed); if (s.mood === 'dart') { if (!darted) drew = back < 0; darted = true; } if (!s.escaped) most = Math.max(most, Math.abs(s.speed - was)); was = s.speed; }
+    assert.ok(darted && drew, id); assert.ok(most < h.leap * 0.12, `${id} ${most / h.leap}`);
+  }
+});

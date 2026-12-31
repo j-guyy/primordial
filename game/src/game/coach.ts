@@ -86,7 +86,7 @@ const FALLS: Record<string, string> = {
 /** Where the same bar means different things. */
 const OWN: Record<string, string> = {
   'ampyx Oxygen': 'Black mud has no oxygen. Get out of it.', Oxygen: 'No oxygen here. Rise into clear water.', 'eurypterus Strength': 'The salt wears you out. Go down into the deep.', 'entelognathus Strength': 'Each hit takes some. Eat to get over it.',
-  'megamastax Strength': 'Let go while it jerks, push while it rests.', Strength: 'This water harms you. Follow the blue arrow.',
+  Breath: 'No oxygen under the haze. Rise above it.', Threads: 'Let go for a moment to clean your limbs.', 'pentecopterus Grip': 'Push the other way when it pulls.', 'megamastax Strength': 'Let go while it jerks, push while it rests.', Strength: 'This water harms you. Follow the blue arrow.',
 };
 export const why = (id: string, label: string): string => OWN[`${id} ${label}`] ?? OWN[label] ?? FALLS[label] ?? '';
 /** Those that fall all the time, or many times a minute: explained at first, and then only when they are low. */
@@ -107,7 +107,7 @@ export class Coach {
       this.slope += ((f.level - w.fuel.level) / Math.max(dt, 1e-3) - this.slope) * Math.min(1, dt * 2.5); this.down -= dt; const rises = f.label === 'Noise', bad = rises ? this.slope > 0.05 : this.slope < -0.004, name = `${id} ${f.label}`, steady = STEADY.has(f.label) || STEADY.has(`${f.label} ${id}`);
       if (f.low || (bad && (!steady || (this.told[name] ?? 0) < 10))) { if (bad) this.told[name] = (this.told[name] ?? 0) + dt; this.fuel = why(id, f.label); this.down = 2.5; } else if (this.down <= 0) this.fuel = '';
     }
-    this.tired -= dt; if (b.stamina < 0.25) this.tired = 1.5; this.stamina = this.tired > 0 ? 'Out of breath: slow down to get it back' : 'Breath';
+    this.tired -= dt; if (b.stamina < 0.25) this.tired = 1.5; this.stamina = this.tired > 0 ? 'Tired: slow down for a moment' : 'Stamina';
   }
   private hurt = false; private hints = 0;
   /** How to hide, said once after a bite as soon as there is time to read it, and no more after the third. */
