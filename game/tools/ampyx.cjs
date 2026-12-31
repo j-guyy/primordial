@@ -19,13 +19,13 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
         if (card && play.quest === 2) return true;
         const want = [], far = (o) => Math.hypot(o.x - m.x, o.z - m.z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), steer = (way, f = 1) => { const t = way + W.off + Math.PI; P.controls.yaw += wrap(t - P.controls.yaw) * (clumsy ? 0.06 : 0.12); if (f) want.push('KeyW'); };
         if ((W.turn -= D) <= 0) { W.turn = 0.8; W.off = clumsy ? (Math.random() - 0.5) * 0.9 : 0; }
-        const food = play.forage(), text = document.getElementById('tip').textContent, K = s.rake, threat = /Stop dead|do not move|sideways/.test(text), low = s.stale > 0.25;
+        const food = play.forage(), text = document.getElementById('tip').textContent, K = s.rake, threat = /Stop dead|Stay still|do not move|sideways/.test(text), low = s.stale > 0.25;
         W.scare = threat || low ? W.scare + D : 0; const knows = W.scare > (clumsy ? 1.1 : 0.25), count = (k, v = D) => (W.n[k] = (W.n[k] ?? 0) + v);
         if (knows && /sideways/.test(text) && K) { const side = (m.x - K.x) * Math.cos(K.yaw) - (m.z - K.z) * Math.sin(K.yaw) >= 0 ? 1 : -1; steer(Math.atan2(Math.cos(K.yaw) * side, -Math.sin(K.yaw) * side)); if (!clumsy) want.push('ShiftLeft'); }
         else if (knows && threat) want.push('Space');
         else if (knows && low) { const g = s.bad(m).sort((u, v) => far(u) - far(v))[0]; steer(Math.atan2(m.x - g.x, m.z - g.z)); }
         else if (play.quest === 1 && play.aim) steer(play.aim.way);
-        else if (s.joined > 0) count('ledS');
+        else if (s.joined > 0) { count('ledS'); const c = [...s.crumbs].filter((c) => (c.x - m.x) * Math.sin(m.yaw) + (c.z - m.z) * Math.cos(m.yaw) > -0.5).sort((u, v) => far(u) - far(v))[0], a = s.line[s.joined - 1]; W.seen = c ? (W.seen ?? 0) + D : 0; if (c && W.seen > (clumsy ? 0.5 : 0.1) && far(c) < 6 && !(clumsy && Math.floor(W.T / 7) % 3 === 0)) { const side = (c.x - a.x) * Math.cos(a.yaw) - (c.z - a.z) * Math.sin(a.yaw), way = a.yaw + Math.sign(side) * 1.45; P.controls.yaw = m.yaw + Math.PI; if (wrap(way - m.yaw) * -1 > 0) want.push('KeyD'); else want.push('KeyA'); } }
         else if (l.stage === 1 && s.line.length && s.joined < 0 && far(s.line[s.line.length - 1]) < 90 && W.T % 60 < 40) { const t = s.line[s.line.length - 1]; steer(Math.atan2(t.x - Math.sin(t.yaw) * 2 - m.x, t.z - Math.cos(t.yaw) * 2 - m.z)); if (far(t) > 6) want.push('ShiftLeft'); }
         else if (l.stage === 2 && s.strays.length && s.line.length < 12 && W.T % 40 < 22) { const t = [...s.strays].sort((u, v) => far(u) - far(v))[0]; steer(Math.atan2(t.x - m.x, t.z - m.z)); }
         else if (food) { const on = Math.hypot(food.x - p.x, food.z - p.z) < play.k * (clumsy ? 2.5 : 1.5); steer(Math.atan2(food.x - p.x, food.z - p.z), on ? 0 : 1); }
