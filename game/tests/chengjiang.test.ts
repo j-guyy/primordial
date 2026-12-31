@@ -54,7 +54,7 @@ test('the count of years runs from the flood to today', () => {
   assert.equal(EPOCHS[0][0], 0); assert.equal(epoch(0), EPOCHS[0][1]); assert.equal(epoch(1), EPOCHS.at(-1)![1]); assert.equal(dateText(0), `${AGE} million years ago`); assert.equal(dateText(0.85), '1984'); assert.equal(dateText(1), 'Today');
 });
 
-test('what scientists argue about is marked as a guess', () => { const f = CHENGJIANG.find((c) => c.id === 'fuxianhuia')!; assert.ok([...f.lived, ...f.known].some((n) => /young/.test(n.text) && n.evidence === 'guess')); assert.equal(CHENGJIANG.filter((c) => !c.kind.startsWith('Seaweed')).length, 15); });
+test('what scientists argue about is marked as a guess', () => { const f = CHENGJIANG.find((c) => c.id === 'fuxianhuia')!; assert.ok([...f.lived, ...f.known].some((n) => /young/.test(n.text) && n.evidence === 'guess')); assert.equal(CHENGJIANG.filter((c) => !['sinocylindra', 'allonnia', 'chinachoia'].includes(c.id)).length, 15); });
 
 test('Omnidens never pops in or out: it rises, snaps once, waits, and sinks back slowly', () => {
   const a = new Ambush(); let snaps = 0, up = 0, most = 0; const run = (s: number) => { for (let t = 0; t < s; t += 1 / 60) { if (a.update(1 / 60)) { snaps++; assert.equal(a.up, 1); } most = Math.max(most, Math.abs(a.up - up)); up = a.up; } };

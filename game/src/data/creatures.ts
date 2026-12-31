@@ -1,4 +1,4 @@
-import { DICTYOPHYCUS } from './rooted.ts';
+import { CHANCELLORIA, DICTYOPHYCUS, TAKAKKAWIA } from './rooted.ts';
 import type { Evidence } from './olenoides.ts';
 import { NEIGHBOURS } from './neighbours.ts';
 import { OHIO } from './ohio.ts';
@@ -119,7 +119,7 @@ export const BURGESS_SHALE: Creature[] = [
     ],
   },
   ...NEIGHBOURS,
-  DICTYOPHYCUS,
+  DICTYOPHYCUS, TAKAKKAWIA, CHANCELLORIA,
 ];
 /** Every period together. The journal keeps them all, whichever level is open. */
 export const CREATURES: Creature[] = [...BURGESS_SHALE, ...CHENGJIANG, ...ORSTEN, ...FEZOUATA, ...OHIO, ...QUJING, ...BERTIE];

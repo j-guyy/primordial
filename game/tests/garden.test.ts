@@ -20,8 +20,8 @@ test('a bed is the same every time, keeps to its sizes and stays off forbidden g
 });
 test('the database hears only of plants that are near and have a page', () => {
   const garden = new Garden({ height: () => 3 } as any); (garden as any).named.push({ id: 'cyclocrinites', spots: [{ x: 1, z: 1, size: 2 }, { x: 90, z: 0, size: 2 }] });
-  assert.deepEqual([...garden.near({ x: 0, z: 0 }, 20)], [{ id: 'cyclocrinites', x: 1, y: 4, z: 1, length: 2 }]);
+  assert.deepEqual([...garden.near({ x: 0, z: 0 }, 20)], [{ id: 'cyclocrinites', x: 1, y: 3.4, z: 1, length: 2 }]);
 });
 test('each plant with a page has a model, and its page says what is known and what is a guess', () => {
-  assert.equal(ROOTED.length, 5); for (const c of ROOTED) { assert.ok(ON_SHOW[c.id], c.id); assert.ok([...c.lived, ...c.known].some((f: any) => f.evidence === 'fossil') && [...c.lived, ...c.known].some((f: any) => f.evidence !== 'fossil'), c.id); }
+  assert.equal(ROOTED.length, 11); for (const c of ROOTED) { assert.ok(ON_SHOW[c.id], c.id); assert.ok([...c.lived, ...c.known].some((f: any) => f.evidence === 'fossil') && [...c.lived, ...c.known].some((f: any) => f.evidence !== 'fossil'), c.id); }
 });

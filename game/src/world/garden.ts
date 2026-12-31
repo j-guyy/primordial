@@ -78,23 +78,25 @@ export function stalklily(k: Kit, seed: number): Kit {
 }
 /** Medusaegraptus: green bottle-brushes. A thin main stalk, bare below, with a thick coat of fine hairs above. */
 export function brushweed(k: Kit, seed: number): Kit {
-  const r = rng(seed), few = k.detail < 0.7, hairs = few ? 54 : 130, thick = few ? 0.0085 : 0.0052; for (let b = 0; b < 3; b++) {
+  const r = rng(seed), few = k.detail < 0.7, hairs = few ? 44 : 130, thick = few ? 0.0085 : 0.0052; for (let b = 0; b < 3; b++) {
     const a = b * 2.2 + r(), out = b ? 0.16 + r() * 0.2 : 0.05, top = b ? 0.55 + r() * 0.25 : 0.94, foot = b * 0.05, at = (t: number): P3 => [Math.cos(a) * (foot + out * t * t), t * top - 0.03, Math.sin(a) * (foot + out * t * t)], tone = 0.8 + r() * 0.4; k.tube([at(0), at(0.5), at(1)], (t) => 0.011 * (1.2 - t * 0.6), { color: [0.17 * tone, 0.23 * tone, 0.08] }, 7, 5);
     for (let i = 0; i < hairs; i++) { const t = 0.24 + 0.76 * (i / hairs), q = i * 2.4 + r(), p = at(t), L = 0.17 * Math.sin(0.5 + t * 2.2) * (0.75 + 0.4 * r()) * lerp(0.75, 1, top), h = 0.5 + 0.45 * t; k.tube([p, [p[0] + Math.cos(q) * L * 0.6, p[1] + L * h * 0.45, p[2] + Math.sin(q) * L * 0.6], [p[0] + Math.cos(q) * L, p[1] + L * h * 1.15, p[2] + Math.sin(q) * L]], (f) => thick * (1.15 - f), { color: (f) => mix3([0.13 * tone, 0.22 * tone, 0.06], [0.42 * tone, 0.58 * tone, 0.2], f) }, 3, 3); }
   } return k;
 }
 
 /** Where the player is, and how wide a berth soft things give it. */
-const passing = { at: uniform(new THREE.Vector3(0, -1e4, 0)), wide: uniform(2) };
+const passing = { eye: uniform(new THREE.Vector3()), at: uniform(new THREE.Vector3(0, -1e4, 0)), wide: uniform(2) };
 /** Living and rooted. `give` is how easily it bends, 0 for stone. `mud` is the colour of what settles on it. */
 export function rooted(mud: [number, number, number], give = 1, span = 9, net = false): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.7, side: THREE.DoubleSide }), tint = (attribute('tint', 'vec4') as any).xyz, grow = attribute('grow', 'float') as any, own = grow.mul(917.31).fract(), g3 = positionGeometry as any, h = (positionGeometry as any).y.max(0), foot = smoothstep(0.12, -0.02, (positionGeometry as any).y) as any;
   // A tone of its own for each, taken from its size, which stays with it however the list is drawn.
   const place = positionWorld as any, grain = texture(mudTexture(256), place.xz.add(place.y.mul(0.8)).div(span * 0.45)) as any, paint = tint.mul(grain.a.mul(0.85).add(0.52)).mul(hollow(grain.b, 0.9)).mul(mix(vec3(0.72, 0.8, 0.78), vec3(1.22, 1.12, 1.02), own)), c = settled(paint, mud, 0.45, span, foot) as any; m.colorNode = vec4(c, 1); m.emissiveNode = c.mul(float(1).sub((normalView as any).dot(positionViewDirection).abs()).mul(0.16).add(0.04));
   if (net) { const k = g3.x.add(g3.z), l = sin(g3.y.mul(84).add(k.mul(64))).abs().min(sin(g3.y.mul(84).sub(k.mul(64))).abs()); m.maskNode = l.lessThan(0.38).or(h.lessThan(0.1)); }
+  // The farthest ones rise out of the mud as the eye comes nearer, so that none pops up.
+  const edge = m.userData.edge = uniform(1e6), rise = (p: any) => vec3(p.x, p.y.sub(grow.mul(1.2).mul(smoothstep((edge as any).mul(0.68), edge as any, p.xz.sub((passing.eye as any).xz).length()))), p.z) as any; m.positionNode = rise(positionLocal as any);
   if (give > 0) {
     const p = positionLocal as any, high = h.mul(grow), at = passing.at as any, W = passing.wide as any, off = p.xz.sub(at.xz), far = off.length().max(0.01), press = smoothstep(W.mul(1.5), W.mul(0.35), far).mul(smoothstep(W.mul(2), W.mul(0.8), at.y.sub(p.y))).mul(give), k = own.mul(6.28), slow = sin(time.mul(0.85).add(k).add(p.x.mul(0.05))).mul(0.06).add(sin(time.mul(1.37).add(k.mul(3))).mul(0.03)), bend = high.mul(h.clamp(0, 1)).mul(give);
-    const out = off.div(far).mul(press).mul(high.min(W)); m.positionNode = p.add((vec3 as any)(out.x.add(slow.mul(bend)), press.mul(high).mul(-0.42), out.y.add(slow.mul(0.7).mul(bend))));
+    const out = off.div(far).mul(press).mul(high.min(W)); m.positionNode = rise(p).add((vec3 as any)(out.x.add(slow.mul(bend)), press.mul(high).mul(-0.42), out.y.add(slow.mul(0.7).mul(bend))));
   }
   return m;
 }
@@ -112,16 +114,19 @@ export class Garden {
   constructor(terrain: Terrain) { this.terrain = terrain; }
   /** `most` of these are drawn at once, out to `far` times the usual reach. `id` is its page in the database, if it has one. */
   add(shapes: THREE.BufferGeometry[], skin: THREE.Material, most: number, spots: Spot[], o: { far?: number; id?: string; shadow?: boolean } = {}): this {
-    shapes.forEach((g, i) => { const row = new Lying(this.terrain, g, skin, Math.max(4, Math.ceil(most / shapes.length)), spots.filter((_, n) => n % shapes.length === i), o.shadow ?? true); this.rows.push({ row, far: o.far ?? 1 }); this.group.add(row.mesh); }); if (o.id) this.named.push({ id: o.id, spots }); return this;
+    shapes.forEach((g, i) => { const row = new Lying(this.terrain, g, skin, Math.max(4, Math.ceil(most / shapes.length)), spots.filter((_, n) => n % shapes.length === i), o.shadow ?? true); row.every = 12; this.rows.push({ row, far: o.far ?? 1 }); this.group.add(row.mesh); }); if (o.id) this.named.push({ id: o.id, spots }); return this;
   }
-  update(eye: THREE.Vector3, me: { position: THREE.Vector3; scale: number }, reach: number): void { passing.at.value.copy(me.position); passing.wide.value = 1.1 + 2.6 * me.scale; for (const { row, far } of this.rows) row.update(eye, reach * far); }
+  update(eye: THREE.Vector3, me: { position: THREE.Vector3; scale: number }, reach: number): void { passing.at.value.copy(me.position); passing.wide.value = 1.1 + 2.6 * me.scale; passing.eye.value.copy(eye); const edges = new Map<THREE.Material, number>(); for (const { row, far } of this.rows) { row.update(eye, reach * far); const skin = row.mesh.material as THREE.Material; edges.set(skin, Math.min(edges.get(skin) ?? 1e6, row.full - 14)); }
+    for (const [skin, to] of edges) { const e = skin.userData.edge; e.value += (to - e.value) * (e.value > 1e5 ? 1 : 0.06); } }
   /** Those near a point that have a page in the database. Nothing hunts or eats them, so they are no part of the company. */
-  *near(p: { x: number; z: number }, r: number): Generator<Local> { for (const { id, spots } of this.named) for (const s of spots) if (Math.abs(s.x - p.x) < r && Math.abs(s.z - p.z) < r) yield { id, x: s.x, y: this.terrain.height(s.x, s.z) + s.size * 0.5, z: s.z, length: s.size }; }
+  *near(p: { x: number; z: number }, r: number): Generator<Local> { for (const { id, spots } of this.named) for (const s of spots) if (Math.abs(s.x - p.x) < r && Math.abs(s.z - p.z) < r) yield { id, x: s.x, y: this.terrain.height(s.x, s.z) + s.size * 0.2, z: s.z, length: s.size }; }
 }
 
 /** The ones with a page of their own, for the turntable. */
 export const ON_SHOW: Record<string, { make: (k: Kit, seed: number) => Kit; size: number; set: [number, number, number][] }> = {
   sinocylindra: { make: threadweed, size: 4.2, set: [[0, 0, 5.6], [-2.2, -1.2, 4], [1.9, -1.6, 4.4]] }, dictyophycus: { make: netweed, size: 3.8, set: [[0, 0, 5]] }, cyclocrinites: { make: ballweed, size: 3.6, set: [[0, 0, 4.6]] },
+  takakkawia: { make: finsponge, size: 3.8, set: [[0, 0, 5], [1.9, -1.2, 3.8]] }, chancelloria: { make: (k, s) => thornbag(k, s, 0.1, 0.075), size: 3.8, set: [[0, 0, 6]] }, allonnia: { make: (k, s) => thornbag(k, s, 0.115, 0.022), size: 3.8, set: [[0, 0, 6], [2, -1.4, 4.4]] },
+  chinachoia: { make: needledisc, size: 3.8, set: [[0, 0, 6]] }, tetradium: { make: tubebush, size: 3.8, set: [[0, 0, 4.6]] }, stromatocerium: { make: sheetmound, size: 4, set: [[0, 0, 4]] },
   kuanticrinoid: { make: stalklily, size: 4.4, set: [[0, 0, 7.4], [2, -1.6, 5.4]] }, medusaegraptus: { make: brushweed, size: 4.2, set: [[0, 0, 6]] },
 };
 export const onShow = (id: string) => () => {

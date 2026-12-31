@@ -3,9 +3,10 @@ import type { Creature, Note } from './creatures.ts';
 type Source = [string, string];
 const doi = (who: string, id: string): Source => [who, `https://doi.org/${id}`], wiki = (page: string): Source => ['Wikipedia', `https://en.wikipedia.org/wiki/${page}`];
 const FLORAS: Source = ['LoDuca and others, 2017', 'https://commons.emich.edu/fac_sch2017/145'], CHOICE: Source = doi('Lask, 1992', '10.1017/S2475262200007371'), LANG: Source = ['Geological Society of America, 2015', 'https://studio.m-anage.com/gsa/2015NE/webprogram/Paper252544.html'], MEDUSA = doi('LoDuca, 1990', '10.1017/S0022336000018710'), BAY = doi('A 2026 study of the setting', '10.3389/fevo.2026.1860860');
+const STONY: Source = doi('Steele-Petrovich, 2009', '10.1111/j.1502-3931.2009.00151.x');
 const LOOK = 'Look at some from close by.', LONGER = 'Look at them for longer.', COLOUR: Note = { text: 'Its colour, and how thickly it stood, are our guesses.', evidence: 'guess' };
 
-/** Seaweeds, and one animal that looks like a plant, each on the page of the place where it grows. */
+/** Seaweeds, and animals that look like plants, each on the page of the place where it grows. */
 export const SINOCYLINDRA: Creature = {
   id: 'sinocylindra', name: 'Sinocylindra', full: 'Sinocylindra yunnanensis', kind: 'Seaweed, probably a green one', size: 'Threads 2 to 4 cm long, thinner than half a millimetre', lengthCm: 4, ready: true,
   intro: 'A real seaweed, not an animal: soft threads that never forked. The sponges that stand farther out only look like plants.', toObserve: LOOK, toUnderstand: LONGER,
@@ -22,7 +23,7 @@ export const CYCLOCRINITES: Creature = {
   id: 'cyclocrinites', name: 'Cyclocrinites', full: 'Cyclocrinites darwini', kind: 'Green seaweed', size: 'A ball 1 to 5 cm across', lengthCm: 5, ready: true,
   intro: 'A seaweed shaped like a ball, tiled with small facets. The sea lilies and most of the bushes around it are animals. The small red-brown tube bushes were long called corals, and are now thought to be seaweeds too.', toObserve: LOOK, toUnderstand: LONGER,
   lived: [{ text: 'It probably grew on rubble in shallow, sunny water.', evidence: 'inferred', source: CHOICE }, { text: 'Many of the balls broke off and rolled into the hollows between ripples.', evidence: 'inferred', source: CHOICE }],
-  known: [{ text: 'Tube bushes of the kind long called <i>Tetradium</i> are now read as red seaweeds rather than corals.', evidence: 'inferred', source: ['Steele-Petrovich 2009, Lethaia', 'https://doi.org/10.1111/j.1502-3931.2009.00151.x'] }, { text: 'Its fossils come from rocks just below the layer this level is based on. That it still grew here is our guess.', evidence: 'guess', source: CHOICE }, { text: 'Seaweeds of new, more complex shapes spread in the Ordovician, about when animals did too.', evidence: 'fossil', source: FLORAS }, COLOUR],
+  known: [{ text: 'The stony tube bushes nearby, long called corals, are now read as red seaweeds.', evidence: 'inferred', source: STONY }, { text: 'Its fossils come from rocks just below the layer this level is based on. That it still grew here is our guess.', evidence: 'guess', source: CHOICE }, { text: 'Seaweeds of new, more complex shapes spread in the Ordovician, about when animals did too.', evidence: 'fossil', source: FLORAS }, COLOUR],
 };
 export const KUANTICRINOID: Creature = {
   id: 'kuanticrinoid', name: 'Sea lilies', full: 'Sea lilies', kind: 'Crinoids, kin of the starfish', size: 'Drawn 8 to 21 cm tall', lengthCm: 18, ready: true,
@@ -35,4 +36,43 @@ export const MEDUSAEGRAPTUS: Creature = {
   intro: 'A seaweed like a soft bottle-brush. It was first taken for a graptolite, which is an animal.', toObserve: LOOK, toUnderstand: LONGER,
   lived: [{ text: 'Seaweeds are found in the rocks of this lagoon, together with the sea scorpions. Most have not been described yet.', evidence: 'fossil', source: LANG }, { text: 'We chose this one because it grew in great numbers in a slightly older sea over New York. That it lived in the lagoon is our guess.', evidence: 'guess', source: MEDUSA }, { text: 'It stands on the open mud and round the mounds, and keeps out of the hollows, where the water turns to brine.', evidence: 'guess' }],
   known: [{ text: 'A 1990 study showed that it was a seaweed, of a group of green ones that still lives in warm seas.', evidence: 'inferred', source: MEDUSA }, { text: 'Kelp and other large brown seaweeds are not known from this time.', evidence: 'inferred', source: ['Choi and others, 2024', 'https://doi.org/10.1016/j.cub.2023.12.069'] }, COLOUR],
+};
+
+const EATS: Note = { text: 'It strained tiny food out of the water, as living sponges do.', evidence: 'inferred', source: wiki('Sponge') }, NAKED: Source = doi('Cong and others, 2018', '10.1098/rspb.2018.0296'), SHIDELER: Source = ['Shideler, Ohio Geological Survey', 'https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/geology/OFR95_1_Shideler_1995.pdf'];
+const BAGS: Note = { text: 'Whether it was a sponge is not settled. A 2018 study found that a close relative grew the way sponges do.', evidence: 'inferred', source: NAKED };
+export const TAKAKKAWIA: Creature = {
+  id: 'takakkawia', name: 'Takakkawia', full: 'Takakkawia lineata', kind: 'Sponge', size: 'About 4 cm tall', lengthCm: 4, ready: true,
+  intro: 'A small sponge with four upright fins. It looks like a plant, but it is an animal.', toObserve: LOOK, toUnderstand: LONGER,
+  lived: [EATS, { text: 'That it grew in groups near the bigger sponges is our guess.', evidence: 'guess' }],
+  known: [{ text: '1,377 of them were counted in one bed of rock, about 26 in every 1,000 living things found there.', evidence: 'fossil', source: wiki('Takakkawia') }, { text: 'Its four fins are columns of needles that lie side by side.', evidence: 'fossil', source: wiki('Takakkawia') }, COLOUR],
+};
+export const CHANCELLORIA: Creature = {
+  id: 'chancelloria', name: 'Chancelloria', full: 'Chancelloria eros', kind: 'Chancelloriid, perhaps a kin of the sponges', size: 'Drawn 7 to 18 cm tall', lengthCm: 14, ready: true,
+  intro: 'A bag-shaped animal with star-shaped spines. It looks like a cactus, but cacti are far younger.', toObserve: LOOK, toUnderstand: LONGER,
+  lived: [{ text: 'Its kind stayed in one place, held by a stalk or a bulb at the foot.', evidence: 'fossil', source: NAKED }, { text: 'What it ate is not known.', evidence: 'guess' }],
+  known: [{ text: '178 of them were counted in one bed of rock, about 3 in every 1,000 living things found there.', evidence: 'fossil', source: wiki('Chancelloria') }, BAGS, COLOUR],
+};
+export const ALLONNIA: Creature = {
+  id: 'allonnia', name: 'Allonnia', full: 'Allonnia nuda', kind: 'Chancelloriid, perhaps a kin of the sponges', size: 'One was 16 cm long. Larger pieces hint at more than 30 cm', lengthCm: 14, ready: true,
+  intro: 'A tall, soft bag with only a few tiny spines. It looks like a cactus, but it was an animal.', toObserve: LOOK, toUnderstand: LONGER,
+  lived: [{ text: 'Its kind stayed in one place, held by a stalk or a bulb at the foot.', evidence: 'fossil', source: NAKED }, { text: 'We let it grow only away from the muddy river. That is our guess.', evidence: 'guess' }],
+  known: [{ text: 'Its spines were under 2 mm and far apart, except at the top. We draw them larger, so that you can see them.', evidence: 'fossil', source: NAKED }, BAGS, COLOUR],
+};
+export const CHINACHOIA: Creature = {
+  id: 'chinachoia', name: 'Choia from China', full: 'Choia xiaolantianensis', kind: 'Sponge', size: 'Drawn 1.6 to 3.4 cm across. Other kinds of Choia were about 3 cm', lengthCm: 3, ready: true,
+  intro: 'A sponge like a low hat, with a wide brim of glassy needles. The same family still lived in Morocco 40 million years later.', toObserve: LOOK, toUnderstand: LONGER,
+  lived: [EATS, { text: 'Fossils from Morocco show that its needles held it up off the mud.', evidence: 'inferred', source: wiki('Choia') }],
+  known: [{ text: 'It is known from the same rocks as the animals around it.', evidence: 'fossil', source: wiki('Choia') }, COLOUR],
+};
+export const TETRADIUM: Creature = {
+  id: 'tetradium', name: 'Tetradium', full: 'Tetradium huronense', kind: 'Probably a red seaweed', size: 'Drawn 5 to 11 cm tall', lengthCm: 9, ready: true,
+  intro: 'A stiff bush of stony tubes. For more than a century it was called a coral. Now it is thought to be a seaweed that built a skeleton.', toObserve: LOOK, toUnderstand: LONGER,
+  lived: [{ text: 'It is listed from the rocks of this very sea.', evidence: 'fossil', source: SHIDELER }, { text: 'Seaweed needs light, so this one hints at shallow, clear water.', evidence: 'inferred', source: STONY }],
+  known: [{ text: 'A 2009 study argued that it was a red seaweed and not an animal.', evidence: 'inferred', source: STONY }, COLOUR],
+};
+export const STROMATOCERIUM: Creature = {
+  id: 'stromatocerium', name: 'Stromatocerium', full: 'Stromatocerium huronense', kind: 'Sponge with a stony skeleton', size: 'Drawn 14 to 38 cm across', lengthCm: 26, ready: true,
+  intro: 'It looks like a rock, but it is a sponge that built itself up in thin layers of stone.', toObserve: LOOK, toUnderstand: LONGER,
+  lived: [{ text: 'It is listed from the rocks of this very sea.', evidence: 'fossil', source: SHIDELER }, { text: 'Only its outermost layer was probably alive.', evidence: 'inferred', source: wiki('Stromatoporoidea') }],
+  known: [{ text: 'Its kind first spread in the Ordovician, and later helped to build the great reefs of the Silurian and Devonian.', evidence: 'fossil', source: wiki('Stromatoporoidea') }, { text: 'It was once grouped with corals and jellyfish. Since 1970 its kind has been seen as sponges.', evidence: 'inferred', source: wiki('Stromatoporoidea') }, COLOUR],
 };
