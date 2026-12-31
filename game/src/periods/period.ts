@@ -8,6 +8,7 @@ import type { Ending } from '../game/ending.ts';
 import type { Stage } from '../game/life.ts';
 import type { Flourish } from '../ui/flourish.ts';
 import type { Model } from '../ui/studio.ts';
+import type { Local } from '../world/community.ts';
 import type { Obstacle } from '../world/flora.ts';
 import type { Solids } from '../world/solid.ts';
 import type { Floor, Terrain } from '../world/terrain.ts';
@@ -20,7 +21,7 @@ export interface Edge { edge: number; current: number }
 /** The end of a life, from the last moments in the sea to the fossil. */
 export type Finale = Pick<Ending, 'running' | 'inRock' | 'inDark' | 'danger' | 'begin' | 'show' | 'update' | 'render' | 'close' | 'onOver' | 'onBack' | 'onFound'> & Partial<Pick<Ending, 'knows' | 'onCard' | 'aside'>>;
 /** Everything that stands or lives on the sea floor. */
-export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: Solids; company: Company; update(eye: THREE.Vector3, player: Seen): void;
+export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: Solids; company: Company; /** What grows here and has a page in the database. */ garden?: { near(p: { x: number; z: number }, r: number): Iterable<Local> }; update(eye: THREE.Vector3, player: Seen): void;
   /** A storm overhead: how muddy and dark the water is and how loud, each 0 to 1, and the current in cm/s. */
   weather?(): { murk: number; dark: number; roar: number; x: number; z: number; /** How brown the light is, 0 to 1, and how fast mud rains down, in cm/s. */ warm?: number; fall?: number; /** How far cloud or night has put out the dancing light, and how much of the light that is left comes from the moon. */ overcast?: number; moon?: number } }
 

@@ -1,4 +1,7 @@
 import * as THREE from 'three/webgpu';
+import { Kit } from '../creature/kit.ts';
+import type { Spot } from './orsten.ts';
+import { ballweed, beds, Garden, rooted, shaped, sheetmound, tubebush } from './garden.ts';
 import { turban, turbanPaint } from '../creature/residents.ts';
 import { Residents, type Perch } from './residents.ts';
 import { Eels } from './eels.ts';
@@ -308,6 +311,15 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
     for (let i = 0; i < 4; i++) { const [x, z] = beside(g, 95), k = 0.75 + rand() * 0.8; if (free(x, z, 3 * k)) put(corals[Math.floor(rand() * 2)], x, z, k, 0.1, 0.5); }
   }
 
+  // Between the gardens: bushes of tubes (Prismostylus), low wavy mounds laid down by sponges, and green balls of seaweed on the shells and rubble. The first two are solid, or walked over when they are low.
+  const own = rng(4461), tubes = [1, 2].map((s) => { const g = shaped(tubebush(new Kit(fine), s)); g.userData = { lumps: [0, 0.35, 0, 0.42, 0, 0.62, 0, 0.36, 0.5, 0.42, 0, 0.36, -0.5, 0.42, 0, 0.36, 0, 0.42, 0.5, 0.36, 0, 0.42, -0.5, 0.36], tall: 1 }; return g; }), sheets = [1, 2].map((s) => { const g = shaped(sheetmound(new Kit(fine), s)).scale(1, 0.42, 1); g.userData = { lumps: [0, -0.42, 0, 0.84, 0.45, -0.32, 0.2, 0.62, -0.4, -0.32, 0.3, 0.62, 0, -0.32, -0.5, 0.62], tall: 0.44 }; return g; });
+  const garden = new Garden(terrain), firm = rooted(MUD, 0, 14), solidly = (id: string, shapes: THREE.BufferGeometry[], most: number, count: number, size: [number, number], sites: [number, number][]) => { const spots: Spot[][] = shapes.map(() => []); for (let i = 0, k = 0; k < count && i < count * 12; i++) { const a = own() * 6.2832, d = Math.sqrt(own()) * (edge + 200), [x, z] = sites[i] ?? [Math.cos(a) * d, Math.sin(a) * d], R = lerp(size[0], size[1], own() ** 1.6), n = k % shapes.length; if (!free(x, z, R)) continue; k++; const yaw = own() * 6.2832, y = terrain.height(x, z), from = shapes[n].userData.lumps as number[], to = new Float32Array(from.length); let wide = 0; for (let j = 0; j < from.length; j += 4) { const X = (from[j] * Math.cos(yaw) + from[j + 2] * Math.sin(yaw)) * R, Z = (from[j + 2] * Math.cos(yaw) - from[j] * Math.sin(yaw)) * R; to.set([x + X, y + from[j + 1] * R, z + Z, from[j + 3] * R], j); wide = Math.max(wide, Math.hypot(X, Z) + from[j + 3] * R * 0.8); }
+      const h = (shapes[n].userData.tall as number) * R; spots[n].push({ x, z, size: R, yaw, tilt: 0, sink: 0 }); solids.add(x, z, to); mounds.push({ x, z, wide, y, top: y + h, lumps: to }); obstacles.push({ x, z, r: wide * 0.6, wide, h, top: y + h, slim: false }); tall.push({ x, z, r: wide, top: y + h }); taken.push([x, z, wide]); }
+    shapes.forEach((g, n) => garden.add([g], firm, Math.max(6, Math.round(most * (0.4 + 0.6 * density) / shapes.length)), spots[n], { id })); };
+  solidly('tetradium', tubes, 40, 230, [4.5, 11], [[-46, -52], [66, -28], [-20, 78]]); solidly('stromatocerium', sheets, 36, 190, [7, 19], [[30, -70], [-88, -14]]);
+  const balls = beds(4462, { clumps: Math.round(620 * (0.5 + density / 2)), each: [2, 8], apart: 13, size: [1.6, 6.4], mostly: 2.4, tilt: 0.3, at: (r, i) => { const a = r() * 6.2832, d = Math.sqrt(r()) * (edge + 200); return i < 4 ? [[26, 20], [-30, 14], [12, -34], [-14, -26]][i] as [number, number] : [Math.cos(a) * d, Math.sin(a) * d]; }, ok: (x, z) => Math.hypot(x, z) > 12 && taken.every(([a, b, c]) => Math.hypot(a - x, b - z) > c * 0.8 + 2) });
+  garden.add([1, 2, 3].map((s) => shaped(ballweed(new Kit(fine), s))), rooted(MUD, 0.8, 5), Math.round(210 * (0.4 + 0.6 * density)), balls, { id: 'cyclocrinites' }); group.add(garden.group);
+
   const rib = shellMaterial(62), coarse = shellMaterial(17), twig = mossless(tex), many = (n: number) => Math.round(n * (0.35 + 0.65 * density));
   const litter = new Litter(terrain, [
     { shape: valve(), material: rib, many: many(210), size: (r) => 1.7 + r() ** 1.5 * 2.7, tilt: 0.5, sink: 0.04, range: 330, even: 0.05 },
@@ -318,10 +330,10 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
   ]);
   group.add(litter.group); terrain.onDig = (x, z, r) => litter.shove(x, z, r); let calls = 0;
   const ground: Ground = { height: (x, z) => { let y = terrain.height(x, z); if (litter.treads.length) y = Math.max(y, litter.over(x, z)); return under.length ? rise(under, x, z, y) : y; }, dig: (...a) => terrain.dig(...a) }, company = new Neighbours(shells, tall, ground, (s) => new Residents({ height: (x, z) => terrain.height(x, z), dig: (...a) => terrain.dig(...a) }, obstacles, perches, s, edge, density, Math.random, held, stuck), new Eels({ height: (x, z) => terrain.height(x, z), dig: () => {} }, solids, density, edge)), storm = company.storm; let strong = 1;
-  return { group, solids, obstacles, company, weather: () => { const v = storm.push * strong * 20; return { murk: storm.murk, dark: storm.dark, roar: storm.roar, x: storm.x * v, z: storm.z * v }; }, update: (eye: THREE.Vector3, player: Seen) => {
+  return { group, solids, obstacles, company, garden, weather: () => { const v = storm.push * strong * 20; return { murk: storm.murk, dark: storm.dark, roar: storm.roar, x: storm.x * v, z: storm.z * v }; }, update: (eye: THREE.Vector3, player: Seen) => {
     const p = player.position, foot = player.foot ?? player.scale, k = foot ** 1.25; body.value.set(p.x, p.z, player.yaw, 0); middle.value.copy(p); shape.value.set(3.6 * k, 2.5 * k);
     if (calls % 6 === 0) { const step = foot * STEP, R = foot * 6.5 + 10; under = mounds.filter((m) => Math.abs(m.x - p.x) < R + m.wide && Math.abs(m.z - p.z) < R + m.wide && m.top - m.y < step); company.low.clear(); for (const m of under) company.low.add(m.lumps); }
-    if (calls++ % 30 === 0) litter.settle(); litter.update(p); strong = Math.max(0.7, player.scale); gale.value.set(storm.x, storm.z).multiplyScalar(storm.lean * 0.95); if (player.scale < 2.2 && player.foot === undefined) litter.tread(p.x, p.z, 7 * k + 2); else if (litter.treads.length) litter.treads = new Float32Array(0); for (const st of stands) st.update(p); void eye;
+    if (calls++ % 30 === 0) litter.settle(); litter.update(p); strong = Math.max(0.7, player.scale); gale.value.set(storm.x, storm.z).multiplyScalar(storm.lean * 0.95); if (player.scale < 2.2 && player.foot === undefined) litter.tread(p.x, p.z, 7 * k + 2); else if (litter.treads.length) litter.treads = new Float32Array(0); for (const st of stands) st.update(p); garden.update(eye, player, clamp(210 + 50 * player.scale, 220, 400));
   } };
 }
 const mergeScraps = () => mergeGeometries([scrap(3), scrap(5).rotateY(0.9).scale(0.5, 0.9, 0.5).translate(0.12, 0, 0.16)]);

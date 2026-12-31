@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { beds, Garden, rooted, shaped, stalklily } from './garden.ts';
 import { attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import { Kit, type Flock } from '../creature/kit.ts';
@@ -221,7 +222,7 @@ export class BayCompany implements Company {
   }
 }
 
-export function buildQujing(terrain: Terrain, density: number, texture: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: BayCompany; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number; warm: number; fall: number } } {
+export function buildQujing(terrain: Terrain, density: number, texture: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: BayCompany; garden: Garden; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number; warm: number; fall: number } } {
   const group = new THREE.Group(), low = density < 1, bay = layOut(), solids = new Solids(), obstacles: Obstacle[] = [], rand = rng(77), corals = new Corals(terrain, bay.colonies, texture, low); group.add(corals.group);
   for (const c of bay.colonies) {
     const y = bed(c.x, c.z), lumps: number[] = []; if (c.form === 'dome') lumps.push(c.x, y + c.h * 0.2, c.z, Math.min(c.r, c.h) * 0.98); else for (let h = c.r * 0.5; ; h += c.r * 0.72) { const top = Math.min(h, c.h - c.r * 0.7); lumps.push(c.x, y + top, c.z, c.r * (top < h ? 0.9 : 0.97)); if (top < h) break; } solids.add(c.x, c.z, lumps);
@@ -233,8 +234,11 @@ export function buildQujing(terrain: Terrain, density: number, texture: number):
   const valve = new Kit(0.7); valve.surface(9, 24, (u, v) => { const a = v * 6.2832, r = 0.02 + 0.98 * u; return [Math.sin(a) * 0.52 * r, 0.15 * Math.sqrt(Math.max(0, 1 - r ** 2.4)), Math.cos(a) * 0.45 * r]; }, { color: (u, v) => { const k = 0.66 + 0.34 * u - 0.32 * Math.pow(Math.abs(Math.cos(v * 6.2832 * 11)), 6) * u; return [0.5 * k, 0.46 * k, 0.35 * k]; } });
   const twig = new Kit(0.7); twig.tube([[0, 0, -0.5], [0.05, 0.03, -0.1], [0, 0.02, 0.2], [-0.08, 0.05, 0.5]], (t) => 0.11 - 0.03 * t, { color: (t) => [0.4 + 0.1 * Math.sin(t * 40), 0.37, 0.3] }, 10, 7); twig.tube([[0.03, 0.02, 0], [0.18, 0.06, 0.18], [0.26, 0.08, 0.36]], (t) => 0.08 - 0.02 * t, { color: [0.42, 0.38, 0.31] }, 6, 6);
   const things = [new Lying(terrain, plain(valve), skin, low ? 260 : 460, strew(4200, () => 0.7 + rand() ** 2 * 1.8, 0.9, 0.02), !low), new Lying(terrain, plain(twig), skin, low ? 160 : 300, strew(2600, () => 1.4 + rand() ** 2 * 4, 0.5, 0), !low)]; for (const t of things) group.add(t.mesh);
+  // Sea lilies in loose stands on the mud and beside the thickets, clear of the corals themselves.
+  const garden = new Garden(terrain), lilies = beds(4231, { clumps: low ? 130 : 210, each: [3, 9], apart: 13, size: [8, 21], mostly: 1.3, tilt: 0.16, at: (r, i) => { const t = bay.thickets[Math.floor(r() * bay.thickets.length)], a = r() * 6.283, d = i % 3 ? t.r + 6 + r() * 30 : Math.sqrt(r()) * BAY; return i % 3 ? [t.x + Math.cos(a) * d, t.z + Math.sin(a) * d] : [Math.cos(a) * d, Math.sin(a) * d]; }, ok: (x, z) => bay.colonies.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + 1.2) });
+  garden.add([1, 2, 3].map((s) => shaped(stalklily(new Kit(low ? 0.6 : 1), s))), rooted([0.15, 0.17, 0.11], 1, 20), low ? 120 : 230, lilies, { id: 'kuanticrinoid' }); group.add(garden.group);
   const company = new BayCompany(terrain, solids, bay, low), S = company.storm; let sunk = 0;
-  return { group, obstacles, solids, company,
-    update(eye, me) { company.scale = me.scale; seen.at.value.copy(me.position); seen.wide.value = 1.35 * Math.pow(Math.max(0.4, me.scale), 1.05) + 0.35; corals.update(eye, me.scale); const r = clamp(110 * Math.pow(Math.max(0.4, me.scale), 0.6), 70, 260); for (const t of things) t.update(eye, r); sunk = 0.55 * deep(me.position.x, me.position.z); },
+  return { group, obstacles, solids, company, garden,
+    update(eye, me) { company.scale = me.scale; garden.update(eye, me, clamp(170 + 70 * me.scale, 180, 420)); seen.at.value.copy(me.position); seen.wide.value = 1.35 * Math.pow(Math.max(0.4, me.scale), 1.05) + 0.35; corals.update(eye, me.scale); const r = clamp(110 * Math.pow(Math.max(0.4, me.scale), 0.6), 70, 260); for (const t of things) t.update(eye, r); sunk = 0.55 * deep(me.position.x, me.position.z); },
     weather() { const m = clamp(S.murk * 1.5); return { murk: m * 0.88, dark: clamp(S.dark * 0.55 + sunk * 0.22), roar: S.roar * 0.55, x: S.x * S.push * 7, z: S.z * S.push * 7, warm: m * 0.12, fall: m * 1.5 }; } };
 }
