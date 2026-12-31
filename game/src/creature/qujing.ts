@@ -66,11 +66,11 @@ function entelognathus(k: Kit): Kit {
 }
 /** Megamastax: a long, narrow skull with a hooked snout, small eyes and fangs that stand on cushions. Its tail and fins follow other early bony fish. */
 function megamastax(k: Kit): Kit {
-  const top: P3 = [0.075, 0.11, 0.095], side: P3 = [0.21, 0.24, 0.19], belly: P3 = [0.56, 0.55, 0.43];
+  const top: P3 = [0.085, 0.12, 0.09], side: P3 = [0.33, 0.32, 0.19], belly: P3 = [0.74, 0.69, 0.5];
   const s: Shape = {
     tall: line([0, 0.026], [0.05, 0.043], [0.22, 0.078], [0.42, 0.097], [0.75, 0.053], [1, 0.022]), wide: line([0, 0.024], [0.05, 0.036], [0.22, 0.06], [0.42, 0.066], [0.75, 0.032], [1, 0.009]), mid: line([0, -0.004], [0.05, 0], [0.42, 0.004], [1, 0.018]), jaw: { at: 0.215, deep: 0.036, open: 0.72 }, nu: 110, nv: 42,
     sway: (t) => 0.1 * smooth(0.3, 1.05, t) ** 1.5,
-    paint: (t, up, v) => { const lat = Math.abs(v - 0.5) * 2; let c = mix3(mix3(belly, side, smooth(-0.8, 0, up)), top, smooth(0, 0.7, up)); const bar = Math.sin(t * 44 + 2.2 * Math.sin(lat * 6)) * 0.5 + 0.5; c = mix3(c, [0.05, 0.07, 0.06], 0.45 * smooth(0.55, 0.95, bar) * smooth(-0.4, 0.2, up) * smooth(0.22, 0.32, t));
+    paint: (t, up, v) => { const lat = Math.abs(v - 0.5) * 2; let c = mix3(mix3(belly, side, smooth(-0.8, 0, up)), top, smooth(0, 0.7, up)); const bar = Math.sin(t * 44 + 2.2 * Math.sin(lat * 6)) * 0.5 + 0.5; c = mix3(c, [0.05, 0.07, 0.06], 0.68 * smooth(0.5, 0.9, bar) * smooth(-0.4, 0.2, up) * smooth(0.22, 0.32, t));
       return mix3(c, [0.035, 0.045, 0.04], t < 0.25 ? 0.7 * seam(t - 0.235 + 0.02 * lat, (t - 0.14) * (lat > 0.6 ? 1 : 9), (lat - 0.7) * 0.4) + 0.2 * Math.abs(Math.sin(t * 300) * Math.sin(v * 160)) : 0.62 * scales(t, v, 62, 13)); },
   };
   trunk(k, s); eyes(k, s.wide(0.075) * 0.9, 0.022, zOf(0.075), 0.0088, [0.45, 0.4, 0.2]);
