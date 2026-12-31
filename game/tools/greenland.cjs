@@ -3,7 +3,7 @@
 //        node tools/greenland.cjs play [careless|clumsy|hold] [stage] [seconds of real time]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const KEYS = () => { window.down = new Set(); window.keys = (want) => { for (const k of down) if (!want.includes(k)) { dispatchEvent(new KeyboardEvent('keyup', { code: k })); down.delete(k); } for (const k of want) if (!down.has(k)) { dispatchEvent(new KeyboardEvent('keydown', { code: k })); down.add(k); } }; };
+const { KEYS, hands } = require('./hands.cjs'); // MODE=easy|hard and TOUCH=1 in front of the command change the difficulty and the controls
 /** Moments to look at. Each sets the scene and may return where the camera goes: a point, how far off, how high, and from which side. */
 const MOMENTS = {
   arm: "P.step(DT, 60);",
@@ -38,7 +38,7 @@ const MOMENTS = {
       await page.evaluate(() => document.body.classList.add('playing')); if (!rest.includes('hud')) await page.evaluate(() => document.body.classList.add('clean')); await page.waitForTimeout(1500); for (const n of names.length ? names : Object.keys(MOMENTS)) { await page.evaluate(([js, stage]) => { const P = window.primordial, l = P.play.life, DT = 1 / 30; keys([]); l.stage = stage; l.length = l.now.length; document.body.classList.add('playing'); P.controls.enabled = true; if (P.ending.running) P.ending.close(); P.play.begin(true); const F = P.play.flood, m = F.me, put = (x, z, yaw) => { m.put(x, z, yaw, l.length); P.terrain.follow(x, z); P.controls.reset(yaw); P.controls.pitch = 0.36; }; P.step(DT, 2); const at = new Function('P', 'l', 'F', 'm', 'put', 'DT', js)(P, l, F, m, put, DT); if (at) { const [o, d, up, yaw] = at, c = P.camera; c.position.set(o.x + Math.sin(yaw) * d, o.y + up, o.z + Math.cos(yaw) * d); c.lookAt(o.x, o.y, o.z); c.updateMatrixWorld(); P.view.focus.value = d; } P.render(); }, [MOMENTS[n], stage]); await page.screenshot({ path: path.join(out, `${n}${stage || ''}${phone ? '-phone' : ''}.png`) }); }
     }
     if (what === 'play') {
-      const how = ['careless', 'clumsy', 'hold'].find((x) => rest.includes(x)) ?? '', max = Number(rest.find((x) => /^\d\d+$/.test(x)) ?? 50) * 1000, page = await open({ viewport: { width: 400, height: 240 } }, 'low'), began = Date.now(); let out;
+      const how = ['careless', 'clumsy', 'hold'].find((x) => rest.includes(x)) ?? '', max = Number(rest.find((x) => /^\d\d+$/.test(x)) ?? 50) * 1000, page = await open(hands({ viewport: { width: 400, height: 240 } }), 'low'), began = Date.now(); let out;
       await page.evaluate(([from, weed]) => { const P = window.primordial, l = P.play.life; l.stage = from; l.length = l.now.length; P.play.begin(true); document.body.classList.add('playing'); P.controls.enabled = true; Object.assign(window, { WEED: weed, T: 0, log: [], seen: {}, last: from, beat: -1, at: 0.47, snapped: -9, late: { off: 0, t: 0 }, n: { hunts: 0, bites: 0, slips: 0, trues: 0, ms: 0, frames: 0, longest: 0 }, meal: 0, had: 0, was: false }); }, [stage, (await import('../src/game/shallows.ts')).WEED.map((w) => ({ x: w.x, z: w.z, r: w.r }))]);
       do out = await page.evaluate((how) => {
         const P = window.primordial, DT = 1 / 30, until = Date.now() + 1500, clumsy = how === 'clumsy', careless = how === 'careless';
@@ -59,7 +59,7 @@ const MOMENTS = {
         }
         const l = P.play.life, p = P.animal.position; return { T: Math.round(T), stage: l.stage, food: l.food, deaths: l.deaths, x: Math.round(p.x), z: Math.round(p.z), n, log: log.splice(0) };
       }, how); while (!out.done && Date.now() - began < max && (out.log.forEach((x) => console.log(' ', x)), true));
-      out.log.forEach((x) => console.log(' ', x)); delete out.log; out.n.ms = out.n.ms / out.n.frames; for (const k in out.n) out.n[k] = Math.round(out.n[k] * 100) / 100; console.log(how || 'careful', JSON.stringify(out));
+      out.log.forEach((x) => console.log(' ', x)); delete out.log; out.n.ms = out.n.ms / out.n.frames; for (const k in out.n) out.n[k] = Math.round(out.n[k] * 100) / 100; console.log(how || 'careful', JSON.stringify(out), JSON.stringify(await page.evaluate(() => window.blocked)));
     }
   } finally { await b.close(); srv.close(); }
 })();

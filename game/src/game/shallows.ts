@@ -30,7 +30,11 @@ export class Swimmer {
     this.speed = damp(this.speed, L * this.pace * hard * slow * (this.dashing ? this.burst : 1) * (Math.abs(need) > 1.4 ? 0.4 : 1), this.dashing ? 6 : 3.5, dt); this.rush *= Math.exp(-3.4 * dt); if (this.rush < L * 0.05) this.rush = 0;
     const v = this.speed + this.rush + (this.snap > 0.44 ? L * 1.6 : 0), dx = (Math.sin(this.yaw) * v + push.x) * dt, dz = (Math.cos(this.yaw) * v + push.z) * dt, room = (x: number, z: number) => level - this.bed(x, z) > L * shallow || this.bed(x, z) <= this.bed(this.x, this.z);
     // Where the water gets too shallow it slides along the bank.
-    if (room(this.x + dx, this.z + dz)) { this.x += dx; this.z += dz; } else if (room(this.x + dx, this.z)) this.x += dx; else if (room(this.x, this.z + dz)) this.z += dz; else this.speed *= 0.5;
+    if (room(this.x + dx, this.z + dz)) { this.x += dx; this.z += dz; }
+    else {
+      const way = Math.atan2(dx, dz), step = Math.hypot(dx, dz) * 0.75, far = L * 0.7, deep = (a: number) => level - this.bed(this.x + Math.sin(a) * far, this.z + Math.cos(a) * far), side = deep(way + 1.2) >= deep(way - 1.2) ? 1 : -1;
+      const free = [0.5, 1, 1.5, 1.9].flatMap((a) => [way + a * side, way - a * side]).find((a) => room(this.x + Math.sin(a) * step, this.z + Math.cos(a) * step)); if (free === undefined) this.speed *= 0.5; else { this.x += Math.sin(free) * step; this.z += Math.cos(free) * step; }
+    }
     this.depth = level - this.bed(this.x, this.z); const low = this.low, top = Math.max(low, level - L * 0.09), was = this.y, up = h.rise ? 1 : h.sink ? -1 : 0; this.y = clamp(this.y + up * L * 1.1 * dt, low, top); this.climb = damp(this.climb, (this.y - was) / Math.max(dt, 1e-4) / L, 7, dt); if (h.snap && this.snap <= 0) this.snap = 0.6;
   }
 }

@@ -3,7 +3,7 @@
 //        node tools/eusthenodon.cjs play [clumsy|hold] [stage] [seconds of real time]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const KEYS = () => { window.down = new Set(); window.keys = (want) => { for (const k of down) if (!want.includes(k)) { dispatchEvent(new KeyboardEvent('keyup', { code: k })); down.delete(k); } for (const k of want) if (!down.has(k)) { dispatchEvent(new KeyboardEvent('keydown', { code: k })); down.add(k); } }; };
+const { KEYS, hands } = require('./hands.cjs'); // MODE=easy|hard and TOUCH=1 in front of the command change the difficulty and the controls
 /** Moments to look at. Each sets the scene and may return where the camera goes: a point, how far off, how high, and from which side. */
 const MOMENTS = {
   weed: "P.step(DT, 40);",
@@ -31,7 +31,7 @@ const SIZE = { weed: 0, coil: 0, dart: 0, still: 1, strike: 1, elder: 1, feel: 2
       await page.evaluate(() => document.body.classList.add('playing')); if (!rest.includes('hud')) await page.evaluate(() => document.body.classList.add('clean')); await page.waitForTimeout(1500); for (const n of names.length ? names : Object.keys(MOMENTS)) { await page.evaluate(([js, stage]) => { const P = window.primordial, l = P.play.life, DT = 1 / 30; keys([]); l.stage = stage; l.length = l.now.length; document.body.classList.add('playing'); P.controls.enabled = true; P.play.begin(true); const E = P.play.fish, m = E.me; P.step(DT, 2); const at = new Function('P', 'l', 'E', 'm', 'DT', js)(P, l, E, m, DT); if (at) { const [o, d, up, yaw] = at, c = P.camera; c.position.set(o.x + Math.sin(yaw) * d, o.y + up, o.z + Math.cos(yaw) * d); c.lookAt(o.x, o.y, o.z); c.updateMatrixWorld(); P.view.focus.value = d; } P.render(); }, [MOMENTS[n], SIZE[n]]); await page.screenshot({ path: path.join(out, `${n}${phone ? '-phone' : ''}.png`) }); }
     }
     if (what === 'play') {
-      const how = ['clumsy', 'hold'].find((x) => rest.includes(x)) ?? '', max = Number(rest.find((x) => /^\d\d+$/.test(x)) ?? 50) * 1000, page = await open({ viewport: { width: 400, height: 240 } }, 'low'), began = Date.now(); let out;
+      const how = ['clumsy', 'hold'].find((x) => rest.includes(x)) ?? '', max = Number(rest.find((x) => /^\d\d+$/.test(x)) ?? 50) * 1000, page = await open(hands({ viewport: { width: 400, height: 240 } }), 'low'), began = Date.now(); let out;
       await page.evaluate((from) => { const P = window.primordial, l = P.play.life; l.stage = from; l.length = l.now.length; P.play.begin(true); document.body.classList.add('playing'); P.controls.enabled = true; Object.assign(window, { T: 0, log: [], seen: {}, last: from, side: 1, beat: 0, late: { off: 0, t: 0 }, spot: 0 }); }, stage);
       do out = await page.evaluate((how) => {
         const P = window.primordial, DT = 1 / 30, until = Date.now() + 1500, loose = how === 'clumsy' ? 0.5 : 0, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -47,9 +47,9 @@ const SIZE = { weed: 0, coil: 0, dart: 0, still: 1, strike: 1, elder: 1, feel: 2
           else if (!E.catching && E.level < 9) { const b = E.prey(), X = b && E.shore(b.z) + 175, q = m.mouth; if (b) { if (Math.hypot(X - m.x, b.z - m.z) > 75 && !E.throwing) { go(X, b.z); if (Math.hypot(X - m.x, b.z - m.z) < 500) want.push('KeyE'); } else { const d = Math.hypot(b.x - q.x, b.z - q.z), off = turn(b.x, b.z); if (off > 0.03) want.push('KeyW'); want.push('KeyE'); if (b.state !== 'flee' && (off < 0.1 || E.throwing) && !(E.throwing > d + 10 + late.off * 100 && E.throwing < d + 75)) want.push('KeyF'); } } }
           keys(want); P.step(DT, 1); T += DT; if (l.stage !== last) { log.push(`${T.toFixed(0)}s ${l.now.name}, ${l.eaten} meals`); last = l.stage; } for (const e of document.querySelectorAll('#tip.show, #toast.show')) { const s = e.textContent; if (s && !seen[s]) { seen[s] = 1; log.push(`${T.toFixed(0)}s   "${s.slice(0, 150)}"`); } }
         }
-        const l = P.play.life, m = P.play.fish.me; return { T: Math.round(T), stage: l.stage, food: l.food, wins: P.play.fish.wins, deaths: l.deaths, x: Math.round(m.x), z: Math.round(m.z), log: log.splice(0) };
+        const l = P.play.life, m = P.play.fish.me; return { T: Math.round(T), stage: l.stage, food: l.food, wins: P.play.fish.wins, deaths: l.deaths, x: Math.round(m.x), z: Math.round(m.z), seen: { after: P.play.fish.world.arm.lurker.after, mood: P.play.fish.world.arm.lurker.mood, coil: P.play.fish.coil, tired: P.play.fish.tired, keys: [...down], held: [...(P.controls.held ?? [])], stick: P.controls.stick.y, stamina: m.stamina, near: (({ x, y, z, shoal, gone } = {}) => [x, y, z, shoal, gone])(P.play.fish.world.arm.fry.near(m.mouth) ?? {}), shoals: P.play.fish.world.arm.fry.shoals.map((q) => [Math.round(q.x), Math.round(q.z)]), cam: P.controls.yaw, yaw: m.yaw }, log: log.splice(0) };
       }, how); while (!out.done && Date.now() - began < max && (out.log.forEach((x) => console.log(' ', x)), true));
-      out.log.forEach((x) => console.log(' ', x)); delete out.log; console.log(how || 'careful', JSON.stringify(out));
+      out.log.forEach((x) => console.log(' ', x)); delete out.log; console.log(how || 'careful', JSON.stringify(out), JSON.stringify(await page.evaluate(() => window.blocked)));
     }
   } finally { await b.close(); srv.close(); }
 })();

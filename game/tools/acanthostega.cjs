@@ -3,7 +3,7 @@
 //        node tools/acanthostega.cjs play [clumsy|careless] [stage] [seconds of real time]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const KEYS = () => { window.down = new Set(); window.keys = (want) => { for (const k of down) if (!want.includes(k)) { dispatchEvent(new KeyboardEvent('keyup', { code: k })); down.delete(k); } for (const k of want) if (!down.has(k)) { dispatchEvent(new KeyboardEvent('keydown', { code: k })); down.add(k); } }; };
+const { KEYS, hands } = require('./hands.cjs'); // MODE=easy|hard and TOUCH=1 in front of the command change the difficulty and the controls
 /** Moments to look at. Each sets the scene and may return where the camera goes: a point, how far off, how high, and from which side. */
 const MOMENTS = {
   start: "P.step(DT, 60);",
@@ -31,7 +31,7 @@ const SIZE = { start: 0, stem: 0, school: 1, air: 1, river: 2, roots: 2, side: 2
       await page.evaluate(() => document.body.classList.add('playing')); if (!rest.includes('hud')) await page.evaluate(() => document.body.classList.add('clean')); await page.waitForTimeout(1500); for (const n of names.length ? names : Object.keys(MOMENTS)) { await page.evaluate(([js, stage, stems]) => { const P = window.primordial, l = P.play.life, DT = 1 / 30; keys([]); l.stage = stage; l.length = l.now.length; document.body.classList.add('playing'); P.controls.enabled = true; P.play.begin(true); const A = P.play.beast, m = A.me, F = A.world; P.step(DT, 2); const at = new Function('P', 'l', 'A', 'm', 'F', 'DT', 'STEMS', js)(P, l, A, m, F, DT, stems); if (at) { const [o, d, up, yaw] = at, c = P.camera; c.position.set(o.x + Math.sin(yaw) * d, o.y + up, o.z + Math.cos(yaw) * d); c.lookAt(o.x, o.y, o.z); c.updateMatrixWorld(); P.view.focus.value = d; } P.render(); }, [MOMENTS[n], SIZE[n], STEMS]); await page.screenshot({ path: path.join(out, `${n}${phone ? '-phone' : ''}.png`) }); }
     }
     if (what === 'play') {
-      const how = ['clumsy', 'careless'].find((x) => rest.includes(x)) ?? 'careful', max = Number(rest.find((x) => /^\d\d+$/.test(x)) ?? 50) * 1000, page = await open({ viewport: { width: 400, height: 240 } }, 'low'), began = Date.now(); let out;
+      const how = ['clumsy', 'careless'].find((x) => rest.includes(x)) ?? 'careful', max = Number(rest.find((x) => /^\d\d+$/.test(x)) ?? 50) * 1000, page = await open(hands({ viewport: { width: 400, height: 240 } }), 'low'), began = Date.now(); let out;
       await page.evaluate(([from, bot, STEMS, RING, REST]) => { const P = window.primordial, l = P.play.life; l.stage = from; l.length = l.now.length; P.play.begin(true); document.body.classList.add('playing'); P.controls.enabled = true; Object.assign(window, { T: 0, log: [], seen: {}, last: from, mem: { snap: 0, off: 0, far: 0 }, think: new Function('STEMS', 'RING', 'REST', 'DT', `${bot}; return play;`)(STEMS, RING, REST, 1 / 30) }); }, [stage, bot, STEMS, RING, REST]);
       do out = await page.evaluate((how) => { // the same player as in the tests, but with the keys of the game
         const P = window.primordial, DT = 1 / 30, until = Date.now() + 1500;
@@ -42,7 +42,7 @@ const SIZE = { start: 0, stem: 0, school: 1, air: 1, river: 2, roots: 2, side: 2
         }
         const l = P.play.life; return { T: Math.round(T), stage: l.stage, food: l.food, breaths: P.play.beast.breaths, deaths: l.deaths, log: log.splice(0) };
       }, how); while (!out.done && Date.now() - began < max && (out.log.forEach((x) => console.log(' ', x)), true));
-      out.log.forEach((x) => console.log(' ', x)); delete out.log; console.log(how, JSON.stringify(out));
+      out.log.forEach((x) => console.log(' ', x)); delete out.log; console.log(how, JSON.stringify(out), JSON.stringify(await page.evaluate(() => window.blocked)));
     }
   } finally { await b.close(); srv.close(); }
 })();
