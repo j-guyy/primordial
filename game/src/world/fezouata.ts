@@ -24,6 +24,7 @@ import { Storm } from './storm.ts';
 import { hashTexture, maskTexture, mudTexture } from './textures.ts';
 import type { Floor, Terrain } from './terrain.ts';
 import { veil, type Climate } from './water.ts';
+import { hollow } from './wet.ts';
 
 /** Cold, clear-ish water about 70 m down under a polar summer sky. How clear it was and what colour it had are our guess. */
 export const COLD: Climate = {
@@ -59,10 +60,10 @@ function mud(size: number): THREE.MeshStandardNodeMaterial {
   // Broken shells, thickest in the middle of a bed.
   const one = texture(hash, p.div(23)) as any, two = texture(hash, vec2(p.dot(vec2(0.8, 0.6)), p.dot(vec2(-0.6, 0.8))).div(14.7).add(0.43)) as any, pile = one.a.max(two.a.mul(0.9)), shell = smoothstep(0.98, 1.05, pile.mul(0.75).add(bed.mul(0.5).add(bed.mul(mott.r.mul(0.75).add(mid.g.mul(0.25))).mul(0.42))).add(a.a.sub(0.5).mul(0.2))).mul(smoothstep(0.1, 0.2, pile)).mul(float(1).sub(dug)) as any;
   let ground = mix(silt, silt.mul(vec3(0.42, 0.5, 0.33)), film.mul(0.72)) as any; ground = mix(ground, mix(vec3(0.27, 0.245, 0.17), vec3(0.47, 0.43, 0.31), tone), sand.mul(0.85)); ground = mix(ground, ground.mul(vec3(0.58, 0.56, 0.36)), meadow.mul(0.75)); ground = mix(ground, mix(vec3(0.05, 0.055, 0.055), vec3(0.13, 0.135, 0.12), tone), low.mul(0.9));
-  ground = ground.mul(ups.mul(0.28).add(1)).mul(float(1).sub(trail.max(0).mul(0.5))).add(vec3(0.07, 0.066, 0.05).mul(trail.negate().max(0)));
+  ground = ground.mul(hollow(a.b)).mul(hollow(b.b, 0.7)).mul(ups.mul(0.28).add(1)).mul(float(1).sub(trail.max(0).mul(0.5))).add(vec3(0.07, 0.066, 0.05).mul(trail.negate().max(0)));
   const bone = mix(vec3(0.44, 0.39, 0.29), vec3(0.2, 0.17, 0.13), smoothstep(0.35, 0.7, mid.r)).mul(mix(float(0.5), float(1.2), smoothstep(0.2, 0.85, pile))); ground = mix(ground, bone, shell);
   m.colorNode = vec4(mix(ground, mix(vec3(0.02, 0.021, 0.022), vec3(0.055, 0.055, 0.052), a.a), dug), 1); m.roughnessNode = mix(mix(float(0.95), float(0.66), shell), float(0.72), dug); m.metalness = 0;
-  const rough = a.xy.sub(0.5).mul(0.8).add(b.xy.sub(0.5).yx.mul(0.75)).add(c.xy.sub(0.5).mul(0.7)), flat = mix(rough, one.xy.sub(0.5).mul(1.7), shell).mul(float(1).sub(sand.mul(0.35))), waves = vec2(0.83, 0.55).mul(small.slope.mul(0.34).add(wide.slope.mul(0.3)).mul(ripple)), cut = vec2(-0.34, 0.94).mul(f1.slope).add(vec2(0.8, 0.6).mul(f2.slope)).mul(soft).mul(0.9), bump = flat.add(waves).add(cut);
+  const rough = a.xy.sub(0.5).mul(1.2).add(b.xy.sub(0.5).yx.mul(0.9)).add(c.xy.sub(0.5).mul(0.7)), flat = mix(rough, one.xy.sub(0.5).mul(1.7), shell).mul(float(1).sub(sand.mul(0.35))), waves = vec2(0.83, 0.55).mul(small.slope.mul(0.34).add(wide.slope.mul(0.3)).mul(ripple)), cut = vec2(-0.34, 0.94).mul(f1.slope).add(vec2(0.8, 0.6).mul(f2.slope)).mul(soft).mul(0.9), bump = flat.add(waves).add(cut);
   m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
 }
 export const SILT_FLOOR: Floor = { size: 260, cells: 520, deep: 0.9, heap: 0.5, height, material: mud, span: SPAN, coarse: 60 };
@@ -248,7 +249,7 @@ export function buildFezouata(terrain: Terrain, density: number): { group: THREE
   const strew = (count: number, size: () => number, tilt: number, sink: number, bunch = 0): Spot[] => { const list: Spot[] = []; let cx = 0, cz = 0; for (let i = 0; i < count; i++) { if (!bunch || i % bunch === 0) { const a = rand() * 6.283, r = Math.sqrt(rand()) * (rand() < 0.7 ? 620 : 2600); cx = Math.cos(a) * r; cz = Math.sin(a) * r; } const s = size(), q = bunch ? 3 + rand() * 11 : 0, b = rand() * 6.283; list.push({ x: cx + Math.cos(b) * q, z: cz + Math.sin(b) * q, size: s, yaw: rand() * 6.283, tilt: (rand() - 0.5) * tilt, sink: s * sink }); } return list; };
   // A few sponges, in loose stands. There were no reefs and no seaweed forests here.
   const stems = strew(420, () => 3 + rand() * 6, 0.25, 0.02, 5); for (const s of stems) { const y = terrain.height(s.x, s.z), r = s.size * 0.06; obstacles.push({ x: s.x, z: s.z, r, wide: r, h: s.size, top: y + s.size, slim: true }); solids.add(s.x, s.z, [0.1, 0.35, 0.6, 0.85].flatMap((t) => [s.x, y + s.size * t, s.z, r])); }
-  const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.66, side: THREE.DoubleSide }), tint = (attribute('tint', 'vec4') as any).xyz; skin.colorNode = vec4(tint, 1); skin.emissiveNode = tint.mul(0.05); const things: Lying[] = [];
+  const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.78, side: THREE.DoubleSide }), tint = (attribute('tint', 'vec4') as any).xyz; const at3 = positionWorld as any, speck = texture(mudTexture(256), vec2(at3.x.add(at3.z), at3.y.add(at3.x.mul(0.3))).div(3.1)) as any, coat = tint.mul(speck.a.mul(0.7).add(0.68)).mul(hollow(speck.b, 0.9)); skin.colorNode = vec4(coat, 1); skin.emissiveNode = coat.mul(0.1); const things: Lying[] = [];
   [-0.05, 0.1].forEach((bend, i) => things.push(new Lying(terrain, plain(leptomitus(new Kit(low ? 0.55 : 0.85), bend)), skin, many(120), stems.filter((_, n) => n % 2 === i)))); const garden = new Garden(terrain); garden.note('fezouatatube', stems);
   // Empty shells of cephalopods, and the valves of lampshells.
   const valve = new Kit(0.7); valve.surface(9, 20, (u, v) => { const a = v * 6.2832, r = 0.02 + 0.98 * u; return [Math.sin(a) * 0.52 * r, 0.15 * Math.sqrt(Math.max(0, 1 - r ** 2.4)), Math.cos(a) * 0.45 * r]; }, { color: (u, v) => { const k = 0.62 + 0.38 * u - 0.3 * Math.pow(Math.abs(Math.cos(v * 6.2832 * 14)), 6) * u; return [0.42 * k, 0.37 * k, 0.28 * k]; } });
