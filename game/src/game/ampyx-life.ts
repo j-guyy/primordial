@@ -3,7 +3,7 @@ import { key, type Sea } from './chapter.ts';
 import { AMPYX_STAGES } from './fezouata.ts';
 import { FezouataLife, GUESS, type Self } from './fezouata-life.ts';
 import { Life, type Saved } from './life.ts';
-import { Blind, BODY, CURRENT, RAKE_PACE, type Ring, type Told } from './line.ts';
+import { Blind, BODY, CURRENT, RAKE_PACE, type Member, type Ring, type Told } from './line.ts';
 import { clamp, damp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import { fezouataFlock } from '../creature/fezouata.ts';
 import type { Body } from '../world/apart.ts';
@@ -26,7 +26,7 @@ export class AmpyxLife extends FezouataLife {
   readonly id = 'ampyx'; readonly buttons = { swim: 'Stop', dig: '', action: 'View', dash: 'Hurry' }; readonly keys = 'Shift hurry, Space stop dead, F clearer view'; readonly life: Life; override readonly sees = false; sim = new Blind(1);
   private kin = fezouataFlock('ampyx', KIN, 1.3); private hunter = fezouataFlock('carcinosoma', 1, 1.1); private raker = fezouataFlock('falciscaris', 1, 1.1); readonly player: Self; private yaw_ = 0; private origin = { x: 0, z: 0 }; private k = 0.3; private shown = new THREE.Vector3(); private marks: { x: number; z: number; t: number }[] = []; private mark = 0; private r = rng(3); private spot = Float32Array.from({ length: 80 }, () => this.r()); private heardRings = new WeakSet<Ring>(); private was = false; private chew = 0; private probe = 0; private giant = { left: 45, clock: -1, x: 0, z: 0, yaw: 0 }; private nest = { x: 0, z: 0 }; private lastDt = 1 / 60; private lost = 0; private followers = 0; private lone = 0; private touching = 5; private act_ = false; /** Giants that are near already. */ private close = new WeakSet<object>(); private held: number[] = []; private cues = [0, 1, 2].map(() => ({ x: 0, z: 0, wide: 0.6 }));
   constructor(sea: Sea<FezouataCompany>, saved: Partial<Saved> | null) {
-    super(sea, []); this.life = new Life(saved, AMPYX_STAGES); const me = this, position = new THREE.Vector3(); this.player = { position, get yaw() { return me.yaw_; }, set yaw(v: number) { me.yaw_ = me.sim.me.yaw = v; }, get altitude() { return 0; } }; this.root.add(this.kin.mesh, this.hunter.mesh, this.raker.mesh); try { veil.clear.value = localStorage.getItem(PREF) ? 1 : 0; } catch { /* storage can be blocked */ } this.begin(true);
+    super(sea, []); this.kin.exact.add(0); this.life = new Life(saved, AMPYX_STAGES); const me = this, position = new THREE.Vector3(); this.player = { position, get yaw() { return me.yaw_; }, set yaw(v: number) { me.yaw_ = me.sim.me.yaw = v; }, get altitude() { return 0; } }; this.root.add(this.kin.mesh, this.hunter.mesh, this.raker.mesh); try { veil.clear.value = localStorage.getItem(PREF) ? 1 : 0; } catch { /* storage can be blocked */ } this.begin(true);
   }
   get view() { return { position: this.player.position, yaw: this.yaw_, scale: this.k * 1.3, steps: Math.floor(this.sim.me.phase / 3), weight: 0.22, digging: this.chew * 0.3, swimming: 0 }; }
   override get young(): number { return this.followers; }
@@ -60,8 +60,8 @@ export class AmpyxLife extends FezouataLife {
     // Big walkers feel it too, and go round it. Of those the size of a hill only one comes by at a time, and it keeps its distance: nothing that big stands over it or its line.
     let hills = 0; for (const t of C.small.list) {
       if (t.gone > 0 || t.length < life.length * 1.9 || t.speed === 0 && t.length < life.length * 4) continue; const x = t.x - p.x, z = t.z - p.z, d = Math.hypot(x, z) || 1e-3, huge = t.length > life.length * 8 && t.length > 15; if (huge && ++hills > 1) { t.gone = 5; continue; }
-      const room = huge ? t.length * 0.5 + 13 * this.k : t.length * 0.75 + 8 * this.k; if (d > room) { this.close.delete(t); continue; } t.goal = Math.atan2(x, z); t.timer = Math.max(t.timer, 0.6); if (!huge) continue;
-      t.fear = Math.max(t.fear, 0.4); const more = t.length * 0.5 + 6 * this.k - d; if (more > 0) { const by = this.close.has(t) ? Math.min(more, 9 * dt) : more; t.x += x / d * by; t.z += z / d * by; } this.close.add(t);
+      const room = huge ? t.length * 0.5 + 13 * this.k : t.length * 0.75 + 8 * this.k; if (d > room) { this.close.delete(t); continue; } if (t.need.doing !== 'roam') t.need.startle(); t.goal = Math.atan2(x, z); t.timer = Math.max(t.timer, 0.6); if (!huge) continue;
+      const more = t.length * 0.5 + 6 * this.k - d; if (more > 0) { const by = this.close.has(t) ? Math.min(more, 9 * dt) : more; t.x += x / d * by; t.z += z / d * by; } this.close.add(t);
     }
     // It grows without moving, and whatever pushed it since the last frame has moved it.
     me.x += (p.x - this.shown.x) / this.k; me.z += (p.z - this.shown.z) / this.k; const w = this.world(me), k = life.length / 2; this.k = k; this.origin.x = w.x - me.x * k; this.origin.z = w.z - me.z * k;
@@ -117,6 +117,9 @@ export class AmpyxLife extends FezouataLife {
     const n = sim.joined, tail = sim.line[sim.line.length - 1], mate = sim.gathering && (n === 0 || !tail) ? [...sim.strays].sort((a, b) => far(a) - far(b))[0] : n < 0 ? tail : null; set(1, on && mate && !mate.player && far(mate) < 90 && far(mate) > 7 ? mate : null, 0.9, 0.86);
     const lane = K && K.clock < 0, dh = far(h); set(2, !on ? null : lane ? { x: me.x - Math.sin(K.yaw) * 9, z: me.z - Math.cos(K.yaw) * 9 } : dh < 46 && h.mood !== 'eat' && h.speed > 0.4 ? h : null, lane ? 1 : clamp(1.35 - dh / 46) * (h.target === me ? 1 : 0.5), 0.8);
   }
+  /** Everybody keeps the same place among those drawn, whoever joins or leaves in front of it. Otherwise each would be seen gliding over to where the next one was. */
+  private seat: (Member | null)[] = [];
+  private seats(all: Member[]): void { const S = this.seat, here = new Set(all); S[0] = all[0]; for (let i = 1; i < KIN; i++) { const m = S[i]; if (!m || !here.has(m) || m === all[0]) S[i] = null; else here.delete(m); } here.delete(all[0]); for (const m of here) { const i = S.indexOf(null, 1); if (i < 0) break; S[i] = m; } }
   protected draw(): void {
     const { sim, k, life } = this, me = sim.me, C = this.sea.community, clear = veil.clear.value, dt = this.lastDt, H = (p: { x: number; z: number }, up = 0) => this.at(p, up), sound = this.sea.sound, yaw = this.sea.controls.yaw, S = C.storm;
     const here = this.player.position; veil.here.value.copy(here); C.lens.value = k;
@@ -136,7 +139,7 @@ export class AmpyxLife extends FezouataLife {
     // The line leaves its smell where it walked: a row of dots, brightest at its end.
     const tail = sim.line[sim.line.length - 1]; if (tail && !tail.player && sim.time > this.mark) { this.mark = sim.time + 0.5; this.marks.push({ x: tail.x, z: tail.z, t: sim.time }); if (this.marks.length > 80) this.marks.shift(); } if (sim.time < this.mark - 2) this.mark = 0; for (const m of this.marks) { const d = Math.hypot(m.x - me.x, m.z - me.z), w = H(m, 0.12), age = sim.time - m.t; C.marks.add(w.x, w.y, w.z, 0.5 * k, LINE, 0.85 * smooth(0, 1.2, age) * clamp(1 - age / 40) * smooth(43, 26, d)); }
     // The ones that are close enough to touch.
-    const all = [me, ...sim.line.filter((m) => !m.player), ...sim.strays]; for (let i = 0; i < KIN; i++) { const m = all[i]; if (!m) { this.kin.set(i, { x: 0, y: -900, z: 0 }, 0, 0, 0, 0, 0); continue; } const s = Math.sin(m.yaw), c = Math.cos(m.yaw), w = i ? H(m, 0.04) : this.player.position, a = H({ x: m.x + s, z: m.z + c }), b = H({ x: m.x - s, z: m.z - c }); this.kin.set(i, w, BODY * k, m.yaw, Math.atan2(a.y - b.y, 2 * k), m.phase, i || life.alive ? clamp(m.speed / 2.5) : 0, 0, 0, i || life.alive ? 0 : 0.5); }
+    const all = [me, ...sim.line.filter((m) => !m.player), ...sim.strays]; this.seats(all); for (let i = 0; i < KIN; i++) { const m = this.seat[i]; if (!m) { this.kin.set(i, { x: 0, y: -900, z: 0 }, 0, 0, 0, 0, 0); continue; } const s = Math.sin(m.yaw), c = Math.cos(m.yaw), w = i ? H(m, 0.04) : this.player.position, a = H({ x: m.x + s, z: m.z + c }), b = H({ x: m.x - s, z: m.z - c }); this.kin.set(i, w, BODY * k, m.yaw, Math.atan2(a.y - b.y, 2 * k), m.phase, i || life.alive ? clamp(m.speed / 2.5) : 0, 0, 0, i || life.alive ? 0 : 0.5); }
     const h = sim.hunter; this.hunter.set(0, H(h, 0.75), HUNTER * k, h.yaw, 0, h.phase * 1.4, 0.3 + clamp(h.speed / 6));
     if (K) { const big = Math.min(RAKER, 95 * k), q = RAKE_PACE * K.clock - big * 0.42 / k, w = H({ x: K.x + Math.sin(K.yaw) * q, z: K.z + Math.cos(K.yaw) * q }); w.y += big * 0.13; this.raker.set(0, w, big, K.yaw, 0, K.clock * 4, 1, 1); } else this.raker.set(0, { x: 0, y: -900, z: 0 }, 0, 0, 0, 0, 0);
   }

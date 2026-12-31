@@ -39,7 +39,7 @@ export class TrilobiteLife extends Chapter {
     super(sea); const { terrain, silt, rocks, texture } = sea;
     this.life = new Life(saved); this.player = new Walker(olenoides, terrain, silt.puff, texture); this.root.add(this.player.group);
     this.worms = new Worms(terrain, 44, rocks); this.scraps = new Drift(terrain, 22, SCRAPS); this.root.add(this.worms.group, this.scraps.sprite);
-    for (let i = 0; i < 2; i++) { const body = new Walker(sidneyia, terrain, silt.puff, texture); body.nimble = 0.6; this.root.add(body.group); this.hunters.push({ body, mind: new Hunter(), order: { x: 0, z: 0, run: false, swim: false, dig: false }, steps: 0, table: new Table(sea) }); }
+    for (let i = 0; i < 2; i++) { const body = new Walker(sidneyia, terrain, silt.puff, texture); body.nimble = 0.6; body.alone = true; this.root.add(body.group); this.hunters.push({ body, mind: new Hunter(), order: { x: 0, z: 0, run: false, swim: false, dig: false }, steps: 0, table: new Table(sea) }); }
     this.shoal = new Shoal(terrain, rocks, sea.solids, 10, 2); this.shoal.web = sea.community.web; this.root.add(this.shoal.art.mesh); this.overhead = new Overhead(sea); this.overhead.onCatch = (id) => this.feast(id); this.root.add(this.overhead.body.group);
     this.begin(true);
   }

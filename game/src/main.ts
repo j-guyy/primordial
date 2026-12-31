@@ -14,6 +14,7 @@ import { FoodArrow } from './game/food-arrow.ts';
 import { texturesReady } from './world/textures.ts';
 import { marineSnow, Silt, skylight, Water } from './world/water.ts';
 import { Flock } from './creature/kit.ts';
+import { watch } from './core/watch.ts';
 import { Descent } from './ui/descent.ts';
 import { Shrink } from './ui/shrink.ts';
 import { Timeline } from './ui/timeline.ts';
@@ -154,7 +155,7 @@ async function main(): Promise<void> {
     if (play) play.leave();
     let c = made.get(id); if (!c) { c = new KINDS[id].make(sea, lives[id] ?? null); c.onScreen = onScreen; c.onSave = store; c.onEnd = () => ending?.begin(c!); made.set(id, c); scene.add(c.root); }
     else if (!c.life.alive) c.begin(); else { controls.reset(c.view.yaw); community.gather(c.view.position.x, c.view.position.z, c.roam.near, c.roam.far, c.roam.edge); }
-    play = c; resize(); steps = c.view.steps; for (const x of made.values()) x.root.visible = x === c; document.body.classList.remove('card'); document.body.classList.toggle('free', c.free); hud.clear();
+    const own = (c as any).art; if (own instanceof Flock) own.exact.add(0); play = c; resize(); steps = c.view.steps; for (const x of made.values()) x.root.visible = x === c; document.body.classList.remove('card'); document.body.classList.toggle('free', c.free); hud.clear();
     hud.flag('energy', 'show', false); hud.flag('moult', 'show', false);
     $('help').innerHTML = [`W-A-S-D ${KINDS[id].verb}`, ...c.keys.split(', '), 'C creatures', 'P pause', 'Drag look', 'Scroll zoom', 'H hide this'].map((k) => { const i = k.indexOf(' '); return `<span><b>${k.slice(0, i).replace(/-/g, ' ')}</b> ${k.slice(i + 1)}</span>`; }).join(''); $('menukeys').innerHTML = $('help').innerHTML;
     for (const [el, label] of [['swim', c.buttons.swim], ['dig', c.buttons.dig], ['moult', c.buttons.action], ['dash', c.buttons.dash]]) { $(el).textContent = label; $(el).hidden = !label; }
@@ -208,7 +209,7 @@ async function main(): Promise<void> {
     if (blooming) { bloomed += dt; const { long, age, words } = BLOOM, part = Math.min(1, bloomed / long); blooming.set(part); teller.tell(age[0] + (age[1] - age[0]) * part, words, bloomed); if (part >= 1) bloomOver(); return; }
     if (title?.showing) { title.update(dt); return; }
     if (halted) { sound.update(dt, { digging: 0, swimming: 0, threat: 0, size: 1 }); return; }
-    step = dt;
+    step = dt; if (Flock.clock < 0) Flock.clock = 0; Flock.clock += dt;
     if (guide.open || ending?.inDark || ending?.inRock) { ending?.update(dt, camera); if (ending?.running) sound.update(dt, { digging: 0, swimming: 0, threat: 0, size: 1 }); return; } // reading pauses the sea
     const input = controls.read(); play.eye.copy(camera.position); play.tick(dt);
     // Everything about the camera follows the size of the animal, so that a young one sees a bigger world.
@@ -264,7 +265,7 @@ async function main(): Promise<void> {
     ease(real);
   };
   if (!manual) renderer.setAnimationLoop(frame);
-  (window as any).primordial = { apart, bodies, get title() { return title; }, get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, descent, shrink, community, guide, record, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
+  (window as any).primordial = { watch, apart, bodies, get title() { return title; }, get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, descent, shrink, community, guide, record, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
 }
 
 main().catch((e) => { console.error(e); document.body.classList.add('failed'); $('status').textContent = 'This browser could not start the 3D view. Try the latest Chrome, Edge or Safari.'; });

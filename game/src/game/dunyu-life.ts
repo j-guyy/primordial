@@ -24,7 +24,7 @@ const CAUGHT: Record<string, [string, string]> = {
 };
 /** How many of its kind rest at each stop on the way, the last one the most. */
 const RESTING = [2, 2, 7], ASIDE = 285;
-interface Kin { x: number; y: number; z: number; yaw: number; speed: number; length: number; phase: number; settled: number; /** It has risen from the mud and comes along. */ along: boolean; stop: number; ox: number; oz: number }
+interface Kin { x: number; y: number; z: number; yaw: number; speed: number; length: number; phase: number; settled: number; /** It has risen from the mud and comes along. */ along: boolean; stop: number; ox: number; oz: number; /** How fast it is turning. */ turn: number }
 
 /** One life as Dunyu, a fish without jaws: it gathers speed, holds still, and glides over ribbons of food; it hides flat in the mud; and full grown it slips across the channel to where its kind gathers. */
 export class DunyuLife extends Chapter<BayCompany> {
@@ -55,7 +55,7 @@ export class DunyuLife extends Chapter<BayCompany> {
   private trail(): void {
     const p = this.player.position, bay = this.sea.community.bay, n = this.life.food; this.side = p.x > channel(p.z) ? -1 : 1; if (Math.abs(p.z) > 520) this.down = p.z > 0 ? -1 : 1; let best = { x: 0, z: 0 }, room = -1e9;
     for (let k = 0; k < 14; k++) { const z = p.z + this.down * (70 + k * 14), x = channel(z) + this.side * (ASIDE - 30 + (k % 4) * 22), t = nearest(bay, { x, z }), free = Math.min(60, (t ? Math.hypot(t.x - x, t.z - z) - t.r : 99)) - bay.colonies.filter((c) => Math.hypot(c.x - x, c.z - z) < c.r + 26).length * 20 - deep(x, z) * 90; if (free > room) { room = free; best = { x, z }; } }
-    this.stop = best; for (let i = 0; i < RESTING[n]; i++) { const a = i * 2.4 + n, r = 7 + i * 6.5, x = best.x + Math.cos(a) * r, z = best.z + Math.sin(a) * r; this.kin.push({ x, y: this.ground(x, z) + 0.6, z, yaw: a * 3, speed: 0, length: 13 + ((i * 5 + n * 3) % 7), phase: i, settled: 1, along: false, stop: n, ox: 0, oz: 0 }); }
+    this.stop = best; for (let i = 0; i < RESTING[n]; i++) { const a = i * 2.4 + n, r = 7 + i * 6.5, x = best.x + Math.cos(a) * r, z = best.z + Math.sin(a) * r; this.kin.push({ x, y: this.ground(x, z) + 0.6, z, yaw: a * 3, speed: 0, length: 13 + ((i * 5 + n * 3) % 7), phase: i, settled: 1, along: false, stop: n, ox: 0, oz: 0, turn: 0 }); }
   }
   private arrive(): void {
     const { life, sea } = this; life.eat(); this.stop = null; sea.sound.cue('find'); sea.journal.learn(this.id, 2); this.onSave(); this.kin.filter((k) => !k.along).forEach((k, i) => { k.along = true; k.ox = (i % 2 ? 1 : -1) * (16 + i * 6 + life.food * 5); k.oz = -14 - i * 9 - life.food * 7; });
@@ -108,9 +108,12 @@ export class DunyuLife extends Chapter<BayCompany> {
     const inside = deep(p.x, p.z); if (inside > 0.25 && this.once('dive')) sea.hud.tip('You are in its water now. Hold still and coast. If it comes for you, sink and lie flat in the mud.', 5); if (inside > 0.7 && player.speed < 12 && !player.buried && this.once('slow')) sea.hud.tip('Too slow to coast out? Wait until it has turned away, then a few quick beats will do.', 5); void dt;
   }
   /** Those that came along glide in a loose line behind; the rest lie in the mud. */
+  private ring = 0;
   private follow(dt: number): void {
-    const p = this.player.position, home = this.life.adult, yaw = this.player.yaw, s = Math.sin(yaw), c = Math.cos(yaw); this.kin.forEach((k, i) => {
-      if (!k.along) { k.settled = 1; k.y = this.ground(k.x, k.z) + k.length * 0.02; return; } const t = this.felt * 0.24 + i * 0.7, r = 30 + (i % 5) * 13, gx = home && this.player.speed < 20 ? p.x + Math.cos(t) * r : p.x + c * k.ox + s * k.oz, gz = home && this.player.speed < 20 ? p.z + Math.sin(t) * r : p.z - s * k.ox + c * k.oz, dx = gx - k.x, dz = gz - k.z, d = Math.hypot(dx, dz), hide = this.player.settled > 0.5 && d < 70; k.settled = damp(k.settled, hide ? 1 : 0, 2.5, dt); k.speed = damp(k.speed, hide ? 0 : clamp(d * 0.9, 6, 95), 1.6, dt); k.yaw += clamp(wrapAngle(Math.atan2(dx, dz) - k.yaw) * 2, -2.2, 2.2) * dt * (1 - k.settled); k.x += Math.sin(k.yaw) * k.speed * dt; k.z += Math.cos(k.yaw) * k.speed * dt; const f = this.ground(k.x, k.z); k.y = Math.max(f + k.length * 0.03, damp(k.y, f + (1 - k.settled) * (4 + (i % 4) * 4), 2, dt)); k.phase += dt * (1 + k.speed * 0.16);
+    const p = this.player.position, went = this.player.speed, w = (this.ring = damp(this.ring, this.life.adult && went < 20 ? 1 : 0, 1, dt)), yaw = this.player.yaw, s = Math.sin(yaw), c = Math.cos(yaw); this.kin.forEach((k, i) => {
+      if (!k.along) { k.settled = 1; k.y = this.ground(k.x, k.z) + k.length * 0.02; return; } const t = this.felt * 0.24 + i * 0.7, r = 30 + (i % 5) * 13, dx = p.x + lerp(c * k.ox + s * k.oz, Math.cos(t) * r, w) - k.x, dz = p.z + lerp(c * k.oz - s * k.ox, Math.sin(t) * r, w) - k.z, d = Math.hypot(dx, dz),
+        // It swims along as fast as its place in the line does, and only makes up for what it is off by. So it never circles about the spot.
+        vx = s * went - Math.sin(t) * r * 0.24 * w + dx * 0.9, vz = c * went + Math.cos(t) * r * 0.24 * w + dz * 0.9, v = Math.hypot(vx, vz), hide = this.player.settled > 0.5 && d < 70; k.settled = damp(k.settled, hide ? 1 : 0, 2.5, dt); k.speed = damp(k.speed, hide ? 0 : clamp(v * Math.max(0.2, Math.cos(Math.atan2(vx, vz) - k.yaw)), 5, 95), 1.6, dt); k.turn = damp(k.turn, v > 3 ? clamp(wrapAngle(Math.atan2(vx, vz) - k.yaw) * 2, -2, 2) * (1 - k.settled) * clamp(k.speed / 12) : 0, 5, dt); k.yaw += k.turn * dt; k.x += Math.sin(k.yaw) * k.speed * dt; k.z += Math.cos(k.yaw) * k.speed * dt; const f = this.ground(k.x, k.z); k.y = Math.max(f + k.length * 0.03, damp(k.y, f + (1 - k.settled) * (4 + (i % 4) * 4), 2, dt)); k.phase += dt * (1 + k.speed * 0.16);
     });
   }
 
@@ -133,7 +136,7 @@ export class DunyuLife extends Chapter<BayCompany> {
   }
 
   private draw(): void {
-    const { life, player: q } = this, L = life.length, p = q.position; this.kin.forEach((k, i) => { if (i < 11) this.kinArt.set(i, { x: k.x, y: k.y - k.settled * k.length * 0.045, z: k.z }, k.length, k.yaw, 0, k.phase, 0.7 * (1 - k.settled), 0, 0, 0); }); for (let i = this.kin.length; i < 11; i++) this.kinArt.set(i, { x: 0, y: -999, z: 0 }, 0, 0, 0, 0, 0);
+    const { life, player: q } = this, L = life.length, p = q.position; this.kin.forEach((k, i) => { if (i < 11) this.kinArt.set(i, { x: k.x, y: k.y - k.settled * k.length * 0.045, z: k.z }, k.length, k.yaw, 0, k.phase, (0.35 + 0.6 * clamp(k.speed / 60)) * (1 - k.settled), 0, clamp(k.turn * 0.12, -0.3, 0.3), -clamp(k.turn * 0.18, -0.4, 0.4)); }); for (let i = this.kin.length; i < 11; i++) this.kinArt.set(i, { x: 0, y: -999, z: 0 }, 0, 0, 0, 0, 0);
     if (this.laid >= 0) {
       const down = smooth(0, 0.16, this.laid), loose = smooth(0.6, 0.98, this.laid); p.y = lerp(this.fell, this.ground(p.x, p.z) + L * 0.03, down); const slant = q.pitch * (1 - down); this.art.set(0, p, L, q.yaw, slant, 0, 0.03 * (1 - down), 0, 0, 0); if (!this.halves) return;
       const away = L * 0.2 * loose, x = p.x - Math.sin(q.yaw) * away + Math.cos(q.yaw) * away * 0.6, z = p.z - Math.cos(q.yaw) * away - Math.sin(q.yaw) * away * 0.6; this.halves[0].set(0, p, L, q.yaw, 0, 0, 0, 0, 0, 0.05 * loose); this.halves[1].set(0, { x, y: this.ground(x, z) + L * lerp(0.03, -0.035, loose), z }, L, q.yaw - 0.5 * loose, 0, 0, 0, 0, 0.3 * loose, 0.2 * loose); return;

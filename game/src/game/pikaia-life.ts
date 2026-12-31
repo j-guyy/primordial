@@ -1,3 +1,4 @@
+import type { Pikaias } from '../creature/pikaia.ts';
 import { CREATURES } from '../data/creatures.ts';
 import * as THREE from 'three/webgpu';
 import { Chapter, closest, key, NUMB, type Sea } from './chapter.ts';
@@ -29,12 +30,12 @@ const SNAP = { length: 5.5, sight: 19, pace: 3.4, leap: 26, grasp: 1.1, stare: 1
 export class PikaiaLife extends Chapter {
   readonly id = 'pikaia'; readonly buttons = { swim: 'Rise', dig: 'Dive', action: '', dash: 'Dart' }; readonly keys = 'Shift dart, Space rise, E dive';
   readonly life: Life; readonly player: Swimmer; readonly shoal: Shoal; readonly overhead: Overhead; readonly food: Drift; readonly crowd: Crowd;
-  readonly snapper = new Stalker(SNAP); private waptia: Flock; private beat = 0; private eaten = false; protected override readonly lesson = new Lesson('pikaia'); private was = { x: 0, z: 0 };
+  readonly snapper = new Stalker(SNAP); private waptia: Flock; private eaten = false; protected override readonly lesson = new Lesson('pikaia'); private was = { x: 0, z: 0 };
   private mouth = new THREE.Vector3(); private taken = false; private hidden = false; private cover = false; private murk = false; private herd = false; private effort = 0.5; private fill = 0; private nibble = 0; private done = false; private probe = new THREE.Vector3();
 
   constructor(sea: Sea, saved: Partial<Saved> | null) {
     super(sea); this.life = new Life(saved, PIKAIA_STAGES); this.player = new Swimmer(pikaiaFins, sea.terrain, sea.solids);
-    this.shoal = new Shoal(sea.terrain, sea.rocks, sea.solids, 11, 2, 1); this.shoal.web = sea.community.web; this.overhead = new Overhead(sea); this.overhead.onCatch = (id) => this.feast(id); this.food = new Drift(sea.terrain, 26); this.crowd = new Crowd(sea);
+    this.shoal = new Shoal(sea.terrain, sea.rocks, sea.solids, 11, 2, 1); this.shoal.web = sea.community.web; (this.shoal.art as Pikaias).exact.add(0); this.overhead = new Overhead(sea); this.overhead.onCatch = (id) => this.feast(id); this.food = new Drift(sea.terrain, 26); this.crowd = new Crowd(sea);
     this.crowd.add(sidneyia, 13); this.crowd.add(olenoides, 7); this.done = this.life.adult;
     this.waptia = makeFlock('waptia', 1, sea.texture > 256 ? 1 : 0.6); this.root.add(this.waptia.mesh, this.shoal.art.mesh, this.overhead.body.group, this.food.sprite, this.crowd.root); this.begin(true);
   }
@@ -107,8 +108,8 @@ export class PikaiaLife extends Chapter {
     if (w.ready === false && w.mood === 'roam') { const o = sea.community.quarry(['marrella'], w, 40); if (o) { w.lead(Math.atan2(o.x - w.x, o.z - w.z), 0.6, clamp(o.y - floor(o.x, o.z), 1, 8)); if (Math.hypot(o.x - w.x, o.z - w.z) < 7) sea.community.web.frighten(o, w); } }
     const mood = w.mood, vx = (p.x - this.was.x) / Math.max(dt, 1e-3), vz = (p.z - this.was.z) / Math.max(dt, 1e-3); this.was = { x: p.x, z: p.z };
     const got = w.update(dt, { x: p.x, y: p.y, z: p.z, vx, vz, length: life.length, speed: player.speed, hidden: this.hidden || this.cover, wanted: wanted && young }, floor, 45), touch = sea.solids.push(w, w.yaw, w.pitch, SNAP.length, SHAPE);
-    if (touch.hit && w.mood === 'roam') w.yaw += clamp(touch.twist, -1.5 * dt, 1.5 * dt); const dart = w.mood === 'dart'; this.beat += dt * (3 + (dart ? 14 : w.speed * 0.8));
-    this.waptia.set(0, w, SNAP.length, w.yaw, w.pitch, this.beat, dart ? 1.3 : 0.7, dart ? 1 : 0);
+    if (touch.hit && w.mood === 'roam') w.yaw += clamp(touch.twist, -1.5 * dt, 1.5 * dt); w.show(dt, { rate: 5.7, open: 0.3 });
+    this.waptia.set(0, w, SNAP.length, w.yaw, w.pitch, w.phase, w.effort, w.act, w.bend(0.4), w.lean);
     if (wanted && far < 26 && this.onScreen(this.probe.set(w.x, w.y, w.z))) journal.learn('waptia', 1);
     if (mood !== 'notice' && w.mood === 'notice') { sea.sound.cue('danger'); if (this.once('waptia')) hud.tip(`<i>Waptia</i> has seen you, and you are small enough to eat. It darts in a straight line: dart aside with ${key('Shift', 'Dart')}, or hide among the sponges.`, 6); }
     if (w.escaped > 0 && young) journal.learn('waptia', 2); if (!got || !life.alive) return young && life.alive ? w.level : 0;

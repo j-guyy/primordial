@@ -1,3 +1,6 @@
+import { Eased } from '../core/motion.ts';
+import { Flock } from './kit.ts';
+import { watch } from '../core/watch.ts';
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { abs, cameraViewMatrix, cos, cross, float, fwidth, instancedBufferAttribute, mix, normalGeometry, normalView, positionGeometry, positionViewDirection, sin, smoothstep, uv, varying, vec3, vec4 } from 'three/tsl';
@@ -46,7 +49,7 @@ export class Pikaias {
   readonly mesh: THREE.InstancedMesh;
   private place: THREE.InstancedBufferAttribute; private pose: THREE.InstancedBufferAttribute;
 
-  readonly count: number;
+  readonly count: number; /** Those drawn exactly as they are told, such as the one that is played. */ readonly exact = new Set<number>(); private eased: Eased[] = [];
   constructor(count: number) {
     this.count = count;
     const attr = () => new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
@@ -77,7 +80,8 @@ export class Pikaias {
   }
 
   set(i: number, p: { x: number; y: number; z: number }, length: number, yaw: number, pitch: number, phase: number, effort: number): void {
-    this.place.setXYZW(i, p.x, p.y, p.z, length); this.pose.setXYZW(i, yaw, pitch, phase, effort); this.place.needsUpdate = this.pose.needsUpdate = true;
+    if (!this.exact.has(i) && Flock.clock >= 0) { const one = (this.eased[i] ??= new Eased()); if (!(length > 0)) one.forget(); else { const q = one.follow([p.x, p.y, p.z, yaw, pitch, phase, effort, 0, 0, 0], length, Flock.clock); p = { x: q[0], y: q[1], z: q[2] }; [, , , yaw, pitch, phase, effort] = q; } }
+    watch.see?.(this, i, { x: p.x, y: p.y, z: p.z, length, yaw, pitch, phase, effort, act: 0, bend: 0, roll: 0 }); this.place.setXYZW(i, p.x, p.y, p.z, length); this.pose.setXYZW(i, yaw, pitch, phase, effort); this.place.needsUpdate = this.pose.needsUpdate = true;
   }
 }
 
