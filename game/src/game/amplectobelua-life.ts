@@ -1,4 +1,4 @@
-import { closest, key, type Sea } from './chapter.ts';
+import { key, type Sea } from './chapter.ts';
 import { DeltaLife } from './delta-life.ts';
 import { AMPLECTOBELUA_STAGES, dimness, filling, handful } from './delta.ts';
 import { Life, type Saved } from './life.ts';
@@ -18,6 +18,8 @@ const CRAWLERS = 2;
 /** The size from which it can hold a Vetulicola by the tail. */
 const TAILS = 1;
 
+const nameOf = (id: string): string => CREATURES.find((c) => c.id === id)!.name;
+
 /** One life as Amplectobelua: from 10 to 90 cm, pinching prey and carrying it off, until the bright shallows are too small for it. */
 export class AmplectobeluaLife extends DeltaLife {
   readonly id = 'amplectobelua'; readonly buttons = { swim: 'Rise', dig: 'Dive', action: 'Pinch', dash: 'Dash' }; readonly keys = 'Shift dash, F pinch, Space rise, E dive'; readonly life: Life; protected override readonly moults = true; protected override readonly frail = false;
@@ -30,8 +32,18 @@ export class AmplectobeluaLife extends DeltaLife {
   protected override readonly west = 0;
   protected override get shore(): Limit { return this.sea.far; }
   protected override far(): void { const s = this.view.scale; this.roam.far = 118 + 34 * s; this.roam.near = 16 + this.life.length * 0.7; this.home.x = this.big ? 420 : -90; }
-  override forage() { return closest(this.player.position, this.sea.community.small.list.filter((t) => this.suits(t) && !(this.big && t.x < -30))); }
-  protected override freshest() { return this.life.stage === TAILS ? closest(this.player.position, this.sea.community.small.list.filter((t) => t.id === 'vetulicola' && t.gone <= 0 && !t.held)) : this.forage(); }
+  /** What the arrow points to: soft swimmers, and never one that is already under its belly, or it would circle round that for ever. */
+  override forage() { return this.lead((t) => this.suits(t) && SOFT.has(t.id) && !(this.big && t.x < -30)); }
+  protected override freshest() { return (this.life.stage === TAILS ? this.lead((t) => t.id === 'vetulicola' && this.suits(t)) : null) ?? this.forage(); }
+  private lead(fits: (t: Dweller) => boolean): { x: number; y: number; z: number } | null {
+    // One that is still calm comes first: a frightened one keeps ahead of it for a long time.
+    const p = this.player.position, far = (t: Dweller) => Math.hypot(t.x - p.x, (t.y - p.y) * 3, t.z - p.z) * (t.fear > 0 ? 2 : 1) * (t === this.aimed ? 0.7 : 1); let a: Dweller | null = null, d = Infinity;
+    for (const t of this.sea.community.small.list) if (fits(t) && !this.under(t)) { const l = far(t); if (l < d) { d = l; a = t; } } this.aimed = a;
+    if (!a) return null; this.goal = nameOf(a.id); return { x: a.x, y: a.y, z: a.z };
+  }
+  /** The one the arrow stays with, so that it does not jump about inside a swarm. */ private aimed: Dweller | null = null;
+  /** Whether it is so close to the body that the claws, far out in front, cannot get at it. */
+  private under(t: Dweller): boolean { const p = this.player.position, y = this.player.yaw, L = this.life.length, x = t.x - p.x, z = t.z - p.z; return Math.hypot(x, z) < L * 1.1 && x * Math.sin(y) + z * Math.cos(y) < L * 0.34; }
   protected settle(): void { this.release(); this.snap = this.cool = 0; }
   protected override present(id: string): boolean { return id === 'amplectobelua'; }
   protected override lost(): void { this.release(); }
@@ -41,7 +53,8 @@ export class AmplectobeluaLife extends DeltaLife {
     const { life, player, sea } = this, c = sea.controls, i = c.read(), p = player.position, able = playing && life.alive, action = able && c.holding('KeyF', 'moult');
     if (playing) { if (sea.calm) life.energy = 1; else { if (life.hunger(dt * 0.72)) this.starved(); life.energy = Math.max(0, life.energy - (sea.community.flood.at(p.x, 20) * dt) / 160); } }
     const shed = life.ready && action && !this.held.length; if (life.moult(dt, shed)) { this.was = true; life.soft = 0.75; sea.sound.cue('crack'); this.bigger('Moulted', ' Your new claws are soft, and cannot hold anything yet.'); if (life.stage === 2) this.after(() => sea.hud.tip('You have outgrown the shallows by the river. From now on you live out in the deeper, dimmer water.', 8), 5); }
-    this.cool -= dt; if (action && !this.was && !this.seized && !life.ready && this.cool <= 0 && !this.held.length && life.soft < 0.4) { this.snap = 0.5; this.cool = 0.95; this.struck = false; } this.was = action;
+    if (action && !this.was && !life.ready && life.soft >= 0.4 && this.once('soft' + life.stage)) sea.hud.tip('Your new claws are still too soft to hold anything. Wait a few seconds until they have hardened.', 4);
+    this.cool -= dt; this.shown -= dt; if (action && !this.was && !this.seized && !life.ready && this.cool <= 0 && !this.held.length && life.soft < 0.4) { this.snap = 0.5; this.cool = 0.95; this.struck = false; } this.was = action;
     // The bright half is too shallow for a grown one: the slope turns it back.
     if (this.big && p.x < -40) { p.x += (-40 - p.x) * 0.9 * dt + 6 * dt; if (p.x < -70 && this.once('shoals')) sea.hud.tip('The water near the river is too shallow for an animal of your size. Follow the blue arrow back to deeper water.', 6); }
     // A flood presses it down under the brown water and out to the deeper half: it can swim against that, but hardly gets anywhere.
@@ -59,8 +72,8 @@ export class AmplectobeluaLife extends DeltaLife {
 
   protected live(dt: number, playing: boolean): void {
     const { life, player, sea } = this, C = sea.community, p = player.position, s = Math.sin(player.yaw), c = Math.cos(player.yaw), L = life.length;
-    if (this.snap > 0 && life.alive) { this.snap -= dt; if (this.snap < 0.4 && !this.struck) { this.struck = this.pinch(); if (this.snap < 0.12) this.struck = true; } if (this.struck && !this.held.length && this.snap < 0.12) C.small.scare(p, L); }
-    this.act = damp(this.act, this.snap > 0 || this.held.length ? 1 : player.dashing ? -0.35 : 0, this.snap > 0 ? 24 : 8, dt); this.state = this.held.length ? 'Holding your catch' : this.armoured() ? 'Too hard to eat' : life.energy < 0.3 ? 'Starving' : ''; if (!this.held.length || !playing) return;
+    if (this.snap > 0 && life.alive) { this.snap -= dt; if (this.snap < 0.4 && !this.struck) { this.struck = this.pinch(); if (!this.struck && this.snap < 0.12) { this.struck = true; this.miss(); } } if (this.struck && !this.held.length && this.snap < 0.12) C.small.scare(p, L); }
+    this.act = damp(this.act, this.snap > 0 || this.held.length ? 1 : player.dashing ? -0.35 : 0, this.snap > 0 ? 24 : 8, dt); this.state = this.held.length ? 'Holding your catch' : this.shown > 0 ? this.why : this.armoured() ? 'Too hard to eat' : life.energy < 0.3 ? 'Starving' : ''; if (!this.held.length || !playing) return;
     this.eatTime -= dt; const k = clamp(this.eatTime / 0.6, 0.05, 1); this.held.forEach((t, i) => C.small.hold(t, { x: p.x + s * L * 0.74 + c * (i - (this.held.length - 1) / 2) * t.length * 0.4, y: p.y - L * 0.085 + Math.sin(i * 2) * t.length * 0.2, z: p.z + c * L * 0.74 - s * (i - (this.held.length - 1) / 2) * t.length * 0.4 }, k, player.yaw + 1.4 + i * 0.5));
     if (this.eatTime > 0) return; for (const t of this.held) C.small.take(t); this.held.length = 0; sea.journal.learn(this.catchId, 1); sea.journal.learn(this.catchId, 2); this.part += this.worth; life.energy = Math.min(1, life.energy + 0.34 * this.worth); let meal = false; while (this.part >= 0.999) { this.part = Math.max(0, this.part - 1); this.fed(); meal = true; }
     if (!meal && this.once('swarm')) sea.hud.tip('That was only part of a meal for an animal of your size. Dash into the thick of a swarm, and take several at once.', 6); if (life.ready) { sea.sound.cue('find'); sea.hud.tip(this.ripe(), 7); }
@@ -71,6 +84,14 @@ export class AmplectobeluaLife extends DeltaLife {
     if (first) { const most = handful(life.length, first.length), near = C.small.list.filter((t) => t.id === first!.id && this.suits(t) && this.behind(t) && inGrasp(b, t.x, t.y, t.z, ease * 1.7)).slice(0, most); if (!near.includes(first)) near[0] = first; for (const t of near) { t.held = true; this.held.push(t); } this.catchId = first.id; this.worth = first.id === 'vetulicola' && life.stage === TAILS ? 2 : filling(life.length, first.length, near.length); if (life.stage === TAILS ? first.id === 'vetulicola' : near.length > 1) this.lesson.used(); this.eatTime = 1 + 0.12 * near.length; sea.sound.cue('eat'); sea.journal.learn(first.id, 1); return true; }
     for (const t of C.small.list) if (HARD.has(t.id) && !(t.id === 'fuxianhuia' && this.suits(t)) && t.gone <= 0 && inGrasp(b, t.x, t.y, t.z, ease * 1.2)) { sea.sound.step(1.6, 0.7); this.cool = 1.2; sea.journal.learn(t.id, 1); sea.hud.tip(t.id === 'vetulicola' && life.stage >= TAILS ? 'Its front is a stiff box, and your claws slip off. Come from behind and take it by the tail.' : `<i>${CREATURES.find((c) => c.id === t.id)!.name}</i> is too hard: your claws slip off its shell. That does not hurt you, but it is no food. Look for soft swimmers.`, 5); return true; } return false;
   }
+  /** What went wrong with the last pinch, and for how long it still says so. */ private why = ''; private shown = 0;
+  /** Its claws closed on nothing: says why, if something was close enough to have been meant. */
+  private miss(): void {
+    const { life, player, sea } = this, p = player.position, y = player.yaw, L = life.length, s = Math.sin(y), c = Math.cos(y); let best: Dweller | null = null, d = L * 1.5 + 10; for (const t of sea.community.small.list) { if (!this.suits(t)) continue; const l = Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z); if (l < d) { d = l; best = t; } } if (!best) return;
+    const x = best.x - p.x, z = best.z - p.z, on = x * s + z * c, up = best.y - p.y + L * 0.05, tall = L * 0.16 + 1.4, [short, long] = on < L * 0.34 ? ['It is beside you', 'It is too close: your claws reach out far in front of you. Swim on, then turn and come back at it.'] : on > L * 0.86 + 1.2 ? ['Too early', 'Too early. Let it come right between your claws before you pinch.'] : up > tall ? ['It is above you', `It was above your claws. ${key('Space', 'Rise')} brings you up to it.`] : up < -tall ? ['It is below you', `It was below your claws. ${key('E', 'Dive')} brings you down to it.`] : !this.behind(best) ? ['Take it from behind', 'Its front is a stiff box, and your claws slip off. Come from behind and take it by the tail.'] : ['Just missed', 'Just past it. Steer until it is straight ahead, then pinch.'];
+    this.why = short; this.shown = 1.6; const n = (this.missed.get(short) ?? 0) + 1; this.missed.set(short, n); if (n <= 2) sea.hud.tip(long, 3);
+  }
+  private missed = new Map<string, number>();
   private starved(): void { this.release(); this.onSave(); this.over('You starved', '<p>A big swimmer has to eat often. Every dash that misses costs more than it brings in.</p><p>How long <i>Amplectobelua</i> could really go without food is not known.</p><p class="proof"><b class="guess">Our guess</b></p>'); }
   protected override gauge() { return { label: 'Energy', level: this.life.energy, show: !this.sea.calm }; }
   protected override effort(): number { return this.player.dashing ? 1.1 : 0.4 + clamp(this.player.speed / (FINS.cruise * Math.sqrt(this.player.size))) * 0.4; }
