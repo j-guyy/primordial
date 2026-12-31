@@ -22,5 +22,6 @@ const ask = new URLSearchParams(location.search), num = (k: string, d: number) =
     const c = flora.count(), T = terrain.floor, floor = 2 * (T.cells ** 2 + Math.round(T.span / T.coarse) ** 2), l = loose.group.children.reduce((a, m) => a + (m as THREE.InstancedMesh).count * ((m as THREE.Mesh).geometry.index?.count ?? (m as THREE.Mesh).geometry.attributes.position.count) / 3, 0);
     return { plants: Object.values(c).reduce((a, b) => a + b, 0), loose: l, floor, calls: Object.values(c).filter((n) => n).length, most: Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${k} ${Math.round(n / 1000)}k`).join(', ') };
   };
+  (window as any).primordial = { view, renderer, scene, flora, terrain };
   document.title = `ready in ${made}`;
 })().catch((e) => { console.error(e); document.title = `failed ${e.message}`; });
