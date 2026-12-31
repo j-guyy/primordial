@@ -17,6 +17,12 @@ test('eating enough and holding still leads to a moult, up to adulthood', () => 
   for (let s = 1; s < STAGES.length; s++) { assert.ok(grow(l)); assert.equal(l.stage, s); assert.equal(l.food, 0); assert.equal(l.soft, 1); }
   assert.ok(l.adult); l.eat(); assert.equal(l.ready, false);
 });
+test('a new trilobite shell hardens on its own, and sooner with food', () => {
+  const harden = (meals: number) => { const l = new Life(); grow(l); let t = 0; while (l.soft > 0) { l.update(1 / 30); t += 1 / 30; if (meals > 0 && t > 3 * (4 - meals)) { l.eat(); meals--; } } return t; };
+  assert.ok(harden(0) < 16); assert.ok(harden(2) < harden(0) - 5);
+  const s = new Life(null, PIKAIA_STAGES); assert.ok(s.softTime > new Life().softTime);
+});
+test('food helps a wounded trilobite to heal', () => { const l = new Life(); l.bite(); const was = l.wound; l.eat(); assert.ok(l.wound < was); });
 test('letting go cancels a moult', () => {
   const l = new Life(); while (!l.ready) l.eat();
   for (let i = 0; i < 100; i++) l.moult(1 / 60, true); for (let i = 0; i < 200; i++) l.moult(1 / 60, false); assert.equal(l.moulting, 0); assert.equal(l.stage, 0);
@@ -26,7 +32,7 @@ test('the first bite wounds, a second kills, and healing resets that', () => {
   l.restart(); assert.ok(l.alive); assert.equal(l.scar, 1); l.update(13); assert.equal(l.bite(), 'hurt'); l.update(60); assert.equal(l.bite(), 'hurt');
 });
 test('a bite while soft kills, and death goes back to the last moult', () => {
-  const l = new Life(); grow(l); l.update(1); l.eat(); assert.equal(l.bite(), 'dead'); l.restart(); assert.equal(l.stage, 1); assert.equal(l.food, 0); assert.equal(l.deaths, 1);
+  const l = new Life(); grow(l); assert.equal(l.bite(), 'safe'); l.update(5.1); assert.equal(l.bite(), 'dead'); l.restart(); assert.equal(l.stage, 1); assert.equal(l.food, 0); assert.equal(l.deaths, 1);
 });
 test('only small or soft trilobites are hunted', () => {
   const l = new Life({ stage: 3 }); assert.equal(l.hunted, false); l.soft = 1; assert.equal(l.hunted, true);

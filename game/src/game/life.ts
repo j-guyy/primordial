@@ -43,10 +43,13 @@ export const MEGALOGRAPTUS_STAGES: Stage[] = [
   { name: 'Very young', length: 10, food: 3 },
   { name: 'Young', length: 18, food: 5 },
   { name: 'Growing', length: 28, food: 8 },
-  { name: 'Nearly grown', length: 39, food: 9 },
+  { name: 'Nearly grown', length: 39, food: 8 },
   { name: 'Adult', length: 50, food: 0 },
 ];
-export const SOFT_TIME = 25, WOUND_TIME = 45, MOULT_TIME = 3, GRACE = 5;
+export const SOFT_TIME = 25, /** Those that have nothing to do but hide while they are soft: shorter, and every meal in that time takes off a good part of what is left. */ SOFT_HIDER = 15, SOFT_MEAL = 0.3, /** The same for a wound of a trilobite. */ WOUND_MEAL = 0.2, WOUND_TIME = 45, MOULT_TIME = 3, GRACE = 5;
+/** Said at the first meal in a new shell. */
+export const BUILDUP = 'Your new shell is harder already. Many shelled animals today build their shell partly from what they eat. For trilobites, that is our guess.';
+export const MEND = 'You are healing. Every meal helps you get over a wound sooner.';
 /** Sidneyia takes small trilobites, or larger ones whose new shell has not hardened. */
 export const PREY_LENGTH = 6;
 
@@ -60,6 +63,9 @@ export class Life {
   get shelled(): boolean { return this.stages === STAGES || this.stages === ISOTELUS_STAGES; }
   /** From this length on, a hard shell is enough to be left alone. */
   private get safe(): number { return this.stages === ISOTELUS_STAGES ? 30 : this.stages === TREPTOCERAS_STAGES ? 40 : this.stages === MEGALOGRAPTUS_STAGES ? 25 : PREY_LENGTH; }
+
+  /** Seconds a new shell takes to harden. */
+  get softTime(): number { return this.shelled || this.stages === MEGALOGRAPTUS_STAGES ? SOFT_HIDER : SOFT_TIME; }
 
   constructor(saved?: Partial<Saved> | null, stages: Stage[] = STAGES) {
     this.stages = stages; this.length = stages[0].length;
@@ -77,7 +83,7 @@ export class Life {
   get hunted(): boolean { return this.alive && (this.now.length < this.safe || this.soft > 0.15); }
 
   /** `worth` is how many ordinary meals it counts for. */
-  eat(worth = 1): void { this.eaten++; if (!this.adult) this.food = Math.min(this.now.food, this.food + worth); }
+  eat(worth = 1): void { this.eaten++; if (this.shelled) { this.soft = Math.max(0, this.soft - SOFT_MEAL); this.wound = Math.max(0, this.wound - WOUND_MEAL); } if (!this.adult) this.food = Math.min(this.now.food, this.food + worth); }
 
   /** Growth without a moult, for an animal with no shell to shed. */
   grow(): boolean { if (!this.ready) return false; this.stage++; this.food = this.falls = 0; return true; }
@@ -95,7 +101,7 @@ export class Life {
   moult(dt: number, holding: boolean): boolean {
     if (!this.ready || !holding) { this.moulting = Math.max(0, this.moulting - dt / MOULT_TIME * 2); return false; }
     this.moulting += dt / MOULT_TIME; if (this.moulting < 1) return false;
-    this.moulting = 0; this.stage++; this.food = this.falls = 0; this.soft = 1; this.wound = 0;
+    this.moulting = 0; this.stage++; this.food = this.falls = 0; this.soft = 1; this.wound = 0; if (this.shelled) this.grace = Math.max(this.grace, GRACE); // time to get to shelter
     this.scar = this.scar > 0.3 ? this.scar * 0.5 : 0; // trilobites regrew damaged parts over several moults
     return true;
   }
@@ -111,7 +117,7 @@ export class Life {
   }
 
   update(dt: number): void {
-    this.soft = Math.max(0, this.soft - dt / SOFT_TIME); this.wound = Math.max(0, this.wound - dt / WOUND_TIME); this.grace = Math.max(0, this.grace - dt);
+    this.soft = Math.max(0, this.soft - dt / this.softTime); this.wound = Math.max(0, this.wound - dt / WOUND_TIME); this.grace = Math.max(0, this.grace - dt);
     this.length = damp(this.length, this.now.length, 1.1, dt);
   }
 

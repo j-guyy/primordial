@@ -1,7 +1,7 @@
 import { damp, smooth } from '../core/noise.ts';
 
 export type Phase = 'calm' | 'warning' | 'surge' | 'clearing';
-const LONG: Record<Exclude<Phase, 'calm'>, number> = { warning: 11, surge: 13, clearing: 10 };
+const LONG: Record<Exclude<Phase, 'calm'>, number> = { warning: 8, surge: 9, clearing: 8 };
 
 /** A storm on the surface, felt on the sea floor: the light goes, a surge runs along the mud, and then the water clears. No graphics here. */
 export class Storm {
