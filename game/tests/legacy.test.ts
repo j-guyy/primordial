@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { rng } from '../src/core/noise.ts';
 import { LEGACIES, legacyLine } from '../src/data/legacies.ts';
 import { Life } from '../src/game/life.ts';
-import { Duel, glide, HITS, NESTS, Nesting, Schooling, type Legacy, type Me, type News, type Sea } from '../src/game/legacy.ts';
+import { Duel, glide, stroke, HITS, NESTS, Nesting, Schooling, type Legacy, type Me, type News, type Sea } from '../src/game/legacy.ts';
 
 const water = (seed: number, calm = false, rock = false): Sea => ({ height: () => 0, free: (x, z, r) => !rock || Math.hypot(((x + 1050) % 60) - 30, ((z + 1050) % 60) - 30) > 4 + r, edge: 600, calm, rand: rng(seed) });
 /** Plays it with a player who goes where `where` says, at a cruise. */
@@ -49,4 +49,8 @@ test('a restart brings it back within reach', () => {
 test('every last chapter has its words, and a life remembers that it is done', () => {
   for (const [id, t] of Object.entries(LEGACIES)) { assert.ok(t.button && t.about && t.title && t.done && t.fossil && t.proof.length, id); for (const n of t.proof) assert.ok(n.evidence === 'guess' || n.source, id); assert.ok(t.proof.some((n) => n.evidence === 'guess'), id); }
   const l = new Life({ stage: 3, legacy: 1 }); assert.equal(l.save().legacy, 1); assert.equal(new Life({ stage: 1, legacy: 1 }).legacy, 0); assert.equal(new Life({ stage: 3 }).legacy, 0); assert.ok(legacyLine('olenoides', l).includes('nests')); assert.equal(legacyLine('olenoides', new Life()), ''); assert.equal(legacyLine('fuxianhuia', l), '');
+});
+
+test('a rival that stops after a charge does not thrash about', () => {
+  const sea = water(3), me = start(90), q = new Duel(sea, 44, me), r = q.raider!; r.speed = 130; r.pace = 0; const was = r.phase; for (let i = 0; i < 30; i++) { glide(r, 1 / 30, sea); assert.ok(stroke(r) <= 1); } assert.ok(r.phase - was < 7); assert.ok(stroke(r) < 0.1);
 });

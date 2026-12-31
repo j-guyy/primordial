@@ -1,3 +1,4 @@
+import type { Lesson } from './sizes.ts';
 import * as THREE from 'three/webgpu';
 import type { Limit, Walker } from '../creature/walker.ts';
 import type { Terrain } from '../world/terrain.ts';
@@ -64,6 +65,7 @@ export abstract class Chapter<C extends Company = Community> {
   forage(): Spot | null { return null; }
   /** What the arrow of a beginner points to. */ readonly goal: string = 'Food';
   /** An animal of the sandbox: nothing about it is saved, and it neither grows nor ends. */ readonly free: boolean = false;
+  /** What is new at this size, and the way to it until the player has tried it. */ protected readonly lesson: Lesson | null = null; newFood(): Spot | null { return !this.free && this.lesson?.open ? this.freshest() : null; } protected freshest(): Spot | null { return this.forage(); }
   /** Which way the river is, if there is one. */ readonly river: number | null = null;
   /** Another place far off that it is making for, and what to call it. */ aim: { way: number; label: string } | null = null;
   /** The way out of water that harms it, or is about to. It comes before every other arrow. */ haven: { way: number; label: string } | null = null;

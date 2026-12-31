@@ -15,10 +15,15 @@ import { Hangman } from './hangman.ts';
 import { EDGE, OhioLife, type Quarry, type Stalker } from './ohio-life.ts';
 import { Life, SOFT_TIME, WOUND_TIME, type Saved, ISOTELUS_STAGES } from './life.ts';
 import type { Body } from '../world/apart.ts';
-import { hanging, scorpion, walker } from '../world/bodies.ts';
+import { Grazers } from './grazers.ts';
+import { Lesson } from './sizes.ts';
+import { SHUT } from '../world/residents.ts';
+import { grazers, hanging, scorpion, walker } from '../world/bodies.ts';
 
 /** How long the hunters are that come after each size of Isotelus, in cm. Whether young ones hunted young ones is a guess. */
 const SCORPION = [18, 28, 38, 46, 50], HANGER = [16, 26, 36, 43, 46];
+/** The sizes at which it starts to follow a grown one, to dig straight down on worms, and to run down small trilobites. All of it is a guess. */
+const FURROW = 1, DIGS = 2, RUNS = 3;
 
 /** One life as Isotelus on the sea floor of Ohio, from 4 cm to 37 cm. */
 export class IsotelusLife extends OhioLife {
@@ -26,6 +31,7 @@ export class IsotelusLife extends OhioLife {
   readonly player: Walker; readonly life: Life; readonly burrows: Burrows; readonly sheds: THREE.Group[] = [];
   readonly scorpions: Stalker[] = []; readonly hangers: { mind: Hangman; phase: number; act: number; escaped: number; tilt: number; yaw: number }[] = []; private flock: Flock;
   private meal: Burrow | null = null; private bites = 0; private time = 0; private unseen = 0; private hidden = false; private emerge = 0; private finish = 0; private beaten = 0; private followed = 0; private step = 0;
+  /** A grown one, which nobody plays. */ override readonly herd: Grazers; protected override readonly lesson = new Lesson('isotelus'); private cut: Burrow | null = null; private gulp = 0;
   private taker: { body?: SeaScorpion; mind?: Hangman } | null = null; private rollers = 0;
   private husk = new THREE.MeshPhysicalNodeMaterial({ color: 0xc2a878, roughness: 0.6, transparent: true, opacity: 0.62, side: THREE.DoubleSide });
 
@@ -35,17 +41,22 @@ export class IsotelusLife extends OhioLife {
     this.burrows = new Burrows(terrain, rocks, 16, EDGE - 60, texture, texture > 256 ? 1 : 0.6); this.root.add(this.burrows.group);
     this.scorpions.push(this.scorpion());
     for (let i = 0; i < 2; i++) this.hangers.push({ mind: new Hangman(), phase: i * 3, act: 0, escaped: 0, tilt: 0, yaw: i * 2 }); this.flock = treptocerasFlock(2, texture > 256 ? 1 : 0.6); this.root.add(this.flock.mesh);
-    this.begin(true);
+    this.herd = new Grazers(sea, EDGE, ['grown']); this.root.add(this.herd.root); this.begin(true);
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(p.size, 0.8), steps: p.steps, weight: Math.min(1.5, Math.sqrt(p.size)), digging: p.digging, swimming: 0 }; }
   /** How fast it walks at this size, in cm/s, unhurt and with a hard shell. */
   *outlines(): Generator<Body> {
     const p = this.player, at = p.position; if (this.life.alive) yield walker(p, { player: true }); for (const s of this.scorpions) yield scorpion(s, at);
-    for (const { mind: m } of this.hangers) yield hanging(m, this.sea.terrain.height(m.x, m.z) + m.h, { touches: this.under(m, at) });
+    for (const { mind: m } of this.hangers) yield hanging(m, this.sea.terrain.height(m.x, m.z) + m.h, { touches: this.under(m, at) }); yield* grazers(this.herd);
   }
   private get walk(): number { return isotelus.walk * Math.pow(this.player.size, 0.35); }
 
   override forage() { const y = this.player.position.y; return closest(this.player.position, this.burrows.list.filter((b) => b.state !== 'gone').map((b) => (b.state === 'out' ? { x: b.wx, y, z: b.wz } : { ...along(b, b.tip), y }))); }
+
+  protected override freshest() {
+    const y = this.player.position.y, S = this.life.stage; if (S === FURROW) { const out = this.burrows.list.filter((b) => b.state === 'out').map((b) => ({ x: b.wx, y, z: b.wz })), g = this.herd.grown.body.position; return closest(this.player.position, out.filter((q) => Math.hypot(q.x - g.x, q.z - g.z) < 60)) ?? g; }
+    return S === RUNS ? closest(this.player.position, this.sea.community.small.bugs.filter((b) => b.act < 0.3 && !b.pinned).map((b) => ({ x: b.x, y, z: b.z }))) : this.forage();
+  }
 
   begin(first = false): void {
     const { player, life, sea } = this; life.restart(); this.meal = null; this.taker = null; this.emerge = this.bites = this.beaten = 0; player.rolled = 0; sea.community.storm.end();
@@ -53,7 +64,7 @@ export class IsotelusLife extends OhioLife {
     if (!first) for (let k = 0; k < 60; k++) { const a = Math.random() * 6.28, r = 40 + Math.random() * 600; x = player.position.x + Math.cos(a) * r; z = player.position.z + Math.sin(a) * r; yaw = Math.random() * 6.28; if (Math.hypot(x, z) < EDGE * 0.7 && clear(L + 8)) break; }
     player.size = L / ISOTELUS_LENGTH; sea.terrain.follow(x, z); player.place(x, z, yaw); player.group.visible = true; sea.clear(player); sea.controls.reset(player.yaw);
     this.burrows.offer({ x, z, length: L }, player.yaw - LEAN); this.face(); player.place(x, z, yaw = player.yaw); this.hangers.forEach((h, i) => { this.hang(h, yaw + 1 + i * 2.6, 7 + i * 3); h.mind.sated = 12 + i * 10; }); for (const s of this.scorpions) this.post(s, SCORPION[life.stage], yaw + Math.PI * (0.8 + Math.random() * 0.4), 6.5 * SCORPION[life.stage]);
-    this.closeCard();
+    this.herd.settle(this.herd.grown, x, z, yaw + 0.8, 60 + L * 2, 37); this.cut = null; this.closeCard();
   }
 
   /** Puts a Treptoceras down `far` of its own lengths away. */
@@ -80,7 +91,7 @@ export class IsotelusLife extends OhioLife {
     const push = Math.hypot(want.x, want.z);
     if (alive) {
       if (drag > 0.02) { const v = this.walk * 0.95 * drag; player.position.x += storm.x * v * dt; player.position.z += storm.z * v * dt; }
-      const others = push > 0.05 ? this.scorpions.map((s) => s.body.lumps()) : []; player.update(dt, want, sea.near, true, { sponges: sea.solids, others, press: true, low: community.low });
+      const others = push > 0.05 ? [...this.scorpions.map((s) => s.body.lumps()), ...(this.herd.grown.body.position.distanceTo(player.position) < L + 45 ? [this.herd.grown.body.lumps()] : [])] : []; player.update(dt, want, sea.near, true, { sponges: sea.solids, others, press: true, low: community.low });
       if (drag > 0.02) { const k = 1 - Math.exp(-3 * dt); player.position.y += Math.abs(Math.sin(this.time * 6)) * 0.08 * L * drag * k * 5; }
       this.beaten = playing && !sea.calm && drag > 0.4 ? this.beaten + dt : Math.max(0, this.beaten - dt * 0.4);
       if (this.beaten > 5.5) { this.beaten = 0; if (life.batter()) { this.hit(); sea.sound.cue('crack'); hud.tip(`The surge threw you against the shells. Hold ${key('E', 'Plough')} to dig in.`, 5); } }
@@ -88,22 +99,32 @@ export class IsotelusLife extends OhioLife {
 
     // Food: follow a burrow to its end.
     const speed = Math.hypot(player.velocity.x, player.velocity.z), me = { x: player.position.x, z: player.position.z, yaw: player.yaw, length: L, digging: playing && player.digging > 0.5, speed }, low = alive && player.rolled < 0.3;
-    const { out, chase } = burrows.update(dt, me, this.meal, this.eye); if (chase) this.followed += dt;
+    const pins = life.stage >= DIGS && push < 0.05, { out, chase } = burrows.update(dt, pins ? { ...me, digging: false } : me, this.meal, this.eye); if (chase) this.followed += dt;
     if (out) { journal.learn('oenonites', 1); if (this.once('worm')) hud.tip('The burrow ends here, so the worm has to come out. Walk onto it to feed.', 5); }
+    // A grown one that ploughs turns up worms. A bigger player digs straight down on one instead of chasing it.
+    const plough = this.herd.grown.body.position; if (this.herd.update(dt, { x: me.x, z: me.z, height: 0, length: L, speed }, this.eye, false) && playing && life.stage >= FURROW) burrows.bare({ x: plough.x, z: plough.z, length: L * 0.5 }, 1);
+    if (pins && me.digging && low && !this.meal) { const w = burrows.comb(dt, me.x + Math.sin(me.yaw) * L * 0.2, me.z + Math.cos(me.yaw) * L * 0.2, L * 0.28); if (w) { this.cut = w; journal.learn('oenonites', 1); sea.sound.step(1.4, 0.3); if (this.once('cut')) hud.tip(`You cut the worm off. Let go of ${key('E', 'Plough')} and eat it.`, 4); } }
+    this.run(dt, me, low, speed);
     if (!this.meal && low && !still && player.digging < 0.5) { this.meal = burrows.within(me.x + Math.sin(me.yaw) * L * 0.2, me.z + Math.cos(me.yaw) * L * 0.2, L * 0.36 + 0.4); this.bites = 0; if (this.meal) journal.learn('oenonites', 1); }
-    if (this.meal) { const m = this.meal; if (!low || Math.hypot(m.wx - me.x, m.wz - me.z) > L * 0.75 + 2) this.meal = null; else { m.left -= dt / 1.8; if (1 - m.left > this.bites * 0.34) { this.bites++; sea.sound.cue('eat'); } if (m.left <= 0) { burrows.eaten(m); this.meal = null; this.fed(); } } }
-    player.feeding = damp(player.feeding, this.meal ? 1 : 0, 8, dt);
+    if (this.meal) { const m = this.meal; if (!low || Math.hypot(m.wx - me.x, m.wz - me.z) > L * 0.75 + 2) this.meal = null; else { m.left -= dt / 1.8; if (1 - m.left > this.bites * 0.34) { this.bites++; sea.sound.cue('eat'); } if (m.left <= 0) { burrows.eaten(m); this.meal = null; const furrow = life.stage === FURROW && Math.hypot(plough.x - me.x, plough.z - me.z) < 75; if (furrow || (life.stage === DIGS && this.cut === m)) this.lesson.used(); this.fed('oenonites', this.cut === m ? 2 : 1); this.cut = null; } } }
+    player.feeding = damp(player.feeding, this.meal || (this.gulp -= dt) > 0 ? 1 : 0, 8, dt);
 
     // Hiding: in a dent in the mud, close against something solid, or in the murk of a storm.
-    const dug = low && speed < 0.12 * this.walk && sea.terrain.depth(me.x, me.z) > this.deep * (player.digging > 0.5 ? 0.42 : 0.28), beside = low && lee && speed < this.walk * 0.4, murky = alive && storm.murk > 0.3;
-    this.unseen = dug || beside || murky ? 0.8 : this.unseen - dt; this.hidden = alive && this.unseen > 0;
-    if (this.hidden && playing && life.hunted && !murky && this.once('hidden')) hud.tip(beside ? 'Hidden, as long as you stay close and move slowly.' : 'Hidden in the mud, as long as you keep still.', 4);
+    const dug = low && speed < 0.12 * this.walk && sea.terrain.depth(me.x, me.z) > this.deep * (player.digging > 0.5 ? 0.42 : 0.28), beside = low && lee && speed < this.walk * 0.4, murky = alive && storm.murk > 0.3, led = low && life.stage >= FURROW && L < 20 && Math.hypot(plough.x - me.x, plough.z - me.z) < 18 + L * 0.6;
+    this.unseen = dug || beside || murky || led ? 0.8 : this.unseen - dt; this.hidden = alive && this.unseen > 0;
+    if (this.hidden && playing && life.hunted && !murky && this.once('hidden')) hud.tip(led && !dug && !beside ? 'Hidden beside the grown one, as long as you stay close to it.' : beside ? 'Hidden, as long as you stay close and move slowly.' : 'Hidden in the mud, as long as you keep still.', 4);
 
     const threat = this.hunted(dt, me, speed, rolled, playing);
     for (const s of this.sheds) if ((s.userData.age += dt) > 240) { this.root.remove(s); this.sheds.splice(this.sheds.indexOf(s), 1); break; }
     if (life.soft === 0 && life.stage > 0 && this.once('hard' + life.stage)) { if (this.time > 5) hud.tip('Your new shell has hardened.', 4); journal.learn(this.id, 3); if (life.adult && this.finish === 0) this.finish = 2.5; }
-    if (this.finish > 0 && (this.finish -= dt) <= 0) { this.finish = -1; this.grown(`<p>You are 37 cm long, as long as the largest complete <i>Isotelus</i> found in Ohio. You ate ${life.eaten} worms and were eaten ${life.deaths === 1 ? 'once' : `${life.deaths} times`} on the way.</p><p>With a hard shell this thick, the hunters leave you alone now. Nothing on the sea floor here is wider than you.</p>`, 'Keep exploring'); }
+    if (this.finish > 0 && (this.finish -= dt) <= 0) { this.finish = -1; this.grown(`<p>You are 37 cm long, as long as the largest complete <i>Isotelus</i> found in Ohio. You had ${life.eaten} meals and were eaten ${life.deaths === 1 ? 'once' : `${life.deaths} times`} on the way.</p><p>With a hard shell this thick, the hunters leave you alone now. Nothing on the sea floor here is wider than you.</p>`, 'Keep exploring'); }
     this.show(threat.level, threat.angle);
+  }
+  /** Running over a small trilobite before it has rolled up. */
+  private run(dt: number, me: { x: number; z: number; yaw: number; length: number }, low: boolean, speed: number): void {
+    const { life, sea } = this, L = me.length, small = sea.community.small; if (life.stage < RUNS || !low || this.meal || this.player.digging > 0.5 || this.gulp > 0 || speed < this.walk * 1.15) return;
+    const x = me.x + Math.sin(me.yaw) * L * 0.3, z = me.z + Math.cos(me.yaw) * L * 0.3, b = small.bugs.find((b) => !b.pinned && b.act < SHUT && Math.hypot(b.x - x, b.z - z) < L * 0.24 + b.length * 0.4); if (!b) return;
+    small.take(b, { ...me, speed, digging: false }); this.gulp = 0.9; sea.sound.cue('eat'); sea.silt.puff(x, sea.terrain.height(x, z) + 0.3, z, 0.7); if (life.stage === RUNS) this.lesson.used(); this.fed('flexicalymene', 2);
   }
   /** How deep this animal can dig itself in, in cm. */
   private get deep(): number { return Math.min(3.4, 0.3 + 0.75 * this.player.size); }
@@ -143,7 +164,8 @@ export class IsotelusLife extends OhioLife {
       if (grab && alive && wanted) this.grabbed(h);
       if (!own) warn(mood === 'drop' || mood === 'grope' && d < len * 0.4 ? 1 : mood === 'notice' ? 0.75 : 0, m.x, m.z);
     });
-    community.near = near; const small = community.small; small.puff = sea.silt.puff; small.update(dt, { x: me.x, z: me.z, yaw: me.yaw, length: L, speed, digging: me.digging }, near.filter((n) => n.id === 'megalograptus'), alive, (x, y, z) => playing && this.onScreen(this.probe.set(x, y, z))); if (playing) this.met(small.news);
+    { const g = this.herd.grown, q = g.body.position; if (g.body.group.visible) { near.push({ id: 'isotelus', x: q.x, y: q.y, z: q.z, length: g.length * 0.5 }); if (playing && q.distanceTo(player.position) < 60 + L * 2 && this.onScreen(q) && this.once('elder')) hud.tip('A grown <i>Isotelus</i>, 37 cm long. One day you will be that big.', 5); } }
+    community.near = near; const small = community.small; small.puff = sea.silt.puff; small.update(dt, { x: me.x, z: me.z, yaw: me.yaw, length: L, speed, digging: me.digging, stealth: life.stage >= RUNS ? 0.5 : 0 }, near.filter((n) => n.id === 'megalograptus'), alive, (x, y, z) => playing && this.onScreen(this.probe.set(x, y, z))); if (playing) this.met(small.news);
     if (sea.calm && playing) this.linger(dt, near, me.x, me.z);
     return out;
   }
@@ -154,8 +176,8 @@ export class IsotelusLife extends OhioLife {
     if (p === 'clearing') { this.burrows.bare({ x: this.player.position.x, z: this.player.position.z, length: this.life.length }, 5); hud.tip('The water is clearing. The storm has washed worms out of the mud. Feed before the hunters come back.', 8); }
   }
 
-  private fed(): void {
-    const { life } = this, { journal, hud, sound } = this.sea; life.eat(); journal.learn('oenonites', 1); journal.learn('oenonites', 2); journal.learn(this.id, 2); if (life.eaten >= 5) journal.learn('oenonites', 3);
+  private fed(what: 'oenonites' | 'flexicalymene', worth: number): void {
+    const { life } = this, { journal, hud, sound } = this.sea; life.eat(worth); journal.learn(what, 1); if (what === 'oenonites') journal.learn('oenonites', 2); journal.learn(this.id, 2); if (life.eaten >= 5) journal.learn('oenonites', 3);
     if (life.ready) { sound.cue('find'); hud.tip(`You have outgrown your shell. ${this.sea.calm ? 'Hold' : 'Find shelter, then hold'} ${key('F', 'Moult')} to shed it.`, 9); } this.onSave();
   }
   private moulted(size: number, scarred: boolean): void {
@@ -200,6 +222,6 @@ export class IsotelusLife extends OhioLife {
     if (!controls.enabled) return;
     if (life.ready) hud.tip(`${sea.calm ? 'Hold' : 'Find shelter, then hold'} ${key('F', 'Moult')} to shed your shell.`);
     else if (life.eaten === 0) hud.tip(this.followed > 0.4 ? `The worm is fleeing. Keep holding ${key('E', 'Plough')} and follow the line to its end.` : `A raised line in the mud is a worm burrow. Go to the amber specks, hold ${key('E', 'Plough')} and follow the line.`);
-    else if (threat === 0) hud.tip(''); hud.update(this.step);
+    else if (threat === 0) hud.tip(this.lesson.update(this.step, life.stage, life.soft > 0)); hud.update(this.step);
   }
 }

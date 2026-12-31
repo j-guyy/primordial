@@ -17,7 +17,7 @@ test('one lunge closes once, and the next has to wait, longer with bent spines',
   assert.ok(Math.abs(run(0) - (LASH + FOLD + COOL)) < 0.05); assert.ok(run(1) > run(0) + 0.8);
 });
 test('small prey stops being a meal as it grows, and soft trilobites always are one', () => {
-  assert.ok(worth('bug', 2.5, 10) >= 1); assert.ok(worth('bug', 2.5, 39) < 1); assert.ok(worth('worm', 3, 10) >= 1); assert.ok(worth('worm', 9, 50) < 1); for (const s of MEGALOGRAPTUS_STAGES) assert.equal(worth('soft', s.length / 2, s.length), 2);
+  assert.ok(worth('bug', 2.5, 10) >= 1); assert.ok(worth('bug', 2.5, 39) < 1); assert.ok(worth('worm', 3, 10) >= 1); assert.ok(worth('worm', 9, 50) < 1); for (const s of MEGALOGRAPTUS_STAGES) for (const k of ['soft', 'kin', 'shell'] as const) assert.equal(worth(k, s.length / 2, s.length), 2);
 });
 test('Megalograptus fears its own kind while small and after each moult, and starves without food', () => {
   const l = new Life(null, MEGALOGRAPTUS_STAGES); l.grace = 0; assert.ok(l.hunted); l.stage = 2; l.length = 28; assert.ok(!l.hunted); for (let i = 0; i < l.stages[2].food; i++) l.catch(); while (!l.moult(1 / 30, true)); assert.ok(l.hunted && l.soft === 1); assert.equal(l.bite(), 'dead');

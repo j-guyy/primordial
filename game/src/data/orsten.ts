@@ -15,7 +15,7 @@ export const ORSTEN: Creature[] = [
       { text: 'Its two eyes looked at the same thing from two sides, so it could judge how far away that thing was. Together they saw almost all the way round.', evidence: 'inferred', source: EYES },
       { text: 'Such eyes suit an animal that looks for its food and picks it out. It may have been a hunter.', evidence: 'inferred', source: EYES },
       { text: 'The eyes worked in daylight, so it probably lived up near the surface. We brought it down closer to the bottom.', evidence: 'inferred', source: EYES },
-      { text: 'What it ate, how it grabbed it, and that it had to hold still to see well are our guesses.', evidence: 'guess' },
+      { text: 'What it ate, how it grabbed it, that it had to hold still to see well, and what it could catch at each size are our guesses.', evidence: 'guess' },
       { text: 'When you play as something else, it comes for you first. When you have hidden or got away, it goes after another small animal. That is our guess.', evidence: 'guess' },
     ],
     known: [
@@ -30,7 +30,7 @@ export const ORSTEN: Creature[] = [
     lived: [
       { text: 'The youngest swam and fed with their three pairs of head limbs.', evidence: 'inferred', source: REHB },
       { text: 'The older ones probably sieved their food out of the water with rows of bristly legs, close to the bottom or on it.', evidence: 'inferred', source: REHB },
-      { text: 'What was in the clouds of food, how thick they were, and who hunted it are our guesses.', evidence: 'guess' },
+      { text: 'What was in the clouds of food, how thick they were, who hunted it, and that it went up to the light and later in among the threads are our guesses.', evidence: 'guess' },
     ],
     known: [
       { text: 'About thirty stages of growth have been told apart. You live through six of them.', evidence: 'fossil', source: REHB },
@@ -46,7 +46,7 @@ export const ORSTEN: Creature[] = [
       { text: 'It probably lived close to the soft, fluffy top of the mud and ate the crumbs of dead things there.', evidence: 'inferred', source: AGN },
       { text: 'It swam with two pairs of limbs under its head, and was no fast swimmer.', evidence: 'inferred', source: AGN },
       { text: 'It could fold up until the two shields closed tightly on each other, with everything soft inside.', evidence: 'fossil', source: AGN },
-      { text: 'How long it could go without oxygen, and how it rode out a storm, are our guesses.', evidence: 'guess' },
+      { text: 'How long it could go without oxygen, how it rode out a storm, and where it fed at each size are our guesses.', evidence: 'guess' },
       { text: 'When you play as something else, it sinks to the fluff to feed and rests for long spells. That is our guess.', evidence: 'guess' },
     ],
     known: [

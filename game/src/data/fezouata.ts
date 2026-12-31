@@ -17,6 +17,7 @@ export const FEZOUATA: Creature[] = [
       { text: 'It combed small drifting life out of the water with fine nets on its front limbs.', evidence: 'inferred', source: AEGIR },
       { text: 'Whether it fed high in the water or near the floor is not known. Here it does both.', evidence: 'guess' },
       { text: 'Young ones have never been found. Their size, their hiding in clouds of food, and the hunters after them are our guess.', evidence: 'guess' },
+      { text: 'Circling to whirl up food, and racing to short blooms, are our guess. Some whales and rays circle like this today.', evidence: 'guess' },
       { text: 'The long journey to a bloom, and others gathered there, are our guess. Whales and whale sharks do this today.', evidence: 'guess' },
     ],
     known: [
@@ -46,7 +47,7 @@ export const FEZOUATA: Creature[] = [
     lived: [
       { text: 'Its limbs carried long spines, and the base of one had teeth for chewing. It was a hunter.', evidence: 'inferred', source: SCORPION },
       { text: 'That it could swim is worked out from its family. No paddle has been found.', evidence: 'inferred', source: SCORPION },
-      { text: 'Pouncing from above, hiding in stirred-up mud, and hunting lines of <i>Ampyx</i> are our guess.', evidence: 'guess' },
+      { text: 'Pouncing from above, lying in wait in stirred-up mud, taking small nautiloids in open water, and hunting lines of <i>Ampyx</i> are our guess.', evidence: 'guess' },
     ],
     known: [
       { text: 'Found so far: spiny walking limbs, the toothed base of one limb, and pieces of four plates from its back.', evidence: 'fossil', source: SCORPION },
