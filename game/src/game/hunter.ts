@@ -1,8 +1,9 @@
 import { clamp, wrapAngle } from '../core/noise.ts';
 import { HOME } from '../world/bounds.ts';
+import { mode } from './mode.ts';
 
 /** How a Sidneyia decides where to go. No graphics here, so that hunts can be simulated in tests. */
-export interface Prey { x: number; z: number; altitude: number; length: number; speed: number; digging: boolean; hidden: boolean; soft: boolean; wanted: boolean }
+export interface Prey { x: number; z: number; altitude: number; length: number; speed: number; digging: boolean; hidden: boolean; soft: boolean; wanted: boolean; /** Somebody other than the player. */ other?: boolean }
 /** Something to walk round. `wide` is how far a sponge's lowest branches reach, where that is more than its base. */
 export interface Rock { x: number; z: number; r: number; wide?: number }
 export interface Self { x: number; z: number; yaw: number; half: number; radius: number }
@@ -16,7 +17,7 @@ export const REACH_UP = 2.4;
 /** How far away it can notice this prey, in cm. Movement and stirred mud give you away; hidden prey is safe, however near it comes. */
 export function noticeRange(p: Prey): number {
   if (!p.wanted || p.hidden) return 0;
-  return (p.digging ? 24 : p.speed > 4 ? 27 : p.speed > 0.6 ? 21 : 13) * (p.soft ? 1.35 : 1);
+  return (p.digging ? 24 : p.speed > 4 ? 27 : p.speed > 0.6 ? 21 : 13) * (p.soft ? 1.35 : 1) * (p.other ? 1 : mode.sight);
 }
 
 export class Hunter {
@@ -76,7 +77,7 @@ export class Hunter {
     const sees = p.wanted && dist < noticeRange(p) * (ahead < 1.9 ? 1 : 0.6);
 
     if (this.mood === 'roam') {
-      if (sees) { this.mood = 'notice'; this.timer = 1.4; this.passing = false; }
+      if (sees) { this.mood = 'notice'; this.timer = 1.4 * (p.other ? 1 : mode.warn); this.passing = false; }
       else if (this.timer <= 0 || Math.hypot(this.goal.x - self.x, this.goal.z - self.z) < self.half) this.wander(self, p, rocks);
     }
     if (this.mood === 'notice') {

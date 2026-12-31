@@ -19,6 +19,7 @@ import { Storm } from './storm.ts';
 import type { Floor, Terrain } from './terrain.ts';
 import { maskTexture, mudTexture, rippleTexture } from './textures.ts';
 import { waterColor, type Climate } from './water.ts';
+import { mode } from '../game/mode.ts';
 
 /** Shallow water over pale lime mud. The colour, and how far one could see, are our guess. */
 export const LAGOON_WATER: Climate = {
@@ -116,14 +117,14 @@ export class LagoonCompany implements Company {
   private bring(h: Hunter, r: number): void { for (let k = 0; k < 30; k++) { const a = Math.random() * 6.283, x = this.focus.x + Math.cos(a) * r, z = this.focus.z + Math.sin(a) * r; if (Math.hypot(x, z) > LAGOON * 0.85 || inland(x, z) > -150) continue; h.raider.place(x, z, a); Object.assign(h.raider.goal, { x: this.focus.x, z: this.focus.z }); return; } h.raider.place(this.focus.x, this.focus.z - r, 0); }
   private drop(h: Hunter): void { if (h.meal?.fish) { h.meal.fish.held = false; h.meal.fish.fear = 2; } if (h.meal?.fellow) h.meal.fellow.gone = true; h.meal = null; h.prey = null; h.fellow = null; h.onMe = false; }
   /** The player has got away, or has been bitten: it goes after somebody else for a while. */
-  leave(h: Hunter, seconds = OFF): void { h.keen = false; h.off = seconds; h.onMe = false; h.waits = PATIENCE; h.raider.calm(); }
+  leave(h: Hunter, seconds = OFF): void { h.keen = false; h.off = seconds * mode.peace; h.onMe = false; h.waits = PATIENCE; h.raider.calm(); }
   puff(x: number, y: number, z: number, r: number): void { this.puffs.push({ x, y, z, r, left: 1 }); if (this.puffs.length > 14) this.puffs.shift(); }
   /** Leaves an empty skin, in place of the one that lies farthest off if there are too many. */
   shed(x: number, z: number, yaw: number, length: number): Husk { const h = husk(x, z, yaw, length); h.wait = 40; if (this.husks.length < this.most) { this.husks.push(h); return h; } let i = 0, d = -1; this.husks.forEach((o, k) => { const l = Math.hypot(o.x - this.focus.x, o.z - this.focus.z); if (l > d && o !== this.quarry?.under) { d = l; i = k; } }); return Object.assign(this.husks[i], h); }
   /** Bits that a raking animal throws up. */
   private rake(f: Fellow): void { const a = f.yaw + (Math.random() - 0.5) * 1.6, x = f.x + Math.sin(f.yaw) * f.length * 0.42, z = f.z + Math.cos(f.yaw) * f.length * 0.42, n = Math.hypot(f.x - this.focus.x, f.z - this.focus.z) < 60 * Math.max(1, this.scale) ? 2 : 1; for (let i = 0; i < n; i++) { if (this.crumbs.length > 105) this.crumbs.shift(); this.crumbs.push({ x: x + (Math.random() - 0.5) * 3, y: this.floor(x, z) + 0.8, z: z + (Math.random() - 0.5) * 3, vx: Math.sin(a) * (3 + Math.random() * 5), vy: 6 + Math.random() * 6, vz: Math.cos(a) * (3 + Math.random() * 5), left: 7.5, seed: Math.random() * 9 }); } this.puff(x, this.floor(x, z) + 1, z, f.length * 0.2); }
 
-  private prey(h: Hunter): Prey | null { const q = this.quarry; if (!q) return null; return { x: q.x, z: q.z, length: q.length, plain: !q.hidden && !screened(this.lagoon, h.raider, q, q.length * 0.3), stir: q.stir }; }
+  private prey(h: Hunter): Prey | null { const q = this.quarry; if (!q) return null; return { x: q.x, z: q.z, length: q.length, plain: !q.hidden && !screened(this.lagoon, h.raider, q, q.length * 0.3), stir: q.stir, me: true }; }
   private hunt(dt: number, h: Hunter): void {
     const r = h.raider, q = this.quarry, big = h.id === 'acutiramus', L = h.how.length, watch = big ? this.watch : 'hunts'; h.full -= dt; if (!h.keen && (h.off -= dt) <= 0) h.keen = true; const d = q ? Math.hypot(q.x - r.x, q.z - r.z) : 1e9;
     let target: Prey | null = null, event: Event | null = null; const me = this.prey(h), fair = !!q && q.open && (big ? q.length > 8 && !(this.day.salt > 0.4 && basin(q.x, q.z) < 0.1) : q.length < 12 && this.watch !== 'vigil');
@@ -131,7 +132,7 @@ export class LagoonCompany implements Company {
     else if (watch === 'siege') event = this.besiege(dt, h, me);
     else if (watch === 'vigil') {
       // At night it goes from skin to skin. It drops that as soon as it makes out the player.
-      const busy = r.mood === 'lift', near = !!me && fair && this.vigil.on && !busy && me.plain && d < (q!.stir > 0.3 ? 185 : q!.stir < 0 ? 62 : 95) * this.sharp; if (near && !h.onMe && h.keen) { h.onMe = true; r.hunt(); this.news.push({ hunter: h, what: 'seen' }); }
+      const busy = r.mood === 'lift', near = !!me && fair && this.vigil.on && !busy && me.plain && d < (q!.stir > 0.3 ? 185 : q!.stir < 0 ? 62 : 95) * this.sharp * mode.sight; if (near && !h.onMe && h.keen) { h.onMe = true; r.hunt(); this.news.push({ hunter: h, what: 'seen' }); }
       if (h.onMe && !fair) this.leave(h, 5); if (!h.onMe) { const e = this.vigil.update(dt, r, this.husks, q ?? this.me, q?.under ?? null, this.herd); if (e === 'comes') { this.arrive(h); this.news.push({ hunter: h, what: 'comes' }); } if (e === 'takes') { const f = this.vigil.victim!; h.meal = { fish: null, fellow: f, left: 12 }; this.news.push({ hunter: h, what: 'takes' }); Object.assign(r.goal, { x: 40, z: -700 }); r.calm(); } if (e === 'gone') { this.news.push({ hunter: h, what: 'goes' }); r.calm(); } if (this.vigil.phase === 'away' || this.vigil.phase === 'wait' || this.vigil.phase === 'none') Object.assign(r.goal, { x: 40, z: -700 }); }
       event = r.update(dt, h.onMe ? me : null); if (this.vigil.on) this.herd.hush = 0.6;
       if (event === 'lifted') { const s = this.vigil.next; if (s) { this.puff(s.x, this.floor(s.x, s.z) + 2, s.z, 7); this.lodgers.nudge(s, r, 5); s.tip = 1; if (q && q.under === s && fair) { this.news.push({ hunter: h, what: 'found' }); event = null; } else this.news.push({ hunter: h, what: 'lifted' }); } }

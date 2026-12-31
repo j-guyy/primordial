@@ -1,5 +1,6 @@
 import { clamp, damp, fbm, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import type { Stage } from './life.ts';
+import { locked, mode } from './mode.ts';
 
 /**
  * The lagoon of the Bertie rocks as rules, with nothing drawn: where it is shallow and where it is deep, how a day goes by, how the sea scorpions of a
@@ -200,7 +201,7 @@ export const GIANT: How = { id: 'acutiramus', length: 125, cruise: 52, stalk: 72
 export const LURKER: How = { id: 'dolichopterus', length: 27, cruise: 21, stalk: 33, lunge: 118, sight: 125, rear: 0.75, spent: 1.35, run: 74, reach: 5, tries: 3, range: 50 };
 export type Mood = 'roam' | 'stalk' | 'rear' | 'lunge' | 'spent' | 'search' | 'visit' | 'lift' | 'feed';
 export type Event = 'seen' | 'rears' | 'lunges' | 'bite' | 'miss' | 'lost' | 'quit' | 'lifted' | 'put';
-export interface Prey extends Spot { length: number; /** Whether it can be made out from where the hunter is. */ plain: boolean; /** How brisk it is: 0 lies still, 1 moves. */ stir: number }
+export interface Prey extends Spot { length: number; /** Whether it can be made out from where the hunter is. */ plain: boolean; /** How brisk it is: 0 lies still, 1 moves. */ stir: number; /** The player. */ me?: boolean }
 
 /** One that hunts by sight: it comes closer, draws back, and lunges along a straight line. Whoever steps aside in time gets away, and whoever is out of sight is soon given up. */
 export class Raider {
@@ -211,7 +212,7 @@ export class Raider {
   /** Its mind is on somebody. */ get after(): boolean { return this.mood === 'stalk' || this.mood === 'rear' || this.mood === 'lunge' || this.mood === 'search' || (this.mood === 'spent' && this.tries > 0); }
   get claws(): Spot { const l = this.how.length * 0.52; return { x: this.x + Math.sin(this.yaw) * l, z: this.z + Math.cos(this.yaw) * l }; }
   /** How well it makes somebody out: from 0 to 1 at the moment it sees them. Its eyes are for what moves. */
-  sees(p: Prey): boolean { return p.plain && far(p, this) < this.how.sight * lerp(0.45, 1, p.stir); }
+  sees(p: Prey): boolean { return p.plain && far(p, this) < this.how.sight * lerp(0.45, 1, p.stir) * (p.me ? mode.sight : 1); }
   private go(dt: number, to: Spot, pace: number, turn = 1.7): number { const x = to.x - this.x, z = to.z - this.z, d = Math.hypot(x, z), off = wrapAngle(Math.atan2(x, z) - this.yaw); if (d > 2) this.yaw += clamp(off * 3, -turn, turn) * dt; this.speed = damp(this.speed, d < this.how.length * 0.08 ? 0 : pace * Math.max(0.25, Math.cos(off)), 2.6, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; return d; }
   private to(m: Mood): void { this.mood = m; this.t = 0; }
   /** Sends it to a skin, to look under it. */
@@ -228,9 +229,9 @@ export class Raider {
       case 'roam': this.go(dt, this.goal, H.cruise); if (prey && this.sees(prey)) { this.tries = 0; this.to('stalk'); return 'seen'; } return null;
       case 'stalk': { if (this.unseen > 0.45) { this.to('search'); return null; } const off = wrapAngle(Math.atan2(prey!.x - this.x, prey!.z - this.z) - this.yaw); this.go(dt, prey!, d < H.range * 0.75 ? H.stalk * 0.3 : H.stalk, 2.4); if (d < H.range && Math.abs(off) < 0.3) { this.to('rear'); return 'rears'; } if (this.t > 14) { this.calm(); return 'quit'; } return null; }
       case 'rear': { // it draws back a little, still turning with its prey, and for the last moment aims at one spot
-        this.speed = damp(this.speed, -L * 0.13, 5, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; if (this.t < H.rear - 0.22) { const aim = prey?.plain ? prey : this.last; this.yaw += clamp(wrapAngle(Math.atan2(aim.x - this.x, aim.z - this.z) - this.yaw) * 7, -2.6, 2.6) * dt; } if (this.t >= H.rear) { this.to('lunge'); this.run = 0; this.struck = false; this.tries++; return 'lunges'; } return null; }
+        this.speed = damp(this.speed, -L * 0.13, 5, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; if (this.t < H.rear * mode.warn - locked(0.22, H.rear)) { const aim = prey?.plain ? prey : this.last; this.yaw += clamp(wrapAngle(Math.atan2(aim.x - this.x, aim.z - this.z) - this.yaw) * 7, -2.6, 2.6) * dt; } if (this.t >= H.rear * mode.warn) { this.to('lunge'); this.run = 0; this.struck = false; this.tries++; return 'lunges'; } return null; }
       case 'lunge': { this.speed = damp(this.speed, H.lunge, 14, dt); const s = this.speed * dt, n = Math.max(1, Math.ceil(s / (H.reach * 0.6))); this.run += s; for (let i = 0; i < n; i++) { this.x += (Math.sin(this.yaw) * s) / n; this.z += (Math.cos(this.yaw) * s) / n; if (prey && !this.struck && far(this.claws, prey) < H.reach + prey.length * 0.22) { this.struck = true; this.to('spent'); return 'bite'; } } if (this.run > H.run) { this.to('spent'); return 'miss'; } return null; }
-      case 'spent': this.speed = damp(this.speed, H.cruise * 0.2, 3, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; if (this.t > H.spent) { if (!prey || this.tries >= H.tries) { this.calm(); return prey ? 'quit' : null; } this.to(this.unseen > 0.3 ? 'search' : 'stalk'); } return null;
+      case 'spent': this.speed = damp(this.speed, H.cruise * 0.2, 3, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; if (this.t > H.spent * mode.warn) { if (!prey || this.tries >= H.tries) { this.calm(); return prey ? 'quit' : null; } this.to(this.unseen > 0.3 ? 'search' : 'stalk'); } return null;
       case 'search': { const near = far(this, this.last) < L * 0.75; if (near) { this.speed = damp(this.speed, 0, 4, dt); this.yaw += Math.sin(this.t * 2.1) * 0.7 * dt; } else this.go(dt, this.last, H.stalk * 0.8); if (prey && this.sees(prey) && this.unseen < 0.1 && this.t > 0.35) { this.to('stalk'); return null; } if (this.t > (near ? 2.6 : 5)) { this.calm(); return 'lost'; } return null; }
       case 'visit': { const d = far(this, this.goal); if (d > L * 0.62) this.go(dt, this.goal, H.cruise * 1.15, 2.6); else { this.speed = damp(this.speed, 0, 6, dt); const off = wrapAngle(Math.atan2(this.goal.x - this.x, this.goal.z - this.z) - this.yaw); this.yaw += clamp(off * 4, -2, 2) * dt; if (Math.abs(off) < 0.2 || this.t > 6) this.to('lift'); } return null; }
       case 'lift': this.speed = damp(this.speed, 0, 6, dt); if (this.t - dt < LOOK && this.t >= LOOK) return 'lifted'; if (this.t > LOOK + HELD) { this.calm(); return 'put'; } return null;
@@ -268,10 +269,10 @@ export class Siege {
   stop(): void { this.phase = 'none'; }
   /** Moves the giant round the crowd. Returns what has just begun. */
   update(dt: number, r: Raider, herd: Herd, ready: boolean): 'circles' | 'charges' | 'regroup' | 'won' | null {
-    this.t += dt; const c = herd.middle; if (this.phase === 'gather') { if (ready && this.t > 6) { this.phase = 'circle'; this.t = 0; this.long = 11; this.a = Math.atan2(r.x - c.x, r.z - c.z); return 'circles'; } return null; }
+    this.t += dt; const c = herd.middle; if (this.phase === 'gather') { if (ready && this.t > 6) { this.phase = 'circle'; this.t = 0; this.long = 11 * mode.warn; this.a = Math.atan2(r.x - c.x, r.z - c.z); return 'circles'; } return null; }
     if (this.phase === 'circle') { const R = lerp(235, 172, clamp(this.t / this.long)), now = Math.atan2(r.x - c.x, r.z - c.z); this.a = now + this.side * 0.5; Object.assign(r.goal, { x: c.x + Math.sin(this.a) * R, z: c.z + Math.cos(this.a) * R }); if (this.t > this.long && Math.abs(far(r, c) - R) < 70) { this.phase = 'charge'; this.t = 0; r.charge(); return 'charges'; } return null; }
     if (this.phase === 'charge') { if (r.mood === 'spent' || r.mood === 'roam' || this.t > 6) { this.phase = 'after'; this.t = 0; this.charges++; return null; } return null; }
-    if (this.phase === 'after') { const a = Math.atan2(r.x - c.x, r.z - c.z); Object.assign(r.goal, { x: c.x + Math.sin(a) * 260, z: c.z + Math.cos(a) * 260 }); if (this.t > 2.6) { this.t = 0; if (this.charges >= CHARGES) { this.phase = 'won'; return 'won'; } this.phase = 'circle'; this.long = [11, 9, 7][this.charges] ?? 8; this.side = -this.side; return 'regroup'; } }
+    if (this.phase === 'after') { const a = Math.atan2(r.x - c.x, r.z - c.z); Object.assign(r.goal, { x: c.x + Math.sin(a) * 260, z: c.z + Math.cos(a) * 260 }); if (this.t > 2.6) { this.t = 0; if (this.charges >= CHARGES) { this.phase = 'won'; return 'won'; } this.phase = 'circle'; this.long = ([11, 9, 7][this.charges] ?? 8) * mode.warn; this.side = -this.side; return 'regroup'; } }
     return null;
   }
 }

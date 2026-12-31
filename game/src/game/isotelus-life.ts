@@ -13,7 +13,7 @@ import { closest, key, type Sea } from './chapter.ts';
 import { LEAN } from '../core/controls.ts';
 import { Hangman } from './hangman.ts';
 import { EDGE, OhioLife, type Quarry, type Stalker } from './ohio-life.ts';
-import { BUILDUP, MEND, Life, WOUND_TIME, type Saved, ISOTELUS_STAGES } from './life.ts';
+import { BUILDUP, MEND, Life, type Saved, ISOTELUS_STAGES } from './life.ts';
 import type { Body } from '../world/apart.ts';
 import { Grazers } from './grazers.ts';
 import { Tracking } from './legacy.ts';
@@ -223,7 +223,7 @@ export class IsotelusLife extends OhioLife {
   private show(threat: number, angle: number): void {
     const { life, player, sea } = this, { hud, controls } = sea, storm = sea.community.storm;
     hud.text('stage', `${life.now.name}, ${life.length < 10 ? life.length.toFixed(1) : Math.round(life.length)} cm`); hud.bar('growth', life.moulting > 0 ? life.moulting : life.full); hud.flag('growbar', 'ready', life.ready);
-    hud.text('state', life.moulting > 0 ? 'Shedding your shell' : player.rolled > 0.6 ? 'Rolled up' : life.soft > 0 ? `${this.hidden ? 'Hidden, soft' : 'Soft'} shell: ${Math.ceil(life.soft * life.softTime)} s` : life.wound > 0 ? `${this.hidden ? 'Hidden, wounded' : 'Wounded'}: ${Math.ceil(life.wound * WOUND_TIME)} s` : storm.push > 0.3 ? player.digging > 0.5 ? this.hidden ? 'Dug in and hidden' : 'Dug in' : 'Dragged by the surge' : this.hidden ? 'Hidden' : life.ready ? 'Ready to moult' : player.digging > 0.5 ? 'Ploughing' : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`);
+    hud.text('state', life.moulting > 0 ? 'Shedding your shell' : player.rolled > 0.6 ? 'Rolled up' : life.soft > 0 ? `${this.hidden ? 'Hidden, soft' : 'Soft'} shell: ${Math.ceil(life.soft * life.softTime)} s` : life.wound > 0 ? `${this.hidden ? 'Hidden, wounded' : 'Wounded'}: ${Math.ceil(life.wound * life.woundTime)} s` : storm.push > 0.3 ? player.digging > 0.5 ? this.hidden ? 'Dug in and hidden' : 'Dug in' : 'Dragged by the surge' : this.hidden ? 'Hidden' : life.ready ? 'Ready to moult' : player.digging > 0.5 ? 'Ploughing' : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`);
     hud.flag('state', 'bad', !this.hidden && (life.soft > 0 || life.wound > 0)); hud.flag('state', 'good', this.hidden || player.rolled > 0.6); hud.flag('moult', 'show', life.ready); this.compass(angle, life.alive ? threat : 0);
     if (!controls.enabled) return;
     if (life.ready) hud.tip(`${sea.calm ? 'Hold' : 'Find shelter, then hold'} ${key('F', 'Moult')} to shed your shell.`);

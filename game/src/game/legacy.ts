@@ -1,4 +1,5 @@
 import { clamp, damp, wrapAngle } from '../core/noise.ts';
+import { lenient, mode } from './mode.ts';
 
 /**
  * The last chapter of a grown animal, free of graphics so that it can be tested. There are nine kinds: bury eggs with a mate and guard
@@ -89,7 +90,7 @@ export class Nesting extends Legacy {
     this.alarm = this.mood === 'digs' ? 0.8 : 0.4; this.mark = { x: r.x, z: r.z, label: 'Egg thief' }; this.hint = 'Something is after your eggs. Go straight at it to drive it off.';
     if (flat(r, me) < L * 0.9 + r.length * 0.6) { this.mood = 'leaves'; this.news.push('chased'); return; }
     send(r, t!.x, S.height(t!.x, t!.z), t!.z, this.pace * 0.75); if (this.mood === 'comes') { if (flat(r, t!) < r.length * 0.6) this.mood = 'digs'; return; }
-    r.act = 1; r.pace = 0; t!.eaten += dt / ROBBING; if (t!.eaten < 1) return; this.nests.splice(this.nests.indexOf(t!), 1); this.news.push('robbed'); this.mood = 'leaves';
+    r.act = 1; r.pace = 0; t!.eaten += dt / (ROBBING * mode.warn); if (t!.eaten < 1) return; this.nests.splice(this.nests.indexOf(t!), 1); this.news.push('robbed'); this.mood = 'leaves';
   }
 }
 
@@ -137,7 +138,7 @@ export class Schooling extends Legacy {
     const end = (n: News) => { this.news.push(n); this.mood = 'leaves'; this.prey = null; if (stay) this.raids++; }, d = Math.hypot(r.x - t.x, (r.y - t.y) * 0.7, r.z - t.z), off = Math.hypot(r.x - me.x, (r.y - me.y) * 0.5, r.z - me.z) < L * 1.3 + R * 0.7, lie = Math.max(this.pace * 2.6, R * 1.6);
     if (this.mood === 'comes') { this.alarm = 0.3; send(r, t.x, t.y + L * 0.3, t.z, this.pace * 1.25); if (d < lie || this.timer > 14) { this.mood = 'aims'; this.timer = 0; this.prey = t; this.news.push('watched'); } return; }
     this.mark = { x: r.x, z: r.z, label: 'Hunter' }; this.hint = 'A hunter is choosing one of your school. Swim straight at it, and it loses its aim.'; if (off) { end('saved'); return; }
-    if (this.mood === 'aims') { this.alarm = 0.75; r.act = 0.5; r.pace = 0; r.yaw += clamp(wrapAngle(Math.atan2(t.x - r.x, t.z - r.z) - r.yaw), -3 * dt, 3 * dt); if (this.timer > 2.2 + clamp(L * 3 / this.pace, 0, 2.5)) { this.mood = 'darts'; this.timer = 0; } return; }
+    if (this.mood === 'aims') { this.alarm = 0.75; r.act = 0.5; r.pace = 0; r.yaw += clamp(wrapAngle(Math.atan2(t.x - r.x, t.z - r.z) - r.yaw), -3 * dt, 3 * dt); if (this.timer > (2.2 + clamp(L * 3 / this.pace, 0, 2.5)) * mode.warn) { this.mood = 'darts'; this.timer = 0; } return; }
     this.alarm = 1; r.act = 1; send(r, t.x + (t.x - r.x) * 0.5, t.y, t.z + (t.z - r.z) * 0.5, Math.max(this.pace * 2.8, R * 2)); if (d < R * 0.4 + t.length * 0.5) { t.gone = true; t.joined = false; end('taken'); } else if (this.timer > 2.6) end('saved');
   }
 }
@@ -150,7 +151,7 @@ export class Duel extends Legacy {
   restart(me: Me): void { Object.assign(this.ground, this.spot(me, 12)); Object.assign(this.raider!, { x: this.ground.x, y: me.y, z: this.ground.z }); this.to('waits'); }
   private to(m: Duel['mood']): void { this.mood = m; this.timer = 0; this.raider!.act = 0; }
   /** How long a charge takes, long enough to get out of its way at a cruise. */ get rush(): number { return Math.max(1.4, (0.9 * this.raider!.length) / this.pace); }
-  get rest(): number { return Math.max(4.4 - this.hits * 0.4, (1.3 * this.raider!.length) / this.pace); }
+  get rest(): number { return Math.max(4.4 - this.hits * 0.4, (1.3 * this.raider!.length) / this.pace) * mode.warn; }
 
   update(dt: number, me: Me, _busy: boolean): void {
     if (this.done) return; this.step = dt; const r = this.raider!, L = me.length, g = this.ground, S = this.sea, d = Math.hypot(r.x - me.x, (r.y - me.y) * 0.8, r.z - me.z), way = Math.atan2(me.x - r.x, me.z - r.z), face = (rate: number) => { r.yaw += clamp(wrapAngle(way - r.yaw), -rate * dt, rate * dt); }; this.timer += dt; this.shove = null; this.alarm = 0;
@@ -158,7 +159,7 @@ export class Duel extends Legacy {
     if (this.mood !== 'waits' && this.mood !== 'leaves' && far) this.to('waits');
     if (this.mood === 'waits') { this.hint = 'There is a rich feeding ground near. Follow the arrow, but it is not empty.'; const a = this.timer * 0.5; send(r, g.x + Math.sin(a) * L * 0.8, me.y, g.z + Math.cos(a) * L * 0.8, this.pace * 0.4); if (flat(me, r) < this.ring * 1.25) { if (!this.met) { this.met = true; this.news.push('met'); } this.turn = S.rand() < 0.5 ? 1 : -1; this.to('circles'); } return; }
     if (this.mood === 'circles') { this.hint = 'It is as big as you are, and sizing you up. Get ready to move aside.'; const a = Math.atan2(r.x - me.x, r.z - me.z) + this.turn * 0.6; send(r, me.x + Math.sin(a) * this.ring, me.y, me.z + Math.cos(a) * this.ring, this.pace * 1.15); if (this.timer > 2.4 && (Math.abs(d - this.ring) < this.ring * 0.35 || this.timer > 6)) { this.to('rears'); this.news.push('rear'); } return; }
-    if (this.mood === 'rears') { this.alarm = 0.7; this.hint = 'It is about to charge. Move sideways!'; r.pace = 0; r.act = 0.55; face(5); if (this.timer > Math.max(1.15, (0.3 * L) / this.pace)) { this.to('charges'); this.long = Math.max(d, L) * 1.45; const p = clamp((me.y - r.y) / Math.max(d, 1), -0.6, 0.6), s = Math.sin(way), c = Math.cos(way); r.yaw = way; this.from = { x: r.x, z: r.z }; this.aim = { x: r.x + s * this.long * 1.6, y: r.y + p * d, z: r.z + c * this.long * 1.6 }; } return; }
+    if (this.mood === 'rears') { this.alarm = 0.7; this.hint = 'It is about to charge. Move sideways!'; r.pace = 0; r.act = 0.55; face(5); if (this.timer > Math.max(1.15, (0.3 * L) / this.pace) * mode.warn) { this.to('charges'); this.long = Math.max(d, L) * 1.45; const p = clamp((me.y - r.y) / Math.max(d, 1), -0.6, 0.6), s = Math.sin(way), c = Math.cos(way); r.yaw = way; this.from = { x: r.x, z: r.z }; this.aim = { x: r.x + s * this.long * 1.6, y: r.y + p * d, z: r.z + c * this.long * 1.6 }; } return; }
     if (this.mood === 'charges') {
       this.alarm = 1; r.act = 1; this.hint = 'Move sideways!'; send(r, this.aim.x, this.aim.y, this.aim.z, this.long / this.rush); r.speed = Math.max(r.speed, r.pace * 0.9);
       if (d < L * 0.38) { const v = Math.max(this.pace * 1.6, L * 0.8), s = Math.sin(r.yaw), c = Math.cos(r.yaw), side = (me.x - r.x) * c - (me.z - r.z) * s < 0 ? -1 : 1; this.shove = { x: (s * 0.6 + c * side) * v, z: (c * 0.6 - s * side) * v }; this.news.push('beaten'); this.to('reels'); } else if (this.timer > this.rush || flat(r, this.from) > this.long) { this.to('spent'); this.news.push('dodged'); } return;
@@ -182,7 +183,7 @@ export class Moulting extends Legacy {
   /** While it is out of its skin or about to be, a storm would only be one trouble too many. */ override get tense(): boolean { return this.phase !== 'feed' || !this.raider!.gone; }
   restart(me: Me): void { this.raider!.gone = true; this.mood = 'none'; this.phase = 'feed'; this.full = 0; this.was = null; this.cloud = this.spot(me, 7); }
   /** Seconds that the ring takes to close. */ get period(): number { return 2.1 - this.moults * 0.25; }
-  /** How far the ring has closed, 0 to 1, and whether this is the moment to pull. */ get closing(): number { return this.beat / this.period; } get now(): boolean { return Math.abs(this.closing - 0.72) < 0.17 + Math.min(4, this.misses) * 0.03; } /** Tries that failed in a row; each makes the next one a little easier. */ private misses = 0; /** Share of its speed it has while its skin is soft. */ get drag(): number { return this.phase === 'slip' && this.mood !== 'leaves' ? 0.55 : 1; }
+  /** How far the ring has closed, 0 to 1, and whether this is the moment to pull. */ get closing(): number { return this.beat / this.period; } get now(): boolean { return Math.abs(this.closing - 0.72) < 0.17 * mode.warn + Math.min(4, this.misses) * 0.03; } /** Tries that failed in a row; each makes the next one a little easier. */ private misses = 0; /** Share of its speed it has while its skin is soft. */ get drag(): number { return this.phase === 'slip' && this.mood !== 'leaves' ? 0.55 : 1; }
   private begin(me: Me): void { this.phase = 'feed'; this.full = 0; this.cloud = this.spot(me, 9, this.raider!.gone ? undefined : Math.atan2(me.x - this.raider!.x, me.z - this.raider!.z), 0.8); }
 
   update(dt: number, me: Me, _busy: boolean): void {
@@ -219,7 +220,7 @@ export class Moulting extends Legacy {
     if (this.mood === 'comes') { this.alarm = 0.35; this.hint = 'You are soft and cannot defend yourself. Something is coming for your empty skin. Get away from it.'; send(r, skin.x, skin.y + r.length * 0.25, skin.z, this.pace * 2.2); if (flat(r, skin) < r.length * 0.7 || this.timer > 6) this.to('picks'); return; }
     if (this.mood === 'picks') { this.alarm = 0.3; r.act = 1; look(4, Math.atan2(skin.x - r.x, skin.z - r.z)); this.hint = 'It is busy with your old skin. Go now!'; if (this.timer > (this.moults > 2 ? 2 : 2.5)) { this.to('turns'); this.news.push('looks'); } return; }
     if (this.mood === 'turns') { this.alarm = 0.65; r.act = 0.3; look(3.5); this.hint = 'It is looking up. Hold still!'; if (this.timer > 1.1) { this.to('looks'); this.moved = 0; } return; }
-    if (this.mood === 'looks') { this.alarm = 0.85; r.act = 0.3; look(5); this.hint = 'Hold still. Its one eye sees whatever moves.'; this.moved = this.swim > this.pace * 0.3 ? this.moved + dt : Math.max(0, this.moved - dt); if (this.moved > 0.3) { this.to('darts'); this.news.push('seen'); } else if (this.timer > (this.moults > 2 ? 2 : 1.6)) this.to('picks'); return; }
+    if (this.mood === 'looks') { this.alarm = 0.85; r.act = 0.3; look(5); this.hint = 'Hold still. Its one eye sees whatever moves.'; this.moved = this.swim > this.pace * 0.3 ? this.moved + dt : Math.max(0, this.moved - dt); if (this.moved > 0.3 * mode.warn) { this.to('darts'); this.news.push('seen'); } else if (this.timer > (this.moults > 2 ? 2 : 1.6)) this.to('picks'); return; }
     if (this.mood === 'darts') {
       this.alarm = 1; r.act = 1; this.hint = 'It saw you move!'; send(r, me.x, me.y, me.z, this.pace * 4.5); if (Math.hypot(r.x - me.x, r.y - me.y, r.z - me.z) < L * 0.5 + r.length * 0.4) { const d = Math.max(1, out), k = L * 7; this.shove = { x: ((skin.x - me.x) / d) * k, z: ((skin.z - me.z) / d) * k }; this.news.push('beaten'); this.to('comes'); } else if (this.timer > 1.6) this.to('comes'); return;
     }
@@ -238,7 +239,7 @@ export class Rolling extends Legacy {
   override get tense(): boolean { return true; }
   restart(me: Me): void { this.hollow = this.spot(me, LEG * 0.7); this.from = flat(this.hollow, me); this.to('lull'); this.force = 0; for (const k of this.kin) { k.x = me.x + k.dx; k.z = me.z + k.dz; } }
   private to(p: Rolling['phase']): void { this.phase = p; this.timer = 0; }
-  /** Seconds that each part of a wave takes; the warning gets shorter. */ get lasts(): Record<Rolling['phase'], number> { return { lull: 3.6, swell: 2.5 - this.reached * 0.25, wave: 2.4 + this.reached * 0.4, turn: 1.2, back: 2.6 }; }
+  /** Seconds that each part of a wave takes; the warning gets shorter. */ get lasts(): Record<Rolling['phase'], number> { return { lull: 3.6, swell: (2.5 - this.reached * 0.25) * mode.warn, wave: 2.4 + this.reached * 0.4, turn: 1.2, back: 2.6 }; }
   /** Holding on to the bottom. */ private dug(me: Me): boolean { return me.hold && (me.shut ?? 0) < 0.4 && me.y - this.sea.height(me.x, me.z) < me.length * 0.35; }
 
   update(dt: number, me: Me, _busy: boolean): void {
@@ -275,7 +276,7 @@ export class Upstream extends Legacy {
   /** The calm water behind a clump. */ calm(i: number, L: number): { x: number; z: number; r: number } { const o = this.rests[i], b = i ? this.rests[i].way : o.way; return { x: o.x - Math.sin(b) * L * 3.4, z: o.z - Math.cos(b) * L * 3.4, r: L * 3.4 }; }
   private put(k: Kin, L: number): void { const c = this.calm(Math.min(k.side, RESTS - 1), L); k.x = c.x + Math.sin(k.dx) * c.r * 0.6; k.z = c.z + Math.cos(k.dx) * c.r * 0.6; k.y = this.sea.height(k.x, k.z) + L * (0.8 + k.dy * 2); }
   restart(me: Me): void { let best = 0, d = Infinity; this.rests.forEach((r, i) => { const e = flat(r, me); if (e < d) { d = e; best = i; } }); this.at = Math.min(this.at, best); }
-  /** Seconds of slow and of strong water. */ get slack(): number { return 4.6 - this.at * 0.08; } static readonly PULSE = 3;
+  /** Seconds of slow and of strong water. */ get slack(): number { return (4.6 - this.at * 0.08) * lenient(); } static readonly PULSE = 3;
 
   update(dt: number, me: Me, _busy: boolean): void {
     if (this.done) return; const L = me.length, S = this.sea, i = this.at, low = me.y - S.height(me.x, me.z) < L * 4.5; this.clock += dt; this.timer += dt; this.shove = null; this.raider!.gone = true;
@@ -331,7 +332,7 @@ export class Tracking extends Legacy {
     }
     // Dug in: on the bottom, holding on, and not going anywhere.
     const lies = me.low && me.hold && this.swim < this.pace * 0.15; this.settled = lies ? Math.min(SETTLED, this.settled + dt) : 0; const safe = this.settled >= SETTLED; this.rings.push({ x: me.x, z: me.z, r: L * 0.62, full: clamp(this.settled / SETTLED) }); this.progress = (this.traces + 0.6 + (surge && this.held ? this.timer / 3 : 0) * 0.4) / TRACES;
-    if (this.phase === 'warning') { this.alarm = 0; this.hint = safe ? 'You are dug in. Keep holding, and keep still.' : 'settle'; if (this.timer < 0.1) this.news.push('wave'); if (this.timer > 4.4 - this.traces * 0.5) { this.to('surge'); this.held = true; } return; }
+    if (this.phase === 'warning') { this.alarm = 0; this.hint = safe ? 'You are dug in. Keep holding, and keep still.' : 'settle'; if (this.timer < 0.1) this.news.push('wave'); if (this.timer > (4.4 - this.traces * 0.5) * mode.warn) { this.to('surge'); this.held = true; } return; }
     if (!safe) { if (this.held) { this.held = false; this.news.push('torn'); } } this.push.x = -Math.sin(this.way) * this.flow * 0.6; this.push.z = -Math.cos(this.way) * this.flow * 0.6; if (!safe) this.carry = this.push; this.hint = this.held ? 'Sand is pouring over you. Hold on!' : 'The surge has got hold of you.';
     if (this.timer < 3) return; if (!this.held) { this.news.push('missed'); this.to('warning'); this.timer = -2; this.settled = 0; return; }
     this.traces++; this.flow *= 0.5; if (this.traces >= TRACES) { this.carry = null; this.finish(); return; } this.news.push('laid'); this.next(me, 7);
@@ -351,7 +352,7 @@ export class Dancing extends Legacy {
   }
   override get tense(): boolean { return true; }
   restart(me: Me): void { const at = this.spot(me, 7), p = this.kin[0]; Object.assign(p, { x: at.x, y: this.sea.height(at.x, at.z) + this.mid, z: at.z }); this.hub = { x: at.x, z: at.z }; this.phase = 'meet'; this.leap = 'none'; }
-  /** How wide the ring round the partner is. */ get room(): number { return this.kin[0].length * (2.5 - this.figure * 0.15); }
+  /** How wide the ring round the partner is. */ get room(): number { return this.kin[0].length * (2.5 - this.figure * 0.15) * lenient(); }
   /** How high the partner swims now, above the mud. */ get high(): number { return this.mid + this.kin[0].length * 1.5 * (this.base + (this.phase === 'dance' && this.figure ? this.full : 0)); }
 
   update(dt: number, me: Me, _busy: boolean): void {
@@ -396,7 +397,7 @@ export class Herding extends Legacy {
     if (this.phase === 'find') { this.hint = 'A big shoal is near. Swim up to it, but not into it.'; this.mark = { ...h, label: 'Shoal' }; this.progress = this.passes / PASSES; if (d < R * 1.7) { this.phase = 'herd'; this.timer = 0; this.ripe = this.through = false; this.news.push('ground'); } return; }
     if (this.phase === 'flees') { this.hint = 'What is left of the shoal is getting away. Follow it.'; const k = Math.min(1, this.timer / 0.6) * this.pace * 1.5 * dt, nx = h.x + this.drift.x * k, nz = h.z + this.drift.z * k; if (Math.hypot(nx, nz) < S.edge * 0.8) { h.x = nx; h.z = nz; } else { this.drift = { x: -this.drift.z, z: this.drift.x }; } if (this.timer > 3) { this.phase = 'find'; } this.mark = { ...h, label: 'Shoal' }; return; }
     // Swimming round it packs it; a hunter that stays on one side only drives it off.
-    const circling = d < R * 1.6 && d > span * 0.8 && Math.abs(this.round) > this.pace * 0.45, dashes = this.swim > this.pace * 1.5; if (!this.through) this.tight = clamp(this.tight + (circling ? dt / (6.5 + this.passes) : d > R * 2 ? -dt * 0.12 : -dt * 0.05)); const shy = circling ? 0 : clamp(1.6 - d / R) * this.pace * 0.5 * (1 - this.tight * 0.6); const nx = h.x - (x / d) * shy * dt, nz = h.z - (z / d) * shy * dt; if (Math.hypot(nx, nz) < S.edge * 0.85) { h.x = nx; h.z = nz; }
+    const circling = d < R * 1.6 && d > span * 0.8 && Math.abs(this.round) > this.pace * 0.45, dashes = this.swim > this.pace * 1.5; if (!this.through) this.tight = clamp(this.tight + (circling ? dt / (6.5 + this.passes) : d > R * 2 ? (-dt * 0.12) / mode.warn : (-dt * 0.05) / mode.warn)); const shy = circling ? 0 : clamp(1.6 - d / R) * this.pace * 0.5 * (1 - this.tight * 0.6); const nx = h.x - (x / d) * shy * dt, nz = h.z - (z / d) * shy * dt; if (Math.hypot(nx, nz) < S.edge * 0.85) { h.x = nx; h.z = nz; }
     if (this.tight >= 0.98 && !this.ripe) { this.ripe = true; this.tight = 1; this.news.push('tight'); } if (this.ripe && this.tight < 0.6) this.ripe = false; this.rings.push({ x: h.x, z: h.z, r: R, full: this.ripe ? 1 : this.tight * 0.6 }); if (d > R * 2) this.mark = { ...h, label: 'Shoal' }; this.progress = (this.passes + this.tight * 0.7) / PASSES;
     this.hint = this.through ? 'Snatch what you can!' : this.ripe ? 'pounce' : circling ? 'That is it. Keep going round, and they pack closer.' : d > R * 1.6 ? 'Swim round the shoal, along the ring.' : 'It shies away from you. Swim round it, not at it.';
     if (d < span * 0.75) {

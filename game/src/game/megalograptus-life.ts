@@ -14,7 +14,7 @@ import { LEAN } from '../core/controls.ts';
 import { Claws, inClaws, inLunge, worth, type Claw } from './claws.ts';
 import { Grazers, type Grazer } from './grazers.ts';
 import { Hangman } from './hangman.ts';
-import { Life, MEGALOGRAPTUS_STAGES, WOUND_TIME, type Saved } from './life.ts';
+import { Life, MEGALOGRAPTUS_STAGES, type Saved } from './life.ts';
 import { EDGE, OhioLife, type Quarry, type Stalker } from './ohio-life.ts';
 import { Ring } from './ring.ts';
 import { Lesson } from './sizes.ts';
@@ -241,7 +241,7 @@ export class MegalograptusLife extends OhioLife {
   private show(threat: number, angle: number): void {
     const { life, player, sea, target: seen } = this, { hud, controls } = sea, storm = sea.community.storm;
     hud.text('stage', `${life.now.name}, ${Math.round(life.length)} cm`); hud.bar('growth', life.moulting > 0 ? life.moulting : life.full); hud.flag('growbar', 'ready', life.ready); hud.flag('moult', 'show', true); hud.flag('energy', 'show', !sea.calm); hud.bar('fuel', life.energy); hud.flag('energy', 'low', life.energy < 0.3);
-    hud.text('state', life.moulting > 0 ? 'Shedding your skin' : this.meal ? 'Feeding' : life.soft > 0 ? `${this.hidden ? 'Hidden, soft' : 'Soft'} skin: ${Math.ceil(life.soft * life.softTime)} s` : life.wound > 0 ? `${this.hidden ? 'Hidden, wounded' : 'Wounded'}: ${Math.ceil(life.wound * WOUND_TIME)} s` : storm.push > 0.3 ? player.digging > 0.5 ? 'Holding on' : 'Dragged by the surge' : life.energy < 0.3 ? 'Starving' : life.wear > 0.05 ? 'Spines bent' : life.ready ? 'Ready to moult' : this.hidden && life.hunted ? 'Hidden' : life.adult ? life.task : `Catches ${life.food} of ${life.now.food}`);
+    hud.text('state', life.moulting > 0 ? 'Shedding your skin' : this.meal ? 'Feeding' : life.soft > 0 ? `${this.hidden ? 'Hidden, soft' : 'Soft'} skin: ${Math.ceil(life.soft * life.softTime)} s` : life.wound > 0 ? `${this.hidden ? 'Hidden, wounded' : 'Wounded'}: ${Math.ceil(life.wound * life.woundTime)} s` : storm.push > 0.3 ? player.digging > 0.5 ? 'Holding on' : 'Dragged by the surge' : life.energy < 0.3 ? 'Starving' : life.wear > 0.05 ? 'Spines bent' : life.ready ? 'Ready to moult' : this.hidden && life.hunted ? 'Hidden' : life.adult ? life.task : `Catches ${life.food} of ${life.now.food}`);
     hud.flag('state', 'bad', !this.hidden && !this.meal && (life.soft > 0 || life.wound > 0 || life.energy < 0.3)); hud.flag('state', 'good', !!this.meal || (this.hidden && life.hunted)); hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98); this.compass(angle, life.alive ? threat : 0);
     if (!controls.enabled) return;
     if (life.ready) hud.tip(`${sea.calm ? 'Hold' : 'Get close beside something solid, then hold'} ${key('F', 'Seize')} to shed your skin.`);

@@ -1,5 +1,6 @@
 import { clamp, damp, fbm, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import type { Stage } from './life.ts';
+import { locked, mode } from './mode.ts';
 
 /**
  * The bay at Qujing as rules, with nothing drawn: where the corals stand and who fits between them, how the big fish hunt, and how two
@@ -131,7 +132,7 @@ export class Prowler {
       case 'stalk': {
         want = way; pace = H.stalk; rate = 1.5; jaw = 0.12; if (d > H.sight * 1.3 * sight) this.far += dt; else this.far = 0; if (this.far > 2.5) { this.calm(); event = 'quit'; break; }
         if (sheltered && d < L * 0.6 + t!.cover + 6) { this.mood = 'lurk'; this.timer = lerp(...H.lurks, this.rand()); this.thrust = 1.2; break; }
-        if (!sheltered && d < L * 1.25 + 40 && Math.abs(wrapAngle(way - this.yaw)) < 0.4) { this.mood = 'windup'; this.timer = H.wind; } break;
+        if (!sheltered && d < L * 1.25 + 40 && Math.abs(wrapAngle(way - this.yaw)) < 0.4) { this.mood = 'windup'; this.timer = H.wind * mode.warn; } break;
       }
       case 'windup': want = way; pace = H.cruise * 0.25; rate = 2.2; jaw = 0.55; if (this.timer <= 0) { this.mood = 'charge'; this.aim = way; this.ran = 0; } break;
       case 'charge': {
@@ -142,7 +143,7 @@ export class Prowler {
       case 'dazed': pace = 0; rate = 0.2; jaw = 0.25; if (this.timer <= 0) { this.tries++; this.mood = 'turn'; this.timer = 0.6; } break;
       case 'turn': want = way; pace = H.cruise * 0.8; rate = 1.7; if (this.timer <= 0) { if (this.tries >= H.tries) { this.calm(); event = 'quit'; } else this.mood = 'stalk'; } break;
       case 'lurk': {
-        if (!sheltered) { this.mood = 'windup'; this.timer = H.wind; break; } if (this.timer <= 0) { this.calm(); event = 'quit'; break; }
+        if (!sheltered) { this.mood = 'windup'; this.timer = H.wind * mode.warn; break; } if (this.timer <= 0) { this.calm(); event = 'quit'; break; }
         // It holds itself just outside, at the spot nearest to what it is after, and thrusts now and then.
         if (t!.buried) { // it has lost it, and swims slowly round and round the spot
           const a = Math.atan2(this.x - t!.x, this.z - t!.z) + 0.5, gx = t!.x + Math.sin(a) * L * 0.5, gz = t!.z + Math.cos(a) * L * 0.5; want = Math.atan2(gx - this.x, gz - this.z); pace = H.cruise * 0.6; rate = 1.6; jaw = 0.1; break;
@@ -175,9 +176,9 @@ export class Rival {
     if (!this.here) return null; this.timer -= dt; const dx = me.x - this.x, dz = me.z - this.z, d = Math.hypot(dx, me.y - this.y, dz), way = Math.atan2(dx, dz), home = Math.hypot(den.x - this.x, den.z - this.z) /* it wants the corals, and does not follow anybody far away from them */, touch = (me.length + this.length) * 0.36, bite = Math.hypot(this.x + Math.sin(this.yaw) * this.length * 0.42 - me.x, this.y - me.y, this.z + Math.cos(this.yaw) * this.length * 0.42 - me.z); let want = way, pace = 24, rate = 3, jaw = 0, out: ReturnType<Rival['update']> = null;
     switch (this.mood) {
       case 'come': want = d < 110 && home < 130 ? way : Math.atan2(den.x - this.x, den.z - this.z); pace = 30; if (d < this.length * 2.4 && home < 150) { this.mood = 'circle'; this.timer = 1.2 + this.rand(); } break;
-      case 'circle': want = way + this.way * lerp(0.5, 1.9, smooth(this.length * 3, this.length * 1.4, d)); jaw = 0.2; if (d > 130 || home > 210) this.mood = 'come'; else if (this.timer <= 0 && d < this.length * 2.6) { this.mood = 'rear'; this.timer = 1; this.trick = this.habit !== 'plain'; out = 'rears'; } break;
-      case 'rear': if (this.timer > 0.22) this.aim = way; want = this.aim; pace = 3; rate = 5; jaw = 1; if (this.timer <= 0) { if (this.habit === 'feint' && this.trick) { this.trick = false; this.timer = 0.85; out = 'feint'; break; } this.mood = 'lunge'; this.timer = 0.55; this.hit = false; } break;
-      case 'lunge': want = this.aim; pace = 118; rate = 12; jaw = 1; if (!this.hit && bite < me.length * 0.3 + 2) { this.hit = true; out = 'struck'; } if (this.timer <= 0) { if (this.habit === 'double' && this.trick && !this.hit) { this.trick = false; this.mood = 'rear'; this.timer = 0.6; out = 'again'; break; } if (!this.hit) out = 'dodged'; this.mood = 'spent'; this.timer = this.hit ? 0.7 : 3.2; } break;
+      case 'circle': want = way + this.way * lerp(0.5, 1.9, smooth(this.length * 3, this.length * 1.4, d)); jaw = 0.2; if (d > 130 || home > 210) this.mood = 'come'; else if (this.timer <= 0 && d < this.length * 2.6) { this.mood = 'rear'; this.timer = mode.warn; this.trick = this.habit !== 'plain'; out = 'rears'; } break;
+      case 'rear': if (this.timer > locked(0.22, 0.8)) this.aim = way; want = this.aim; pace = 3; rate = 5; jaw = 1; if (this.timer <= 0) { if (this.habit === 'feint' && this.trick) { this.trick = false; this.timer = 0.85 * mode.warn; out = 'feint'; break; } this.mood = 'lunge'; this.timer = 0.55; this.hit = false; } break;
+      case 'lunge': want = this.aim; pace = 118; rate = 12; jaw = 1; if (!this.hit && bite < me.length * 0.3 + 2) { this.hit = true; out = 'struck'; } if (this.timer <= 0) { if (this.habit === 'double' && this.trick && !this.hit) { this.trick = false; this.mood = 'rear'; this.timer = 0.6 * mode.warn; out = 'again'; break; } if (!this.hit) out = 'dodged'; this.mood = 'spent'; this.timer = this.hit ? 0.7 : 3.2 * mode.warn; } break;
       case 'spent': want = this.yaw + this.way * 0.6; pace = 7; rate = 0.8; jaw = 0.15; if (this.timer <= 0) { this.mood = 'circle'; this.timer = 0.9 + this.rand() * 1.2; this.way = -this.way; } break;
       case 'flee': want = way + Math.PI; pace = 74; rate = 6; if (d > 190 || this.timer <= 0) this.mood = 'gone'; break;
     }

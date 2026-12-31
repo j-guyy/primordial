@@ -15,7 +15,7 @@ import { Grazers, type Grazer } from './grazers.ts';
 import { Hangman } from './hangman.ts';
 import { Ring } from './ring.ts';
 import { Spring } from './spring.ts';
-import { Life, TREPTOCERAS_STAGES, WOUND_TIME, type Saved } from './life.ts';
+import { Life, TREPTOCERAS_STAGES, type Saved } from './life.ts';
 import { EDGE, OhioLife, type Quarry, type Stalker } from './ohio-life.ts';
 import { Lesson } from './sizes.ts';
 import type { Body } from '../world/apart.ts';
@@ -254,7 +254,7 @@ export class TreptocerasLife extends OhioLife {
   private show(threat: number, angle: number, under: ReturnType<TreptocerasLife['below']>): void {
     const { life, diver: d, sea } = this, { hud, controls } = sea, L = life.length;
     hud.text('stage', `${life.now.name}, ${L < 10 ? L.toFixed(1) : Math.round(L)} cm`); hud.bar('growth', life.full); hud.flag('moult', 'show', true);
-    hud.text('state', life.wound > 0 ? `Shell leaking: ${Math.ceil(life.wound * WOUND_TIME)} s${this.covered > 0 ? ', hidden' : ''}` : this.covered > 0 && threat > 0 ? 'Hidden' : this.meal ? 'Feeding' : sea.community.storm.push > 0.3 && d.height < L + 10 ? 'Dragged by the surge' : this.filling > 0.02 ? `New chamber draining: ${Math.ceil(this.filling * FILL)} s` : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', life.wound > 0); hud.flag('state', 'good', !!this.meal);
+    hud.text('state', life.wound > 0 ? `Shell leaking: ${Math.ceil(life.wound * life.woundTime)} s${this.covered > 0 ? ', hidden' : ''}` : this.covered > 0 && threat > 0 ? 'Hidden' : this.meal ? 'Feeding' : sea.community.storm.push > 0.3 && d.height < L + 10 ? 'Dragged by the surge' : this.filling > 0.02 ? `New chamber draining: ${Math.ceil(this.filling * FILL)} s` : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', life.wound > 0); hud.flag('state', 'good', !!this.meal);
     hud.bar('stamina', d.breath); hud.flag('effort', 'show', d.breath < 0.98); this.compass(angle, life.alive ? threat : 0); if (!controls.enabled) return;
     if (this.meal) hud.tip(''); else if (life.eaten === 0) hud.tip(under?.sure && !under.shut ? `<i>${under.name}</i> is right below you. Press ${key('F', 'Drop')}.` : `Drift over the worm on the mud. When the ring turns amber, press ${key('F', 'Drop')} to fall on it.`); else if (threat === 0) hud.tip(this.lesson.update(this.step, life.stage, life.wound > 0)); hud.update(this.step);
   }

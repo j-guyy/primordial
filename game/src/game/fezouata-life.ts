@@ -1,3 +1,4 @@
+import { mode } from './mode.ts';
 import * as THREE from 'three/webgpu';
 import { Chapter, type Sea } from './chapter.ts';
 import { after, MENU, PROWLERS } from './fezouata.ts';
@@ -77,11 +78,11 @@ export abstract class FezouataLife extends Chapter<FezouataCompany> {
       if (h.meal) { const t = h.meal, k = clamp(h.eat / 0.9, 0.05, 1); h.eat -= dt; C.small.hold(t, { x: m.x + Math.sin(m.yaw) * L * 0.45, y: m.y - L * 0.05, z: m.z + Math.cos(m.yaw) * L * 0.45 }, k, m.yaw + 1.4); if (h.eat <= 0) { C.small.take(t); h.meal = null; h.full = 9 + Math.random() * 8; h.keen = true; } m.lead(m.yaw + 0.15, 0.5); }
       const mine = open && this.fits(h.id) && this.reach(h.id) && !rough && h.peace <= 0 && h.full <= 0 && !h.meal && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam' && this.present(o));
       if (m.mood === 'roam') { h.after = null; if (m.ready && !h.meal && h.full <= (h.keen && mine && !this.hidden ? -PATIENCE : 0)) { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (!h.keen || !mine || this.hidden || d > m.how.sight) h.after = C.small.quarry(MENU[h.id], m, m.how.sight * 0.8); } }
-      const t = h.after, prey = t ? { x: t.x, y: t.y, z: t.z, vx: Math.sin(t.yaw) * t.speed, vz: Math.cos(t.yaw) * t.speed, length: t.length, speed: 14, hidden: false, wanted: t.gone <= 0 && !t.held } : { x: p.x, y: p.y, z: p.z, vx: this.going.x, vz: this.going.z, length: life.length, speed: this.going.speed, hidden: this.hidden, wanted: mine };
+      const t = h.after, prey = t ? { x: t.x, y: t.y, z: t.z, vx: Math.sin(t.yaw) * t.speed, vz: Math.cos(t.yaw) * t.speed, length: t.length, speed: 14, hidden: false, wanted: t.gone <= 0 && !t.held, other: true } : { x: p.x, y: p.y, z: p.z, vx: this.going.x, vz: this.going.z, length: life.length, speed: this.going.speed, hidden: this.hidden, wanted: mine };
       const got = m.update(dt, prey, this.ground, Math.min(this.roam.far * 0.7, m.how.sight * 1.4));
       if (t) { if (m.mood === 'notice') m.timer = Math.min(m.timer, 0.8); if (got) { h.meal = t; t.held = true; h.eat = 2.6; h.after = null; if (this.onScreen(new THREE.Vector3(m.x, m.y, m.z)) && Math.hypot(m.x - p.x, m.z - p.z) < m.how.sight && playing && this.once('feast' + h.id)) hud.tip(`${CALLED[h.id].replace(/^a/, 'A')} has caught <i>${this.called(t.id)}</i>. While it eats, it leaves you alone.`, 5); } else if (m.escaped > gone) { m.leave = Math.min(m.leave, 4 + Math.random() * 4); h.keen ||= Math.random() < 0.5; h.after = null; } }
       else {
-        if (m.level > level) { level = m.level; angle = Math.atan2(m.x - p.x, m.z - p.z); } if (m.escaped > gone) { h.keen = got; for (const o of this.hunters) o.peace = Math.max(o.peace, got ? this.truce.bite : this.truce.miss); }
+        if (m.level > level) { level = m.level; angle = Math.atan2(m.x - p.x, m.z - p.z); } if (m.escaped > gone) { h.keen = got; for (const o of this.hunters) o.peace = Math.max(o.peace, (got ? this.truce.bite : this.truce.miss) * mode.peace); }
         if (playing && was === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(CARD[h.id], 1); hud.tip(`${CALLED[h.id].replace(/^a/, 'A')} has seen you. ${this.escape(h.id)}`, 5); }
         if (playing && m.escaped > gone && !got && was !== 'roam' && life.alive) { journal.learn(CARD[h.id], 2); if (this.hidden) hud.tip('It has lost sight of you, and turns to something else.', 4); } if (got && life.alive && playing) this.bitten(h.id);
       }
@@ -106,7 +107,7 @@ export abstract class FezouataLife extends Chapter<FezouataCompany> {
 
   private show(dt: number, playing: boolean): void {
     const { life, sea: { hud } } = this, g = this.gauge(), label = $('energy').firstChild!; if (label.nodeValue !== g.label) label.nodeValue = g.label; hud.text('stage', `${life.now.name}, ${this.long()}`); hud.bar('growth', life.moulting > 0 ? life.moulting : life.adult ? 1 : clamp((life.food + this.part) / life.now.food)); hud.flag('growbar', 'ready', life.ready);
-    hud.flag('energy', 'show', playing && g.show); hud.flag('energy', 'low', g.level < 0.3); hud.bar('fuel', g.level); hud.flag('moult', 'show', !!this.buttons.action); const bad = life.wound > 0 || life.soft > 0.15; hud.text('state', life.moulting > 0 ? 'Shedding your skin' : this.hidden ? this.state || 'Hidden' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * 45)} s` : this.state || (life.soft > 0 ? `Soft skin: ${Math.ceil(life.soft * 25)} s` : life.ready ? 'Ready to moult' : life.adult ? 'Fully grown' : `Food ${life.food} of ${life.now.food}`));
+    hud.flag('energy', 'show', playing && g.show); hud.flag('energy', 'low', g.level < 0.3); hud.bar('fuel', g.level); hud.flag('moult', 'show', !!this.buttons.action); const bad = life.wound > 0 || life.soft > 0.15; hud.text('state', life.moulting > 0 ? 'Shedding your skin' : this.hidden ? this.state || 'Hidden' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * life.woundTime)} s` : this.state || (life.soft > 0 ? `Soft skin: ${Math.ceil(life.soft * 25)} s` : life.ready ? 'Ready to moult' : life.adult ? 'Fully grown' : `Food ${life.food} of ${life.now.food}`));
     hud.flag('state', 'bad', bad && !this.hidden); hud.flag('state', 'good', this.hidden); if (!playing) return; hud.tip(!life.alive ? '' : this.advice(hud.danger) || (this.lesson?.update(dt, life.stage, hud.danger > 0.05) ?? '')); hud.update(dt);
   }
   override leave(): void { super.leave(); const C = this.sea.community; C.nets.length = 0; C.near.length = 0; C.drift.bloom = null; this.sea.sound.flow(0); }
