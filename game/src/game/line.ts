@@ -125,7 +125,7 @@ export class Blind {
       this.follow(me, ahead, dt); if (apart(me, ahead) > GAP * 2.6) this.drop('left'); return;
     }
     this.walk(me, dt, amount > 0.05 ? way : me.yaw, amount > 0.05 ? amount * (want.hurry ? HURRY : WALK) : 0, 3.6);
-    if (i === 0 && this.line.length > 1) { if (this.twist > 1.55) { this.twist = 0; const n = Math.max(1, Math.round((this.line.length - 1) / 3)); this.free(this.line.splice(this.line.length - n), 3); this.onTell('broke'); } return; }
+    if (i === 0 && this.line.length > 1) { if (this.twist > 1.35) { this.twist = 0; const n = Math.max(1, Math.round((this.line.length - 1) / 3)); this.free(this.line.splice(this.line.length - n), 3); this.onTell('broke'); } return; }
     // Loose: whoever touches a tail falls in behind it, and whoever is touched from behind leads.
     let near = -1; for (let k = 0; k < this.line.length; k++) { const m = this.line[k], tail = { x: m.x - Math.sin(m.yaw) * GAP * 0.8, z: m.z - Math.cos(m.yaw) * GAP * 0.8 }; if (apart(me, tail) < 1.7 && Math.cos(me.yaw - m.yaw) > 0.1) near = k + 1; }
     const first = this.line[0]; if (first && near < 0) { const nose = { x: first.x + Math.sin(first.yaw) * GAP * 0.9, z: first.z + Math.cos(first.yaw) * GAP * 0.9 }; if (apart(me, nose) < 1.7 && Math.cos(me.yaw - first.yaw) > 0.1) near = 0; }
