@@ -6,7 +6,6 @@ import { Life, type Saved } from './life.ts';
 import { Blind, BODY, CURRENT, RAKE_PACE, type Ring, type Told } from './line.ts';
 import { clamp, damp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import { fezouataFlock } from '../creature/fezouata.ts';
-import { CREATURES } from '../data/creatures.ts';
 import type { Body } from '../world/apart.ts';
 import type { FezouataCompany } from '../world/fezouata.ts';
 import type { Phase } from '../world/storm.ts';
@@ -69,7 +68,7 @@ export class AmpyxLife extends FezouataLife {
   /** Touching somebody is the only way to know them. */
   private feel(dt: number): void {
     if ((this.probe -= dt) > 0) return; this.probe = 0.25; const p = this.player.position, L = this.life.length, { journal, hud } = this.sea;
-    for (const t of this.sea.community.small.list) if (t.gone <= 0 && FELT[t.id] && Math.hypot(t.x - p.x, t.z - p.z) < t.length * 0.5 + L * 1.1 && Math.abs(t.y - p.y) < t.length * 0.4 + L * 1.5) { if (journal.of(t.id) === 0) { journal.learn(t.id, 1); hud.tip(`You felt ${FELT[t.id]}. It was <i>${CREATURES.find((c) => c.id === t.id)?.name ?? t.id}</i>.`, 5); this.probe = 3; return; } journal.watch(t.id, 'ampyx', 0.25); }
+    for (const t of this.sea.community.small.list) if (t.gone <= 0 && FELT[t.id] && Math.hypot(t.x - p.x, t.z - p.z) < t.length * 0.5 + L * 1.1 && Math.abs(t.y - p.y) < t.length * 0.4 + L * 1.5) { if (journal.of(t.id) === 0) { journal.learn(t.id, 1); hud.tip(`You felt ${FELT[t.id]}. It was <i>${this.called(t.id)}</i>.`, 5); this.probe = 3; return; } journal.watch(t.id, 'ampyx', 0.25); }
   }
   /** Now and then a giant filter feeder passes high overhead. It pushes the water down, slowly, and does no harm. */
   private shade(dt: number): void {
@@ -93,7 +92,7 @@ export class AmpyxLife extends FezouataLife {
   protected override gauge() { return { label: 'Oxygen', level: this.sim.breath, show: this.sim.breath < 0.985 }; }
   protected advice(threat: number): string {
     const { sim, life } = this; if (sim.rake && threat > 0.2) return 'Get out of the dark band, sideways.'; if (threat > 0.2) return this.hidden ? 'Stay still. It feels steps, not you.' : touchStop(); if (sim.stale > 0.25) return 'Turn back to clean mud.'; if (this.quest === 1) return sim.joined === 0 ? 'Follow the arrow. Turn gently, and go round the black mud.' : 'Wait: the others are finding you again.'; if (life.adult) return 'You are full grown.';
-    if (life.stage === 0) return life.food === 0 && !sim.eating ? 'You have no eyes. Orange is the smell of food, drifting down the current. Follow it to where it is strongest.' : life.food < 3 ? 'Good. Stay on the food, and keep feeling for beats in the mud.' : life.food < 6 ? 'Red rings are steps. Their curve shows where they come from. Stand still when they are close.' : ''; if (life.stage === 1 && sim.joined < 0 && sim.line.length) return 'Blue marks are the smell of a line of your own kind. Follow them, and fall in behind the last one.'; if (life.stage === 1 && sim.joined > 0 && life.food < 6) return 'In the middle you are safest, but those ahead have eaten most of the food.'; return '';
+    if (life.stage === 0) return life.food === 0 && !sim.eating ? 'You have no eyes. Orange is the smell of food, drifting down the current. Follow it to where it is strongest.' : life.food < 3 ? 'Good. Stay on the food, and keep feeling for beats in the mud.' : life.food < 6 ? 'Red rings are steps. Their curve shows where they come from. Stand still when they are close.' : ''; if (life.stage === 1 && sim.joined < 0 && sim.line.length) return 'Blue marks are the smell of a line of your own kind. Follow them, and fall in behind the last one.'; if (life.stage === 1 && sim.joined > 0 && life.food < 6) return 'In the middle you are safest. The one in front finds the most food, and meets danger first.'; return '';
   }
 
   protected draw(): void {

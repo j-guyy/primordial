@@ -27,7 +27,7 @@ export const ZAGORA: Rock = {
     if (id === 'carcinosoma') {
       // The limbs of one side, a few loose ones, and bits of the back, not where they were in life.
       const at = (keep: (x: number, y: number, z: number) => boolean, x: number, z: number, yaw: number, lay = 0) => pieces(add(fezouataFlock(id, 1, 2)), keep).set(0, { x, y: 0.4 + lay, z }, size, yaw, 0, 1.4, 0.3, 0.2);
-      at((x, _, z) => x > 0.085 && z > 0.02, -2.2, 1.2, 3.5); at((x, _, z) => x < -0.085 && z > 0.14, 0.9, 2.6, 2.7); at((x, _, z) => Math.abs(x) < 0.12 && z > -0.12 && z < -0.03, 1.6, -1.8, 0.6); at((x, _, z) => x > -0.03 && x < 0.13 && z > -0.02 && z < 0.06, -1.6, -2.6, 2.2); return;
+      at((x, _, z) => x > 0.1 && z > 0.19, -2.2, 1.2, 3.5); at((x, _, z) => x < -0.085 && z > 0.14, 0.9, 2.6, 2.7); at((x, _, z) => Math.abs(x) < 0.12 && z > -0.12 && z < -0.03, 1.6, -1.8, 0.6); at((x, _, z) => x > -0.03 && x < 0.13 && z > -0.02 && z < 0.06, -1.6, -2.6, 2.2); return;
     }
     // The whole line as it walked, nose to tail along a bend, with a gap where one was lost.
     const f = add(fezouataFlock('ampyx', young + 1, 1.8)), gap = young > 1 && young < 11 ? Math.ceil(young * 0.55) : 99, step = Math.min(1.32, 10.4 / Math.max(1, young + (gap < 99 ? 1 : 0))), all = young + (gap < 99 ? 1 : 0); for (let i = 0; i <= young; i++) { const u = (i >= gap ? i + 1 : i) - all / 2, z = u * step, x = 1.5 * Math.sin(z * 0.42) + 0.5, turn = Math.atan2(-1.5 * 0.42 * Math.cos(z * 0.42), -1); f.set(i, { x, y: 0.4, z }, size * (i ? 0.88 + 0.12 * Math.sin(i * 2.7) : 1), turn + 0.09 * Math.sin(i * 1.9), 0, i, 0.4); }

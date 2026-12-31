@@ -77,7 +77,7 @@ class CloudPainter {
   }
   forget(): void { this.took.clear(); }
   update(dt: number, eye: { x: number; y: number; z: number }, sea: Clouds, t: number, nets: Net[], scale: number, reach: number): void {
-    const { seat, wake, per, r } = this, S = sea.S, big = per < 60 ? 1.25 : 1; this.near.value = 2.8 * scale; this.far.value = 9.5 * scale;
+    const { seat, wake, per, r } = this, S = sea.S, big = per < 60 ? 1.25 : 1; this.near.value = 6.5 * scale; this.far.value = 17 * scale;
     if (this.fade > 0.01) for (const c of sea.near(eye, t)) {
       if (Math.hypot(c.middle.x - eye.x, c.middle.z - eye.z) > reach + 260 * S) continue;
       const colour = c.silt ? SILT : FOOD, L = c.nodes, thin = lerp(0.35, 1, Math.min(1, c.rich)) * this.fade; let gone = this.took.get(c.key); if (!gone) this.took.set(c.key, gone = new Float32Array(NODES * per));
@@ -146,10 +146,10 @@ class Sheet {
 export class FezouataCompany implements Company {
   readonly root = new THREE.Group(); readonly storm = new Storm(); readonly small: Dwellers; readonly drift: Drift; readonly painter: CloudPainter; clouds = new Clouds(40, 5); /** Seconds that the clouds have drifted. */ time = 0; readonly nets: Net[] = []; /** The hunters of whoever is being played. */ near: Local[] = []; /** Whether storms may come up. */ running = false; /** How large the player sees the world. */ scale = 1; me = new THREE.Vector3();
   /** Patches of stirred-up silt that hide whatever is inside: where, how wide and for how long. */ readonly murk: { x: number; y: number; z: number; r: number; left: number }[] = [];
-  /** Smells, food and trails for an animal without eyes. */ readonly felt: Dust; /** How large an animal without eyes is, for how close to the camera these fade away. */ readonly lens = uniform(1); readonly crumbs: Dust; readonly marks: Dust; private clock = 0; private ground: Terrain; private next: Clouds | null = null; private plough = 0;
+  /** Smells, food and trails for an animal without eyes. */ readonly felt: Dust; /** How large an animal without eyes is, for how close to the camera these fade away. */ readonly lens = uniform(1); readonly crumbs: Dust; readonly mud: Dust; private wide = uniform(8); readonly marks: Dust; private clock = 0; private ground: Terrain; private next: Clouds | null = null; private plough = 0;
   constructor(terrain: Terrain, solids: Solids, low: boolean) {
     this.ground = terrain; this.small = new Dwellers(terrain, solids, low ? 0.5 : 0.9, low ? 0.72 : 1, rng(478), FEZOUATA); this.drift = new Drift(low ? 0.6 : 1); this.painter = new CloudPainter(low);
-    this.felt = new Dust(420, { near: this.lens.mul(3), soft: 0, fog: false }); this.crumbs = new Dust(480, { near: this.lens.mul(2), soft: 0.2 }); this.marks = new Dust(70, { near: this.lens.mul(2), soft: 0.12, fog: false, tall: 0.45 }); this.root.add(this.small.root, this.drift.root); this.storm.wait = 150;
+    this.felt = new Dust(420, { near: this.lens.mul(3), soft: 0, fog: false }); this.crumbs = new Dust(480, { near: this.lens.mul(2), soft: 0.2 }); this.mud = new Dust(low ? 90 : 150, { near: this.wide, soft: 0 }); this.marks = new Dust(70, { near: this.lens.mul(2), soft: 0.12, fog: false, tall: 0.45 }); this.root.add(this.small.root, this.drift.root); this.storm.wait = 150;
   }
   /** Above this a swimmer is clear of a storm's silt. */
   get top(): number { return this.ground.height(this.me.x, this.me.z) + 30 + 34 * Math.pow(this.scale, 0.8); }
@@ -168,6 +168,8 @@ export class FezouataCompany implements Company {
     if ((this.plough -= dt) < 0) { this.plough = 0.25; for (const t of this.small.list) if (t.id === 'megistaspis' && t.gone <= 0 && t.speed > 1 && t.need.doing === 'feed' && Math.hypot(t.x - me.x, t.z - me.z) < 120) { const h = t.length * 0.4; this.ground.dig(t.x + Math.sin(t.yaw) * h, t.z + Math.cos(t.yaw) * h, t.length * 0.24, 0.35, 0.7); if (Math.random() < 0.05) this.small.pasture.drop(t.x - Math.sin(t.yaw) * t.length, t.z - Math.cos(t.yaw) * t.length, 5); } }
   }
   /** Inside a patch of silt that somebody stirred up, 0 to 1. */
+  /** Draws the stirred-up silt: it billows out, hangs, and thins away. */
+  billow(scale: number): void { this.wide.value = 7 * scale; const n = this.mud.count > 100 ? 26 : 16; for (const m of this.murk) { const k = this.clock, fade = clamp(m.left / 3); for (let i = 0; i < n; i++) { const a = i * 2.4 + m.x, u = Math.sqrt((i + 0.5) / n), h = ((i * 7) % n) / n; this.mud.add(m.x + Math.cos(a + k * 0.05) * u * m.r, m.y + (h - 0.35) * m.r * 0.9 + Math.sin(k * 0.4 + i) * m.r * 0.05, m.z + Math.sin(a + k * 0.05) * u * m.r, m.r * (0.75 + 0.35 * Math.sin(i * 1.7)) * (1.5 - 0.4 * fade), SILT, 0.55 * fade * (1 - 0.35 * u)); } } }
   clouded(p: { x: number; y: number; z: number }): number { let v = 0; for (const m of this.murk) v = Math.max(v, clamp((m.r - Math.hypot(m.x - p.x, (m.y - p.y) * 1.3, m.z - p.z)) / (m.r * 0.35)) * clamp(m.left / 2)); return v; }
   stinging() { return null; }
   *outlines(): Generator<Body> {
@@ -186,11 +188,11 @@ export function buildFezouata(terrain: Terrain, density: number): { group: THREE
   const valve = new Kit(0.7); valve.surface(9, 20, (u, v) => { const a = v * 6.2832, r = 0.02 + 0.98 * u; return [Math.sin(a) * 0.52 * r, 0.15 * Math.sqrt(Math.max(0, 1 - r ** 2.4)), Math.cos(a) * 0.45 * r]; }, { color: (u, v) => { const k = 0.62 + 0.38 * u - 0.3 * Math.pow(Math.abs(Math.cos(v * 6.2832 * 14)), 6) * u; return [0.42 * k, 0.37 * k, 0.28 * k]; } });
   const hole = new Kit(0.7); hole.surface(9, 16, (u, v) => { const a = v * 6.2832, r = 0.09 + 0.41 * u, h = 0.2 * Math.exp(-(((r - 0.2) / 0.1) ** 2)) - 0.16 * Math.exp(-((r / 0.13) ** 2)); return [Math.sin(a) * r, h, Math.cos(a) * r]; }, { color: (u) => { const k = smooth(0, 0.3, u); return [0.015 + 0.2 * k, 0.015 + 0.19 * k, 0.014 + 0.145 * k]; } });
   things.push(new Lying(terrain, plain(emptyShell(new Kit(low ? 0.6 : 0.9))), skin, 60, strew(260, () => 2 + rand() * 3, 0.3, -0.06), !low), new Lying(terrain, plain(valve), skin, many(420), strew(4200, () => 0.4 + rand() ** 2 * 0.9, 0.9, 0.02, 8), !low), new Lying(terrain, plain(hole), skin, many(420), strew(4200, () => 0.5 + rand() * 0.9, 0.1, 0, 7), false));
-  for (const t of things) group.add(t.mesh); const sheet = new Sheet(), company = new FezouataCompany(terrain, solids, low), S = company.storm; group.add(sheet.mesh, company.painter.group, company.felt.mesh, company.crumbs.mesh, company.marks.mesh); let before = performance.now(), inside = 0, eyeY = 0;
+  for (const t of things) group.add(t.mesh); const sheet = new Sheet(), company = new FezouataCompany(terrain, solids, low), S = company.storm; group.add(sheet.mesh, company.painter.group, company.felt.mesh, company.crumbs.mesh, company.marks.mesh, company.mud.mesh); let before = performance.now(), inside = 0, eyeY = 0;
   return { group, obstacles, solids, company,
     update(eye, me) {
       const now = performance.now(), dt = Math.min(0.05, (now - before) / 1000); before = now; eyeY = eye.y; const big = me.scale, blind = veil.on.value; things.forEach((t, i) => t.update(eye, clamp((i < 2 ? 170 : 95) * Math.pow(Math.max(0.4, big), 0.6), 60, i < 2 ? 620 : 260)));
-      company.painter.group.visible = blind < 0.6; if (blind < 0.6) company.painter.update(dt, me.position, company.clouds, company.time, company.nets, big, 420 * Math.pow(Math.max(1, big), 0.65)); company.felt.send(); company.crumbs.send(); company.marks.send(); sheet.update(eye, big, S.murk * 2 * (1 - blind), company.top);
+      company.painter.group.visible = blind < 0.6; if (blind < 0.6) company.painter.update(dt, me.position, company.clouds, company.time, company.nets, big, 420 * Math.pow(Math.max(1, big), 0.65)); company.felt.send(); company.crumbs.send(); company.marks.send(); if (blind < 0.6) company.billow(big); company.mud.send(); sheet.update(eye, big, S.murk * 2 * (1 - blind), company.top);
     },
     weather() { inside = company.buried(eyeY); const open = 1 - veil.on.value; return { murk: clamp(S.murk * 0.12 + inside * 0.44) * open, dark: S.dark * 0.8 * open, roar: S.roar, x: S.x * S.push * 9 * open, z: S.z * S.push * 9 * open, warm: inside * 0.35 * open, fall: 0 }; } };
 }

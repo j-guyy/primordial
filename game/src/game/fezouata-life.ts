@@ -37,7 +37,9 @@ export abstract class FezouataLife extends Chapter<FezouataCompany> {
   get ground() { return (x: number, z: number) => this.sea.terrain.height(x, z); }
   /** The body of the player, and those that live only in this life. */ protected abstract body(): Body | null;
   override *outlines(): Generator<Body> { const b = this.life.alive ? this.body() : null; if (b) yield b; for (const h of this.hunters) if (this.present(h)) yield stalker(h.id, h.mind, h.local.length, h.after ?? this.player.position); }
-  override get dangers() { const p = this.player.position; return [this.threat(p, this.going.speed, 0.6 + this.life.length * 0.5), ...this.hunters.filter((h) => this.present(h) && h.mind.mood !== 'roam').map((h) => ({ x: h.mind.x, y: h.mind.y, z: h.mind.z, speed: 40, reach: h.after && h.mind.mood === 'notice' ? h.local.length * 0.15 : 3 + h.local.length * 0.45 }))]; }
+  override get dangers() { const p = this.player.position; return [this.threat(p, this.going.speed, this.alarm), ...this.hunters.filter((h) => this.present(h) && h.mind.mood !== 'roam').map((h) => ({ x: h.mind.x, y: h.mind.y, z: h.mind.z, speed: 40, reach: h.after && h.mind.mood === 'notice' ? h.local.length * 0.15 : 3 + h.local.length * 0.45 }))]; }
+
+  /** How close others let the player come before they flee. */ protected get alarm(): number { return 0.6 + this.life.length * 0.5; }
 
   begin(first = false): void {
     const { life, sea } = this, C = sea.community; life.restart(); this.pause = 0; this.act = this.part = 0; this.quest = 0; this.done = life.adult; this.aim = null; this.state = ''; this.hidden = false; let x = 0, z = 0, yaw = 1.1;
@@ -75,7 +77,7 @@ export abstract class FezouataLife extends Chapter<FezouataCompany> {
       if (m.mood === 'roam') { h.after = null; if (m.ready && !h.meal && h.full <= (h.keen && mine && !this.hidden ? -PATIENCE : 0)) { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (!h.keen || !mine || this.hidden || d > m.how.sight) h.after = C.small.quarry(MENU[h.id], m, m.how.sight * 0.8); } }
       const t = h.after, prey = t ? { x: t.x, y: t.y, z: t.z, vx: Math.sin(t.yaw) * t.speed, vz: Math.cos(t.yaw) * t.speed, length: t.length, speed: 14, hidden: false, wanted: t.gone <= 0 && !t.held } : { x: p.x, y: p.y, z: p.z, vx: this.going.x, vz: this.going.z, length: life.length, speed: this.going.speed, hidden: this.hidden, wanted: mine };
       const got = m.update(dt, prey, this.ground, Math.min(this.roam.far * 0.7, m.how.sight * 1.4));
-      if (t) { if (m.mood === 'notice') m.timer = Math.min(m.timer, 0.8); if (got) { h.meal = t; t.held = true; h.eat = 2.6; h.after = null; if (this.onScreen(new THREE.Vector3(m.x, m.y, m.z)) && Math.hypot(m.x - p.x, m.z - p.z) < m.how.sight && playing && this.once('feast' + h.id)) hud.tip(`${CALLED[h.id].replace(/^a/, 'A')} has caught <i>${CREATURES.find((c) => c.id === t.id)?.name ?? 'something'}</i>. While it eats, it leaves you alone.`, 5); } else if (m.escaped > gone) { m.leave = Math.min(m.leave, 4 + Math.random() * 4); h.keen ||= Math.random() < 0.5; h.after = null; } }
+      if (t) { if (m.mood === 'notice') m.timer = Math.min(m.timer, 0.8); if (got) { h.meal = t; t.held = true; h.eat = 2.6; h.after = null; if (this.onScreen(new THREE.Vector3(m.x, m.y, m.z)) && Math.hypot(m.x - p.x, m.z - p.z) < m.how.sight && playing && this.once('feast' + h.id)) hud.tip(`${CALLED[h.id].replace(/^a/, 'A')} has caught <i>${this.called(t.id)}</i>. While it eats, it leaves you alone.`, 5); } else if (m.escaped > gone) { m.leave = Math.min(m.leave, 4 + Math.random() * 4); h.keen ||= Math.random() < 0.5; h.after = null; } }
       else {
         if (m.level > level) { level = m.level; angle = Math.atan2(m.x - p.x, m.z - p.z); } if (m.escaped > gone) { h.keen = got; for (const o of this.hunters) o.peace = Math.max(o.peace, got ? 45 : 26); }
         if (playing && was === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(CARD[h.id], 1); hud.tip(`${CALLED[h.id].replace(/^a/, 'A')} has seen you. ${this.escape(h.id)}`, 5); }
@@ -94,6 +96,7 @@ export abstract class FezouataLife extends Chapter<FezouataCompany> {
   private ended(title: string, text: string): void { this.aim = null; this.onSave(); this.after(() => { if (!this.life.alive) this.card(title, text, this.life.stage ? 'Start again from your last size' : 'Start again'); }, 1.8); }
 
   protected fed(): void { const { life, sea } = this; life.eat(); sea.journal.learn(this.id, 1); sea.journal.learn(this.id, 2); this.onSave(); }
+  /** A name as it reads in the middle of a sentence. */ protected called(id: string): string { return (CREATURES.find((c) => c.id === id)?.name ?? 'something').replace(/^A /, 'a '); }
   protected long(l = this.life.length): string { return l < 10 ? `${l.toFixed(1)} cm` : l < 100 ? `${l.toFixed(0)} cm` : `${(l / 100).toFixed(1)} m`; }
   protected bigger(title: string, news = ''): void { const { life, sea } = this; sea.sound.cue('find'); sea.hud.toast(`<b>${title}</b> You are now ${this.long(life.now.length)} long.${news}`, 6); if (life.adult && !this.done) { this.done = true; sea.journal.learn(this.id, 3); life.grace = Math.max(life.grace, 6); this.pause = 7; } this.onSave(); }
   /** The last chapter is over. */

@@ -63,7 +63,7 @@ export const FEZOUATA: Creature[] = [
     id: 'pseudoangustidontus', name: 'Pseudoangustidontus', full: 'Pseudoangustidontus', kind: 'Relative of Anomalocaris', size: 'Not known. About 50 cm here', lengthCm: 50, ready: true,
     intro: 'A second animal that strained the water with combs, in the same sea as the giant.', toObserve: LOOK, toUnderstand: AGAIN,
     lived: [{ text: 'It fed on small drifting life, as <i>Aegirocassis</i> did.', evidence: 'inferred', source: NET }, { text: 'Where it feeds here, a cloud is thick, and soon used up. That is our guess.', evidence: 'guess' }],
-    known: [{ text: 'It is known from its comb-like front limbs. Its size and its body are our guess.', evidence: 'guess', source: NET }],
+    known: [{ text: 'It is known from its comb-like front limbs. Its size and its body are our guess.', evidence: 'guess', source: NET }, { text: 'Front limbs from this rock belong to several kinds of animals that strained the water, so there was plenty to strain.', evidence: 'fossil', source: NET }],
   },
   {
     id: 'megistaspis', name: 'Megistaspis', full: 'Megistaspis hammondi', kind: 'Trilobite', size: 'About 28 cm without its tail spine', lengthCm: 28, ready: true,
@@ -73,13 +73,13 @@ export const FEZOUATA: Creature[] = [
   },
   {
     id: 'asaphellus', name: 'Asaphellus', full: 'Asaphellus aff. jujuanus', kind: 'Trilobite', size: 'About 4 to 6 cm long', lengthCm: 6, ready: true, intro: 'A smooth, oval trilobite, one of the crowd on this sea floor.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It walked on the silt. What it ate is not known; here it picks through the mud.', evidence: 'guess' }],
+    lived: [{ text: 'It walked on the silt. What it ate is not known; here it picks through the mud.', evidence: 'guess' }, { text: 'It hurries off when something large comes near. That is our guess too.', evidence: 'guess' }],
     known: [{ text: 'It was found in the same beds as the lines of <i>Ampyx</i>.', evidence: 'fossil', source: LINES }, { text: 'Trilobites from shallower spots here are much smaller than those from deeper ones.', evidence: 'fossil', source: PLACES }],
   },
   {
-    id: 'anacheirurus', name: 'Anacheirurus', full: 'Anacheirurus adserai', kind: 'Trilobite', size: 'About 3 to 5 cm long', lengthCm: 5, ready: true, intro: 'A narrow trilobite with free, spiny ends along its sides.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It walked on the silt. That it caught small animals there is our guess.', evidence: 'guess' }],
-    known: [{ text: 'It is listed among the trilobites of this rock, and legs of some have been found.', evidence: 'fossil', source: wiki('Fezouata_Formation') }],
+    id: 'anacheirurus', name: 'Anacheirurus', full: 'Anacheirurus adserai', kind: 'Trilobite', size: 'About 4 to 6 cm long', lengthCm: 5, ready: true, intro: 'A narrow trilobite with free, spiny ends along its sides.', toObserve: LOOK, toUnderstand: AGAIN,
+    lived: [{ text: 'It walked on the silt. That it caught small animals there is our guess.', evidence: 'guess' }, { text: 'Here it is one of the catches of the big rake. That is our guess.', evidence: 'guess' }],
+    known: [{ text: 'It is listed among the trilobites of this rock, and legs of some have been found.', evidence: 'fossil', source: wiki('Fezouata_Formation') }, { text: 'At one spot in this rock, trilobites of about this size are what is mostly found.', evidence: 'fossil', source: PLACES }],
   },
   {
     id: 'sagenograptus', name: 'Sagenograptus', full: 'Sagenograptus murrayi', kind: 'Floating colony, a graptolite', size: 'About 5 to 12 cm across here', lengthCm: 12, ready: true, intro: 'A net of thin branches, with a tiny animal in every notch.', toObserve: LOOK, toUnderstand: AGAIN,
@@ -88,55 +88,55 @@ export const FEZOUATA: Creature[] = [
   },
   {
     id: 'cephalopod', name: 'A small cephalopod', full: 'A small straight-shelled cephalopod', kind: 'Relative of squid and nautilus', size: 'Shell about 4 cm long and 6 mm wide', lengthCm: 4, ready: true, intro: 'A narrow shell with soft arms at one end. The giants of this family came later.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It hangs in the open water here and darts backwards. That is our guess, from living relatives.', evidence: 'guess' }],
+    lived: [{ text: 'It hangs in the open water here and darts backwards. That is our guess, from living relatives.', evidence: 'guess' }, { text: 'What it caught is not known.', evidence: 'guess' }],
     known: [{ text: 'One empty shell, 39 mm long, had become a home: a colony of tiny animals in tubes grew on it.', evidence: 'fossil', source: SHELL }, { text: 'The shells lying on the mud here are twice as long as an <i>Ampyx</i>.', evidence: 'inferred', source: SHELL }],
   },
   {
-    id: 'marrellid', name: 'A marrellid', full: 'A marrellid, a relative of Furca', kind: 'Early arthropod', size: 'About 1 to 2 cm long here', lengthCm: 2, ready: true, intro: 'A spiny little relative of <i>Marrella</i> from the Burgess Shale, 25 million years later.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It moved about close to the floor in large numbers. How it lived is our guess.', evidence: 'guess', source: MARRELLID }],
-    known: [{ text: 'Hundreds have been found in this rock, so it was one of the common animals.', evidence: 'fossil', source: MARRELLID }],
+    id: 'marrellid', name: 'A marrellid', full: 'A marrellid, a relative of Furca', kind: 'Early arthropod', size: 'About 1 to 2 cm long here', lengthCm: 2, ready: true, intro: 'A spiny little relative of <i>Marrella</i> from the Burgess Shale, 30 million years later.', toObserve: LOOK, toUnderstand: AGAIN,
+    lived: [{ text: 'It moved about close to the floor in large numbers. How it lived is our guess.', evidence: 'guess', source: MARRELLID }, { text: 'Here it is prey for the young sea scorpion. That is our guess.', evidence: 'guess' }],
+    known: [{ text: 'It has been found in large numbers in this rock, so it was one of the common animals.', evidence: 'fossil', source: MARRELLID }, COLOUR],
   },
   {
     id: 'setapedites', name: 'Setapedites', full: 'Setapedites abundantis', kind: 'Early relative of spiders and horseshoe crabs', size: '4 to 7 mm long without its tail spine', lengthCm: 0.6, ready: true, intro: 'As long as a grain of rice, and there were very many of them.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'What it did all day is not known. Here it hops over the mud in small crowds.', evidence: 'guess' }],
+    lived: [{ text: 'What it did all day is not known. Here it hops over the mud in small crowds.', evidence: 'guess' }, { text: 'Here it is the first prey of a very young sea scorpion. That is our guess.', evidence: 'guess' }],
     known: [{ text: 'It has no eyes that can be seen in the fossils.', evidence: 'fossil', source: SETA }, { text: 'It helps to show how the head of spiders, scorpions and horseshoe crabs came about.', evidence: 'inferred', source: SETA }],
   },
   {
     id: 'babinka', name: 'Babinka', full: 'Babinka', kind: 'Clam', size: 'About 1 cm long', lengthCm: 1.2, ready: true, intro: 'A small clam, half sunk in the silt.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It sat in the mud. How deep, and that it shuts when touched, are our guess.', evidence: 'guess' }],
-    known: [{ text: 'About a third of the shells that were studied have small holes bored into them, probably by a worm that lived on the clam.', evidence: 'fossil', source: BORED }],
+    lived: [{ text: 'It sat in the mud. How deep, and that it shuts when touched, are our guess.', evidence: 'guess' }, { text: 'Here it takes its food from the water just above the mud, as many clams do today.', evidence: 'guess' }],
+    known: [{ text: 'About a third of the shells that were studied have small holes bored into them, probably by a worm that lived on the clam.', evidence: 'fossil', source: BORED }, COLOUR],
   },
   {
     id: 'rhopalocystis', name: 'Rhopalocystis', full: 'Rhopalocystis', kind: 'Early relative of sea lilies', size: 'About 3 cm tall here', lengthCm: 3.5, ready: true, intro: 'A small bud on a stalk, held up into the current.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It stood on the floor and caught food that the water brought. It leans the way the current runs.', evidence: 'inferred', source: wiki('Eocrinoidea') }],
-    known: [{ text: 'It belongs to a group that is now extinct, on the same branch of life as starfish and sea lilies.', evidence: 'inferred', source: wiki('Eocrinoidea') }],
+    lived: [{ text: 'It stood on the floor and caught food that the water brought.', evidence: 'inferred', source: wiki('Eocrinoidea') }, { text: 'Here it leans the way the water runs, and bends when it is touched. That is our guess.', evidence: 'guess' }],
+    known: [{ text: 'It belongs to a group that is now extinct, on the same branch of life as starfish and sea lilies.', evidence: 'inferred', source: wiki('Eocrinoidea') }, COLOUR],
   },
   {
     id: 'villebrunaster', name: 'Villebrunaster', full: 'Villebrunaster fezouataensis', kind: 'Early relative of starfish', size: 'About 2 to 4 cm across here', lengthCm: 4, ready: true, intro: 'Five broad arms, from the time when starfish were just beginning.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'How it lived is not settled. Here it lies on the silt with its arms spread.', evidence: 'guess' }],
-    known: [{ text: 'It was first named <i>Cantabrigiaster</i>. Its arms still look much like those of a sea lily, and lack parts that all later starfish have.', evidence: 'fossil', source: STAR }],
+    lived: [{ text: 'How it lived is not settled. Here it lies on the silt with its arms spread.', evidence: 'guess' }, { text: 'That it held on with many small feet is our guess, from living starfish.', evidence: 'guess' }],
+    known: [{ text: 'It was described as <i>Cantabrigiaster</i> in 2021, and is now called <i>Villebrunaster</i>.', evidence: 'fossil', source: STAR }, { text: 'Its arms still look much like those of a sea lily, and lack parts that all later starfish have.', evidence: 'fossil', source: STAR }],
   },
   {
     id: 'selkirkia', name: 'Selkirkia', full: 'Selkirkia tsering', kind: 'Worm in a tube', size: 'About 2 to 4 cm long here', lengthCm: 3.5, ready: true, intro: 'A worm that lived in a stiff cone, open at both ends.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It lived in the mud, with its spiny snout sticking out. That is worked out from its relatives.', evidence: 'inferred', source: wiki('Selkirkia') }],
-    known: [{ text: 'Such worms were known from the Cambrian. This one shows that they lived on for some 25 million years more.', evidence: 'fossil', source: SELK }],
+    lived: [{ text: 'It lived in the mud, with its spiny snout sticking out. That is worked out from its relatives.', evidence: 'inferred', source: wiki('Selkirkia') }, { text: 'What it ate here is not known.', evidence: 'guess' }],
+    known: [{ text: 'The tube was open at both ends.', evidence: 'fossil', source: SELK }, { text: 'Such worms were known from the Cambrian. This one shows that they lived on for some 25 million years more.', evidence: 'fossil', source: SELK }],
   },
   {
     id: 'calvapilosa', name: 'Calvapilosa', full: 'Calvapilosa kroegeri', kind: 'Early mollusc', size: 'From about 1.5 to 12 cm long', lengthCm: 7, ready: true, intro: 'A slug with one small shell plate over its head, and stiff hairs everywhere else.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It crept over the floor and scraped up food with a toothed tongue.', evidence: 'inferred', source: HAIR }],
-    known: [{ text: 'It has more than a hundred rows of teeth, and helps to show what the ancestor of chitons looked like.', evidence: 'fossil', source: HAIR }],
+    lived: [{ text: 'It crept over the floor and scraped up food with a toothed tongue.', evidence: 'inferred', source: HAIR }, { text: 'That its hairs kept hunters off is our guess.', evidence: 'guess' }],
+    known: [{ text: 'It has more than a hundred rows of teeth.', evidence: 'fossil', source: HAIR }, { text: 'It helps to show what the ancestor of chitons looked like.', evidence: 'inferred', source: HAIR }],
   },
   {
     id: 'plumulites', name: 'Plumulites', full: 'Plumulites bengtsoni', kind: 'Armoured worm', size: 'About 2 to 3 cm long here', lengthCm: 3, ready: true, intro: 'A bristle worm under rows of small overlapping plates.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It crawled over the floor on its bristles.', evidence: 'inferred', source: PLUM }],
-    known: [{ text: 'For more than a century nobody knew what these plates belonged to. A fossil from here kept the soft body, and it is a bristle worm.', evidence: 'fossil', source: PLUM }],
+    lived: [{ text: 'It crawled over the floor on its bristles.', evidence: 'inferred', source: PLUM }, { text: 'Here the sea scorpion hunts it. That is our guess.', evidence: 'guess' }],
+    known: [{ text: 'For more than a century nobody knew what these plates belonged to.', evidence: 'fossil', source: PLUM }, { text: 'A fossil from here kept the soft body, and it is a bristle worm.', evidence: 'fossil', source: PLUM }],
   },
 ];
 
 /** What the open rock teaches here. */
 export const FEZOUATA_NOTES: Note[] = [
   { text: 'Storms laid down thin sheets of silt here, and buried what lay on the floor. The sea was perhaps 30 to 150 m deep.', evidence: 'inferred', source: WEB },
-  { text: 'Most animals of this rock were already dead and decaying when they were buried. You were an exception, and so were the lines of <i>Ampyx</i>.', evidence: 'inferred', source: DECAY },
+  { text: 'Most animals of this rock were already dead and decaying when they were buried. The lines of <i>Ampyx</i> were an exception.', evidence: 'inferred', source: DECAY },
   { text: 'The red and yellow are rust. A mineral called pyrite grew in the bodies, and turned to iron oxide much later.', evidence: 'fossil', source: PLACES },
 ];
 export const FEZOUATA_REMAINS: Record<string, { name: string; note: Note }> = {

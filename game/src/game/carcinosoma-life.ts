@@ -14,7 +14,7 @@ import type { FezouataCompany } from '../world/fezouata.ts';
 const FULL = 25, FINS: Fins = { cruise: 42, dash: 92, turn: 2.8, climb: 34, keel: 1.5, ceiling: 95, dashTime: 1.8, rest: 5, bulk: { front: 12.5, back: 12.5, wide: 4, tall: 1.6 } };
 const PREY = ['setapedites', 'marrellid', 'ampyx', 'plumulites', 'selkirkia', 'anacheirurus', 'asaphellus', 'cephalopod', 'calvapilosa'];
 /** Seconds that animals are driven out of the mud before the storm breaks, and how many catches it asks for. */
-const DRIVEN = 42, NEED = 3;
+const DRIVEN = 42, NEED = 5;
 
 /** One life as a young sea scorpion: it drops on its prey from above. Come down steeply and the water stays clear; come in flat and the mud flies. */
 export class CarcinosomaLife extends FezouataLife {
@@ -24,6 +24,7 @@ export class CarcinosomaLife extends FezouataLife {
   protected body(): Body { return swimmer(this.player, { player: true, touches: this.lunge?.prey ? [this.lunge.prey] : this.held ? [this.held] : [] }); }
   override get clasped() { return [this.held]; }
   protected settle(x: number, z: number, yaw: number): void { this.release(); this.lunge = null; this.cool = this.stir = 0; this.player.size = this.life.length / FULL; this.player.place(x, z, yaw, 2 + this.life.length * 1.1); }
+  /** Seen from the side it is noticed from far off, and from above hardly at all. */ protected override get alarm(): number { const L = this.life.length; return 0.5 + L * lerp(1.9, 0.35, clamp(this.player.altitude / (L * 1.3 + 1.5))); }
   private release(): void { if (this.held) { this.held.held = false; this.held.fear = 2; } this.held = null; }
   private suits(t: Dweller): boolean { return PREY.includes(t.id) && t.gone <= 0 && !t.held && worth(t.length, this.life.length); }
   override forage() { return closest(this.player.position, this.sea.community.small.list.filter((t) => this.suits(t))); }
@@ -33,8 +34,8 @@ export class CarcinosomaLife extends FezouataLife {
   protected live(dt: number, playing: boolean): void {
     const { life, player: b, sea } = this, C = sea.community, c = sea.controls, i = c.read(), p = b.position, able = playing && life.alive && !this.dying, L = life.length, S = C.storm; b.size = L / FULL; this.cool -= dt; this.stir -= dt; this.stirred -= dt;
     if (!life.alive) { this.release(); this.lunge = null; p.y = Math.max(p.y - dt * 4, this.ground(p.x, p.z) + L * 0.06); this.act = damp(this.act, 0.6, 2, dt); return; }
-    if (able) { if (sea.calm || life.stage === 0) life.energy = Math.min(1, life.energy + dt * 0.05); else if (life.hunger(dt * (this.quest === 1 ? 0.3 : 0.62))) { life.alive = true; life.deaths--; this.kill('Starved', `<p>A bigger hunter needs bigger prey, and more of it.</p><p>How long it could go without food is not known, so this end is our guess.</p>${GUESS}`); return; } }
-    const press = able && c.holding('KeyF', 'moult'), shed = life.ready && press && !this.held && !this.lunge; if (life.moult(dt, shed)) { this.was = true; life.soft = 0.8; this.part = 0; sea.sound.cue('crack'); this.bigger('You have shed your skin', ['', ' You are soft for a while: keep still, or hide in stirred-up mud.', ' Bigger prey now pays: trilobites, and the swimmers up in open water.', ''][life.stage]); }
+    if (able) { if (sea.calm || life.stage === 0) life.energy = Math.min(1, life.energy + dt * 0.05); else if (life.hunger(dt * (this.quest === 1 ? 0.4 : 0.95))) { life.alive = true; life.deaths--; this.kill('Starved', `<p>A bigger hunter needs bigger prey, and more of it.</p><p>How long it could go without food is not known, so this end is our guess.</p>${GUESS}`); return; } }
+    const press = able && c.holding('KeyF', 'moult'), shed = life.ready && press && !this.held && !this.lunge; if (life.moult(dt, shed)) { this.was = true; life.soft = 0.8; life.grace = Math.max(life.grace, 7); this.part = 0; sea.sound.cue('crack'); this.bigger('You have shed your skin', ['', ' You are soft for a while: keep still, or hide in stirred-up mud.', ' Bigger prey now pays: trilobites, and the swimmers up in open water.', ''][life.stage]); }
     if (press && !this.was && !life.ready && this.cool <= 0 && !this.held && !this.lunge && life.soft < 0.45) this.pounce(); this.was = press;
     if (this.lunge) this.fall(dt); else { b.pace = (1 - 0.35 * life.soft) * (this.held ? 0.7 : 1); const up = (i.swim ? 1 : 0) - (i.dig ? 1 : 0); b.update(dt, shed || !able ? { x: 0, z: 0, up: this.dying ? -1 : 0, dash: false } : { x: i.x, z: i.z, up, dash: c.dash }, sea.near); if (able && i.dig && b.altitude < L * 0.45 + 1.5 && this.stir <= 0) this.muddy(); }
     // A storm drags whoever is down in the silt.
@@ -54,7 +55,7 @@ export class CarcinosomaLife extends FezouataLife {
   }
   private eat(dt: number): void {
     const t = this.held!, { life, player: b, sea } = this, L = life.length, s = Math.sin(b.yaw), c = Math.cos(b.yaw), p = b.position; this.eatTime -= dt; sea.community.small.hold(t, { x: p.x + s * L * 0.42, y: p.y - L * 0.03, z: p.z + c * L * 0.42 }, clamp(this.eatTime / 0.6, 0.05, 1), b.yaw + 1.4); if (this.eatTime > 0) return;
-    sea.community.small.take(t); this.held = null; sea.journal.learn(t.id, 1); sea.journal.learn(t.id, 2); life.energy = Math.min(1, life.energy + 0.32); const v = clamp(t.length / (L * 0.28), 0.34, 1); this.part += v; if (this.part >= 0.999) { this.part = Math.max(0, this.part - 1); this.fed(); } if (this.quest === 1) this.hunt_.caught++;
+    sea.community.small.take(t); this.held = null; sea.journal.learn(t.id, 1); sea.journal.learn(t.id, 2); life.energy = Math.min(1, life.energy + 0.12 + 0.2 * clamp(t.length / (L * 0.28))); const v = clamp(t.length / (L * 0.28), 0.34, 1); this.part += v; if (this.part >= 0.999) { this.part = Math.max(0, this.part - 1); this.fed(); } if (this.quest === 1) this.hunt_.caught++;
   }
 
   protected embark(): void { this.hunt_ = { clock: 0, caught: 0, safe: 0, gamble: false }; const p = this.player.position; this.life.energy = Math.max(this.life.energy, 0.7); this.sea.community.small.gather(p.x, p.z, 12, 70 + this.life.length * 2, this.roam.edge); this.sea.sound.cue('danger'); this.sea.hud.tip(`The floor is trembling. Everything is coming out of the mud before the storm. Catch ${NEED} before the silt closes over you.`, 9); }
@@ -70,7 +71,7 @@ export class CarcinosomaLife extends FezouataLife {
   protected override reach(id: string): boolean { return id !== 'falciscaris' || this.player.altitude < 60; }
   protected advice(threat: number): string {
     const { life } = this, C = this.sea.community, F = key('F', 'Pounce'); if (threat > 0.3) return this.hidden ? 'It cannot see you in the mud cloud. Stay in it.' : this.stir <= 0 ? `Go down and hold ${key('E', 'Dive')} on the mud to stir it up, and hide in it.` : 'Dodge sideways when it shoots forward.'; if (C.buried(this.player.position.y) > 0.4) return `Climb out of the silt. Hold ${key('Space', 'Rise')}.`; if (life.ready) return `You have outgrown your skin. Hold ${F} to shed it.`; if (life.soft > 0.3) return 'Your new skin is soft. You cannot catch anything until it hardens.';
-    if (this.quest === 1) return this.hunt_.gamble ? 'Up, above the silt! Or one more?' : `Caught ${this.hunt_.caught} of ${NEED}`; if (life.adult) return 'You are full grown.'; if (life.stage === 0 && life.food < 2) return this.target() ? `Something small below you. Press ${F}.` : `Swim above the mud and look for small animals. ${key('Space', 'Rise')} rises.`; if (life.stage === 0 && life.food < 4) return 'Rise above your prey first, then pounce: a steep strike leaves the water clear.'; if (life.energy < 0.3) return 'You are starving. Catch something soon.'; if (life.stage === 2 && life.food < 3) return 'Look up: small swimmers with straight shells hang in the open water.'; return '';
+    if (this.quest === 1) return this.hunt_.gamble ? 'Up, above the silt! Or one more?' : `Caught ${this.hunt_.caught} of ${NEED}`; if (life.adult) return 'You are full grown.'; if (life.stage === 0 && life.food < 2) return this.target() ? `Something small below you. Press ${F}.` : `Swim above the mud and look for small animals. ${key('Space', 'Rise')} rises.`; if (life.stage === 0 && life.food < 4) return 'They notice you from the side, but hardly from above. Rise first, then pounce: a steep strike leaves the water clear.'; if (life.energy < 0.3) return 'You are starving. Catch something soon.'; if (life.stage === 2 && life.food < 3) return 'Look up: small swimmers with straight shells hang in the open water.'; return '';
   }
   protected draw(): void { const { player: b, life } = this; this.art.set(0, b.position, life.length, b.yaw, b.pitch, b.phase, life.alive ? 0.35 + clamp(b.speed / 40) * 0.8 : 0.03, this.act, clamp(b.turn * 0.05, -0.25, 0.25), life.alive ? -clamp(b.turn * 0.07, -0.35, 0.35) : 0.6); }
 }
