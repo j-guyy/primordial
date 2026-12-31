@@ -113,22 +113,23 @@ export class Striker {
       this.y = damp(this.y, Math.max(bed(this.x, this.z) + L * 0.1, level - L * 0.07), 8, dt); return out;
     } else if (this.mood === 'back') { // wriggles back, tail first, until the water carries it again
       const s = Math.sin(this.yaw), c = Math.cos(this.yaw), k = this.timer > 0.4 ? 25 : 120; const out_ = Math.max(0.55, -s), z = -c * (this.timer > 0.4 ? 1 : 0.4); this.x += out_ * k * dt; this.z += z * k * dt; this.speed = k; if (this.x > brink(this.z) + LEDGE + 80) { this.mood = 'cruise'; this.timer = 6; } this.y = damp(this.y, Math.max(bed(this.x, this.z) + L * 0.1, level - L * 0.1), 4, dt); return out;
-    } else { this.speed = 0; this.y = damp(this.y, bed(this.x, this.z) + L * 0.1, 6, dt); this.jaw = 0.25 + 0.25 * Math.sin(this.timer * 2.1); return null; }
+    } else { this.speed = 0; this.y = damp(this.y, bed(this.x, this.z) + L * 0.066, 6, dt); this.jaw = 0.25 + 0.25 * Math.sin(this.timer * 2.1); return null; }
     this.turn = damp(this.turn, clamp(wrapAngle(want - this.yaw) * 2.4, -rate, rate), 5, dt); this.yaw = wrapAngle(this.yaw + this.turn * dt); this.speed = damp(this.speed, go, 2.2, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; const e = brink(this.z) + LEDGE + 20; if (this.x < e) this.x = damp(this.x, e, 6, dt); this.x = Math.min(this.x, brink(this.z) + 820);
     const deep = bed(this.x, this.z) + L * 0.12, near = this.mood === 'aim' || this.mood === 'stalk'; this.y = damp(this.y, Math.max(deep, level - (near ? L * 0.1 : L * 0.24)), 1.6, dt); return out;
   }
-  get whole(): number { return (this.bold ? 1.55 : 1.15) * mode.warn; }
+  get whole(): number { return (this.bold ? 2.1 : 1.15) * mode.warn; }
 }
 /** How far up the bank each strike of the last chapter carries it, and how many it takes until it cannot get back. */ export const REACH = [105, 150, 195], TRIES = 3;
 
 export type News = Felt | 'caught' | 'nothing' | 'grown' | 'dry' | 'dried' | 'wet' | 'flood' | 'ebb' | 'parted' | 'hurt' | 'dead' | 'seen' | 'aims' | 'lunges' | 'miss' | 'left' | 'ate' | 'stuck' | 'aground' | 'splash' | 'kin';
 /** Everything on the plain that the rules are about. `life` keeps the sizes, the meals and the wounds. */
 export class Flood {
-  readonly me: Hauler; readonly kin: Hauler; readonly hunter = new Striker(); prey: Prey[] = []; readonly news: News[] = []; level = FULL; goal = FULL; /** 1 for a wet skin, 0 for one that has dried out. */ skin = 1; parched = 0; calm = false; clock = 0; private rain = 0; private readonly life: Life; readonly bed: Bed; private rand: () => number; private dozing = 6; private aims = 0; private kinFed = 14; private low = false;
+  readonly me: Hauler; readonly kin: Hauler; readonly hunter = new Striker(); prey: Prey[] = []; readonly news: News[] = []; level = FULL; goal = FULL; /** 1 for a wet skin, 0 for one that has dried out. */ skin = 1; parched = 0; calm = false; clock = 0; private rain = 0; private readonly life: Life; readonly bed: Bed; private rand: () => number; private dozing = 6; private aims = 0; private kinFed = 14; /** Seconds since the last meal or flood. */ private lean = 0; private low = false;
   constructor(life: Life, bed: Bed = plain, seed = 360) { this.life = life; this.bed = bed; this.me = new Hauler(bed); this.kin = new Hauler(bed); this.rand = rng(seed); }
+  /** Where the river begins, at this place along it. */ shore(z: number): number { return brink(z); }
   depth(x: number, z: number): number { return this.level - this.bed(x, z); }
   begin(): void {
-    const { life, me, hunter: h, kin } = this, S = life.stage; life.restart(); this.skin = 1; this.parched = 0; this.low = false; this.news.length = 0; const start = S === 0 ? { x: brink(0) + 40, z: 40, yaw: -1.62 } : S === 1 ? { x: 120, z: 10, yaw: 1.5 } : { x: 100, z: 20, yaw: 1.57 };
+    const { life, me, hunter: h, kin } = this, S = life.stage; life.restart(); this.skin = 1; this.parched = 0; this.lean = 0; this.rain = 0; this.low = false; this.news.length = 0; const start = S === 0 ? { x: brink(0) + 40, z: 40, yaw: -1.62 } : S === 1 ? { x: 120, z: 10, yaw: 1.5 } : { x: 100, z: 20, yaw: 1.57 };
     me.put(start.x, start.z, start.yaw, life.now.length); kin.put(-560, 560, 2.2, 88); this.level = S === 2 ? 4 : FULL - 5; this.goal = LOW; Object.assign(h, { x: brink(-600) + LEDGE + 180, z: S === 2 ? -340 : -600, yaw: 0.2, mood: 'cruise', timer: 6, off: S === 0 ? 14 : S === 1 ? 8 : 3, prey: null, tries: S === 2 ? h.tries : 0, bold: S === 2, reach: S === 2 ? REACH[Math.min(h.tries, TRIES - 1)] : S === 0 ? 55 : 75, length: S === 0 ? 200 : 235, mark: null, thrash: 0, jaw: 0 }); this.stock();
   }
   /** Fish that the flood has left behind, for this size. */
@@ -148,6 +149,8 @@ export class Flood {
     if (this.rain > 0 && (this.rain -= dt) <= 0) { this.goal = LOW; this.news.push('ebb'); } const was = this.level; this.level += clamp(this.goal - this.level, -dt * (this.level > 8 ? 2.1 : 0.9), dt * 5); if (was > 6 && this.level <= 6 && !this.low) { this.low = true; this.news.push('parted'); } if (this.level > 10) this.low = false;
     const swam = me.ashore, felt = me.update(dt, alive && playing ? h : IDLE, this.level); if (felt) this.news.push(felt); if (swam && !me.ashore) this.news.push('splash'); this.edge(me);
     if (alive && playing) { this.dry(dt); if (h.snap && me.snap > 0.6) this.aims = 0.3; if (this.aims > 0) { this.aims -= dt; if (this.bite()) this.aims = 0; else if (this.aims <= 0) this.news.push('nothing'); } if (life.stage === 0 || life.stage === 1) if (life.grow()) { this.news.push('grown', 'flood'); this.goal = life.adult ? 5 : FULL; this.rain = 7; if (life.adult) this.goal = 6; hunter.off = 12; hunter.length = 235; hunter.reach = 75; if (life.adult) { hunter.bold = true; hunter.reach = REACH[0]; hunter.tries = 0; } this.stock(); } }
+    // When the hollows are nearly fished out, or the player has gone hungry for long, the river comes over the plain again and leaves new fish behind.
+    if (alive && playing && !life.adult && this.goal === LOW && this.low) { this.lean += dt; const few = life.stage === 0 && this.prey.filter((p) => p.pool >= 0 && p.gone <= 0).length < 4; if ((few && this.lean > 6) || this.lean > 100) { this.lean = 0; this.goal = FULL; this.rain = 9; this.news.push('flood'); for (const p of this.prey) if (p.gone > 0) p.gone = 5; } }
     for (const p of this.prey) this.swim(p, dt); this.other(dt);
     const told = hunter.update(dt, { x: me.x, z: me.z, L: me.L, seen: life.alive && life.grace <= 0 && !this.calm && playing, speed: me.speed }, this.prey, this.bed, this.level); if (told === 'bite') { const b = life.bite(); if (b !== 'safe') { this.news.push(b); const a = hunter.yaw + 0.9; me.x += Math.sin(a) * 24; me.z += Math.cos(a) * 24; if (life.alive && life.stage === 0) { life.die(); this.news.push('dead'); } } } else if (told) this.news.push(told);
   }
@@ -158,7 +161,7 @@ export class Flood {
     if (this.calm) return; const was = this.skin; this.skin = Math.max(0, this.skin - (dt * mode.air * (D > -1.5 ? 0.35 : 1) * (life.adult ? 0.5 : 1)) / drying(life.length)); if (was >= 0.35 && this.skin < 0.35) this.news.push('dry'); if (this.skin <= 0 && (this.parched += dt) > 5) { life.die(); this.news.push('dried'); }
   }
   /** Its jaws close on whatever fish is in front of them. */
-  private bite(): boolean { const { me, life } = this, m = me.mouth(); for (const p of this.prey) { if (p.gone > 0 || Math.hypot(p.x - m.x, p.z - m.z) > me.L * 0.17 + p.length * 0.42) continue; p.gone = p.pool < 0 ? 22 : 1e9; life.eat(); this.news.push('caught'); return true; } return false; }
+  private bite(): boolean { const { me, life } = this, m = me.mouth(); for (const p of this.prey) { if (p.gone > 0 || Math.hypot(p.x - m.x, p.z - m.z) > me.L * 0.17 + p.length * 0.42) continue; p.gone = p.pool < 0 ? 22 : 1e9; life.eat(); this.lean = 0; this.news.push('caught'); return true; } return false; }
 
   private swim(p: Prey, dt: number): void {
     if (p.gone > 0) { if ((p.gone -= dt) <= 0) { this.settle(p); if (Math.hypot(p.x - this.me.x, p.z - this.me.z) < 260) p.gone = 3; } return; }
