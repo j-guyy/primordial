@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import './style.css';
 import './ui/book.css';
 import './ui/menus.css';
+import './ui/hints.css';
 import type { Chapter, Sea } from './game/chapter.ts';
 import { PERIODS, type PeriodId } from './periods/period.ts';
 import { Journal, LEVELS } from './game/journal.ts';
@@ -13,6 +14,7 @@ import { CREATURES } from './data/creatures.ts';
 import { Terrain } from './world/terrain.ts';
 import { drifted } from './world/bounds.ts';
 import { wrapAngle } from './core/noise.ts';
+import { Coach, fill, page, sizeOf } from './game/coach.ts';
 import { FoodArrow } from './game/food-arrow.ts';
 import { texturesReady } from './world/textures.ts';
 import { marineSnow, Silt, skylight, Water } from './world/water.ts';
@@ -152,10 +154,20 @@ async function main(): Promise<void> {
   /** Stops the sea and opens the menu. Nothing to stop while a card, the database or the ending is on the screen. */
   let halted = false; const pause = (on: boolean) => {
     if (on === halted || (on && (!controls.enabled || guide.open || ending?.running || document.body.classList.contains('card')))) return;
-    halted = controls.paused = on; document.body.classList.toggle('paused', on); $('menu').inert = !on; $('hud').inert = on; unsure(); if (on) { store(); $('resume').focus(); } else canvas.focus();
+    halted = controls.paused = on; document.body.classList.toggle('paused', on); $('menu').inert = !on; $('hud').inert = on; unsure(); if (on) { $('howto').innerHTML = page(play.id, CREATURES.find((x) => x.id === play.id)!.name, play.life.stage, play.buttons, phone, sea.calm); store(); $('resume').focus(); } else canvas.focus();
   };
 
-  const hud = new Hud();
+  const hud = new Hud(), coach = new Coach(); sound.onCue = (kind) => { if (kind === 'danger' || kind === 'crack') hud.warn(); };
+  new ResizeObserver(() => $('hud').style.setProperty('--life', `${$('life').offsetHeight}px`)).observe($('life'));
+  /** The lines beside the bars, the goal of this size, and help for whoever finds no food. */
+  const teach = (dt: number, able: boolean) => {
+    const l = play.life, size = play.free ? null : sizeOf(play.id, l.stage), moulting = l.moulting > 0, grown = l.adult || play.free, last = grown && !l.legacy && l.goal < 1 && !play.free;
+    coach.update(dt, play.id, { stage: l.stage, food: l.food, growth: hud.level('growth'), deaths: l.deaths, moulting, stamina: hud.level('stamina'), fuel: hud.on('energy', 'show') ? { label: $('energy').firstChild!.nodeValue!, level: hud.level('fuel'), low: hud.on('energy', 'low') } : null });
+    const goal = !size || !l.alive || l.ready ? '' : `${l.food} of ${l.now.food}: ${fill(size.goal, play.buttons, phone)}`; hud.html('aimline', goal);
+    hud.text('growname', moulting ? 'Shedding' : last ? 'Last chapter' : grown ? 'Full grown' : 'Growth'); hud.text('growwhy', moulting ? '' : l.ready ? 'Full: ready to grow.' : coach.growth); hud.text('fuelwhy', coach.fuel); hud.text('tired', coach.stamina);
+    hud.flag('state', 'counted', !!goal && !hud.on('state', 'bad') && !hud.on('state', 'good') && /\d+ of \d+$/.test($('state').textContent!));
+    const help = coach.stuck(dt, l.stage, l.eaten + hud.level('growth'), able && !!size && !l.ready && l.soft <= 0.15 && !play.resting && hud.danger < 0.3 && !hud.busy); if (help) hud.tip(fill(help, play.buttons, phone), 8);
+  };
   // Saves from the first build held only the trilobite's life.
   const lives: Record<string, any> = saved.lives && typeof saved.lives === 'object' ? { ...saved.lives } : saved.life ? { olenoides: saved.life } : {};
   const sea: Sea<any> = { community, terrain, silt, rocks: growth.obstacles, near: within(period.near.edge, period.near.current), far: within(period.far.edge, period.far.current), solids: growth.solids, controls, hud, sound, journal, texture: preset.texture / 2, calm: saved.calm === true,
@@ -245,6 +257,7 @@ async function main(): Promise<void> {
     const sky = growth.weather?.(); if (sky) { if (!ending?.running) water.cloud(sky.murk, sky.dark, sky.warm, sky.overcast, sky.moon); snow.flow.value.y -= (sky.fall ?? 0) * dt; sound.rumble(sky.roar); silt.wind.x = sky.x; silt.wind.z = sky.z; snow.flow.value.x += sky.x * dt; snow.flow.value.z += sky.z * dt; }
     water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); growth.update(camera.position, at);
     ending?.update(dt, camera); hud.flag('end', 'show', !!ending && !play.free && play.life.adult && play.life.alive && !ending.running);
+    teach(dt, controls.enabled && play.life.alive && !ending?.running);
     // The way out of bad water, or else to food; and the way to the river. Straight ahead of the camera is 0.
     // Food comes in this order: the first meals and whatever is new at this size, then a place the animal has to go to, then the nearest thing to eat for as long as it still grows or is hungry.
     const bearing = (way: number) => -wrapAngle(way - controls.yaw - Math.PI), l = play.life, able = controls.enabled && l.alive && !ending?.running, calm = able && hud.danger < 0.3;
