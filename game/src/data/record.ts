@@ -4,6 +4,7 @@ import { BERTIE } from './bertie.ts';
 import { CHENGJIANG } from './chengjiang.ts';
 import { FARAWAY } from './faraway.ts';
 import { FEZOUATA } from './fezouata.ts';
+import { REEF_ANIMALS } from './herefordshire-reef.ts';
 import { OHIO } from './ohio.ts';
 import { ORSTEN } from './orsten.ts';
 import { PLACES } from './places.ts';
@@ -18,6 +19,7 @@ export const SHELVES: Shelf[] = [
   { place: 'orsten', creatures: ORSTEN, players: ['henningsmoenicaris', 'rehbachiella', 'agnostus'], free: [] },
   { place: 'fezouata', creatures: FEZOUATA, players: ['aegirocassis', 'ampyx', 'carcinosoma'], free: [] },
   { place: 'ohio', creatures: OHIO, players: ['isotelus', 'treptoceras', 'megalograptus'], free: ['endocerid'] },
+  { place: 'herefordshire', creatures: REEF_ANIMALS, players: ['pauline'], free: [] },
   { place: 'qujing', creatures: QUJING, players: ['entelognathus', 'dunyu', 'megamastax'], free: [] },
   { place: 'bertie', creatures: BERTIE, players: ['eurypterus', 'acutiramus', 'proscorpius'], free: [] },
 ];
