@@ -15,7 +15,7 @@ import { OhioLife } from './ohio-life.ts';
 
 /** How far its arms reach out to each side, in cm, and how long a catch takes. */
 const REACH = 40, EAT = 3.6;
-interface Prey { mind: Hangman; tilt: number; yaw: number; phase: number; /** How alarmed it is, 0 to 1. */ alarm: number }
+interface Prey { mind: Hangman; phase: number; /** How alarmed it is, 0 to 1. */ alarm: number }
 
 /** The giant nautiloid of Ohio: two metres of shell hanging head down. It drifts up to smaller ones of its kind and folds its arms round them. */
 export class EndoceridFree extends OhioLife {
@@ -30,7 +30,7 @@ export class EndoceridFree extends OhioLife {
   constructor(sea: Sea<Neighbours>) {
     super(sea); const { terrain, solids, texture } = sea, at = new THREE.Vector3(), fine = texture > 256 ? 1 : 0.6;
     this.diver = new Diver({ height: (x, z) => terrain.height(x, z), near: (x, z, r) => solids.near({ x, y: 0, z }, r), limit: (p) => { at.set(p.x, 0, p.z); sea.near(at, 0); p.x = at.x; p.z = at.z; } }); this.diver.length = this.life.length; this.diver.pace = 1.7;
-    this.art = giantFlock(1, texture > 256 ? 1.6 : 1); this.small = treptocerasFlock(5, fine); this.art.room = 0.05; for (let i = 0; i < 5; i++) this.kin.push({ mind: new Hangman(), tilt: 0, yaw: i * 2, phase: i * 3, alarm: 0 }); this.root.add(this.art.mesh, this.small.mesh); this.begin();
+    this.art = giantFlock(1, texture > 256 ? 1.6 : 1); this.small = treptocerasFlock(5, fine); this.art.room = 0.05; for (let i = 0; i < 5; i++) this.kin.push({ mind: new Hangman(), phase: i * 3, alarm: 0 }); this.root.add(this.art.mesh, this.small.mesh); this.begin();
   }
   get view() { const d = this.diver; return { position: this.player.position, yaw: d.yaw, scale: 14, steps: 0, weight: 0, digging: 0, swimming: clamp(d.jetted < 1 ? 1 - d.jetted : 0), foot: 0.05 }; }
   private get others(): Prey[] { return this.kin.filter((k) => k !== this.prize); }
@@ -56,11 +56,11 @@ export class EndoceridFree extends OhioLife {
     // The small ones hang about and drop on their own prey. They notice a giant that comes in fast, and jet away.
     const near: Local[] = []; this.kin.forEach((k, n) => {
       const m = k.mind, x = m.x - d.x, z = m.z - d.z, far = Math.hypot(x, z) || 1;
-      if (k === this.prize) { this.left -= dt; const s = clamp(this.left / 1.8, 0.05, 1); m.x = damp(m.x, d.x, 5, dt); m.z = damp(m.z, d.z, 5, dt); if ((1 - this.left / EAT) * 4 > this.bites + 1) { this.bites++; sound.cue('eat'); } this.upright(this.small, n, m.x, Math.max(terrain.height(m.x, m.z), d.y - m.length * 0.35 * s), m.z, m.length * s, k.yaw, 0.5, (k.phase += dt * 6), 1.5, 0.6); if (this.left <= 0) { this.prize = null; this.done++; life.eat(); this.join(k, d.yaw + (Math.random() - 0.5) * 2.4, 330); if (playing && this.done === 1) hud.tip('Your arms close, and it is gone. Drift in slowly and the others will not notice you either.', 6); } return; }
+      if (k === this.prize) { this.left -= dt; const s = clamp(this.left / 1.8, 0.05, 1); this.gripped(dt, m, d.x, d.y - m.length * 0.35 * s - terrain.height(m.x, m.z), d.z); if ((1 - this.left / EAT) * 4 > this.bites + 1) { this.bites++; sound.cue('eat'); } this.drawn(this.small, n, m, terrain.height(m.x, m.z) + m.h, (k.phase += dt * 6), 1.5, s); if (this.left <= 0) { this.prize = null; this.done++; life.eat(); this.join(k, d.yaw + (Math.random() - 0.5) * 2.4, 330); if (playing && this.done === 1) hud.tip('Your arms close, and it is gone. Drift in slowly and the others will not notice you either.', 6); } return; }
       if (far > 520) this.join(k, d.yaw + (Math.random() - 0.5) * 2.6, 340);
-      const rush = clamp(d.speed / (drift(L) * 1.7) - 0.75) * 2.4 + (this.jets > 0 ? 3 : 0); k.alarm = clamp(k.alarm + dt * (far < 120 ? 0.09 + rush * 0.5 : -0.3)); if (k.alarm >= 1 && far < 150 && m.mood !== 'rise') { k.alarm = 0; m.leave(); m.vx = (x / far) * 80; m.vz = (z / far) * 80; m.vh = m.length * 2.6; sound.step(1, 0.6); if (playing && this.once('fled')) hud.tip('It noticed you and jetted away. Let go of the keys now and then, and drift in slowly.', 5); }
-      this.angle(dt, m, { x: d.x, z: d.z, length: L, walk: 7, hidden: true, rolled: false, wanted: false }, (a, b) => this.above(a, b, m.length)); if (m.mood === 'drift' && m.h < 26) m.vh += 14 * dt; k.phase += dt * 1.6; k.tilt = damp(k.tilt, clamp(Math.hypot(m.vx, m.vz) / (m.length * 2.2), 0, 0.4), 2, dt); const way = Math.atan2(m.vx, m.vz); k.yaw += clamp(Math.atan2(Math.sin(way - k.yaw), Math.cos(way - k.yaw)), -0.5, 0.5) * dt;
-      const mid = this.upright(this.small, n, m.x, terrain.height(m.x, m.z) + m.h, m.z, m.length, k.yaw, k.tilt, k.phase, 1, m.mood === 'drop' ? 0.9 : 0); near.push({ id: 'treptoceras', x: m.x, y: mid - m.length * 0.4, z: m.z, length: m.length * 0.6 });
+      const rush = clamp(d.speed / (drift(L) * 1.7) - 0.75) * 2.4 + (this.jets > 0 ? 3 : 0); k.alarm = clamp(k.alarm + dt * (far < 120 ? 0.09 + rush * 0.5 : -0.3)); if (k.alarm >= 1 && far < 150 && m.mood !== 'rise') { k.alarm = 0; m.leave(); m.jet((x / far) * 80, (z / far) * 80, m.length * 2.6); sound.step(1, 0.6); if (playing && this.once('fled')) hud.tip('It noticed you and jetted away. Let go of the keys now and then, and drift in slowly.', 5); }
+      this.angle(dt, m, { x: d.x, z: d.z, length: L, walk: 7, hidden: true, rolled: false, wanted: false }, (a, b) => this.above(a, b, m.length)); if (m.mood === 'drift' && m.h < 26) m.vh += 14 * dt; k.phase += dt * 1.6;
+      const mid = this.drawn(this.small, n, m, terrain.height(m.x, m.z) + m.h, k.phase); near.push({ id: 'treptoceras', x: m.x, y: mid - m.length * 0.4, z: m.z, length: m.length * 0.6 });
     });
     C.near = near; const small = C.small; small.puff = sea.silt.puff; small.update(dt, { x: d.x, z: d.z, yaw: d.yaw, length: 46, speed: 0, digging: false, above: d.height, body: d.radius * 1.4 }, [], true, () => false);
     panel(hud, life, this.prize ? 'Feeding' : reaching ? 'Arms spread' : this.done ? `Seized: ${this.done}` : 'Free to roam', !!this.prize, d.breath); this.compass(0, 0); if (!playing) return;
