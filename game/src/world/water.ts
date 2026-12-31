@@ -55,17 +55,38 @@ export function skylight(renderer: THREE.WebGPURenderer, climate: Climate): THRE
   return new THREE.PMREMGenerator(renderer).fromScene(heaven, 0.04).texture;
 }
 
-const RINGS = 12, none = () => Array.from({ length: RINGS }, () => new THREE.Vector4());
+const RINGS = 8, LINKS = 16, none = (n: number) => Array.from({ length: n }, () => new THREE.Vector4());
 /**
- * What an animal without eyes knows of the world: only what it can touch is drawn, and everything beyond is a pale nothing through which
- * tremors run as rings. `on` fades it in. Each ring has a middle, a radius and a strength, and then how much it means danger and how broad it is.
+ * What an animal without eyes knows of the world. The sea floor and everybody on it are always there as a dim, cool relief, like a model in clay, that
+ * thins out evenly with distance, so that nothing blinks in or out. Whatever it can touch has colour, and so has all that the others in its line touch.
+ * Round it lies a thin ring, whose glowing arcs say from which side a smell or a tremor comes. Steps of a hunter spread small red ripples.
  */
-export const veil = { on: uniform(0), here: uniform(new THREE.Vector3()), touch: uniform(4), /** Stronger colours for those who need them. */ clear: uniform(0), waves: uniformArray(none(), 'vec4'), kinds: uniformArray(none(), 'vec4'), rings: RINGS, /** A lane where the water is being pressed down: a place on it and its direction, half its width, and how strongly it is felt. */ lane: uniform(new THREE.Vector4()), half: uniform(1), press: uniform(0) };
-function veiled(pale: any): { colour: any; beyond: any } {
-  const felt = Fn(() => { const red = float(0).toVar(), blue = float(0).toVar(); If(veil.on.greaterThan(0.001), () => { Loop(RINGS, ({ i }: any) => { const w = veil.waves.element(i) as any, q = veil.kinds.element(i) as any, d = positionWorld.xz.sub(w.xy).length().sub(w.z), band = exp(d.mul(d).div(q.y.mul(q.y).max(1e-5)).negate()).mul(w.w); red.addAssign(band.mul(q.x)); blue.addAssign(band.mul(q.x.oneMinus())); }); }); return vec3(red.mul(2.4).min(1), blue.mul(1.7).min(1), 0); })() as any;
-  const L = veil.lane as any, off = positionWorld.x.sub(L.x).mul(L.w).sub(positionWorld.z.sub(L.y).mul(L.z)).abs(), lane = smoothstep(veil.half.mul(1.12), veil.half.mul(0.86), off).mul(veil.press);
-  const strong = veil.clear.mul(0.12).add(0.88), r = felt.x.mul(strong), b = felt.y.mul(strong), away = positionWorld.sub(veil.here).length();
-  return { colour: mix(mix(mix(pale, vec3(0.13, 0.085, 0.08), lane.mul(0.62)), vec3(0.1, 0.2, 0.42), b), vec3(0.23, 0.012, 0), r), beyond: smoothstep(veil.touch, veil.touch.mul(2.1), away).max(r.max(b).mul(0.85)).max(lane.mul(0.45)) };
+export const veil = {
+  /** Fades it in. */ on: uniform(0), here: uniform(new THREE.Vector3()), /** Half a body length, on which all of it is scaled. */ unit: uniform(1), /** How far it touches. */ touch: uniform(4), /** A brighter view for those who need it. */ clear: uniform(0),
+  /** The others that it touches through its line: where, and how far each reaches, or 0. */ links: uniformArray(none(LINKS), 'vec4'), most: LINKS,
+  /** Ripples of steps: a middle, a radius and a strength. */ waves: uniformArray(none(RINGS), 'vec4'), rings: RINGS,
+  /** The arcs of the ring, for food, its own kind and danger: a direction, a strength, and the cosine of how far the arc spreads. */ cues: uniformArray(none(3), 'vec4'),
+  /** A lane where the water is being pressed down: a place on it and its direction, half its width, and how strongly it is felt. */ lane: uniform(new THREE.Vector4()), half: uniform(1), press: uniform(0),
+};
+const CUES = [vec3(1.0, 0.42, 0.06), vec3(0.16, 0.5, 1.0), vec3(1.0, 0.05, 0.03)];
+function veiled(pale: any): { colour: any } {
+  const colour = Fn(() => {
+    const seen = (output as any).rgb.toVar(), off = positionWorld.xz.sub(veil.here.xz).toVar(), U = veil.unit, away = off.length().toVar(), near = away.sub(veil.touch).toVar(), red = float(0).toVar();
+    If(veil.on.greaterThan(0.001), () => {
+      Loop(LINKS, ({ i }: any) => { const l = veil.links.element(i) as any; near.assign(near.min(mix(float(1e6), positionWorld.xz.sub(l.xy).length().sub(l.z), l.z.greaterThan(0.001).select(float(1), float(0))))); });
+      Loop(RINGS, ({ i }: any) => { const w = veil.waves.element(i) as any, d = positionWorld.xz.sub(w.xy).length().sub(w.z).div(U.mul(0.32)); red.addAssign(exp(d.mul(d).negate()).mul(w.w)); });
+    });
+    const light = seen.dot(vec3(0.3, 0.59, 0.11)), clay = mix(vec3(0.012, 0.022, 0.034), vec3(0.42, 0.55, 0.64), light.mul(veil.clear.mul(0.7).add(1.35)).min(1).pow(1.25)), L = veil.lane as any;
+    const beside = positionWorld.x.sub(L.x).mul(L.w).sub(positionWorld.z.sub(L.y).mul(L.z)).abs(), lane = smoothstep(veil.half.mul(1.1), veil.half.mul(0.9), beside).mul(veil.press), rim = smoothstep(U.mul(0.45), U.mul(0.05), beside.sub(veil.half).abs()).mul(veil.press);
+    const c = mix(seen, clay, smoothstep(0, U.mul(3.6), near)).toVar(), haze = smoothstep(U.mul(16), U.mul(veil.clear.mul(12).add(46)), away);
+    c.assign(mix(c, c.mul(vec3(0.4, 0.22, 0.2)), lane)); c.assign(mix(c, vec3(0.5, 0.06, 0.04), rim.mul(0.6)));
+    // The ring lies on the mud just beyond its spines.
+    const way = off.div(away.max(1e-4)), low = smoothstep(U.mul(1.6), U.mul(0.7), positionWorld.y.sub(veil.here.y).abs()), at = away.sub(U.mul(5.4)), thin = smoothstep(U.mul(0.09), U.mul(0.02), at.abs()).mul(low), thick = smoothstep(U.mul(0.34), U.mul(0.12), at.abs()).mul(low);
+    c.assign(mix(c, vec3(0.5, 0.6, 0.66), thin.mul(0.3)));
+    CUES.forEach((tint, i) => { const q = veil.cues.element(i) as any, arc = smoothstep(q.w, mix(q.w, float(1), 0.45), way.dot(q.xy)).mul(q.z); c.assign(mix(c, tint.mul(0.85), arc.mul(thick).mul(0.92))); });
+    c.assign(mix(c, vec3(0.62, 0.05, 0.03), red.mul(0.8).min(0.85))); return mix(c, pale, haze);
+  })() as any;
+  return { colour };
 }
 
 /**
@@ -99,7 +120,7 @@ export class Water {
     // Every colour fades at its own pace, so that far things lose their red before their shape. Mud in the water takes all colours alike.
     const left = exp(mix(vec3(...(climate.absorb ?? [1.3, 0.92, 1])), vec3(1), mud).mul(dist.mul(this.haze.negate())) as any) as any;
     const seen = (output as any).rgb.mul(left).add(inWater(away.div(dist)).mul(left.oneMinus()));
-    if (climate.veil) { const pale = vec3(...climate.veil), v = veiled(pale); scene.backgroundNode = vec4(mix(inWater(normalWorldGeometry, shimmer).max(0), pale, veil.on), 1); scene.fogNode = vec4(mix(seen, mix((output as any).rgb, v.colour, v.beyond), veil.on), (output as any).a); } else scene.fogNode = vec4(seen, (output as any).a);
+    if (climate.veil) { const pale = vec3(...climate.veil), v = veiled(pale); scene.backgroundNode = vec4(mix(inWater(normalWorldGeometry, shimmer).max(0), pale, veil.on), 1); scene.fogNode = vec4(mix(seen, v.colour, veil.on), (output as any).a); } else scene.fogNode = vec4(seen, (output as any).a);
 
     scene.environment = skylight(renderer, climate); scene.environmentIntensity = 0.62;
 

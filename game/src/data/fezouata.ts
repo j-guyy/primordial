@@ -14,6 +14,7 @@ export const FEZOUATA: Creature[] = [
     id: 'aegirocassis', name: 'Aegirocassis', full: 'Aegirocassis benmoulai', kind: 'Relative of Anomalocaris', size: 'More than 2 m long', lengthCm: 210, ready: true,
     intro: 'One of the largest animals of its time, and it lived on some of the smallest.', toObserve: FED, toUnderstand: GREW,
     lived: [
+      { text: 'Swarms of small swimmers that it chases, the bursts of speed, and the rivers of fast water that it rides are our guess.', evidence: 'guess' },
       { text: 'It combed small drifting life out of the water with fine nets on its front limbs.', evidence: 'inferred', source: AEGIR },
       { text: 'Whether it fed high in the water or near the floor is not known. Here it does both.', evidence: 'guess' },
       { text: 'Young ones have never been found. Their size, their hiding in clouds of food, and the hunters after them are our guess.', evidence: 'guess' },
@@ -33,7 +34,7 @@ export const FEZOUATA: Creature[] = [
       { text: 'They walked one behind the other, perhaps feeling each other with their long spines, perhaps following a smell.', evidence: 'inferred', source: LINES },
       { text: 'Why they walked in lines is not settled. Storms, or a journey to a place to breed, are the ideas put forward.', evidence: 'inferred', source: LINES },
       { text: 'What it ate is not known. Scraps in the mud are our guess, and so is stopping dead to escape a hunter.', evidence: 'guess' },
-      { text: 'The pale world with rings and coloured smells is our way of showing touch, tremors and smell. Nobody knows what it felt like.', evidence: 'guess' },
+      { text: 'The dim, clay-like sea floor, the colour round it and the arcs that point to smells and steps are our way of showing touch, smell and tremors. That a line feels more than one alone, and that lone ones join it, are guesses too.', evidence: 'guess' },
     ],
     known: [
       { text: 'Twelve lines were measured, with 3 to 22 animals in each. Nearly all of them face the same way.', evidence: 'fossil', source: LINES },
