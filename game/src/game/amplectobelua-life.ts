@@ -4,6 +4,7 @@ import { AMPLECTOBELUA_STAGES, dimness, filling, handful } from './delta.ts';
 import { Life, type Saved } from './life.ts';
 import { inGrasp } from './raptor.ts';
 import type { Fins, Steer } from '../creature/swimmer.ts';
+import type { Limit } from '../creature/walker.ts';
 import { CREATURES } from '../data/creatures.ts';
 import type { DeltaCompany } from '../world/chengjiang.ts';
 import type { Dweller } from '../world/dwellers.ts';
@@ -21,6 +22,7 @@ export class AmplectobeluaLife extends DeltaLife {
   }
   protected override get start(): number { return 7 + this.life.length * 0.22; }
   private get big(): boolean { return this.life.stage >= 2; }
+  protected override get shore(): Limit { return this.sea.far; }
   protected override far(): void { const s = this.view.scale; this.roam.far = 118 + 34 * s; this.roam.near = 16 + this.life.length * 0.7; this.home.x = this.big ? 420 : -90; }
   override forage() { return closest(this.player.position, this.sea.community.small.list.filter((t) => this.suits(t) && !(this.big && t.x < -30))); }
   protected settle(): void { this.release(); this.snap = this.cool = 0; }

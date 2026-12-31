@@ -8,6 +8,7 @@ import type { Note } from '../data/creatures.ts';
 import { deltaFlock } from '../creature/delta.ts';
 import type { Flock } from '../creature/kit.ts';
 import { Swimmer, type Fins, type Steer } from '../creature/swimmer.ts';
+import type { Limit } from '../creature/walker.ts';
 import type { DeltaCompany, Lurker } from '../world/chengjiang.ts';
 import type { Dweller } from '../world/dwellers.ts';
 import { CREATURES } from '../data/creatures.ts';
@@ -55,6 +56,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
     player.size = life.length / this.full; sea.terrain.follow(x, z); player.place(x, z, yaw, this.start); this.last.copy(player.position); sea.controls.reset(yaw); this.far(); const floor = (a: number, b: number) => sea.terrain.height(a, b);
     for (const h of this.hunters) { h.mind.begin(x, z, this.roam.far * 0.9, floor); this.drop(h); h.full = h.wary = h.peace = 0; h.grip = null; } for (const o of sea.community.lurkers.list) Object.assign(o.mind, new Ambush()); this.seized = null; sea.community.flood.end(); sea.community.gather(x, z, this.roam.near, this.roam.far, this.roam.edge); this.settle(x, z); this.face(); this.closeCard();
   }
+  /** The edge of the sea for this animal, where a current turns it back. */ protected get shore(): Limit { return this.sea.near; }
   protected abstract settle(x: number, z: number): void;
   /** What the keys ask of the body. */ protected abstract steer(dt: number, playing: boolean): Steer;
   /** Feeding, and whatever is special about it. */ protected abstract live(dt: number, playing: boolean): void;
@@ -66,7 +68,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
   update(dt: number): void {
     const { life, player, sea } = this, { controls, hud, community: C } = sea, F = C.flood, playing = controls.enabled, was = F.phase; if (playing) life.update(dt); this.far(); player.size = life.length / this.full;
     F.update(dt, playing && life.alive && (life.eaten > 3 || life.stage > 0)); if (F.phase !== was) this.flooded(F.phase);
-    const p = player.position; if (life.alive) { let want = this.steer(dt, playing); if (this.seized) want = { x: 0, z: 0, up: 0, dash: false }; player.update(dt, want, sea.near); if (this.seized) this.struggle(dt, playing); p.x += F.murk * (1 - dimness(p.x)) * 1.6 * dt; } else p.y = Math.max(p.y - dt * 3, sea.terrain.height(p.x, p.z) + life.length * 0.06);
+    const p = player.position; if (life.alive) { let want = this.steer(dt, playing); if (this.seized) want = { x: 0, z: 0, up: 0, dash: false }; player.update(dt, want, this.shore); if (this.seized) this.struggle(dt, playing); p.x += F.murk * (1 - dimness(p.x)) * 1.6 * dt; } else p.y = Math.max(p.y - dt * 3, sea.terrain.height(p.x, p.z) + life.length * 0.06);
     const floor = sea.terrain.height(p.x, p.z), above = p.y - floor, fresh = F.at(p.x, above), stale = staleness(p.x, above);
     if (playing && life.alive && this.frail && !sea.calm && this.breath.update(dt, fresh, stale, this.sheltered)) this.choke(fresh > stale); if (sea.calm) this.breath.level = 1;
     if (playing && life.alive && this.frail) { if (this.breath.level < 0.5 && this.breath.falling && this.once('weak')) hud.tip(fresh > stale ? this.refuge : 'There is little oxygen near the mud out here. Go back towards the river.', 6); if (this.breath.level > 0.95) this.told.delete('weak'); }
