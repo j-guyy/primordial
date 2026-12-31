@@ -74,8 +74,8 @@ const FOLK: Species[] = [
   { id: 'megistaspis', style: 'walk', length: [21, 28], count: 2, high: [0, 0], pace: 3.6, kick: 0, beat: 6, side: 0, lift: 0.035 },
   { id: 'marrellid', style: 'zip', length: [1.2, 2.4], count: 11, high: [0.8, 7], pace: 3, kick: 12, beat: 1.4, side: 0 },
   { id: 'setapedites', style: 'hop', length: [0.4, 0.7], count: 44, high: [0.1, 0.5], pace: 0.8, kick: 3, beat: 1.8, side: 0 },
-  { id: 'cephalopod', style: 'zip', length: [3, 5], count: 10, high: [10, 70], pace: 4, kick: 17, beat: 2.2, side: 0, hunts: 3 },
-  { id: 'drepanoistodus', style: 'zip', length: [2.6, 4], count: 9, high: [2.5, 26], pace: 9, kick: 13, beat: 1.7, side: 0, hunts: 3.2 },
+  { id: 'cephalopod', style: 'zip', length: [3, 5], count: 10, high: [10, 70], pace: 4, kick: 17, beat: 2.2, side: 0, hunts: 3, strays: 1.3 },
+  { id: 'drepanoistodus', style: 'zip', length: [2.6, 4], count: 9, high: [2.5, 26], pace: 9, kick: 13, beat: 1.7, side: 0, hunts: 3.2, strays: 1.2 },
   { id: 'babinka', style: 'stand', length: [0.7, 1.5], count: 30, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, lift: 0.08 },
   { id: 'selkirkia', style: 'lie', length: [2, 4], count: 13, high: [0, 0], pace: 0, kick: 0, beat: 5, side: 0 },
   { id: 'rhopalocystis', style: 'stand', length: [2, 3.6], count: 16, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, lift: 0.4 },
@@ -87,8 +87,8 @@ const FOLK: Species[] = [
 ];
 /** How they live. The ploughing trilobite left furrows (doi.org/10.1038/srep39728); the rest, and every number, is our guess. */
 const DIETS: Record<string, Diet> = {
-  ampyx: { lasts: 80, fills: 14, range: 40, wakes: 240, rests: 10 }, asaphellus: { lasts: 90, fills: 20, range: 34, wakes: 220, rests: 14 }, anacheirurus: { lasts: 110, fills: 14, range: 30, hunts: ['plumulites', 'setapedites'], sight: 18, chase: 8, wakes: 220, rests: 12 }, megistaspis: { lasts: 70, fills: 26, range: 60, wakes: 300, rests: 10 },
-  marrellid: { lasts: 60, fills: 14, range: 30, wakes: 200, rests: 10 }, setapedites: { lasts: 45, fills: 10, range: 12, wakes: 200, rests: 8 }, cephalopod: { lasts: 130, fills: 1, range: 0, hunts: ['setapedites', 'marrellid'], sight: 40, chase: 7, wakes: 200, rests: 12 }, drepanoistodus: { lasts: 110, fills: 1, range: 0, hunts: ['setapedites'], sight: 26, chase: 6, wakes: 220, rests: 10 }, calvapilosa: { lasts: 90, fills: 20, range: 14, wakes: 300, rests: 20 }, plumulites: { lasts: 80, fills: 14, range: 20, wakes: 220, rests: 12 },
+  ampyx: { lasts: 80, fills: 14, range: 40, wakes: 130, rests: 14 }, asaphellus: { lasts: 90, fills: 20, range: 34, wakes: 110, rests: 18 }, anacheirurus: { lasts: 110, fills: 14, range: 30, hunts: ['plumulites', 'setapedites'], sight: 18, chase: 8, wakes: 110, rests: 16 }, megistaspis: { lasts: 70, fills: 26, range: 60, wakes: 150, rests: 16 },
+  marrellid: { lasts: 60, fills: 14, range: 30, wakes: 120, rests: 12 }, setapedites: { lasts: 45, fills: 10, range: 12, wakes: 200, rests: 8 }, cephalopod: { lasts: 130, fills: 1, range: 0, hunts: ['setapedites', 'marrellid'], sight: 40, chase: 7, wakes: 130, rests: 14 }, drepanoistodus: { lasts: 110, fills: 1, range: 0, hunts: ['setapedites'], sight: 26, chase: 6, wakes: 220, rests: 10 }, calvapilosa: { lasts: 90, fills: 20, range: 14, wakes: 140, rests: 24 }, plumulites: { lasts: 80, fills: 14, range: 20, wakes: 110, rests: 16 },
 };
 const FEZOUATA: Folk = { species: FOLK, diets: DIETS, flock: fezouataFlock, dim: () => 0.5 };
 const BULKS: Record<string, Bulk> = {
@@ -99,10 +99,16 @@ const BULKS: Record<string, Bulk> = {
 const SEIZE = 0.28;
 /** Everybody small here. Whatever drives them, a hunter, a storm or a player, they gather speed over a few beats, and one that is caught is drawn into the claws instead of being there at once. */
 export class Crowd extends Dwellers {
-  private paces = new Map<Dweller, number>(); private grips = new Map<Dweller, { x: number; y: number; z: number; yaw: number; at: number; since: number }>(); private now = 0; private lately = 0;
+  private paces = new Map<Dweller, number>(); private grips = new Map<Dweller, { x: number; y: number; z: number; yaw: number; at: number; since: number }>(); private now = 0; private lately = 0; /** Where each was, and who has just turned up somewhere else: whoever hunted it gives up, or it would run after one far away in the haze. */ private seen = new Map<Dweller, { x: number; z: number }>(); private moved = new Set<Dweller>();
+  constructor(...how: ConstructorParameters<typeof Dwellers>) { super(...how); this.web.there = (t) => t.gone <= 0 && !this.moved.has(t); this.web.quarry = (kinds, p, reach) => this.ahead_(kinds, p as Dweller, reach); }
+  /** A hunter picks what lies in front of it, rather than turning round for something behind. */
+  private ahead_(kinds: string[], p: Dweller, reach: number): Dweller | null { let best: Dweller | null = null, most = reach; for (const t of this.list) { if (t.gone > 0 || t.held || !kinds.includes(t.id)) continue; const x = t.x - p.x, z = t.z - p.z, l = Math.hypot(x, t.y - p.y, z); if (l > most) continue; const flat = Math.hypot(x, z), on = (x * Math.sin(p.yaw) + z * Math.cos(p.yaw)) / (flat || 1); /* and nothing right underneath, which it could not dive steeply enough for */ if (Math.abs(t.y - p.y) > flat * 0.55 + p.length * 0.6) continue; if (on < 0.1 && l > p.length) continue; const d = l * (1.5 - 0.5 * on); if (d < most) { most = d; best = t; } } return best; }
+  /** One that has shot past its prey lets it go and swims on, instead of wheeling round and round after it. */ private close = new Map<Dweller, number>();
+  private passes(t: Dweller): void { const q = t.need.doing === 'hunt' ? t.need.prey : null; if (!q) { this.close.delete(t); return; } const x = q.x - t.x, z = q.z - t.z, d = Math.hypot(x, z), least = Math.min(d, this.close.get(t) ?? 1e9), behind = x * Math.sin(t.yaw) + z * Math.cos(t.yaw) < 0; this.close.set(t, least); /* It brakes for the last stretch, or it could not come round to its mouthful. */ if (d < t.length * 5) t.speed = Math.min(t.speed, Math.max(t.length * 2 + d * 1.2, t.speed * 0.95));
+    if (behind && (least < t.length * 1.6 || d > t.length * 5)) { t.need.lose(); t.goal = t.yaw + clamp(wrapAngle(t.goal - t.yaw), -0.5, 0.5); this.close.delete(t); } }
   override update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void {
-    this.lately = dt; this.now += dt; for (const t of this.list) { const was = this.paces.get(t); if (was !== undefined && t.gone <= 0 && !t.held && t.speed > was) t.speed = Math.min(t.speed, was + (4 + 16 * t.length) * dt); }
-    super.update(dt, me, dangers, near, far, edge); for (const t of this.list) { this.paces.set(t, t.speed); const g = this.grips.get(t); if (g && this.now - g.at > this.lately * 2.5) this.grips.delete(t); }
+    this.lately = dt; this.now += dt; this.moved.clear(); for (const t of this.list) { const at = this.seen.get(t); if (at && Math.hypot(t.x - at.x, t.z - at.z) > 6 + t.length) this.moved.add(t); this.seen.set(t, { x: t.x, z: t.z }); const was = this.paces.get(t); if (was !== undefined && t.gone <= 0 && !t.held && t.speed > was) t.speed = Math.min(t.speed, was + (4 + 16 * t.length) * dt); }
+    super.update(dt, me, dangers, near, far, edge); for (const t of this.list) { this.paces.set(t, t.speed); this.passes(t); const g = this.grips.get(t); if (g && this.now - g.at > this.lately * 2.5) this.grips.delete(t); }
   }
   override hold(t: Dweller, at: { x: number; y: number; z: number }, share: number, yaw: number): void {
     let g = this.grips.get(t); if (!g) this.grips.set(t, g = { x: t.x - at.x, y: t.y - at.y, z: t.z - at.z, yaw: wrapAngle(t.yaw - yaw), at: this.now, since: this.now }); g.at = this.now; const k = 1 - smooth(0, SEIZE, this.now - g.since);
