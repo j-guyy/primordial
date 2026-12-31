@@ -165,6 +165,8 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
   swim: { cam: [2.0, 0.05, 17], swim: 1.6 },
   wide: { cam: [0.2, 0.16, 32] },
   worm: { cam: [2.2, 0.45, 13], js: "const w=P.play.worms.list[0]; P.play.worms.put(w,P.animal.position.x+Math.sin(P.animal.yaw)*3.6,P.animal.position.z+Math.cos(P.animal.yaw)*3.6); w.state='out'; w.timer=99; w.wriggle=0.6" },
+  peek: { cam: [2.4, 0.22, 13], js: "const w=P.play.worms.list[0]; P.play.life.stage=1; P.play.life.length=3.8; P.play.begin(); P.play.worms.put(w,P.animal.position.x+Math.sin(P.animal.yaw)*4,P.animal.position.z+Math.cos(P.animal.yaw)*4); w.peeking=true; w.rest=99; w.up=1" },
+  dugup: { quick: 1, cam: [0.7, 0.3, 10], js: "const w=P.play.worms.list[0]; P.play.life.stage=1; P.play.life.length=3.8; P.play.begin(); P.step(1/60,30); P.play.worms.put(w,P.animal.position.x+Math.sin(P.animal.yaw)*1.6,P.animal.position.z+Math.cos(P.animal.yaw)*1.6); w.rest=99", hold: ['KeyE', 1.6] },
   burrow: { cam: [2.4, 0.3, 15], js: "P.play.worms.put(P.play.worms.list[0],P.animal.position.x+Math.sin(P.animal.yaw)*4,P.animal.position.z+Math.cos(P.animal.yaw)*4)" },
   hunt: { cam: [2.75, 0.2, 22], js: "const h=P.play.hunters[0],a=P.animal; h.body.place(a.position.x-Math.sin(a.yaw)*15,a.position.z-Math.cos(a.yaw)*15,a.yaw); h.mind.mood='chase'; h.mind.breath=9" },
   hunter: { cam: [-0.5, 0.3, 40], js: "const h=P.play.hunters[0],a=P.animal; h.body.place(a.position.x-Math.sin(a.yaw)*10,a.position.z-Math.cos(a.yaw)*10,a.yaw+0.35); h.mind.feed(99)" },

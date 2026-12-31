@@ -23,6 +23,8 @@ const FULL = olenoides.half * 2, DEEP = 0.3;
 /** From which size it digs up worms, and pounces on small swimmers. Until it can dig for food, it picks scraps off the mud. How much of a patch makes a meal. */
 const DIGS = 1, HUNTS = 2, SCRAP = 0.62;
 
+const threatless = (hunters: { mind: Hunter }[]) => hunters.every((h) => h.mind.mood !== 'chase' && h.mind.mood !== 'notice');
+
 /** One life as Olenoides on the sea floor: ties the rules to the animals, the mud and the screen. */
 export class TrilobiteLife extends Chapter {
   readonly id = 'olenoides'; readonly buttons = { swim: 'Swim', dig: 'Dig', action: 'Moult', dash: '' }; readonly keys = 'Shift hurry, E dig, Space swim, F moult';
@@ -49,6 +51,9 @@ export class TrilobiteLife extends Chapter {
 
   /** Once it hunts, small swimmers let it come close only while it walks without hurry, or in the moment that it pounces. */
   private get stealthy(): boolean { const p = this.player; return p.altitude > 0.3 || Math.hypot(p.velocity.x, p.velocity.z) < olenoides.walk * Math.sqrt(p.size) * 1.2; }
+
+  /** Down on the mud and not in a hurry: a worm that looks out of its burrow does not notice it. */
+  private get gentle(): boolean { const p = this.player; return p.altitude < 0.3 && Math.hypot(p.velocity.x, p.velocity.z) < olenoides.walk * Math.sqrt(p.size) * 1.3; }
 
   override forage() { if (this.life.stage < DIGS) { const y = this.player.position.y; return closest(this.player.position, this.scraps.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y, z: c.z }))); } const y = this.player.position.y; return closest(this.player.position, this.worms.list.filter((w) => w.state !== 'gone').map((w) => ({ x: w.x, y, z: w.z }))); }
   protected override freshest() { return this.life.stage === DIGS ? this.forage() : closest(this.player.position, this.sea.community.swarms.filter((s) => s.id === 'marrella').flatMap((s) => s.shoal.list.filter((f) => f.alive))); }
@@ -95,12 +100,13 @@ export class TrilobiteLife extends Chapter {
     // Food.
     const digging = player.digging > 0.5, me = { x: player.position.x, z: player.position.z, yaw: player.yaw, length: life.length, digging };
     if (!playing || life.stage < DIGS) me.digging = false; this.worms.group.visible = life.stage >= DIGS; this.graze(dt, playing && alive); this.pounce(dt, playing && alive && !this.meal);
-    const found = worms.update(dt, me, this.meal, this.eye);
-    if (found) { journal.learn('ottoia', 1); if (this.once('worm')) hud.tip('A young <i>Ottoia</i>. Walk onto it to feed.', 5); }
-    if (!this.meal && !this.catch && alive && life.stage >= DIGS && player.altitude < 0.4 && !digging) { this.meal = worms.within(me.x + Math.sin(me.yaw) * life.length * 0.12, me.z + Math.cos(me.yaw) * life.length * 0.12, life.length * 0.33 + 0.35); this.bites = 0; }
+    const found = worms.update(dt, { ...me, speed: Math.hypot(player.velocity.x, player.velocity.z), hasty: alive && !this.gentle }, this.meal, this.eye), mouth = { x: me.x + Math.sin(me.yaw) * life.length * 0.12, z: me.z + Math.cos(me.yaw) * life.length * 0.12 };
+    if (found) { journal.learn('ottoia', 1); if (this.once('worm')) hud.tip('You have dug up a young <i>Ottoia</i>. Your legs hold on to it while you eat.', 5); }
+    if (playing && life.stage >= DIGS && threatless(this.hunters) && worms.list.some((w) => w.state === 'buried' && w.up > 0.8 && Math.hypot(w.x - me.x, w.z - me.z) < 26 && this.onScreen(this.probe.set(w.x, player.position.y, w.z))) && this.once('peek')) { journal.learn('ottoia', 1); hud.tip('A worm is looking out of its burrow. Walk up without hurrying and you can take it without digging.', 7); }
+    if (!this.meal && !this.catch && alive && life.stage >= DIGS && player.altitude < 0.4) { this.meal = found ?? worms.within(mouth.x, mouth.z, life.length * 0.33 + 0.35); this.bites = 0; }
     if (this.meal) {
       const m = this.meal; if (!alive || want.swim || Math.hypot(m.x - me.x, m.z - me.z) > life.length * 0.6 + 1) this.meal = null;
-      else { m.left -= dt / 1.7; if (1 - m.left > this.bites * 0.34) { this.bites++; this.sea.sound.cue('eat'); } if (m.left <= 0) { worms.eaten(m); this.meal = null; if (life.stage === DIGS) this.lesson.used(); this.fed('ottoia'); } }
+      else { const hold = life.length * (0.3 + 0.28 * m.left); m.x = damp(m.x, me.x + Math.sin(me.yaw) * hold, 5, dt); m.z = damp(m.z, me.z + Math.cos(me.yaw) * hold, 5, dt); /* sticks out in front of the head and is drawn in under it */ m.left -= dt / 1.7; if (1 - m.left > this.bites * 0.34) { this.bites++; this.sea.sound.cue('eat'); } if (m.left <= 0) { worms.eaten(m); this.meal = null; if (life.stage === DIGS) this.lesson.used(); this.fed('ottoia'); } }
     }
     player.feeding = damp(player.feeding, this.meal || this.catch || this.picking > 0 ? 1 : 0, 8, dt);
 
@@ -229,7 +235,7 @@ export class TrilobiteLife extends Chapter {
       if (life.scar > 0 && life.wound === 0 && threat === 0 && life.grace <= 0 && this.time > 3 && this.once('scar')) hud.tip('The gap in your shell is where <i>Sidneyia</i> bit you. It shrinks each time you moult. Real trilobites healed the same way.', 9);
       if (life.ready) hud.tip(`${this.sea.calm ? 'Hold' : 'Find shelter, then hold'} ${key('F', 'Moult')} to shed your shell.`);
       else if (life.stage < DIGS && life.eaten === 0) hud.tip('The brown specks are scraps of food on the mud. Walk slowly over them to eat.');
-      else if (life.eaten === 0) hud.tip(`Amber specks rise from a buried worm. Stand on them and hold ${key('E', 'Dig')}.`);
+      else if (life.eaten === 0) hud.tip(`Amber specks rise from a buried worm. Stop on them and hold ${key('E', 'Dig')} until you have it.`);
       else if (threat === 0) hud.tip(this.lesson.update(dt, life.stage, life.soft > 0));
       hud.update(dt);
     }
