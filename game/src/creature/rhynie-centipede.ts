@@ -18,7 +18,7 @@ const wide = curve([0, 0.05], [0.25, 0.061], [0.6, 0.06], [0.85, 0.05], [1, 0.03
 /** Bones: 1 is the middle ring, 2 to 8 the rings before it, 9 the head, 10 to 16 the rings behind it, 17 the end. */
 const ring = (i: number) => (i === MID ? 1 : i < MID ? 1 + MID - i : 2 + i), HEAD = 9, END = 17, FANGS = 18, FEEL = 22, FEELERS = 8;
 const SHARE = [0.2, 0.21, 0.23, 0.18, 0.18], BEND = [0, 1.2, 0.9, 0.72, 0.55], THICK = [0.0128, 0.0125, 0.0105, 0.0078, 0.0058, 0.003];
-const legLong = (i: number) => (i === N - 1 ? 0.86 : lerp(0.42, 0.62, i / (N - 2))), way = (i: number) => lerp(0.72, 2.3, i / (N - 1));
+const legLong = (i: number) => (i === N - 1 ? 0.86 : lerp(0.42, 0.62, i / (N - 2))), way = (i: number) => lerp(1.08, 1.95, i / (N - 1));
 
 const limbs: Limb[] = []; let last = 0;
 const build: Build = (k, b, y) => {
@@ -58,8 +58,8 @@ const build: Build = (k, b, y) => {
   last = b.at.length - 1;
   // The legs. Five-sided joints with spines on the ridges, and feet of many rings.
   for (let i = 0; i < N; i++) both((s) => {
-    const free = legLong(i) * legs, tail = i === N - 1, w = wide((i + 0.5) / N) * young, st = lerp(1, 1.08, y) * (tail ? 0.92 : 1), a = way(i), out = free * 0.6;
-    limb(k, b, limbs, { side: s, row: i, on: ring(i), rest: ring(i), way: tail ? 2.75 : a, turn: (i * 0.135 + (s > 0 ? 0 : 0.5)) % 1, out: 1, most: 1.3, share: tail ? [0, 0.35, 0.3, 0.3, 0.3] : BEND, arm: tail, hip: [s * w * 1.0, -0.02 * young, 0], hold: 0.014, lengths: SHARE.map((q) => q * free), home: [s * (w * 1.0 + Math.sin(a) * out), -RIDE - 0.03, Math.cos(a) * out], youth: y }, (j, L) => {
+    const free = legLong(i) * legs, tail = i === N - 1, w = wide((i + 0.5) / N) * young, st = lerp(1, 1.08, y) * (tail ? 0.92 : 1), a = way(i), out = free * 0.66;
+    limb(k, b, limbs, { side: s, row: i, on: ring(i), rest: ring(i), way: tail ? 2.75 : a, turn: (i * 0.135 + (s > 0 ? 0 : 0.5)) % 1, out: 1, most: 1.2, share: tail ? [0, 0.35, 0.3, 0.3, 0.3] : BEND, arm: tail, hip: [s * w * 1.0, -0.02 * young, 0], hold: 0.014, lengths: SHARE.map((q) => q * free), home: [s * (w * 1.0 + Math.sin(a) * out), -RIDE - 0.03, Math.cos(a) * out], youth: y }, (j, L) => {
       if (j < 0) { k.ball([0, 0, L * 0.4], [0.0142 * st, 0.0142 * st, 0.0145], { color: mix(C.limb, C.dark, 0.25) }, 6, 9); return; } const r0 = THICK[j] * st, r1 = THICK[j + 1] * st;
       if (j < 3) { joint(k, C, L, r0, r1, { edges: 5, sides: 15, steps: 11, band: 0.85, tall: 1 }); for (let m = 0; m < 10; m++) { const e = ((m % 5) / 5) * TAU, t = 0.24 + 0.13 * m * 0.5 + 0.05 * (m % 2), r = lerp(r0, r1, t) * 1.12; hair(k, [Math.sin(e) * r, Math.cos(e) * r, t * L], [Math.sin(e), Math.cos(e), 1.7], 0.0085, C.dark, 0.0009); } both((q) => k.tube([[q * r1 * 0.8, 0, L * 0.93], [q * r1 * 1.9, r1 * 0.3, L * 1.04]], (t) => 0.0016 * (1 - 0.85 * t), { color: C.horn }, 3, 4)); }
       else { const n = j === 3 ? 7 : 9; k.surface(k.fine(n * 2, n), fine(8, 5), (u, v) => { const q = v * TAU, r = lerp(r0, r1, u) * (0.9 + 0.17 * Math.abs(Math.sin(u * n * Math.PI))) * (j === 4 ? Math.sqrt(Math.max(0.0004, 1 - u ** 14)) : 1); return [Math.sin(q) * r, Math.cos(q) * r, L * lerp(-0.02, j === 4 ? 0.965 : 0.99, u)]; }, { color: (u) => mix(mix(C.pale, C.limb, 0.4), C.dark, 0.35 * Math.max(0, Math.cos(u * n * TAU)) + 0.5 * bump(u - 0.8, 0.1) * (j === 3 ? 1 : 0)), thin: 0.18 }); for (let m = 0; m < 6; m++) hair(k, [0, -r1, L * (0.15 + 0.14 * m)], [0.5 * (m % 2 ? 1 : -1), -1, 1.2], 0.008, C.pale, 0.0006); if (j === 4) claws(k, L, r1 * 1.25, C, 0.02, false); }
@@ -71,12 +71,12 @@ export const crussolumPlan: Plan = { build, limbs, trunk: made ? last : 0, shell
 
 /** `search` sweeps the feelers over the ground before it. `reach` lifts its front, opens the poison claws and throws its first legs forwards; `grip` strikes: the front shoots ahead, and claws and legs close. `feed` chews. `crouch` lies low. */
 export class Crussolum extends Crawler {
-  readonly ride = RIDE; protected readonly walk: Gait = { swing: 0.36, stride: [0.24, 0.6], grow: 0.1, lift: 0.04, slack: 0.06 }; private bow = 0; private wave = 0;
+  readonly ride = RIDE; protected readonly walk: Gait = { swing: 0.42, stride: [0.24, 0.6], grow: 0.1, lift: 0.04, slack: 0.06, bow: 0.1 }; private bow = 0; private wave = 0;
   protected override carry() { const n = this.now, s = clamp(this.speed); return { rise: -0.035 * n.crouch - 0.045 * n.tuck + 0.002 * Math.sin(this.clock * 1.7) * (1 - s), on: 0.1 * n.grip * n.reach - 0.035 * n.reach * (1 - n.grip), rear: 0, roll: 0.01 * s * Math.sin(this.beat * TAU) }; }
   protected trunk(dt: number): void {
-    const P = this.pose, n = this.now, c = this.clock, s = clamp(this.speed), ease = 1 - Math.exp(-6 * dt); this.bow += (clamp(this.turning * 0.07, -0.13, 0.13) - this.bow) * ease; this.wave += ((0.012 + 0.045 * clamp(this.speed / 2.5) + 0.02 * n.search) * (1 - 0.6 * n.reach) - this.wave) * ease;
+    const P = this.pose, n = this.now, c = this.clock, ease = 1 - Math.exp(-6 * dt); this.bow += (clamp(this.turning * 0.07, -0.13, 0.13) - this.bow) * ease; this.wave += ((0.012 + 0.045 * clamp(this.speed / 2.5) + 0.02 * n.search) * (1 - 0.6 * n.reach) - this.wave) * ease;
     // Waves run back along the body, and it bends over humps in the ground.
-    const [front, rear] = this.gaps(0.36, dt), g = s > 0.05 ? this.beat * TAU * 0.5 : 0, sway = (i: number) => this.wave * Math.sin(g + c * 0.7 - i * 0.62), lift = -0.075 * n.reach * (1 - n.grip) + 0.03 * n.grip * n.reach; P.set(1, 0, 0);
+    const [front, rear] = this.gaps(0.36, dt), g = this.beat * TAU * 0.5, sway = (i: number) => this.wave * Math.sin(g + c * 0.7 - i * 0.62), lift = -0.075 * n.reach * (1 - n.grip) + 0.03 * n.grip * n.reach; P.set(1, 0, 0);
     for (let i = MID - 1; i >= 0; i--) P.set(ring(i), front * 0.62 + (i < 4 ? lift : 0), this.bow + sway(i) + 0.05 * n.search * Math.sin(c * 1.1) * (i < 4 ? 1 : 0)); for (let i = MID + 1; i < N; i++) P.set(ring(i), -rear * 0.62, -this.bow * 0.9 - sway(i));
     P.set(HEAD, 0.05 + 0.12 * n.search + 0.16 * n.reach * (1 - n.grip) - 0.06 * n.feed * Math.sin(c * 6), this.bow - sway(-1) * 2.2 + 0.1 * n.search * Math.sin(c * 1.1 + 0.6)); P.set(END, -rear * 0.4, -this.bow);
     [1, -1].forEach((q, i) => {
@@ -85,6 +85,7 @@ export class Crussolum extends Crawler {
       const run = clamp(this.speed / 4), h = n.search; for (let j = 0; j < FEELERS; j++) { const t = c * (1.5 + 1.7 * h) + i * 2.4 - j * 0.55, a = (0.06 + 0.07 * h) * (1 - 0.5 * run); P.set(FEEL + i * FEELERS + j, j ? lerp(0.075, 0.03, h) + a * 0.7 * Math.sin(t * 1.13 + 1) + 0.05 * run : lerp(-0.42, -0.02, h) - 0.1 * n.reach + a * Math.sin(t * 0.9), q * (j ? lerp(0.05, 0.02, h) + a * Math.sin(t) + 0.09 * run : lerp(0.42, 0.3, h) + 0.3 * run + 0.22 * h * Math.sin(c * 2.1 + i * 2.2))); }
     });
   }
+  protected override spread() { return 1 + 0.14 * this.now.crouch; }
   /** Thrown forwards, its first legs keep their knees out to the sides. */ protected override knee(l: Limb) { return l.row < 4 && this.now.reach > 0.01 ? { way: [l.side * 0.92, 0.38, 0] as P3, w: this.now.reach } : null; }
   protected override hang(l: Limb, home: P3): P3 { return l.row === N - 1 ? home : [home[0] * 0.9, -0.12, home[2] - 0.03]; }
   protected lead(l: Limb, i: number): { to: P3; w: number } | null {

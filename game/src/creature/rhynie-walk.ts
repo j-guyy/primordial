@@ -46,7 +46,7 @@ export function limb(k: BoneKit, b: Bones, list: Limb[], o: Omit<Limb, 'base' | 
 export interface Plan { build: Build; limbs: Limb[]; /** The last bone that is not part of a limb. */ trunk: number; /** The bones of its body, which no leg may pass through. */ shell: number[] }
 
 /** How a kind walks. Lengths are shares of its own, and time is in seconds. */
-export interface Gait { /** Share of a round that a foot is in the air. */ swing: number; /** How far it gets in one round: standing about, and at most. */ stride: [number, number]; /** How much its stride grows with its speed. */ grow: number; /** How high a foot is lifted. */ lift: number; /** How far a foot may be off its place while the animal stands still. */ slack: number }
+export interface Gait { /** Share of a round that a foot is in the air. */ swing: number; /** How far it gets in one round: standing about, and at most. */ stride: [number, number]; /** How much its stride grows with its speed. */ grow: number; /** How high a foot is lifted. */ lift: number; /** How far a foot swings out to the side, to pass its own body. */ bow?: number; /** How far a foot may be off its place while the animal stands still. */ slack: number }
 interface Foot { /** Where it stands, or where it is while it swings. */ p: V3; from: V3; /** How far along its swing, or -1 while it stands. */ t: number; last: number; /** Where it wants to stand, looked up now and then. */ aim: V3; far: boolean; /** How much it is led by something other than walking. */ w: number; led: V3; home: V3; v: V3; /** Seconds a swing takes that is not part of the gait. */ quick: number; /** Where the body was, so that a led foot goes with it. */ last0?: V3 }
 /** The bend of a limb, and how near its foot can come to its hip. */ interface Bent extends Reach { near: number }
 const reaches = new Map<string, Bent>();
@@ -90,7 +90,7 @@ export abstract class Crawler {
     limbs.forEach((l, i) => { const F = this.feet[i], m = mix(l.home[0], l.home[1], y), h = P.out(l.rest, [m[0] * wide, m[1], m[2]]) as V3, v = sub(h, F.home); F.v = fresh ? [0, 0, 0] : (F.v.map((a, c) => damp(a, clamp(v[c] / D, -14 * L, 14 * L), 16, dt)) as V3); F.home = h; if (!l.arm) { sum += Math.hypot(...F.v) / L; legs++; if (F.far) off++; } });
     const quick = sum / Math.max(1, legs), moving = quick > 0.09, stride = clamp(G.stride[0] + quick * G.grow, G.stride[0], G.stride[1]), freq = moving ? clamp(quick / stride, 0.9, 16) : 0; if (moving && !this.going) { this.gait = Math.ceil(this.gait * 2) / 2 - 0.03; limbs.forEach((l, i) => { this.feet[i].last = (((this.gait + l.turn) % 1) + 1) % 1; }); } this.going = moving; // it sets off with a step
     this.speed = quick; this.loose = off / Math.max(1, legs); this.gait += dt * freq; this.beat += dt * freq;
-    const air = [0, 0]; limbs.forEach((l, i) => { if (this.feet[i].t >= 0 && !l.arm) air[l.turn % 1 < 0.5 ? 0 : 1]++; });
+    const air = [0, 0], aside = unit(cross(u, this.ahead)); limbs.forEach((l, i) => { if (this.feet[i].t >= 0 && !l.arm) air[l.turn % 1 < 0.5 ? 0 : 1]++; });
     limbs.forEach((l, i) => {
       const F = this.feet[i], r = this.bent(l), hip = P.out(l.on, [P.offset(l.base, 0), P.offset(l.base, 1), P.offset(l.base, 2)]) as V3, most = (r.length + P.offset(l.first, 2)) * L;
       const phase = (((this.gait + l.turn) % 1) + 1) % 1, crossed = phase < F.last && moving; F.last = phase;
@@ -104,13 +104,13 @@ export abstract class Crawler {
         const mine = l.turn % 1 < 0.5 ? 0 : 1, wrong = Math.hypot(...sub(F.p, F.aim)) / L, soon = Math.hypot(...sub(F.p, add(hip, F.v, dt * 1.2))), d = Math.hypot(...sub(F.p, hip)), far = Math.max(d, soon), near = Math.min(d, soon);
         if (F.t < 0 && F.w < 0.3 && !F.far) {
           const strained = far > most * 0.955 || near < r.near * L * 1.12 || (moving && wrong > (1 - G.swing) * stride + 0.2), idle = !moving && wrong > G.slack && !air[1 - mine], must = far > most * 0.985 || near < r.near * L * 1.03;
-          const due = crossed || (moving && phase < G.swing * 0.4 && wrong > (1 - G.swing) * stride * 0.7); if (due || (strained && (must || air[1 - mine] < Math.max(2, legs * 0.3))) || idle) { if (strained || idle) want(); F.t = 0; F.from = F.p; F.quick = strained && !due ? 0.1 : 0.17; air[mine]++; }
+          const due = crossed || (moving && phase < G.swing * 0.4 && wrong > (1 - G.swing) * stride * 0.7); if (due || (strained && (must || air[1 - mine] < Math.max(2, legs * 0.3))) || idle) { if (strained || idle) want(); F.t = 0; F.from = F.p; F.quick = strained && !due && moving ? 0.1 : 0.17; air[mine]++; }
         }
         if (F.t >= 0) {
           F.t += dt * Math.max(moving ? freq / G.swing : 0, 1 / F.quick); const t = Math.min(1, F.t), e = t * t * (3 - 2 * t);
           if (t >= 1) { F.p = F.aim; F.t = -1; } else {
             // It follows the skin of a stem round, instead of cutting through it, and lifts away from it.
-            const q = foot(mix(F.from, F.aim, e)), probe = add(add(q, u, 0.12 * L), unit(sub(hip, add([this.x, this.y, this.z], u, -0.1 * L))), 0.08 * L), n = unit(sub(probe, foot(probe))); F.p = add(q, n, Math.sin(Math.PI * t) * G.lift * L * (0.6 + 0.4 * clamp(quick)));
+            const q = foot(G.bow ? add(mix(F.from, F.aim, e), aside, l.side * Math.sin(Math.PI * t) * G.bow * L) : mix(F.from, F.aim, e)), probe = add(add(q, u, 0.12 * L), unit(sub(hip, add([this.x, this.y, this.z], u, -0.1 * L))), 0.08 * L), n = unit(sub(probe, foot(probe))); F.p = add(q, n, Math.sin(Math.PI * t) * G.lift * L * (0.6 + 0.4 * clamp(quick)));
           }
         }
       }
@@ -122,10 +122,10 @@ export abstract class Crawler {
   }
   /**
    * Bends a limb so that its foot is exactly there. All its joints lie in one plane, through the hip, the foot and the way its knee points: up and out. So on
-   * a thin stem the knees stay beside the body while the feet close in under it.
+   * a thin stem the knees stay beside the body while the feet close in under it, and never fold over its back.
    */
   private bend(l: Limb, to: P3, r: Reach): void {
-    const P = this.pose, H: V3 = [P.offset(l.base, 0), P.offset(l.base, 1), P.offset(l.base, 2)], hold = P.offset(l.first, 2), d = sub(to, H), dl = Math.hypot(...d) || 1, way: V3 = unit([l.side * (Math.sin(l.way) * 0.7 + 0.45) + (d[0] / dl) * 0.7, 0, Math.cos(l.way) * 0.7 + (d[2] / dl) * 0.7]), raised = smooth(-0.35, 0.3, d[1] / dl), out = l.out * (1 - raised * 0.85); let pole = unit([way[0] * out, 1 - 0.4 * l.out * (1 - raised), way[2] * out]); const own = this.knee(l); if (own) pole = unit(mix(pole, own.way, own.w));
+    const P = this.pose, H: V3 = [P.offset(l.base, 0), P.offset(l.base, 1), P.offset(l.base, 2)], hold = P.offset(l.first, 2), d = sub(to, H), dl = Math.hypot(...d) || 1, way: V3 = unit([l.side * (Math.sin(l.way) * 0.7 + 0.45) + (d[0] / dl) * 0.7, 0, Math.cos(l.way) * 0.7 + (d[2] / dl) * 0.7]), raised = smooth(-0.35, 0.3, d[1] / dl), out = l.out * (1 - raised * 0.85), under = smooth(0.5, -0.1, (l.side * d[0]) / dl) * (1 - raised); let pole = unit([way[0] * out * (1 - under) + l.side * under, (1 - 0.4 * l.out * (1 - raised)) * (1 - under * 0.7), way[2] * out * (1 - under)]); const own = this.knee(l); if (own) pole = unit(mix(pole, own.way, own.w));
     let n = cross(pole, d); n = Math.hypot(...n) > 1e-6 ? unit(n) : unit(cross(pole, way)); let b = add(way, n, -dot(way, n)); b = Math.hypot(...b) > 0.05 ? unit(b) : unit(cross(n, pole)); const up = unit(add(pole, b, -dot(pole, b))), g = sub(sub(to, H), [b[0] * hold, b[1] * hold, b[2] * hold]), s = r.solve(dot(g, b), -dot(g, up));
     P.set(l.base, ...frame(b, up)); for (let j = 0; j < l.joints; j++) P.set(l.first + j, j ? s.bend * l.share[j] : s.first, 0);
   }

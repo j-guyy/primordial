@@ -152,7 +152,7 @@ export class Palaeocharinus extends Crawler {
   /** Pressed flat, it spreads its feet. */ protected override spread(): number { return 1 + 0.16 * this.now.crouch; }
   protected override hang(l: Limb, home: P3): P3 { const j = this.now.jump; return l.row < 0 ? home : [home[0] * lerp(0.9, 1.12, j), lerp(-0.2, l.row < 2 ? 0.02 : -0.13, j), home[2] * lerp(0.95, 1.05, j) + (l.row === 3 ? -0.04 : 0.02) * j]; }
   /** Folded in, the knees point up and back over the body. */
-  protected override knee(l: Limb) { const w = this.now.tuck, open = this.now.reach * (1 - this.now.grip); if (l.row < 0) return w > 0.01 ? { way: [l.side * 0.25, 1, 0] as P3, w } : null; if (w > 0.01) return { way: unit([l.side * [0.75, 0.4, 0.3, 0.3][l.row], 1, [0.6, 0.35, -0.35, -0.6][l.row]]) as P3, w }; return open > 0.01 && l.row === 0 ? { way: unit([l.side * 0.55, 1, -0.25]) as P3, w: open } : null; }
+  protected override knee(l: Limb) { const w = this.now.tuck, open = this.now.reach * (1 - this.now.grip); if (l.row < 0) return w > 0.01 ? { way: [l.side * 0.25, 1, 0] as P3, w } : null; if (w > 0.01) return { way: unit([l.side * [0.75, 0.6, 0.3, 0.3][l.row], 1, [0.6, 0.35, -0.35, -0.6][l.row]]) as P3, w }; return open > 0.01 && l.row === 0 ? { way: unit([l.side * 0.55, 1, -0.25]) as P3, w: open } : null; }
   protected lead(l: Limb, i: number): { to: P3; w: number } | null {
     const n = this.now, c = this.clock, s = l.side, busy = clamp(n.feed);
     if (l.row < 0) {
