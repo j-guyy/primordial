@@ -13,9 +13,9 @@ export const AGNOSTUS_STAGES: Stage[] = [{ name: 'Very young', length: 6, food: 
 
 /** The hunters of this place, and the size of prey each goes for. */
 export const HUNTERS: Record<string, Hunting & { most: number; least: number }> = {
-  cambropachycope: { length: 15, sight: 62, pace: 10, leap: 120, grasp: 3.4, stare: 1.5, high: [14, 60], tries: 2, least: 0, most: 11 },
-  henningsmoenicaris: { length: 27, sight: 85, pace: 13, leap: 135, grasp: 5, stare: 1.7, high: [24, 80], tries: 2, least: 3.5, most: 18 },
-  shadow: { length: 190, sight: 190, pace: 34, leap: 270, grasp: 11, stare: 2.1, high: [120, 190], tries: 1, least: 7, most: 60 },
+  cambropachycope: { length: 15, sight: 62, pace: 10, leap: 120, grasp: 3.4, stare: 1.5, high: [14, 60], tries: 2, coils: true, least: 0, most: 11 },
+  henningsmoenicaris: { length: 27, sight: 85, pace: 13, leap: 135, grasp: 5, stare: 1.7, high: [24, 80], tries: 2, coils: true, least: 3.5, most: 18 },
+  shadow: { length: 190, sight: 190, pace: 34, leap: 270, grasp: 11, stare: 2.1, high: [120, 190], tries: 1, coils: true, least: 7, most: 60 },
 };
 export const hunts = (id: string, length: number): boolean => { const h = HUNTERS[id]; return length >= h.least && length <= h.most; };
 
