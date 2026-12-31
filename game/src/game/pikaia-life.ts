@@ -30,7 +30,7 @@ const SNAP = { length: 5.5, sight: 19, pace: 3.4, leap: 26, grasp: 1.1, stare: 1
 export class PikaiaLife extends Chapter {
   readonly id = 'pikaia'; readonly buttons = { swim: 'Rise', dig: 'Dive', action: '', dash: 'Dart' }; readonly keys = 'Shift dart, Space rise, E dive';
   readonly life: Life; readonly player: Swimmer; readonly shoal: Shoal; readonly overhead: Overhead; readonly food: Drift; readonly crowd: Crowd;
-  readonly snapper = new Stalker(SNAP); private waptia: Flock; private beat = 0; private eaten = false; protected override readonly lesson = new Lesson('pikaia'); private was = { x: 0, z: 0 };
+  readonly snapper = new Stalker(SNAP); private waptia: Flock; private eaten = false; protected override readonly lesson = new Lesson('pikaia'); private was = { x: 0, z: 0 };
   private mouth = new THREE.Vector3(); private taken = false; private hidden = false; private cover = false; private murk = false; private herd = false; private effort = 0.5; private fill = 0; private nibble = 0; private done = false; private probe = new THREE.Vector3();
 
   constructor(sea: Sea, saved: Partial<Saved> | null) {
@@ -108,8 +108,8 @@ export class PikaiaLife extends Chapter {
     if (w.ready === false && w.mood === 'roam') { const o = sea.community.quarry(['marrella'], w, 40); if (o) { w.lead(Math.atan2(o.x - w.x, o.z - w.z), 0.6, clamp(o.y - floor(o.x, o.z), 1, 8)); if (Math.hypot(o.x - w.x, o.z - w.z) < 7) sea.community.web.frighten(o, w); } }
     const mood = w.mood, vx = (p.x - this.was.x) / Math.max(dt, 1e-3), vz = (p.z - this.was.z) / Math.max(dt, 1e-3); this.was = { x: p.x, z: p.z };
     const got = w.update(dt, { x: p.x, y: p.y, z: p.z, vx, vz, length: life.length, speed: player.speed, hidden: this.hidden || this.cover, wanted: wanted && young }, floor, 45), touch = sea.solids.push(w, w.yaw, w.pitch, SNAP.length, SHAPE);
-    if (touch.hit && w.mood === 'roam') w.yaw += clamp(touch.twist, -1.5 * dt, 1.5 * dt); const dart = w.mood === 'dart'; this.beat += dt * (3 + (dart ? 14 : w.speed * 0.8));
-    this.waptia.set(0, w, SNAP.length, w.yaw, w.pitch, this.beat, dart ? 1.3 : 0.7, dart ? 1 : 0);
+    if (touch.hit && w.mood === 'roam') w.yaw += clamp(touch.twist, -1.5 * dt, 1.5 * dt); w.show(dt, { rate: 5.7, open: 0.3 });
+    this.waptia.set(0, w, SNAP.length, w.yaw, w.pitch, w.phase, w.effort, w.act, w.bend(0.4), w.lean);
     if (wanted && far < 26 && this.onScreen(this.probe.set(w.x, w.y, w.z))) journal.learn('waptia', 1);
     if (mood !== 'notice' && w.mood === 'notice') { sea.sound.cue('danger'); if (this.once('waptia')) hud.tip(`<i>Waptia</i> has seen you, and you are small enough to eat. It darts in a straight line: dart aside with ${key('Shift', 'Dart')}, or hide among the sponges.`, 6); }
     if (w.escaped > 0 && young) journal.learn('waptia', 2); if (!got || !life.alive) return young && life.alive ? w.level : 0;

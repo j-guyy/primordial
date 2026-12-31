@@ -13,11 +13,12 @@ import type { Limit } from '../creature/walker.ts';
 import type { DeltaCompany, Lurker } from '../world/chengjiang.ts';
 import type { Dweller } from '../world/dwellers.ts';
 import { CREATURES } from '../data/creatures.ts';
-import { clamp, lerp } from '../core/noise.ts';
+import { clamp, damp, lerp } from '../core/noise.ts';
 import { note } from '../ui/guide.ts';
 import { $ } from '../ui/hud.ts';
 import type { Body } from '../world/apart.ts';
 import { stalker, swimmer } from '../world/bodies.ts';
+import { Follow } from '../core/motion.ts';
 
 /** Up to this many cm above the mud, the river's water has lost most of its harm. */
 const LOW = 5;
@@ -29,7 +30,7 @@ const CAUGHT: Record<string, [string, string]> = {
   omnidens: ['Swallowed by Omnidens', `<p>What looked like a ring in the mud was a mouth.</p><p>Only the teeth and front limbs of this giant have ever been found. That it lay buried and waited is our guess.</p>${GUESS}`],
   dragged: ['Dragged down by Omnidens', `<p>You were too big to swallow, so it simply did not let go.</p><p>Both of these giants lived in this sea. Whether they ever fought is not known, so this end is our guess.</p>${GUESS}`],
 };
-interface Hunter { id: string; mind: Stalker; flock: Flock; local: { id: string; x: number; y: number; z: number; length: number }; beat: number; /** The other animal it is after. */ after: Dweller | null; /** What it has caught and is eating. */ meal: Dweller[]; eat: number; /** Seconds until it is hungry again, and until it bothers with the player again. */ full: number; peace: number; /** Whether its mind is on the player. Not after the player has got away, until it has eaten somebody else. */ keen: boolean; /** The Omnidens that holds it, for how long, and how long it stays clear of them. */ grip: Lurker | null; held: number; wary: number }
+interface Hunter { id: string; mind: Stalker; flock: Flock; local: { id: string; x: number; y: number; z: number; length: number }; /** The other animal it is after. */ after: Dweller | null; /** What it has caught and is eating. */ meal: Dweller[]; eat: number; /** Seconds until it is hungry again, and until it bothers with the player again. */ full: number; peace: number; /** Whether its mind is on the player. Not after the player has got away, until it has eaten somebody else. */ keen: boolean; /** The Omnidens that holds it, for how long, and how long it stays clear of them. */ grip: Lurker | null; held: number; wary: number; /** What drags it down to the ring of teeth, along x, y and z. */ drag: Follow[] }
 const nameOf = (id: string) => CREATURES.find((c) => c.id === id)!.name;
 
 /** What the three animals of Chengjiang share: the river's floods, water that is too fresh or has no oxygen, and the hunters. */
@@ -42,7 +43,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
 
   constructor(sea: Sea<DeltaCompany>, id: string, full: number, fins: Fins, detail = 1.7) {
     super(sea); this.lesson = new Lesson(id); this.full = full; this.player = new Swimmer(fins, sea.terrain, sea.solids); this.art = deltaFlock(id, 1, detail); this.root.add(this.art.mesh);
-    this.hunters = Object.keys(PROWLERS).map((h) => { const flock = deltaFlock(h, 1, 1.2); this.root.add(flock.mesh); return { id: h, mind: new Stalker(PROWLERS[h]), flock, local: { id: h, x: 0, y: 0, z: 0, length: PROWLERS[h].length }, beat: 0, after: null, meal: [], eat: 0, full: 0, peace: 0, keen: true, grip: null, held: 0, wary: 0 }; }); for (const h of this.hunters) h.flock.room = 0.4;
+    this.hunters = Object.keys(PROWLERS).map((h) => { const flock = deltaFlock(h, 1, 1.2); this.root.add(flock.mesh); return { id: h, mind: new Stalker(PROWLERS[h]), flock, local: { id: h, x: 0, y: 0, z: 0, length: PROWLERS[h].length }, after: null, meal: [], eat: 0, full: 0, peace: 0, keen: true, grip: null, held: 0, wary: 0, drag: [new Follow(), new Follow(), new Follow()] }; }); for (const h of this.hunters) h.flock.room = 0.4;
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow((this.life.length / 7.2) * 0.86, 0.86), steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 40) }; }
   *outlines(): Generator<Body> {
@@ -112,7 +113,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
   /** Where its claws are, and what it holds in them is drawn there until it is eaten. */
   private chew(dt: number, h: Hunter): void {
     const m = h.mind, L = h.local.length, s = Math.sin(m.yaw), c = Math.cos(m.yaw), k = clamp(h.eat / 0.9, 0.05, 1); h.eat -= dt;
-    h.meal.forEach((t, i) => { const side = (i - (h.meal.length - 1) / 2) * t.length * 0.4, on = lerp(0.52, 0.74, k); this.sea.community.small.hold(t, { x: m.x + s * L * on + c * side, y: m.y - L * 0.08 + Math.sin(h.beat * 2 + i) * t.length * 0.15, z: m.z + c * L * on - s * side }, k, m.yaw + 1.4 + i * 0.5); });
+    h.meal.forEach((t, i) => { const side = (i - (h.meal.length - 1) / 2) * t.length * 0.4, on = lerp(0.52, 0.74, k); this.sea.community.small.hold(t, { x: m.x + s * L * on + c * side, y: m.y - L * 0.08 + Math.sin(m.phase * 2 + i) * t.length * 0.15, z: m.z + c * L * on - s * side }, k, m.yaw + 1.4 + i * 0.5); });
     if (h.eat <= 0) { for (const t of h.meal) this.sea.community.small.take(t); h.meal.length = 0; h.full = 10 + Math.random() * 8; h.keen = true; }
   }
   /** Something else than the player ends up in its claws. */
@@ -122,18 +123,18 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
   }
   /** A hunter of this length has caught somebody here. */ protected leftovers(_at: { x: number; y: number; z: number; yaw: number }, _length: number): void { /* for those that eat scraps */ }
   /** What a hunter does when the river floods: it makes for deeper water, low down, under the brown lid. */
-  private driven(h: Hunter): void { const m = h.mind; if (m.mood !== 'dart') m.stop(); this.sea.community.flood.murk > 0.3 && this.drop(h); if (dimness(m.x) < 0.98) { m.lead(Math.PI / 2 + Math.sin(h.beat * 0.2) * 0.3, 1, h.local.length * 0.22); m.rush = 1.3; } else m.lead(m.yaw + 0.2, 1.5, h.local.length * 0.24); }
+  private driven(h: Hunter): void { const m = h.mind; if (m.mood !== 'dart') m.stop(); this.sea.community.flood.murk > 0.3 && this.drop(h); if (dimness(m.x) < 0.98) { m.lead(Math.PI / 2 + Math.sin(m.phase * 0.2) * 0.3, 1, h.local.length * 0.22); m.rush = 1.3; } else m.lead(m.yaw + 0.2, 1.5, h.local.length * 0.24); }
 
   private hunt(dt: number, playing: boolean): void {
     const { life, sea, player } = this, { hud, journal, sound, community: C } = sea, p = player.position, V = player.velocity, ground = (a: number, b: number) => sea.terrain.height(a, b); let level = 0, angle = 0; const open = playing && !sea.calm && life.alive && life.grace <= 0 && !this.seized, flood = C.flood.cover > 0.25;
     for (const h of this.hunters) {
-      const m = h.mind, L = h.local.length, seen = this.present(h.id), before = m.mood, gone = m.escaped; h.full -= dt; h.peace -= dt; h.wary -= dt; h.beat += dt * (h.id === 'isoxys' ? 11 : 3) * (0.5 + m.speed / 14 + (h.grip ? 3 : 0));
+      const m = h.mind, L = h.local.length, seen = this.present(h.id), before = m.mood, gone = m.escaped; h.full -= dt; h.peace -= dt; h.wary -= dt; m.show(dt, { rate: h.grip ? 30 : h.id === 'isoxys' ? 9.4 : 4.7, open: 0.35, holds: !!h.grip || h.meal.length > 0 }); 
       if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.6 && !flood) { this.drop(h); h.grip = null; m.begin(p.x, p.z, this.roam.far * 1.1, ground); }
-      if (h.grip) { this.wrestle(dt, h, h.grip); this.pose(h, seen, 1); continue; }
+      if (h.grip) { this.wrestle(dt, h, h.grip); this.pose(h, seen); continue; }
       const wanted = open && !(this.epilogue?.game.solo && !life.legacy) && prowls(h.id, life.length) && C.flood.murk < 0.5 && h.peace <= 0 && h.full <= 0 && !h.meal.length && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam');
       if (flood) this.driven(h); else if (h.meal.length) { this.chew(dt, h); m.lead(m.yaw + 0.15, 0.5); }
       // The player comes first, and somebody else once the player has hidden or got away.
-      if (m.mood === 'roam') { h.after = null; if (seen && m.ready && h.full <= (h.keen && wanted && !this.hidden ? -PATIENCE : 0) && !h.meal.length && !flood) { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (!h.keen || !wanted || this.hidden || d > m.how.sight) h.after = C.small.quarry(MENU[h.id], m, m.how.sight * 0.85); } }
+      if (m.mood === 'roam' && !(m.drawn > 0 && h.after && h.after.gone <= 0 && !h.after.held)) { h.after = null; if (seen && m.ready && h.full <= (h.keen && wanted && !this.hidden ? -PATIENCE : 0) && !h.meal.length && !flood) { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (!h.keen || !wanted || this.hidden || d > m.how.sight) h.after = C.small.quarry(MENU[h.id], m, m.how.sight * 0.85); } }
       // A wounded animal draws them from afar, until it hides or has healed.
       if (wanted && (life.wound > 0.05 || (this.stir >= 1 && Math.hypot(p.x - m.x, p.z - m.z) < m.how.sight * 2.5)) && !this.hidden && !h.after && m.ready) m.lead(Math.atan2(p.x - m.x, p.z - m.z), 0.5, clamp(p.y - ground(p.x, p.z), L * 0.15, m.how.high[1]));
       const t = h.after, prey = t ? { x: t.x, y: t.y, z: t.z, vx: Math.sin(t.yaw) * t.speed, vz: Math.cos(t.yaw) * t.speed, length: t.length, speed: 14, hidden: false, wanted: t.gone <= 0 && !t.held } : { x: p.x, y: p.y, z: p.z, vx: V.x, vz: V.z, length: life.length, speed: player.speed, hidden: this.hidden, wanted };
@@ -154,17 +155,18 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
     const [jaws, way] = this.lurk(open); if (jaws > level) { level = jaws; angle = way; }
     C.near = this.hunters.filter((h) => this.present(h.id)).map((h) => h.local); this.compass(angle, life.alive ? level : 0);
   }
-  private pose(h: Hunter, seen: boolean, act?: number): void {
-    const m = h.mind, dart = m.mood === 'dart'; Object.assign(h.local, { x: m.x, y: seen ? m.y : -999, z: m.z }); h.flock.set(0, m, seen ? h.local.length : 0, m.yaw, m.pitch, h.beat, dart ? 1.4 : h.grip ? 1.7 : 0.7, act ?? (dart || h.meal.length ? 1 : m.mood === 'notice' ? 0.35 : 0), h.grip ? Math.sin(h.beat * 1.7) * 0.25 : 0, h.grip ? Math.sin(h.beat * 1.1) * 0.5 : 0);
+  private pose(h: Hunter, seen: boolean): void {
+    const m = h.mind, supple = h.id === 'isoxys' ? 0.15 : 1; Object.assign(h.local, { x: m.x, y: seen ? m.y : -999, z: m.z }); h.flock.set(0, m, seen ? h.local.length : 0, m.yaw, m.pitch, m.phase, h.grip ? 1.5 : m.effort, m.act, h.grip ? Math.sin(m.phase * 0.55) * 0.22 : m.bend(supple), h.grip ? Math.sin(m.phase * 0.4) * 0.4 : m.lean);
   }
 
   /** It hunts low over the mud, and sooner or later over an Omnidens. */
   private tempt(h: Hunter): void { const m = h.mind, C = this.sea.community; for (const o of C.lurkers.list) { if (o.mind.rest > 0 || Math.hypot(o.x - m.x, o.z - m.z) > 170) continue; const at = C.lurkers.mouth(o); m.lead(Math.atan2(at.x - m.x, at.z - m.z), 0.5, o.length * 0.2); return; } }
   /** Held in the ring of teeth, it thrashes until it tears itself loose. */
   private wrestle(dt: number, h: Hunter, o: Lurker): void {
-    const m = h.mind, at = this.sea.community.lurkers.mouth(o), L = h.local.length, k = 1 - Math.exp(-9 * dt), out = o.length * 0.05; h.held -= dt; o.mind.grip = true; m.speed = 0;
-    m.x += (at.x + Math.sin(o.yaw) * out + Math.sin(h.beat) * L * 0.05 - m.x) * k; m.y += (at.y + o.length * 0.06 + Math.sin(h.beat * 1.3) * L * 0.04 - m.y) * k; m.z += (at.z + Math.cos(o.yaw) * out + Math.cos(h.beat * 0.8) * L * 0.05 - m.z) * k; m.yaw += Math.sin(h.beat * 0.9) * 2.2 * dt; m.pitch = 0.25 + Math.sin(h.beat * 1.4) * 0.3;
-    if (h.held > 0) return; h.grip = null; o.mind.grip = false; o.mind.rest = 20; o.mind.stay = 1.2; h.wary = 110; m.leave = 18; m.speed = 60; m.rush = 3.5; m.lead(m.yaw, 3.5, 40); this.sea.silt.puff(at.x, at.y, at.z, 13, 2.6);
+    const m = h.mind, at = this.sea.community.lurkers.mouth(o), L = h.local.length, out = o.length * 0.05, w = m.phase, [X, Y, Z] = h.drag, first = m.speed > 0; h.held -= dt; o.mind.grip = true;
+    if (first) { X.speed = Math.sin(m.yaw) * m.speed; Y.speed = 0; Z.speed = Math.cos(m.yaw) * m.speed; m.speed = m.turn = 0; } X.at = m.x; Y.at = m.y; Z.at = m.z;
+    m.x = X.to(at.x + Math.sin(o.yaw) * out + Math.sin(w * 0.5) * L * 0.06, 6, dt); m.y = Y.to(at.y + o.length * 0.06 + Math.sin(w * 0.65) * L * 0.05, 6, dt); m.z = Z.to(at.z + Math.cos(o.yaw) * out + Math.cos(w * 0.4) * L * 0.06, 6, dt); m.turn = damp(m.turn, Math.sin(w * 0.45) * 1.1, 5, dt); m.yaw += m.turn * dt; m.pitch = damp(m.pitch, 0.25 + Math.sin(w * 0.6) * 0.25, 5, dt);
+    if (h.held > 0) return; h.grip = null; o.mind.grip = false; o.mind.rest = 20; o.mind.stay = 1.2; h.wary = 110; m.leave = 18; m.rush = 3.5; m.lead(m.yaw, 3.5, 40); this.sea.silt.puff(at.x, at.y, at.z, 13, 2.6);
   }
 
   /** The Omnidens that has the player, how long already, and how far the player has torn free. */ protected seized: { o: Lurker; time: number; free: number } | null = null;

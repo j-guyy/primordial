@@ -14,7 +14,7 @@ const BITE = 3.4, REACH = 58;
 /** An Anomalocaris run by the game: the shadow above the other two animals. It hunts them, and whatever soft animal is closer. */
 export class Overhead {
   readonly body: Radiodont; readonly move: Swimmer; readonly mind = new Raptor(); private hold = 0; /** How often the player got away from it. */ escaped = 0; /** The other animal it is after, and what it is eating. */ after: Local | null = null; meal: Local | null = null; private eat = 0; private full = 6; private keen = true; private look = 0; private probe = new THREE.Vector3(); /** Told when it catches somebody else. */ onCatch: (id: string) => void = () => {};
-  constructor(private sea: Sea, length = 30, edge = HOME) { this.mind.edge = edge; this.body = new Radiodont(sea.texture); this.move = new Swimmer({ ...anomalocarisFins, cruise: 21, dash: 34, turn: 1.15 }, sea.terrain, sea.solids); this.move.size = length / ANOMALOCARIS.length.value; }
+  constructor(private sea: Sea, length = 30, edge = HOME) { this.mind.edge = edge; this.body = new Radiodont(sea.texture); this.move = new Swimmer({ ...anomalocarisFins, cruise: 21, dash: 34, turn: 1.15 }, sea.terrain, sea.solids); this.move.size = length / ANOMALOCARIS.length.value; this.move.heavy = true; }
 
   begin(x: number, z: number, away: number): void { const a = Math.random() * 6.28, d = Math.max(1, Math.hypot(x + Math.cos(a) * away, z + Math.sin(a) * away) / this.mind.edge); this.move.place((x + Math.cos(a) * away) / d, (z + Math.sin(a) * away) / d, Math.atan2(x, z), 26); this.mind.begin(); this.hold = 0; this.after = this.meal = null; }
   private where(a: Local): { x: number; y: number; z: number } { return a.fish ?? a.loner ?? a; }
@@ -36,8 +36,8 @@ export class Overhead {
     if (other && w.grab) { for (const a of C.all()) if (a.length >= BITE && this.there(a) && !ARMOURED.has(a.id) && a.id !== 'burgessomedusa' && inGrasp(b, a.x, a.y, a.z, 1.5)) { this.meal = a; this.eat = this.hold = 4; this.mind.leave(); this.onCatch(a.id); break; } if (!this.meal) this.mind.again(5); }
     if (this.mind.escaped > gone || w.grab) { if (!other) this.escaped += this.mind.escaped - gone; else if (!w.grab) this.mind.again(5); this.after = null; this.keen = other ? w.grab || this.keen || Math.random() < 0.5 : caught; } // once the player has got away, it looks for somebody else
     if (this.meal) { this.eat -= dt; C.hold(this.meal, this.body.mouth(this.probe), clamp(this.eat / 1.5, 0.05, 1), m.yaw + 1.4, this.eat * 5); if (this.eat <= 0) { C.take(this.meal); this.meal = null; this.full = 12 + Math.random() * 10; } }
-    this.body.grab = damp(this.body.grab, this.hold > 0 ? 1 : 0, 16, dt); this.body.reach = damp(this.body.reach, this.mind.mood === 'stoop' ? 1 : this.mind.mood === 'strike' ? 0.6 : 0.1, 5, dt);
-    this.body.group.visible = p.distanceTo(eye) < 170; if (this.body.group.visible) this.body.pose(dt, { position: p, yaw: m.yaw, pitch: m.pitch, turn: m.turn, size: m.size, phase: m.phase, effort: m.dashing ? 1 : 0.55 });
+    this.body.grab = damp(this.body.grab, this.hold > 0 ? 1 : 0, this.hold > 0 ? 16 : 5, dt); /* shut like a trap, open at leisure */ this.body.reach = damp(this.body.reach, this.mind.mood === 'stoop' ? 1 : this.mind.mood === 'strike' ? 0.6 : this.mind.mood === 'notice' ? 0.35 : 0.1, 4, dt);
+    this.body.group.visible = p.distanceTo(eye) < 170; if (this.body.group.visible) this.body.pose(dt, { position: p, yaw: m.yaw, pitch: m.pitch, turn: m.turn, size: m.size, phase: m.phase, effort: m.dashing ? 1 : 0.38 + 0.28 * clamp(m.speed / 18) });
     const mood = other ? 'cruise' : this.mind.mood, near = Math.hypot(p.x - target.x, p.z - target.z);
     return { near, noticed: before !== 'notice' && mood === 'notice', caught, level: mood === 'strike' || mood === 'stoop' ? 1 : mood === 'notice' ? 0.75 : 0, angle: Math.atan2(p.x - target.x, p.z - target.z) };
   }

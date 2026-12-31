@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cameraViewMatrix, float, mix, mx_fractal_noise_float, normalWorldGeometry, positionWorld, smoothstep, texture, time, uniform, uv, vec3, vec4 } from 'three/tsl';
 import { clamp, damp, fbm, lerp, noise2, rng, smooth, wrapAngle } from '../core/noise.ts';
+import { swing } from '../core/motion.ts';
 import { leptomitus } from '../creature/delta.ts';
 import { emptyShell, fezouataFlock } from '../creature/fezouata.ts';
 import { Kit, type Flock } from '../creature/kit.ts';
@@ -99,16 +100,16 @@ class CloudPainter {
   }
 }
 
-export interface Drifter extends Local { yaw: number; pitch: number; speed: number; phase: number; net: number; seat: number; ride: string; way: number; skip: number; crowd: boolean; roll: number }
+export interface Drifter extends Local { yaw: number; pitch: number; speed: number; phase: number; net: number; seat: number; ride: string; way: number; skip: number; crowd: boolean; roll: number; /** How fast it swings round and how fast it rises. */ turn: number; rise: number }
 /** Everything that lives off the clouds: big filter feeders that follow them and use them up, and floating colonies that hang where they are thickest. */
 export class Drift {
   readonly root = new THREE.Group(); readonly list: Drifter[] = []; private flocks: Record<string, Flock> = {}; private kinds: Record<string, Drifter[]> = {}; private rand = rng(61); /** Where a great bloom draws the giants together. */ bloom: { x: number; z: number } | null = null; /** How far away they may be before they turn up somewhere else. */ reach = 900;
   constructor(detail: number) {
-    const add = (id: string, count: number, length: () => number, crowd = 0) => { this.kinds[id] = Array.from({ length: count }, (_, i) => ({ id, x: 0, y: -900, z: 0, length: length(), yaw: 0, pitch: 0, speed: 0, phase: this.rand() * 9, net: 0, seat: 0, ride: '', way: 1, skip: i, crowd: i >= count - crowd, roll: 0 })); this.list.push(...this.kinds[id]); this.flocks[id] = fezouataFlock(id, count, detail); this.root.add(this.flocks[id].mesh); };
+    const add = (id: string, count: number, length: () => number, crowd = 0) => { this.kinds[id] = Array.from({ length: count }, (_, i) => ({ id, x: 0, y: -900, z: 0, length: length(), yaw: 0, pitch: 0, speed: 0, phase: this.rand() * 9, net: 0, seat: 0, ride: '', way: 1, skip: i, crowd: i >= count - crowd, roll: 0, turn: 0, rise: 0 })); this.list.push(...this.kinds[id]); this.flocks[id] = fezouataFlock(id, count, detail); this.root.add(this.flocks[id].mesh); };
     add('aegirocassis', 7, () => 170 + this.rand() * 50, 5); add('pseudoangustidontus', 2, () => 45 + this.rand() * 25); add('sagenograptus', 14, () => 5 + this.rand() * 7); for (const f of Object.values(this.flocks)) f.room = 0.35;
   }
   place(x: number, z: number): void { for (const d of this.list) { d.ride = ''; if (d.id !== 'sagenograptus') this.put(d, x, z, d.crowd ? 0.4 : 0.75); } }
-  private put(d: Drifter, x: number, z: number, near: number): void { const a = this.rand() * 6.283, r = this.reach * lerp(near, 1, this.rand()); d.x = x + Math.cos(a) * r; d.z = z + Math.sin(a) * r; d.y = 160 + this.rand() * 260; d.yaw = a + Math.PI + (this.rand() - 0.5); d.ride = ''; d.speed = 10; }
+  private put(d: Drifter, x: number, z: number, near: number): void { const a = this.rand() * 6.283, r = this.reach * lerp(near, 1, this.rand()); d.x = x + Math.cos(a) * r; d.z = z + Math.sin(a) * r; d.y = 160 + this.rand() * 260; d.yaw = a + Math.PI + (this.rand() - 0.5); d.ride = ''; d.speed = 21 * Math.sqrt(d.length / 20); d.turn = d.rise = 0; }
   *near(): Generator<Drifter> { for (const d of this.list) if (d.length && d.y > -500) yield d; }
   update(dt: number, me: { x: number; y: number; z: number }, sea: Clouds, t: number, floor: (x: number, z: number) => number, top: number, shown: boolean): void {
     // Colonies hang in the thick middles of the clouds that pay, so they show from afar where to go.
@@ -123,10 +124,11 @@ export class Drift {
         if (!c) { c = all.sort((a, b) => Math.hypot(a.middle.x - d.x, a.middle.z - d.z) - Math.hypot(b.middle.x - d.x, b.middle.z - d.z))[Math.min(all.length - 1, d.skip % 3 + (this.rand() < 0.4 ? 1 : 0))]; if (c) { d.ride = c.key; const a = c.nodes[0], b = c.nodes[NODES - 1]; d.way = Math.hypot(a.x - d.x, a.z - d.z) < Math.hypot(b.x - d.x, b.z - d.z) ? 1 : -1; d.seat = d.way > 0 ? 0 : NODES - 1; } }
         if (c) { const n = c.nodes[clamp(d.seat, 0, NODES - 1)]; to = n; const s = Math.hypot(n.x - d.x, n.z - d.z); on = s < 170 * sea.S; if (s < d.length * 0.4 + 24) { c.left[clamp(d.seat, 0, NODES - 1)] *= 0.62; d.seat += d.way; if (d.seat < 0 || d.seat >= NODES) { d.ride = ''; d.skip = Math.floor(this.rand() * 4); } } }
       }
-      // They go round the player rather than through them, and keep out of a storm's silt.
-      const dx = d.x - me.x, dz = d.z - me.z, dist = Math.hypot(dx, dz), wary = dist < d.length * 1.1 && Math.abs(d.y - me.y) < d.length * 0.5; const way = wary ? Math.atan2(dx, dz) : Math.atan2(to.x - d.x, to.z - d.z), turn = clamp(wrapAngle(way - d.yaw) * 0.9, -0.5, 0.5); d.yaw += turn * dt; d.roll = damp(d.roll, -turn * 0.5, 1.5, dt); d.net = damp(d.net, on ? 1 : 0, 1.4, dt); d.speed = damp(d.speed, lerp(34, 21, d.net) * quick, 0.8, dt);
-      const low = Math.max(floor(d.x, d.z) + d.length * 0.3, top + d.length * 0.2), rise = clamp((Math.max(to.y, low) - d.y) * 0.4, -9 * quick, 9 * quick); d.y += rise * dt; d.pitch = damp(d.pitch, clamp(Math.atan2(rise, d.speed), -0.35, 0.35), 1.2, dt); d.x += Math.sin(d.yaw) * d.speed * dt; d.z += Math.cos(d.yaw) * d.speed * dt; d.phase += dt * (1 + d.speed / (17 * quick) * 3) / Math.pow(d.length / 20, 0.36) * 2.4;
-      F.set(i, d, d.length, d.yaw, d.pitch, d.phase, 0.75, d.net, clamp(-turn * 0.2, -0.2, 0.2), d.roll);
+      // They go round the player rather than through them, and keep out of a storm's silt. So big a body starts to give way early, and swings slowly into every curve.
+      const dx = d.x - me.x, dz = d.z - me.z, dist = Math.hypot(dx, dz) || 1, L = d.length, ahead = Math.hypot(to.x - d.x, to.z - d.z) || 1, wary = 1.6 * smooth(L * 1.6, L * 0.9, dist) * smooth(L * 0.7, L * 0.4, Math.abs(d.y - me.y)), way = Math.atan2((to.x - d.x) / ahead + (dx / dist) * wary, (to.z - d.z) / ahead + (dz / dist) * wary);
+      d.turn = swing(d.turn, wrapAngle(way - d.yaw) * 0.6, 0.45, 0.4, dt); const turn = d.turn; d.yaw += turn * dt; d.roll = damp(d.roll, -turn * 0.7, 1.8, dt); d.net = damp(d.net, on ? 1 : 0, 1.4, dt); d.speed = damp(d.speed, lerp(34, 21, d.net) * quick, 0.8, dt);
+      const low = Math.max(floor(d.x, d.z) + d.length * 0.3, top + d.length * 0.2), rise = d.rise = damp(d.rise, clamp((Math.max(to.y, low) - d.y) * 0.4, -9 * quick, 9 * quick), 1.2, dt); d.y += rise * dt; d.pitch = damp(d.pitch, clamp(Math.atan2(rise, d.speed), -0.35, 0.35), 1.2, dt); d.x += Math.sin(d.yaw) * d.speed * dt; d.z += Math.cos(d.yaw) * d.speed * dt; d.phase += dt * (1 + d.speed / (17 * quick) * 3) / Math.pow(d.length / 20, 0.36) * 2.4;
+      F.set(i, d, d.length, d.yaw, d.pitch, d.phase, 0.62 + 0.2 * clamp(d.speed / (34 * quick)), d.net, clamp(turn * 0.45, -0.2, 0.2), d.roll);
     });
   }
   *outlines(): Generator<Body> { for (const d of this.near()) if (d.id !== 'sagenograptus') yield { at: d, x: d.x, y: d.y, z: d.z, yaw: d.yaw, pitch: d.pitch, front: d.length * 0.5, back: d.length * 0.5, wide: d.length * 0.13, tall: d.length * 0.09, turn: (by) => { d.yaw += by; } }; }
