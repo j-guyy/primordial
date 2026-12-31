@@ -1,0 +1,9 @@
+/* The title's choices and the pause menu. Loaded after style.css, so that it can refine what is set there. */
+
+/* How the animal lives at its size, in the pause menu. Filled by the hint code; nothing shows while it is empty. */
+#howto { padding: 12px 14px; border-left: 3px solid var(--amber); border-radius: 3px; background: rgb(255 255 255 / .05); font-size: 15px; line-height: 1.45; color: #d5dfdb; }
+#howto:empty { display: none; }
+#howto h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; color: var(--ink); }
+#howto p { margin: 0; } #howto p + p { margin-top: 7px; }
+#howto ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+#howto dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; } #howto dt { color: var(--amber); } #howto dd { margin: 0; }

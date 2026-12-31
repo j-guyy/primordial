@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import './style.css';
+import './ui/menus.css';
 import type { Chapter, Sea } from './game/chapter.ts';
 import { PERIODS, type PeriodId } from './periods/period.ts';
 import { Journal, LEVELS } from './game/journal.ts';
