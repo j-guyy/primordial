@@ -48,7 +48,7 @@ function landPlan(): THREE.DataTexture {
  */
 function hotGround(size: number): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), p = positionWorld.xz as N, map = texture(landPlan(), p.div(WIDE).add(0.5)) as N, big = texture(maskTexture(size), p.div(137)) as N, mid = texture(maskTexture(size), p.yx.mul(vec2(1, -1)).div(37).add(0.31)) as N;
-  const sand = texture(sandTexture(size), p.div(17.3).add(big.rg.mul(0.35))) as N, chaff = texture(litterTexture(size), vec2(p.x.mul(0.83).sub(p.y.mul(0.56)), p.x.mul(0.56).add(p.y.mul(0.83))).div(31).add(mid.gb.mul(0.12))) as N, clod = texture(mudTexture(size), p.div(12.7)) as N;
+  const sand = texture(sandTexture(size), p.div(17.3).add(big.rg.mul(0.08))) as N, chaff = texture(litterTexture(size), vec2(p.x.mul(0.83).sub(p.y.mul(0.56)), p.x.mul(0.56).add(p.y.mul(0.83))).div(31)) as N, clod = texture(mudTexture(size), p.div(12.7)) as N;
   const hot = map.r as N, white = smoothstep(0.35, 0.65, map.b.add(big.r.sub(0.5).mul(0.5)).add(clod.a.sub(0.5).mul(0.25))) as N, above = (positionWorld.y as N).sub(TIDE.level), dug = smoothstep(0.05, 0.4, attribute('dug', 'float')) as N;
   // Peat lies in heaps and as crumbs in the hollows between the grains.
   const rich = smoothstep(0.42, 0.62, map.a.mul(0.5).add(big.g.mul(0.42)).add(mid.r.mul(0.24)).add(clod.a.sub(0.5).mul(0.5))).mul(white.oneMinus()) as N, crumbs = smoothstep(0.5, 0.66, clod.a.add(mid.a.sub(0.5).mul(0.3)).add(rich.mul(0.25))) as N;

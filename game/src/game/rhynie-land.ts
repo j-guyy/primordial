@@ -69,6 +69,8 @@ export interface RhynieLayout { stems: RhynieStem[]; sporangia: Sporangium[]; /*
 
 /** Ways that are kept clear, from the start to every pool and up to the apron. */
 const LANES: P2[][] = [winding([[0, 0], [40, -52], [92, -58]]), winding([[0, 0], [-30, 90], [-105, 170], [-120, 262]]), winding([[40, -52], [30, -170], [120, -290], [200, -420], [262, -470]]), winding([[0, 0], [110, 66], [250, 110], [390, 210], [560, 330]]), winding([[0, 0], [-90, -30], [-190, -120], [-330, -260], [-440, -330]]), winding([[-120, 262], [60, 330], [250, 300], [390, 210]])];
+/** Where the broken piece of Prototaxites lies. */
+const LOG: P2[] = [[-142, 33], [-34, 99]];
 export const lane = (x: number, z: number): number => { let d = Math.hypot(x, z) - 16; for (const l of LANES) d = Math.min(d, beside(l, x, z)[0]); return d; };
 
 const TAU = Math.PI * 2, flat = (a: number): V3 => [Math.cos(a), 0, Math.sin(a)], tilt = (v: V3, a: number, side: number): V3 => { const s = unit(cross(v, Math.abs(v[1]) > 0.94 ? [1, 0, 0] : [0, 1, 0])); return unit(spin(v, unit(spin(s, v, side)), a)); };
@@ -86,7 +88,7 @@ export function layOut(seed: number, density: number): RhynieLayout {
   const tip = (id: number): V3 => { const p = stems[id].points; return p[p.length - 1]; }, heading = (id: number): V3 => { const p = stems[id].points; return unit(sub(p[p.length - 1], p[p.length - 2])); }, at = (x: number, z: number, y = 0): V3 => [x, ground(x, z) + y, z];
   const sporangium = (species: RhynieSpecies, p: V3, axis: V3, size: number, open: boolean) => { sporangia.push({ species, at: p, axis, size, open, seed: r() }); };
   /** Whether something can take root here. */
-  const fits = (x: number, z: number, clear = 9): boolean => Math.hypot(x, z) < GROWN && ground(x, z) > RHYNIE_TIDE + 0.9 && heat(x, z) < 0.46 && lane(x, z) > clear;
+  const fits = (x: number, z: number, clear = 9): boolean => Math.hypot(x, z) < GROWN && ground(x, z) > RHYNIE_TIDE + 0.9 && heat(x, z) < 0.46 && lane(x, z) > clear && beside(LOG, x, z)[0] > 37;
   const aging = () => { const k = r(); return k < 0.13 ? 0.65 + 0.35 * r() : k < 0.4 ? 0.2 + 0.3 * r() : 0.14 * r(); };
   /** Forks again and again into two alike, and bears its spores at the tips. */
   const forks = (kind: RhynieSpecies, id: number, left: number, l: number, r0: number, spread: number, age: number, bears: number): void => {
@@ -148,12 +150,12 @@ export function layOut(seed: number, density: number): RhynieLayout {
   }
   // Fallen stems lie thickest under the plants. Some are empty straws.
   const girth = { aglaophyton: 2.8, rhynia: 1.35, horneophyton: 1, asteroxylon: 4.6, nothia: 1.2, prototaxites: 28 }, near = patches.filter((p) => Math.hypot(p.x, p.z) < GROWN); for (let i = 0; i < 2600 * density ** 0.7; i++) {
-    const p = near[Math.floor(r() * near.length)], q = Math.sqrt(r()) * p.r * 1.5, a = r() * TAU, x = r() < 0.2 ? (r() - 0.5) * 1800 : p.x + Math.cos(a) * q, z = p.z + Math.sin(a) * q; if (ground(x, z) < -3 || heat(x, z) > 0.5 || Math.hypot(x, z) < 14) continue;
+    const p = near[Math.floor(r() * near.length)], q = Math.sqrt(r()) * p.r * 1.5, a = r() * TAU, x = r() < 0.2 ? (r() - 0.5) * 1800 : p.x + Math.cos(a) * q, z = p.z + Math.sin(a) * q; if (ground(x, z) < -3 || heat(x, z) > 0.5 || Math.hypot(x, z) < 14 || beside(LOG, x, z)[0] < 34) continue;
     const kind = r() < 0.3 ? 'aglaophyton' : p.species, rad = girth[kind] * (0.75 + 0.3 * r()), hollow = r() < (rad > 2 ? 0.6 : 0.2), L = 14 + 75 * r() ** 1.6, way = r() * TAU, bend = (r() - 0.5) * 0.9, n = Math.max(3, Math.round(L / 9)), line: V3[] = []; let px = x, pz = z; for (let k = 0; k <= n; k++) { line.push([px, 0, pz]); px += Math.cos(way + (bend * k) / n) * (L / n); pz += Math.sin(way + (bend * k) / n) * (L / n); }
     // It lies on the high spots of the ground, not in its hollows.
     const y = line.map((v) => ground(v[0], v[2])); line.forEach((v, k) => { v[1] = Math.max(y[k], ((y[k - 1] ?? y[k]) + (y[k + 1] ?? y[k])) / 2) + rad * (hollow ? 0.72 : 0.45); }); if (lane(x, z) < 14 && rad > 2) continue; put(kind, line, rad, rad * 0.9, hollow ? 0.85 + 0.15 * r() : 0.55 + 0.45 * r(), { lies: true, hollow, across: way + bend / 2 + Math.PI / 2 });
   }
   // The broken piece of Prototaxites. How tall it stood here is not known, so ours lies on the ground.
-  const log = Array.from({ length: 6 }, (_, k): V3 => { const t = k / 5 - 0.5; return [-88 + 108 * t, 0, 66 + 66 * t]; }), base = Math.max(...log.map((p) => ground(p[0], p[2]))); for (const p of log) p[1] = base + 15; put('prototaxites', log, 28, 26.5, 1, { lies: true, across: Math.atan2(66, 108) + Math.PI / 2 });
+  const log = Array.from({ length: 6 }, (_, k): V3 => { const t = k / 5; return [lerp(LOG[0][0], LOG[1][0], t), 0, lerp(LOG[0][1], LOG[1][1], t)]; }), base = Math.max(...log.map((p) => ground(p[0], p[2]))); for (const p of log) p[1] = base + 15; put('prototaxites', log, 28, 26.5, 1, { lies: true, across: Math.atan2(66, 108) + Math.PI / 2 });
   return { stems, sporangia, corms, patches };
 }
