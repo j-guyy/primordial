@@ -9,6 +9,8 @@ const LEGG: Source = ['Legg, 2014', 'https://doi.org/10.1007/s00114-014-1245-4']
 const LOOK = 'Stay close to one and watch it for a few seconds.', AGAIN = 'Watch it again while you live as another of the three animals.', CATCH = 'Watch one from close by for a few seconds, or catch one as Anomalocaris.';
 const guess = (text: string): Note => ({ text, evidence: 'guess' });
 
+const OVATION: Source = ['Caron and Aria, 2017', 'https://doi.org/10.1186/s12862-016-0858-y'], ARMS: Source = ['Royal Ontario Museum', 'https://www.rom.on.ca/blogs/three-cheers-burgess-shale-newest-oddball-animal-worm-waving-arms'];
+const BANFF: Source = ['Caron, 2005', 'https://www.cambridge.org/core/journals/earth-and-environmental-science-transactions-of-royal-society-of-edinburgh/article/abs/banffia-constricta-a-putative-vetulicolid-from-the-middle-cambrian-burgess-shale/BE8BE09A5025A6535DBFB1E2A78E4E82'];
 const MOON: [string, string] = ['Moon and others, 2023', 'https://doi.org/10.1098/rspb.2022.2490'];
 export const NEIGHBOURS: Creature[] = [
   {
@@ -86,6 +88,42 @@ export const NEIGHBOURS: Creature[] = [
       { text: 'In 1977 it was drawn upside down, walking on its spines. In 1991 related fossils from China helped to turn it over.', evidence: 'fossil', source: wiki('Hallucigenia') },
       { text: 'Even then nobody was sure which end was the head. In 2015 a pair of simple eyes and a ring of teeth settled it.', evidence: 'fossil', source: ['Smith and Caron, 2015', 'https://doi.org/10.1038/nature14573'] },
       { text: 'Family: usually placed near the velvet worms, which still creep through damp forests today. Its claws are built like theirs, but the link is still debated.', evidence: 'inferred', source: ['Smith and Ortega-Hernández, 2014', 'https://doi.org/10.1038/nature13576'] },
+    ],
+  },
+  {
+    id: 'ovatiovermis', name: 'Ovatiovermis', full: 'Ovatiovermis cribratus', kind: 'Lobopod, a legged worm that sieved the water', size: 'About 3 cm long with its limbs stretched out', lengthCm: 3, ready: true, toObserve: `${LOOK} Look for it on the sides of sponges, and do not touch it: it folds flat.`, toUnderstand: AGAIN,
+    intro: 'A small, soft worm that stood up and waved its long, bristly arms in the water. Its name means a worm that gives a standing ovation.',
+    lived: [
+      { text: 'It probably fed by sieving. The bristles on its front limbs stand about 0.2 mm apart, so they could have caught very small living things that drifted past.', evidence: 'inferred', source: OVATION },
+      { text: 'Its three back pairs of legs are short and stout, each with one strong, hooked claw. They were better for holding on to something hard than for walking over mud.', evidence: 'inferred', source: OVATION },
+      { text: 'It may have lived on sponges. Hazelia was common where it was found, but no fossil shows the two together.', evidence: 'inferred', source: OVATION },
+      { text: 'It had no spines or plates to protect it. The scientists who described it wonder whether it tasted bad and had colours to warn others, but fossils cannot show that.', evidence: 'inferred', source: OVATION },
+      guess('Its yellow and dark red are our guess, after that idea. Folding flat when something comes close, and creeping on when the water brings no food, are chosen for the game.'),
+    ],
+    known: [
+      { text: 'Only two specimens are known, out of about a quarter of a million Burgess Shale fossils in museums. You are very lucky to meet one.', evidence: 'fossil', source: ARMS },
+      { text: 'The second one was found by a visitor on a guided hike.', evidence: 'fossil', source: ARMS },
+      { text: 'It has nine pairs of limbs. The first two pairs are the longest, more than half as long as its body, with 20 to 30 pairs of bristles on each limb.', evidence: 'fossil', source: OVATION },
+      { text: 'It has two tiny eyes, and a mouth with dozens of very small teeth.', evidence: 'fossil', source: OVATION },
+      { text: 'Family: a relative of Hallucigenia, which has armour where this one has none. Its ancestors probably had armour and lost it.', evidence: 'inferred', source: OVATION },
+      { text: 'A cousin from nearby Mount Stephen, Collinsovermis, probably caught food in the same way, but had spines all along its back.', evidence: 'inferred', source: wiki('Collinsovermis') },
+    ],
+  },
+  {
+    id: 'banffia', name: 'Banffia', full: 'Banffia constricta', kind: 'A twisted animal of unknown family', size: 'Up to 10.5 cm long', lengthCm: 10, ready: true, toObserve: `${LOOK} Look for a group lying on the mud.`, toUnderstand: AGAIN,
+    intro: 'A stiff front, a soft ringed back, and the whole body twisted like a screw. Scientists still do not agree on what it was.',
+    lived: [
+      { text: 'It lived on the sea floor. Mud was found in its gut, so it probably swallowed the loose top layer of the mud and lived on the scraps in it.', evidence: 'inferred', source: ROM('banffia-constricta') },
+      { text: 'It probably lived in groups. More than 60 lie together on one slab smaller than a sheet of writing paper.', evidence: 'inferred', source: ROM('banffia-constricta') },
+      { text: 'The back half bent much more easily than the front.', evidence: 'inferred', source: ROM('banffia-constricta') },
+      guess('How far its body turned is our guess, and no fossil shows how it moved. In the game it pushes itself along slowly by waving its back half, and stops when something comes close.'),
+    ],
+    known: [
+      { text: 'The whole body turns in a spiral, clockwise when you look at it from the front.', evidence: 'fossil', source: BANFF },
+      { text: 'The front is covered by two smooth shells that have grown together. The back has 40 to 50 rings.', evidence: 'fossil', source: BANFF },
+      { text: 'Around the mouth is a crown of three rings, and behind it a single feeler.', evidence: 'fossil', source: BANFF },
+      { text: 'It is rare, though more than 300 have been studied. Most come from the upper layers of one place on Fossil Ridge, the Collins Quarry.', evidence: 'fossil', source: ROM('banffia-constricta') },
+      { text: 'Still argued about: its family. It may belong with the vetulicolians, strange two-part animals that are perhaps distant relatives of ours. It lacks the pouches along the sides that most of them have.', evidence: 'inferred', source: ROM('banffia-constricta') },
     ],
   },
   {

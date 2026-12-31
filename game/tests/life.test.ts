@@ -149,19 +149,19 @@ test('an animal is observed by watching it, and understood from a second point o
 });
 
 test('every database entry is complete and says where its facts come from', () => {
-  assert.equal(CREATURES.length, 51); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 51);
+  assert.equal(CREATURES.length, 54); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 54);
   for (const c of CREATURES) { assert.ok(c.ready && c.intro && c.lengthCm > 0 && c.toObserve && c.toUnderstand, c.id); assert.ok(c.lived.length >= 2 && c.known.length >= 2, c.id); for (const n of [...c.lived, ...c.known]) assert.ok(n.source?.[1].startsWith('https://') || n.evidence === 'guess', `${c.id}: ${n.text}`); }
 });
 
 test('the animal models are sound, and light enough to draw in numbers', () => {
   for (const id of FAUNA) for (const detail of [1, 0.55]) {
     const k = buildFauna(id, detail), p = k.geometry().attributes.position.array, n = k.geometry().attributes.normal.array;
-    assert.ok([...p, ...n].every(Number.isFinite), id); assert.ok(k.triangles < (id === 'cambroraster' ? 20000 : 13000), id); let lo = 9; for (let i = 2; i < p.length; i += 3) lo = Math.min(lo, p[i]); assert.ok(lo > -0.56 && lo < -0.45, `${id} ${lo}`);
+    assert.ok([...p, ...n].every(Number.isFinite), id); assert.ok(k.triangles < (id === 'cambroraster' ? 20000 : 13000), id); let lo = 9; for (let i = 2; i < p.length; i += 3) lo = Math.min(lo, p[i]); assert.ok(id === 'ovatiovermis' ? lo > -0.3 && lo < -0.1 : lo > -0.56 && lo < -0.45, `${id} ${lo}`); // that one stands up
   }
 });
 
-test('every point of the two newest animals knows which way it faces, so none of it is drawn black', () => {
-  for (const id of ['liangshanella', 'elrathina']) for (const detail of [1, 0.55]) { const n = buildFauna(id, detail).geometry().attributes.normal; let bad = 0; for (let i = 0; i < n.count; i++) if (Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) < 0.5) bad++; assert.equal(bad, 0, id); }
+test('every point of these animals knows which way it faces, so none of it is drawn black', () => {
+  for (const id of ['liangshanella', 'elrathina', 'banffia']) for (const detail of [1, 0.55]) { const n = buildFauna(id, detail).geometry().attributes.normal; let bad = 0; for (let i = 0; i < n.count; i++) if (Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) < 0.5) bad++; assert.equal(bad, 0, id); }
 });
 
 test('Cambroraster has eight pairs of flaps, on the rings behind the first three', () => {
@@ -204,6 +204,7 @@ test('the mud raker, the herds and the jellyfish do what the players are told th
     const herd = sea.swarms.find((s) => s.id === 'canadaspis')!.shoal.list[0]; if (sea.crowded(herd)) crowd++;
   }
   assert.ok(bared.length > 5, `raked ${bared.length}`); assert.ok(murk > 60 * 40, `murk ${murk}`); assert.ok(crowd > 60 * 60, `crowd ${crowd}`); assert.ok(low > -0.5 && high < 60, `${low} ${high}`);
+  for (const o of sea.loners) if (o.id === bell.id && o !== bell) o.gone = 9; // the other one may have drifted next to it
   assert.equal(sea.stinging({ x: bell.x, y: bell.y - bell.length * 0.4, z: bell.z }, 0.5), bell); assert.equal(sea.stinging({ x: bell.x + 9, y: bell.y - bell.length * 0.4, z: bell.z }, 0.5), null); assert.equal(sea.stinging({ x: bell.x, y: bell.y + bell.length * 0.4, z: bell.z }, 0.5), null);
   assert.ok(ARMOURED.has('cambroraster') && !ARMOURED.has('canadaspis')); assert.ok(sea.bulky().length === sea.loners.filter((l) => l.gone <= 0 && (l.id === 'cambroraster' || l.id === 'burgessomedusa')).length);
 });
@@ -215,6 +216,22 @@ test('Liangshanella keeps to the mud and to its patches, and Elrathina walks', (
   for (let i = 0; i < 60 * 60; i++) { sea.update(1 / 60, me, i > 1800 && i < 1900 ? [{ x: tiny[0].x + 1, y: 0, z: tiny[0].z, speed: 0, reach: 6 }] : [], 9, 50, 98); for (const l of tiny) assert.ok(l.held || l.gone > 0 || (l.y >= 0 && l.y < 0.3), `${l.y}`); for (const l of tiny) assert.ok(Number.isFinite(l.x + l.z + l.yaw)); } // one in somebody's mouth is off the mud, and so is where it was eaten
   for (const l of tiny) { const first = tiny[l.i - (l.i % 10)]; assert.ok(Math.hypot(l.x - first.x, l.z - first.z) < 26); }
   assert.ok(walkers.some((l, i) => Math.hypot(l.x - from[i].x, l.z - from[i].z) > 5)); assert.ok(ARMOURED.has('elrathina'));
+});
+test('Ovatiovermis stays on its sponge, feeds there, and folds flat when something comes close', (t) => {
+  fixedLuck(t, 15);
+  const stones: any[] = [], solids = new Solids(); for (let i = 0; i < 30; i++) { const a = i * 2.4, d = 14 + i, x = Math.cos(a) * d, z = Math.sin(a) * d; stones.push({ x, z, r: 1, wide: 1, h: 9, top: 9, slim: false }); solids.add(x, z, Array.from({ length: 10 }, (_, y) => [x, y, z, 0.95]).flat()); }
+  const stem = (o: any, a: number, y: number) => ({ x: o.x + Math.sin(a), y, z: o.z + Math.cos(a) }) as any, sea = new Community({ height: () => 0, dig: () => {} } as any, stones, solids, stem, () => {}, 0.55, 0.7); sea.gather(0, 0, 9, 50, 98);
+  const list = sea.loners.filter((l) => l.id === 'ovatiovermis'); assert.equal(list.length, 3); let feeds = 0; const me = { x: 0, y: 40, z: 0 };
+  for (let i = 0; i < 30 * 200; i++) { sea.update(1 / 30, me, [], 9, 50, 98); for (const l of list) { if (l.gone > 0) continue; if (l.need.doing === 'feed') feeds++; const d = Math.min(...stones.map((o) => Math.hypot(o.x - l.x, o.z - l.z))); assert.ok(d > 1 && d < 3.2 && l.y > 1 && l.y < 10, `${d} ${l.y}`); } }
+  assert.ok(feeds > 30 * 60, `${feeds}`); const l = list.find((q) => q.gone <= 0)!, open = l.act, up = l.pitch; for (let i = 0; i < 30; i++) sea.update(1 / 30, { x: l.x, y: l.y + 2, z: l.z }, [], 9, 50, 98);
+  assert.ok(open < 0.7 && l.act > 0.95 && l.pitch < up - 0.15, `${open} ${l.act}`); assert.ok(!ARMOURED.has('ovatiovermis'));
+});
+test('Banffia keeps together on the mud, feeds there, and stops when something comes close', (t) => {
+  fixedLuck(t, 21);
+  const sea = new Community({ height: () => 0, dig: () => {} } as any, [], new Solids(), () => null, () => {}, 0.55, 0.7), me = { x: 0, y: 40, z: 0 }; sea.gather(0, 0, 9, 50, 98); const list = sea.loners.filter((l) => l.id === 'banffia'), from = list.map((l) => ({ x: l.x, z: l.z })); assert.equal(list.length, 6); let feeds = 0, wide = 0;
+  for (let i = 0; i < 30 * 240; i++) { sea.update(1 / 30, me, [], 9, 50, 98); for (const l of list) { if (l.need.doing === 'feed') feeds++; assert.ok(l.y > 0.3 && l.y < 1, `${l.y}`); wide = Math.max(wide, Math.hypot(l.x - list[0].x, l.z - list[0].z)); } }
+  assert.ok(feeds > 30 * 120, `${feeds}`); assert.ok(wide < 30, `${wide}`); assert.ok(list.some((l, i) => Math.hypot(l.x - from[i].x, l.z - from[i].z) > 4)); assert.ok(!ARMOURED.has('banffia'));
+  const l = list[1]; for (let i = 0; i < 60; i++) sea.update(1 / 30, me, [{ x: l.x + 3, y: 1, z: l.z, speed: 20, reach: 8 }], 9, 50, 98); assert.ok(l.speed < 0.05, `${l.speed}`);
 });
 test('the mud raker is never stuck between sponges for long', (t) => {
   fixedLuck(t, 12);

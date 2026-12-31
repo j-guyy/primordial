@@ -64,6 +64,12 @@ test('in China they feed and hunt, but do not empty the sea', () => {
   for (let i = 0; i < 30 * 240; i++) { sea.update(1 / 30, me, [], 9, 120, 700); if (i % 30 === 0) { busy(sea.list, spent); const k = sea.list.filter((l) => l.id === 'kunmingella'); gone += k.filter((l) => l.gone > 0).length; n += k.length; } } for (const l of sea.list) assert.ok(Number.isFinite(l.x + l.y + l.z));
   assert.ok(spent.feed > 20 && spent.rest > 5); const caught = sea.list.reduce((s, l) => s + l.need.caught, 0); assert.ok(caught > 2, `${caught}`); assert.ok(gone / n < 0.35, `${gone / n}`);
 });
+test('Herpetogaster stands in clumps, feeds from the current, and pulls itself down when something comes close', () => {
+  const sea = new Dwellers(flat, new Solids(), 0.6, 1), me = new THREE.Vector3(0, 5, 0); sea.gather(0, 0, 9, 120, 700); const list = sea.list.filter((t) => t.id === 'herpetogaster'); assert.equal(list.length, 15); let feeds = 0, near = 0, n = 0; const at = list.map((t) => ({ x: t.x, z: t.z }));
+  for (let i = 0; i < 30 * 200; i++) { sea.update(1 / 30, me, [], 9, 120, 700); for (const t of list) if (t.gone <= 0 && t.need.doing === 'feed') feeds++; }
+  assert.ok(feeds > 30 * 200, `${feeds}`); list.forEach((t, i) => { if (t.gone > 0) return; n++; assert.ok(t.x === at[i].x && t.z === at[i].z); if (list.some((o) => o !== t && o.gone <= 0 && Math.hypot(o.x - t.x, o.z - t.z) < 7)) near++; }); assert.ok(n >= 12 && near >= n * 0.7, `${near} of ${n}`);
+  const t = list.find((t) => t.gone <= 0)!; t.need.doing = 'feed'; const high = t.y; for (let i = 0; i < 30; i++) sea.update(1 / 30, me, [{ x: t.x + 1, y: t.y, z: t.z, speed: 9, reach: 6 }], 9, 120, 700); assert.ok(t.act > 0.95 && t.y < high, `${t.act}`);
+});
 test('in Sweden they feed in the fluff, and one that is caught stays caught', () => {
   const sea = new Tinies(flat, new Solids(), 1200, 0.6, 1), me = new THREE.Vector3(0, 25, 0), spent = {} as Record<string, number>; sea.gather(0, 0, 14, 200);
   for (let i = 0; i < 30 * 240; i++) { sea.update(1 / 30, me, [], 14, 200, { x: 0, z: 0 }); if (i % 30 === 0) busy(sea.list, spent); } assert.ok(spent.seek > 20 && spent.feed > 40 && spent.rest > 5, JSON.stringify(spent));
