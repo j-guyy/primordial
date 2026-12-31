@@ -76,3 +76,29 @@ export const STROMATOCERIUM: Creature = {
   lived: [{ text: 'It is listed from the rocks of this very sea.', evidence: 'fossil', source: SHIDELER }, { text: 'Only its outermost layer was probably alive.', evidence: 'inferred', source: wiki('Stromatoporoidea') }],
   known: [{ text: 'Its kind first spread in the Ordovician, and later helped to build the great reefs of the Silurian and Devonian.', evidence: 'fossil', source: wiki('Stromatoporoidea') }, { text: 'It was once grouped with corals and jellyfish. Since 1970 its kind has been seen as sponges.', evidence: 'inferred', source: wiki('Stromatoporoidea') }, COLOUR],
 };
+
+const ROM = (page: string): Source => ['Royal Ontario Museum', `https://burgess-shale.rom.on.ca/${page}/`];
+export const VAUXIA: Creature = {
+  id: 'vauxia', name: 'Vauxia', full: 'Vauxia gracilenta', kind: 'Sponge', size: 'Up to 8 cm tall', lengthCm: 7, ready: true,
+  intro: 'It branches like a small bush, but it is a sponge, and sponges are animals. Each branch is a hollow tube with an opening at its tip.', toObserve: LOOK, toUnderstand: LONGER,
+  lived: [{ text: 'It was fixed to the sea floor, and strained tiny food out of the water that passed through its walls.', evidence: 'inferred', source: ROM('creatures/filterers') }, { text: 'The small animal <i>Herpetogaster</i> has been found holding on to its branches.', evidence: 'fossil', source: wiki('Vauxia') }],
+  known: [{ text: 'It is rare in the main quarry, at fewer than 1 in every 2,000 living things, but more common in others nearby.', evidence: 'fossil', source: ROM('creatures/filterers') }, { text: 'Its skeleton was a soft net like that of a bath sponge, without glassy needles.', evidence: 'fossil', source: ROM('creatures/filterers') }, COLOUR],
+};
+export const HAZELIA: Creature = {
+  id: 'hazelia', name: 'Hazelia', full: 'Hazelia', kind: 'Sponge', size: 'Up to 15 cm tall', lengthCm: 11, ready: true,
+  intro: 'A thin-walled cup, and one of the commonest living things on this sea floor. It is a sponge, which is an animal.', toObserve: LOOK, toUnderstand: LONGER,
+  lived: [{ text: 'It was fixed to the sea floor. Water passed through small canals in its wall, which held back the food.', evidence: 'inferred', source: ROM('fossils/hazelia-palmata') }, { text: 'That it grew in groves, with bare mud between them, is our guess.', evidence: 'guess' }],
+  known: [{ text: 'It makes up 9.5% of all the living things counted in the main quarry.', evidence: 'fossil', source: ROM('fossils/hazelia-palmata') }, { text: 'Its thin walls were built of small needles, packed close together.', evidence: 'fossil', source: ROM('fossils/hazelia-palmata') }, { text: 'There were several kinds. The outline of each one here is ours.', evidence: 'guess' }, COLOUR],
+};
+export const CANADACHOIA: Creature = {
+  id: 'canadachoia', name: 'Choia from Canada', full: 'Choia', kind: 'Sponge', size: 'About 3 cm across', lengthCm: 3, ready: true,
+  intro: 'A sponge like a low hat, with a wide brim of glassy needles. Its relatives also lived in China and Morocco.', toObserve: LOOK, toUnderstand: LONGER,
+  lived: [EATS, { text: 'It was long thought to lie flat on the mud. Fossils from Morocco show that its needles held it up.', evidence: 'inferred', source: wiki('Choia') }],
+  known: [{ text: '127 of them were counted in one bed of rock, about 2 in every 1,000 living things found there.', evidence: 'fossil', source: wiki('Choia') }, COLOUR],
+};
+export const MARPOLIA: Creature = {
+  id: 'marpolia', name: 'Marpolia', full: 'Marpolia spissa', kind: 'Threads, probably of bacteria', size: 'Drawn 0.6 to 3 cm tall', lengthCm: 2, ready: true,
+  intro: 'A tuft of fine green threads. It looks like seaweed, but it was probably a colony of bacteria that lived on light.', toObserve: LOOK, toUnderstand: LONGER,
+  lived: [{ text: 'It may have drifted freely or grown on other things. No foothold has been found, so tufts that stand on the mud are our guess.', evidence: 'guess', source: wiki('Marpolia') }, { text: 'Living colonies of this kind of bacteria make their food from light.', evidence: 'inferred', source: wiki('Cyanobacteria') }],
+  known: [{ text: '40 of them were counted in one bed of rock, fewer than 1 in every 1,000 living things found there.', evidence: 'fossil', source: wiki('Marpolia') }, { text: 'It also looks like some living green seaweeds, so it may have been one.', evidence: 'inferred', source: wiki('Marpolia') }, COLOUR],
+};
