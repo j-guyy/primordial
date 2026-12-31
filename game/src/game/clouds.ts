@@ -1,4 +1,5 @@
 import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
+import { mode } from './mode.ts';
 
 /**
  * How a filter feeder makes its living, with nothing drawn: clouds of food that drift, stretch and thin out, and a filter feeder that
@@ -81,7 +82,7 @@ export class Feeder {
     const flow = smooth(0.2, 0.85, this.speed / (Feeder.OPEN * this.quick)) * smooth(0.5, 1, this.net), s = sea.taste(this.mouth, t), through = 1 - this.clog;
     this.rate = s.food * flow * through; this.eaten += this.rate * dt; this.clog = clamp(this.clog + (s.silt * flow * 0.3 + this.rate * 0.035) * dt / this.slow);
     if (take && s.cloud && !s.cloud.silt) s.cloud.left[s.node] *= Math.exp(-this.rate * dt * 0.6 / this.slow);
-    this.fuel = clamp(this.fuel + (this.rate * 0.036 - this.burn / 75) * dt);
+    this.fuel = clamp(this.fuel + (this.rate * 0.036 - (this.burn * mode.hunger) / 75) * dt);
   }
 }
 /**

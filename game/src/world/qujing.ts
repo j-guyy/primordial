@@ -22,6 +22,7 @@ import { Storm } from './storm.ts';
 import { maskTexture, mudTexture } from './textures.ts';
 import type { Floor, Terrain } from './terrain.ts';
 import type { Climate } from './water.ts';
+import { mode } from '../game/mode.ts';
 
 /** Warm, green, slightly cloudy water. The colour and how far one could see are our guess. */
 export const BAY_WATER: Climate = {
@@ -110,7 +111,7 @@ export class BayCompany implements Company {
   }
   private drop(h: Hunter): void { if (h.meal) { if (h.meal.fish) { h.meal.fish.held = false; h.meal.fish.fear = 2; } h.meal = null; } h.prey = null; h.other = null; h.onMe = false; }
   /** The player has got away, or has been bitten: it goes after somebody else for a while. */
-  leave(h: Hunter, seconds = OFF): void { h.keen = false; h.off = seconds; h.onMe = false; h.waits = PATIENCE; h.mind.calm(); }
+  leave(h: Hunter, seconds = OFF): void { h.keen = false; h.off = seconds * mode.peace; h.onMe = false; h.waits = PATIENCE; h.mind.calm(); }
   /** Bits of a meal, drifting down. */
   spill(at: { x: number; y: number; z: number }, count: number, r: number, wide: number): void { for (let i = 0; i < count; i++) { if (this.scraps.length > 25) this.scraps.shift(); const a = Math.random() * 6.283, v = wide * (0.3 + Math.random() * 0.7); this.scraps.push({ x: at.x, y: at.y, z: at.z, left: 45 + Math.random() * 10, r: r * (0.7 + Math.random() * 0.6), vx: Math.cos(a) * v, vz: Math.sin(a) * v, spin: Math.random() * 6, held: false }); } this.small.pasture.drop(at.x, at.z, wide); }
   puff(x: number, y: number, z: number, r: number): void { this.puffs.push({ x, y, z, r, left: 1 }); if (this.puffs.length > 12) this.puffs.shift(); }
@@ -128,7 +129,7 @@ export class BayCompany implements Company {
     if (h.gone > 0) { h.gone -= dt; if (h.gone <= 0) { this.drop(h); this.bring(h, 380); } h.local.y = -999; h.flock.set(h.slot, m, 0, 0, 0, 0, 0); return; }
     if (Math.hypot(m.x - this.me.x, m.z - this.me.z) > far * 1.3) { this.drop(h); this.bring(h, far * 0.95); }
     h.full -= dt; h.beat += dt; if (!h.keen && (h.off -= dt) <= 0) h.keen = true;
-    const fair = !!me && me.open && me.length >= menu.from && me.length <= menu.to, mine = fair && h.keen && h.full <= 0 && !h.meal, d = me ? Math.hypot(me.x - m.x, me.z - m.z) : 1e9, felt = sight * (me?.loud ?? 1);
+    const fair = !!me && me.open && me.length >= menu.from && me.length <= menu.to, mine = fair && h.keen && h.full <= 0 && !h.meal, d = me ? Math.hypot(me.x - m.x, me.z - m.z) : 1e9, felt = sight * (me?.loud ?? 1) * mode.sight;
     if (h.meal) this.chew(dt, h);
     else if (!h.onMe && !h.prey && !h.other && h.full <= 0) {
       // The player comes first. Somebody else will do once the player has hidden or got away, or if it has waited long enough.

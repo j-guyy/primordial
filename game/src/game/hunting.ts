@@ -1,4 +1,5 @@
 import { noticeRange, type Hunter, type Prey } from './hunter.ts';
+import { mode } from './mode.ts';
 
 /** How far a walking hunter can tell that there is something to eat, before it sees it. Our guess. */
 export const SCENT = 48;
@@ -18,7 +19,7 @@ export class Appetite<T extends { x: number; z: number; length: number }> {
   /** Whether its mind is on the player. */ keen = true; private off = 0; private was = 'roam'; private went = 0; private look = 0; private rand: () => number;
   constructor(rand: () => number = Math.random) { this.rand = rand; this.full = rand() * 4; }
   /** The player has hidden or got away, so it looks for something else. */
-  turn(): void { this.keen = false; this.off = OFF; this.full = 0; }
+  turn(): void { this.keen = false; this.off = OFF * mode.peace; this.full = 0; }
   /** Lets go of everything, as when it is put down somewhere else. Returns what it was eating. */
   reset(): T | null { const had = this.meal; this.after = this.meal = null; this.other = false; this.keen = true; this.eat = 0; return had; }
 
@@ -39,7 +40,7 @@ export class Appetite<T extends { x: number; z: number; length: number }> {
       }
       this.other = !!this.after; if (this.after) { const p = as(this.after); mind.seek(p.x, p.z); }
     }
-    if (this.after) return as(this.after);
+    if (this.after) return { ...as(this.after), other: true };
     return this.other || this.meal || this.full > 0 ? { ...player, wanted: false } : player;
   }
   /** It comes to have a look at the player, and leaves the others alone meanwhile. */

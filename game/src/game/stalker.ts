@@ -1,5 +1,6 @@
 import { swing } from '../core/motion.ts';
 import { clamp, damp, lerp, wrapAngle } from '../core/noise.ts';
+import { mode } from './mode.ts';
 
 /** Seconds that all hunters leave the player in peace, after a bite and after an escape. A wound takes 45 seconds to heal: with a pause that long a second bite would never count, and with a short one there is no time to hide. */
 export const PEACE = { /** In China, where hunters see less far and take longer to find anybody. */ delta: 17, /** In Sweden. */ tiny: 25, escape: 20 };
@@ -7,7 +8,7 @@ export const PEACE = { /** In China, where hunters see less far and take longer 
 export type Mood = 'roam' | 'notice' | 'dart' | 'rest';
 /** What sort of hunter it is. Lengths and distances in units, speeds in units per second. */
 export interface Hunting { length: number; /** How far it sees prey that moves. */ sight: number; pace: number; leap: number; /** How close the prey has to be to its mouth. */ grasp: number; /** Seconds it stares before it darts. */ stare: number; high: [number, number]; /** Darts before it gives up. */ tries: number; /** How well it aims ahead of prey that swims straight on, 0 to 1. */ lead?: number }
-export interface Quarry { x: number; y: number; z: number; vx: number; vz: number; length: number; speed: number; hidden: boolean; wanted: boolean }
+export interface Quarry { x: number; y: number; z: number; vx: number; vz: number; length: number; speed: number; hidden: boolean; wanted: boolean; /** Somebody other than the player. */ other?: boolean }
 
 /** It faces its prey to within this angle before it stares, and to within this one before it darts. */
 const CONE = 0.85, LINED = 0.16;
@@ -21,8 +22,8 @@ export class Stalker {
   constructor(how: Hunting, rand: () => number = Math.random) { this.how = how; this.rand = rand; }
 
   begin(x: number, z: number, away: number, floor: (x: number, z: number) => number): void { const a = this.rand() * 6.283; this.x = x + Math.cos(a) * away; this.z = z + Math.sin(a) * away; this.high = lerp(...this.how.high, this.rand()); this.y = floor(this.x, this.z) + this.high; this.yaw = this.goal = a + 2; this.mood = 'roam'; this.timer = 0; this.level = 0; this.leave = 5; this.tries = 0; this.speed = this.how.pace; this.rush = this.turn = this.rise = this.pitch = this.drawn = 0; }
-  /** Leaves the prey in peace for at least this long. */
-  spare(seconds: number): void { this.leave = Math.max(this.leave, seconds); }
+  /** Leaves the player in peace for at least this long, longer or shorter by the difficulty. */
+  spare(seconds: number): void { this.leave = Math.max(this.leave, seconds * mode.peace); }
   get ready(): boolean { return this.mood === 'roam' && this.leave <= 0; }
   /** Turns it another way while it roams, and to another height above the ground if one is given. */
   lead(goal: number, seconds: number, high = this.high): void { if (this.mood !== 'roam') return; this.goal = goal; this.timer = seconds; this.high = high; }
@@ -43,22 +44,22 @@ export class Stalker {
 
   /** Returns true at the moment it has its prey. `roam` is how far from the prey it keeps wandering. */
   update(dt: number, prey: Quarry, floor: (x: number, z: number) => number, roam: number): boolean {
-    const h = this.how, slow = this.slow, dx = prey.x - this.x, dy = prey.y - this.y, dz = prey.z - this.z, flat = Math.hypot(dx, dz), d = Math.hypot(flat, dy), to = Math.atan2(dx, dz), off = Math.abs(wrapAngle(to - this.yaw)), gather = clamp(5 / slow, 1.6, 4), room = Math.max(h.length * 0.8, h.sight * 0.35), thrust = h.leap / this.spring * dt; this.timer -= dt; this.leave = Math.max(0, this.leave - dt); let got = false; const shot = this.mood === 'dart';
-    const easy = prey.wanted && !prey.hidden, sees = easy && d < h.sight * lerp(0.6, 1, clamp(prey.speed / 14)) + (this.mood === 'roam' ? h.length * 0.15 : 0); // it closes in a little while it comes round
+    const h = this.how, slow = this.slow, dx = prey.x - this.x, dy = prey.y - this.y, dz = prey.z - this.z, flat = Math.hypot(dx, dz), d = Math.hypot(flat, dy), to = Math.atan2(dx, dz), off = Math.abs(wrapAngle(to - this.yaw)), gather = clamp(5 / slow, 1.6, 4), room = Math.max(h.length * 0.8, h.sight * 0.35), thrust = h.leap / this.spring * dt; this.timer -= dt; this.leave = Math.max(0, this.leave - dt); let got = false; const shot = this.mood === 'dart', stare = h.stare * (prey.other ? 1 : mode.warn);
+    const easy = prey.wanted && !prey.hidden, sees = easy && d < h.sight * (prey.other ? 1 : mode.sight) * lerp(0.6, 1, clamp(prey.speed / 14)) + (this.mood === 'roam' ? h.length * 0.15 : 0); // it closes in a little while it comes round
     if (this.mood === 'roam') {
       // What it decides holds for a while, and for longer the calmer it is.
       if (this.timer <= 0) { this.timer = (1 + this.rand() * 2) * clamp(slow * 0.6, 1, 2.2); this.goal = flat > roam ? to + (this.rand() - 0.5) * 0.9 : this.goal + (this.rand() - 0.5) * 2; if (this.rand() < 0.4) this.high = lerp(...h.high, this.rand()); if (this.leave > 0 && flat < h.sight * 1.2) this.goal = to + Math.PI; }
-      const after = this.leave <= 0 && (this.drawn > 0 ? easy && d < h.sight * 1.15 : sees); this.drawn = after ? this.drawn + dt : 0;
+      const after = this.leave <= 0 && (this.drawn > 0 ? easy && d < h.sight * (prey.other ? 1 : mode.sight) * 1.15 : sees); this.drawn = after ? this.drawn + dt : 0;
       // Prey beside or behind it: it comes round in a curve, and first swims on a little if there is no room for one.
       if (after) this.goal = off > 1.2 && flat < room && this.drawn < 2.2 ? this.yaw : to;
       this.head(this.goal, after ? this.tight : this.wide, dt); this.speed = damp(this.speed, h.pace * (1 + this.rush + (after ? 0.5 * clamp(off - 0.6) : 0)), gather, dt); this.rush = damp(this.rush, 0, 0.6, dt); this.level = Math.max(0, this.level - dt * 2);
-      if (after && (off < CONE || this.drawn > 4)) { this.mood = 'notice'; this.timer = h.stare; this.drawn = 0; }
+      if (after && (off < CONE || this.drawn > 4)) { this.mood = 'notice'; this.timer = stare; this.drawn = 0; }
     } else if (this.mood === 'notice') {
       const line = this.mark(prey), wrong = Math.abs(wrapAngle(line - this.yaw)), arc = clamp((this.timer - 0.9) * 0.9, 0, clamp(slow * 0.25, 0, 0.8)), ready = easy && wrong < LINED;
       this.head(line + (wrapAngle(line - this.yaw) > 0 ? -arc : arc), this.tight, dt); // a big one circles while it looks, and only then turns to face its prey
       if (!ready || this.timer > this.spring * 0.15) this.speed = damp(this.speed, h.pace * clamp(0.18 + 0.07 * slow, 0.25, 0.42) * clamp(flat / h.length, 0.55, 1), gather, dt); else this.speed = Math.min(h.leap, this.speed + thrust); // it pushes off a moment early, so that the strike lands when it would without a run-up
-      this.pitch = damp(this.pitch, clamp(Math.atan2(dy, flat), -0.9, 0.9), 4, dt); this.level = clamp(1 - this.timer / h.stare, 0.15, 1);
-      if (!easy) { if (this.timer < h.stare * 0.75 || !prey.wanted) this.give(); } else if (d > h.sight * 1.5 || this.timer < -2.5) this.give();
+      this.pitch = damp(this.pitch, clamp(Math.atan2(dy, flat), -0.9, 0.9), 4, dt); this.level = clamp(1 - this.timer / stare, 0.15, 1);
+      if (!easy) { if (this.timer < stare * 0.75 || !prey.wanted) this.give(); } else if (d > h.sight * 1.5 || this.timer < -2.5) this.give();
       else if (this.timer <= 0 && ready) { this.mood = 'dart'; this.tries++; } // now it is committed
     } else if (this.mood === 'dart') {
       const want = h.leap * clamp(this.left / (h.sight * 0.25), 0.35, 1); this.speed += clamp(want - this.speed, -thrust, thrust); this.head(Math.atan2(this.aim.x, this.aim.z), 6, dt, 70); this.pitch = damp(this.pitch, Math.asin(clamp(this.aim.y, -0.95, 0.95)), 14, dt);
@@ -68,7 +69,7 @@ export class Stalker {
     } else {
       // It glides on, and comes round for another try if it has one left.
       const again = this.tries < h.tries && sees; this.head(this.timer < 1.3 && again && (flat > room || off < 1.2 || this.timer < 0.4) ? to : this.yaw, this.tight, dt); this.speed = damp(this.speed, h.pace * 0.9, gather, dt); this.pitch = damp(this.pitch, 0, 2, dt); this.level = damp(this.level, 0.2, 4, dt);
-      if (this.timer <= 0) { if (!again) this.give(); else if (off < CONE || this.timer < -2) { this.mood = 'notice'; this.timer = h.stare * 0.8; } }
+      if (this.timer <= 0) { if (!again) this.give(); else if (off < CONE || this.timer < -2) { this.mood = 'notice'; this.timer = stare * 0.8; } }
     }
     if (shot) this.rise = Math.sin(this.pitch) * this.speed;
     else if (this.mood === 'roam') {
