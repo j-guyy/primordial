@@ -10,6 +10,10 @@ import { clamFlock, FLEXI_CURL, flexiFlock, lampFlock, snailFlock, starFlock } f
 import { coil } from '../creature/kit.ts';
 import { IsotelusLife } from '../game/isotelus-life.ts';
 import { ISOTELUS_STAGES, MEGALOGRAPTUS_STAGES, TREPTOCERAS_STAGES } from '../game/life.ts';
+import { Ending } from '../game/ending.ts';
+import { CAESAR_CREEK, OHIO_STORY } from '../game/ohio-story.ts';
+import { Flourish } from '../ui/flourish.ts';
+import { FossilScene } from '../ui/fossil.ts';
 import { MegalograptusLife } from '../game/megalograptus-life.ts';
 import { TreptocerasLife } from '../game/treptoceras-life.ts';
 import { standing } from '../ui/studio.ts';
@@ -34,6 +38,8 @@ export const ordovician: Period = {
     treptoceras: { make: TreptocerasLife, stages: TREPTOCERAS_STAGES, name: 'Treptoceras', blurb: 'A relative of squid that hangs head down in a long, straight shell. Drift over your food, drop on it, and jet away from danger.', verb: 'swim' },
     megalograptus: { make: MegalograptusLife, stages: MEGALOGRAPTUS_STAGES, name: 'Megalograptus', blurb: 'A sea scorpion with long, spiny front limbs. Seize what is soft, keep hunger away, and hide from your own kind after each moult.', verb: 'walk' } },
   grow: (terrain, _silt, preset) => buildOhio(terrain, preset.density, preset.texture, EDGE),
+  flourish: (renderer, quality, environment) => new Flourish(renderer, quality, environment),
+  ending: (sea, scene, water, renderer, quality, texture, canvas) => { const ending: Ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, texture, scene.environment, canvas, () => ending.inRock, CAESAR_CREEK), OHIO_STORY); return ending; },
   models: (texture) => { const flat = { height: () => 0, dig: () => {} }; return {
     isotelus: () => standing(new Walker(isotelus, flat, () => {}, texture)),
     megalograptus: () => { const w = new SeaScorpion(flat, () => {}, texture), m = standing(w); let t = 0; return { ...m, size: 7.6, live: (dt) => { t += dt; w.reach = Math.max(0, Math.sin(t * 0.55)) ** 6; w.pose2(dt); } }; },

@@ -29,6 +29,8 @@ const below = uniform(new THREE.Vector3(...DIM.below)), level = uniform(new THRE
 const clearWater = (y: any) => mix(mix(below, level, smoothstep(-0.35, 0.12, y)), above, smoothstep(0.05, 0.95, y).pow(1.4));
 /** How much stirred-up mud hangs in the water, and how much of the light it has taken, each 0 to 1. */
 const mud = uniform(0), gloom = uniform(0);
+/** How far heavy cloud above the sea has put out the moving light, 0 to 1. */
+const dull = uniform(0);
 /** How brown the daylight is, 0 to 1, under a lid of muddy water. */
 const amber = uniform(0);
 export const waterColor = (y: any) => mix(clearWater(y), mix(vec3(0.045, 0.036, 0.025), vec3(0.15, 0.12, 0.082), smoothstep(-0.6, 0.9, y)), mud).mul(gloom.oneMinus()).mul(mix(vec3(1), vec3(1.05, 0.68, 0.34), amber));
@@ -51,7 +53,7 @@ export class Water {
     if (climate.ripple) {
       // Two copies of the net slide over each other, and only where both are bright does the floor light up.
       const net = rippleTexture(texSize), p = positionWorld.xz.add(positionWorld.y.mul(0.27)), a = texture(net, p.div(172).add(vec2(time.mul(0.013), time.mul(0.009)))).a, b = texture(net, p.yx.div(137).add(vec2(time.mul(-0.011), time.mul(0.014)))).a;
-      const tint = vec3(...new THREE.Color(climate.sun).toArray()), glint = a.min(b).mul(4.2).add(a.mul(b).mul(1.5)); (this.sun as any).colorNode = tint.mul(mix(vec3(1), vec3(1, 0.62, 0.3), amber)).mul(this.power).mul(mix(float(1), glint.add(0.62), climate.ripple));
+      const tint = vec3(...new THREE.Color(climate.sun).toArray()), glint = a.min(b).mul(4.2).add(a.mul(b).mul(1.5)); (this.sun as any).colorNode = tint.mul(mix(vec3(1), vec3(1, 0.62, 0.3), amber)).mul(this.power).mul(mix(float(1), glint.add(0.62), dull.oneMinus().mul(climate.ripple)));
     }
     if (climate.shafts) { this.shafts = lightShafts(climate); scene.add(this.shafts.mesh); }
     scene.backgroundNode = vec4(waterColor(normalWorldGeometry.y), 1);
@@ -77,11 +79,11 @@ export class Water {
   fit(scale: number): void { const c = this.sun.shadow.camera, r = Math.max(15, 26 * scale); if (Math.abs(c.top - r) < 0.2) return; c.left = c.bottom = -r; c.right = c.top = r; c.far = 110 * Math.max(1, scale); c.updateProjectionMatrix(); }
 
   /** Fills the water with mud and takes the light away, for the mudflow. */
-  cloud(murk: number, dark: number, warm = 0): void { mud.value = murk; gloom.value = dark; amber.value = warm; }
+  cloud(murk: number, dark: number, warm = 0, overcast = 0): void { dull.value = overcast; mud.value = murk; gloom.value = dark; amber.value = warm; }
 
   update(dt: number, focus: THREE.Vector3, camera: THREE.Camera, scale = 1): void {
-    this.fit(scale); const big = Math.max(1, scale), light = (1 - gloom.value) * (1 - mud.value * 0.6);
-    const W = this.climate; this.haze.value = W.haze / Math.pow(big, 0.65) + (0.13 / big) * mud.value ** 2; this.sun.intensity = this.power.value = W.sunlight * light; if (this.shafts) { this.shafts.centre.value.copy(focus); this.shafts.scale.value = scale; this.shafts.power.value = light; } const far = Math.max(1, scale);
+    this.fit(scale); const big = Math.max(1, scale), light = (1 - gloom.value) * (1 - mud.value * 0.6) * (1 - dull.value * 0.3);
+    const W = this.climate; this.haze.value = W.haze / Math.pow(big, 0.65) + (0.13 / big) * mud.value ** 2; this.sun.intensity = this.power.value = W.sunlight * light; if (this.shafts) { this.shafts.centre.value.copy(focus); this.shafts.scale.value = scale; this.shafts.power.value = light * (1 - dull.value); } const far = Math.max(1, scale);
     this.sun.position.copy(focus).add(new THREE.Vector3(14, 52, -9).multiplyScalar(far)); this.sun.target.position.copy(focus);
     this.level = damp(this.level, this.lampOn ? 1 : 0, 4, dt);
     const to = focus.clone().sub(camera.position), side = new THREE.Vector3(to.z, 0, -to.x).normalize(), d = to.length();
