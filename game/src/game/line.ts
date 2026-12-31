@@ -24,7 +24,7 @@ const NOTICE = 1.7;
 export const LASTS = 9;
 export const BODY = 2, GAP = 2.75, WALK = 3, HURRY = 5.6, CURRENT = { x: 0.9, z: 0.35 };
 /** A giant's rake coming down a straight lane. `clock` runs up to 0, when it is here, and a little beyond. */
-export interface Rake extends Place { yaw: number; wide: number; clock: number }
+export interface Rake extends Place { yaw: number; wide: number; clock: number; /** Whether it has gone over the player. */ met?: boolean }
 export const RAKE_WARNING = 9, RAKE_PACE = 16, /** The longest line found holds 22. */ LONGEST = 22, STRAYS = 4;
 const apart = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.z - b.z), CELL = 46;
 
@@ -110,7 +110,7 @@ export class Blind {
     // It can be felt long before it is here: a deep, slow beat that comes from one side.
     if (k.clock < 2 && (this.step2 -= dt) < 0) { this.step2 = lerp(0.42, 1.1, clamp(-k.clock / RAKE_WARNING)); const near = Math.max(-1, k.clock * 0.25), s = RAKE_PACE * near; this.ring({ x: k.x + Math.sin(k.yaw) * s, z: k.z + Math.cos(k.yaw) * s }, 1.6, true); }
     const hit = (m: Place) => { const a = (m.x - k.x) * Math.sin(k.yaw) + (m.z - k.z) * Math.cos(k.yaw); return this.lane(m) < k.wide / 2 && a > RAKE_PACE * was - 1 && a <= RAKE_PACE * k.clock + 1; };
-    if (k.clock > -1.5) { if (hit(me)) { this.caught++; this.drop('left'); this.onTell('raked'); } const n = this.line.length; this.line = this.line.filter((m) => m.player || !hit(m)); if (this.line.length < n) this.goal = null; this.strays = this.strays.filter((m) => !hit(m)); if (apart(at, this.hunter) < 30) this.hunter.off = Math.max(this.hunter.off, 14); }
+    if (k.clock > -1.5) { if (hit(me) && !k.met) { k.met = true; this.caught++; this.drop('left'); this.onTell('raked'); } const n = this.line.length; this.line = this.line.filter((m) => m.player || !hit(m)); if (this.line.length < n) this.goal = null; this.strays = this.strays.filter((m) => !hit(m)); if (apart(at, this.hunter) < 30) this.hunter.off = Math.max(this.hunter.off, 14); }
     if (k.clock > 9) { this.fresh = [-34, -19, -5, 8, 22, 37].map((s, i) => ({ x: k.x + Math.sin(k.yaw) * s, z: k.z + Math.cos(k.yaw) * s, r: 4.4, key: `fresh ${Math.round(this.time)} ${i}`, left: 1 })); this.rake = null; this.nextRake = 75 + this.r() * 45; this.onTell('passed'); }
   }
   private step2 = 0;
@@ -125,7 +125,7 @@ export class Blind {
       this.follow(me, ahead, dt); if (apart(me, ahead) > GAP * 2.6) this.drop('left'); return;
     }
     this.walk(me, dt, amount > 0.05 ? way : me.yaw, amount > 0.05 ? amount * (want.hurry ? HURRY : WALK) : 0, 3.6);
-    if (i === 0 && this.line.length > 1) { if (this.twist > 1.35) { this.twist = 0; const n = Math.max(1, Math.round((this.line.length - 1) / 3)); this.free(this.line.splice(this.line.length - n), 3); this.onTell('broke'); } return; }
+    if (i === 0 && this.line.length > 1) { if (this.twist > 1.55) { this.twist = 0; const n = Math.max(1, Math.round((this.line.length - 1) / 3)); this.free(this.line.splice(this.line.length - n), 3); this.onTell('broke'); } return; }
     // Loose: whoever touches a tail falls in behind it, and whoever is touched from behind leads.
     let near = -1; for (let k = 0; k < this.line.length; k++) { const m = this.line[k], tail = { x: m.x - Math.sin(m.yaw) * GAP * 0.8, z: m.z - Math.cos(m.yaw) * GAP * 0.8 }; if (apart(me, tail) < 1.7 && Math.cos(me.yaw - m.yaw) > 0.1) near = k + 1; }
     const first = this.line[0]; if (first && near < 0) { const nose = { x: first.x + Math.sin(first.yaw) * GAP * 0.9, z: first.z + Math.cos(first.yaw) * GAP * 0.9 }; if (apart(me, nose) < 1.7 && Math.cos(me.yaw - first.yaw) > 0.1) near = 0; }

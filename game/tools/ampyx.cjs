@@ -1,13 +1,13 @@
 // Plays Ampyx like a person new to it, who knows only what the screen says: late, badly aimed, and running from danger until told otherwise. Measures the empty stretches.
-// Usage: node tools/ampyx.cjs <folder for pictures or -> [careful|clumsy] [phone] [stage] [seconds of real time] [seed]
+// Usage: node tools/ampyx.cjs <folder for pictures or -> [careful|clumsy|careless] [phone] [stage] [seconds of real time] [seed]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 (async () => {
-  const [out = '-', ...rest] = process.argv.slice(2), clumsy = !rest.includes('careful'), phone = rest.includes('phone'), nums = rest.filter((x) => /^\d+$/.test(x)).map(Number), from = nums[0] ?? 0, max = (nums[1] ?? 120) * 1000, seed = nums[2] ?? 1, root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }; if (out !== '-') fs.mkdirSync(out, { recursive: true });
+  const [out = '-', ...rest] = process.argv.slice(2), careless = rest.includes('careless'), clumsy = !rest.includes('careful'), phone = rest.includes('phone'), nums = rest.filter((x) => /^\d+$/.test(x)).map(Number), from = nums[0] ?? 0, max = (nums[1] ?? 120) * 1000, seed = nums[2] ?? 1, root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }; if (out !== '-') fs.mkdirSync(out, { recursive: true });
   const srv = http.createServer((q, r) => fs.readFile(path.join(root, path.normalize(q.url.split('?')[0]).replace(/^\/$/, '/index.html')), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(q.url.split('?')[0]) || '.html'] || 'application/octet-stream' }); r.end(d); })); await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({ args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-angle=swiftshader', '--use-webgpu-adapter=swiftshader', '--disable-vulkan-surface'] });
   try {
     const page = await b.newPage(phone ? { viewport: { width: 780, height: 390 }, hasTouch: true, isMobile: true } : { viewport: { width: 760, height: 460 } }); page.on('pageerror', (e) => console.log('pageerror', e.stack)); await page.goto(`http://127.0.0.1:${srv.address().port}/?mode=${process.env.MODE || 'medium'}&manual&quality=low&period=fezouata`); await page.waitForSelector('body.ready, body.failed', { timeout: 120000 });
-    await page.evaluate(([from, seed, clumsy]) => {
+    await page.evaluate(([from, seed, clumsy, careless]) => {
       let q = seed * 7919; Math.random = () => ((q = (q * 16807) % 2147483647) - 1) / 2147483646;
       const P = window.primordial; P.choose('ampyx'); const l = P.play.life; l.stage = from; l.length = l.now.length; P.play.begin(true); document.body.classList.add('playing'); P.controls.enabled = true;
       const W = window.W = { T: 0, down: new Set(), log: [], stage: from, quest: 0, told: {}, tips: [], since: 0, gaps: [], off: 0, turn: 0, scare: 0, stop: 0, n: {}, last: '', shot: null, face: 0 };
@@ -20,7 +20,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
         const want = [], far = (o) => Math.hypot(o.x - m.x, o.z - m.z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), steer = (way, f = 1) => { const t = way + W.off + Math.PI; P.controls.yaw += wrap(t - P.controls.yaw) * (clumsy ? 0.06 : 0.12); if (f) want.push('KeyW'); };
         if ((W.turn -= D) <= 0) { W.turn = 0.8; W.off = clumsy ? (Math.random() - 0.5) * 0.9 : 0; }
         const food = play.forage(), text = document.getElementById('tip').textContent, K = s.rake, threat = /Stop dead|Stay still|do not move|sideways/.test(text), low = s.stale > 0.25;
-        W.scare = threat || low ? W.scare + D : 0; const knows = W.scare > (clumsy ? 1.1 : 0.25), count = (k, v = D) => (W.n[k] = (W.n[k] ?? 0) + v);
+        W.scare = threat || low ? W.scare + D : 0; const knows = !careless && W.scare > (clumsy ? 1.1 : 0.25), count = (k, v = D) => (W.n[k] = (W.n[k] ?? 0) + v);
         if (knows && /sideways/.test(text) && K) { const side = (m.x - K.x) * Math.cos(K.yaw) - (m.z - K.z) * Math.sin(K.yaw) >= 0 ? 1 : -1; steer(Math.atan2(Math.cos(K.yaw) * side, -Math.sin(K.yaw) * side)); if (!clumsy) want.push('ShiftLeft'); }
         else if (knows && threat) want.push('Space');
         else if (knows && low) { const g = s.bad(m).sort((u, v) => far(u) - far(v))[0]; steer(Math.atan2(m.x - g.x, m.z - g.z)); }
@@ -38,7 +38,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
         const line = document.getElementById('tip').textContent; if (line !== W.last) { W.last = line; if (line) W.log.push(`${W.T.toFixed(1)}s  "${line.slice(0, 170)}"`); }
         return false;
       };
-    }, [from, seed, clumsy]);
+    }, [from, seed, clumsy, careless]);
     const start = Date.now(); let end = false, next = 0, i = 0;
     const snap = async (name) => { if (out === '-') return; await page.evaluate(() => window.primordial.view.render()); await page.waitForTimeout(200); await page.screenshot({ path: path.join(out, `${String(i++).padStart(2, '0')}-${name}.png`) }); };
     while (!end && Date.now() - start < max) {
