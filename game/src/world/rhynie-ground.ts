@@ -6,7 +6,7 @@ import { maskTexture, mudTexture } from './textures.ts';
 import type { Floor } from './terrain.ts';
 import { TIDE } from './tide.ts';
 
-type N = any;
+type N = any; const TAU = Math.PI * 2;
 const sands = new Map<number, THREE.DataTexture>(), CELLS = 34;
 /** Packed grains of sand, each with a tone of its own: slope in red and green, tone in blue, height in alpha. Drawn once for each size. */
 function sandTexture(size: number): THREE.DataTexture {
@@ -19,8 +19,22 @@ function sandTexture(size: number): THREE.DataTexture {
     h[y * size + x] = clamp(top); out[(y * size + x) * 4 + 2] = tone * 255;
   }
   const at = (x: number, y: number) => h[((y + size) % size) * size + ((x + size) % size)], k = size / 90; for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const nx = (at(x - 1, y) - at(x + 1, y)) * k, ny = (at(x, y - 1) - at(x, y + 1)) * k, l = Math.hypot(nx, ny, 1), i = (y * size + x) * 4; out[i] = (nx / l * 0.5 + 0.5) * 255; out[i + 1] = (ny / l * 0.5 + 0.5) * 255; out[i + 3] = h[y * size + x] * 255; }
-  const t = new THREE.DataTexture(out, size, size, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; sands.set(size, t); return t;
+  const t = tiled(out, size); sands.set(size, t); return t;
 }
+const litters = new Map<number, THREE.DataTexture>();
+/** Shreds of dead stem, lying over one another every which way, among crumbs. Channels as for the sand. */
+function litterTexture(size: number): THREE.DataTexture {
+  const old = litters.get(size); if (old) return old; const h = new Float32Array(size * size), tone = new Float32Array(size * size), out = new Uint8Array(size * size * 4), r = rng(77);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const f = fbm((x / size) * 44, (y / size) * 44, 3, 3, 44); h[y * size + x] = 0.3 * f; tone[y * size + x] = 0.05 + 0.3 * fbm((x / size) * 90, (y / size) * 90, 2, 9, 90); }
+  // Long shreds first, then ever smaller ones on top.
+  for (let n = 0; n < 3400; n++) {
+    const k = n / 3400, L = lerp(0.075, 0.008, k ** 0.55) * (0.6 + 0.8 * r()), W = Math.min(L * 0.4, lerp(0.009, 0.0045, k) * (0.5 + r())), x = r(), y = r(), a = r() * TAU, bend = (r() - 0.5) * 0.5, base = 0.16 + 0.42 * r(), t = 0.12 + 0.88 * r() ** 2.2, c = Math.cos(a), s = Math.sin(a), e = Math.ceil((L + W) * size);
+    for (let j = -e; j <= e; j++) for (let i = -e; i <= e; i++) { const u = (i * c + j * s) / size / L, v = ((j * c - i * s) / size - bend * L * u * u) / W; if (Math.abs(u) > 1 - 0.18 * Math.abs(Math.sin(v * 5 + n)) || Math.abs(v) > 1) continue; const q = ((Math.round(y * size) + j + size) % size) * size + ((Math.round(x * size) + i + size) % size), z = base + 0.3 * Math.sqrt(1 - v * v) + 0.04 * Math.sin(v * 9); if (z > h[q]) { h[q] = z; tone[q] = t * (0.78 + 0.22 * Math.sin(v * 7 + n)); } }
+  }
+  const at = (x: number, y: number) => h[((y + size) % size) * size + ((x + size) % size)], k = size / 120; for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const nx = (at(x - 1, y) - at(x + 1, y)) * k, ny = (at(x, y - 1) - at(x, y + 1)) * k, l = Math.hypot(nx, ny, 1), i = (y * size + x) * 4; out[i] = (nx / l * 0.5 + 0.5) * 255; out[i + 1] = (ny / l * 0.5 + 0.5) * 255; out[i + 2] = clamp(tone[y * size + x]) * 255; out[i + 3] = clamp(h[y * size + x]) * 255; }
+  const t = tiled(out, size); litters.set(size, t); return t;
+}
+const tiled = (out: Uint8Array<ArrayBuffer>, size: number): THREE.DataTexture => { const t = new THREE.DataTexture(out, size, size, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; };
 let plan: THREE.DataTexture | null = null; const WIDE = 2400, PLAN = 256;
 /** The whole land from above: heat, damp, sinter and peat, so that one look tells the ground what it is made of. */
 function landPlan(): THREE.DataTexture {
@@ -34,13 +48,13 @@ function landPlan(): THREE.DataTexture {
  */
 function hotGround(size: number): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), p = positionWorld.xz as N, map = texture(landPlan(), p.div(WIDE).add(0.5)) as N, big = texture(maskTexture(size), p.div(137)) as N, mid = texture(maskTexture(size), p.yx.mul(vec2(1, -1)).div(37).add(0.31)) as N;
-  const sand = texture(sandTexture(size), p.div(17.3).add(big.rg.mul(0.35))) as N, coarse = texture(sandTexture(size), vec2(p.x.mul(0.83).sub(p.y.mul(0.56)), p.x.mul(0.56).add(p.y.mul(0.83))).div(41)) as N, clod = texture(mudTexture(size), p.div(12.7)) as N;
+  const sand = texture(sandTexture(size), p.div(17.3).add(big.rg.mul(0.35))) as N, chaff = texture(litterTexture(size), vec2(p.x.mul(0.83).sub(p.y.mul(0.56)), p.x.mul(0.56).add(p.y.mul(0.83))).div(31).add(mid.gb.mul(0.12))) as N, clod = texture(mudTexture(size), p.div(12.7)) as N;
   const hot = map.r as N, white = smoothstep(0.35, 0.65, map.b.add(big.r.sub(0.5).mul(0.5)).add(clod.a.sub(0.5).mul(0.25))) as N, above = (positionWorld.y as N).sub(TIDE.level), dug = smoothstep(0.05, 0.4, attribute('dug', 'float')) as N;
   // Peat lies in heaps and as crumbs in the hollows between the grains.
   const rich = smoothstep(0.42, 0.62, map.a.mul(0.5).add(big.g.mul(0.42)).add(mid.r.mul(0.24)).add(clod.a.sub(0.5).mul(0.5))).mul(white.oneMinus()) as N, crumbs = smoothstep(0.5, 0.66, clod.a.add(mid.a.sub(0.5).mul(0.3)).add(rich.mul(0.25))) as N;
   const wet = smoothstep(float(0.35), float(0.95), map.g.add(mid.g.sub(0.5).mul(0.35))).max(smoothstep(3.4, 0.4, above)).max(smoothstep(0.2, 0.6, hot).mul(0.8)) as N;
-  const quartz = mix(mix(vec3(0.13, 0.075, 0.035), vec3(0.42, 0.29, 0.15), smoothstep(0.1, 0.55, sand.b)), vec3(0.68, 0.6, 0.47), smoothstep(0.62, 0.95, sand.b)).mul(sand.a.mul(1.25).add(0.3)).mul(coarse.b.mul(0.35).add(0.8)) as N, earth = mix(vec3(0.022, 0.014, 0.009), vec3(0.135, 0.078, 0.038), clod.a.mul(0.8).add(sand.b.mul(0.35)).sub(0.12).clamp(0, 1)).mul(clod.b.sub(0.5).mul(1.6).add(1).clamp(0.3, 1.5)) as N;
-  let c: N = mix(quartz, earth, rich.mul(0.93).max(crumbs.mul(0.7))), relief: N = sand.xy.sub(0.5).mul(mix(float(1.5), float(0.55), rich)).add(clod.xy.sub(0.5).mul(mix(float(0.35), float(1.5), rich))).add(coarse.xy.sub(0.5).mul(0.35));
+  const quartz = mix(mix(vec3(0.13, 0.075, 0.035), vec3(0.42, 0.29, 0.15), smoothstep(0.1, 0.55, sand.b)), vec3(0.68, 0.6, 0.47), smoothstep(0.62, 0.95, sand.b)).mul(sand.a.mul(1.25).add(0.3))as N, earth = mix(mix(vec3(0.018, 0.011, 0.007), vec3(0.105, 0.052, 0.022), smoothstep(0.02, 0.35, chaff.b)), vec3(0.36, 0.225, 0.1), smoothstep(0.4, 0.95, chaff.b)).mul(smoothstep(0.02, 0.62, chaff.a).mul(0.95).add(0.18)).mul(clod.a.mul(0.7).add(0.62)) as N;
+  const peaty = smoothstep(-0.12, 0.12, rich.mul(1.25).max(crumbs.mul(0.95)).sub(sand.a.mul(0.62)).sub(sand.b.mul(0.42)).sub(0.04)) as N; let c: N = mix(quartz, earth, peaty), relief: N = sand.xy.sub(0.5).mul(1.5).mul(peaty.oneMinus()).add(clod.xy.sub(0.5).mul(0.4)).add(chaff.xy.sub(0.5).mul(peaty).mul(1.7));
   // White stone: thin layers one over the other, stained where water has stood on them.
   const layers = sin((positionWorld.y as N).mul(7).add(big.r.mul(9)).add(clod.a.mul(2.2))) as N, steep = (normalWorldGeometry as N).xz as N, stone = mix(vec3(0.36, 0.33, 0.275), vec3(0.74, 0.71, 0.64), clod.a.mul(0.7).add(layers.mul(steep.length()).mul(0.3)).add(big.g.mul(0.35)).sub(0.05).clamp(0, 1)).mul(clod.b.sub(0.5).mul(1.5).add(1).clamp(0.45, 1.3)) as N;
   c = mix(c, stone, white); relief = mix(relief, clod.xy.sub(0.5).mul(1.1).add(steep.mul(layers).mul(0.9)).add(sand.xy.sub(0.5).mul(0.25)), white);
@@ -59,17 +73,17 @@ export class Loose {
   readonly group = new THREE.Group(); private rows: { mesh: THREE.InstancedMesh; tone: THREE.InstancedBufferAttribute }[]; private terrain: { height(x: number, z: number): number }; private last = new THREE.Vector3(1e9, 0, 0); private reach: number; private gap: number;
   constructor(terrain: { height(x: number, z: number): number }, density: number) {
     this.terrain = terrain; this.reach = density < 0.7 ? 34 : 52; this.gap = density < 0.7 ? 1.7 : 1.45; const most = Math.ceil((2 * this.reach / this.gap + 2) ** 2);
-    const grit = (seed: number): THREE.BufferGeometry => { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position as THREE.BufferAttribute, r = rng(seed), at = new Map<string, number>(); for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(2)} ${p.getY(i).toFixed(2)} ${p.getZ(i).toFixed(2)}`, f = at.get(k) ?? at.set(k, 0.72 + 0.5 * r()).get(k)!; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.85, p.getZ(i) * f); } g.computeVertexNormals(); return g; };
+    const grit = (seed: number): THREE.BufferGeometry => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position as THREE.BufferAttribute, r = rng(seed), at = new Map<string, number>(); for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(2)} ${p.getY(i).toFixed(2)} ${p.getZ(i).toFixed(2)}`, f = at.get(k) ?? at.set(k, 0.8 + 0.34 * r()).get(k)!; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.85, p.getZ(i) * f); } g.computeVertexNormals(); return g; };
     // A shred of stem: a short split tube, frayed at its ends.
-    const shred = (): THREE.BufferGeometry => { const g = new THREE.PlaneGeometry(1, 2, 3, 4), p = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const a = p.getX(i) * 3.6, y = p.getY(i); p.setXYZ(i, Math.sin(a) * 0.17, Math.cos(a) * 0.17 + 0.05 * Math.sin(y * 3), y + (Math.abs(y) > 0.9 ? 0.16 * Math.sin(a * 5) : 0)); } g.computeVertexNormals(); return g; };
+    const shred = (): THREE.BufferGeometry => { const g = new THREE.PlaneGeometry(1, 2, 3, 6), p = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const a = p.getX(i) * 2.6, y = p.getY(i); p.setXYZ(i, Math.sin(a) * 0.09 * (1.15 - 0.4 * y * y) + 0.12 * Math.sin(y * 1.7), Math.cos(a) * 0.08 + 0.06 * Math.sin(y * 2.3), y + (Math.abs(y) > 0.9 ? 0.2 * Math.sin(a * 5) : 0)); } g.computeVertexNormals(); return g; };
     this.rows = [[grit(3), false], [shred(), true]].map(([g, plant]) => { const geo = g as THREE.BufferGeometry, tone = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute; geo.setAttribute('tone', tone); const m = new THREE.MeshStandardNodeMaterial({ side: plant ? THREE.DoubleSide : THREE.FrontSide }), t = varying(attribute('tone', 'vec4')) as N, g3 = positionGeometry as N; m.colorNode = vec4(t.rgb.mul(plant ? sin(g3.x.mul(60)).mul(0.18).add(0.9) : g3.y.mul(0.3).add(0.85)), 1); m.roughnessNode = t.w; const mesh = new THREE.InstancedMesh(geo, m, most); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.count = 0; mesh.name = plant ? 'shreds' : 'grains'; this.group.add(mesh); return { mesh, tone }; });
   }
   update(eye: THREE.Vector3): void {
     if (Math.hypot(eye.x - this.last.x, eye.z - this.last.z) < 4) return; this.last.copy(eye); const { reach: R, gap: G } = this, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), n = [0, 0], a = new THREE.Vector3(), s = new THREE.Vector3();
     for (let j = Math.floor((eye.z - R) / G); j <= (eye.z + R) / G; j++) for (let i = Math.floor((eye.x - R) / G); i <= (eye.x + R) / G; i++) {
       const h = (k: number) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); }, x = (i + h(1)) * G, z = (j + h(2)) * G, d = Math.hypot(x - eye.x, z - eye.z); if (d > R) continue; const drift = fbm(x / 9 + 700, z / 9 + 700, 2, 5), pick = h(3); if (pick > smooth(0.3, 0.7, drift) * 1.05) continue;
-      const white = sinter(x, z), rich = peat(x, z), kind = h(4) < 0.1 + 0.3 * rich * (1 - white) ? 1 : 0, row = this.rows[kind], size = kind ? 0.7 + 2.4 * h(5) ** 2 : 0.15 + 0.36 * h(5) ** 2.5, fade = smooth(R, R * 0.72, d), y = this.terrain.height(x, z); if (n[kind] >= row.mesh.instanceMatrix.count) continue;
-      q.setFromEuler(e.set(h(6) * (kind ? 0.5 : 6), h(7) * 6.28, h(8) * (kind ? 0.5 : 6))); m.compose(a.set(x, y + size * (kind ? 0.08 : 0.25), z), q, s.setScalar(size * fade)); row.mesh.setMatrixAt(n[kind], m); const wet = y < 2.5 ? 0.5 : 0.85, crumb = h(9) < 0.25 + 0.5 * rich, k = h(10), c = kind ? [lerp(0.06, 0.3, k), lerp(0.034, 0.19, k), lerp(0.016, 0.085, k)] : crumb && white < 0.5 ? [0.03 + 0.05 * k, 0.018 + 0.03 * k, 0.012 + 0.014 * k] : white > 0.5 ? [0.6 + 0.15 * k, 0.57 + 0.15 * k, 0.5 + 0.15 * k] : k > 0.6 ? [0.62, 0.55, 0.43] : [0.24 + 0.3 * k, 0.15 + 0.24 * k, 0.07 + 0.16 * k]; row.tone.setXYZW(n[kind], c[0] * wet, c[1] * wet, c[2] * wet, kind || crumb ? 0.8 : 0.32); n[kind]++;
+      const white = sinter(x, z), rich = peat(x, z), kind = h(4) < 0.1 + 0.3 * rich * (1 - white) ? 1 : 0, row = this.rows[kind], size = kind ? 0.5 + 1.7 * h(5) ** 2 : 0.15 + 0.36 * h(5) ** 2.5, fade = smooth(R, R * 0.72, d), y = this.terrain.height(x, z); if (n[kind] >= row.mesh.instanceMatrix.count) continue;
+      q.setFromEuler(e.set(h(6) * (kind ? 0.5 : 6), h(7) * 6.28, h(8) * (kind ? 0.5 : 6))); m.compose(a.set(x, y + size * (kind ? 0.08 : 0.25), z), q, s.set(size * fade, size * fade * (kind ? 1 : 0.6 + 0.4 * h(11)), size * fade * (kind ? 1 : 0.65 + 0.5 * h(12)))); row.mesh.setMatrixAt(n[kind], m); const wet = y < 2.5 ? 0.5 : 0.85, crumb = h(9) < 0.12 + 0.3 * rich, k = h(10), c = kind ? [lerp(0.06, 0.3, k), lerp(0.034, 0.19, k), lerp(0.016, 0.085, k)] : crumb && white < 0.5 ? [0.03 + 0.05 * k, 0.018 + 0.03 * k, 0.012 + 0.014 * k] : white > 0.5 ? [0.6 + 0.15 * k, 0.57 + 0.15 * k, 0.5 + 0.15 * k] : k > 0.6 ? [0.62, 0.55, 0.43] : [0.24 + 0.3 * k, 0.15 + 0.24 * k, 0.07 + 0.16 * k]; row.tone.setXYZW(n[kind], c[0] * wet, c[1] * wet, c[2] * wet, kind || crumb ? 0.8 : 0.32); n[kind]++;
     }
     this.rows.forEach((r, k) => { r.mesh.count = n[k]; r.mesh.instanceMatrix.needsUpdate = true; r.tone.needsUpdate = true; });
   }
