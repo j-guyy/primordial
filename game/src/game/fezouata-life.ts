@@ -62,7 +62,9 @@ export abstract class FezouataLife extends Chapter<FezouataCompany> {
     this.hunt(dt, playing); this.draw(); this.show(dt, playing); if (this.pause > 0 && playing && (this.pause -= dt) <= 0 && life.alive && this.quest === 0) { this.quest = 1; this.embark(); }
   }
 
-  private present(h: Prowler): boolean { return after(h.id, this.life.length) || h.mind.mood !== 'roam' || !!h.meal; }
+  /** Seconds that all of them leave the player in peace after a miss and after a bite. */ protected readonly truce = { miss: 26, bite: 45 };
+  /** Whether the player is of a size that this one hunts. */ protected fits(id: string): boolean { return after(id, this.life.length); }
+  private present(h: Prowler): boolean { return this.fits(h.id) || h.mind.mood !== 'roam' || !!h.meal; }
   private drop(h: Prowler): void { if (h.meal) { h.meal.held = false; h.meal.fear = 2; } h.meal = h.after = null; }
   /** Whether a hunter could get at the player where it is. */ protected reach(_id: string): boolean { return true; }
   /** They go after the player first, and turn to somebody else once the player has hidden or got away. */
@@ -73,13 +75,13 @@ export abstract class FezouataLife extends Chapter<FezouataCompany> {
       if (!this.present(h)) { h.flock.set(0, m, 0, 0, 0, 0, 0); h.local.y = -900; if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.5) m.begin(p.x, p.z, this.roam.far * 1.2, this.ground); continue; }
       if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.7) { this.drop(h); m.begin(p.x, p.z, this.roam.far * 1.15, this.ground); }
       if (h.meal) { const t = h.meal, k = clamp(h.eat / 0.9, 0.05, 1); h.eat -= dt; C.small.hold(t, { x: m.x + Math.sin(m.yaw) * L * 0.45, y: m.y - L * 0.05, z: m.z + Math.cos(m.yaw) * L * 0.45 }, k, m.yaw + 1.4); if (h.eat <= 0) { C.small.take(t); h.meal = null; h.full = 9 + Math.random() * 8; h.keen = true; } m.lead(m.yaw + 0.15, 0.5); }
-      const mine = open && after(h.id, life.length) && this.reach(h.id) && !rough && h.peace <= 0 && h.full <= 0 && !h.meal && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam' && this.present(o));
+      const mine = open && this.fits(h.id) && this.reach(h.id) && !rough && h.peace <= 0 && h.full <= 0 && !h.meal && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam' && this.present(o));
       if (m.mood === 'roam') { h.after = null; if (m.ready && !h.meal && h.full <= (h.keen && mine && !this.hidden ? -PATIENCE : 0)) { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (!h.keen || !mine || this.hidden || d > m.how.sight) h.after = C.small.quarry(MENU[h.id], m, m.how.sight * 0.8); } }
       const t = h.after, prey = t ? { x: t.x, y: t.y, z: t.z, vx: Math.sin(t.yaw) * t.speed, vz: Math.cos(t.yaw) * t.speed, length: t.length, speed: 14, hidden: false, wanted: t.gone <= 0 && !t.held } : { x: p.x, y: p.y, z: p.z, vx: this.going.x, vz: this.going.z, length: life.length, speed: this.going.speed, hidden: this.hidden, wanted: mine };
       const got = m.update(dt, prey, this.ground, Math.min(this.roam.far * 0.7, m.how.sight * 1.4));
       if (t) { if (m.mood === 'notice') m.timer = Math.min(m.timer, 0.8); if (got) { h.meal = t; t.held = true; h.eat = 2.6; h.after = null; if (this.onScreen(new THREE.Vector3(m.x, m.y, m.z)) && Math.hypot(m.x - p.x, m.z - p.z) < m.how.sight && playing && this.once('feast' + h.id)) hud.tip(`${CALLED[h.id].replace(/^a/, 'A')} has caught <i>${this.called(t.id)}</i>. While it eats, it leaves you alone.`, 5); } else if (m.escaped > gone) { m.leave = Math.min(m.leave, 4 + Math.random() * 4); h.keen ||= Math.random() < 0.5; h.after = null; } }
       else {
-        if (m.level > level) { level = m.level; angle = Math.atan2(m.x - p.x, m.z - p.z); } if (m.escaped > gone) { h.keen = got; for (const o of this.hunters) o.peace = Math.max(o.peace, got ? 45 : 26); }
+        if (m.level > level) { level = m.level; angle = Math.atan2(m.x - p.x, m.z - p.z); } if (m.escaped > gone) { h.keen = got; for (const o of this.hunters) o.peace = Math.max(o.peace, got ? this.truce.bite : this.truce.miss); }
         if (playing && was === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(CARD[h.id], 1); hud.tip(`${CALLED[h.id].replace(/^a/, 'A')} has seen you. ${this.escape(h.id)}`, 5); }
         if (playing && m.escaped > gone && !got && was !== 'roam' && life.alive) { journal.learn(CARD[h.id], 2); if (this.hidden) hud.tip('It has lost sight of you, and turns to something else.', 4); } if (got && life.alive && playing) this.bitten(h.id);
       }
