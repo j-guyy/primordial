@@ -30,6 +30,8 @@ The other animals live by their own needs (`game/src/game/needs.ts` and `hunting
 
 Each life is saved separately, with the food eaten so far; dying costs half of what was eaten since the last growth. A new start faces the nearest meal, and an arrow points to it until the animal has eaten twice. `P` or `Escape` pauses. A creature database fills in as you meet animals. It has 21 animals for the Burgess Shale, nine for Sweden, 15 for China, 19 for Morocco and 13 for Ohio, and each entry says what is fossil evidence, what is inferred and what is our guess. Fifteen of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
 
+Five animals that are met rather than lived can be played freely once they are fully understood (`game/src/game/free*.ts`): Cambroraster, Sidneyia, Hallucigenia, Omnidens and the giant endocerid. Nothing hunts them, they do not grow, and nothing about them is saved. A level lists them under `sandbox`, and `node tools/free.cjs <animal>` play-tests one.
+
 The Fossil Record, on the title page, brings all of these together: every animal by time and place, the ones not met yet as outlines, and a page for each with the living animal (`game/src/ui/record.ts`). A finished life lies as a fossil on the timeline. `game/src/data/record.ts` lists the places and who can be played there, and `game/src/data/kinship.ts` holds who is related to whom, with the branches that are not certain marked, for an evolution tree later on. Nothing on the screen shows that yet.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)

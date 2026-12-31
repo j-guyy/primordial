@@ -24,6 +24,8 @@ export class Journal {
     const k = `${id} ${as}`, t = (this.clock.get(k) ?? 0) + dt; this.clock.set(k, t); if (t < WATCH) return;
     by.add(as); this.watchers.set(id, by); this.learn(id, 2); if (by.size >= 2) this.learn(id, 3);
   }
+  /** The same for one that watching alone does not open, because it is usually met in a chase: stay near it while it leaves you alone. */
+  study(id: string, dt: number): void { if (this.of(id) < 1 || this.of(id) === 3) return; const k = `${id} study`, t = (this.clock.get(k) ?? 0) + dt; this.clock.set(k, t); if (t >= WATCH) this.learn(id, 2); if (t >= WATCH * 3) this.learn(id, 3); }
   of(id: string): Level { return this.level.get(id) ?? 0; }
   /** Opens one part. Parts open in order, so an early "understood" waits until the animal has been observed. */
   learn(id: string, to: Level): void { while (this.of(id) < to && this.of(id) === to - 1) { this.level.set(id, to); this.onNew(id, to); } }

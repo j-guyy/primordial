@@ -62,6 +62,8 @@ export abstract class Chapter<C extends Company = Community> {
   constructor(protected sea: Sea<C>) {}
   /** The nearest thing it could eat now, to point a beginner to it, or null if food lies everywhere or nowhere. */
   forage(): Spot | null { return null; }
+  /** What the arrow of a beginner points to. */ readonly goal: string = 'Food';
+  /** An animal of the sandbox: nothing about it is saved, and it neither grows nor ends. */ readonly free: boolean = false;
   /** Which way the river is, if there is one. */ readonly river: number | null = null;
   /** Another place far off that it is making for, and what to call it. */ aim: { way: number; label: string } | null = null;
   /** Whether it can see. The database of one that cannot is filled by touch, which its own life looks after. */ readonly sees: boolean = true;
