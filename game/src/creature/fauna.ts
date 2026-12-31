@@ -62,7 +62,7 @@ function waptia(k: Kit): Kit {
   const amber: P3 = [0.5, 0.25, 0.08], pale: P3 = [0.56, 0.36, 0.2], red: P3 = [0.4, 0.1, 0.05], flick = (z: number) => 1.5 * smooth(0.02, -0.5, z), hip: P3 = [0, 0, 0.02];
   trunk(k, 0.42, 0, (t) => lerp(0.036, 0.034, t), (t) => lerp(0.034, 0.033, t), () => 0, { color: mix3(amber, red, 0.4) }, 16, 12);
   const n = (t: number) => lerp(0.034, 0.021, t) * ringed(t, 6, 0.2);
-  trunk(k, 0.02, -0.4, n, (t) => n(t) * 0.92, () => 0, { color: (t) => mix3(amber, [0.24, 0.08, 0.03], Math.pow(Math.abs(Math.cos(t * 6 * Math.PI)), 7)), thin: 0.35, pivot: hip, axis: X, act: (t) => flick(lerp(0.02, -0.4, t)), lift: (t) => 0.012 * t }, 42, 12);
+  trunk(k, 0.02, -0.4, n, (t) => n(t) * 0.92, () => 0, { color: (t) => mix3(amber, [0.24, 0.08, 0.03], Math.pow(Math.abs(Math.cos(t * 6 * Math.PI)), 7)), thin: 0.35, pivot: hip, axis: X, act: (t) => flick(lerp(0.02, -0.4, t)), lift: (t) => 0.03 * t * t, side: (t) => 0.022 * t * t }, 42, 12);
   // The carapace hangs over the front like a saddle, open below.
   k.surface(k.detail < 1 ? 10 : 18, k.detail < 1 ? 12 : 20, (u, v) => { const q = (v - 0.5) * 3.9, r = round(clamp(u, 0.04, 0.985), 0.45, 0.55); return [Math.sin(q) * 0.068 * r, 0.012 + Math.cos(q) * 0.075 * r - (1 - Math.cos(q)) * 0.012, lerp(0.42, 0.045, u) - Math.abs(Math.sin(q)) * 0.02]; }, { color: (u, v) => mix3(amber, red, 0.35 + 0.5 * Math.pow(Math.abs(v - 0.5) * 2, 6) + 0.2 * smooth(0.8, 1, u)), thin: 0.6 });
   both((s) => {
@@ -70,7 +70,7 @@ function waptia(k: Kit): Kit {
     k.tube([[s * 0.01, 0.012, 0.42], [s * 0.06, 0.03, 0.55], [s * 0.115, 0.03, 0.66], [s * 0.18, 0.012, 0.77]], (t) => lerp(0.006, 0.0018, t) * (0.9 + 0.14 * Math.sin(t * 70)), { color: pale, pivot: [0, 0, 0.42], axis: Y, swing: (t) => s * 0.09 * t, act: (t) => -s * 0.35 * t }, 30, 5);
     for (let i = 0; i < 4; i++) { const z = 0.35 - i * 0.028; k.tube([[s * 0.02, -0.02, z], [s * 0.055, -0.055, z + 0.012], [s * 0.05, -0.1, z + 0.004], [s * 0.042, -0.125, z + 0.02]], point(0.0065, 0.2), { color: pale, pivot: [s * 0.02, -0.02, z], axis: X, swing: 0.18, lag: i * 0.9 }, 7, 5); }
     for (let i = 0; i < 6; i++) { const z = 0.225 - i * 0.034; k.blade([[s * 0.022, -0.02, z + 0.012], [s * 0.022, -0.02, z - 0.012]], [[s * 0.062, -0.115, z - 0.004], [s * 0.048, -0.105, z - 0.04]], { color: (_, v) => mix3(pale, red, 0.5 * (Math.round(v * 6) % 2)), thin: 1, pivot: [s * 0.02, -0.02, z], axis: X, swing: 0.55, lag: i * 0.62 }, 0, 4, 6); }
-    k.surface(8, 4, (u, v) => [s * (0.008 + u * 0.05 * (0.5 + v)), 0.002, -0.39 - u * 0.11 + v * v * u * 0.02 - (1 - v) * u * 0.012], { color: (u) => mix3(amber, pale, 0.4 + 0.5 * Math.abs(Math.sin(u * 9.42))), thin: 0.7, pivot: hip, axis: X, act: flick(-0.42), lift: 0.012 }); // each half of the fan is in three parts
+    k.surface(8, 4, (u, v) => [s * (0.008 + u * 0.05 * (0.5 + v)), 0.002, -0.39 - u * 0.11 + v * v * u * 0.02 - (1 - v) * u * 0.012], { color: (u) => mix3(amber, pale, 0.4 + 0.5 * Math.abs(Math.sin(u * 9.42))), thin: 0.7, pivot: hip, axis: X, act: flick(-0.42), lift: 0.03, side: 0.022 }); // each half of the fan is in three parts
   });
   return k;
 }
@@ -267,7 +267,7 @@ function canadaspis(k: Kit): Kit {
   const shell: P3 = [0.17, 0.15, 0.065], dark: P3 = [0.06, 0.05, 0.03], pale: P3 = [0.36, 0.27, 0.15], hip: P3 = [0, 0, -0.06];
   trunk(k, 0.42, -0.04, (t) => lerp(0.045, 0.05, t), (t) => lerp(0.05, 0.05, t), () => 0, { color: mix3(shell, dark, 0.4) }, 16, 12);
   const n = (t: number) => lerp(0.052, 0.026, t) * ringed(t, 7, 0.2);
-  trunk(k, -0.02, -0.47, n, (t) => n(t) * 0.95, () => 0, { color: (t) => mix3(pale, dark, 0.25 + 0.6 * Math.pow(Math.abs(Math.cos(t * 7 * Math.PI)), 7)), pivot: hip, axis: X, act: (t) => 0.7 * t, lift: (t) => 0.012 * t }, 48, 12);
+  trunk(k, -0.02, -0.47, n, (t) => n(t) * 0.95, () => 0, { color: (t) => mix3(pale, dark, 0.25 + 0.6 * Math.pow(Math.abs(Math.cos(t * 7 * Math.PI)), 7)), pivot: hip, axis: X, act: (t) => 0.7 * t, lift: (t) => 0.026 * t, side: (t) => 0.018 * t }, 48, 12);
   const wide = (u: number) => round(clamp(u, 0.03, 0.985), 0.6, 0.4);
   k.surface(k.detail < 1 ? 12 : 20, k.detail < 1 ? 14 : 22, (u, v) => { const q = (v - 0.5) * 4.1, r = wide(u); return [Math.sin(q) * 0.088 * r, 0.014 + Math.cos(q) * 0.094 * r - (1 - Math.cos(q)) * 0.028 * r, lerp(0.45, -0.05, u) - Math.abs(Math.sin(q)) * 0.012]; }, { color: (u, v) => mix3(mix3(shell, pale, 0.35 * smooth(0.55, 1, u) + 0.3 * smooth(0.1, 0.9, Math.sin(u * 26 + Math.sin(v * 19) * 1.5) * Math.sin(v * 31 + u * 7))), dark, 0.75 * smooth(0.06, 0, Math.abs(v - 0.5)) + 0.5 * smooth(0.44, 0.5, Math.abs(v - 0.5))), thin: 0.25 }); // the dark line is the hinge
   both((s) => {
@@ -280,9 +280,9 @@ function canadaspis(k: Kit): Kit {
       k.tube([[s * 0.03, -0.03, z], [s * 0.066, -0.085, z + 0.012], [s * 0.072, -0.135, z + 0.004], [s * 0.066, -0.168, z + 0.018]], (t) => lerp(0.0085, 0.0035, t) * (0.92 + 0.1 * Math.sin(t * 44)), { color: pale, ...o }, 14, 5);
       k.blade([[s * 0.034, -0.03, z + 0.018], [s * 0.034, -0.03, z - 0.018]], [[s * 0.096, -0.115, z + 0.002], [s * 0.084, -0.115, z - 0.045]], { color: (u, v) => mix3([0.46, 0.22, 0.17], pale, 0.6 * (Math.round(v * 7) % 2) + 0.2 * u), thin: 0.9, ...o, swing: 0.5 }, 0.008, 4, 7);
     }
-    for (let i = 0; i < 7; i++) { const t = (i + 0.92) / 7, z = lerp(-0.02, -0.47, t), w = n(0.93 * t) * 0.95; k.tube([[s * w * 0.9, 0.006, z + 0.012], [s * (w + 0.012), 0.008, z - 0.008], [s * (w + 0.016), 0.008, z - 0.026]], point(0.0045), { color: dark, pivot: hip, axis: X, act: 0.7 * t, lift: 0.012 * t }, 3, 4); }
-    k.tube([[s * 0.017, 0, -0.455], [s * 0.034, 0.002, -0.5], [s * 0.038, 0.004, -0.545]], point(0.011), { color: mix3(pale, dark, 0.3), pivot: hip, axis: X, act: 0.7, lift: 0.012 }, 6, 6);
-    for (let i = 0; i < 3; i++) k.tube([[s * (0.026 + i * 0.005), 0, -0.475 - i * 0.018], [s * (0.042 + i * 0.004), 0.002, -0.49 - i * 0.019], [s * (0.049 + i * 0.003), 0.003, -0.508 - i * 0.019]], point(0.0035), { color: dark, pivot: hip, axis: X, act: 0.7, lift: 0.012 }, 3, 4);
+    for (let i = 0; i < 7; i++) { const t = (i + 0.92) / 7, z = lerp(-0.02, -0.47, t), w = n(0.93 * t) * 0.95; k.tube([[s * w * 0.9, 0.006, z + 0.012], [s * (w + 0.012), 0.008, z - 0.008], [s * (w + 0.016), 0.008, z - 0.026]], point(0.0045), { color: dark, pivot: hip, axis: X, act: 0.7 * t, lift: 0.026 * t, side: 0.018 * t }, 3, 4); }
+    k.tube([[s * 0.017, 0, -0.455], [s * 0.034, 0.002, -0.5], [s * 0.038, 0.004, -0.545]], point(0.011), { color: mix3(pale, dark, 0.3), pivot: hip, axis: X, act: 0.7, lift: 0.026, side: 0.018 }, 6, 6);
+    for (let i = 0; i < 3; i++) k.tube([[s * (0.026 + i * 0.005), 0, -0.475 - i * 0.018], [s * (0.042 + i * 0.004), 0.002, -0.49 - i * 0.019], [s * (0.049 + i * 0.003), 0.003, -0.508 - i * 0.019]], point(0.0035), { color: dark, pivot: hip, axis: X, act: 0.7, lift: 0.026, side: 0.018 }, 3, 4);
   });
   return k;
 }

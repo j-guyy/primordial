@@ -59,15 +59,15 @@ const MENU = ['rhamphoverritor0', 'nymphatelina', 'offacolus', 'kenostrychus'];
 export interface Crumb { x: number; y: number; z: number; here: boolean; wait: number; seed: number; size: number }
 /** A dead worm on the open mud. */
 export interface Dead { x: number; z: number; yaw: number; left: number; whole: number; gone: number; length: number }
-const EATEN = 5, GOLD = 2, PREY = 3;
+const EATEN = 5, PREY = 3; export const GOLD = 2;
 
 /** Everybody at the reef, whoever is being played, and all the light that they stir up. */
 export class ReefCompany implements Company {
   readonly root = new THREE.Group(); readonly small: Dwellers; readonly stir = new Stir(24); readonly hunter = new Hanger(); readonly crumbs: Crumb[] = []; readonly dead: Dead[] = []; readonly sparks: Sparks; readonly news: Told[] = []; readonly drift: { x: number; y: number; z: number; yaw: number; length: number }[] = [];
   /** The player as the hunter may find it, and what it feeds on now: crumbs, larvae or dead worms. */ me: Game | null = null; eats = 0; scale = 1; /** How bright the lens sees the player's own surroundings. */ dim = 1; lens = new THREE.Vector3();
-  readonly reef: Reef; private ground: Terrain; private art: Flock; private worms: Flock; private colony: Flock; private flakes: THREE.InstancedMesh; private clock = 0; private held: { t: any; left: number } | null = null; private at = new THREE.Vector3(); private rate: number; private leftover = 0;
+  /** Few triangles and few sparks. */ readonly low: boolean; readonly reef: Reef; private ground: Terrain; private art: Flock; private worms: Flock; private colony: Flock; private flakes: THREE.InstancedMesh; private clock = 0; private held: { t: any; left: number } | null = null; private at = new THREE.Vector3(); private rate: number; private leftover = 0;
   constructor(terrain: Terrain, solids: Solids, reef: Reef, low: boolean) {
-    this.ground = terrain; this.reef = reef; this.rate = low ? 0.55 : 1; this.small = new Dwellers(terrain, solids, low ? 0.42 : 1, low ? 0.75 : 1, rng(430), REEFFOLK); this.root.add(this.small.root); this.sparks = new Sparks(low ? 900 : 2200); this.root.add(this.sparks.mesh);
+    this.ground = terrain; this.reef = reef; this.low = low; this.rate = low ? 0.55 : 1; this.small = new Dwellers(terrain, solids, low ? 0.42 : 1, low ? 0.75 : 1, rng(430), REEFFOLK); this.root.add(this.small.root); this.sparks = new Sparks(low ? 900 : 2200); this.root.add(this.sparks.mesh);
     this.art = herefordshireFlock('haliestes', 1, low ? 1 : 1.6); this.worms = herefordshireFlock('kenostrychus', 5, low ? 0.6 : 1); this.colony = herefordshireFlock('graptolite', 5, 1); this.art.room = 0.5; this.worms.room = this.colony.room = 0.2; this.root.add(this.art.mesh, this.worms.mesh, this.colony.mesh);
     const heap = new Kit(0.6), some = rng(31); for (let i = 0; i < 9; i++) { const a = some() * 6.283, r = some() * 0.45, q = 0.16 + some() * 0.2, tone = 0.7 + some() * 0.5; heap.ball([Math.cos(a) * r, 0.1 + some() * 0.25, Math.sin(a) * r], [q, q * 0.55, q * 0.8], { color: [0.95 * tone, 0.62 * tone, 0.2 * tone] }, 4, 6); }
     const film = new THREE.MeshStandardNodeMaterial({ roughness: 0.5, side: THREE.DoubleSide }), hue = (attribute('tint', 'vec4') as any).xyz; film.colorNode = vec4(hue, 1); film.emissiveNode = hue.mul(0.22); this.flakes = new THREE.InstancedMesh(plain(heap), film, 130); this.flakes.frustumCulled = false; this.flakes.count = 0; this.root.add(this.flakes);
@@ -77,7 +77,7 @@ export class ReefCompany implements Company {
   }
   private floor = (x: number, z: number) => this.ground.height(x, z);
   /** The height at which long legs clear what stands here. */
-  private over = (x: number, z: number): number => { let h = this.floor(x, z); for (const c of this.reef.colonies) { const d = Math.hypot(c.x - x, c.z - z) - c.r; if (d < 7) h = Math.max(h, lerp(bed(c.x, c.z) + c.h * 0.9, h, clamp(d / 7))); } return h; };
+  readonly over = (x: number, z: number): number => { let h = this.floor(x, z); for (const c of this.reef.colonies) { const d = Math.hypot(c.x - x, c.z - z) - c.r; if (d < 7) h = Math.max(h, lerp(bed(c.x, c.z) + c.h * 0.9, h, clamp(d / 7))); } return h; };
   sheltered(p: { x: number; y: number; z: number }): number { return among(this.reef, p, this.floor(p.x, p.z)); }
   *all(): Generator<Local> { for (const t of this.small.locals()) yield PAGE[t.id] ? { ...t, id: PAGE[t.id] } : t; const h = this.hunter; if (h.glow > 0.3) yield { id: 'haliestes', x: h.x, y: h.y, z: h.z, length: h.length }; for (const g of this.drift) yield { id: 'graptolite', x: g.x, y: g.y, z: g.z, length: g.length }; }
   stinging() { return null; }
@@ -95,6 +95,8 @@ export class ReefCompany implements Company {
   private free(): void { if (this.held) { this.held.t.held = false; this.held = null; } }
   /** Another size of hunter for another size of player. It only changes while nobody can see it. */
   grow(length: number): void { const h = this.hunter; if (Math.abs(h.length - length) < 0.1 || h.after || h.mood === 'eat' || h.glow > 0.12 || Math.hypot(h.x - this.at.x, h.z - this.at.z) < 60) return; h.length = length; this.post(Math.random() * 6.283, 130); h.full = 4; }
+  /** Brings it up out of the dark, on its way past the player. */
+  summon(p: { x: number; y: number; z: number }): void { const a = Math.random() * 6.283, x = p.x + Math.sin(a) * 118, z = p.z + Math.cos(a) * 118, b = a + (Math.random() < 0.5 ? 1.5 : -1.5); this.free(); this.art.moved(0); this.hunter.summon(x, this.over(x, z) + this.hunter.length, z, { x: p.x + Math.sin(b) * 46, y: p.y, z: p.z + Math.cos(b) * 46 }); }
   /** Sends it off after a bite. */
   dismiss(): void { const h = this.hunter, w = Math.atan2(h.x - this.at.x, h.z - this.at.z), x = this.at.x + Math.sin(w) * 150, z = this.at.z + Math.cos(w) * 150; h.leave({ x, y: this.over(x, z) + 14, z }, 10); }
 

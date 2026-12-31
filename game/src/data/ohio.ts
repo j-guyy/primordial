@@ -49,7 +49,7 @@ export const OHIO: Creature[] = [
       { text: 'It ate worms and other soft animals. In one digging trace from Ohio, the right size and shape for Isotelus, a worm’s burrow stops just under the head.', evidence: 'inferred', source: WIKI },
       { text: 'Under its head was a hard, forked plate. It may have worked like the claw of a hammer, to pull worms out of the mud.', evidence: 'inferred', source: WIKI },
       { text: 'It could roll up with the head tucked against the tail, which shut its legs and soft underside inside the hard shell. Young ones have been found that way in Warren County, Ohio.', evidence: 'fossil', source: SURVEY },
-      { text: 'That rolling up made a hanging nautiloid let go, that it dug in during storms, and that young ones already hunted worms like the adults are our guesses.', evidence: 'guess' },
+      { text: 'That rolling up made a hanging nautiloid let go and kept a sea scorpion out, that it dug in during storms, and that young ones already hunted worms like the adults are our guesses.', evidence: 'guess' },
       { text: 'In the game it follows grown ones when young, digs straight down on worms at 15 cm and runs down small trilobites at 25 cm. What it did at each size is not known.', evidence: 'guess' },
       { text: 'It may have crept into the empty shells of nautiloids to shed its own shell in safety.', evidence: 'inferred', source: WIKI },
       { text: 'In the game grown ones plough where the mud is rich and move on when it is worked over. That is our guess.', evidence: 'guess' },

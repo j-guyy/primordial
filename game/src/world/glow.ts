@@ -30,8 +30,9 @@ export const aglow = (way: any): any => Fn(() => { const halo = vec3(0).toVar();
 
 /** Tells the graphics card of every light, those that would not be seen left out. */
 export function shine(lights: Lit[], eye: THREE.Vector3, me: THREE.Vector3, r: number, power: number, /** How many at most, the brightest and closest first. */ most = LIGHTS): void {
-  let n = 0; const A = at.array as THREE.Vector4[], H = how.array as THREE.Vector4[]; const worth = (l: Lit) => l.shown * l.r / (30 + Math.hypot(l.x - me.x, l.y - me.y, l.z - me.z)), list = lights.filter((l) => l.shown > 0.006 && Math.hypot(l.x - eye.x, l.y - eye.y, l.z - eye.z) < 420); if (list.length > most) list.sort((a, b) => worth(b) - worth(a)); /* The last ones fade out, so that none goes out at once. */ const edge = list.length > most ? worth(list[most]) : 0;
-  for (const l of list.slice(0, most)) { const keep = edge ? Math.min(1, Math.max(0, (worth(l) / edge - 1) * 2.5)) : 1; const c = HUES[l.hue] ?? HUES[0]; A[n].set(l.x, l.y, l.z, l.r); H[n++].set(c[0], c[1], c[2], l.shown * keep); }
+  let n = 0; const A = at.array as THREE.Vector4[], H = how.array as THREE.Vector4[], worth = (l: Lit) => (l.shown * l.r * (1 + l.kept * 0.35)) / (30 + Math.hypot(l.x - me.x, l.y - me.y, l.z - me.z)), list = lights.filter((l) => l.shown > 0.006 && Math.hypot(l.x - eye.x, l.y - eye.y, l.z - eye.z) < 420); if (list.length > most) list.sort((a, b) => worth(b) - worth(a));
+  // Where only a few are drawn, each eases in and out, so that none goes on or off at once.
+  list.forEach((l, i) => { l.kept = Math.min(1, Math.max(0, l.kept + (i < most ? 0.14 : -0.14))); if (l.kept <= 0 || n >= Math.min(LIGHTS, most + 2)) { l.kept = 0; return; } const c = HUES[l.hue] ?? HUES[0]; A[n].set(l.x, l.y, l.z, l.r); H[n++].set(c[0], c[1], c[2], l.shown * l.kept); });
   many.value = n; near.at.value.copy(me); near.r.value = r; near.power.value = power;
 }
 

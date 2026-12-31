@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445 and 425 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430 and 425 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -16,6 +16,9 @@
  *
  * Qujing: the map for 425 million years ago; another model puts it at about 2 S, so the words say that it is not settled. The coarse map has low land there, so the depth is set by hand, and only
  * colours the water: the study of the rocks says below low tide, and gives no metres.
+ *
+ * Herefordshire: the map for 430 million years ago, with England and Wales moved as one block. It has an island there, where the rocks show a sea floor below the light, 100 to 200 m deep, so the depth is set by hand
+ * (the finders, in American Scientist; the address is with the ending, in herefordshire-burial.ts).
  *
  * Shells and soft bodies in the Ordovician: the sources are in tours.ts.
  *
@@ -82,6 +85,16 @@ export const PLACES: Record<string, Place> = {
       [12.8, 'The mud there keeps even soft bodies. Some are of kinds known from the Cambrian, and one is a giant.'],
     ],
   },
+  iowa: {
+    map: 'iowa.png', age: 'About 464 million years ago', name: 'The Decorah crater', today: 'Today: under the town of Decorah in Iowa, USA', level: 'iowa', million: 464, scene: 'A drowned crater, bright at the top and black at the bottom, home of giant conodonts and great sea scorpions, in what is now Iowa.', lat: -20.3, lon: -67.4, depth: 30, side: 1.2, water: ['#5fb3a8', '#0b1a1c'],
+    lands: [{ name: 'Laurentia', lat: -8, lon: -50 }, { name: 'Gondwana', lat: -62, lon: -105 }],
+    words: [
+      [0.5, 'This is the Earth in the middle of the Ordovician. Life in the sea is quickly growing richer in kinds.'],
+      [4.2, 'The glowing line is the coast of today’s North America. The sea stands low, and much of it is dry land. Our spot lies in a warm bay near the shore.'],
+      [9.2, 'Here a rock from space struck the sea, and left a hole more than five kilometres wide. Water filled it.'],
+      [12.8, 'Long after, animals live in the drowned crater. Its deep water holds hardly any oxygen, and so its mud keeps them.'],
+    ],
+  },
   ohio: {
     map: 'ordovician.png', age: 'About 446 million years ago', name: 'Caesar Creek', today: 'Today: southwest Ohio, USA', level: 'ordovician', million: 446, scene: 'A bright, shallow sea full of shells, over what is now Ohio.', lat: -24.53, lon: -56.37, depth: 23, side: 1.35, water: ['#6fc4b4', '#17544f'],
     lands: [{ name: 'Laurentia', lat: -8, lon: -42 }, { name: 'Siberia', lat: 21, lon: 8 }, { name: 'Baltica', lat: -26, lon: 11 }, { name: 'Gondwana', lat: -62, lon: -105 }],
@@ -90,6 +103,16 @@ export const PLACES: Record<string, Place> = {
       [4.2, 'The glowing line is the coast of today’s North America. The sea stands so high that most of it is under water.'],
       [9.2, 'We are going to a warm sea over what is now Ohio, only about 20 to 25 metres deep. Storms can stir it to the bottom.'],
       [12.8, 'Soft animals live there too. Most rot away before they can turn to stone, so few of their fossils are found.'],
+    ],
+  },
+  herefordshire: {
+    map: 'herefordshire.png', age: 'About 430 million years ago', name: 'Herefordshire', today: 'Today: farmland in western England', level: 'herefordshire', million: 430, scene: 'A drowned reef too deep for daylight, where the water shines wherever something moves, over what is now England.', lat: -25.29, lon: -15.39, depth: 150, side: 1.2, water: ['#123a5c', '#01040c'],
+    lands: [{ name: 'Laurentia', lat: -2, lon: -45 }, { name: 'Baltica', lat: -14, lon: 6 }, { name: 'Gondwana', lat: -60, lon: 40 }],
+    words: [
+      [0.5, 'This is the Earth in the middle of the Silurian. The ice of the great extinction has melted, and warm seas are full of life again.'],
+      [4.2, 'The glowing line is the coast of today’s Britain, moved back in one piece. Its two halves were still apart: Scotland belonged to Laurentia.'],
+      [9.2, 'We are going to a sea about 25 degrees south of the equator. That is an estimate. Volcanoes nearby throw out ash.'],
+      [12.8, 'No daylight reaches the bottom, 100 to 200 metres down. An old, dead reef lies there in the dark.'],
     ],
   },
   qujing: {

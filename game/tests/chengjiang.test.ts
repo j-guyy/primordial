@@ -31,7 +31,7 @@ test('strength runs out in the time it should, and comes back in good water', ()
 test('mud can be swept once, until a flood brings more', () => { const s = new Swept(); assert.ok(s.sweep(5, 5, 2) > 3); assert.equal(s.sweep(5, 5, 2), 0); assert.ok(s.has(5, 5) && !s.has(20, 5)); s.clear(); assert.ok(s.sweep(5, 5, 2) > 3); });
 
 test('young that are fed grow up, and losing all of them does not break anything', () => {
-  const b = new Brood(); assert.equal(b.here.length, YOUNG); const [one, ...rest] = b.young; let left = false; for (let i = 0; i < 99 && !left; i++) left = b.feed(one, 0.5); assert.ok(left && b.raised === 1 && !b.over); assert.equal(b.feed(one, 1), false); rest.forEach((y) => b.lose(y)); b.lose(one); assert.ok(b.over && b.raised === 1);
+  const b = new Brood(); assert.equal(b.here.length, YOUNG); assert.equal(b.fed, 0); const [one, ...rest] = b.young; let left = false; for (let i = 0; i < 99 && !left; i++) left = b.feed(one, 0.5); assert.ok(left && b.raised === 1 && !b.over); assert.equal(b.feed(one, 1), false); rest.forEach((y) => b.lose(y)); b.lose(one); assert.ok(b.over && b.raised === 1); assert.equal(b.fed, 1);
   for (let i = 0; i < 200; i++) b.update(0.1); assert.ok(one.length > 3.9 && rest[0].length < 1.5);
 });
 

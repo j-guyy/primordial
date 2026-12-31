@@ -114,3 +114,11 @@ test('every last chapter has its words, and a life remembers that it is done', (
 test('a rival that stops after a charge does not thrash about', () => {
   const sea = water(3), me = start(90), q = new Duel(sea, 44, me), r = q.raider!; r.speed = 130; r.pace = 0; const was = r.phase; for (let i = 0; i < 30; i++) { glide(r, 1 / 30, sea); assert.ok(stroke(r) <= 1); } assert.ok(r.phase - was < 7); assert.ok(stroke(r) < 0.1);
 });
+
+test('the shoal never leads a giant into shallows where it cannot swim round it', () => {
+  for (let seed = 1; seed < 9; seed++) {
+    const sea = water(seed); Object.assign(sea, { edge: 1300, west: 150 }); sea.free = () => false; /* sponges stand everywhere */
+    const me = start(90); me.x = 0; const q = new Herding(sea, 44, me, 4), herd = herder(0.3); let least = Infinity;
+    play(q, me, sea, 44, (l, m) => { least = Math.min(least, q.hub.x); return herd(l, m); }); assert.ok(q.done, `seed ${seed}`); assert.ok(least >= 149, `seed ${seed}: ${least}`);
+  }
+});

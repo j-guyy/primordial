@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraPosition, cameraViewMatrix, cross, exp, float, instancedBufferAttribute, mix, mx_noise_float, output, positionGeometry, positionWorld, smoothstep, uniform, uv, varying, vec3, vec4, sin } from 'three/tsl';
+import { attribute, cameraPosition, cameraViewMatrix, cross, exp, float, instancedBufferAttribute, mix, mrt, mx_noise_float, output, positionGeometry, positionWorld, smoothstep, uniform, uv, varying, vec3, vec4, sin } from 'three/tsl';
 import { waterColor } from './water.ts';
 import { rng } from '../core/noise.ts';
 
@@ -8,9 +8,10 @@ import { rng } from '../core/noise.ts';
  * Cathedral Escarpment carried the Burgess Shale animals (Gaines, 2014). Its height and speed here are guesses.
  */
 export class Mudflow {
-  readonly group = new THREE.Group(); private clock = uniform(0); private size = uniform(1);
+  readonly group = new THREE.Group(); private clock = uniform(0); private size = uniform(1); private thick = uniform(0);
 
-  constructor(detail: number) {
+  /** `haze` is how fast the water hides it with distance. */
+  constructor(detail: number, haze = 0.003) {
     // The profile from foot to crest to the cloud trailing behind, as [forwards, up] in units of its height.
     const nose: [number, number][] = [[-0.12, -0.2], [0.02, -0.02], [0.13, 0.1], [0.15, 0.24], [0.08, 0.42], [-0.02, 0.58], [-0.16, 0.76], [-0.42, 0.93], [-0.9, 1.03], [-1.8, 1.12], [-3.2, 1.2]];
     const curve = new THREE.CatmullRomCurve3(nose.map(([z, y]) => new THREE.Vector3(0, y, z))), nu = Math.round(230 * detail), nv = Math.round(64 * detail), pos: number[] = [], out: number[] = [], idx: number[] = [];
@@ -30,11 +31,12 @@ export class Mudflow {
     m.positionNode = g0.add(n.mul(h.mul(amp)));
     const bent = out0.sub(side.mul(hx.sub(hc).mul(amp / e))).sub(up.mul(hy.sub(hc).mul(amp / e))), deep = hc;
     const face = cameraViewMatrix.mul(vec4(bent.normalize(), 0)).xyz.normalize(); m.normalNode = face;
-    const grain = (mx_noise_float(positionWorld.div(this.size.mul(3.2)).add(vec3(0, T.mul(-1.3), 0))) as any).mul(0.12);
-    m.colorNode = vec4(mix(vec3(0.03, 0.022, 0.014), vec3(0.34, 0.25, 0.155), smoothstep(0.02, 0.42, deep.add(grain))), 1);
+    // Fine curls of mud, for the moment when it fills the picture.
+    const grain = (mx_noise_float(at0.add(out0.mul(hc.mul(0.7))).mul(vec3(26, 17, 26)).add(vec3(0, T.mul(-2.6), T))) as any).mul(0.62).add(0.82);
+    m.colorNode = vec4(mix(vec3(0.03, 0.022, 0.014), vec3(0.3, 0.225, 0.145), smoothstep(0.02, 0.44, deep)).mul(grain), 1);
     m.emissiveNode = (m.colorNode as any).rgb.mul(vec3(0.3, 0.2, 0.11)); // light scattered about inside the cloud
     // Dense and pale against the water, so it shows from further off than an animal would.
-    m.fog = false; const away = (positionWorld as any).sub(cameraPosition), far = away.length(); m.outputNode = vec4(mix((output as any).rgb, waterColor(away.div(far).y), float(1).sub(exp(far.mul(-0.003).mul(48).div(this.size)))), 1);
+    m.fog = false; const away = (positionWorld as any).sub(cameraPosition), far = away.length(); m.outputNode = vec4(mix((output as any).rgb, waterColor(away.div(far).y), float(1).sub(exp(far.mul(-haze).mul(48).div(this.size))).max(smoothstep(0.1, 0.85, this.thick))), 1); // and it melts into the mud round the lens as it arrives
     const wall = new THREE.Mesh(g, m); wall.frustumCulled = false; this.group.add(wall);
 
     // Loose cloud thrown out ahead, which hides the hard edge where the wall meets the floor.
@@ -46,12 +48,13 @@ export class Mudflow {
     const d = uv().sub(0.5).length(), near = positionWorld.sub(cameraPosition).length().div(this.size);
     c.colorNode = vec4(mix(vec3(0.1, 0.075, 0.048), vec3(0.24, 0.18, 0.115), s.y), 1);
     c.opacityNode = smoothstep(0.5, 0, d).pow(1.4).mul(sin(age.mul(3.1416))).mul(0.75).mul(smoothstep(0.03, 0.25, near));
+    if (detail === 1) (c as any).mrtNode = mrt({ normal: vec4(0) }); // as in View, which had set up the others long before: no square shadows round the puffs
     const cloud = new THREE.Sprite(c as any); cloud.count = count; cloud.frustumCulled = false; cloud.renderOrder = 3; this.group.add(cloud);
     this.group.visible = false;
   }
 
   /** `x, z` is the point where the front crosses the animal's path; it moves along `heading`. */
-  set(dt: number, x: number, y: number, z: number, heading: number, height: number, speed = 1): void {
-    this.clock.value += dt * speed; this.size.value = height; this.group.position.set(x, y, z); this.group.rotation.y = heading; this.group.scale.setScalar(height); this.group.visible = true;
+  set(dt: number, x: number, y: number, z: number, heading: number, height: number, murk = 0): void {
+    this.clock.value += dt; this.thick.value = murk; this.size.value = height; this.group.position.set(x, y, z); this.group.rotation.y = heading; this.group.scale.setScalar(height); this.group.visible = true;
   }
 }

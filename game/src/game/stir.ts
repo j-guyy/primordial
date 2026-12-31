@@ -13,19 +13,19 @@ export const PAULINE_STAGES: Stage[] = [{ name: 'Young', length: 3, food: 16 }, 
 export const HUNTER_LENGTH = [5.7, 7.4, 11.5, 11.5];
 
 /** A place where the water shines. */
-export interface Lit { x: number; y: number; z: number; /** How bright it is, and how bright it is drawn. */ power: number; shown: number; r: number; hue: number; who: unknown; /** A puff keeps its light far longer. */ puff: number; /** Which way it moves on, in millimetres a second. */ vx: number; vz: number; /** Where it last left a part of itself behind. */ fx: number; fz: number; /** Such a part, which stays where it is. */ left: boolean }
+export interface Lit { x: number; y: number; z: number; /** How bright it is, and how bright it is drawn. */ power: number; shown: number; r: number; hue: number; who: unknown; /** A puff keeps its light far longer. */ puff: number; /** Which way it moves on, in millimetres a second. */ vx: number; vz: number; /** Where it last left a part of itself behind. */ fx: number; fz: number; /** Such a part, which stays where it is. */ left: boolean; /** How far it has been let in among the few lights that a weak graphics card draws, 0 to 1. */ kept: number }
 /** Who a flash belongs to: nobody, so that its last glimmer is never taken for the one who threw it. */
 export const FLASH = 'flash';
 const FADE = 1.05;
 export class Stir {
   readonly list: Lit[];
-  constructor(count = 24) { this.list = Array.from({ length: count }, () => ({ x: 0, y: -999, z: 0, power: 0, shown: 0, r: 8, hue: 0, who: null, puff: 0, vx: 0, vz: 0, fx: 0, fz: 0, left: false })); }
+  constructor(count = 24) { this.list = Array.from({ length: count }, () => ({ x: 0, y: -999, z: 0, power: 0, shown: 0, r: 8, hue: 0, who: null, puff: 0, vx: 0, vz: 0, fx: 0, fz: 0, left: false, kept: 0 })); }
   /** Something moved here. Its light joins the last one that it left if that is close, and else starts a new one. As it is carried along, it leaves fainter ones behind, so that a trail hangs in the water. */
   add(x: number, y: number, z: number, power: number, r: number, who: unknown, hue = 0, puff = 0): Lit | null {
     if (power < 0.02) return null; let free: Lit | null = null;
     for (const l of this.list) { if (!puff && !l.puff && !l.left && l.who === who && l.shown + l.power > 0.01 && Math.hypot(l.x - x, l.y - y, l.z - z) < r * 0.55) { const k = 0.35, far = 60 * k; l.vx = lerp(l.vx, (x - l.x) * far, 0.08); l.vz = lerp(l.vz, (z - l.z) * far, 0.08); l.x = lerp(l.x, x, k); l.y = lerp(l.y, y, k); l.z = lerp(l.z, z, k); l.power = Math.max(l.power, power); l.r = damp(l.r, r, 6, 1 / 60); if (power > 0.4 && Math.hypot(l.x - l.fx, l.z - l.fz) > r) { l.fx = l.x; l.fz = l.z; this.leave(l); } return l; } const v = l.puff > 0 ? 9 : l.power + l.shown; if (!free || v < free.puff + free.power + free.shown) free = l; }
     if (!free || (free.power + free.shown > 0.06 && !puff && free.power + free.shown > power * 0.25)) return null;
-    return Object.assign(free, { x, y, z, power, r, who, hue, puff, shown: 0, vx: 0, vz: 0, fx: x, fz: z, left: false });
+    return Object.assign(free, { x, y, z, power, r, who, hue, puff, shown: 0, vx: 0, vz: 0, fx: x, fz: z, left: false, kept: 0 });
   }
   private leave(l: Lit): void { let o = this.list[0]; for (const q of this.list) if (q.power + q.shown + q.puff * 9 < o.power + o.shown + o.puff * 9) o = q; if (o === l || o.power + o.shown > 0.15) return; Object.assign(o, l, { power: l.power * 0.55, shown: l.shown * 0.55, r: l.r * 0.9, vx: 0, vz: 0, left: true }); l.power *= 0.92; l.shown *= 0.9; }
   update(dt: number): void { for (const l of this.list) { if (l.puff > 0) l.puff = Math.max(0, l.puff - dt); else l.power *= Math.exp(-dt / FADE); l.vx *= Math.exp(-dt * 4); l.vz *= Math.exp(-dt * 4); if (l.power < 0.004) l.power = 0; l.shown = damp(l.shown, l.power, l.shown < l.power ? 9 : 5, dt); if (l.shown < 0.003 && !l.power) { l.shown = 0; l.who = null; } } }
@@ -61,6 +61,8 @@ export class Hanger {
   get level(): number { return !this.mine ? 0 : this.mood === 'lunge' ? 1 : this.mood === 'aim' ? 0.92 : this.mood === 'come' ? 0.65 : this.mood === 'wake' ? 0.45 : this.mood === 'search' ? 0.4 : 0; }
   place(x: number, y: number, z: number): void { Object.assign(this, { x, y, z, speed: 0, vy: 0, spin: 0, glow: 0, claw: 0, yaw: this.rand() * 6.283 }); this.rest(3); }
   rest(seconds: number): void { this.mood = 'hang'; this.timer = seconds; this.mine = false; this.lure = null; this.tries = 0; }
+  /** It comes up out of the dark for the light of a crowd, and passes close to `at`. */
+  summon(x: number, y: number, z: number, at: { x: number; y: number; z: number }): void { this.place(x, y, z); this.yaw = Math.atan2(at.x - x, at.z - z); this.mood = 'come'; this.timer = 9; this.off = this.full = this.blind = 0; this.duped = false; this.slip.x = this.slip.z = 0; Object.assign(this.aim, at); }
   /** It turns away from the player and goes for a place further off. */
   leave(to: { x: number; y: number; z: number }, off = OFF): void { this.mood = 'go'; this.timer = 7; this.mine = false; this.lure = null; this.tries = 0; this.off = off * mode.peace; this.duped = false; Object.assign(this.goal, to); }
 

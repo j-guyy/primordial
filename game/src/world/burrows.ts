@@ -26,7 +26,7 @@ export const wormFor = (length: number) => 1.1 + length * 0.21;
  * where the burrow stops, and there it has to come out.
  */
 export class Burrows {
-  readonly group = new THREE.Group(); readonly list: Burrow[] = []; private worms: Flock; private mesh: THREE.Mesh; private pos: THREE.BufferAttribute; private nor: THREE.BufferAttribute; private mote: THREE.InstancedBufferAttribute; private rand = rng(311); private clock = 0;
+  readonly group = new THREE.Group(); readonly list: Burrow[] = []; private worms: Flock; private mesh: THREE.Mesh; private pos: THREE.BufferAttribute; private nor: THREE.BufferAttribute; private mote: THREE.InstancedBufferAttribute; private rand = rng(311); private clock = 0; /** Which worm lies in which place of the flock. It keeps that place until it is gone, or the others would jump into its body. */ private slots: (Burrow | null)[] = Array(6).fill(null);
   private terrain: Terrain; private rocks: Obstacle[]; private edge: number;
 
   constructor(terrain: Terrain, rocks: Obstacle[], count: number, edge: number, texSize: number, detail = 1) {
@@ -38,7 +38,7 @@ export class Burrows {
     // Fresh mud from below is greyer than the floor. Its ragged edge melts into the ground.
     m.colorNode = vec4(mix(vec3(0.12, 0.118, 0.1), vec3(0.27, 0.255, 0.205), smoothstep(0.25, 0.85, a.a.mul(0.6).add(c.a.mul(0.4)))), 1); m.maskNode = rim.add(a.a.sub(0.5).mul(0.7)).lessThan(float(0.93));
     m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(a.x.sub(0.5).mul(1.1).add(c.x.sub(0.5)), 0, a.y.sub(0.5).mul(1.1).add(c.y.sub(0.5)))).normalize(), 0)).xyz.normalize();
-    this.mesh = new THREE.Mesh(g, m); this.mesh.receiveShadow = this.mesh.castShadow = true; this.mesh.frustumCulled = false; this.worms = jawedWorms(6, detail);
+    this.mesh = new THREE.Mesh(g, m); this.mesh.receiveShadow = this.mesh.castShadow = true; this.mesh.frustumCulled = false; this.worms = jawedWorms(this.slots.length, detail);
     this.mote = new THREE.InstancedBufferAttribute(new Float32Array(count * MOTES * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
     const at = instancedBufferAttribute(this.mote) as any, sm = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), d = uv().sub(0.5).length(); this.speck = new THREE.Sprite(sm as any); this.speck.count = count * MOTES; this.speck.frustumCulled = false;
     sm.positionNode = at.xyz; sm.scaleNode = this.grain; sm.colorNode = vec4(mix(vec3(0.95, 0.5, 0.14), vec3(1, 0.8, 0.45), smoothstep(0.2, 0, d)), 1); sm.opacityNode = smoothstep(0.5, 0, d).mul(at.w);
@@ -77,7 +77,7 @@ export class Burrows {
 
   /** Returns a worm that has just been driven out, and whether one is being chased. */
   update(dt: number, me: Digger, eating: Burrow | null, eye: { x: number; y: number; z: number }): { out: Burrow | null; chase: Burrow | null } {
-    this.clock += dt; const L = me.length, near = this.near(L), far = this.far(L), hx = me.x + Math.sin(me.yaw) * L * 0.3, hz = me.z + Math.cos(me.yaw) * L * 0.3; let out: Burrow | null = null, chase: Burrow | null = null, used = 0; (this.grain as any).value = 0.1 + L * 0.013;
+    this.clock += dt; const L = me.length, near = this.near(L), far = this.far(L), hx = me.x + Math.sin(me.yaw) * L * 0.3, hz = me.z + Math.cos(me.yaw) * L * 0.3; let out: Burrow | null = null, chase: Burrow | null = null; (this.grain as any).value = 0.1 + L * 0.013;
     this.list.forEach((b, i) => {
       if (b.state === 'gone') { if ((b.timer -= dt) <= 0) this.bury(b, me, near * 2, far); }
       else if (Math.hypot(b.x - me.x, b.z - me.z) > far * 1.2 && b !== eating) this.bury(b, me, far * 0.7, far * 1.1);
@@ -95,9 +95,10 @@ export class Burrows {
       if (b.stale || (me.digging && Math.hypot(b.x - me.x, b.z - me.z) < b.long + L * 1.5)) { this.ridge(i, b); b.stale = false; }
       const e = Math.hypot(tip.x - eye.x, tip.z - eye.z), smell = b.state === 'in' && !this.quiet ? clamp(1.35 - Math.hypot(tip.x - me.x, tip.z - me.z) / (30 + L * 5)) * clamp((e - 1) / 3) : 0, y = this.terrain.height(tip.x, tip.z), up = 1.6 + L * 0.42;
       for (let k = 0; k < MOTES; k++) { const t = (this.clock * 0.13 + k / MOTES + i * 0.37) % 1, a = k * 2.4 + i + t * 2, r = (0.05 + t * 0.16) * up; this.mote.setXYZW(i * MOTES + k, tip.x + Math.cos(a) * r, y + 0.15 + t * up, tip.z + Math.sin(a) * r, smell * Math.sin(Math.PI * t) * 0.85); }
-      if (b.state === 'out' && used < this.worms.count) { const out = smooth(0, 1, b.up), k = b.length * (0.35 + 0.65 * b.left) * (0.15 + 0.85 * out), h = this.terrain.height(b.wx, b.wz); b.phase += dt * (3 + b.act * 9); this.worms.set(used++, { x: b.wx, y: h + k * 0.03 - (1 - out) * b.length * 0.05, z: b.wz }, k, b.wyaw, this.slope(b, k), b.phase, 0.7 + b.act * 0.6, 0, Math.sin(this.clock * 1.1 + i) * 0.5); }
+      let slot = this.slots.indexOf(b); if (b.state !== 'out') { if (slot >= 0) this.slots[slot] = null; } else if (slot < 0 && (slot = this.slots.indexOf(null)) >= 0) { this.slots[slot] = b; this.worms.moved(slot); }
+      if (b.state === 'out' && slot >= 0) { const out = smooth(0, 1, b.up), k = b.length * (0.35 + 0.65 * b.left) * (0.15 + 0.85 * out), h = this.terrain.height(b.wx, b.wz); b.phase += dt * (3 + b.act * 9); this.worms.set(slot, { x: b.wx, y: h + k * 0.03 - (1 - out) * b.length * 0.05, z: b.wz }, k, b.wyaw, this.slope(b, k), b.phase, 0.7 + b.act * 0.6, 0, Math.sin(this.clock * 1.1 + i) * 0.5); }
     });
-    while (used < this.worms.count) this.worms.set(used++, { x: 0, y: -99, z: 0 }, 0, 0, 0, 0, 0); this.mote.needsUpdate = true; return { out, chase };
+    this.slots.forEach((b, i) => { if (!b) this.worms.set(i, { x: 0, y: -99, z: 0 }, 0, 0, 0, 0, 0); }); this.mote.needsUpdate = true; return { out, chase };
   }
   private slope(b: Burrow, k: number): number { const s = Math.sin(b.wyaw) * k * 0.4, c = Math.cos(b.wyaw) * k * 0.4; return Math.atan2(this.terrain.height(b.wx + s, b.wz + c) - this.terrain.height(b.wx - s, b.wz - c), k * 0.8); }
 

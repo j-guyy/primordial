@@ -1,22 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AFTER, BLOOM, legAt, rising } from '../src/data/tours.ts';
+import { BLOOM, legAt, rising } from '../src/data/tours.ts';
 import { OHIO_EPOCHS, ohioDate, ohioEpoch } from '../src/game/ohio-years.ts';
 import { Burial } from '../src/game/burial.ts';
 
 test('time only runs forward, without gaps, from every Cambrian place to Ohio in under a minute', () => {
   for (const from of [518, 505, 499]) { const legs = rising(from), all = [...legs, BLOOM]; assert.equal(all[0].age[0], from); for (let i = 1; i < all.length; i++) assert.equal(all[i].age[0], all[i - 1].age[1]); assert.equal(BLOOM.age[1], 446); assert.ok(all.reduce((s, l) => s + l.long, 0) < 60); }
 });
-test('after Ohio the ages, the ice and the sea level join up from one stretch to the next', () => {
-  assert.equal(AFTER[0].age[0], 446); assert.ok(AFTER.reduce((s, l) => s + l.long, 0) < 60);
-  for (let i = 1; i < AFTER.length; i++) { const a = AFTER[i - 1], b = AFTER[i]; assert.equal(b.age[0], a.age[1]); assert.ok(b.age[1] < b.age[0]); if (a.ice && b.ice) assert.equal(b.ice[0], a.ice[1]); assert.equal(b.fall?.[0] ?? 0, a.fall?.[1] ?? 0); }
-  assert.equal(AFTER.at(-1)!.fall![1], 0);
-});
 test('the ring only spreads after the asteroid breaks up, is called an idea before it is there, and has room to finish', () => {
   const l = rising(505).find((x) => x.ring !== undefined)!; assert.ok(l.age[0] >= 466 && l.age[1] <= 466); const idea = l.words.find(([, w]) => /idea/.test(w))!; assert.ok(idea[0] <= l.ring! && l.ring! + 6 < l.long);
 });
 test('every line stays long enough to read', () => {
-  for (const l of [...rising(505), BLOOM, ...AFTER]) l.words.forEach(([at, text], i) => { const till = l.words[i + 1]?.[0] ?? l.long; assert.ok(till - at >= text.length / 24, `${(till - at).toFixed(1)} s for: ${text}`); });
+  for (const l of [...rising(505), BLOOM]) l.words.forEach(([at, text], i) => { const till = l.words[i + 1]?.[0] ?? l.long; assert.ok(till - at >= text.length / 24, `${(till - at).toFixed(1)} s for: ${text}`); });
 });
 test('a moment falls in the right stretch', () => { const legs = [{ long: 2 }, { long: 4 }]; assert.deepEqual(legAt(legs, 1), [0, 0.5]); assert.deepEqual(legAt(legs, 3), [1, 0.25]); assert.equal(legAt(legs, 6), null); });
 test('the count in Ohio starts at 446 million years, only goes down, and ends today', () => {

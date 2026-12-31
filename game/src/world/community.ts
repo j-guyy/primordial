@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { BELL, GRIP, makeFlock, makeShells } from '../creature/fauna.ts';
-import type { Flock } from '../creature/kit.ts';
+import { Flock } from '../creature/kit.ts';
 import { clamp, damp, noise2, wrapAngle } from '../core/noise.ts';
 import { Shoal, sheltered, towards, type Danger, type Fish, type Style } from './shoal.ts';
 import type { Terrain } from './terrain.ts';
@@ -63,6 +63,22 @@ export const BULK: Record<string, Bulk> = { opabinia: { front: 0.82, back: 0.5, 
 /** Cambroraster as a set of balls, for a length of 1: across, along and radius. */
 const PLATE: [number, number, number][] = [[0, 0.4, 0.07], [0, 0.25, 0.085], [0, 0.1, 0.085], [0, -0.05, 0.07], [0, -0.2, 0.055], [0, -0.35, 0.045], ...[-1, 1].flatMap((s): [number, number, number][] => [[s * 0.14, 0.36, 0.07], [s * 0.13, 0.22, 0.08], [s * 0.13, 0.08, 0.07], [s * 0.25, 0.26, 0.065], [s * 0.25, 0.12, 0.065], [s * 0.25, -0.02, 0.055], [s * 0.3, 0.05, 0.055], [s * 0.29, -0.14, 0.045]])];
 
+/** Harmless animals of the mud that live closer together around a very small player, whose whole world is a few steps wide. */
+const CLOSE = new Set(['marrella', 'liangshanella', 'elrathina', 'banffia', 'haplophrentis']);
+/** How far off the camera stands from an animal for which the sea is as wide as it is built, and the least share of that width for a smaller one. */
+const LENS = 13, LEAST = 0.36;
+
+/** A swarm that turns up out of the picture, and whose animals curve and lean into their turns. */
+class Herd extends Shoal {
+  /** Whether something this long would be seen turning up at a place. */ seen: (x: number, z: number, length: number) => boolean = () => false;
+  static leaning(art: Flock): Flock { const set = art.set.bind(art); art.set = (i, p, length, yaw, pitch, phase, effort, act = 0) => { const turn = (p as Partial<Fish>).helm?.turn ?? 0; set(i, p, length, yaw, pitch, phase, effort, act, clamp(turn * 0.09, -0.22, 0.22), clamp(-turn * 0.14, -0.42, 0.42)); }; return art; }
+  override settle(g: number, x: number, z: number, near: number, far: number, length: number, way = NaN): void {
+    for (const f of this.list) if (f.group === g && f.alive && this.seen(f.x, f.z, length) && Math.hypot(f.x - x, f.z - z) < far) return; // some of them are still in view
+    for (let k = 0; k < 24; k++) { const a = towards(way), r = near + Math.random() * (far - near), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (Math.hypot(X, Z) < this.range && !this.seen(X, Z, length)) { super.settle(g, X, Z, 0, 0, length); return; } }
+    super.settle(g, x, z, near, far, length, way);
+  }
+}
+
 /** One animal that is not part of a swarm. */
 export interface Loner { id: string; need: Need; /** In somebody's mouth, who says where it is. */ held: boolean; i: number; x: number; y: number; z: number; yaw: number; pitch: number; bend: number; length: number; phase: number; speed: number; act: number; timer: number; mood: 'go' | 'stop' | 'work' | 'flee'; goal: number; gone: number; path: { x: number; y: number; z: number; yaw: number }[]; along: number; way: number; helm: Helm; /** Which way it slips off when it flees, for how long it still walks clear of something it ran into, and whether it is on its way back to where the others are. */ slant: number; snag: number; homing: boolean; /** How hard it rows, which changes little by little. */ row: number; /** Where the water carries it. */ drift: { x: number; z: number } }
 export type Local = { id: string; x: number; y: number; z: number; length: number; fish?: Fish; loner?: Loner };
@@ -71,7 +87,7 @@ export type Stem = (o: Obstacle, angle: number, y: number) => THREE.Vector3 | nu
 
 /** Everything that shares the sea with the player and is neither played nor feared. It lives around whichever animal is chosen. */
 export class Community {
-  readonly root = new THREE.Group(); readonly swarms: { id: string; shoal: Shoal }[] = []; readonly loners: Loner[] = []; readonly size = SIZE; private art: Record<string, Flock> = {}; private stones: Obstacle[] = []; private look = 0; private edge = HOME; /** Loners further off than this turn back towards the player. */ private stray = 60; private last = { x: 0, z: 0 }; private pace = { x: 0, z: 0 }; private fresh = true; private clouds: { x: number; z: number; age: number }[] = []; private raked = 0; private bared = 5; private mark = { x: 0, z: 0, t: 0 }; private backing = 0; private veer = 1; private shells: Flock; private lie: number[][] = []; /** Where the shells were last laid out around. */ private laid = { x: NaN, z: 0 };
+  readonly root = new THREE.Group(); readonly swarms: { id: string; shoal: Shoal }[] = []; readonly loners: Loner[] = []; readonly size = SIZE; private art: Record<string, Flock> = {}; private stones: Obstacle[] = []; private look = 0; private edge = HOME; /** Loners further off than this turn back towards the player. */ private stray = 60; private last = { x: 0, z: 0 }; private pace = { x: 0, z: 0 }; private fresh = true; private clouds: { x: number; z: number; age: number }[] = []; private raked = 0; private bared = 5; private mark = { x: 0, z: 0, t: 0 }; private backing = 0; private veer = 1; private shells: Flock; private lie: number[][] = []; /** Where the shells were last laid out around. */ private laid = { x: NaN, z: 0 }; /** Which way the camera looks, once it is known, and how much closer together the small ones live. */ private gaze = NaN; private tight = 1;
   /** What grows and lies on the mud here, and who could catch whom. Everybody feeds from the same mud. */
   readonly pasture = new Pasture(4, 24); readonly web: Web<any> = {
     pasture: this.pasture, quarry: (kinds: string[], p: { x: number; y: number; z: number }, reach: number) => this.quarry(kinds, p, reach), there: (t: Fish | Loner) => ('group' in t ? t.alive : t.gone <= 0),
@@ -95,26 +111,28 @@ export class Community {
   private terrain: Terrain; private rocks: Obstacle[]; private solids: Solids; readonly stem: Stem; private puff: (x: number, y: number, z: number, strength: number) => void;
   constructor(terrain: Terrain, rocks: Obstacle[], solids: Solids, stem: Stem, puff: (x: number, y: number, z: number, strength: number) => void, detail: number, share = 1) {
     this.terrain = terrain; this.rocks = rocks; this.solids = solids; this.stem = stem; this.puff = puff;
-    for (const id in SWARMS) { const s = SWARMS[id], n = Math.max(s.groups * 3, Math.round(s.count * share)), art = makeFlock(id, n, detail), shoal = new Shoal(terrain, rocks, solids, n, s.groups, 0, HOME, art, s.style, id); shoal.web = this.web; this.swarms.push({ id, shoal }); this.root.add(art.mesh); }
+    for (const id in SWARMS) { const s = SWARMS[id], n = Math.max(s.groups * 3, Math.round(s.count * share)), art = makeFlock(id, n, detail), shoal = new Herd(terrain, rocks, solids, n, s.groups, 0, HOME, Herd.leaning(art), s.style, id); shoal.web = this.web; shoal.seen = (x, z, length) => this.seen(x, z, length); this.swarms.push({ id, shoal }); this.root.add(art.mesh); }
     this.shells = makeShells(SHELLS, detail); this.root.add(this.shells.mesh); for (let i = 0; i < SHELLS; i++) this.lie.push([Math.random() * FIELD, Math.random() * FIELD, Math.random() * 6.28, 0.15 + Math.random() * 0.25, (Math.random() - 0.5) * 0.5]);
     for (const id in LONERS) { this.art[id] = makeFlock(id, LONERS[id], detail); this.root.add(this.art[id].mesh); for (let i = 0; i < LONERS[id]; i++) this.loners.push({ id, need: new Need(), held: false, i, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bend: 0, length: SIZE[id] * (0.8 + 0.25 * Math.random()), phase: Math.random() * 6, speed: 0, act: 0, timer: 1, mood: 'go', goal: 0, gone: 0, path: [], along: 0, way: 1, helm: new Helm(), slant: 0, snag: 0, homing: false, row: 0.95, drift: { x: 0, z: 0 } }); }
   }
 
   /** Brings everything near a point, as when a life begins. */
   gather(x: number, z: number, near: number, far: number, edge: number): void {
-    this.edge = edge; this.fresh = false; for (const { id, shoal } of this.swarms) { shoal.range = edge; for (let g = 0; g < SWARMS[id].groups; g++) shoal.settle(g, x, z, near, g ? far : (near + far) / 2, SIZE[id]); } for (const l of this.loners) this.settle(l, x, z, near, far);
+    this.edge = edge; this.fresh = false; this.gaze = NaN; for (const { id, shoal } of this.swarms) { shoal.range = edge; for (let g = 0; g < SWARMS[id].groups; g++) shoal.settle(g, x, z, near, g ? far : (near + far) / 2, SIZE[id]); } for (const l of this.loners) this.settle(l, x, z, near, far);
   }
 
+  /** Would an animal this long be seen here? In the haze or far to the side it is not. */
+  private seen(x: number, z: number, length: number): boolean { const e = Flock.eye, dx = x - e.x, dz = z - e.z; return !Number.isNaN(this.gaze) && Math.hypot(dx, dz) < length * 75 && Math.abs(wrapAngle(Math.atan2(dx, dz) - this.gaze)) < 0.78; }
   private settle(l: Loner, x: number, z: number, near: number, far: number, way = NaN): void {
     const had = l.need.reset(); if (had) had.held = false; l.held = false; l.helm.rest(); l.snag = l.drift.x = l.drift.z = 0; l.homing = false; l.bend = 0;
     if (l.id === 'cambroraster' || l.id === 'burgessomedusa') { near += 16; far += 16; } // big, or best kept clear of at first
     l.gone = 0; l.act = 0; l.mood = 'go'; l.timer = 1 + Math.random() * 6; l.path = []; l.speed = 0;
-    const first = l.id === 'liangshanella' && l.i % PATCH ? this.loners.find((o) => o.id === l.id && o.i === l.i - (l.i % PATCH)) : null;
+    const base = l.i - (l.i % PATCH), first = l.id === 'liangshanella' && l.i % PATCH ? this.loners.find((o) => o !== l && o.id === l.id && o.i >= base && o.i < base + PATCH && o.gone <= 0 && Math.hypot(o.x - x, o.z - z) < far * 1.3) : null; // the first of its patch, or whoever is left of it
     if (first) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * PATCH_WIDE; l.x = first.x + Math.cos(a) * r; l.z = first.z + Math.sin(a) * r; l.yaw = l.goal = Math.random() * 6.28; l.y = this.terrain.height(l.x, l.z); l.pitch = 0; return; }
     const herd = l.id === 'banffia' && l.i % HERD ? this.herd(l) : null; if (herd && Math.hypot(herd.x - x, herd.z - z) > near) { for (let k = 0; k < 12; k++) { const a = Math.random() * 6.28, r = (0.4 + 0.6 * Math.random()) * HERD_WIDE; l.x = herd.x + Math.cos(a) * r; l.z = herd.z + Math.sin(a) * r; if (Math.hypot(l.x, l.z) < this.edge && !this.rocks.some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.wide + l.length * 0.6) && !this.loners.some((o) => o !== l && o.id === l.id && o.gone <= 0 && Math.hypot(o.x - l.x, o.z - l.z) < l.length * 0.6)) break; } l.yaw = l.goal = Math.random() * 6.28; this.ground(l, 0.1); return; }
     if (l.id === 'hallucigenia' && l.i % 5 < 2 && this.climb(l, x, z, near, far)) return; // some are on sponges: a few fossils lie beside Vauxia
     if (l.id === 'ovatiovermis' && this.rocks.length) { if (!this.climb(l, x, z, near, far)) l.gone = 2; return; } // it needs something hard to hold on to, and tries again if there is no room
-    for (let k = 0; k < 20; k++) { const a = towards(way), r = near + Math.random() * (far - near), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, d = Math.max(1, Math.hypot(X, Z) / this.edge); l.x = X / d; l.z = Z / d; if (!this.rocks.some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.wide + (l.id === 'cambroraster' ? l.length * 0.5 : l.id === 'burgessomedusa' ? 4 : l.length))) break; }
+    for (let k = 0; k < 20; k++) { const a = towards(way), r = near + Math.random() * (far - near), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, d = Math.max(1, Math.hypot(X, Z) / this.edge); l.x = X / d; l.z = Z / d; if (!this.rocks.some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.wide + (l.id === 'cambroraster' ? l.length * 0.5 : l.id === 'burgessomedusa' ? 4 : l.length)) && (k > 16 || !this.seen(l.x, l.z, l.length))) break; }
     l.yaw = l.goal = Math.random() * 6.28; l.y = this.terrain.height(l.x, l.z) + (l.id === 'sanctacaris' || l.id === 'nectocaris' ? 5 : l.id === 'opabinia' ? 3 : l.id === 'cambroraster' ? 2.2 : l.id === 'burgessomedusa' ? 12 : 0); l.pitch = 0;
   }
   /** The Banffia that the others of its group keep close to. */
@@ -148,14 +166,16 @@ export class Community {
   update(dt: number, me: { x: number; y: number; z: number }, dangers: Danger[], near: number, far: number, edge: number): void {
     if ((this.look -= dt) < 0) { this.look = 0.7; this.stones = this.rocks.filter((o) => Math.hypot(o.x - me.x, o.z - me.z) < far * 1.5 + 20); this.laid.x = NaN; }
     if (!(Math.hypot(me.x - this.laid.x, me.z - this.laid.z) < 1)) this.strew(me);
-    if (this.fresh) this.gather(me.x, me.z, near, far, edge); this.edge = edge; this.stray = far * 0.7;
+    if (this.fresh) this.gather(me.x, me.z, near, far, edge); this.edge = edge;
     const back = far * 0.7, off = far * 1.1; // whatever was left behind turns up again too far away to be seen arriving, and ahead of a player on the move
     const dx = me.x - this.last.x, dz = me.z - this.last.z, jump = Math.hypot(dx, dz) > 20; this.last = { x: me.x, z: me.z }; this.pace.x = jump ? 0 : damp(this.pace.x, dx / Math.max(dt, 1e-3), 0.4, dt); this.pace.z = jump ? 0 : damp(this.pace.z, dz / Math.max(dt, 1e-3), 0.4, dt); const way = Math.hypot(this.pace.x, this.pace.z) > 1.5 ? Math.atan2(this.pace.z, this.pace.x) : NaN;
+    { const e = Flock.eye, ex = me.x - e.x, ez = me.z - e.z, off = Math.hypot(ex, me.y - e.y, ez); if (off < 400 && !jump) { this.gaze = Math.atan2(ex, ez); this.tight = damp(this.tight, clamp(off / LENS, LEAST, 1), 1.5, dt); } else this.gaze = NaN; }
     this.clock += dt; this.pasture.update(dt); const wary = [...dangers, ...this.hazards]; for (const c of this.clouds) c.age += dt; if (this.clouds[0]?.age > MURK) this.clouds.shift();
-    for (const { id, shoal } of this.swarms) { shoal.range = edge; shoal.update(dt, wary, me, SIZE[id], back, off, way); }
+    for (const { id, shoal } of this.swarms) { shoal.range = edge; const t = CLOSE.has(id) ? this.tight : 1; shoal.update(dt, wary, me, SIZE[id], back * t, off * t, way); }
     for (const l of this.loners) {
-      if (l.held) { l.helm.rest(); continue; } if (l.gone > 0) { l.gone -= dt; if (l.gone <= 0) { this.settle(l, me.x, me.z, back, off, way); if (l.id === 'liangshanella' && l.i % PATCH === 0) this.rejoin(l, me, back, off); } else { this.art[l.id].set(l.i, l, 0, 0, 0, 0, 0); continue; } }
-      if (Math.hypot(l.x - me.x, l.z - me.z) > far * 1.5) this.settle(l, me.x, me.z, back, off, way);
+      const t = CLOSE.has(l.id) ? this.tight : 1, from = back * t * (l.id === 'liangshanella' ? t : 1), to = off * t; this.stray = far * 0.7 * t;
+      if (l.held) { l.helm.rest(); continue; } if (l.gone > 0) { l.gone -= dt; if (l.gone <= 0) { this.settle(l, me.x, me.z, from, to, way); if (l.id === 'liangshanella' && l.i % PATCH === 0) this.rejoin(l, me, from, to); } else { this.art[l.id].set(l.i, l, 0, 0, 0, 0, 0); continue; } }
+      const away = Math.hypot(l.x - me.x, l.z - me.z); if (away > far * 1.5 * t && (away > far * 2.6 || !this.seen(l.x, l.z, l.length))) this.settle(l, me.x, me.z, from, to, way); // never while somebody looks at it
       let scare: Danger | null = null; for (const d of dangers) if (Math.hypot(l.x - d.x, l.y - d.y, l.z - d.z) < d.reach * (d.speed > 14 ? 1 : 0.6 * l.need.nerve)) scare = d;
       if (scare && l.id !== 'cambroraster' && l.id !== 'burgessomedusa') { const had = l.need.startle(); if (had) had.held = false; }
       const follows = l.id === 'liangshanella' && l.i % PATCH > 0; if (!follows) { const ate = l.need.update(dt, l, DIETS[l.id], l.id === 'hallucigenia' ? { pasture: this.stand } : l.id === 'ovatiovermis' ? { pasture: this.stream } : this.web); if (ate) this.web.take(ate); }

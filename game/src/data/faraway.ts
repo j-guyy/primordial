@@ -25,7 +25,7 @@ export const FARAWAY: FarCard[] = [
     ],
   },
   {
-    id: 'pentecopterus', name: 'Pentecopterus', full: 'Pentecopterus decorahensis', kind: 'Sea scorpion', where: 'Iowa, United States', when: 'At least 10 million years before the sea in Ohio', size: 'Mostly 75 to 100 cm long, and perhaps up to 170 cm', lengthCm: 170,
+    id: 'farPentecopterus', name: 'Pentecopterus', full: 'Pentecopterus decorahensis', kind: 'Sea scorpion', where: 'Iowa, United States', when: 'At least 10 million years before the sea in Ohio', size: 'Mostly 75 to 100 cm long, and perhaps up to 170 cm', lengthCm: 170,
     intro: 'The oldest sea scorpion known when it was described, and an early relative of Megalograptus.',
     facts: [
       { text: 'More than 150 pieces were found, some of them from young animals.', evidence: 'fossil', source: PENTE },

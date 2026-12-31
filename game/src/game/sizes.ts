@@ -14,13 +14,13 @@ const NEWS: Record<string, (() => string)[]> = {
   ],
   anomalocaris: [
     () => '',
-    () => 'You are too big to be hunted now, and strong enough for a freshly moulted trilobite. Look for pale ones on the mud. One counts as two catches.',
+    () => 'With a hard skin you are too big to be hunted, and strong enough for a freshly moulted trilobite. Look for pale ones on the mud. One counts as two catches.',
     () => 'Your limbs can sweep up several animals at once now. Dash into the thick of a group and grab. But a body this big gets hungry faster.',
   ],
   haikouichthys: [
     () => '',
     () => 'You can keep up with a shoal now. The others whirl up food wherever they go: swim in their midst and you eat twice as fast, and safely.',
-    () => 'You are bold enough for scraps now. When a hunter has caught something, red crumbs sink from its claws. They are worth three clouds, and it leaves you alone while it eats.',
+    () => 'You are bold enough for scraps now. When a hunter has caught something, red crumbs sink from its claws. They are worth three clouds, and it leaves you alone while it eats. The arrow shows you when there are some.',
   ],
   fuxianhuia: [
     () => '',
@@ -53,14 +53,14 @@ const NEWS: Record<string, (() => string)[]> = {
   treptoceras: [
     () => '',
     () => 'You can keep up with a grown <i>Isotelus</i> now. It turns up fat worms as it ploughs, and one from its furrow counts double. Hang behind it and drop.',
-    () => `Your arms can hold a young <i>Isotelus</i> now. Come over it from high up and press ${key('F', 'Drop')} before it looks up and rolls into a ball. It counts double.`,
+    () => `Your arms can hold a young <i>Isotelus</i> now. Come over it from high up and press ${key('F', 'Drop')} before it looks up and rolls into a ball. It counts three times.`,
     () => 'Let <i>Megalograptus</i> do the hunting now. Follow it from above, out of its reach. When it has caught something, drop on its catch. That counts three times, but it wants it back.',
   ],
   megalograptus: [
     () => '',
     () => 'You can tear up a freshly moulted <i>Isotelus</i> now. Look for a pale one beside its empty shell. It cannot roll up, and counts as two catches.',
     () => 'You are big enough to eat your own kind now. A smaller <i>Megalograptus</i> counts as two catches, but it runs as soon as it notices you.',
-    () => `You can catch a <i>Treptoceras</i> now. Creep up under it, ${key('Space', 'Swim')} up if it hangs high, and seize it before it jets away. It counts as two catches.`,
+    () => `You can catch a <i>Treptoceras</i> now. Creep up under it, hold ${key('Space', 'Swim')} to rise if it hangs high, and seize it before it jets away. It counts as two catches.`,
   ],
   aegirocassis: [
     () => '',
@@ -76,7 +76,7 @@ const NEWS: Record<string, (() => string)[]> = {
     () => '',
     () => 'Keep close behind a bigger one of your own kind. It ploughs up more fluff than it can eat, so you graze twice as fast in its trail.',
     () => `You are strong enough for open water now. Rise to the golden clouds, worth twice as much. If the long shadow comes, hold ${key('F', 'Shut')} and drop like a stone.`,
-    () => 'Look for dark patches near the mud. The richest food of all grows in that bad water, but there is no oxygen in it: go in, graze, and come up to breathe.',
+    () => 'Look for pink specks in dark water near the mud. They are the richest food of all, but that water has no oxygen in it: go in, graze, and come up to breathe.',
   ],
   eurypterus: [
     () => '',
@@ -110,6 +110,18 @@ const NEWS: Record<string, (() => string)[]> = {
     () => '',
     () => 'You can hold bigger fish now. But the largest of your kind smells every catch, and comes to take it. Watch it too: what hangs from its mouth can be stolen, and counts double.',
     () => 'Your body is so large now that it is always hungry. Small fish hardly fill you. Look for <i>Guiyu</i>, about 35 cm long, and do not waste your strength on long chases.',
+    () => '',
+  ],
+  iowagnathus: [
+    () => '',
+    () => 'You can take on whole swarms now. They dive under the haze when you come close. Follow them down: there they huddle, and you can snap up several at once. Watch your breath.',
+    () => 'You are strong enough for <i>Decoracaris</i> and <i>Winneshiekia</i>. Come from below, out of the dark: there they do not see you, and you see them against the light. Your breath lasts longer while you hang still.',
+    () => '',
+  ],
+  pentecopterus: [
+    () => '',
+    () => `Your front limbs can grasp now. Climb on to a rock, hold ${key('E', 'Crouch')} at its edge, and spring with ${key('F', 'Grab')} when a swarm comes past. A higher ledge gives a longer spring.`,
+    () => 'You are strong enough for conodonts. When they are frightened they flee down into the dark. Get below one before you spring, and it does not know where to go.',
     () => '',
   ],
 };

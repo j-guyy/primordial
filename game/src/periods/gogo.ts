@@ -10,7 +10,7 @@ import type { Period } from './period.ts';
  * This is a first rough piece to try out how it plays: one stretch of wall, one life, a poison that comes and goes. It has no place on the globe yet, and opens only by its address.
  */
 export const gogo: Period = {
-  id: 'gogo', place: 'gogo', rough: true, where: 'The front of a great reef, in what is now Western Australia', sea: 'the reef', growing: 'Building the reef',
+  id: 'gogo', place: 'gogo', unlit: true, rough: true, where: 'The front of a great reef, in what is now Western Australia', sea: 'the reef', growing: 'Building the reef',
   floor: WALL_FLOOR, climate: DUSK, silt: { count: 500, color: 0xb9ab8c }, near: { edge: WALL, current: 160 }, far: { edge: WALL, current: 260 }, first: 'austroptyctodus', creatures: GOGO_ANIMALS, calm: true,
   kinds: { austroptyctodus: { make: AustroptyctodusLife, stages: AUSTRO_STAGES, name: 'Austroptyctodus', blurb: 'An armoured fish with jaws that crack shells. Poisoned water climbs the reef and drains away. Follow its edge: it brings your food, and it hides you, for one breath.', verb: 'swim' } },
   grow: (terrain, _silt, preset) => buildWall(terrain, preset.density, preset.texture),

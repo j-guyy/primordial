@@ -31,44 +31,46 @@ export type Phase = 'rest' | 'tell' | 'surge';
 /** 'steady' is easy to read; 'quick' has short pauses; 'false' sometimes twitches without pulling. */
 export type Temper = 'steady' | 'quick' | 'false';
 class Rhythm {
-  phase: Phase = 'rest'; timer = 1.1; private temper: Temper; private rand: () => number; constructor(temper: Temper, rand: () => number) { this.temper = temper; this.rand = rand; }
+  phase: Phase = 'rest'; timer = 1.1; /** Seconds since this phase began. */ since = 0; private temper: Temper; private rand: () => number; constructor(temper: Temper, rand: () => number) { this.temper = temper; this.rand = rand; }
   /** Tells what has just begun, if anything. */
   update(dt: number): Phase | null {
-    if ((this.timer -= dt) > 0) return null; const r = this.rand, q = this.temper === 'quick' ? 0.62 : 1;
+    this.since += dt; if ((this.timer -= dt) > 0) return null; this.since = 0; const r = this.rand, q = this.temper === 'quick' ? 0.62 : 1;
     if (this.phase === 'rest') { this.phase = 'tell'; this.timer = 0.36 * mode.warn; } else if (this.phase === 'tell' && !(this.temper === 'false' && r() < 0.35)) { this.phase = 'surge'; this.timer = lerp(0.75, 1.25, r()) * (this.temper === 'quick' ? 0.8 : 1); } else { this.phase = 'rest'; this.timer = lerp(1.1, 1.9, r()) * q; } return this.phase;
   }
 }
-/** Holding on to prey: give way while it pulls, and work it down while it rests. Pulling against it tears it loose. */
+/** How hard a pull has become after this many seconds: from nothing to its full force. Whoever lets go when the pull is felt loses little, and whoever hangs on loses nearly all. */
+export const strain = (since: number): number => clamp(since / 0.5);
+/** Holding on to prey: give way while it pulls, and work it down until then. Pulling against it tears it loose. */
 export class Hold {
   grip = 1; down = 0; /** Seconds since the bite. */ time = 0; readonly rhythm: Rhythm; private weight: number;
   /** `share`: the length of the prey as a share of the fish's own. */
   constructor(share: number, temper: Temper = 'steady', rand: () => number = Math.random) { this.weight = clamp(share, 0.1, 1); this.rhythm = new Rhythm(temper, rand); }
   update(dt: number, pull: boolean, teeth: number): Phase | 'swallowed' | 'lost' | null {
-    this.time += dt; const news = this.rhythm.update(dt); if (this.rhythm.phase === 'surge') { if (pull) this.grip -= dt * lerp(1.9, 1.35, teeth) / mode.warn; } else if (pull && this.rhythm.phase === 'rest') this.down += dt / (1 + 4.6 * this.weight); else if (!pull) this.grip = Math.min(1, this.grip + dt * 0.18);
+    this.time += dt; const news = this.rhythm.update(dt); if (this.rhythm.phase === 'surge') { if (pull) this.grip -= dt * strain(this.rhythm.since) * lerp(3, 2.2, teeth) / mode.warn; } else if (pull) this.down += dt / (1 + 4.6 * this.weight); else this.grip = Math.min(1, this.grip + dt * 0.18);
     if (this.grip <= 0) return 'lost'; if (this.down >= 1) return 'swallowed'; return news;
   }
 }
 /** Two of them with their jaws locked. `share` runs from -1, where the other one has won, to 1. */
 export class Lock {
-  share = 0; time = 0; readonly rhythm: Rhythm; private force: number; constructor(temper: Temper, force: number, start: number, rand: () => number = Math.random) { this.rhythm = new Rhythm(temper, rand); this.force = force / mode.warn; this.share = start; }
+  share = 0; time = 0; readonly rhythm: Rhythm; private force: number; private gain: number; constructor(temper: Temper, force: number, start: number, rand: () => number = Math.random) { this.rhythm = new Rhythm(temper, rand); this.force = (temper === 'quick' ? 0.8 : 1) * force / mode.warn; this.gain = temper === 'quick' ? 0.5 : 0.36; /* short pauses, but it gives more in each */ this.share = start; }
   update(dt: number, pull: boolean): Phase | 'won' | 'lost' | null {
-    this.time += dt; const news = this.rhythm.update(dt), surge = this.rhythm.phase === 'surge', force = this.force * clamp(1 - (this.time - 14) / 40, 0.2, 1) /* a long fight wears it out */; this.share += dt * (surge ? (pull ? -1.1 * force : -0.12 * force) : pull && this.rhythm.phase === 'rest' ? 0.3 : -0.07); if (this.share >= 1) return 'won'; if (this.share <= -1) return 'lost'; return news;
+    this.time += dt; const news = this.rhythm.update(dt), surge = this.rhythm.phase === 'surge', force = this.force * clamp(1 - (this.time - 9) / 30, 0.2, 1) /* a long fight wears it out */; this.share += dt * (surge ? (pull ? -1.7 * strain(this.rhythm.since) * force : -0.1 * force) : pull ? (this.rhythm.phase === 'rest' ? this.gain : 0) : -0.07); if (this.share >= 1) return 'won'; if (this.share <= -1) return 'lost'; return news;
   }
 }
 /** Another giant that wants the channel. It comes, shows its open mouth from the front, and rushes in if nobody answers. Nobody knows if they fought; some fish of today lock jaws like this. */
 export class Challenger {
-  x = 0; y = 0; z = 0; yaw = 0; speed = 0; jaw = 0; phase = 0; length = 100; mood: 'gone' | 'come' | 'show' | 'rush' | 'locked' | 'back' | 'flee' = 'gone'; timer = 0; private way = 1; private rand: () => number;
+  x = 0; y = 0; z = 0; yaw = 0; speed = 0; jaw = 0; phase = 0; length = 100; mood: 'gone' | 'come' | 'show' | 'rush' | 'locked' | 'back' | 'flee' = 'gone'; timer = 0; private way = 1; /** Rushes that met nothing. Each one makes the next better aimed, so that nobody can circle it for minutes. */ private missed = 0; private rand: () => number;
   constructor(rand: () => number = Math.random) { this.rand = rand; }
   get here(): boolean { return this.mood !== 'gone'; }
   get mouth(): { x: number; z: number } { return { x: this.x + Math.sin(this.yaw) * this.length * 0.46, z: this.z + Math.cos(this.yaw) * this.length * 0.46 }; }
-  begin(x: number, y: number, z: number, length: number): void { Object.assign(this, { x, y, z, length, mood: 'come', timer: 0, speed: 40, jaw: 0 }); this.way = this.rand() < 0.5 ? -1 : 1; }
+  begin(x: number, y: number, z: number, length: number): void { Object.assign(this, { x, y, z, length, mood: 'come', timer: 0, speed: 40, jaw: 0 }); this.missed = 0; this.way = this.rand() < 0.5 ? -1 : 1; }
   /** `me.mouth` is where the player's teeth are. 'met': the mouths touch. 'rammed': it was hit from the side while it showed off. 'caught': it got hold first. */
   update(dt: number, me: { x: number; y: number; z: number; mouth: { x: number; z: number }; length: number; striking: boolean }): 'shows' | 'rushes' | 'met' | 'rammed' | 'caught' | null {
     if (!this.here || this.mood === 'locked') return null; this.timer -= dt; const dx = me.x - this.x, dz = me.z - this.z, d = Math.hypot(dx, dz), way = Math.atan2(dx, dz), q = this.mouth, touch = Math.hypot(q.x - me.mouth.x, q.z - me.mouth.z), side = Math.min(...[0.25, 0, -0.25].map((k) => Math.hypot(this.x + Math.sin(this.yaw) * this.length * k - me.mouth.x, this.z + Math.cos(this.yaw) * this.length * k - me.mouth.z))); let want = way, pace = 40, rate = 1.6, jaw = 0.1, out: ReturnType<Challenger['update']> = null;
     switch (this.mood) {
       case 'come': pace = 62; if (d < this.length * 2.1) { this.mood = 'show'; this.timer = 4.5 + this.rand() * 2; out = 'shows'; } break;
       case 'show': want = way + this.way * (d < this.length * 1.25 ? 0.9 : 0.35); pace = d > this.length * 1.9 ? 46 : 20; jaw = 0.75 + 0.25 * Math.sin(this.phase * 2); if (this.timer <= 0) { this.mood = 'rush'; this.timer = 2.2; out = 'rushes'; } break;
-      case 'rush': pace = 165; rate = 1.25; jaw = 1; if (this.timer <= 0) { this.mood = 'show'; this.timer = 3 + this.rand() * 2; } break;
+      case 'rush': pace = 165; rate = 1.25 + Math.min(4, this.missed) * 0.45; jaw = 1; if (this.timer <= 0) { this.missed++; this.mood = 'show'; this.timer = Math.max(1.5, 3 - this.missed * 0.5) + this.rand() * 2; } break;
       case 'back': want = way + Math.PI; pace = 60; if (this.timer <= 0) this.mood = 'come'; break;
       case 'flee': want = way + Math.PI; pace = 130; rate = 3; if (d > 620 || this.timer <= 0) this.mood = 'gone'; break;
     }
