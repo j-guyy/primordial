@@ -18,7 +18,7 @@ export class Advice {
   warn(): void { this.alarm = this.clock + 0.25; }
   get busy(): boolean { return this.clock < this.until; }
   say(html: string, asked: number, danger = 0): void {
-    const urgent = asked <= 3 || danger > 0.3 || this.clock <= this.alarm, time = asked < 1 ? asked : reading(html, asked);
+    const urgent = asked <= 3 || this.clock <= this.alarm || (danger > 0.3 && !this.pressing), time = asked < 1 ? asked : reading(html, asked);
     if (this.busy && html === this.html) { this.until = Math.max(this.until, this.clock + Math.min(time, asked)); return; }
     if (this.busy && !urgent) { this.wait(html, time, 9); return; }
     // What is pushed aside before anyone could read it comes back, unless it was about a moment that is over.
@@ -26,7 +26,7 @@ export class Advice {
     this.show(html, time, urgent);
   }
   private wait(html: string, time: number, patience: number): void { if (this.waiting.some((w) => w.html === html)) return; this.waiting.push({ html, time, until: this.clock + patience }); if (this.waiting.length > 2) this.waiting.shift(); }
-  private show(html: string, time: number, urgent: boolean): void { this.html = html; this.since = this.clock; this.until = this.clock + time; this.pressing = urgent; }
+  private show(html: string, time: number, urgent: boolean): void { this.alarm = -1; this.html = html; this.since = this.clock; this.until = this.clock + time; this.pressing = urgent; }
   update(dt: number): void {
     this.clock += dt; if (this.busy) return; this.html = '';
     while (this.waiting.length) { const w = this.waiting.shift()!; if (w.until > this.clock) { this.show(w.html, w.time, false); return; } }
@@ -45,7 +45,7 @@ export function fill(text: string, names: Names, touch: boolean): string {
 export const sizeOf = (id: string, stage: number): Size | null => HOWTO[id]?.sizes[stage] ?? null;
 
 /** What a bar shows, and what it is doing. */
-export interface Bars { stage: number; food: number; growth: number; deaths: number; moulting: boolean; /** The second bar, if it is on the screen. */ fuel: { label: string; level: number; low: boolean } | null; stamina: number }
+export interface Bars { stage: number; food: number; growth: number; moulting: boolean; /** The second bar, if it is on the screen. */ fuel: { label: string; level: number; low: boolean } | null; stamina: number }
 /** Why the second bar falls, in a few words, by its name. */
 const FALLS: Record<string, string> = {
   Energy: 'Hunger: it falls all the time. Every catch fills it.', 'Stored food': 'Your body burns this all the time. Clouds fill it.', Noise: 'Your tail is loud. Hold still to be quiet.',
@@ -69,15 +69,18 @@ export class Coach {
   private id = ''; private was: Bars | null = null; private grow = 0; private down = 0; private told: Record<string, number> = {}; private slope = 0; private tired = 0;
   private dry = 0; private times = 0; private best = -1;
   update(dt: number, id: string, b: Bars): void {
-    if (id !== this.id) { this.id = id; this.was = null; this.growth = this.fuel = this.stamina = ''; this.grow = this.down = this.dry = this.times = this.slope = 0; this.best = -1; }
+    if (id !== this.id) { this.id = id; this.was = null; this.growth = this.fuel = this.stamina = ''; this.grow = this.down = this.dry = this.times = this.slope = 0; this.best = -1; this.hints = 0; this.hurt = false; }
     const w = this.was; this.was = { ...b, fuel: b.fuel && { ...b.fuel } }; if (!w) return;
-    this.grow -= dt; if (b.stage > w.stage) { this.growth = 'New size: the bar starts again.'; this.grow = 9; } else if (b.stage === w.stage && b.deaths > w.deaths) { this.growth = 'You died, and lost some of your food.'; this.grow = 12; } else if (this.grow <= 0) this.growth = '';
+    this.grow -= dt; if (b.stage > w.stage) { this.growth = 'New size: the bar starts again.'; this.grow = 9; } else if (b.stage === w.stage && b.food < w.food) { this.growth = 'You died, and lost some of your food.'; this.grow = 12; } else if (this.grow <= 0) this.growth = '';
     const f = b.fuel; if (!f || f.label !== w.fuel?.label) { this.fuel = ''; this.slope = this.down = 0; } else {
       this.slope += ((f.level - w.fuel.level) / Math.max(dt, 1e-3) - this.slope) * Math.min(1, dt * 2.5); this.down -= dt; const rises = f.label === 'Noise', bad = rises ? this.slope > 0.05 : this.slope < -0.004, name = `${id} ${f.label}`, steady = STEADY.has(f.label) || STEADY.has(`${f.label} ${id}`);
       if (f.low || (bad && (!steady || (this.told[name] ?? 0) < 10))) { if (bad) this.told[name] = (this.told[name] ?? 0) + dt; this.fuel = why(id, f.label); this.down = 2.5; } else if (this.down <= 0) this.fuel = '';
     }
     this.tired -= dt; if (b.stamina < 0.25) this.tired = 1.5; this.stamina = this.tired > 0 ? 'Out of breath: slow down to get it back' : 'Breath';
   }
+  private hurt = false; private hints = 0;
+  /** How to hide, said once after a bite as soon as there is time to read it, and no more after the third. */
+  hide(wounded: boolean, able: boolean): string { if (!wounded) { this.hurt = false; return ''; } if (this.hurt || !able) return ''; this.hurt = true; return this.hints++ < 3 ? HOWTO[this.id]?.hide ?? '' : ''; }
   /** What to say to a player who has not eaten for a long time, or nothing. `able` is false while eating is not what matters. `gain` is everything it has eaten, in any way. */
   stuck(dt: number, stage: number, gain: number, able: boolean): string {
     if (gain > this.best + 1e-3 || gain < this.best - 0.02) { this.best = gain; this.dry = this.times = 0; return ''; }
