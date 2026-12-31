@@ -18,6 +18,10 @@ export type Mood = 'roam' | 'chase' | 'search' | 'leave' | 'eat';
 export type Told = 'joined' | 'lead' | 'left' | 'broke' | 'chased' | 'gone' | 'caught' | 'snatched' | 'ask' | 'foul' | 'choked' | 'rake' | 'raked' | 'passed' | 'newline' | 'torn' | 'stray' | 'finished' | 'crumb' | 'front';
 /** How far to one side a follower can lean without letting go. */
 export const LEAN = 1.5;
+/** Nobody is caught sooner than this after the first warning, in seconds. */
+const NOTICE = 1.7;
+/** Seconds until a loose scrap has sunk in. */
+export const LASTS = 9;
 export const BODY = 2, GAP = 2.75, WALK = 3, HURRY = 5.6, CURRENT = { x: 0.9, z: 0.35 };
 /** A giant's rake coming down a straight lane. `clock` runs up to 0, when it is here, and a little beyond. */
 export interface Rake extends Place { yaw: number; wide: number; clock: number }
@@ -30,7 +34,7 @@ export class Blind {
   line: Member[] = [];
   /** Others of its kind that walk about alone. Whoever leads can gather them. */ strays: (Member & { way: number; clock: number })[] = []; gathering = false;
   hunter = { x: 0, z: 0, yaw: 0, speed: 0, spin: 0, phase: 0, mood: 'roam' as Mood, clock: 0, target: null as Member | null, off: 14, last: { x: 0, z: 0 } };
-  /** Scraps beside the line, for a follower that leans out to them. */ crumbs: Crumb[] = []; lean = 0; private kick = 1; private hunts = 0;
+  /** Scraps beside the line, for a follower that leans out to them. */ crumbs: Crumb[] = []; lean = 0; /** Whether loose scraps lie on the way from one patch to the next. */ strewn = false; private kick = 1; private hunts = 0;
   rings: Ring[] = []; food = 0; caught = 0; inLine = 0; time = 0; eating = false; private left = new Map<string, number>(); private r: () => number; private step = 0; private soft = 0; private touch = 0; private away = 0; private twist = 0; private felt = 0; private asked = -25; private alone = 0;
   private goal: Patch | null = null; private been: string[] = []; private roam: Place = { x: 0, z: 0 };
   onTell: (what: Told) => void = () => {}; private readonly seed: number;
@@ -84,13 +88,16 @@ export class Blind {
   }
   /** The feet ahead stir up more than they eat, first on one side and then on another. Whoever follows without leaning out gets none of it. */
   private scraps(dt: number): void {
-    const me = this.me, i = this.joined; this.crumbs = this.crumbs.filter((c) => this.time - c.born < 7);
+    const me = this.me, i = this.joined; this.crumbs = this.crumbs.filter((c) => this.time - c.born < LASTS);
     for (const c of this.crumbs) if (apart(c, me) < 0.95) { this.crumbs.splice(this.crumbs.indexOf(c), 1); this.food += 1.3; this.onTell('crumb'); break; }
-    if (i < 1 || this.line[i - 1].speed < 0.8 || (this.kick -= dt) > 0) return; this.kick = 1.25 + this.r() * 0.6;
+    if (i < 1) {
+      if (!this.strewn || this.eating || me.speed < 1.5 || (this.kick -= dt) > 0) return; this.kick = 3.4 + this.r() * 1.6; const a = me.yaw + (this.r() - 0.5) * 0.75, p = { x: me.x + Math.sin(a) * 13, z: me.z + Math.cos(a) * 13 }; if (this.foul(p) < 0.05) this.crumbs.push({ ...p, born: this.time }); return;
+    }
+    if (this.line[i - 1].speed < 0.8 || (this.kick -= dt) > 0) return; this.kick = 1.25 + this.r() * 0.6;
     const m = this.line[Math.max(0, i - 2)], side = (this.r() < 0.5 ? -1 : 1) * (1.25 + this.r() * 0.35), on = i === 1 ? 2 : 0; this.crumbs.push({ x: m.x + Math.cos(m.yaw) * side + Math.sin(m.yaw) * on, z: m.z - Math.sin(m.yaw) * side + Math.cos(m.yaw) * on, born: this.time });
   }
   /** One that is nearly grown turns to the front, and the nearest few follow it. The others walk on alone, and can be gathered. */
-  lead(): void { const me = this.me, all = this.line.filter((m) => !m.player).sort((a, b) => apart(a, me) - apart(b, me)); this.line = [me, ...all.splice(0, 3)]; this.free(all, 14); this.goal = null; this.twist = this.touch = this.lean = 0; this.crumbs.length = 0; this.onTell('front'); }
+  lead(): void { const me = this.me, all = this.line.filter((m) => !m.player).sort((a, b) => apart(a, me) - apart(b, me)); this.line = [me, ...all.splice(0, 3)]; this.free(all, 14); this.goal = null; this.twist = this.touch = this.lean = 0; this.crumbs.length = 0; this.hunter.off = Math.max(this.hunter.off, 8); this.onTell('front'); }
   private air(dt: number): void {
     const was = this.breath; this.stale = this.foul(this.me); this.breath = clamp(this.breath + (this.stale > 0.25 && !this.calm ? (-this.stale * mode.air) / 9 : 1 / 5) * dt); if (this.stale > 0.25 && !this.sick) { this.sick = true; this.onTell('foul'); } if (this.stale < 0.05) this.sick = false; if (this.breath <= 0 && was > 0) this.onTell('choked');
   }
@@ -165,8 +172,8 @@ export class Blind {
       go(this.roam, 4.2); if (h.clock < 0 || apart(h, this.roam) < 4) { h.clock = 9; const a = this.r() * 6.28, w = 12 + this.r() * 16; this.roam = { x: me.x + Math.sin(a) * w, z: me.z + Math.cos(a) * w }; if (d > 90) { const q = 60 / d; h.x = me.x + (h.x - me.x) * q; h.z = me.z + (h.z - me.z) * q; } }
       if (h.off < 0 && !this.calm) { /* one danger at a time: what helps against one would be wrong for another */ const busy = !!this.rake || this.stale > 0.1, ends = [this.line[0], this.line[this.line.length - 1]].filter(Boolean), ok = (m: Member) => m.speed > 0.5 && apart(h, m) < (9 + 13 * Math.min(1, m.speed / HURRY)) * (m === me ? mode.sight : 1); const heard = [...(i < 0 ? [me] : []), ...ends].filter((m) => (m !== me || !busy) && ok(m)).sort((a, b) => apart(h, a) - apart(h, b))[0]; if (heard) { h.target = heard; h.mood = 'chase'; h.clock = 14; if (heard === me) { this.hunts++; this.onTell('chased'); } } }
     } else if (h.mood === 'chase') {
-      const t = h.target!; if (t.speed > 0.35) h.last = { x: t.x, z: t.z }; go(h.last, /* the first time it comes slowly, so that there is time to read what to do */ t === me && this.hunts < 2 ? 4 : 6.7, 3); const gone = t.speed < 0.35 && (t === me || this.seed % 2 === 0);
-      /* Whoever is felt from right beside it still gets a moment to stop. */ if (apart(h, t) < 2.9 && (!gone || t !== me) && (t !== me || h.clock < 14 - 0.7 * mode.warn)) { if (t === me) { this.caught++; this.drop('left'); this.onTell('caught'); leave(34 * mode.peace); } else { const n = this.line.indexOf(t); if (n >= 0) this.line.splice(n, 1); else this.strays = this.strays.filter((m) => m !== t); this.goal = null; h.mood = 'eat'; h.clock = 7; this.onTell('snatched'); } }
+      const t = h.target!; if (t.speed > 0.35) h.last = { x: t.x, z: t.z }; go(h.last, /* the first time it comes slowly, so that there is time to read what to do */ t === me && this.hunts < 2 ? 4 : /* felt from close by, it still gropes for a moment */ t === me && apart(h, t) < 5 && h.clock > 14 - NOTICE * mode.warn ? 1.5 : 6.7, 3); const gone = t.speed < 0.35 && (t === me || this.seed % 2 === 0);
+      /* Whoever is felt from right beside it still gets a moment to stop. */ if (apart(h, t) < 2.9 && (!gone || t !== me) && (t !== me || h.clock < 14 - NOTICE * mode.warn)) { if (t === me) { this.caught++; this.drop('left'); this.onTell('caught'); leave(34 * mode.peace); } else { const n = this.line.indexOf(t); if (n >= 0) this.line.splice(n, 1); else this.strays = this.strays.filter((m) => m !== t); this.goal = null; h.mood = 'eat'; h.clock = 7; this.onTell('snatched'); } }
       else if (gone && apart(h, h.last) < 3.4) { h.mood = 'search'; h.clock = 3.4; } else if (h.clock < 0) { if (t === me) this.onTell('gone'); leave(16 * mode.peace); }
     } else if (h.mood === 'search') {
       // It has lost the feeling of feet, and gropes round the last place. Any step gives the hider away.
