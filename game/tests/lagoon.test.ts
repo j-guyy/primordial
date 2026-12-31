@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basin, bed, beside, CHARGES, crack, cracked, Day, drifts, EURYPTERUS_STAGES, GIANT, Herd, inland, LAGOON, layOut, Lodgers, LURKER, POOLS, Raider, screened, Siege, Strandings, TOP, Vigil, type Husk, type Prey } from '../src/game/lagoon.ts';
+import { clearing, basin, bed, beside, CHARGES, crack, cracked, Day, drifts, EURYPTERUS_STAGES, GIANT, Herd, inland, LAGOON, layOut, Lodgers, LURKER, POOLS, Raider, screened, Siege, Strandings, TOP, Vigil, type Husk, type Prey } from '../src/game/lagoon.ts';
 import { rng } from '../src/core/noise.ts';
 
 const DT = 1 / 60, L = layOut(), far = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -48,3 +48,5 @@ test('in the gathering the middle is safe and the rim is not', () => {
   const r = new Raider(GIANT), s = new Siege(); r.place(c.x, c.z - 250, 0); s.begin(); const news: string[] = []; let bites = 0, t = 0; for (; t < 90 && s.phase !== 'won'; t += DT) { const e = s.update(DT, r, h, true); if (e) news.push(e); if (e === 'charges') h.panic = 1; const v = s.phase === 'charge' ? h.loner(r) : null; if (r.update(DT, v ? { x: v.x, z: v.z, length: v.length, plain: true, stir: 1 } : null) === 'bite') bites++; h.update(DT, 'mass', me); }
   assert.equal(news.filter((n) => n === 'charges').length, CHARGES); assert.ok(news.includes('won') && t > 30 && t < 65, `${t.toFixed(0)} s, ${bites} caught, ${news}`);
 });
+
+test('a life never starts inside a mound, wherever the crowd is', () => { const L = layOut(); for (const at of Herd.PLACES) for (const s of EURYPTERUS_STAGES) { const p = clearing(L, at, -34 - s.length * 2, 62); assert.ok(beside(L, p)[0] > 15, `${at.x} ${at.z}`); assert.ok(bed(p.x, p.z) < TOP - 20); } });
