@@ -55,7 +55,7 @@ const MENU: Record<string, { eats: string[]; from: number; to: number }> = { meg
 
 /** The player, as the hunters of the bay know it. */
 export interface Quarry extends Target { /** Whether it may be hunted at all just now. */ open: boolean; speed: number; /** How well it can be made out: 1 as usual, less for one that hardly stirs the water. */ loud?: number }
-export interface Hunter { id: string; mind: Prowler; flock: Flock; slot: number; local: Local; /** Whether its mind is on the player, and for how long it leaves the player alone. */ keen: boolean; off: number; /** Seconds until it is hungry again, and how long it has been hungry. */ full: number; waits: number; onMe: boolean; prey: Dweller | null; other: Hunter | null; meal: { at: { x: number; y: number; z: number; held?: boolean }; fish: Dweller | null; other: Hunter | null; left: number } | null; /** Seconds until another one turns up in its place. */ gone: number; beat: number }
+export interface Hunter { id: string; mind: Prowler; flock: Flock; slot: number; local: Local; /** Whether its mind is on the player, and for how long it leaves the player alone. */ keen: boolean; off: number; /** Seconds until it is hungry again, and how long it has been hungry. */ full: number; waits: number; onMe: boolean; prey: Dweller | null; other: Hunter | null; meal: { at: { x: number; y: number; z: number; held?: boolean }; fish: Dweller | null; other: Hunter | null; left: number } | null; /** Seconds until another one turns up in its place. */ gone: number; beat: number; /** On the teeth of the player, who says where it is. */ held?: boolean }
 /** What happened between a hunter and the player, for whoever is being played to answer. */
 export type News = { hunter: Hunter; what: Event | 'seen' | 'left' | 'caught'; id?: string };
 export interface Scrap { x: number; y: number; z: number; left: number; r: number; vx: number; vz: number; spin: number; held: boolean }
@@ -85,9 +85,14 @@ export class BayCompany implements Company {
   covered(p: { x: number; y: number; z: number }): number { return cover(this.bay, p, this.ground.height(p.x, p.z)); }
   *all(): Generator<Local> { yield* this.near; yield* this.small.locals(); for (const h of this.hunters) if (h.gone <= 0) yield h.local; }
   stinging() { return null; }
+  /** One of the hunters is taken or let go by the player. */
+  seize(h: Hunter, on: boolean): void { this.drop(h); h.held = on; if (!on) { h.full = 12; h.mind.calm(); } }
+  /** Draws a hunter that hangs on somebody's teeth. */
+  hang(h: Hunter, at: { x: number; y: number; z: number }, share: number, yaw: number, effort: number): void { Object.assign(h.mind, { x: at.x, y: at.y, z: at.z, yaw }); h.flock.set(h.slot, h.mind, h.local.length * share, yaw, 0.1 * Math.sin(h.beat * 7), h.beat * 9, effort, 0.5, 0.2 * Math.sin(h.beat * 11), 0.5); }
+  swallow(h: Hunter): void { h.held = false; this.drop(h); h.gone = 22; }
   *outlines(): Generator<Body> {
     for (const t of this.small.list) { const s = FOLK[t.kind]; if (!away(t)) yield wanderer(t, BULKS[t.id], { floor: s.style === 'walk' || s.style === 'stand', rooted: s.style === 'stand' }); }
-    for (const h of this.hunters) if (h.gone <= 0) { const m = h.mind, L = h.local.length, hot = m.mood === 'charge' || m.mood === 'lurk' || m.mood === 'windup', touches: Place[] = h.prey ? [h.prey] : h.other ? [h.other.mind] : hot && h.onMe ? [this.me] : []; yield { at: m, x: m.x, y: m.y, z: m.z, yaw: m.yaw, pitch: m.pitch, front: L * 0.46, back: L * 0.4, wide: L * 0.06, tall: L * 0.09, touches, rooted: hot || m.mood === 'feed' || L > 50 }; }
+    for (const h of this.hunters) if (h.gone <= 0 && !h.held) { const m = h.mind, L = h.local.length, hot = m.mood === 'charge' || m.mood === 'lurk' || m.mood === 'windup', touches: Place[] = h.prey ? [h.prey] : h.other ? [h.other.mind] : hot && h.onMe ? [this.me] : []; yield { at: m, x: m.x, y: m.y, z: m.z, yaw: m.yaw, pitch: m.pitch, front: L * 0.46, back: L * 0.4, wide: L * 0.06, tall: L * 0.09, touches, rooted: hot || m.mood === 'feed' || L > 50 }; }
   }
 
   gather(x: number, z: number, near: number, far: number, edge: number): void {
@@ -114,6 +119,7 @@ export class BayCompany implements Company {
   }
   private hunt(dt: number, h: Hunter): void {
     const m = h.mind, L = h.local.length, me = this.quarry, menu = MENU[h.id], sight = 1 - 0.62 * clamp(this.storm.murk * 2.4), far = Math.max(420, this.small.list.length ? 300 * this.scale : 0) + L * 4;
+    if (h.held) { h.beat += dt; h.local.x = m.x; h.local.y = m.y; h.local.z = m.z; return; }
     if (h.gone > 0) { h.gone -= dt; if (h.gone <= 0) { this.drop(h); this.bring(h, 380); } h.local.y = -999; h.flock.set(h.slot, m, 0, 0, 0, 0, 0); return; }
     if (Math.hypot(m.x - this.me.x, m.z - this.me.z) > far * 1.3) { this.drop(h); this.bring(h, far * 0.95); }
     h.full -= dt; h.beat += dt; if (!h.keen && (h.off -= dt) <= 0) h.keen = true;

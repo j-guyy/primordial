@@ -14,6 +14,8 @@ export function only(f: Flock, keep: (corners: [number, number, number], g: THRE
 export const bony = (f: Flock): Flock => { const t = thin(f.mesh.geometry); return only(f, (c) => !c.every(t)); };
 /** Everything in front of (or behind) a line across the body. */
 export const part = (f: Flock, at: number, front: boolean): Flock => only(f, (c, g) => c.reduce((s, i) => s + g.attributes.position.getZ(i), 0) / 3 > at === front);
+/** The lower jaw with its teeth, or everything but that: whatever moves when the mouth opens. */
+export const jawbone = (f: Flock, jaw: boolean): Flock => only(f, (c, g) => c.some((i) => g.attributes.aMove.getX(i) > 0) === jaw);
 
 /** The free edges of every sheet of skin, as points a little apart, so that a fin can be drawn as a dotted line. */
 export function edges(g: THREE.BufferGeometry, step = 0.0125): THREE.Vector3[] {
