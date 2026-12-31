@@ -78,6 +78,12 @@ const NEWS: Record<string, (() => string)[]> = {
     () => `You are strong enough for open water now. Rise to the golden clouds, worth twice as much. If the long shadow comes, hold ${key('F', 'Shut')} and drop like a stone.`,
     () => 'Look for dark patches near the mud. The richest food of all grows in that bad water, but there is no oxygen in it: go in, graze, and come up to breathe.',
   ],
+  eurypterus: [
+    () => '',
+    () => `Walk into a skin to tip it over. The ones that tremble have somebody under them. When it bolts, run it down with ${key('Shift', 'Row')}.`,
+    () => 'Go up on the white shelf while your strength is good, grab what is stuck in the hollows, and get back into deep water to recover.',
+    () => '',
+  ],
   entelognathus: [
     () => '',
     () => `You are too wide now for the gaps you were born in, but strong enough to dig. Find a mound in the mud, hold ${key('E', 'Sink')} on it, and snap up what bolts.`,

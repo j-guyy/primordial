@@ -3,7 +3,7 @@ import type { Creature } from './creatures.ts';
 /**
  * Who is related to whom, for an evolution tree that can grow as periods are added. Nothing on the screen shows it yet.
  *
- * Every animal hangs from one branch, and every branch from an older one, up to `animals`. A new period only needs a line per animal,
+ * Every animal hangs from one branch, and every branch from an older one, up to `life`. A new period only needs a line per animal,
  * and a branch where none fits. Relatives are never listed by hand: they follow from the tree (see `relatives`).
  *
  * `unsure` marks a place that scientists still argue about, or that rests on little. A tree should draw it as a broken line and say why.
@@ -12,9 +12,12 @@ import type { Creature } from './creatures.ts';
 export interface Placed { /** The branch it grows from. */ from: string; /** Why this place is not certain. */ unsure?: string; source?: [label: string, url: string] }
 export interface Branch extends Placed { name: string; /** In everyday words. */ plain: string }
 
-export const ROOT = 'animals';
+export const ROOT = 'life';
 export const BRANCHES: Record<string, Branch> = {
-  animals: { from: '', name: 'Animalia', plain: 'All animals' },
+  life: { from: '', name: 'All life', plain: 'Everything that lives' },
+  bacteria: { from: 'life', name: 'Bacteria', plain: 'The smallest living things, each a single cell' },
+  plants: { from: 'life', name: 'Embryophyta', plain: 'Plants that live on land' },
+  animals: { from: 'life', name: 'Animalia', plain: 'All animals' },
   sponges: { from: 'animals', name: 'Porifera', plain: 'Sponges' },
   jellyfish: { from: 'animals', name: 'Medusozoa', plain: 'Jellyfish and their kin' },
   corals: { from: 'animals', name: 'Anthozoa', plain: 'Corals and sea anemones' },
@@ -106,6 +109,10 @@ export const KIN: Record<string, Placed> = {
   dunyu: { from: 'vertebrates', unsure: 'It is one of the galeaspids, armoured fish without jaws from China and Vietnam. They stand closer to the fish with jaws than lampreys do.' },
   megamastax: { from: 'bonyfish', unsure: 'It was first seen as a relative of lungfish. A study of 2026 places it before all the bony fish alive today split up.', source: ['Nature, 2026', 'https://doi.org/10.1038/s41586-025-10008-y'] }, guiyu: { from: 'bonyfish', unsure: 'It was first seen as a relative of lungfish. Some newer studies place it before the bony fish of today split up.' },
   spinyfish: { from: 'jawedfish', unsure: 'Most now count the spiny fish among the first relatives of the sharks, but those of this bay are known only from scraps.' }, kuantitrilobite: { from: 'trilobites' }, kuantibrachiopod: { from: 'lampshells' }, kuanticoral: { from: 'corals' },
+  // The lagoon at Passage Gulf
+  eurypterus: { from: 'spiderkin' }, acutiramus: { from: 'spiderkin' }, dolichopterus: { from: 'spiderkin' }, proscorpius: { from: 'spiderkin' }, diploaspis: { from: 'spiderkin', unsure: 'It belongs to the chasmataspidids. Whether they are one group, and how close it stands to the sea scorpions, is still argued about.' },
+  ceratiocaris: { from: 'crustaceans', unsure: 'Most place it near the first relatives of the mantis shrimps and crabs, but its soft parts are poorly known.' }, naraoia: { from: 'trilobitelike' },
+  mound: { from: 'bacteria', unsure: 'Mounds like these are built by mats of many microbes, mostly bacteria. Which ones lived here is not known.' }, cooksonia: { from: 'plants', unsure: 'It is one of the first plants with stalks that fork. Plants under this name may not all be closely related.' },
 };
 /** Animals in the database that no scientist can place, because they are made up. */
 export const UNPLACED = ['shadow'];

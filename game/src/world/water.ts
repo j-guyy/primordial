@@ -39,7 +39,9 @@ const mud = uniform(0), gloom = uniform(0);
 const dull = uniform(0);
 /** How brown the daylight is, 0 to 1, under a lid of muddy water. */
 const amber = uniform(0);
-const muddied = (clear: any, y: any) => mix(clear, mix(vec3(0.045, 0.036, 0.025), vec3(0.15, 0.12, 0.082), smoothstep(-0.6, 0.9, y)), mud).mul(gloom.oneMinus()).mul(mix(vec3(1), vec3(1.05, 0.68, 0.34), amber));
+/** How blue and pale the light is, 0 to 1, under a moon. */
+const moon = uniform(0);
+const muddied = (clear: any, y: any) => mix(clear, mix(vec3(0.045, 0.036, 0.025), vec3(0.15, 0.12, 0.082), smoothstep(-0.6, 0.9, y)), mud).mul(gloom.oneMinus()).mul(mix(vec3(1), vec3(1.05, 0.68, 0.34), amber)).mul(mix(vec3(1), vec3(0.42, 0.72, 1.3), moon));
 export const waterColor = (y: any) => muddied(clearWater(y), y);
 /** Where the sun stands, seen from the sea floor. */
 const SUN = new THREE.Vector3(14, 52, -9), toSun = vec3(...SUN.clone().normalize().toArray()), glow = uniform(0.4);
@@ -107,7 +109,7 @@ export class Water {
     if (climate.ripple) {
       // Two copies of the net slide over each other, and only where both are bright does the floor light up. On average they change nothing.
       const net = rippleTexture(texSize), p = positionWorld.xz.add(positionWorld.y.mul(0.27)), a = texture(net, p.div(172).add(vec2(time.mul(0.013), time.mul(0.009)))).a, b = texture(net, p.yx.div(137).add(vec2(time.mul(-0.011), time.mul(0.014)))).a;
-      const tint = vec3(...new THREE.Color(climate.sun).toArray()), both = a.min(b).mul(4 / 0.73), glint = both.mul(both).mul(both.mul(0.3).add(0.62)).min(2.5); (this.sun as any).colorNode = tint.mul(mix(vec3(1), vec3(1, 0.62, 0.3), amber)).mul(this.power).mul(mix(float(1), glint, dull.oneMinus().mul(climate.ripple)));
+      const tint = vec3(...new THREE.Color(climate.sun).toArray()), both = a.min(b).mul(4 / 0.73), glint = both.mul(both).mul(both.mul(0.3).add(0.62)).min(2.5); (this.sun as any).colorNode = tint.mul(mix(vec3(1), vec3(1, 0.62, 0.3), amber)).mul(mix(vec3(1), vec3(0.5, 0.78, 1.25), moon)).mul(this.power).mul(mix(float(1), glint, dull.oneMinus().mul(climate.ripple)));
     }
     if (climate.ripple) {
       // The waves far overhead, blurred by all the water in between: a slow, bright unrest in the part of the sea one looks up into.
@@ -137,7 +139,7 @@ export class Water {
   fit(scale: number): void { const c = this.sun.shadow.camera, r = Math.max(15, 26 * scale); if (Math.abs(c.top - r) < 0.2) return; c.left = c.bottom = -r; c.right = c.top = r; c.far = 110 * Math.max(1, scale); c.updateProjectionMatrix(); }
 
   /** Fills the water with mud and takes the light away, for the mudflow. */
-  cloud(murk: number, dark: number, warm = 0, overcast = 0): void { dull.value = overcast; mud.value = murk; gloom.value = dark; amber.value = warm; }
+  cloud(murk: number, dark: number, warm = 0, overcast = 0, night = 0): void { dull.value = overcast; mud.value = murk; gloom.value = dark; amber.value = warm; moon.value = night; }
 
   update(dt: number, focus: THREE.Vector3, camera: THREE.Camera, scale = 1): void {
     this.fit(scale); const big = Math.max(1, scale), light = (1 - gloom.value) * (1 - mud.value * 0.6) * (1 - dull.value * 0.3);

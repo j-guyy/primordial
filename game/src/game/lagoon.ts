@@ -60,7 +60,7 @@ export function clear(L: Lagoon, p: Spot, r: number): void { for (const m of L.m
 
 /** A day and a night in the lagoon. It goes as fast as the player does: morning at the start of a size, too much salt at noon, dusk when it is time to moult, night while the new skin is soft. */
 export class Day {
-  /** The hour. It runs from 6 to 30, which is the next morning. */ hour = 7; private idle = 0;
+  /** The hour. It runs from 6 to 30, which is the next morning. */ hour = 7; /** How far the water sinks at noon: 1 on the driest days. */ dry = 1; private idle = 0;
   /** Starts at this hour. */
   set(hour: number): void { this.hour = hour; this.idle = 0; }
   /** `want` is the hour to be at by now. Time never runs backwards, and never so fast that the light jumps. */
@@ -68,7 +68,7 @@ export class Day {
   /** The hour by how much has been eaten, with a slow clock of its own for whoever dawdles. */
   static by(share: number, seconds: number): number { return Math.min(15.4, Math.max(7 + 8.4 * share, 7 + seconds * 0.075)); }
   /** How bright the salt lies on the shelf, and how far the water there has turned too salty to stay in, 0 to 1. */
-  get salt(): number { return smooth(10.2, 11.6, this.hour) * smooth(16.2, 14.9, this.hour); }
+  get salt(): number { return this.dry * smooth(10.2, 11.6, this.hour) * smooth(16.2, 14.9, this.hour); }
   get night(): number { return smooth(18.6, 20.2, this.hour) * smooth(29.7, 28.2, this.hour); }
   /** How low and red the sun is. */
   get glow(): number { return Math.max(smooth(16.4, 18.4, this.hour) * smooth(20.4, 19.2, this.hour), smooth(27.8, 28.8, this.hour), smooth(7.4, 6, this.hour)); }
