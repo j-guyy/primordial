@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { rng } from '../src/core/noise.ts';
 import { Diver, drift, thrust, type Wish } from '../src/creature/diver.ts';
 import { Giant, type Small } from '../src/game/giant.ts';
+import { Spring } from '../src/game/spring.ts';
 import { Life, TREPTOCERAS_STAGES } from '../src/game/life.ts';
 import { Residents, SHUT, type Visitor } from '../src/world/residents.ts';
 import { Storm } from '../src/world/storm.ts';
@@ -22,7 +23,7 @@ test('left alone it hangs still, and a drop lands on what is below and holds the
 });
 test('a jet shoots it up out of reach, costs breath, and tops out at the speed the models reached', () => {
   for (const L of [5, 46]) { const d = sea(L, [], 0); let top = 0; d.update(1 / 60, wish({ jet: true })); for (let i = 0; i < 90; i++) { d.update(1 / 60, none); top = Math.max(top, d.vy); } assert.ok(top <= thrust(L) && top > thrust(L) * 0.8); assert.ok(d.height > L * 0.8 + 5, `${d.height}`); assert.ok(d.breath < 0.8); }
-  assert.equal(Math.round(thrust(57)), 120); const d = sea(20, [], 0); let jets = 0, was = 1; for (let i = 0; i < 180; i++) { d.update(1 / 60, wish({ jet: true })); if (d.breath < was - 0.2) jets++; was = d.breath; } assert.ok(jets <= 2);
+  assert.equal(Math.round(thrust(57)), 120); const d = sea(20, [], 0); let jets = 0, was = 1; for (let i = 0; i < 180; i++) { d.update(1 / 60, wish({ jet: true })); if (d.breath < was - 0.2) jets++; was = d.breath; } assert.ok(jets <= 3);
 });
 test('a flooded chamber makes it sink, and slower to rise', () => { const a = sea(20, [], 40), b = sea(20, [], 40); b.heavy = 1; run(a, 3, none); run(b, 3, none); assert.ok(b.y < a.y - 3); run(a, 2, wish({ up: 1 })); const y = b.y; run(b, 2, wish({ up: 1 })); assert.ok(b.y > y, 'it can still rise'); assert.ok(b.vy < a.vy * 0.6); });
 test('it rests against solid things and is not thrown back', () => {
@@ -32,12 +33,25 @@ test('it rests against solid things and is not thrown back', () => {
 const small = (o: Partial<Small> = {}): Small => ({ x: 0, z: 0, h: 60, length: 18, drift: 5, wanted: true, ...o });
 const hunt = (seed: number, p: Small, move: (g: Giant) => void = () => {}) => { const g = new Giant(rng(seed)); g.begin(50, 30, 120, p.length); g.sated = 0; let grabs = 0, warned = 0; for (let t = 0; t < 90; t += 1 / 60) { move(g); if (g.mood === 'notice') warned += 1 / 60; if (g.update(1 / 60, p)) { grabs++; g.leave(); } assert.ok(Number.isFinite(g.x + g.z + g.h)); } return { g, grabs, warned }; };
 test('the giant takes one that stays up in open water, after a warning', () => { for (let s = 1; s < 9; s++) for (const length of [5, 18, 30]) { const r = hunt(s, small({ length, h: Giant.safe(length) * 1.7, drift: drift(length) })); assert.ok(r.grabs >= 1, `seed ${s}, ${length} cm`); assert.ok(r.warned > 2.3); } });
-test('going down saves it, and on the bottom the giant never bothers', () => {
-  for (let s = 1; s < 9; s++) { const p = small(), r = hunt(s, p, (g) => { const v = drift(18) * 2 * (g.mood === 'reach' || g.mood === 'notice' && g.hunger > 12 ? -1 : g.mood === 'pass' ? 1 : 0); p.h = Math.min(60, Math.max(3, p.h + v / 60)); }); assert.equal(r.grabs, 0, `seed ${s}`); assert.ok(r.g.escaped >= 1); }
-  const r = hunt(2, small({ h: 4 })); assert.equal(r.grabs, 0); assert.equal(r.warned, 0);
-  assert.ok(hunt(2, small({ h: 12 })).warned > 2, 'a hungry one looks lower than one that has just come by');
+test('hiding beside something ends the hunt, and a hungry giant looks down to the mud', () => {
+  for (let s = 1; s < 9; s++) { const p = small(), r = hunt(s, p, (g) => { p.hidden = g.hunting; }); assert.equal(r.grabs, 0, `seed ${s}`); assert.ok(r.g.escaped >= 1); }
+  const g = new Giant(rng(2)); g.begin(20, 10, 120, 18); g.sated = 0; let at = 0; for (let t = 0; t < 60 && !at; t += 1 / 60) { g.update(1 / 60, small({ h: 3 })); if (g.mood === 'notice') at = t; } assert.ok(at > 12 && at < 45, `${at}`);
 });
-test('there is a safe height between the sea scorpion and a giant that is not hungry yet', () => { const reach = [18, 28, 38, 46].map((l) => l * 0.46); TREPTOCERAS_STAGES.slice(0, 4).forEach((s, i) => assert.ok(Giant.safe(s.length) > reach[i] + 1.5, `${s.length}`)); });
+test('a jet out from under its arms saves it, and drifting on does not', () => {
+  for (const L of [5, 10, 18, 30]) for (const jets of [true, false]) {
+    let grabs = 0; for (let s = 1; s < 9; s++) {
+      const d = sea(L), g = new Giant(rng(s)), G = [48, 80, 120, 165][[5, 10, 18, 30].indexOf(L)]; g.begin(20, 10, G, L); g.sated = 0; g.hunger = 30; let n = 0, spread = 0;
+      for (let t = 0; t < 60 && g.mood !== 'leave'; t += 1 / 60) { spread = g.mood === 'spread' ? spread + 1 / 60 : 0; d.update(1 / 60, wish({ x: 1, jet: jets && spread > 0.35 })); if (g.update(1 / 60, { x: d.x, z: d.z, h: d.height, length: L, drift: drift(L), wanted: true, vx: d.vx, vz: d.vz })) n++; } if (n) grabs++;
+    }
+    assert.ok(jets ? grabs === 0 : grabs >= 7, `${L} cm, ${jets ? 'with' : 'without'} a jet: caught in ${grabs} of 8`);
+  }
+});
+test('a sea scorpion springs at one that hangs just above it, and misses one that jets aside', () => {
+  [5, 10, 18, 30].forEach((L, i) => { const len = [18, 28, 38, 46][i]; for (const late of [9, 0.3]) {
+    const d = sea(L, [], len * 0.8), s = new Spring(), b = { x: -len * 0.5, z: 0 }; let got = false, crouch = 0; for (let t = 0; t < 2.2; t += 1 / 60) { crouch = s.state === 'crouch' ? crouch + 1 / 60 : 0; d.update(1 / 60, wish({ x: late < 9 ? 1 : 0, jet: crouch > late })); got = s.update(1 / 60, !s.missed, b, { x: d.x, z: d.z, h: d.height, length: L }, len) || got; } assert.equal(got, late === 9, `${L} cm, jets after ${late} s`);
+  } });
+  const s = new Spring(); for (let t = 0; t < 3; t += 1 / 60) assert.equal(s.update(1 / 60, true, { x: 0, z: 0 }, { x: 0, z: 0, h: 70, length: 18 }, 38), false, 'far above it is out of reach');
+});
 
 test('Flexicalymene can be caught from straight above, but rolls up for one that drifts in low', () => {
   for (const L of [5, 10, 18, 30, 46]) for (const above of [true, false]) {

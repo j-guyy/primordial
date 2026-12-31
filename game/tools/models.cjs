@@ -1,6 +1,6 @@
 // Contact sheets of the animals, to check their design and movement. Several sheets, split by "--", are drawn side by side.
 // One run at a time: two share a Vite cache and spoil it.
-// Usage: node tools/models.cjs <file.png> period=cambrian [ids=opabinia,waptia] [beat=1.2 side=1] [at=0.6] [zoom=0.6] [w=420 h=300] [swim] [-- <file2.png> ...]
+// Usage: node tools/models.cjs <file.png> period=cambrian [ids=opabinia,waptia] [beat=1.2 side=1] [at=0.6] [zoom=0.6] [ahead=3, to look at the head] [w=420 h=300] [swim] [-- <file2.png> ...]
 const { chromium } = require('playwright'), { spawn } = require('child_process'), path = require('path');
 (async () => {
   const jobs = [[]]; for (const a of process.argv.slice(2)) if (a === '--') jobs.push([]); else jobs[jobs.length - 1].push(a);

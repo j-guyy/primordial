@@ -1,4 +1,4 @@
-// Usage: node tools/treptoceras.cjs low [careful|careless|calm|touch]: a whole life that way, or a phone, or without one bumping into things.
+// Usage: node tools/treptoceras.cjs low [careful|clumsy|careless|calm|touch]: a whole life that way, or a phone, or without one bumping into things.
 // Plays the life of Treptoceras in the built game through its real controls.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 (async () => {
@@ -17,12 +17,29 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   const helpers = () => {
     const P = window.primordial, held = {}; let tapped = false, pick = null, since = 0;
     window.press = (keys) => { for (const k of ['KeyW', 'KeyE', 'KeyF', 'ShiftLeft', 'Space']) { const on = keys.includes(k); if (!!held[k] !== on) { dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: k })); held[k] = on; } } };
+    // Like a person who is new to it: looks up now and then, steers past the food, gets the height wrong, drops late, and takes a second or two to notice a hunter.
+    const q = { left: 0, still: false, off: 0, up: 0, seen: 0, alarm: 0, slow: 1.5, sure: 0.5, aware: false }; let shot = 0;
+    window.clumsy = () => {
+      const G = P.play, L = G.life, d = G.diver, S = G.sea.community.storm, len = L.length, far = (o) => Math.hypot(o.x - d.x, o.z - d.z), keys = [], s = G.scorpions[0], level = (h) => { if (d.height < h - 2 - len * 0.1) keys.push('Space'); else if (d.height > h + 2 + len * 0.15) keys.push('KeyE'); };
+      const giant = !G.aimed && !G.prize && G.giant.hunting, sign = G.giant.mood === 'spread' && giant ? G.giant.lock : G.spring.state === 'crouch' ? s.body.position : null, claws = !s.hunger.other && !s.hunger.meal && ['notice', 'chase'].includes(s.mind.mood) && far(s.body.position) < s.body.size * 13 * 3; shot -= 0.1;
+      q.sign = sign ? (q.sign ?? 0) + 0.1 : 0; if (!sign) q.late = 0.3 + Math.random() * 0.7; else if (L.hunted && q.sign > q.late) { P.controls.yaw = Math.atan2(sign.x - d.x, sign.z - d.z) + q.off * 2; const jet = shot <= 0; if (jet) shot = 0.6; return press(['KeyW', ...(jet ? ['ShiftLeft'] : [])]); }
+      if (giant || claws || S.phase === 'surge') { if ((q.alarm += 0.1) > q.slow) { if (L.hunted && giant) { P.controls.yaw = Math.atan2(G.giant.x - d.x, G.giant.z - d.z) + q.off; return press(['KeyW', ...(d.height > len * 0.4 ? ['KeyE'] : [])]); } if (L.hunted && claws) { const jet = shot <= 0 && d.breath > 0.5; if (jet) shot = 1; return press(['Space', 'KeyW', ...(jet ? ['ShiftLeft'] : [])]); } if (S.phase === 'surge') { level(len * 1.6 + 16); return press(keys); } } } else { q.alarm = 0; q.slow = 0.9 + Math.random() * 1.4; }
+      if (G.meal || d.mode !== 'hang') return press([]);
+      if ((q.left -= 0.1) <= 0) { q.still = !q.still && Math.random() < 0.6; q.left = q.still ? 0.4 + Math.random() * 0.9 : 0.6 + Math.random() * 1; q.off = (Math.random() - 0.5) * 1.1; q.up = (Math.random() - 0.4) * (4 + len * 0.6); }
+      const u = G.below(); q.seen = u?.sure && !u.shut ? q.seen + 0.1 : 0; if (q.seen > q.sure || Math.random() < 0.004) { q.seen = 0; q.sure = 0.25 + Math.random() * 0.5; out.drops = (out.drops ?? 0) + 1; return press(['KeyF']); }
+      const food = [...G.burrows.list.filter((b) => b.state === 'out').map((b) => ({ x: b.wx, z: b.wz, o: b })), ...G.sea.community.small.bugs.filter((b) => b.act < 0.3 && !b.pinned).map((b) => ({ x: b.x, z: b.z, o: b })), ...(L.stage >= 2 && G.herd.young.body.rolled < 0.3 ? [{ x: G.herd.young.body.position.x, z: G.herd.young.body.position.z, o: G.herd.young }] : [])].sort((a, b) => far(a) - far(b));
+      since += 0.1; let to = food.find((f) => f.o === pick); if (!to || since > 25) { to = food[since > 25 ? 1 : 0] ?? food[0]; pick = to?.o; since = 0; } if (!to) return press(['KeyW']);
+      const near = far(to) < d.reach * 3, off = near ? q.off * 0.8 : q.off * 0.5; P.controls.yaw = Math.atan2(d.x - to.x, d.z - to.z) + off; level(Math.max(2, len * 0.6 + 4 + q.up)); if (!(q.still && near)) keys.push('KeyW'); press(keys);
+    }; window.out = {};
     window.think = (careful) => {
       const G = P.play, L = G.life, d = G.diver, S = G.sea.community.storm, len = L.length, far = (o) => Math.hypot(o.x - d.x, o.z - d.z), go = (o) => { P.controls.yaw = Math.atan2(d.x - o.x, d.z - o.z); }, keys = [];
       const level = (h) => { if (d.height < h - 1) keys.push('Space'); else if (d.height > h + 1 + len * 0.1) keys.push('KeyE'); };
       const s = G.scorpions[0], hunted = L.hunted && careful;
-      if (hunted && ['notice', 'reach'].includes(G.giant.mood)) { level(1); return press(keys); }
-      if (hunted && ['notice', 'chase'].includes(s.mind.mood) && far(s.body.position) < s.body.size * 30) { P.controls.yaw = Math.atan2(s.body.position.x - d.x, s.body.position.z - d.z); if (d.height < s.body.size * 13 * 0.8) return press(['KeyW', 'Space', ...(d.breath > 0.5 && !tapped ? ['ShiftLeft'] : [])], tapped = !tapped); return press(['KeyW']); }
+      const cover = () => [...G.sea.community.tall.filter((o) => o.top - d.floor > len * 0.5), ...G.sea.rocks.filter((o) => o.top - d.floor > len * 0.5)].sort((a, b) => far(a) - far(b))[0], dodge = (o) => { P.controls.yaw = Math.atan2(o.x - d.x, o.z - d.z); tapped = !tapped; return press(['KeyW', ...(tapped && d.breath >= 0.5 ? ['ShiftLeft'] : [])]); }, mine = hunted && !G.aimed && !G.prize;
+      if (mine && ['spread', 'grab'].includes(G.giant.mood)) return Math.hypot(G.giant.lock.x - d.x, G.giant.lock.z - d.z) < G.giant.grasp + 2 ? dodge(G.giant.lock) : press(['KeyW']);
+      if (mine && ['notice', 'reach'].includes(G.giant.mood)) { const o = cover(); if (o && far(o) < 45 + len) { if (G.covered > 0) return press(d.height > 2 ? ['KeyE'] : []); go(o); level(len * 0.3); if (d.height > len * 0.3 + 3) keys.push('KeyE'); return press([...keys, 'KeyW']); } }
+      if (hunted && G.spring.state === 'crouch') return dodge(s.body.position);
+      if (hunted && ['notice', 'chase'].includes(s.mind.mood) && far(s.body.position) < s.body.size * 30) { P.controls.yaw = Math.atan2(s.body.position.x - d.x, s.body.position.z - d.z); tapped = !tapped; return press(['KeyW', 'Space', ...(d.breath > (far(s.body.position) < s.body.size * 9 ? 0.5 : 0.99) && tapped ? ['ShiftLeft'] : [])]); }
       if (careful && (S.phase === 'surge' || S.phase === 'warning')) { level(len * 2 + 20); return press(keys); }
       if (G.meal || d.mode !== 'hang') return press([]);
       const food = [...G.burrows.list.filter((b) => b.state === 'out').map((b) => ({ x: b.wx, z: b.wz, o: b })), ...G.sea.community.small.bugs.filter((b) => b.act < 0.3).map((b) => ({ x: b.x, z: b.z, o: b })), ...(L.stage >= 2 && G.herd.young.body.rolled < 0.3 ? [{ x: G.herd.young.body.position.x, z: G.herd.young.body.position.z, o: G.herd.young }] : [])].sort((a, b) => far(a) - far(b));
@@ -33,24 +50,26 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     };
   };
   const enter = async (page) => { await page.evaluate(() => window.primordial.choose('treptoceras')); await page.evaluate(helpers); };
-  const life = async (careful, calm) => {
-    const name = calm ? 'calm sea' : careful ? 'careful life' : 'careless life', page = await open('&period=ordovician&manual'); if (calm) await page.click('#calm'); await page.click('#start'); await enter(page);
-    const r = await page.evaluate(([careful]) => {
-      const P = window.primordial, G = P.play, L = G.life, out = { stages: [], seen: {}, storms: 0, bites: [], by: [], meals: {} }; let t = 0, hurt = false, was = 'calm', dead = 0, chewing = false, t0 = performance.now();
+  const life = async (careful, calm, clumsy) => {
+    const name = calm ? 'calm sea' : clumsy ? 'clumsy life' : careful ? 'careful life' : 'careless life', page = await open('&period=ordovician&manual'); if (calm) await page.click('#calm'); await page.click('#start'); await enter(page);
+    const r = await page.evaluate(([careful, clumsy]) => {
+      const P = window.primordial, G = P.play, L = G.life, out = { stages: [], seen: {}, storms: 0, bites: [], by: [], meals: {} }; let last = [], t = 0, hurt = false, was = 'calm', dead = 0, chewing = false, sprang = 'none', closed = '', t0 = performance.now();
       while (t < 1500 && (!L.adult || (!careful && !L.deaths)) && performance.now() - t0 < 70000) {
         if (L.adult && !careful) { L.stage = 0; out.stages.length = 0; G.begin(); }
-        if (L.alive) { think(careful); dead = 0; } else { press([]); if (!dead) out.by.push(G.taker); dead += 0.1; if (dead > 4) { P.controls.enabled = true; G.begin(); } }
+        if (L.alive) { clumsy ? window.clumsy() : think(careful); dead = 0; } else { press([]); if (!dead) out.by.push(G.taker); dead += 0.1; if (dead > 4) { P.controls.enabled = true; G.begin(); } }
         P.step(1 / 30, 3); t += 0.1; if (L.wound > 0 !== hurt) { hurt = L.wound > 0; if (hurt) out.bites.push([Math.round(t), G.giant.mood === 'leave' ? 'giant' : G.sea.community.storm.push > 0.3 ? 'surge' : 'scorpion', Math.round(G.diver.height)]); } if (out.stages.length < L.stage) out.stages.push(Math.round(t));
         if (!!G.meal !== chewing) { chewing = !!G.meal; if (chewing) { const k = (G.meal.loot ? 'loot' : Object.keys(G.meal)[0]) + L.stage; out.meals[k] = (out.meals[k] ?? 0) + 1; } }
+        if (G.spring.state !== sprang) { sprang = G.spring.state; if (sprang === 'up') out.leaps = (out.leaps ?? 0) + 1; } if (!G.aimed && !G.prize && G.giant.mood !== closed) { closed = G.giant.mood; if (closed === 'grab') out.grabs = (out.grabs ?? 0) + 1; }
+        const wants = [G.aimed || G.prize ? '' : G.giant.mood, G.scorpions[0].hunger.other || G.scorpions[0].hunger.meal ? '' : G.scorpions[0].mind.mood]; if (wants[0] === 'reach' && last[0] !== 'reach') out.giants = (out.giants ?? 0) + 1; if (wants[1] === 'chase' && last[1] !== 'chase') out.chases = (out.chases ?? 0) + 1; last = wants;
         const s = G.sea.community.storm; if (s.phase !== was) { was = s.phase; if (was === 'surge') out.storms++; }
         for (const m of [G.aimed || G.prize ? 'busy' : G.giant.mood, G.scorpions[0].hunger.other || G.scorpions[0].hunger.meal ? 'busy' : G.scorpions[0].mind.mood]) out.seen[m] = (out.seen[m] ?? 0) + 1; if (![G.diver.x, G.diver.y, P.camera.position.y].every(Number.isFinite)) { out.broke = t; break; }
       }
-      press([]); P.step(1 / 30, 900); Object.assign(out, { time: Math.round(t), real: Math.round((performance.now() - t0) / 1000), stage: L.stage, eaten: L.eaten, deaths: L.deaths, hunted: L.hunted, card: document.querySelector('#card')?.textContent.slice(0, 40) });
+      press([]); P.step(1 / 30, 900); Object.assign(out, { drops: window.out.drops, time: Math.round(t), real: Math.round((performance.now() - t0) / 1000), stage: L.stage, eaten: L.eaten, deaths: L.deaths, hunted: L.hunted, card: document.querySelector('#card')?.textContent.slice(0, 40) });
       out.known = Object.fromEntries(G.sea.journal.entries?.map?.((e) => [e.id, G.sea.journal.of(e.id)]) ?? ['treptoceras', 'endocerid', 'megalograptus', 'isotelus', 'oenonites', 'flexicalymene'].map((k) => [k, G.sea.journal.of(k)])); return out;
-    }, [careful]);
+    }, [careful, clumsy]);
     console.log(name, JSON.stringify(r)); check(!r.broke, `${name}: nothing breaks`);
     if (careful) { check(r.stage === 4, `${name}: grows up in ${r.time} s`); check(!r.hunted && /Fully grown/.test(r.card ?? ''), `${name}: the hunters leave a grown one alone, and the card says so`); check(r.known.treptoceras === 3 && r.known.oenonites >= 2 && r.known.flexicalymene >= 1, `${name}: the database fills in`); check(r.known.endocerid >= 1 && r.known.megalograptus >= 1, `${name}: both hunters are met`); }
-    if (calm) check(r.deaths === 0 && !r.bites.length && !r.seen.chase && !r.seen.reach, 'calm sea: no hunting'); else if (careful) { check(r.storms >= 1, 'a storm passes'); check(r.deaths <= 3, `careful life: ${r.deaths} deaths`); } else check(r.deaths >= 1, 'careless life: gets eaten');
+    if (calm) check(r.deaths === 0 && !r.bites.length && !r.seen.chase && !r.seen.reach, 'calm sea: no hunting'); else if (careful) { check(r.storms >= 1, 'a storm passes'); if (!clumsy) check(r.deaths <= 3, `careful life: ${r.deaths} deaths`); } else check(r.deaths >= 1, 'careless life: gets eaten');
     await page.reload(); await page.waitForSelector('body.ready'); const save = await page.evaluate(() => JSON.parse(localStorage.getItem('primordial.life'))); check(save.lives.treptoceras?.stage === r.stage, `${name}: the life is saved`); return page.context().close();
   };
   // A phone: the four buttons with real touches, and changing between the two animals.
@@ -78,6 +97,6 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     });
     console.log(r); check(r.back < 1, 'nothing solid throws it back'); check(r.sunk < 0, 'the camera stays above the mud'); check(r.edge < 1520, 'the current holds it inside the level'); return page.context().close();
   };
-  const only = process.argv[3]; await (only === 'careful' ? life(true) : only === 'careless' ? life(false) : only === 'calm' ? life(true, true) : only === 'touch' ? touch() : solid());
+  const only = process.argv[3]; await (only === 'careful' ? life(true) : only === 'clumsy' ? life(true, false, true) : only === 'careless' ? life(false) : only === 'calm' ? life(true, true) : only === 'touch' ? touch() : solid());
   check(!errors.length, `no errors ${errors.join('; ')}`); await b.close(); srv.close(); if (fail.length) process.exit(1);
 })().catch((e) => { console.error(e); process.exit(1); });
