@@ -23,9 +23,11 @@ export const DWELLERS: Species[] = [
   { id: 'cricocosmia', style: 'lie', length: [3.2, 6], count: 13, high: [0, 0], pace: 0, kick: 0, beat: 5, side: -1 },
   { id: 'diandongia', style: 'stand', length: [1.2, 2.3], count: 32, high: [0, 0], pace: 0, kick: 0, beat: 3, side: -1 },
   { id: 'herpetogaster', style: 'stand', length: [2, 2.6], count: 15, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, clump: 5 },
+  { id: 'vetulicola', style: 'zip', length: [4.5, 7], count: 7, high: [3.5, 15], pace: 5, kick: 4, beat: 3, side: 0 },
+  { id: 'microdictyon', style: 'walk', length: [3.6, 7.7], count: 5, high: [0, 0], pace: 1.1, kick: 0, beat: 5, side: 0 },
 ];
 /**
- * How they live. Fuxianhuia shovelled mud into its mouth, and trilobites of this age dug down to worms; Isoxys and Leanchoilia had limbs for catching small prey. The rest,
+ * How they live. Fuxianhuia shovelled mud into its mouth, and trilobites of this age dug down to worms; Isoxys and Leanchoilia had limbs for catching small prey. Vetulicola had mud in its gut, and Microdictyon may have fed on dead animals, so it goes to what others leave. The rest,
  * and every number, is our guess. Diandongia strains the water where it is and needs nothing else; Herpetogaster waits there for what the current brings.
  */
 const DIETS: Record<string, Diet> = {
@@ -35,6 +37,8 @@ const DIETS: Record<string, Diet> = {
   leanchoilia: { lasts: 130, fills: 18, range: 30, hunts: ['kunmingella'], sight: 13, chase: 5, wakes: 180, rests: 12 },
   eoredlichia: { lasts: 90, fills: 20, range: 34, hunts: ['cricocosmia'], sight: 30, chase: 14, wakes: 220, rests: 16 },
   fuxianhuia: { lasts: 60, fills: 12, range: 30, wakes: 240, rests: 16 },
+  vetulicola: { lasts: 75, fills: 20, range: 40, wakes: 230, rests: 12 },
+  microdictyon: { lasts: 140, fills: 34, range: 28, wakes: 260, rests: 20 },
   herpetogaster: { lasts: 80, fills: 30, range: 1, wakes: 220, rests: 18 },
   kunmingella: { lasts: 40, fills: 9, range: 16, wakes: 200, rests: 8 },
 };
@@ -123,7 +127,7 @@ export class Dwellers {
       if (Math.hypot(t.x, t.z) > edge * 0.98) t.goal = Math.atan2(-t.x, -t.z);
       const turn = wrapAngle(t.goal - t.yaw), rate = t.fear > 0 ? 11 : after ? 5 : s.style === 'walk' ? 0.8 : 3.2, nod = (g ? g.need : N).doing === 'feed' && t.fear <= 0 ? (s.style === 'walk' ? -0.07 : -0.34) * (0.7 + 0.3 * Math.sin(t.phase * 0.4)) : 0; t.yaw += clamp(turn, -rate * dt, rate * dt); if (s.style === 'walk' && t.fear > 0) pace *= 2.4; t.speed = damp(t.speed, pace, 3.2, dt);
       t.x += Math.sin(t.yaw) * t.speed * dt; t.z += Math.cos(t.yaw) * t.speed * dt; const floor = this.ground.height(t.x, t.z), old = t.y;
-      if (s.style === 'walk') { const L = t.length * 0.35, dy = this.ground.height(t.x + Math.sin(t.yaw) * L, t.z + Math.cos(t.yaw) * L) - this.ground.height(t.x - Math.sin(t.yaw) * L, t.z - Math.cos(t.yaw) * L); t.y = damp(t.y, floor + t.length * (t.id === 'eoredlichia' ? 0.072 : 0.075), 14, dt); t.pitch = damp(t.pitch, Math.atan2(dy, 2 * L), 9, dt); }
+      if (s.style === 'walk') { const L = t.length * 0.35, dy = this.ground.height(t.x + Math.sin(t.yaw) * L, t.z + Math.cos(t.yaw) * L) - this.ground.height(t.x - Math.sin(t.yaw) * L, t.z - Math.cos(t.yaw) * L); t.y = damp(t.y, floor + t.length * (t.id === 'microdictyon' ? 0.125 : t.id === 'eoredlichia' ? 0.072 : 0.075), 14, dt); t.pitch = damp(t.pitch, Math.atan2(dy, 2 * L), 9, dt); }
       else { const jump = s.style === 'hop' ? Math.min(2.4, t.speed * 0.35) : 0; t.y = Math.max(floor + t.length * 0.45, damp(t.y, Math.min(floor + t.high + jump, Math.max(floor + 1, this.top - 2 - t.length)), jump ? 5 : 1.6, dt)); t.pitch = damp(t.pitch, clamp((t.y - old) / Math.max(dt, 1e-3) / 14, -0.5, 0.5), 5, dt); }
       if (d < far * 0.6 && s.style !== 'hop') this.solids.push(t, t.yaw, 0, t.length, BULK);
       t.phase += dt * (s.style === 'walk' ? t.speed / t.length * 11 : 5 + 5 * Math.min(2, t.speed / (pace + 1)) / Math.sqrt(Math.max(0.5, t.length / 3)));

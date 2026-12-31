@@ -70,6 +70,13 @@ test('Herpetogaster stands in clumps, feeds from the current, and pulls itself d
   assert.ok(feeds > 30 * 200, `${feeds}`); list.forEach((t, i) => { if (t.gone > 0) return; n++; assert.ok(t.x === at[i].x && t.z === at[i].z); if (list.some((o) => o !== t && o.gone <= 0 && Math.hypot(o.x - t.x, o.z - t.z) < 7)) near++; }); assert.ok(n >= 12 && near >= n * 0.7, `${near} of ${n}`);
   const t = list.find((t) => t.gone <= 0)!; t.need.doing = 'feed'; const high = t.y; for (let i = 0; i < 30; i++) sea.update(1 / 30, me, [{ x: t.x + 1, y: t.y, z: t.z, speed: 9, reach: 6 }], 9, 120, 700); assert.ok(t.act > 0.95 && t.y < high, `${t.act}`);
 });
+test('Vetulicola comes down to the mud to feed, and Microdictyon walks to what is left of a meal', () => {
+  const sea = new Dwellers(flat, new Solids(), 0.6, 1), me = new THREE.Vector3(0, 5, 0); sea.gather(0, 0, 9, 120, 700); const V = sea.list.filter((t) => t.id === 'vetulicola'), M = sea.list.filter((t) => t.id === 'microdictyon'); assert.equal(V.length, 7); assert.equal(M.length, 5);
+  let low = 0, feeds = 0, high = 0, swims = 0; for (let i = 0; i < 30 * 200; i++) { sea.update(1 / 30, me, [], 9, 120, 700); for (const t of V) if (t.gone <= 0) { if (t.need.doing === 'feed') { feeds++; low += t.y; } else { swims++; high += t.y; } } for (const t of M) if (t.gone <= 0) assert.ok(Math.abs(t.y - t.length * 0.125) < 0.6, `${t.y} for ${t.length}`); }
+  assert.ok(feeds > 300 && low / feeds < high / swims * 0.75, `${feeds}: ${low / feeds} against ${high / swims}`);
+  const t = M.find((t) => t.gone <= 0)!, x = t.x + 12, z = t.z; t.need.reset(); t.need.full = 0.2; sea.pasture.drop(x, z, 2); let near = 99, ate = false; for (let i = 0; i < 30 * 45; i++) { if (i === 30 * 20) sea.pasture.drop(x, z, 2); sea.update(1 / 30, me, [], 9, 120, 700); near = Math.min(near, Math.hypot(t.x - x, t.z - z)); if (t.need.doing === 'feed' && Math.hypot(t.x - x, t.z - z) < 5) ate = true; }
+  assert.ok(ate, `came within ${near}, ${t.need.doing}`);
+});
 test('in Sweden they feed in the fluff, and one that is caught stays caught', () => {
   const sea = new Tinies(flat, new Solids(), 1200, 0.6, 1), me = new THREE.Vector3(0, 25, 0), spent = {} as Record<string, number>; sea.gather(0, 0, 14, 200);
   for (let i = 0; i < 30 * 240; i++) { sea.update(1 / 30, me, [], 14, 200, { x: 0, z: 0 }); if (i % 30 === 0) busy(sea.list, spent); } assert.ok(spent.seek > 20 && spent.feed > 40 && spent.rest > 5, JSON.stringify(spent));
