@@ -19,7 +19,7 @@ from scipy.spatial import cKDTree
 
 SRC, W, H, FAR = sys.argv[1], 2048, 1024, 640
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'earth')
-LEVELS = {'cambrian': (505, 'Burgess Shale', 51.44, -116.48, 'america'), 'ordovician': (445, 'Caesar Creek', 39.49, -84.06, 'america'), 'orsten': (500, 'Kinnekulle', 58.6, 13.4, 'europe'), 'chengjiang': (520, 'Haikou', 24.78, 102.57, 'asia'), 'fezouata': (480, 'Bni Zoli', 30.4, -6.0, 'africa')}
+LEVELS = {'cambrian': (505, 'Burgess Shale', 51.44, -116.48, 'america'), 'ordovician': (445, 'Caesar Creek', 39.49, -84.06, 'america'), 'orsten': (500, 'Kinnekulle', 58.6, 13.4, 'europe'), 'chengjiang': (520, 'Haikou', 24.78, 102.57, 'asia'), 'fezouata': (480, 'Bni Zoli', 30.4, -6.0, 'africa'), 'qujing': (425, 'Qujing', 25.49, 103.8, 'asia')}
 # The block that each of today's coasts is moved with: the old cores of North America and northern Europe, South China, and north-west Africa.
 BLOCK = {'america': 101, 'europe': 301, 'asia': 611, 'africa': 701}
 rot = pg.RotationModel(f'{SRC}/Rotations/PALEOMAP_PlateModel.rot'); coasts = pg.FeatureCollection(f'{SRC}/Coastlines/PALEOMAP_coastlines.gpmlz')

@@ -6,6 +6,7 @@ import { FEZOUATA } from './fezouata.ts';
 import { OHIO } from './ohio.ts';
 import { ORSTEN } from './orsten.ts';
 import { PLACES } from './places.ts';
+import { QUJING } from './qujing.ts';
 
 /** One place in the Fossil Record: everything that lived there, which of it can be lived as, and which can be played freely once it is fully understood. Kept apart from the levels, so that the title knows it without loading one. */
 export interface Shelf { place: string; creatures: Creature[]; players: string[]; free: string[] }
@@ -16,6 +17,7 @@ export const SHELVES: Shelf[] = [
   { place: 'orsten', creatures: ORSTEN, players: ['henningsmoenicaris', 'rehbachiella', 'agnostus'], free: [] },
   { place: 'fezouata', creatures: FEZOUATA, players: ['aegirocassis', 'ampyx', 'carcinosoma'], free: [] },
   { place: 'ohio', creatures: OHIO, players: ['isotelus', 'treptoceras', 'megalograptus'], free: ['endocerid'] },
+  { place: 'qujing', creatures: QUJING, players: ['entelognathus'], free: [] },
 ];
 /** Animals of other seas that no place here holds. Ohio's own cards also tell of Aegirocassis, which can be met in Morocco. */
 export const FAR = FARAWAY.filter((c) => c.id !== 'farAegirocassis');
@@ -25,7 +27,7 @@ export const inOrder = (s: Shelf): Creature[] => [...s.players.map((id) => s.cre
 /** "Cambrian, 505 million years ago". */
 export const whenOf = (place: string): string => { const p = PERIODS[PLACES[place].level]; return `${p.name}, ${p.ago}`; };
 
-/** A life worth living next: one from the place that is nearest to being finished, else from the oldest place that is not finished. Nothing when every life is finished. */
+/** A life worth living next: one from the place already begun that is nearest to being finished, else from the oldest place that is not finished. Nothing when every life is finished. */
 export function next(done: (id: string) => boolean): { place: string; id: string } | null {
-  const left = SHELVES.map((s) => ({ s, todo: s.players.filter((id) => !done(id)) })).filter((x) => x.todo.length), at = left.reduce<(typeof left)[0] | undefined>((a, b) => (a && a.todo.length <= b.todo.length ? a : b), undefined); return at ? { place: at.s.place, id: at.todo[0] } : null;
+  const left = SHELVES.map((s) => ({ s, todo: s.players.filter((id) => !done(id)) })).filter((x) => x.todo.length), begun = left.filter((x) => x.todo.length < x.s.players.length), at = begun.length ? begun.reduce((a, b) => (a.todo.length <= b.todo.length ? a : b)) : left[0]; return at ? { place: at.s.place, id: at.todo[0] } : null;
 }
