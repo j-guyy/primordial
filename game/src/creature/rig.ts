@@ -108,14 +108,14 @@ export class Troupe {
     const w = here.mul(14).add(seed.mul(40)), blotch = sin(w.x.mul(1.9).add(sin(w.z.mul(1.3)))).mul(sin(w.z.mul(1.7).add(w.y))).mul(0.13);
     const rim = float(1).sub(lit.dot(positionViewDirection).abs()).pow(2) as any, hard = paint.xyz.pow(1.3).mul(blotch.add(1)).mul(mix(float(1), pits.a.mul(1.1).add(0.42).mul(hollow(pits.b, 0.6)), rough * 0.8)).mul(seed.sub(0.5).mul(0.3).add(1));
     // Just after a moult it is pale and a little see-through, with only a hint of its colours, until the new shell hardens.
-    const pale = (vec3 as any)(0.8, 0.7, 0.54).mul(pits.a.mul(0.35).add(0.75)).mul(mix(float(1), paint.xyz.dot(vec3(0.33)).mul(1.4).add(0.45), 0.5)), skin = mix(hard, pale, soft.mul(dark.mul(0.8).oneMinus()).mul(0.9));
+    const pale = (vec3 as any)(0.5, 0.41, 0.29).mul(pits.a.mul(0.5).add(0.6)).mul(paint.xyz.dot(vec3(0.33)).mul(1.5).add(0.5).min(1.15)), skin = mix(hard, pale, soft.mul(dark.oneMinus()).mul(0.8));
     const thin = paint.w.max(soft.mul(0.4)), through = smoothstep(0.15, -0.75, cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.dot(positionViewDirection)).mul(thin).mul(0.42);
     m.roughnessNode = mix(float((look.roughness ?? 0.45) + 0.14).sub(pits.a.mul(0.22 * rough)), float(0.1), dark); m.iorNode = mix(float(HIDE + 0.03), float(EYE), dark);
     m.colorNode = (vec4 as any)(skin, 1); m.emissiveNode = (skin as any).mul(rim.mul(mix(float(0.12), float(0.5), thin)).add(mix(float(0.02), float(0.15), thin)).add(through));
     if (look.husk) {
       // Two thin walls and nothing between them. It is clearest where you look straight through, and darkest at the edges and folds.
       const old = (vec3 as any)(0.42, 0.25, 0.1).mul(paint.xyz.dot(vec3(0.33)).mul(0.9).add(0.62)).mul(pits.a.mul(0.7).add(0.5)); m.colorNode = vec4(old, 1); m.emissiveNode = old.mul(rim.mul(0.35).add(0.07).add(through.mul(0.6))); m.roughnessNode = float(0.5);
-      m.transparent = true; m.opacityNode = rim.mul(0.5).add(pits.a.mul(0.2)).add(0.3).min(0.92); m.depthWrite = true;
+      m.transparent = true; m.opacityNode = rim.mul(0.62).add(pits.a.mul(0.22)).add(0.14).min(0.92); m.depthWrite = true;
     }
     if (look.clear) { m.transparent = true; m.opacityNode = mix(float(0.95), rim.mul(0.62).add(0.16), paint.w); }
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = !look.clear; this.mesh.receiveShadow = !look.clear; this.mesh.frustumCulled = false; if (look.husk || look.clear) this.mesh.renderOrder = 1;

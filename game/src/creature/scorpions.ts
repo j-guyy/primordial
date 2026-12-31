@@ -101,12 +101,18 @@ function width(p: Plan, z: number): number { if (z >= 0) return z > p.head.long 
 const heading = (p: Plan, l: LegPlan) => Math.atan2(l.foot[0] - l.hip[0], (l.foot[1] - l.hip[1]) * p.head.long);
 /** The first joint is hidden under the shield. It is just long enough to be clear of the edge wherever the leg turns, so that no knee can rise through the shell. */
 const TURNS = 0.42;
-function base(p: Plan, l: LegPlan): number { let far = 0; for (let i = -4; i <= 4; i++) { const a = heading(p, l) + (i / 4) * TURNS; for (let d = 0.004; d < 0.3; d += 0.002) { const x = l.hip[0] + Math.sin(a) * d, z = l.hip[1] * p.head.long + Math.cos(a) * d; if (x > width(p, z)) { far = Math.max(far, d); break; } } } return far + l.thick * 0.9; }
+export function base(p: Plan, l: LegPlan): number { let far = 0; for (let i = -4; i <= 4; i++) { const a = heading(p, l) + (i / 4) * TURNS; for (let d = 0.004; d < 0.3; d += 0.002) { const x = l.hip[0] + Math.sin(a) * d, z = l.hip[1] * p.head.long + Math.cos(a) * d; if (x > width(p, z)) { far = Math.max(far, d); break; } } } return far + l.thick * 0.9; }
 
-export function scorpion(kind: Scorpion): { build: Build; places: Places } {
+/** One joint of a limb, along z, a little swollen where it meets the next. */
+export const limbJoint = (k: BoneKit, S: Plan['skin'], L: number, r0: number, r1: number, flat: number, tint: number) => k.surface(k.fine(9, 5), k.fine(10, 6), (u, v) => { const t = lerp(-0.05, 1.03, u), a = v * TAU, r = lerp(r0, r1, clamp(t)) * (1 + 0.16 * smooth(0.72, 0.95, t)) * Math.sqrt(Math.max(0.02, 1 - ((u - 0.5) * 2) ** 12)); return [Math.sin(a) * r, Math.cos(a) * r * flat, t * L]; }, { color: (u, v) => mix3(mix3(S.limb, S.belly, 0.4 * smooth(0.2, -0.9, Math.cos(v * TAU)) + tint), S.dark, 0.6 * smooth(0.86, 1, u) + 0.35 * smooth(0.14, 0, u)), thin: 0.12 });
+
+/** `kind` is one of ours, or the numbers of a sea scorpion from somewhere else, by its youth. */
+export type Species = Scorpion | ((youth: number) => Plan);
+const numbers = (kind: Species) => (typeof kind === 'function' ? kind : PLANS[kind]);
+export function scorpion(kind: Species): { build: Build; places: Places } {
   const places: Places = { head: 0, rings: [], tail: 0, jaws: [], legs: [], oars: [], claws: [] };
   const build = (k: BoneKit, b: Bones, youth: number): void => {
-    const p = PLANS[kind](youth), h = p.head, S = p.skin, start = 0.5 - h.long; places.rings = []; places.jaws = []; places.legs = []; places.oars = []; places.claws = [];
+    const p = numbers(kind)(youth), h = p.head, S = p.skin, start = 0.5 - h.long; places.rings = []; places.jaws = []; places.legs = []; places.oars = []; places.claws = [];
     const root = b.add(-1, [0, 0, 0]), scale = (a: number, z: number, row: number) => { const n = Math.floor(z * row), f = z * row - n, q = ((a * row + (n % 2) * 0.5) % 1 + 1) % 1; return ridge(f - 0.35 - 0.5 * (q - 0.5) ** 2 * 4, 0.16) * smooth(0.5, 0.3, Math.abs(q - 0.5)); };
     const knob = (a: number, z: number, row: number) => Math.max(0, Math.sin(a * row * TAU + Math.floor(z * row * 1.6) * 2.4) * Math.sin(z * row * 1.6 * Math.PI)) ** 2;
     /** Colour of the back: darker along the middle, paler at the edges. */
@@ -153,8 +159,7 @@ export function scorpion(kind: Scorpion): { build: Build; places: Places } {
       { color: (u, v) => { const a = v * TAU, c = Math.cos(a), q = Math.abs(Math.sin(a)); let o = coat(q, c); o = mix3(o, S.horn, T.kind === 'spike' ? 0.75 * smooth(0.25, 1, u) : 0.35 * u); if (c > 0) o = mix3(o, S.dark, 0.45 * ridge(Math.sin(a), 0.12) + 0.5 * p.scales * scale(Math.sin(a) * tw(u) * 9, u * T.long, 95) + 0.3 * smooth(0.9, 1, q)); return mix3(o, S.belly, 0.75 * p.knobs * knob(Math.sin(a) * 0.3, u, 5)); }, thin: (u) => (T.kind === 'blade' ? 0.12 + 0.25 * u : 0.05) });
     if (T.kind === 'blade') k.tube([[0, 0.003, -T.long * 0.93], [0, 0.003, -T.long * 1.06]], taper(0.004, 0.1), { color: S.horn }, 4, 5);
 
-    /** One joint of a leg, along z, a little swollen where it meets the next. */
-    const joint = (L: number, r0: number, r1: number, flat: number, tint: number) => k.surface(k.fine(9, 5), k.fine(10, 6), (u, v) => { const t = lerp(-0.05, 1.03, u), a = v * TAU, r = lerp(r0, r1, clamp(t)) * (1 + 0.16 * smooth(0.72, 0.95, t)) * Math.sqrt(Math.max(0.02, 1 - ((u - 0.5) * 2) ** 12)); return [Math.sin(a) * r, Math.cos(a) * r * flat, t * L]; }, { color: (u, v) => mix3(mix3(S.limb, S.belly, 0.4 * smooth(0.2, -0.9, Math.cos(v * TAU)) + tint), S.dark, 0.6 * smooth(0.86, 1, u) + 0.35 * smooth(0.14, 0, u)), thin: 0.12 });
+    const joint = (L: number, r0: number, r1: number, flat: number, tint: number) => limbJoint(k, S, L, r0, r1, flat, tint);
     both((s) => p.legs.forEach((l, pair) => {
       const hidden = base(p, l), under = (k.bone = b.add(head, [s * l.hip[0], -h.tall * 0.42, l.hip[1] * h.long])); joint(hidden, l.thick * 0.95, l.thick * 1.02, 0.8, 0); let on = under, was = hidden; const first = under + 1;
       JOINTS.forEach((share, j) => {
@@ -199,12 +204,12 @@ interface Foot { x: number; y: number; z: number; fx: number; fy: number; fz: nu
  * All lengths inside are shares of its own length, so the small ones move by the same rules as the large.
  */
 export class ScorpionBody {
-  readonly kind: Scorpion; readonly pose: Pose; readonly places: Places;
+  readonly kind: Species; readonly pose: Pose; readonly places: Places;
   x = 0; y = 0; z = 0; yaw = 0; pitch = 0; roll = 0; length = 1; /** 1 for the youngest, 0 when grown. */ youth = 0;
   /** 1 off the bottom, 0 on its feet. */ swim = 0; /** Raking food to its mouth, 0 to 1. */ feed = 0; /** Claws stretched out, and claws shut, 0 to 1. */ reach = 0; grip = 0.35; /** Lies as an empty skin. */ dead = false;
   /** Where it is in a stroke of its paddles, and how fast it goes in lengths a second. */ stroke = Math.random(); speed = 0;
-  private plan: Plan; private aged = -1; private legs: Reach[] = []; private hidden: number[] = []; private ahead: number[] = []; private feet: Foot[] = []; private gait = Math.random(); private clock = Math.random() * 20; private was = { x: 0, y: 0, z: 0, yaw: 0 }; private vx = 0; private vz = 0; private turn = 0; private climb = 0; private wet = 0; private r = 0; private f = 0; private ready = false;
-  constructor(kind: Scorpion, shape: Shape, places: Places) { this.kind = kind; this.pose = new Pose(shape); this.places = places; this.plan = PLANS[kind](0); this.feet = places.legs.map(() => ({ x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 0, t: -1, last: 0 })); }
+  protected plan: Plan; private aged = -1; private legs: Reach[] = []; private hidden: number[] = []; private ahead: number[] = []; private feet: Foot[] = []; private gait = Math.random(); private clock = Math.random() * 20; private was = { x: 0, y: 0, z: 0, yaw: 0 }; private vx = 0; private vz = 0; private turn = 0; private climb = 0; private wet = 0; private r = 0; private f = 0; private ready = false;
+  constructor(kind: Species, shape: Shape, places: Places) { this.kind = kind; this.pose = new Pose(shape); this.places = places; this.plan = numbers(kind)(0); this.feet = places.legs.map(() => ({ x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 0, t: -1, last: 0 })); }
   get shell(): number[] { return [this.places.head, ...this.places.rings, this.places.tail]; }
   get limbs(): number[] { return this.places.oars.map((o) => o.first + 2); }
   readonly lively = 0.09; readonly swims = true;
@@ -215,7 +220,7 @@ export class ScorpionBody {
 
   update(dt: number, ground?: Ground): void {
     const L = this.length, P = this.pose, at = this.places, floor = ground ?? (() => this.y - this.ride * L); this.clock += dt;
-    if (this.aged !== this.youth) { this.aged = this.youth; this.plan = PLANS[this.kind](this.youth); this.legs = this.plan.legs.map((l) => new Reach(JOINTS.map((s) => s * l.long), SHARE)); this.hidden = this.plan.legs.map((l) => base(this.plan, l)); this.ahead = this.plan.legs.map((l) => heading(this.plan, l)); }
+    if (this.aged !== this.youth) { this.aged = this.youth; this.plan = numbers(this.kind)(this.youth); this.legs = this.plan.legs.map((l) => new Reach(JOINTS.map((s) => s * l.long), SHARE)); this.hidden = this.plan.legs.map((l) => base(this.plan, l)); this.ahead = this.plan.legs.map((l) => heading(this.plan, l)); }
     const k = Math.max(dt, 1e-3), far = Math.hypot(this.x - this.was.x, this.z - this.was.z) > L * 3; this.vx = damp(this.vx, far ? 0 : (this.x - this.was.x) / k / L, 10, dt); this.vz = damp(this.vz, far ? 0 : (this.z - this.was.z) / k / L, 10, dt); this.climb = damp(this.climb, far ? 0 : clamp((this.y - this.was.y) / k / L, -3, 3), 6, dt); this.turn = damp(this.turn, wrapAngle(this.yaw - this.was.yaw) / k, 5, dt); this.was = { x: this.x, y: this.y, z: this.z, yaw: this.yaw };
     const speed = (this.speed = Math.hypot(this.vx, this.vz)), W = (this.wet = damp(this.wet, this.swim, 5, dt)), still = this.dead ? 0 : 1; this.r = damp(this.r, this.reach, this.reach > this.r ? 14 : 5, dt); this.f = damp(this.f, this.feed, 7, dt);
     P.youth = this.youth;

@@ -19,4 +19,6 @@ const upAndDown = (extra: (t: number) => Record<string, number> = () => ({})) =>
 
 export const bertieModels = (): Record<string, () => Model> => ({
   eurypterus: turning('eurypterus', { act: upAndDown((t) => ({ feed: Math.sin(t * 0.45 - 1.2) < -0.5 ? 1 : 0 })) }),
+  acutiramus: turning('acutiramus', { act: upAndDown((t) => ({ reach: Math.sin(t * 0.9) > 0.55 ? 1 : 0, grip: Math.sin(t * 0.9 - 0.35) > 0.7 ? 1 : 0.3 })) }), dolichopterus: turning('dolichopterus', { act: upAndDown((t) => ({ feed: Math.sin(t * 0.45 - 1.2) < -0.4 ? 1 : 0 })) }),
+  pterygotus: turning('pterygotus', { act: (t) => ({ swim: 1, reach: Math.sin(t * 0.7) > 0.5 ? 1 : 0, grip: Math.sin(t * 0.7 - 0.3) > 0.7 ? 1 : 0.3 }) }), buffalopterus: turning('buffalopterus', { act: (t) => ({ feed: Math.sin(t * 0.5) > 0.2 ? 1 : 0 }) }), diploaspis: turning('diploaspis', { act: upAndDown() }),
 });
