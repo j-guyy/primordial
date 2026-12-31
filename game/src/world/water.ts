@@ -7,6 +7,7 @@ import type { Ground } from '../creature/walker.ts';
 
 type RGB = [number, number, number];
 const PALE_SKY = new THREE.Color(0xf2eee2), PALE_MUD = new THREE.Color(0x9a8a70), PALE_SUN = new THREE.Color(0xfff3dd);
+const LAMP = new THREE.Color(0xffe2bd), MOONLIT = new THREE.Color(0x8fb8e6), NIGHT_MUD = new THREE.Color(0x26313c);
 /** What the water of one level looks like. Colours are linear light. */
 export interface Climate {
   /** Water seen looking down, level and up. */
@@ -106,7 +107,7 @@ export class Water {
   readonly lamp = new THREE.SpotLight(0xffe2bd, 0, 0, 0.62, 0.85, 1.1);
   private readonly sky: THREE.HemisphereLight; private readonly climate: Climate; private readonly power = uniform(0); private shafts: ReturnType<typeof lightShafts> | null = null;
   lampOn = true;
-  private level = 0; private haze = uniform(0);
+  private level = 0; private blue = false; private haze = uniform(0);
 
   constructor(private scene: THREE.Scene, renderer: THREE.WebGPURenderer, shadowSize: number, climate: Climate = DIM, texSize = 512) {
     this.climate = climate; below.value.set(...climate.below); level.value.set(...climate.level); above.value.set(...climate.above); glow.value = climate.glow ?? 0.4; this.haze.value = climate.haze;
@@ -136,7 +137,8 @@ export class Water {
     const { sun, lamp } = this;
     sun.castShadow = true; sun.shadow.mapSize.setScalar(shadowSize); sun.shadow.radius = 5; sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0006;
     const c = sun.shadow.camera; c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 110;
-    lamp.castShadow = true; lamp.shadow.mapSize.setScalar(shadowSize); lamp.shadow.radius = 4; lamp.shadow.normalBias = 0.03; lamp.shadow.bias = -0.0005;
+    // In bright water the lamp is faint, and nobody misses its shadow on the light setting.
+    lamp.castShadow = shadowSize > 1024 || (this.climate.lamp >= 0.5); lamp.shadow.mapSize.setScalar(shadowSize); lamp.shadow.radius = 4; lamp.shadow.normalBias = 0.03; lamp.shadow.bias = -0.0005;
     lamp.shadow.camera.near = 1; lamp.shadow.camera.far = 260;
     scene.add(this.sky);
     scene.add(sun, sun.target, lamp, lamp.target);
@@ -150,7 +152,7 @@ export class Water {
 
   update(dt: number, focus: THREE.Vector3, camera: THREE.Camera, scale = 1): void {
     this.fit(scale); const big = Math.max(1, scale), light = (1 - gloom.value) * (1 - mud.value * 0.6) * (1 - dull.value * 0.3);
-    const W = this.climate; this.haze.value = W.haze / Math.pow(big, 0.65) + (0.13 / big) * mud.value ** 2; this.haze.value = lerp(this.haze.value, 0.00075, air.value); const v = W.veil ? veil.on.value : 0; this.sun.intensity = this.power.value = lerp(W.sunlight * light, 2.6, v); if (this.shafts) { this.shafts.centre.value.copy(focus); this.shafts.scale.value = scale; this.shafts.power.value = light * (1 - dull.value) * (1 - air.value); } const far = Math.max(1, scale);
+    const W = this.climate; this.haze.value = W.haze / Math.pow(big, 0.65) + (0.13 / big) * mud.value ** 2; this.haze.value = lerp(this.haze.value, 0.00075, air.value); const v = W.veil ? veil.on.value : 0; const night = moon.value; this.sun.intensity = this.power.value = lerp(W.sunlight * light * (1 + 0.55 * night), 2.6, v); if (this.shafts) { this.shafts.centre.value.copy(focus); this.shafts.scale.value = scale; this.shafts.power.value = light * (1 - dull.value) * (1 - air.value); } const far = Math.max(1, scale);
     this.sun.position.copy(focus).addScaledVector(SUN, far); this.sun.target.position.copy(focus);
     this.level = damp(this.level, this.lampOn ? 1 : 0, 4, dt);
     const to = focus.clone().sub(camera.position), side = new THREE.Vector3(to.z, 0, -to.x).normalize(), d = to.length();
@@ -158,8 +160,9 @@ export class Water {
     const want = camera.position.clone().addScaledVector(side, d * 0.95 + 3 * scale).add(new THREE.Vector3(0, d * 0.5 + 6 * scale, 0)).addScaledVector(to, 0.25);
     this.lamp.position.lerp(want, this.lamp.position.lengthSq() === 0 ? 1 : 1 - Math.exp(-3 * dt));
     this.lamp.target.position.copy(focus);
-    this.lamp.intensity = (1 - v) * light * this.level * 6.2 * W.lamp * Math.pow(Math.max(8 * scale, this.lamp.position.distanceTo(focus)), 1.1);
-    this.scene.environmentIntensity = lerp(W.fill * light, 0.7, v); this.sky.intensity = lerp(W.skylight * light, 1.25, v); if (W.veil) { this.sky.color.set(W.sky).lerp(PALE_SKY, v); this.sky.groundColor.set(W.bounce).lerp(PALE_MUD, v); this.sun.color.set(W.sun).lerp(PALE_SUN, v); }
+    this.lamp.color.set(LAMP).lerp(MOONLIT, night); this.lamp.intensity = (1 - v) * light * (1 - 0.35 * night) * this.level * 6.2 * W.lamp * Math.pow(Math.max(8 * scale, this.lamp.position.distanceTo(focus)), 1.1);
+    // Under a moon the shadows go deep and blue, so that whatever its light falls on stands out.
+    this.scene.environmentIntensity = lerp(W.fill * light * (1 - 0.45 * night), 0.7, v); this.sky.intensity = lerp(W.skylight * light * (1 - 0.5 * night), 1.25, v); if (night > 0 || this.blue) { this.blue = night > 0; this.sky.color.set(W.sky).lerp(MOONLIT, night * 0.7); this.sky.groundColor.set(W.bounce).lerp(NIGHT_MUD, night); } if (W.veil) { this.sky.color.set(W.sky).lerp(PALE_SKY, v); this.sky.groundColor.set(W.bounce).lerp(PALE_MUD, v); this.sun.color.set(W.sun).lerp(PALE_SUN, v); }
   }
 }
 
