@@ -37,9 +37,9 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
           }
         }
         else if (id === 'megamastax') {
-          // Creeps up from behind, rushes when close, and lets go of the key while its catch pulls.
+          // Creeps up from behind, rushes when close, and lets go of the key once its catch pulls.
           const H = play.hold ?? play.lock, foe = play.foe, m = play.mouth, q = window.big ??= { f: 0 };
-          if (H) { if (H.rhythm.phase === 'rest' || (careless && Math.random() < 0.5)) want.push('KeyF'); if (h && !careless && play.hold && play.hold.down < 0.6 && Math.hypot(h.mind.x - p.x, h.mind.z - p.z) < 190) want.push('KeyE'); }
+          if (H) { /* lets go a third of a second into the pull, as a person would */ if (H.rhythm.phase !== 'surge' || H.rhythm.since < 0.33 || (careless && Math.random() < 0.5)) want.push('KeyF'); if (h && !careless && play.hold && play.hold.down < 0.6 && Math.hypot(h.mind.x - p.x, h.mind.z - p.z) < 190) want.push('KeyE'); }
           else if (h && !careless && l.stage === 0) { if (C.covered(p) < 20) go(home.x, home.z); level(floor + L * 0.3 + 3, 2); }
           else if (foe.here && foe.mood !== 'flee') { const d = Math.hypot(foe.x - p.x, foe.z - p.z), o = Math.atan2(Math.sin(Math.atan2(foe.x - p.x, foe.z - p.z) - a.yaw), Math.cos(Math.atan2(foe.x - p.x, foe.z - p.z) - a.yaw)); level(foe.y, 5); go(foe.x, foe.z); if (d < L * 2 && Math.abs(o) < 0.4 && !careless) want.push('KeyF'); }
           else { const t = play.target(L * 1.45), g = play.forage(); if (g) { const d = Math.hypot(g.x - p.x, g.z - p.z); go(g.x, g.z); level(g.y - L * 0.05, 2 + L * 0.03); if (d < L * 3.4) want.push('ShiftLeft'); if (t && (q.f = 1 - q.f)) want.push('KeyF'); } else go(0, 0); }
