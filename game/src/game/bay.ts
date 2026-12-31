@@ -7,7 +7,7 @@ import type { Stage } from './life.ts';
  * stood, and every number below that is not a body length, is our guess.
  */
 export const BAY = 1300;
-export const ENTELOGNATHUS_STAGES: Stage[] = [{ name: 'Small', length: 5, food: 34 }, { name: 'Half grown', length: 12, food: 36 }, { name: 'Full grown', length: 20, food: 4 }, { name: 'Owner of a thicket', length: 21, food: 0 }];
+export const ENTELOGNATHUS_STAGES: Stage[] = [{ name: 'Small', length: 5, food: 26 }, { name: 'Half grown', length: 12, food: 30 }, { name: 'Full grown', length: 20, food: 4 }, { name: 'Owner of a thicket', length: 21, food: 0 }];
 
 /** How wide the ways through a thicket are. A fish is about a fifth as wide as it is long, so size alone decides who gets in. */
 export type Ways = 'tight' | 'middling' | 'wide';
@@ -55,12 +55,47 @@ export function layOut(seed = 425): Bay {
 export function cover(bay: Bay, p: { x: number; y: number; z: number }, floor: number): number { let best = 0; for (const t of bay.thickets) { const d = t.r - Math.hypot(p.x - t.x, p.z - t.z); if (d > best && p.y - floor < t.top * 0.92) best = d; } return best; }
 export const nearest = (bay: Bay, p: { x: number; z: number }, ok: (t: Thicket) => boolean = () => true): Thicket | null => { let best: Thicket | null = null, d = Infinity; for (const t of bay.thickets) { const k = Math.hypot(t.x - p.x, t.z - p.z) - t.r; if (k < d && ok(t)) { d = k; best = t; } } return best; };
 
+/** Small animals under a mound in the mud. `many` is how many of them lie in it, `stir` how far it has been dug up, 0 to 1. */
+export interface Nest { x: number; z: number; many: number; stir: number; /** Seconds until another one turns up instead of an empty one. */ wait: number }
+/** One that has been dug out: it bolts, zigzags, and is back in the mud within seconds. */
+export interface Bolter { x: number; y: number; z: number; yaw: number; left: number; age: number; seed: number }
+/** Few lie close to the corals, and many far out, where the way back is long. */
+export const RICH = 60, HOLD = 4.2, BOLT = 40, DIG = 0.75, MOUND = 5;
+/**
+ * What a fish that digs lives on. Digging alone feeds nobody: it only drives them out, all at once and away from the digger, and then it takes
+ * quick turns to catch more than one. That small animals hid in this mud is likely; the mounds and how they bolt are our guess.
+ */
+export class Nests {
+  readonly list: Nest[] = []; readonly loose: Bolter[] = []; private rand: () => number; private bay: Bay;
+  constructor(bay: Bay, count = 9, rand: () => number = Math.random) { this.bay = bay; this.rand = rand; for (let i = 0; i < count; i++) this.list.push({ x: 0, z: 0, many: 0, stir: 0, wait: 0 }); }
+  /** How far it is from here to the nearest corals. */
+  static far(bay: Bay, p: { x: number; z: number }): number { const t = nearest(bay, p); return t ? Math.hypot(t.x - p.x, t.z - p.z) - t.r : 999; }
+  private settle(n: Nest, me: { x: number; z: number }, near: number, far: number, home: boolean): void {
+    for (let k = 0; k < 60; k++) { const a = this.rand() * 6.283, r = lerp(near, far, Math.sqrt(this.rand())), x = me.x + Math.cos(a) * r, z = me.z + Math.sin(a) * r, d = Nests.far(this.bay, { x, z }); if (Math.hypot(x, z) > BAY * 0.95 || d < 12 || deep(x, z) > 0.5 || this.list.some((o) => o !== n && o.many && Math.hypot(o.x - x, o.z - z) < 34) || (k < 40 && home !== d < RICH) || this.bay.colonies.some((c) => Math.abs(c.x - x) < c.r + 6 && Math.abs(c.z - z) < c.r + 6)) continue; Object.assign(n, { x, z, many: d < RICH ? 2 : 5, stir: 0, wait: 0 }); return; }
+    n.many = 0; n.wait = 2;
+  }
+  gather(me: { x: number; z: number }, far: number): void { this.loose.length = 0; for (const n of this.list) n.many = 0; this.list.forEach((n, i) => this.settle(n, me, 24, far * 0.8, i % 3 === 0)); }
+  /** Digs at this spot. Returns the nest that has just been broken open. */
+  dig(dt: number, at: { x: number; z: number }, yaw: number, floor: number): Nest | null {
+    const n = this.list.find((o) => o.many > 0 && Math.hypot(o.x - at.x, o.z - at.z) < MOUND + 2); if (!n) return null; n.stir += dt / DIG; if (n.stir < 1) return null;
+    for (let i = 0; i < n.many; i++) this.loose.push({ x: n.x, y: floor + 1, z: n.z, yaw: yaw + (n.many > 1 ? i / (n.many - 1) - 0.5 : 0) * 3.4 + (this.rand() - 0.5) * 0.4, left: HOLD * (0.8 + this.rand() * 0.4), age: 0, seed: this.rand() * 9 });
+    const was = { ...n }; n.many = 0; n.stir = 0; n.wait = 14 + this.rand() * 10; return was;
+  }
+  /** Takes the one closest to the mouth, if any is within reach. */
+  snap(m: { x: number; y: number; z: number }, reach: number): boolean { let best = -1, d = reach; this.loose.forEach((b, i) => { if (b.age < 0.3) return; const k = Math.hypot(b.x - m.x, (b.y - m.y) * 0.6, b.z - m.z); if (k < d) { d = k; best = i; } }); if (best < 0) return false; this.loose.splice(best, 1); return true; }
+  update(dt: number, me: { x: number; z: number }, far: number, floor: (x: number, z: number) => number, seen: (n: Nest) => boolean = () => false): void {
+    for (const [i, n] of this.list.entries()) { if (n.many <= 0) { if ((n.wait -= dt) <= 0) this.settle(n, me, far * 0.4, far * 0.85, i % 3 === 0); continue; } n.stir = Math.max(0, n.stir - dt * 0.15); if (Math.hypot(n.x - me.x, n.z - me.z) > far * 1.25 && !seen(n)) this.settle(n, me, far * 0.75, far * 1.1, i % 3 === 0); }
+    for (const b of this.loose) { b.left -= dt; b.age += dt; const pace = BOLT * smooth(0, 0.6, b.left), turn = b.yaw + 0.7 * Math.sin(b.left * 5 + b.seed); b.x += Math.sin(turn) * pace * dt; b.z += Math.cos(turn) * pace * dt; const f = floor(b.x, b.z); b.y = f + (b.left < 0.5 ? b.left * 5 : 2.6 + 1.2 * Math.sin(b.age * 3 + b.seed)); }
+    for (let i = this.loose.length - 1; i >= 0; i--) if (this.loose[i].left <= 0) this.loose.splice(i, 1);
+  }
+}
+
 /** What a big fish knows of the one that it is after. */
 export interface Target { x: number; y: number; z: number; length: number; /** How far inside a thicket it is. */ cover: number }
 /** How a big fish is built. Speeds are cm/s. `reach` is how far its snout gets in between the corals. */
 export interface Build { length: number; cruise: number; stalk: number; charge: number; sight: number; reach: number; wind: number; tries: number; high: [number, number]; lurks: [number, number] }
 export const MEGAMASTAX: Build = { length: 105, cruise: 40, stalk: 56, charge: 172, sight: 380, reach: 13, wind: 0.85, tries: 2, high: [20, 46], lurks: [6, 10] };
-export const GUIYU: Build = { length: 35, cruise: 17, stalk: 24, charge: 78, sight: 120, reach: 5, wind: 0.75, tries: 2, high: [9, 24], lurks: [4, 7] };
+export const GUIYU: Build = { length: 35, cruise: 17, stalk: 29, charge: 90, sight: 145, reach: 5, wind: 0.75, tries: 2, high: [9, 24], lurks: [4, 7] };
 export type Mood = 'cruise' | 'stalk' | 'windup' | 'charge' | 'turn' | 'dazed' | 'lurk' | 'feed';
 /** Bitten, dodged, run into the corals, a thrust of the snout that found nothing, or gave the whole thing up. */
 export type Event = 'bite' | 'miss' | 'crash' | 'poke' | 'quit' | null;
@@ -121,20 +156,22 @@ export class Prowler {
   }
 }
 
+/** 'feint': it rears up twice before it lunges. 'double': if the first lunge misses, a second one follows at once. */
+export type Habit = 'plain' | 'feint' | 'double';
 /** Another Entelognathus that wants the same thicket. It circles with its armoured head towards you, rears up with its mouth open, and lunges in a straight line; only after that, slow for a moment, can it be rammed. Nobody knows if they fought. */
 export class Rival {
-  x = 0; y = 0; z = 0; yaw = 0; speed = 0; jaw = 0; phase = 0; mood: 'come' | 'circle' | 'rear' | 'lunge' | 'spent' | 'flee' | 'gone' = 'gone'; timer = 0; /** How many more knocks it takes. */ left = 1; length = 18; private aim = 0; private way = 1; private hit = false; private rand: () => number;
+  x = 0; y = 0; z = 0; yaw = 0; speed = 0; jaw = 0; phase = 0; mood: 'come' | 'circle' | 'rear' | 'lunge' | 'spent' | 'flee' | 'gone' = 'gone'; timer = 0; /** How many more knocks it takes. */ left = 1; length = 18; private aim = 0; private way = 1; private hit = false; private habit: Habit = 'plain'; private trick = false; private rand: () => number;
   constructor(rand: () => number = Math.random) { this.rand = rand; }
   get here(): boolean { return this.mood !== 'gone'; }
-  begin(x: number, y: number, z: number, length: number, knocks: number): void { Object.assign(this, { x, y, z, length, left: knocks, mood: 'come', timer: 0, speed: 20, jaw: 0 }); this.way = this.rand() < 0.5 ? -1 : 1; }
+  begin(x: number, y: number, z: number, length: number, knocks: number, habit: Habit = 'plain'): void { this.habit = habit; Object.assign(this, { x, y, z, length, left: knocks, mood: 'come', timer: 0, speed: 20, jaw: 0 }); this.way = this.rand() < 0.5 ? -1 : 1; }
   /** 'struck': it has hit the player. 'knocked': the player has rammed it. 'beaten': that was enough, and it flees. */
-  update(dt: number, me: { x: number; y: number; z: number; length: number; ramming: boolean; /** Swimming at a fair speed, which is enough while the rival is slow. */ brisk?: boolean }, den: { x: number; z: number }): 'struck' | 'knocked' | 'beaten' | 'rears' | 'dodged' | 'blocked' | null {
+  update(dt: number, me: { x: number; y: number; z: number; length: number; ramming: boolean; /** Swimming at a fair speed, which is enough while the rival is slow. */ brisk?: boolean }, den: { x: number; z: number }): 'struck' | 'knocked' | 'beaten' | 'rears' | 'feint' | 'again' | 'dodged' | 'blocked' | null {
     if (!this.here) return null; this.timer -= dt; const dx = me.x - this.x, dz = me.z - this.z, d = Math.hypot(dx, me.y - this.y, dz), way = Math.atan2(dx, dz), home = Math.hypot(den.x - this.x, den.z - this.z) /* it wants the corals, and does not follow anybody far away from them */, touch = (me.length + this.length) * 0.36, bite = Math.hypot(this.x + Math.sin(this.yaw) * this.length * 0.42 - me.x, this.y - me.y, this.z + Math.cos(this.yaw) * this.length * 0.42 - me.z); let want = way, pace = 24, rate = 3, jaw = 0, out: ReturnType<Rival['update']> = null;
     switch (this.mood) {
       case 'come': want = d < 110 && home < 130 ? way : Math.atan2(den.x - this.x, den.z - this.z); pace = 30; if (d < this.length * 2.4 && home < 150) { this.mood = 'circle'; this.timer = 1.2 + this.rand(); } break;
-      case 'circle': want = way + this.way * lerp(0.5, 1.9, smooth(this.length * 3, this.length * 1.4, d)); jaw = 0.2; if (d > 130 || home > 210) this.mood = 'come'; else if (this.timer <= 0 && d < this.length * 2.6) { this.mood = 'rear'; this.timer = 1; out = 'rears'; } break;
-      case 'rear': if (this.timer > 0.22) this.aim = way; want = this.aim; pace = 3; rate = 5; jaw = 1; if (this.timer <= 0) { this.mood = 'lunge'; this.timer = 0.55; this.hit = false; } break;
-      case 'lunge': want = this.aim; pace = 118; rate = 12; jaw = 1; if (!this.hit && bite < me.length * 0.3 + 2) { this.hit = true; out = 'struck'; } if (this.timer <= 0) { if (!this.hit) out = 'dodged'; this.mood = 'spent'; this.timer = this.hit ? 0.7 : 3.2; } break;
+      case 'circle': want = way + this.way * lerp(0.5, 1.9, smooth(this.length * 3, this.length * 1.4, d)); jaw = 0.2; if (d > 130 || home > 210) this.mood = 'come'; else if (this.timer <= 0 && d < this.length * 2.6) { this.mood = 'rear'; this.timer = 1; this.trick = this.habit !== 'plain'; out = 'rears'; } break;
+      case 'rear': if (this.timer > 0.22) this.aim = way; want = this.aim; pace = 3; rate = 5; jaw = 1; if (this.timer <= 0) { if (this.habit === 'feint' && this.trick) { this.trick = false; this.timer = 0.85; out = 'feint'; break; } this.mood = 'lunge'; this.timer = 0.55; this.hit = false; } break;
+      case 'lunge': want = this.aim; pace = 118; rate = 12; jaw = 1; if (!this.hit && bite < me.length * 0.3 + 2) { this.hit = true; out = 'struck'; } if (this.timer <= 0) { if (this.habit === 'double' && this.trick && !this.hit) { this.trick = false; this.mood = 'rear'; this.timer = 0.6; out = 'again'; break; } if (!this.hit) out = 'dodged'; this.mood = 'spent'; this.timer = this.hit ? 0.7 : 3.2; } break;
       case 'spent': want = this.yaw + this.way * 0.6; pace = 7; rate = 0.8; jaw = 0.15; if (this.timer <= 0) { this.mood = 'circle'; this.timer = 0.9 + this.rand() * 1.2; this.way = -this.way; } break;
       case 'flee': want = way + Math.PI; pace = 74; rate = 6; if (d > 190 || this.timer <= 0) this.mood = 'gone'; break;
     }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { QUJING } from '../src/data/qujing.ts';
 import { rng } from '../src/core/noise.ts';
-import { BAY, bed, cover, ENTELOGNATHUS_STAGES, fits, GAP, GUIYU, homeFor, layOut, MEGAMASTAX, Prowler, Rival, type Bay, type Event } from '../src/game/bay.ts';
+import { BAY, bed, cover, ENTELOGNATHUS_STAGES, fits, GAP, GUIYU, homeFor, layOut, MEGAMASTAX, Nests, Prowler, Rival, type Bay, type Event } from '../src/game/bay.ts';
 import { qujingFlock } from '../src/creature/qujing.ts';
 
 const bay = layOut(), flat = () => 0, DT = 1 / 30;
@@ -34,4 +34,20 @@ test('a rival can only be rammed after its lunge', () => {
 });
 test('every animal of the bay is drawn whole and says how sure we are', () => {
   for (const c of QUJING) { if (c.id !== 'kuanticoral') { const g = qujingFlock(c.id, 1, 1).mesh.geometry, p = g.attributes.position.array, n = g.attributes.normal; assert.ok([...p].every(Number.isFinite), c.id); let bad = 0; for (let i = 0; i < n.count; i++) if (!(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) > 0.5)) bad++; assert.equal(bad, 0, c.id); } for (const x of [...c.lived, ...c.known]) assert.ok(x.evidence, x.text); }
+});
+
+test('digging out a mound feeds nobody by itself: the animals bolt, and only steering after them catches any', () => {
+  let away = 0, chased = 0, all = 0; for (let seed = 1; seed < 9; seed++) for (const chase of [false, true]) {
+    const N = new Nests(bay, 9, rng(seed)); N.gather({ x: 0, z: 0 }, 260); const n = N.list.find((o) => o.many === 5)!; assert.ok(n, `no rich mound for ${seed}`); const me = { x: n.x, y: 3, z: n.z }; let opened = false; for (let i = 0; i < 90 && !opened; i++) opened = !!N.dig(DT, me, 0, 0); assert.ok(opened); assert.equal(N.loose.length, 5);
+    for (let t = 0; t < 6; t += DT) { const b = N.loose.slice().sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z))[0]; if (chase && b) { const d = Math.hypot(b.x - me.x, b.z - me.z) || 1, step = Math.min(d, 80 * DT); me.x += ((b.x - me.x) / d) * step; me.z += ((b.z - me.z) / d) * step; } else if (!chase) me.z += 30 * DT; me.y = b ? b.y : 3; if (N.snap(me, 4)) { if (chase) chased++; else away++; } N.update(DT, me, 260, flat); }
+    if (chase) all += 5;
+  }
+  assert.ok(chased > all * 0.6, `${chased} of ${all} when chased`); assert.ok(away < chased * 0.4, `${away} without steering`);
+});
+test('mounds near the corals are poor, and the rich ones lie out in the open', () => {
+  const N = new Nests(bay, 27, rng(4)); N.gather({ x: 0, z: 0 }, 420); const set = N.list.filter((n) => n.many), far = (many: number) => { const l = set.filter((n) => n.many === many); assert.ok(l.length > 1, `${many}`); return l.reduce((s, n) => s + Nests.far(bay, n), 0) / l.length; }; assert.ok(far(5) > far(2) * 1.5);
+});
+test('a rival that feints rears twice before it lunges, and one that lunges twice comes straight back', () => {
+  const play = (habit: 'plain' | 'feint' | 'double') => { const r = new Rival(rng(3)), den = { x: 0, z: 0 }, me = { x: 0, y: 10, z: 0, length: 20, ramming: false }, news: string[] = []; r.begin(90, 10, 0, 18, 1, habit); for (let t = 0; t < 30 && !news.includes('dodged'); t += DT) { if (r.mood === 'lunge') me.x += 70 * DT; const n = r.update(DT, me, den); if (n) news.push(n); } return news.filter((n) => n !== 'blocked'); };
+  assert.ok(!play('plain').some((n) => n === 'feint' || n === 'again')); assert.ok(play('feint').includes('feint')); assert.ok(play('double').includes('again') || play('double').includes('struck'));
 });

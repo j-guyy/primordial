@@ -4,7 +4,7 @@ import { clamp, smooth } from '../core/noise.ts';
  * The timetable of the ending, free of graphics so that it can be tested. A slope gives way, a wall of mud arrives,
  * the animal is buried, 505 million years pass, and the rock is split open.
  */
-export type Act = 'none' | 'rumble' | 'flow' | 'under' | 'years' | 'reveal';
+export type Act = 'none' | 'rest' | 'rumble' | 'flow' | 'under' | 'years' | 'reveal';
 export const AGE = 505e6, RUMBLE = 3.2, UNDER = 4.5, YEARS = 17;
 /** How far off the front starts and how fast it comes, in cm for a full-size trilobite. No source gives a measured speed. A tank experiment of 2021 used 40 cm/s (doi.org/10.1038/s43247-021-00176-w). */
 export const START = 260, SPEED = 46;
@@ -27,15 +27,17 @@ export function dateText(part: number): string {
 export class Burial {
   act: Act = 'none'; time = 0; /** How far the front still has to go to reach the animal, in cm. */ gap = START; scale = 1; /** How long the warning lasts, in seconds. */ lead = RUMBLE; /** Extra seconds in which mud settles over the animal before the light is gone. */ linger = 0;
 
-  begin(scale: number, lead = RUMBLE, linger = 0): void { this.lead = lead; this.linger = linger; this.act = 'rumble'; this.time = 0; this.scale = Math.max(0.8, scale); this.gap = START * this.scale; }
+  /** Seconds in which the dead animal lies on the mud first; 0 where the mud comes for it alive. */ long = 0;
+  begin(scale: number, lead = RUMBLE, linger = 0, rest = 0): void { this.lead = lead; this.linger = linger; this.long = rest; this.act = rest ? 'rest' : 'rumble'; this.time = 0; this.scale = Math.max(0.8, scale); this.gap = START * this.scale; }
   stop(): void { this.act = 'none'; this.time = 0; }
   private go(act: Act): void { this.act = act; this.time = 0; }
   /** Straight to the rock, for looking at a fossil again. */
-  skip(): void { this.go(this.act === 'years' ? 'reveal' : 'years'); }
+  skip(): void { if (this.act === 'rest') return this.go('rumble'); this.go(this.act === 'years' ? 'reveal' : 'years'); }
 
   /** `ready` says whether the rock scene has been built, so that a slow phone waits in the dark and not on a frozen picture. */
   update(dt: number, ready = true): void {
     if (this.act === 'none') return; this.time += dt;
+    if (this.act === 'rest') { if (this.time > this.long) this.go('rumble'); return; }
     if (this.act === 'rumble' || this.act === 'flow') this.gap -= dt * SPEED * this.scale * (this.act === 'flow' ? 1 : smooth(this.lead - RUMBLE, this.lead, this.time));
     if (this.act === 'rumble' && this.time > this.lead) { this.rest = Math.max(1, this.gap); this.go('flow'); }
     else if (this.act === 'flow' && this.gap <= 0) this.go('under');

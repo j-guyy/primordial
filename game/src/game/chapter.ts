@@ -87,6 +87,7 @@ export abstract class Chapter<C extends Company = Community> {
   onEnd: () => void = () => {};
   /** Tumbled along inside the mudflow. */
   swept(dt: number, x: number, z: number, speed: number, time: number): void { const p = this.player; p.position.x += x * speed * dt; p.position.z += z * speed * dt; p.yaw += Math.sin(time * 2.3) * 3.4 * dt; }
+  /** Dead on the mud, and by how much it has come apart: 0 to 1. Below 0 it is alive again. */ lie(_part: number): void { /* only where a level tells that story */ }
   /** Shown once an animal is fully grown: the player decides when the story moves on. */
   protected grown(html: string, stay: string): void {
     const pass = () => { this.closeCard(); this.onEnd(); }, more = hasLast(this.id) && !this.life.legacy; this.card('Fully grown', more ? `${html}<p>${LEGACIES[this.id].about}</p>` : `${html}<p>When you are ready, let time pass and see what becomes of you.</p>`, more ? LEGACIES[this.id].button : 'Let time pass'); this.wait = 0.5;
