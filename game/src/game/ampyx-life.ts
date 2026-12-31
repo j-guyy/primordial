@@ -18,7 +18,7 @@ const PREF = 'primordial.clearview';
 /** What touching each of them is like, for one that cannot see. */
 const FELT: Record<string, string> = {
   asaphellus: 'a smooth, broad back that slid away', anacheirurus: 'a small back with spines along its sides', megistaspis: 'the mud heave under something as big as a hill, ploughing past', marrellid: 'a flurry of thin legs that was gone at once', setapedites: 'something tiny that skipped away', cephalopod: 'soft arms and a hard, narrow shell', drepanoistodus: 'a slippery ribbon that wriggled off', babinka: 'two hard edges sticking out of the mud, that shut',
-  selkirkia: 'a stiff tube, half buried', rhopalocystis: 'a stalk that bent and stood up again', villebrunaster: 'many small feet, holding on', calvapilosa: 'a carpet of stiff hairs', plumulites: 'rows of little plates',
+  choia: 'a low, stiff hat ringed with glassy needles', pirania: 'a thin stalk with blunt spikes all round', selkirkia: 'a stiff tube, half buried', rhopalocystis: 'a stalk that bent and stood up again', villebrunaster: 'many small feet, holding on', calvapilosa: 'a carpet of stiff hairs', plumulites: 'rows of little plates',
 };
 
 /** One life as Ampyx, which had no eyes: it feels the mud tremble, smells food, touches what is near, and gathers a line of its own kind, whose touch becomes its own. */
