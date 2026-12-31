@@ -96,6 +96,8 @@ export const KIN: Record<string, Placed> = {
   // Far away
   isotelusrex: { from: 'trilobites' }, pentecopterus: { from: 'spiderkin' }, astraspis: { from: 'vertebrates' }, sacabambaspis: { from: 'vertebrates' },
   promissum: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' },
+  drepanoistodus: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' },
+  amorphognathus: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' },
 };
 /** Animals in the database that no scientist can place, because they are made up. */
 export const UNPLACED = ['shadow'];

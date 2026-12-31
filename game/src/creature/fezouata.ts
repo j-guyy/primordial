@@ -1,4 +1,5 @@
 import { clamp, lerp, smooth } from '../core/noise.ts';
+import { drepanoistodus, SWIM as EEL } from './conodonts.ts';
 import { aegirocassis } from './faraway.ts';
 import { both, Flock, Kit, type Habit, type P3, type Part } from './kit.ts';
 
@@ -175,7 +176,7 @@ const SWIM: Habit = { wave: 3, roughness: 0.45, coat: 0.55 }, WALKS: Habit = { g
 const MAKE: Record<string, { build(k: Kit): Kit; habit: Habit }> = {
   aegirocassis: { build: (k) => net(aegirocassis(k, false)), habit: SWIM }, pseudoangustidontus: { build: pseudoangustidontus, habit: SWIM }, falciscaris: { build: falciscaris, habit: SWIM },
   ampyx: { build: ampyx, habit: WALKS }, carcinosoma: { build: carcinosoma, habit: { ...WALKS, wave: 4 } }, megistaspis: { build: megistaspis, habit: WALKS }, asaphellus: { build: asaphellus, habit: WALKS }, anacheirurus: { build: anacheirurus, habit: WALKS },
-  sagenograptus: { build: sagenograptus, habit: { ...STILL, coat: 0.4 } }, cephalopod: { build: cephalopod, habit: { wave: 0, roughness: 0.36, coat: 0.7 } }, marrellid: { build: marrellid, habit: { wave: 5, roughness: 0.3, coat: 0.9, grain: 0.3 } }, setapedites: { build: setapedites, habit: WALKS },
+  sagenograptus: { build: sagenograptus, habit: { ...STILL, coat: 0.4 } }, cephalopod: { build: cephalopod, habit: { wave: 0, roughness: 0.36, coat: 0.7 } }, marrellid: { build: marrellid, habit: { wave: 5, roughness: 0.3, coat: 0.9, grain: 0.3 } }, setapedites: { build: setapedites, habit: WALKS }, drepanoistodus: { build: drepanoistodus, habit: EEL },
   babinka: { build: babinka, habit: STILL }, rhopalocystis: { build: rhopalocystis, habit: STILL }, villebrunaster: { build: villebrunaster, habit: STILL }, selkirkia: { build: selkirkia, habit: { wave: 4, roughness: 0.6, coat: 0.2 } }, calvapilosa: { build: calvapilosa, habit: { wave: 5, roughness: 0.6, coat: 0.25 } }, plumulites: { build: plumulites, habit: { wave: 5, roughness: 0.55, coat: 0.3 } },
 };
 export const FEZOUATA_IDS = Object.keys(MAKE);

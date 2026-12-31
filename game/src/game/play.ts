@@ -4,10 +4,12 @@ import { Walker, type Input } from '../creature/walker.ts';
 import { olenoides } from '../creature/olenoides.ts';
 import { sidneyia } from '../creature/sidneyia.ts';
 import { Worms, type Worm } from '../world/worms.ts';
-import { Shoal } from '../world/shoal.ts';
+import { Drift, SCRAPS } from '../world/drift.ts';
+import { Lesson } from './sizes.ts';
+import { Shoal, type Fish } from '../world/shoal.ts';
 import { Overhead } from './overhead.ts';
 import { Chapter, closest, key, NUMB, type Sea } from './chapter.ts';
-import { damp } from '../core/noise.ts';
+import { clamp, damp } from '../core/noise.ts';
 import { Life, type Saved } from './life.ts';
 import { Hunter, type Prey } from './hunter.ts';
 import { LEAN } from '../core/controls.ts';
@@ -18,11 +20,13 @@ import { overhead, scorpion, shoal, walker } from '../world/bodies.ts';
 
 /** How deep a dent must be, in cm, to hide a trilobite that is still digging it. */
 const FULL = olenoides.half * 2, DEEP = 0.3;
+/** From which size it digs up worms, and pounces on small swimmers. Until it can dig for food, it picks scraps off the mud. How much of a patch makes a meal. */
+const DIGS = 1, HUNTS = 2, SCRAP = 0.62;
 
 /** One life as Olenoides on the sea floor: ties the rules to the animals, the mud and the screen. */
 export class TrilobiteLife extends Chapter {
   readonly id = 'olenoides'; readonly buttons = { swim: 'Swim', dig: 'Dig', action: 'Moult', dash: '' }; readonly keys = 'Shift hurry, E dig, Space swim, F moult';
-  readonly player: Walker; readonly life: Life; readonly worms: Worms;
+  readonly player: Walker; readonly life: Life; readonly worms: Worms; readonly scraps: Drift; /** The small swimmer in its legs. */ private catch: { fish: Fish; left: number } | null = null; private lesson = new Lesson('olenoides'); private fill = 0; private nibble = 0;
   readonly hunters: { body: Walker; mind: Hunter; order: Input; steps: number; table: Table }[] = [];
   readonly sheds: THREE.Group[] = [];
   readonly shoal: Shoal; readonly overhead: Overhead;
@@ -32,7 +36,7 @@ export class TrilobiteLife extends Chapter {
   constructor(sea: Sea, saved: Partial<Saved> | null) {
     super(sea); const { terrain, silt, rocks, texture } = sea;
     this.life = new Life(saved); this.player = new Walker(olenoides, terrain, silt.puff, texture); this.root.add(this.player.group);
-    this.worms = new Worms(terrain, 44, rocks); this.root.add(this.worms.group);
+    this.worms = new Worms(terrain, 44, rocks); this.scraps = new Drift(terrain, 22, SCRAPS); this.root.add(this.worms.group, this.scraps.sprite);
     for (let i = 0; i < 2; i++) { const body = new Walker(sidneyia, terrain, silt.puff, texture); body.nimble = 0.6; this.root.add(body.group); this.hunters.push({ body, mind: new Hunter(), order: { x: 0, z: 0, run: false, swim: false, dig: false }, steps: 0, table: new Table(sea) }); }
     this.shoal = new Shoal(terrain, rocks, sea.solids, 10, 2); this.shoal.web = sea.community.web; this.root.add(this.shoal.art.mesh); this.overhead = new Overhead(sea); this.overhead.onCatch = (id) => this.feast(id); this.root.add(this.overhead.body.group);
     this.begin(true);
@@ -40,17 +44,20 @@ export class TrilobiteLife extends Chapter {
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(p.size, 0.8), steps: p.steps, weight: Math.sqrt(p.size), digging: p.digging, swimming: p.swimming }; }
 
   *outlines(): Generator<Body> { const p = this.player, at = p.position; if (this.life.alive) yield walker(p, { player: true }); for (const h of this.hunters) yield scorpion(h, at); yield* shoal(this.shoal); yield overhead(this.overhead, at); }
-  override get clasped() { const m = this.overhead.meal; return [m?.fish, m?.loner]; }
-  get dangers() { const m = this.overhead.move, p = this.player; return [this.threat(p.position, 0, 1.5 + this.life.length * 0.5), this.threat(m.position, m.speed, 20), ...this.hunters.map((h) => this.threat(h.body.position, 0, 11))]; }
+  override get clasped() { const m = this.overhead.meal; return [m?.fish, m?.loner, this.catch?.fish]; }
+  get dangers() { const m = this.overhead.move, p = this.player; return [this.threat(p.position, 0, this.life.stage < HUNTS ? 1.5 + this.life.length * 0.5 : this.stealthy ? 3.4 : 11), this.threat(m.position, m.speed, 20), ...this.hunters.map((h) => this.threat(h.body.position, 0, 11))]; }
 
-  override forage() { const y = this.player.position.y; return closest(this.player.position, this.worms.list.filter((w) => w.state !== 'gone').map((w) => ({ x: w.x, y, z: w.z }))); }
+  /** Once it hunts, small swimmers let it come close only while it walks without hurry, or in the moment that it pounces. */
+  private get stealthy(): boolean { const p = this.player; return p.altitude > 0.3 || Math.hypot(p.velocity.x, p.velocity.z) < olenoides.walk * Math.sqrt(p.size) * 1.2; }
+
+  override forage() { if (this.life.stage < DIGS) { const y = this.player.position.y; return closest(this.player.position, this.scraps.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y, z: c.z }))); } const y = this.player.position.y; return closest(this.player.position, this.worms.list.filter((w) => w.state !== 'gone').map((w) => ({ x: w.x, y, z: w.z }))); }
 
   /** Starts, or restarts, from the last moult. */
   begin(first = false): void {
-    const { player, life } = this; life.restart(); this.stung = 0; this.emerge = 0; this.meal = null; this.caught = null; this.bites = 0;
+    const { player, life } = this; life.restart(); this.stung = 0; this.emerge = 0; this.meal = null; this.letGo(); this.caught = null; this.bites = 0; this.fill = 0;
     let x = 0, z = 0, yaw = 0.5;
     if (!first) for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 15 + Math.random() * 270; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!this.sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.wide + 5)) break; }
-    player.size = life.length / FULL; this.sea.terrain.follow(x, z); player.place(x, z, yaw); player.group.visible = true; this.sea.controls.reset(yaw); this.worms.offer(x, z, 4, yaw - LEAN); this.shoal.settle(0, x, z, 30, 65, 4.5); this.shoal.settle(1, x, z, 55, 105, 4.5); this.overhead.begin(x, z, 90);
+    player.size = life.length / FULL; this.sea.terrain.follow(x, z); player.place(x, z, yaw); player.group.visible = true; this.sea.controls.reset(yaw); this.worms.offer(x, z, 4, yaw - LEAN); this.scraps.scatter(x, z); if (life.stage < DIGS) { const c = this.scraps.list[0], a = yaw - LEAN; c.x = x + Math.sin(a) * 7; c.z = z + Math.cos(a) * 7; } this.shoal.settle(0, x, z, 30, 65, 4.5); this.shoal.settle(1, x, z, 55, 105, 4.5); this.overhead.begin(x, z, 90);
     this.hunters.forEach((h, i) => this.post(h, x, z, yaw + Math.PI * (0.75 + i * 0.5), 68 + i * 18));
     this.sea.community.gather(x, z, 11, 78, this.roam.edge); this.overheadTook = false; this.closeCard(); this.told.delete('worm');
   }
@@ -68,7 +75,7 @@ export class TrilobiteLife extends Chapter {
     const { player, life, worms } = this, { controls, hud, journal, community } = this.sea; this.time += dt; community.onRake = this.raked;
     const alive = life.alive, want = alive ? controls.read() : { x: 0, z: 0, run: false, swim: false, dig: false };
     const playing = controls.enabled, trying = alive && controls.holding('KeyF', 'moult');
-    const still = life.ready && trying && player.altitude < 0.3; if (still || this.meal) { want.x *= still ? 0 : 0.15; want.z *= still ? 0 : 0.15; want.dig = false; want.swim = want.swim && !still; }
+    const still = life.ready && trying && player.altitude < 0.3; if (still || this.meal || this.catch) { want.x *= still ? 0 : 0.15; want.z *= still ? 0 : 0.15; want.dig = false; want.swim = want.swim && !still; }
 
     // Growth, softness and wounds.
     if (playing) life.update(dt);
@@ -86,15 +93,15 @@ export class TrilobiteLife extends Chapter {
 
     // Food.
     const digging = player.digging > 0.5, me = { x: player.position.x, z: player.position.z, yaw: player.yaw, length: life.length, digging };
-    if (!playing) me.digging = false;
+    if (!playing || life.stage < DIGS) me.digging = false; this.worms.group.visible = life.stage >= DIGS; this.graze(dt, playing && alive); this.pounce(dt, playing && alive && !this.meal);
     const found = worms.update(dt, me, this.meal, this.eye);
     if (found) { journal.learn('ottoia', 1); if (this.once('worm')) hud.tip('A young <i>Ottoia</i>. Walk onto it to feed.', 5); }
-    if (!this.meal && alive && player.altitude < 0.4 && !digging) { this.meal = worms.within(me.x + Math.sin(me.yaw) * life.length * 0.12, me.z + Math.cos(me.yaw) * life.length * 0.12, life.length * 0.33 + 0.35); this.bites = 0; }
+    if (!this.meal && !this.catch && alive && life.stage >= DIGS && player.altitude < 0.4 && !digging) { this.meal = worms.within(me.x + Math.sin(me.yaw) * life.length * 0.12, me.z + Math.cos(me.yaw) * life.length * 0.12, life.length * 0.33 + 0.35); this.bites = 0; }
     if (this.meal) {
       const m = this.meal; if (!alive || want.swim || Math.hypot(m.x - me.x, m.z - me.z) > life.length * 0.6 + 1) this.meal = null;
-      else { m.left -= dt / 1.7; if (1 - m.left > this.bites * 0.34) { this.bites++; this.sea.sound.cue('eat'); } if (m.left <= 0) { worms.eaten(m); this.meal = null; this.fed(); } }
+      else { m.left -= dt / 1.7; if (1 - m.left > this.bites * 0.34) { this.bites++; this.sea.sound.cue('eat'); } if (m.left <= 0) { worms.eaten(m); this.meal = null; if (life.stage === DIGS) this.lesson.used(); this.fed('ottoia'); } }
     }
-    player.feeding = damp(player.feeding, this.meal ? 1 : 0, 8, dt);
+    player.feeding = damp(player.feeding, this.meal || this.catch || this.picking > 0 ? 1 : 0, 8, dt);
 
     // Hunters.
     // Two ways to hide: settle into a shallow dent in the mud, or creep up against a sponge. A moment's slip does not give you away.
@@ -134,20 +141,42 @@ export class TrilobiteLife extends Chapter {
     if (playing && above.near < 75 && this.onScreen(this.overhead.body.group.position)) { journal.learn('anomalocaris', 1); if (this.once('anomalocaris')) hud.tip(this.sea.calm ? '<i>Anomalocaris</i>, the largest hunter of this sea. In a calm sea it only passes by.' : '<i>Anomalocaris</i>. Your hard shell is no use to it, but stay under cover after a moult.', 6); }
     if (above.noticed) { this.sea.sound.cue('danger'); hud.tip('<i>Anomalocaris</i> has seen your soft shell. Get between the sponges!', 5); }
     if (above.level > threat) { threat = above.level; angle = above.angle; }
-    if (above.caught && alive) { life.die(); this.meal = null; this.overheadTook = true; journal.learn('anomalocaris', 2); this.hit(); this.after(() => { if (!life.alive) this.card('Eaten by Anomalocaris', '<p>Your shell was still soft. Its limbs were too delicate for hard shell, but a freshly moulted trilobite was another matter.</p><p>Healed bites on trilobites have long been blamed on animals like this one. A 2023 study doubts that, so this meeting is our guess at how both could be true.</p><p class="proof"><b class="guess">Our guess</b><a href="https://doi.org/10.1098/rspb.2023.0638" target="_blank" rel="noopener">Bicknell and others, 2023</a></p>', 'Start again from your last moult'); }, 2.2); this.onSave(); }
+    if (above.caught && alive) { life.die(); this.meal = null; this.letGo(); this.overheadTook = true; journal.learn('anomalocaris', 2); this.hit(); this.after(() => { if (!life.alive) this.card('Eaten by Anomalocaris', '<p>Your shell was still soft. Its limbs were too delicate for hard shell, but a freshly moulted trilobite was another matter.</p><p>Healed bites on trilobites have long been blamed on animals like this one. A 2023 study doubts that, so this meeting is our guess at how both could be true.</p><p class="proof"><b class="guess">Our guess</b><a href="https://doi.org/10.1098/rspb.2023.0638" target="_blank" rel="noopener">Bicknell and others, 2023</a></p>', 'Start again from your last moult'); }, 2.2); this.onSave(); }
     this.show(dt, threat, angle);
     for (const s of this.sheds) if ((s.userData.age += dt) > 240) { this.root.remove(s); this.sheds.splice(this.sheds.indexOf(s), 1); break; }
     if (life.soft === 0 && life.stage > 0 && this.once('hard' + life.stage)) { if (this.time > 5) hud.tip('Your new shell has hardened.', 4); journal.learn('olenoides', 3); if (life.adult && this.finish === 0) this.finish = 2.5; }
-    if (this.finish > 0 && (this.finish -= dt) <= 0) { this.finish = -1; this.grown(`<p>You are ${life.now.length} cm long, close to the largest <i>Olenoides</i> known. You ate ${life.eaten} worms and were eaten ${life.deaths === 1 ? 'once' : `${life.deaths} times`} on the way.</p><p><i>Sidneyia</i> will leave you alone now.</p>`, 'Keep exploring'); }
+    if (this.finish > 0 && (this.finish -= dt) <= 0) { this.finish = -1; this.grown(`<p>You are ${life.now.length} cm long, close to the largest <i>Olenoides</i> known. You ate ${life.eaten} meals and were eaten ${life.deaths === 1 ? 'once' : `${life.deaths} times`} on the way.</p><p><i>Sidneyia</i> will leave you alone now.</p>`, 'Keep exploring'); }
   }
 
   /** Cambroraster has turned the mud over: a worm may be left lying on top. */
   private raked = (x: number, z: number): void => {
-    const p = this.player.position, w = this.worms.unearth(x, z, p); if (w && this.sea.controls.enabled && Math.hypot(x - p.x, z - p.z) < 45 && this.onScreen(this.probe.set(x, p.y, z)) && this.once('raked')) { this.sea.journal.learn('cambroraster', 1); this.sea.hud.tip('<i>Cambroraster</i> has raked up a worm. Follow behind it for easy food, and use its cloud of mud to hide.', 7); }
+    const p = this.player.position; if (this.life.stage < DIGS) { this.scraps.stir(x, z, p); return; } const w = this.worms.unearth(x, z, p); if (w && this.sea.controls.enabled && Math.hypot(x - p.x, z - p.z) < 45 && this.onScreen(this.probe.set(x, p.y, z)) && this.once('raked')) { this.sea.journal.learn('cambroraster', 1); this.sea.hud.tip('<i>Cambroraster</i> has raked up a worm. Follow behind it for easy food, and use its cloud of mud to hide.', 7); }
   };
 
-  private fed(): void {
-    const { life } = this, { journal } = this.sea; life.eat(); journal.learn('ottoia', 1); journal.learn('ottoia', 2); journal.learn('olenoides', 2); if (life.eaten >= 5) journal.learn('ottoia', 3);
+  private picking = 0;
+  /** The first food: scraps on the mud, picked up while it walks slowly over them. */
+  private graze(dt: number, able: boolean): void {
+    const { player, life } = this, young = life.stage < DIGS; this.scraps.sprite.visible = young; this.picking -= dt; if (!young) return;
+    const slow = Math.hypot(player.velocity.x, player.velocity.z) < olenoides.walk * Math.sqrt(player.size) * 1.15 && player.altitude < 0.4 && player.digging < 0.3;
+    const got = this.scraps.update(dt, this.probe.set(player.position.x + Math.sin(player.yaw) * life.length * 0.2, player.position.y, player.position.z + Math.cos(player.yaw) * life.length * 0.2), able && slow ? 0.2 : 0, 0.5); if (got <= 0) return;
+    this.picking = 0.3; this.fill += got; if ((this.nibble -= dt) < 0) { this.nibble = 0.4; this.sea.sound.step(0.5, 1.8); } if (this.fill >= SCRAP) { this.fill -= SCRAP; this.fed(''); }
+  }
+  /** A hop onto a small swimmer that comes close to the mud. */
+  private pounce(dt: number, able: boolean): void {
+    const { player, life } = this, { community, journal, sound } = this.sea, c = this.catch, s = Math.sin(player.yaw), k = Math.cos(player.yaw), p = player.position;
+    if (c) {
+      c.left -= dt / 1.7; const L = life.length * 0.46; community.web.hold(c.fish, { x: p.x + s * L, y: p.y - 0.15, z: p.z + k * L }, clamp(c.left, 0.05, 1), player.yaw + 1.5); if (!able) { this.letGo(); return; }
+      if (c.left <= 0) { this.catch = null; community.web.take(c.fish); journal.learn('marrella', 1); journal.learn('marrella', 2); this.lesson.used(); this.fed('marrella', 2); } return;
+    }
+    if (!able || life.stage < HUNTS || life.ready || player.altitude < 0.25) return;
+    const f = community.quarry(['marrella'], { x: p.x + s * life.length * 0.35, y: p.y, z: p.z + k * life.length * 0.35 }, 2.6) as Fish | null; if (!f) return;
+    f.held = true; this.catch = { fish: f, left: 1 }; sound.cue('eat');
+  }
+  /** Drops what it has caught, which swims off. */
+  private letGo(): void { if (this.catch) this.catch.fish.held = false; this.catch = null; }
+
+  private fed(what: string, worth = 1): void {
+    const { life } = this, { journal } = this.sea; life.eat(worth); if (what === 'ottoia') { journal.learn('ottoia', 1); journal.learn('ottoia', 2); if (++this.dug >= 5) journal.learn('ottoia', 3); } if (what) journal.learn('olenoides', 2);
     if (life.ready) { this.sea.sound.cue('find'); this.sea.hud.tip(`You have outgrown your shell. ${this.sea.calm ? 'Hold' : 'Find shelter, then hold'} ${key('F', 'Moult')} to shed it.`, 9); }
     this.onSave();
   }
@@ -162,7 +191,7 @@ export class TrilobiteLife extends Chapter {
 
   private struck(h: { body: Walker; mind: Hunter }): void {
     const { life, player } = this, result = life.bite(); if (result === 'safe') return;
-    this.sea.sound.cue('crack'); this.sea.journal.learn('sidneyia', 2); this.sea.journal.learn('sidneyia', 3); this.meal = null; h.mind.feed(result === 'hurt' ? 5.5 : 14);
+    this.sea.sound.cue('crack'); this.sea.journal.learn('sidneyia', 2); this.sea.journal.learn('sidneyia', 3); this.meal = null; this.letGo(); h.mind.feed(result === 'hurt' ? 5.5 : 14);
     this.hit();
     if (result === 'hurt') {
       const a = Math.atan2(player.position.x - h.body.position.x, player.position.z - h.body.position.z); player.velocity.x += Math.sin(a) * 16; player.velocity.z += Math.cos(a) * 16;
@@ -174,7 +203,7 @@ export class TrilobiteLife extends Chapter {
     }
     this.onSave();
   }
-  private hunter: Walker | null = null; private overheadTook = false; private probe = new THREE.Vector3();
+  private dug = 0; private hunter: Walker | null = null; private overheadTook = false; private probe = new THREE.Vector3();
 
   /** The end: held under the hunter's head, between its spiny leg bases. */
   private carried(dt: number): void {
@@ -198,8 +227,9 @@ export class TrilobiteLife extends Chapter {
     if (controls.enabled) {
       if (life.scar > 0 && life.wound === 0 && threat === 0 && life.grace <= 0 && this.time > 3 && this.once('scar')) hud.tip('The gap in your shell is where <i>Sidneyia</i> bit you. It shrinks each time you moult. Real trilobites healed the same way.', 9);
       if (life.ready) hud.tip(`${this.sea.calm ? 'Hold' : 'Find shelter, then hold'} ${key('F', 'Moult')} to shed your shell.`);
+      else if (life.stage < DIGS && life.eaten === 0) hud.tip('The brown specks are scraps of food on the mud. Walk slowly over them to eat.');
       else if (life.eaten === 0) hud.tip(`Amber specks rise from a buried worm. Stand on them and hold ${key('E', 'Dig')}.`);
-      else if (threat === 0) hud.tip('');
+      else if (threat === 0) hud.tip(this.lesson.update(dt, life.stage, life.soft > 0));
       hud.update(dt);
     }
   }

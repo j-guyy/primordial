@@ -47,6 +47,7 @@ const FOLK: Species[] = [
   { id: 'marrellid', style: 'zip', length: [1.2, 2.4], count: 11, high: [0.8, 7], pace: 3, kick: 12, beat: 1.4, side: 0 },
   { id: 'setapedites', style: 'hop', length: [0.4, 0.7], count: 44, high: [0.1, 0.5], pace: 0.8, kick: 3, beat: 1.8, side: 0 },
   { id: 'cephalopod', style: 'zip', length: [3, 5], count: 10, high: [10, 70], pace: 4, kick: 17, beat: 2.2, side: 0 },
+  { id: 'drepanoistodus', style: 'zip', length: [2.6, 4], count: 9, high: [2.5, 26], pace: 9, kick: 13, beat: 1.7, side: 0 },
   { id: 'babinka', style: 'stand', length: [0.7, 1.5], count: 30, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, lift: 0.08 },
   { id: 'selkirkia', style: 'lie', length: [2, 4], count: 13, high: [0, 0], pace: 0, kick: 0, beat: 5, side: 0 },
   { id: 'rhopalocystis', style: 'stand', length: [2, 3.6], count: 16, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, lift: 0.4 },
@@ -57,12 +58,12 @@ const FOLK: Species[] = [
 /** How they live. The ploughing trilobite left furrows (doi.org/10.1038/srep39728); the rest, and every number, is our guess. */
 const DIETS: Record<string, Diet> = {
   ampyx: { lasts: 80, fills: 14, range: 40, wakes: 240, rests: 10 }, asaphellus: { lasts: 90, fills: 20, range: 34, wakes: 220, rests: 14 }, anacheirurus: { lasts: 110, fills: 14, range: 30, hunts: ['plumulites', 'setapedites'], sight: 18, chase: 8, wakes: 220, rests: 12 }, megistaspis: { lasts: 70, fills: 26, range: 60, wakes: 300, rests: 10 },
-  marrellid: { lasts: 60, fills: 14, range: 30, wakes: 200, rests: 10 }, setapedites: { lasts: 45, fills: 10, range: 12, wakes: 200, rests: 8 }, cephalopod: { lasts: 130, fills: 1, range: 0, hunts: ['setapedites', 'marrellid'], sight: 40, chase: 7, wakes: 200, rests: 12 }, calvapilosa: { lasts: 90, fills: 20, range: 14, wakes: 300, rests: 20 }, plumulites: { lasts: 80, fills: 14, range: 20, wakes: 220, rests: 12 },
+  marrellid: { lasts: 60, fills: 14, range: 30, wakes: 200, rests: 10 }, setapedites: { lasts: 45, fills: 10, range: 12, wakes: 200, rests: 8 }, cephalopod: { lasts: 130, fills: 1, range: 0, hunts: ['setapedites', 'marrellid'], sight: 40, chase: 7, wakes: 200, rests: 12 }, drepanoistodus: { lasts: 110, fills: 1, range: 0, hunts: ['setapedites'], sight: 26, chase: 6, wakes: 220, rests: 10 }, calvapilosa: { lasts: 90, fills: 20, range: 14, wakes: 300, rests: 20 }, plumulites: { lasts: 80, fills: 14, range: 20, wakes: 220, rests: 12 },
 };
 const FEZOUATA: Folk = { species: FOLK, diets: DIETS, flock: fezouataFlock, dim: () => 0.5 };
 const BULKS: Record<string, Bulk> = {
   ampyx: { front: 0.5, back: 0.5, wide: 0.32, tall: 0.1 }, asaphellus: { front: 0.5, back: 0.5, wide: 0.3, tall: 0.09 }, anacheirurus: { front: 0.5, back: 0.5, wide: 0.27, tall: 0.09 }, megistaspis: { front: 0.5, back: 0.5, wide: 0.27, tall: 0.09 }, marrellid: { front: 0.4, back: 0.45, wide: 0.24, tall: 0.09 }, setapedites: { front: 0.5, back: 0.4, wide: 0.28, tall: 0.12 }, cephalopod: { front: 0.45, back: 0.5, wide: 0.08, tall: 0.08 },
-  babinka: { front: 0.4, back: 0.4, wide: 0.2, tall: 0.3 }, rhopalocystis: { front: 0.14, back: 0.14, wide: 0.14, tall: 0.4 }, calvapilosa: { front: 0.5, back: 0.5, wide: 0.2, tall: 0.12 }, plumulites: { front: 0.5, back: 0.5, wide: 0.17, tall: 0.08 },
+  drepanoistodus: { front: 0.5, back: 0.5, wide: 0.065, tall: 0.04 }, babinka: { front: 0.4, back: 0.4, wide: 0.2, tall: 0.3 }, rhopalocystis: { front: 0.14, back: 0.14, wide: 0.14, tall: 0.4 }, calvapilosa: { front: 0.5, back: 0.5, wide: 0.2, tall: 0.12 }, plumulites: { front: 0.5, back: 0.5, wide: 0.17, tall: 0.08 },
 };
 
 const FOOD = [0.86, 0.8, 0.36], SILT = [0.36, 0.27, 0.19], TRAIL = 40, MOST = 19;

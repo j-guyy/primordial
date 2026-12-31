@@ -14,7 +14,7 @@ test('the grown sizes are those of the fossils, and every stage is larger than t
 
 test('every animal here has a model that is sound, and a card', () => {
   for (const id of FEZOUATA_IDS) { const g = fezouataFlock(id, 1, 1).mesh.geometry, p = g.attributes.position.array, n = g.attributes.normal; assert.ok([...p].every(Number.isFinite), id); let bad = 0; for (let i = 0; i < n.count; i++) if (!(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) > 0.5)) bad++; assert.equal(bad, 0, id); }
-  assert.equal(FEZOUATA.length, 18); for (const c of FEZOUATA) assert.ok(FEZOUATA_IDS.includes(c.id), c.id);
+  assert.equal(FEZOUATA.length, 19); for (const c of FEZOUATA) assert.ok(FEZOUATA_IDS.includes(c.id), c.id);
 });
 
 test('nothing hunts the grown ones, and whatever hunters eat lives here', () => {
