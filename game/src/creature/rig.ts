@@ -47,6 +47,12 @@ export class Shape {
     const g = this.geometry = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'normal', 'aColor', 'aSkin']) g.setAttribute(k, a.g.attributes[k]); g.setAttribute('aBone', new THREE.BufferAttribute(bone, 1)); g.setAttribute('aYoung', new THREE.BufferAttribute(change, 3)); g.setIndex(a.g.index);
   }
   get bones(): number { return this.parent.length; }
+  /** How far any of it can ever be from the first joint, with every limb stretched out. */
+  get reach(): number {
+    const g = this.geometry.attributes, p = g.position.array, q = g.aYoung.array, bone = g.aBone.array, size = new Float32Array(this.bones), chain: number[] = []; let most = 0;
+    for (let i = 0; i < bone.length; i++) { const o = i * 3; size[bone[i]] = Math.max(size[bone[i]], Math.hypot(p[o], p[o + 1], p[o + 2]), Math.hypot(p[o] + q[o], p[o + 1] + q[o + 1], p[o + 2] + q[o + 2])); }
+    this.parent.forEach((up, b) => { chain[b] = up < 0 ? 0 : chain[up] + Math.max(Math.hypot(...this.grown[b]), Math.hypot(...this.young[b])); most = Math.max(most, chain[b] + size[b]); }); return most;
+  }
 }
 
 /** How one animal holds itself: three turns for each bone (nod down, turn to the side, roll), and the place of each bone that follows from them. */
@@ -122,9 +128,9 @@ export class Troupe {
     }
     if (look.clear) { m.transparent = true; m.opacityNode = mix(float(0.95), rim.mul(0.62).add(0.16), paint.w); }
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = !look.clear; this.mesh.receiveShadow = !look.clear; this.mesh.frustumCulled = false; if (look.husk || look.clear) this.mesh.renderOrder = 1;
-    let shares: Shares | null = null; const D = this.data, step = W * 4, one = [0];
+    let shares: Shares | null = null; const D = this.data, step = W * 4, one = [0]; let reach = 0;
     const all = () => (shares ??= new Shares(this.mesh, rows, 1, dress));
-    sight.add({ mesh: this.mesh, prepare: (k) => all().prepare(k), thin: () => { const s = all(), far = s.far * 1.5; s.begin(); for (let i = 0; i < count; i++) { const o = i * step, k = sight.judge(D[o + 3], D[o + 7], D[o + 11], Math.hypot(D[o], D[o + 4], D[o + 8]), far); one[0] = i; if (k >= 0) s.put(k, one, 0); } s.end(); } });
+    sight.add({ mesh: this.mesh, prepare: (k) => all().prepare(k), thin: () => { const s = all(); reach ||= shape.reach; s.begin(); for (let i = 0; i < count; i++) { const o = i * step, k = sight.judge(D[o + 3], D[o + 7], D[o + 11], Math.hypot(D[o], D[o + 4], D[o + 8]), reach, false, s.far); one[0] = i; if (k >= 0) s.put(k, one, 0); } s.end(); } });
   }
   /** Shows one animal as it is held now. `soft` is 1 just after a moult. */
   show(i: number, pose: Pose, soft = 0): void {

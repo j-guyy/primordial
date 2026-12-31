@@ -1,9 +1,10 @@
-// What one picture costs in every sea, on a phone's screen with light graphics. Usage: node tools/cost.cjs [levels...] [high] [detail] [save=file.json] [than=file.json] [pics=dir]
+// What one picture costs in every sea, on a phone's screen with light graphics. Usage: node tools/cost.cjs [levels...] [high] [detail] [same] [turn] [save=file.json] [than=file.json] [pics=dir]
 // Counts draw calls and triangles, those of the shadows apart, and times pictures drawn in software: useful to compare two builds on one machine, and nothing else.
 // `same` draws one moment twice, with everything whole and as it is in the game, and says how many dots of the screen differ.
+// `turn` does the same all the way round while everybody moves on, and names the worst moment: what pops, or throws a shadow only while it is in view, shows up as a spot full of changed dots.
 // `detail` lists the things with the most triangles. `than` sets the numbers next to those that an earlier run saved. `pics` saves the picture that was measured.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const ALL = { cambrian: 'olenoides', orsten: 'henningsmoenicaris', chengjiang: 'fuxianhuia', fezouata: 'aegirocassis', ordovician: 'isotelus', qujing: 'entelognathus', bertie: 'eurypterus' };
+const ALL = { cambrian: 'olenoides', orsten: 'henningsmoenicaris', chengjiang: 'fuxianhuia', fezouata: 'aegirocassis', ordovician: 'isotelus', qujing: 'entelognathus', bertie: 'eurypterus', herefordshire: 'pauline' };
 const args = process.argv.slice(2), opt = (k) => args.find((a) => a.startsWith(k + '='))?.slice(k.length + 1), levels = Object.keys(ALL).filter((l) => args.includes(l)), high = args.includes('high'), root = path.resolve(opt('dist') ?? path.join(__dirname, '../dist'));
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.json': 'application/json', '.wasm': 'application/wasm' };
 (async () => {
@@ -27,6 +28,21 @@ const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/htm
         out.by = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 24).map(([k, v]) => `${Math.round(v / 1000)}k ${k}`); return out;
       }, ALL[l]);
       out[l] = m; const o = before[l], show = (k) => `${k} ${m[k]}${o ? ` (was ${o[k]})` : ''}`; console.log(l.padEnd(11), ['calls', 'triangles', 'shadowCalls', 'shadow', 'ms'].map(show).join('  ')); if (args.includes('detail')) console.log('   ' + m.by.join('\n   '));
+      if (args.includes('turn')) {
+        await page.addStyleTag({ content: 'body > *:not(canvas) { visibility: hidden !important }' }); const N = 16, worst = { spot: -1 }; let most = 0;
+        for (let i = 0; i < N; i++) {
+          await page.evaluate(([i, N]) => { const P = window.primordial, c = P.controls; if (!i) { let t = performance.now(); performance.now = () => (t += 0.01); window.Y = c.yaw; } P.play.life.grace = 99; c.yaw = window.Y + (i / N) * 6.283; c.pitch = [0.1, 0.35, 0.7][i % 3]; c.idle = 0; P.step(1 / 60, 40); }, [i, N]); const shots = [];
+          for (const whole of [true, false]) { await page.evaluate(async (whole) => { const P = window.primordial, turn = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r))); P.view.sight.whole = whole; for (let k = 0; k < 2; k++) { await turn(); P.render(); } }, whole); shots.push(await page.screenshot({ timeout: 120000 })); }
+          const r = await page.evaluate(async (u) => {
+            const [p, q] = await Promise.all(u.map(async (s) => { const i = new Image(); i.src = s; await i.decode(); const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, i.width, i.height); })), W = p.width, spots = {}; let n = 0;
+            for (let i = 0; i < p.data.length; i += 4) if (Math.max(...[0, 1, 2].map((k) => Math.abs(p.data[i + k] - q.data[i + k]))) > 16) { n++; const x = (i / 4) % W, y = Math.floor(i / 4 / W), k = `${x >> 4},${y >> 4}`; spots[k] = (spots[k] ?? 0) + 1; }
+            const top = Object.entries(spots).sort((a, b) => b[1] - a[1])[0] ?? ['none', 0]; return { n: (n * 400) / p.data.length, spot: top[1] / 256, at: top[0] };
+          }, shots.map((s) => 'data:image/png;base64,' + s.toString('base64')));
+          most = Math.max(most, r.n); if (r.spot > worst.spot) Object.assign(worst, r, { i, shots });
+        }
+        console.log(`   ${N} moments while turning: at most ${most.toFixed(2)}% of the picture differs; the worst spot of 16 dots square, moment ${worst.i} at ${worst.at}, differs in ${Math.round(worst.spot * 100)}% of its dots`);
+        if (opt('pics')) { fs.mkdirSync(opt('pics'), { recursive: true }); ['whole', 'game'].forEach((k, j) => fs.writeFileSync(path.join(opt('pics'), `${l}${high ? '-high' : ''}-turn-${k}.png`), worst.shots[j])); } await page.close(); continue;
+      }
       if (args.includes('same')) {
         const shots = [], drawn = []; await page.addStyleTag({ content: 'body > *:not(canvas) { visibility: hidden !important }' });
         for (const whole of [true, false, false]) { drawn.push(await page.evaluate(async (whole) => { const P = window.primordial, turn = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r))); P.view.sight.whole = whole; P.renderer.shadowMap.enabled = true; performance.now = () => 9e4; for (let i = 0; i < 3; i++) { P.water.sun.shadow.needsUpdate = P.water.lamp.shadow.needsUpdate = true; await turn(); P.renderer.info.reset(); P.renderer.info.autoReset = false; P.render(); } return Math.round(P.renderer.info.render.triangles / 1000); }, whole)); shots.push(await page.screenshot({ timeout: 120000 })); }

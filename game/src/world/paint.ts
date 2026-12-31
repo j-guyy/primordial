@@ -48,10 +48,14 @@ const mud = (size: number) => bake(size, size / 15, (u, v) => {
   return clamp(0.16 + 0.44 * lumps + 0.13 * silt + 0.11 * grit + 0.17 * stones + 0.12 * rods - 0.07 * trail + 0.04 * here * (1 - smooth(0.004, 0.011, Math.abs(way - 0.015))) - 0.4 * (1 - smooth(0.05, 0.11, e1)) + 0.09 * smooth(0.08, 0.13, e1) * (1 - smooth(0.13, 0.23, e1)));
 });
 
-/** Fine wrinkles and pits for shell cuticle. */
+/**
+ * Skin and shell close up: uneven broad tones, a fine leathery grain, short wrinkles that run out before they meet, and a pore here and there. Lines
+ * that close into cells all over would make every animal look scaled, or cracked like dry mud.
+ */
 const cuticle = (size: number) => bake(size, size / 22, (u, v) => {
-  const [d1, d2] = worley(u * 40, v * 40, 13, 40);
-  return clamp(0.45 * fbm(u * 10, v * 10, 5, 21, 10) + 0.3 * smooth(0, 0.35, d2 - d1) + 0.15 * (1 - smooth(0.08, 0.3, d1)));
+  const x = u + (fbm(u * 9, v * 9, 3, 14, 9) - 0.5) * 0.07, y = v + (fbm(u * 9, v * 9, 3, 54, 9) - 0.5) * 0.07, [d1] = worley(u * 34, v * 34, 13, 34), some = smooth(0.5, 0.62, fbm(u * 17, v * 17, 2, 35, 17));
+  const fold = 1 - smooth(0, 0.22, Math.abs(fbm(x * 20, y * 20, 1, 88, 20) - 0.5)), where = smooth(0.42, 0.64, fbm(u * 7, v * 7, 3, 63, 7));
+  return clamp(0.225 + 0.45 * fbm(u * 10, v * 10, 5, 21, 10) + 0.2 * (fbm(u * 64, v * 64, 2, 47, 64) - 0.5) - 0.07 * fold * where - 0.15 * some * (1 - smooth(0.06, 0.24, d1)));
 });
 
 /** Sponge wall: pores of many sizes, sunk into a net of fibres. */
