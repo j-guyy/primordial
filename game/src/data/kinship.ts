@@ -34,6 +34,9 @@ export const BRANCHES: Record<string, Branch> = {
   jawedfish: { from: 'vertebrates', name: 'Gnathostomata', plain: 'Fish with jaws, and everything that came from them' },
   bonyfish: { from: 'jawedfish', name: 'Osteichthyes and kin', plain: 'Bony fish, and all animals with four legs' },
 
+  lobefins: { from: 'bonyfish', name: 'Sarcopterygii', plain: 'Fish with fleshy fins, and all animals with four legs' },
+  limbed: { from: 'lobefins', name: 'Tetrapoda and kin', plain: 'The first animals with legs and fingers, and all that came from them, such as frogs, birds and us' },
+
   // The branch with the snails and the bristle worms.
   spiralians: { from: 'twosided', name: 'Spiralia', plain: 'Snails, clams, lamp shells and bristle worms' },
   arrowworms: { from: 'spiralians', name: 'Chaetognatha and kin', plain: 'Arrow worms, small swimming hunters' },
@@ -62,6 +65,8 @@ export const BRANCHES: Record<string, Branch> = {
 const AGNOSTID: Placed['source'] = ['Moysiuk and Caron, 2019', 'https://doi.org/10.1098/rspb.2018.2314'];
 const BRADORIIDS: Placed['source'] = ['Hou and others, 2010', 'https://doi.org/10.1098/rspb.2009.2194'], STEMS: Placed['source'] = ['Haug and others, 2010', 'https://doi.org/10.1016/j.asd.2010.01.005'];
 const BRADORIID = 'A 2010 study put the bradoriids beside the crustaceans. Few of them keep their soft parts, so this may change.', EARLY = 'It left the line to the crustaceans before their last shared ancestor. In which order these small animals branched off is not certain.';
+
+const JAW: Placed['source'] = ['Ahlberg and Clack, 2020', 'https://doi.org/10.1098/rsos.192117'], LEGS = 'It left the line to frogs, birds and us before their last shared ancestor. In which order the first animals with legs branched off is still argued about.';
 
 /** The branch each animal grows from, including the ones that lived far away. */
 export const KIN: Record<string, Placed> = {
@@ -125,6 +130,9 @@ export const KIN: Record<string, Placed> = {
   leperditia: { from: 'crustaceans', unsure: 'Long counted among the seed shrimps. Its soft parts are hardly known, and those who studied its group call them only arthropods.' },
   ceratiocaris: { from: 'crustaceans', unsure: 'Most place it near the first relatives of the mantis shrimps and crabs, but its soft parts are poorly known.' }, naraoia: { from: 'trilobitelike' },
   mound: { from: 'bacteria', unsure: 'Mounds like these are built by mats of many microbes, mostly bacteria. Which ones lived here is not known.' }, cooksonia: { from: 'plants', unsure: 'It is one of the first plants with stalks that fork. Plants under this name may not all be closely related.' },
+  // The river plain in East Greenland
+  ichthyostega: { from: 'limbed', unsure: LEGS, source: JAW }, acanthostega: { from: 'limbed', unsure: LEGS, source: JAW }, brittagnathus: { from: 'limbed', unsure: 'Only its lower jaw is known. It has features of the older limbed animals and of the later ones.', source: JAW },
+  eusthenodon: { from: 'lobefins' }, holoptychius: { from: 'lobefins' }, oervigia: { from: 'lobefins' }, remigolepis: { from: 'jawedfish', unsure: 'It is a placoderm, an armoured fish of a kind that split off before the bony fish and the sharks. In which order the placoderms did is still argued about.' },
 };
 /** Animals in the database that no scientist can place, because they are made up. */
 export const UNPLACED = ['shadow'];

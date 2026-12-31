@@ -1,7 +1,7 @@
 // The food arrow at every size of every animal: how often there is food to point to, how often the arrow shows, and whether it points the right way.
 // node tools/arrow.cjs [level] [animal|-] [folder] [phone]. Needs a build.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const ANIMALS = { cambrian: ['olenoides', 'pikaia', 'anomalocaris'], orsten: ['henningsmoenicaris', 'rehbachiella', 'agnostus'], chengjiang: ['haikouichthys', 'fuxianhuia', 'amplectobelua'], fezouata: ['aegirocassis', 'ampyx', 'carcinosoma'], ordovician: ['isotelus', 'treptoceras', 'megalograptus'], qujing: ['entelognathus', 'dunyu', 'megamastax'], bertie: ['eurypterus', 'acutiramus', 'proscorpius'] };
+const ANIMALS = { cambrian: ['olenoides', 'pikaia', 'anomalocaris'], orsten: ['henningsmoenicaris', 'rehbachiella', 'agnostus'], chengjiang: ['haikouichthys', 'fuxianhuia', 'amplectobelua'], fezouata: ['aegirocassis', 'ampyx', 'carcinosoma'], ordovician: ['isotelus', 'treptoceras', 'megalograptus'], qujing: ['entelognathus', 'dunyu', 'megamastax'], bertie: ['eurypterus', 'acutiramus', 'proscorpius'], greenland: ['ichthyostega'] };
 const [only, animal, folder, phone] = process.argv.slice(2), dist = path.join(__dirname, '../dist'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 let bad = 0;
 (async () => {
