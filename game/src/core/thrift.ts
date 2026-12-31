@@ -26,11 +26,17 @@ class Sight {
     camera.updateMatrixWorld(); this.eye.setFromMatrixPosition(camera.matrixWorld); this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth); this.dots = (camera.projectionMatrix.elements[5] * high) / 2;
     for (const ref of this.all) { const t = ref.deref(); if (!t) { this.all.delete(ref); continue; } let o: THREE.Object3D | null = t.mesh, on = true; for (; o.parent; o = o.parent) on &&= o.visible; if (on && o === scene) t.thin(); }
   }
-  /** How fine something here has to be, from 0 for whole, or -1 if it is out of view. `size` is how big the unit of its shape is, `far` how many units it reaches from this point. */
-  judge(x: number, y: number, z: number, size: number, far: number): number {
+  /** The floor of the sea that is shown, on which shadows fall. */ ground: { height(x: number, z: number): number } | null = null;
+  /** Whether a round body, or its shadow anywhere on the way down to the floor, is in view. The sun stands at (14, 52, -9) in every sea. */
+  private falls(b: THREE.Sphere): boolean {
+    const c = b.center, r = -b.radius, h = this.ground ? Math.max(0, c.y - this.ground.height(c.x, c.z)) : 0, x = c.x - 0.27 * h, y = c.y - h, z = c.z + 0.17 * h;
+    for (const { normal: n, constant: k } of this.frustum.planes) if (n.x * c.x + n.y * c.y + n.z * c.z + k < r && n.x * x + n.y * y + n.z * z + k < r) return false; return true;
+  }
+  /** How fine something here has to be, from 0 for whole, or -1 if neither it nor its shadow is in view. Plants stand on their shadows, so nobody looks for theirs (`low`). `size` is how big the unit of its shape is, `far` how many units it reaches from this point. */
+  judge(x: number, y: number, z: number, size: number, far: number, low = false, /** The same for its shape alone, if that counts parts from their own joints. */ shape = far): number {
     if (!(size > 0)) return -1; if (this.whole) return 0; const b = this.ball, r = b.radius = size * far; b.center.set(x, y, z); const d = b.center.distanceTo(this.eye) - r;
-    if (d > this.near && !this.frustum.intersectsSphere(b)) return -1;
-    return this.fine(d, r);
+    if (d > this.near && !this.frustum.intersectsSphere(b) && (low || d > this.near * 8 || !this.falls(b))) return -1;
+    return this.fine(d, size * shape);
   }
   /** The same for something that is certainly in view, `d` away and reaching `r` from its middle. */
   fine(d: number, r: number): number { if (this.whole) return 0; const may = (SLACK * Math.max(d, 1e-3)) / (r * this.dots); let k = 0; while (k < STEPS.length && STEPS[k] <= may) k++; return k; }
@@ -117,7 +123,7 @@ export function bed(mesh: THREE.InstancedMesh, /** Lists that go along with the 
     if (version !== mesh.instanceMatrix.version) { count = mesh.count; kept.set(mesh.instanceMatrix.array); along.forEach((n, j) => keptAlong[j].set(whole.attributes[n].array)); }
     const n = [0, 0, 0, 0];
     for (let i = 0; i < count; i++) {
-      const o = i * 16, size = Math.max(Math.hypot(kept[o], kept[o + 1], kept[o + 2]), Math.hypot(kept[o + 4], kept[o + 5], kept[o + 6])); let k = sight.judge(kept[o + 12], kept[o + 13], kept[o + 14], size, far); if (k < 0) continue; while (!meshes[k]) k--;
+      const o = i * 16, size = Math.max(Math.hypot(kept[o], kept[o + 1], kept[o + 2]), Math.hypot(kept[o + 4], kept[o + 5], kept[o + 6])); let k = sight.judge(kept[o + 12], kept[o + 13], kept[o + 14], size, far, true); if (k < 0) continue; while (!meshes[k]) k--;
       const m = meshes[k], to = n[k]++, a = m.instanceMatrix.array; for (let q = 0; q < 16; q++) a[to * 16 + q] = kept[o + q]; along.forEach((name, j) => { const S = sizes[j], t = m.geometry.attributes[name].array; for (let q = 0; q < S; q++) t[to * S + q] = keptAlong[j][i * S + q]; });
     }
     meshes.forEach((m, k) => { m.count = n[k]; if (k) m.visible = n[k] > 0; if (n[k]) { m.instanceMatrix.needsUpdate = true; for (const name of along) m.geometry.attributes[name].needsUpdate = true; } }); version = mesh.instanceMatrix.version;

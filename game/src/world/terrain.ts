@@ -91,7 +91,7 @@ export class Terrain {
     // Cut into patches, so that those behind the lens are left out, and coarser away from the middle, where the player is.
     g.setDrawRange(0, 0); this.near = new THREE.Mesh(g, material); this.near.frustumCulled = false; const slack = size * 0.05;
     for (const { index, cells } of quilt(N)) { const q = piece(g, index), m = new THREE.Mesh(q, material), ball = new THREE.Sphere(); m.receiveShadow = true; m.frustumCulled = false; m.onBeforeRender = () => { this.whole = false; }; this.near.add(m); this.patches.push({ ball, cells, mesh: m }); }
-    sight.add({ mesh: this.near, prepare: () => { /* the ground has only one shape */ }, thin: () => {
+    sight.add({ mesh: this.near, prepare: () => { /* the ground has only one shape */ }, thin: () => { sight.ground = this;
       const p = this.pos.array as Float32Array, at = this.near.position; for (const { ball, cells: [i0, j0, i1, j1], mesh } of this.patches) {
         let low = Infinity, high = -Infinity; for (let j = j0; j <= j1; j += 10) for (let i = i0; i <= i1; i += 10) { const y = p[(j * ROW + i) * 3 + 1]; low = Math.min(low, y); high = Math.max(high, y); }
         ball.center.set(((i0 + i1) / 2) * CELL - size / 2 + at.x, (low + high) / 2, ((j0 + j1) / 2) * CELL - size / 2 + at.z); ball.radius = Math.hypot((i1 - i0) * CELL, (j1 - j0) * CELL, high - low) / 2 + slack; mesh.visible = sight.sees(ball);
