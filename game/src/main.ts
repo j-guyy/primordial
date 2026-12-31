@@ -153,6 +153,7 @@ async function main(): Promise<void> {
   ending.onFound = (r) => { fossils[r.id] = r; marks(); store(); };
   ending.onBack = () => { if (guide.open) { $('closebook').focus(); return; } play.begin(); canvas.focus(); };
   ending.onOver = () => { const l = play.life; l.stage = l.eaten = l.deaths = l.scar = l.legacy = 0; play.leave(); lives[play.id] = null; made.get(play.id)?.root.removeFromParent(); made.delete(play.id); controls.enabled = false; document.body.classList.remove('playing', 'card'); choose(play.id); store(); $('start').focus(); };
+  ending.knows = (id) => journal.of(id) > 0; ending.onCard = (id) => { ending.aside = true; document.body.classList.add('aside'); guide.toggle(true, id); };
   guide.hasFossil = (id) => !!fossils[id]; guide.onFossil = (id) => { if (fossils[id]) ending.show(fossils[id]); };
   }
   $('end').onclick = () => play.onEnd();
@@ -160,7 +161,7 @@ async function main(): Promise<void> {
   $('calm').onclick = () => { sea.calm = !sea.calm; calmly(); store(); };
   let latest = '';
   journal.onNew = (id, level) => { const c = CREATURES.find((x) => x.id === id)!; latest = id; guide.count(); const opened = level === 3 && FREE.includes(id); if (opened) describe(); sound.cue('find'); hud.toast(`<b>${LEVELS[level]}: <i>${c.name}</i></b> ${opened ? 'You can now play as it. ' : ''}${phone ? 'Tap Creatures to read more.' : 'Press C to read more.'}`); store(); };
-  guide.onToggle = (open) => { controls.paused = open; if (open) latest = ''; };
+  guide.onToggle = (open) => { controls.paused = open; if (open) latest = ''; else if (ending?.aside) { ending.aside = false; document.body.classList.remove('aside'); setTimeout(() => $('real').focus()); } };
   const fresh = () => latest || undefined; // open at whatever was just discovered
   $('book').onclick = () => guide.toggle(true, fresh());
   guide.free = FREE; guide.playing = () => play.id;
@@ -231,14 +232,14 @@ async function main(): Promise<void> {
   const onward = $('onward'); let telling = false;
   if (era === 'ordovician') { onward.hidden = false; onward.textContent = 'What came next'; onward.onclick = async () => { if (telling) return; telling = true; space(true); try { await earth().tour(AFTER, teller); } finally { space(false); telling = false; } onward.focus({ preventScroll: true }); }; }
   else if (era === 'fezouata') { onward.hidden = false; onward.textContent = 'Go on to Ohio, 32 million years later'; onward.onclick = () => travel('ohio', period.place); }
-  else if (ending) { onward.hidden = false; onward.textContent = 'Go on to the Ordovician'; onward.onclick = () => travel('ohio', period.place); }
+  else if (ending && era !== 'qujing') { onward.hidden = false; onward.textContent = 'Go on to the Ordovician'; onward.onclick = () => travel('ohio', period.place); }
   // Back out to the whole Earth.
   keep = store; let roamed = !!title;
   $('back').onclick = async () => { if (diving || descent.busy) return; if (title && roamed) { space(true); title.open(''); } else { title = earth(); roamed = true; space(true); await title.begin(period.place, 'look'); } $('when').focus({ preventScroll: true }); };
   void descent.prepare(period.place).catch(() => { /* Start tries again */ });
   $('change').onclick = () => { pause(false); store(); play.leave(); controls.enabled = false; document.body.classList.remove('playing', 'card'); if (!play.life.alive) play.begin(); $('fresh').hidden = false; describe(); $('start').focus(); };
 
-  const draw = (dt: number) => { if (record.open) { if (record.staged && !title?.hold) studio.render(dt); } else if (descent.running) descent.render(); else if (shrink.running) shrink.render(); else if (blooming) blooming.render(); else if (title?.showing) title.render(); else if (ending?.inRock) ending.render(dt); else if (ending?.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };
+  const draw = (dt: number) => { if (record.open) { if (record.staged && !title?.hold) studio.render(dt); } else if (descent.running) descent.render(); else if (shrink.running) shrink.render(); else if (blooming) blooming.render(); else if (title?.showing) title.render(); else if (ending?.inRock && !ending.aside) ending.render(dt); else if (ending?.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };
   let last = performance.now();
   const frame = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000), real = now - last; last = now; tick(dt); draw(dt);

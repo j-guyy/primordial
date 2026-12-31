@@ -9,6 +9,8 @@ import { Radiodont } from '../creature/anomalocaris.ts';
 import { Flock } from '../creature/kit.ts';
 import { makeFlock } from '../creature/fauna.ts';
 import { ANOMALOCARIS } from '../data/swimmers.ts';
+import { qujingFlock } from '../creature/qujing.ts';
+import { Known } from '../creature/known.ts';
 import { shaleTexture, texturesReady } from '../world/textures.ts';
 
 export interface Remains { id: string; length: number; scar: number; /** Young beside it. */ young?: number }
@@ -17,6 +19,7 @@ type Tone = [number, number, number];
 export interface Rock {
   drawn: Record<string, number>; /** Animals that lie on their side, and those that left only a faint film. */ sideways: Set<string>; soft: Set<string>; relief: Record<string, number>;
   face: [Tone, Tone]; edge: [Tone, Tone]; stain: Tone; film: [Tone, Tone]; /** Its colours for one animal, where they differ. */ films?: Record<string, [Tone, Tone]>; /** How metallic the film is. */ shine: number; floor: [Tone, Tone]; /** Green hills, and not mountains with snow. */ hills: boolean; /** Bare, stony desert instead of green. */ dry?: boolean; /** How high those hills are, 1 for steep ones. */ rise?: number; /** How dark a stain the fluids of decay left, 0 to 1. */ halo?: number;
+  /** The slab came out of the ground in two pieces, broken along this line; the right one arrives later. */ join?: number;
   /** Lays the animals out, to be pressed flat. */ press?(scene: THREE.Scene, remains: Remains, size: number, texture: number): void;
 }
 const SHALE: Rock = { drawn: { olenoides: 6.4, pikaia: 9, anomalocaris: 8.2 }, sideways: new Set(['pikaia']), soft: new Set(['pikaia']), relief: { olenoides: 0.42 }, face: [[0.05, 0.053, 0.058], [0.115, 0.118, 0.122]], edge: [[0.034, 0.035, 0.037], [0.14, 0.138, 0.132]], stain: [0.2, 0.125, 0.068], film: [[0.01, 0.0095, 0.01], [0.17, 0.15, 0.125]], shine: 0.55, floor: [[0.025, 0.026, 0.028], [0.105, 0.104, 0.1]], hills: false };
@@ -34,6 +37,8 @@ export class FossilScene {
   private look: THREE.RenderTarget; private form: THREE.RenderTarget; private lid = new THREE.Group(); private bar = new THREE.Group(); private relief = uniform(0.4); private low = uniform(0.12); private high = uniform(0.85); private tone = [uniform(new THREE.Vector3()), uniform(new THREE.Vector3())];
   private time = 0; private yaw = 0; private pitch = 1.02; private zoom = 1; private open = 0; private shown = '';
 
+  /** The right-hand piece of a slab in two, and the animal that turns above the rock on the last screen. */ private mate = new THREE.Group(); private known: Known | null = null; real = false; whole = false; private lit = 0; private bare = 0; private spin = 0;
+
   constructor(private renderer: THREE.WebGPURenderer, private quality: Quality, private texture: number, private environment: THREE.Texture | null, canvas: HTMLElement, private active: () => boolean, private rock: Rock = SHALE) {
     // WebGL makes the small copies of a picture before it has smoothed the edges, which leaves them empty, so it goes without smoothing.
     const smoothed = (renderer.backend as any).isWebGPUBackend ? 4 : 0, px = quality === 'high' ? 2048 : 1024, target = () => new THREE.RenderTarget(px, px, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, samples: smoothed, anisotropy: 8 });
@@ -48,12 +53,15 @@ export class FossilScene {
   /** Presses the animal into the rock and makes everything ready to draw. */
   async prepare(remains: Remains): Promise<void> {
     await texturesReady(); const key = JSON.stringify(remains); if (key !== this.shown) { this.press(remains); this.shown = key; (this.rock.films?.[remains.id] ?? this.rock.film).forEach((c, i) => this.tone[i].value.set(...c)); this.relief.value = this.rock.relief[remains.id] ?? 0.24; const soft = this.rock.soft.has(remains.id); this.low.value = soft ? 0.2 : 0.12; this.high.value = soft ? 0.44 : 0.85; }
-    this.time = 0; this.open = 0; this.yaw = 0; this.pitch = 1.02; this.zoom = 1; this.place(0);
+    this.time = 0; this.open = 0; this.real = this.whole = false; this.lit = this.bare = 0; if (this.rock.join !== undefined && !this.known) { this.known = new Known(qujingFlock(remains.id, 1, this.quality === 'high' ? 2.4 : 1.6)); this.scene.add(this.known.group); } this.yaw = 0; this.pitch = 1.02; this.zoom = 1; this.place(0);
     this.view ??= new View(this.renderer, this.scene, this.camera, this.quality);
     await this.renderer.compileAsync(this.scene, this.camera);
   }
   /** Skips the opening shot, for a fossil that has been seen before. */
-  settle(): void { this.time = 20; this.open = 1; }
+  settle(): void { this.time = Math.max(this.time, 20); this.open = 1; }
+  /** Lifts the animal out of the rock, to turn in the light, or lays it back. */
+  turn(real: boolean): void { if (real && !this.real) { this.whole = false; this.bare = -1.6; this.spin = 0.4; } this.real = real; }
+  /** True once the two pieces of the slab lie together. */ get joined(): boolean { return this.time > 14.1; }
 
   private press(remains: Remains): void {
     const { id, length, scar } = remains;
@@ -120,18 +128,25 @@ export class FossilScene {
     const rand = rng(seed), n = 9 + Math.floor(rand() * 4), corner: [number, number][] = []; for (let i = 0; i < n; i++) { const a = ((i + (rand() - 0.5) * 0.6) / n) * Math.PI * 2, d = r * (0.86 + rand() * 0.24); corner.push([Math.cos(a) * d * wide, Math.sin(a) * d * 0.94]); }
     const s = new THREE.Shape(); corner.forEach((c, i) => { const e = corner[(i + 1) % n], steps = 9; for (let j = 0; j < steps; j++) { const t = j / steps, w = j ? (rand() - 0.5) * r * 0.035 : 0, x = lerp(c[0], e[0], t) + w, y = lerp(c[1], e[1], t) + w * (rand() - 0.5) * 2; if (i + j === 0) s.moveTo(x, y); else s.lineTo(x, y); } }); s.closePath(); return s;
   }
-  private plate(seed: number, r: number, thick: number): THREE.BufferGeometry { return new THREE.ExtrudeGeometry(this.outline(seed, r), { depth: thick, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.02, bevelSegments: 1, curveSegments: 1 }).rotateX(-Math.PI / 2); }
+  /** One side of a slab that broke in two along `at`: 1 for the right-hand piece, -1 for the left. The break is ragged, and the same on both. */
+  private broken(s: THREE.Shape, at: number, side: 1 | -1): THREE.Shape {
+    const jag = (y: number) => at + (fbm(y * 0.9 + 40, 3, 4, 21) - 0.5) * 1.1 + 0.05 * Math.sin(y * 7), gap = 0.012 * side, over = (p: THREE.Vector2) => (p.x - jag(p.y)) * side, raw = s.getPoints(), out: THREE.Vector2[] = [];
+    raw.forEach((p, i) => { const q = raw[(i + 1) % raw.length], a = over(p), b = over(q); if (a >= 0) out.push(p); if (a >= 0 === b >= 0) return; const cut = p.clone().lerp(q, a / (a - b)); cut.x = jag(cut.y) + gap; out.push(cut); if (a < 0) return; const end = (() => { for (let j = 1; j < raw.length; j++) { const m = raw[(i + j) % raw.length], n = raw[(i + j + 1) % raw.length], c = over(m), d = over(n); if (c < 0 && d >= 0) return m.clone().lerp(n, c / (c - d)).y; } return cut.y; })(); for (let k = 1; k < 60; k++) { const y = lerp(cut.y, end, k / 60); out.push(new THREE.Vector2(jag(y) + gap, y)); } });
+    return new THREE.Shape(out);
+  }
+  private plate(seed: number, r: number, thick: number, side: 0 | 1 | -1 = 0): THREE.BufferGeometry { const whole = this.outline(seed, r); return new THREE.ExtrudeGeometry(side ? this.broken(whole, this.rock.join!, side) : whole, { depth: thick, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.02, bevelSegments: 1, curveSegments: 1 }).rotateX(-Math.PI / 2); }
 
   private build(): void {
     const s = this.scene, high = this.quality === 'high', grain = shaleTexture(high ? 512 : 256), rock = this.shale(grain, false), printed = this.shale(grain, true), rand = rng(77);
     const add = (parent: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, y: number) => { const mesh = new THREE.Mesh(g, m); mesh.position.y = y; mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh); return mesh; };
     // The lower half: thin sheets that step back towards the top. Its top face is at y = 0 and carries the fossil.
-    const base = new THREE.Group(); s.add(base); let y = 0;
-    for (let i = 0; i < 6; i++) { const h = [0.16, 0.1, 0.24, 0.14, 0.34, 0.3][i], g = this.plate(200 + i * 7, 6.15 + i * 0.17, h); if (i === 0) { g.translate(0, -h - 0.02, 0); add(base, g, printed, 0); y = -h - 0.02; } else { y -= h + 0.02; add(base, g, rock, y); } }
+    const base = new THREE.Group(), half = this.rock.join === undefined ? 0 : -1; s.add(base); let y = 0;
+    if (half) { let low = 0; for (let i = 0; i < 6; i++) { const h = [0.16, 0.1, 0.24, 0.14, 0.34, 0.3][i], g = this.plate(200 + i * 7, 6.15 + i * 0.17, h, 1); low -= h + 0.02; if (i === 0) { g.translate(0, low, 0); add(this.mate, g, printed, 0); } else add(this.mate, g, rock, low); } s.add(this.mate); }
+    for (let i = 0; i < 6; i++) { const h = [0.16, 0.1, 0.24, 0.14, 0.34, 0.3][i], g = this.plate(200 + i * 7, 6.15 + i * 0.17, h, half); if (i === 0) { g.translate(0, -h - 0.02, 0); add(base, g, printed, 0); y = -h - 0.02; } else { y -= h + 0.02; add(base, g, rock, y); } }
     // The upper half holds the matching print. It hinges on its far edge and comes to rest leaning back.
     this.lid.position.set(0, 0.02, -5.6); const upper = new THREE.Group(); upper.position.z = 5.6; this.lid.add(upper); s.add(this.lid); let top = 0;
-    for (let i = 0; i < 3; i++) { const h = [0.14, 0.2, 0.12][i], g = this.plate(i ? 230 + i * 5 : 200, 6.15 - i * 0.5, h); if (i === 0) { g.translate(0, 0.02, 0); add(upper, g, printed, 0); top = h + 0.03; } else { add(upper, g, rock, top); top += h + 0.02; } }
-    this.bar.position.set(-2.6, 0.03, 4.75); this.bar.rotation.y = 0.06; s.add(this.bar);
+    for (let i = 0; i < 3; i++) { const h = [0.14, 0.2, 0.12][i], g = this.plate(i ? 230 + i * 5 : 200, 6.15 - i * 0.5, h, half); if (i === 0) { g.translate(0, 0.02, 0); add(upper, g, printed, 0); top = h + 0.03; } else { add(upper, g, rock, top); top += h + 0.02; } }
+    this.bar.position.set(this.rock.join === undefined ? -2.6 : 0, 0.03, 4.75); this.bar.rotation.y = 0.06; s.add(this.bar);
 
     // The quarry floor: broken shale on a ledge, then the drop to the valley.
     const floor = -1.45, ledge = (x: number, z: number) => floor + (fbm(x / 9 + 50, z / 9 + 50, 4, 5) - 0.5) * 1.6 * smooth(4, 14, Math.hypot(x, z)) + 0.25 * (fbm(x + 90, z + 90, 2, 6) - 0.5) - smooth(-13, -30, z + 3 * Math.sin(x / 11)) * 26 - smooth(40, 90, Math.abs(x)) * 20 + smooth(26, 60, z) * 12;
@@ -183,11 +198,16 @@ export class FossilScene {
   private place(dt: number): void {
     const t = this.time, crane = smooth(2.6, 8.5, t), w = innerWidth, h = innerHeight, wide = w > h, cam = this.camera;
     // It cracks loose with a jolt, then swings open.
-    this.open = Math.max(this.open, 0.012 * smooth(1.7, 1.8, t) + 0.988 * smooth(2.2, 5.6, t)); this.lid.rotation.x = -this.open * 2.02;
+    this.open = Math.max(this.open, 0.012 * smooth(1.7, 1.8, t) + 0.988 * smooth(2.2, 5.6, t)); this.lid.rotation.x = -this.open * lerp(2.02, 3.0, this.lit);
     cam.aspect = w / h; const room = wide ? Math.min(1, ((w * 0.56) / h) * 0.95) : Math.min(1, w / (h * 0.44)) * 0.44, near = (6.7 * this.zoom) / (Math.tan((cam.fov * Math.PI) / 360) * room);
     const pitch = lerp(0.13, this.pitch, crane), yaw = lerp(0.5, this.yaw, crane), d = lerp(near * (wide ? 0.85 : 0.7), near, crane), mid = lerp(3.2, 0, crane);
     cam.position.set(Math.sin(yaw) * Math.cos(pitch) * d, mid + Math.sin(pitch) * d, Math.cos(yaw) * Math.cos(pitch) * d); cam.lookAt(0, mid + lerp(0.9, 0, crane), lerp(-3, -0.3, crane));
     const shift = smooth(5, 8, t); cam.setViewOffset(w, h, wide ? w * 0.2 * shift : 0, wide ? 0 : h * 0.26 * shift, w, h);
+    if (this.rock.join !== undefined) { const u = smooth(10.6, 14.1, t), far = 1 - u; this.mate.visible = t > 10.4; this.mate.position.set(far * 11, 0.02 + Math.sin(Math.min(1, u * 1.02) * Math.PI) * 1.5 + far * 1.2, far * 4); this.mate.rotation.set(far * 0.25, -far * 0.7, -far * 0.3); }
+    if (this.known) {
+      this.lit = damp(this.lit, this.real ? 1 : 0, 2.2, dt); const l = this.lit; this.known.group.visible = l > 0.01; this.spin += dt * 0.42 * l; this.bare = this.whole ? damp(this.bare, 0, 3, dt) : Math.min(1, this.bare + dt * 0.42);
+      if (l > 0.01) { const up = 3.4 * l; this.known.set({ x: 0, y: up, z: 0 }, 8.6 * smooth(0, 0.35, l), Math.PI / 2 + this.spin, smooth(0, 1, this.bare)); const p2 = lerp(this.pitch, clamp(this.pitch - 0.82, 0.05, 1.2), l), D = near * 0.92; cam.position.lerp(new THREE.Vector3(Math.sin(this.yaw) * Math.cos(p2) * D, up + Math.sin(p2) * D, Math.cos(this.yaw) * Math.cos(p2) * D), l); cam.lookAt(0, lerp(0, up - 0.1, l), -0.3 * (1 - l)); }
+    }
     if (this.view) { this.view.focus.value = damp(this.view.focus.value, d * 0.98, 6, dt); this.view.scale.value = lerp(2.4, 1.2, crane); }
   }
   render(dt: number): void { this.time += dt; this.place(dt); this.view?.render(); }
