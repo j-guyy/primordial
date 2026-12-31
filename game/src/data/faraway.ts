@@ -36,7 +36,7 @@ export const FARAWAY: FarCard[] = [
     ],
   },
   {
-    id: 'aegirocassis', name: 'Aegirocassis', full: 'Aegirocassis benmoulai', kind: 'Relative of Anomalocaris', where: 'Morocco', when: 'About 480 million years ago', size: 'More than 2 m long', lengthCm: 200,
+    id: 'farAegirocassis', name: 'Aegirocassis', full: 'Aegirocassis benmoulai', kind: 'Relative of Anomalocaris', where: 'Morocco', when: 'About 480 million years ago', size: 'More than 2 m long', lengthCm: 200,
     intro: 'A gentle giant that sieved tiny food out of the water, as the largest whales do today.',
     facts: [
       { text: 'Its front limbs carry combs of fine bristles, which suit straining the water, not catching prey.', evidence: 'inferred', source: AEGIR },

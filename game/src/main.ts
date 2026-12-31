@@ -177,7 +177,7 @@ async function main(): Promise<void> {
     if (guide.open || ending?.inDark || ending?.inRock) { ending?.update(dt, camera); if (ending?.running) sound.update(dt, { digging: 0, swimming: 0, threat: 0, size: 1 }); return; } // reading pauses the sea
     const input = controls.read(); play.eye.copy(camera.position); play.tick(dt);
     // Everything about the camera follows the size of the animal, so that a young one sees a bigger world.
-    const at = play.view, scale = at.scale; Object.assign(Flock.eye, { x: camera.position.x, y: camera.position.y, z: camera.position.z }); community.update(dt, at.position, [...play.dangers, ...(ending?.danger ?? []), { ...Flock.eye, speed: 0, reach: 3 + scale * 3 }], play.roam.near, play.roam.far, play.roam.edge); if (!ending?.running) apart.update(dt, bodies(), height); if (controls.enabled && play.life.alive && !ending?.running) naturalist.update(dt, at.position, scale, play.id); controls.scale = view.scale.value = snow.scale.value = scale;
+    const at = play.view, scale = at.scale; Object.assign(Flock.eye, { x: camera.position.x, y: camera.position.y, z: camera.position.z }); community.update(dt, at.position, [...play.dangers, ...(ending?.danger ?? []), { ...Flock.eye, speed: 0, reach: 3 + scale * 3 }], play.roam.near, play.roam.far, play.roam.edge); if (!ending?.running) apart.update(dt, bodies(), height); if (controls.enabled && play.life.alive && play.sees && !ending?.running) naturalist.update(dt, at.position, scale, play.id); controls.scale = view.scale.value = snow.scale.value = scale; const deep = Math.max(1300, scale * 260); if (Math.abs(camera.far - deep) > deep * 0.06) { camera.far = deep; camera.near = deep * 6.2e-5; camera.updateProjectionMatrix(); } // a giant sees as many of its own lengths as a small one
     const edge = (play.roam.edge > period.near.edge ? period.far : period.near).edge, out = Math.hypot(at.position.x, at.position.z) / edge; if (out < 1 - REACH) adrift = false; else if (!adrift && out > 1 - REACH * 0.6 && controls.enabled && !ending?.running) { adrift = true; hud.tip('The current is strong out here, and carries you back. Turn round to find more life.', 5); }
     terrain.follow(at.position.x, at.position.z); controls.update(dt, camera, at.position, at.yaw, Math.hypot(input.x, input.z) > 0.05, terrain, growth.obstacles);
     const sky = growth.weather?.(); if (sky) { if (!ending?.running) water.cloud(sky.murk, sky.dark, sky.warm); snow.flow.value.y -= (sky.fall ?? 0) * dt; sound.rumble(sky.roar); silt.wind.x = sky.x; silt.wind.z = sky.z; snow.flow.value.x += sky.x * dt; snow.flow.value.z += sky.z * dt; }
@@ -185,7 +185,7 @@ async function main(): Promise<void> {
     ending?.update(dt, camera); hud.flag('end', 'show', !!ending && play.life.adult && play.life.alive && !ending.running);
     // The way to food, until it has eaten twice, and the way to the river. Straight ahead of the camera is 0.
     const bearing = (way: number) => -wrapAngle(way - controls.yaw - Math.PI), l = play.life, meal = controls.enabled && l.alive && l.stage === 0 && l.eaten < 2 && hud.danger < 0.3 && !ending?.running ? play.forage() : null;
-    hud.scent(meal && !onScreen(probe2.set(meal.x, meal.y, meal.z)) ? bearing(Math.atan2(meal.x - at.position.x, meal.z - at.position.z)) : null); hud.river(play.river === null ? null : bearing(play.river));
+    hud.scent(meal && !onScreen(probe2.set(meal.x, meal.y, meal.z)) ? bearing(Math.atan2(meal.x - at.position.x, meal.z - at.position.z)) : null); if (play.aim) { hud.text('way', play.aim.label); hud.river(bearing(play.aim.way)); } else hud.river(play.river === null ? null : bearing(play.river));
     view.focus.value = Math.max(1.2, camera.position.distanceTo(at.position) - scale);
     if (at.steps !== steps) { sound.step((input.run ? 0.9 : 0.55) * at.weight); steps = at.steps; }
     sound.update(dt, { digging: at.digging, swimming: at.swimming, threat: hud.danger, size: scale });
@@ -211,6 +211,7 @@ async function main(): Promise<void> {
   // What a fossil leads on to: the next period, or what became of this one.
   const onward = $('onward'); let telling = false;
   if (era === 'ordovician') { onward.hidden = false; onward.textContent = 'What came next'; onward.onclick = async () => { if (telling) return; telling = true; space(true); try { await earth().tour(AFTER, teller); } finally { space(false); telling = false; } onward.focus({ preventScroll: true }); }; }
+  else if (era === 'fezouata') { onward.hidden = false; onward.textContent = 'Go on to Ohio, 32 million years later'; onward.onclick = () => travel('ohio', period.place); }
   else if (ending) { onward.hidden = false; onward.textContent = 'Go on to the Ordovician'; onward.onclick = () => travel('ohio', period.place); }
   // Back out to the whole Earth.
   keep = store; let roamed = !!title;

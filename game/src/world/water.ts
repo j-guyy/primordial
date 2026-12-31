@@ -1,10 +1,11 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraPosition, color, exp, float, fog, instancedBufferAttribute, mix, normalWorldGeometry, positionLocal, positionWorld, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4, sin, mod } from 'three/tsl';
-import { damp, rng } from '../core/noise.ts';
+import { attribute, cameraPosition, color, exp, float, Fn, fog, If, Loop, uniformArray, instancedBufferAttribute, mix, normalWorldGeometry, positionLocal, positionWorld, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4, sin, mod } from 'three/tsl';
+import { damp, lerp, rng } from '../core/noise.ts';
 import { rippleTexture } from './textures.ts';
 import type { Ground } from '../creature/walker.ts';
 
 type RGB = [number, number, number];
+const PALE_SKY = new THREE.Color(0xf2eee2), PALE_MUD = new THREE.Color(0x9a8a70), PALE_SUN = new THREE.Color(0xfff3dd);
 /** What the water of one level looks like. Colours are linear light. */
 export interface Climate {
   /** Water seen looking down, level and up. */
@@ -18,6 +19,7 @@ export interface Climate {
   ripple: number; shafts: number; snow: RGB;
   /** Strength of the film crew's lamp. */
   lamp: number;
+  /** A pale world without sight can be drawn over this sea (see `veil`): its colour. */ veil?: RGB;
 }
 /** Deep and dim: the foot of the Burgess Shale escarpment. */
 export const DIM: Climate = {
@@ -34,6 +36,19 @@ const dull = uniform(0);
 /** How brown the daylight is, 0 to 1, under a lid of muddy water. */
 const amber = uniform(0);
 export const waterColor = (y: any) => mix(clearWater(y), mix(vec3(0.045, 0.036, 0.025), vec3(0.15, 0.12, 0.082), smoothstep(-0.6, 0.9, y)), mud).mul(gloom.oneMinus()).mul(mix(vec3(1), vec3(1.05, 0.68, 0.34), amber));
+
+const RINGS = 12, none = () => Array.from({ length: RINGS }, () => new THREE.Vector4());
+/**
+ * What an animal without eyes knows of the world: only what it can touch is drawn, and everything beyond is a pale nothing through which
+ * tremors run as rings. `on` fades it in. Each ring has a middle, a radius and a strength, and then how much it means danger and how broad it is.
+ */
+export const veil = { on: uniform(0), here: uniform(new THREE.Vector3()), touch: uniform(4), /** Stronger colours for those who need them. */ clear: uniform(0), waves: uniformArray(none(), 'vec4'), kinds: uniformArray(none(), 'vec4'), rings: RINGS, /** A lane where the water is being pressed down: a place on it and its direction, half its width, and how strongly it is felt. */ lane: uniform(new THREE.Vector4()), half: uniform(1), press: uniform(0) };
+function veiled(pale: any): { colour: any; beyond: any } {
+  const felt = Fn(() => { const red = float(0).toVar(), blue = float(0).toVar(); If(veil.on.greaterThan(0.001), () => { Loop(RINGS, ({ i }: any) => { const w = veil.waves.element(i) as any, q = veil.kinds.element(i) as any, d = positionWorld.xz.sub(w.xy).length().sub(w.z), band = exp(d.mul(d).div(q.y.mul(q.y).max(1e-5)).negate()).mul(w.w); red.addAssign(band.mul(q.x)); blue.addAssign(band.mul(q.x.oneMinus())); }); }); return vec3(red.mul(2.4).min(1), blue.mul(1.7).min(1), 0); })() as any;
+  const L = veil.lane as any, off = positionWorld.x.sub(L.x).mul(L.w).sub(positionWorld.z.sub(L.y).mul(L.z)).abs(), lane = smoothstep(veil.half.mul(1.12), veil.half.mul(0.86), off).mul(veil.press);
+  const strong = veil.clear.mul(0.12).add(0.88), r = felt.x.mul(strong), b = felt.y.mul(strong), away = positionWorld.sub(veil.here).length();
+  return { colour: mix(mix(mix(pale, vec3(0.13, 0.085, 0.08), lane.mul(0.62)), vec3(0.1, 0.2, 0.42), b), vec3(0.23, 0.012, 0), r), beyond: smoothstep(veil.touch, veil.touch.mul(2.1), away).max(r.max(b).mul(0.85)).max(lane.mul(0.45)) };
+}
 
 /**
  * The light. At the foot of the Burgess Shale escarpment, fossil algae suggest that some sunlight got through, but far
@@ -58,7 +73,8 @@ export class Water {
     if (climate.shafts) { this.shafts = lightShafts(climate); scene.add(this.shafts.mesh); }
     scene.backgroundNode = vec4(waterColor(normalWorldGeometry.y), 1);
     const away = positionWorld.sub(cameraPosition), dist = away.length();
-    scene.fogNode = fog(waterColor(away.div(dist).y), float(1).sub(exp(dist.mul(this.haze.negate()))));
+    const thick = float(1).sub(exp(dist.mul(this.haze.negate())));
+    if (climate.veil) { const pale = vec3(...climate.veil), v = veiled(pale); scene.backgroundNode = vec4(mix(waterColor(normalWorldGeometry.y), pale, veil.on), 1); scene.fogNode = fog(mix(waterColor(away.div(dist).y), v.colour, veil.on), mix(thick, v.beyond, veil.on)); } else scene.fogNode = fog(waterColor(away.div(dist).y), thick);
 
     const heaven = new THREE.Scene(), dome = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide });
     const up = normalWorldGeometry.y.negate();
@@ -83,7 +99,7 @@ export class Water {
 
   update(dt: number, focus: THREE.Vector3, camera: THREE.Camera, scale = 1): void {
     this.fit(scale); const big = Math.max(1, scale), light = (1 - gloom.value) * (1 - mud.value * 0.6) * (1 - dull.value * 0.3);
-    const W = this.climate; this.haze.value = W.haze / Math.pow(big, 0.65) + (0.13 / big) * mud.value ** 2; this.sun.intensity = this.power.value = W.sunlight * light; if (this.shafts) { this.shafts.centre.value.copy(focus); this.shafts.scale.value = scale; this.shafts.power.value = light * (1 - dull.value); } const far = Math.max(1, scale);
+    const W = this.climate; this.haze.value = W.haze / Math.pow(big, 0.65) + (0.13 / big) * mud.value ** 2; const v = W.veil ? veil.on.value : 0; this.sun.intensity = this.power.value = lerp(W.sunlight * light, 2.6, v); if (this.shafts) { this.shafts.centre.value.copy(focus); this.shafts.scale.value = scale; this.shafts.power.value = light * (1 - dull.value); } const far = Math.max(1, scale);
     this.sun.position.copy(focus).add(new THREE.Vector3(14, 52, -9).multiplyScalar(far)); this.sun.target.position.copy(focus);
     this.level = damp(this.level, this.lampOn ? 1 : 0, 4, dt);
     const to = focus.clone().sub(camera.position), side = new THREE.Vector3(to.z, 0, -to.x).normalize(), d = to.length();
@@ -91,8 +107,8 @@ export class Water {
     const want = camera.position.clone().addScaledVector(side, d * 0.95 + 3 * scale).add(new THREE.Vector3(0, d * 0.5 + 6 * scale, 0)).addScaledVector(to, 0.25);
     this.lamp.position.lerp(want, this.lamp.position.lengthSq() === 0 ? 1 : 1 - Math.exp(-3 * dt));
     this.lamp.target.position.copy(focus);
-    this.lamp.intensity = light * this.level * 6.2 * W.lamp * Math.pow(Math.max(8 * scale, this.lamp.position.distanceTo(focus)), 1.1);
-    this.scene.environmentIntensity = W.fill * light; this.sky.intensity = W.skylight * light;
+    this.lamp.intensity = (1 - v) * light * this.level * 6.2 * W.lamp * Math.pow(Math.max(8 * scale, this.lamp.position.distanceTo(focus)), 1.1);
+    this.scene.environmentIntensity = lerp(W.fill * light, 0.7, v); this.sky.intensity = lerp(W.skylight * light, 1.25, v); if (W.veil) { this.sky.color.set(W.sky).lerp(PALE_SKY, v); this.sky.groundColor.set(W.bounce).lerp(PALE_MUD, v); this.sun.color.set(W.sun).lerp(PALE_SUN, v); }
   }
 }
 
@@ -122,7 +138,7 @@ export function marineSnow(count: number, tint: RGB = DIM.snow): { mesh: THREE.S
   m.scaleNode = s.w.pow(5).mul(0.085).add(0.018).mul(scale.mul(0.6).add(0.4));
   const d = uv().sub(0.5).length(), edge = p.length().div(span.div(2));
   m.colorNode = vec4(vec3(...tint), 1);
-  m.opacityNode = smoothstep(0.5, 0.1, d).mul(0.34).mul(smoothstep(1, 0.7, edge)).mul(smoothstep(3, 8, p.add(centre).sub(cameraPosition).length().div(scale)));
+  m.opacityNode = smoothstep(0.5, 0.1, d).mul(veil.on.oneMinus()).mul(0.34).mul(smoothstep(1, 0.7, edge)).mul(smoothstep(3, 8, p.add(centre).sub(cameraPosition).length().div(scale)));
   const mesh = new THREE.Sprite(m as any); mesh.count = count; mesh.frustumCulled = false;
   return { mesh, centre, scale, flow };
 }

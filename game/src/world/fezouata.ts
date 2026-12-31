@@ -1,0 +1,196 @@
+import * as THREE from 'three/webgpu';
+import { attribute, cameraViewMatrix, float, mix, mx_fractal_noise_float, normalWorldGeometry, positionWorld, smoothstep, texture, time, uniform, uv, vec3, vec4 } from 'three/tsl';
+import { clamp, damp, fbm, lerp, noise2, rng, smooth, wrapAngle } from '../core/noise.ts';
+import { leptomitus } from '../creature/delta.ts';
+import { emptyShell, fezouataFlock } from '../creature/fezouata.ts';
+import { Kit, type Flock } from '../creature/kit.ts';
+import type { Company } from '../game/chapter.ts';
+import { Clouds, NODES, type Cloud } from '../game/clouds.ts';
+import type { Diet } from '../game/needs.ts';
+import type { Body } from './apart.ts';
+import { away, wanderer } from './bodies.ts';
+import type { Local } from './community.ts';
+import { Dust } from './dust.ts';
+import { Dwellers, type Folk, type Species } from './dwellers.ts';
+import type { Obstacle } from './flora.ts';
+import { Lying, plain, type Spot } from './orsten.ts';
+import type { Danger } from './shoal.ts';
+import { Solids, type Bulk } from './solid.ts';
+import { Storm } from './storm.ts';
+import { maskTexture, mudTexture } from './textures.ts';
+import type { Floor, Terrain } from './terrain.ts';
+import { veil, type Climate } from './water.ts';
+
+/** Cold, clear-ish water about 70 m down under a polar summer sky. How clear it was and what colour it had are our guess. */
+export const COLD: Climate = {
+  below: [0.012, 0.045, 0.055], level: [0.04, 0.15, 0.175], above: [0.2, 0.52, 0.55], haze: 0.0085, sun: 0xe6f4f0, sunlight: 3, sky: 0x8fc8d0, bounce: 0x4f5a50, skylight: 0.85, fill: 0.62,
+  mirror: [[0.03, 0.05, 0.05], [0.07, 0.2, 0.22], [0.7, 1.1, 1.1]], exposure: 1.3, ripple: 0, shafts: 0.07, snow: [0.55, 0.68, 0.66], lamp: 0.7, veil: [0.44, 0.42, 0.37],
+};
+/** A plain of fine silt, burrowed all over, with hardly a slope anywhere. */
+function height(x: number, z: number): number {
+  const X = x + 40000, Z = z + 40000, pit = noise2(X / 3.1, Z / 3.1, 14); return (fbm(X / 900, Z / 900, 2, 3) - 0.5) * 22 + (fbm(X / 120, Z / 120, 2, 13) - 0.5) * 5 + (fbm(X / 17, Z / 17, 2, 23) - 0.5) * 1.5 + (fbm(X / 3.4, Z / 3.4, 2, 33) - 0.5) * 0.34 - 0.24 * smooth(0.74, 0.92, pit);
+}
+/** Pale silt that burrowers have turned over, and black mud without oxygen just under it. */
+function mud(size: number): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial(), grain = mudTexture(size), mask = maskTexture(size), p = positionWorld.xz, a = texture(grain, p.div(7.3)), b = texture(grain, p.yx.div(31).add(0.37)), c = texture(grain, p.div(190).add(0.2)), big = texture(mask, p.div(410)), mid = texture(mask, p.yx.div(58).add(0.31));
+  const dug = smoothstep(0.1, 0.8, attribute('dug', 'float')), tone = a.a.mul(0.4).add(b.a.mul(0.35)).add(big.g.mul(0.35)), silt = mix(vec3(0.105, 0.11, 0.09), vec3(0.32, 0.31, 0.245), smoothstep(0.3, 0.9, tone)), film = smoothstep(0.5, 0.74, mid.r.add(a.a.sub(0.5).mul(0.4)));
+  m.colorNode = vec4(mix(mix(silt, silt.mul(vec3(0.66, 0.72, 0.5)), film.mul(0.6)), mix(vec3(0.02, 0.021, 0.022), vec3(0.055, 0.055, 0.052), a.a), dug), 1); m.roughnessNode = mix(float(0.95), float(0.72), dug); m.metalness = 0;
+  const bump = a.xy.sub(0.5).mul(0.8).add(b.xy.sub(0.5).yx.mul(0.75)).add(c.xy.sub(0.5).mul(0.7)); m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
+}
+export const SILT_FLOOR: Floor = { size: 260, cells: 520, deep: 0.9, heap: 0.5, height, material: mud, span: 21000, coarse: 60 };
+
+const FOLK: Species[] = [
+  { id: 'ampyx', style: 'file', length: [1.6, 2.2], count: 27, high: [0, 0], pace: 2.4, kick: 0, beat: 4, side: 0, groups: 3, lift: 0.02 },
+  { id: 'asaphellus', style: 'walk', length: [4, 6.5], count: 7, high: [0, 0], pace: 3, kick: 0, beat: 4, side: 0, lift: 0.045 },
+  { id: 'anacheirurus', style: 'walk', length: [3, 5], count: 6, high: [0, 0], pace: 3.4, kick: 0, beat: 3, side: 0, lift: 0.045 },
+  { id: 'megistaspis', style: 'walk', length: [21, 28], count: 2, high: [0, 0], pace: 3.6, kick: 0, beat: 6, side: 0, lift: 0.035 },
+  { id: 'marrellid', style: 'zip', length: [1.2, 2.4], count: 11, high: [0.8, 7], pace: 3, kick: 12, beat: 1.4, side: 0 },
+  { id: 'setapedites', style: 'hop', length: [0.4, 0.7], count: 44, high: [0.1, 0.5], pace: 0.8, kick: 3, beat: 1.8, side: 0 },
+  { id: 'cephalopod', style: 'zip', length: [3, 5], count: 10, high: [10, 70], pace: 4, kick: 17, beat: 2.2, side: 0 },
+  { id: 'babinka', style: 'stand', length: [0.7, 1.5], count: 30, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, lift: 0.08 },
+  { id: 'selkirkia', style: 'lie', length: [2, 4], count: 13, high: [0, 0], pace: 0, kick: 0, beat: 5, side: 0 },
+  { id: 'rhopalocystis', style: 'stand', length: [2, 3.6], count: 16, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, lift: 0.4 },
+  { id: 'villebrunaster', style: 'stand', length: [2, 4], count: 8, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, lift: 0 },
+  { id: 'calvapilosa', style: 'walk', length: [1.5, 7], count: 5, high: [0, 0], pace: 0.5, kick: 0, beat: 6, side: 0, lift: 0 },
+  { id: 'plumulites', style: 'walk', length: [1.6, 3], count: 7, high: [0, 0], pace: 1.6, kick: 0, beat: 3, side: 0, lift: 0.02 },
+];
+/** How they live. The ploughing trilobite left furrows (doi.org/10.1038/srep39728); the rest, and every number, is our guess. */
+const DIETS: Record<string, Diet> = {
+  ampyx: { lasts: 80, fills: 14, range: 40, wakes: 240, rests: 10 }, asaphellus: { lasts: 90, fills: 20, range: 34, wakes: 220, rests: 14 }, anacheirurus: { lasts: 110, fills: 14, range: 30, hunts: ['plumulites', 'setapedites'], sight: 18, chase: 8, wakes: 220, rests: 12 }, megistaspis: { lasts: 70, fills: 26, range: 60, wakes: 300, rests: 10 },
+  marrellid: { lasts: 60, fills: 14, range: 30, wakes: 200, rests: 10 }, setapedites: { lasts: 45, fills: 10, range: 12, wakes: 200, rests: 8 }, cephalopod: { lasts: 130, fills: 1, range: 0, hunts: ['setapedites', 'marrellid'], sight: 40, chase: 7, wakes: 200, rests: 12 }, calvapilosa: { lasts: 90, fills: 20, range: 14, wakes: 300, rests: 20 }, plumulites: { lasts: 80, fills: 14, range: 20, wakes: 220, rests: 12 },
+};
+const FEZOUATA: Folk = { species: FOLK, diets: DIETS, flock: fezouataFlock, dim: () => 0.5 };
+const BULKS: Record<string, Bulk> = {
+  ampyx: { front: 0.5, back: 0.5, wide: 0.32, tall: 0.1 }, asaphellus: { front: 0.5, back: 0.5, wide: 0.3, tall: 0.09 }, anacheirurus: { front: 0.5, back: 0.5, wide: 0.27, tall: 0.09 }, megistaspis: { front: 0.5, back: 0.5, wide: 0.27, tall: 0.09 }, marrellid: { front: 0.4, back: 0.45, wide: 0.24, tall: 0.09 }, setapedites: { front: 0.5, back: 0.4, wide: 0.28, tall: 0.12 }, cephalopod: { front: 0.45, back: 0.5, wide: 0.08, tall: 0.08 },
+  babinka: { front: 0.4, back: 0.4, wide: 0.2, tall: 0.3 }, rhopalocystis: { front: 0.14, back: 0.14, wide: 0.14, tall: 0.4 }, calvapilosa: { front: 0.5, back: 0.5, wide: 0.2, tall: 0.12 }, plumulites: { front: 0.5, back: 0.5, wide: 0.17, tall: 0.08 },
+};
+
+const FOOD = [0.86, 0.8, 0.36], SILT = [0.36, 0.27, 0.19], TRAIL = 40, MOST = 19;
+/** What takes food out of the water: where its net is, how far it reaches and how strongly it draws, 0 to 1. */
+export interface Net { x: number; y: number; z: number; reach: number; pull: number; slow: number }
+/** Paints the clouds of food and silt, speck by speck, and lets nets draw them in. */
+class CloudPainter {
+  readonly group = new THREE.Group(); private specks: Dust; private haze: Dust; private near = uniform(10); private far = uniform(30); private per: number; private seat: Float32Array; private wake: Float32Array; private took = new Map<string, Float32Array>(); private r = rng(4); /** Fades them all out and in, for when one sea of clouds gives way to another. */ fade = 1;
+  constructor(low: boolean) {
+    const per = this.per = low ? 44 : 84, r = this.r, gauss = () => Math.sqrt(-2 * Math.log(1 - r() * 0.999)) * Math.cos(r() * 6.283); this.specks = new Dust(MOST * (NODES * per + TRAIL), { near: this.near }); this.haze = new Dust(MOST * NODES, { near: this.far, soft: 0 }); this.group.add(this.haze.mesh, this.specks.mesh);
+    this.seat = new Float32Array(NODES * per * 5); for (let i = 0; i < this.seat.length; i += 5) { const wide = r() < 0.78 ? 0.62 : 2.1; this.seat.set([r(), gauss() * wide, gauss() * wide, gauss() * wide, 0.5 + r() ** 3 * 1.3], i); } this.wake = Float32Array.from({ length: TRAIL * 4 }, () => r());
+  }
+  forget(): void { this.took.clear(); }
+  update(dt: number, eye: { x: number; y: number; z: number }, sea: Clouds, t: number, nets: Net[], scale: number, reach: number): void {
+    const { seat, wake, per, r } = this, S = sea.S, big = per < 60 ? 1.25 : 1; this.near.value = 2.8 * scale; this.far.value = 9.5 * scale;
+    if (this.fade > 0.01) for (const c of sea.near(eye, t)) {
+      if (Math.hypot(c.middle.x - eye.x, c.middle.z - eye.z) > reach + 260 * S) continue;
+      const colour = c.silt ? SILT : FOOD, L = c.nodes, thin = lerp(0.35, 1, Math.min(1, c.rich)) * this.fade; let gone = this.took.get(c.key); if (!gone) this.took.set(c.key, gone = new Float32Array(NODES * per));
+      const drawn = nets.filter((n) => n.pull > 0.1 && Math.hypot(c.middle.x - n.x, c.middle.z - n.z) < 230 * S + n.reach);
+      for (let q = 0; q < NODES; q++) {
+        const a = L[q], b = L[Math.min(NODES - 1, q + 1)], end = Math.min(1, 0.35 + Math.min(q, NODES - 1 - q) * 0.35), w = c.core * end, by = drawn.filter((n) => Math.hypot(a.x - n.x, a.y - n.y, a.z - n.z) < n.reach + 70 * S), count = c.rich < 0.9 ? per * 0.5 : per;
+        for (let i = 0; i < count; i++) {
+          const id = q * per + i, e = id * 5, u = seat[e]; let g = gone[id]; if (g >= 1) continue; let x = a.x + (b.x - a.x) * u + seat[e + 1] * w, y = a.y + (b.y - a.y) * u + seat[e + 2] * w * 0.8, z = a.z + (b.z - a.z) * u + seat[e + 3] * w;
+          for (const n of by) { const dx = n.x - x, dy = n.y - y, dz = n.z - z; if (g > 0 || (dx * dx + dy * dy + dz * dz < n.reach * n.reach && r() < dt * (c.silt ? 2.2 : 3.2) * n.pull)) { g = gone[id] = Math.min(1, g + dt * 2.6 / n.slow); const f = g * g; x += dx * f; y += dy * f; z += dz * f; break; } }
+          this.specks.add(x, y, z, 0.8 * S * seat[e + 4] * big, colour, (c.silt ? 0.62 : 0.85) * (1 - g * 0.5) * thin);
+        }
+        this.haze.add(a.x, a.y, a.z, c.core * 3.7 * end, colour, (c.silt ? 0.34 : 0.3) * (0.25 + 0.75 * c.left[q]) * thin * (c.rich < 0.9 ? 0.45 : 1));
+      }
+      if (c.key[0] === 'b') continue; // Stragglers stream out behind, thicker towards the cloud they came from.
+      const f = sea.flow(c.layer), fl = Math.hypot(f.x, f.z); for (let i = 0; i < TRAIL; i++) { const e = i * 4, u = wake[e] ** 1.7, d = (60 + u * 420) * S; this.specks.add(c.middle.x - f.x / fl * d + (wake[e + 1] - 0.5) * (90 + 200 * u) * S, c.middle.y + (wake[e + 2] - 0.5) * (40 + 90 * u) * S, c.middle.z - f.z / fl * d + (wake[e + 3] - 0.5) * (90 + 200 * u) * S, 0.8 * S, colour, 0.75 * (1 - u * 0.6) * thin); }
+    }
+    this.specks.send(); this.haze.send();
+  }
+}
+
+export interface Drifter extends Local { yaw: number; pitch: number; speed: number; phase: number; net: number; seat: number; ride: string; way: number; skip: number; crowd: boolean; roll: number }
+/** Everything that lives off the clouds: big filter feeders that follow them and use them up, and floating colonies that hang where they are thickest. */
+export class Drift {
+  readonly root = new THREE.Group(); readonly list: Drifter[] = []; private flocks: Record<string, Flock> = {}; private kinds: Record<string, Drifter[]> = {}; private rand = rng(61); /** Where a great bloom draws the giants together. */ bloom: { x: number; z: number } | null = null; /** How far away they may be before they turn up somewhere else. */ reach = 900;
+  constructor(detail: number) {
+    const add = (id: string, count: number, length: () => number, crowd = 0) => { this.kinds[id] = Array.from({ length: count }, (_, i) => ({ id, x: 0, y: -900, z: 0, length: length(), yaw: 0, pitch: 0, speed: 0, phase: this.rand() * 9, net: 0, seat: 0, ride: '', way: 1, skip: i, crowd: i >= count - crowd, roll: 0 })); this.list.push(...this.kinds[id]); this.flocks[id] = fezouataFlock(id, count, detail); this.root.add(this.flocks[id].mesh); };
+    add('aegirocassis', 7, () => 170 + this.rand() * 50, 5); add('pseudoangustidontus', 2, () => 45 + this.rand() * 25); add('sagenograptus', 14, () => 5 + this.rand() * 7); for (const f of Object.values(this.flocks)) f.room = 0.35;
+  }
+  place(x: number, z: number): void { for (const d of this.list) { d.ride = ''; if (d.id !== 'sagenograptus') this.put(d, x, z, d.crowd ? 0.4 : 0.75); } }
+  private put(d: Drifter, x: number, z: number, near: number): void { const a = this.rand() * 6.283, r = this.reach * lerp(near, 1, this.rand()); d.x = x + Math.cos(a) * r; d.z = z + Math.sin(a) * r; d.y = 160 + this.rand() * 260; d.yaw = a + Math.PI + (this.rand() - 0.5); d.ride = ''; d.speed = 10; }
+  *near(): Generator<Drifter> { for (const d of this.list) if (d.length && d.y > -500) yield d; }
+  update(dt: number, me: { x: number; y: number; z: number }, sea: Clouds, t: number, floor: (x: number, z: number) => number, top: number, shown: boolean): void {
+    // Colonies hang in the thick middles of the clouds that pay, so they show from afar where to go.
+    const near = shown ? sea.near(me, t).filter((c) => !c.silt && c.rich > 0.9).sort((a, b) => Math.hypot(a.middle.x - me.x, a.middle.z - me.z) - Math.hypot(b.middle.x - me.x, b.middle.z - me.z)) : [];
+    this.kinds.sagenograptus.forEach((d, i) => { const c = near[Math.floor(i / 3)]; if (!c) { d.y = -900; this.flocks.sagenograptus.set(i, d, 0, 0, 0, 0, 0); return; } const n = c.nodes[(i * 5 + (c.seed % 7)) % NODES], a = i * 2.4 + t * 0.03, w = c.core * (0.4 + (i % 3) * 0.35); d.x = n.x + Math.cos(a) * w; d.y = n.y + Math.sin(i * 1.7 + t * 0.12) * w * 0.7; d.z = n.z + Math.sin(a) * w; d.phase += dt * 1.6; this.flocks.sagenograptus.set(i, d, d.length * Math.sqrt(sea.S), a, 0.1 * Math.sin(t * 0.3 + i), d.phase, 0.3, 0, 0, 0.12 * Math.sin(t * 0.23 + i * 2)); });
+    for (const id of ['aegirocassis', 'pseudoangustidontus']) this.kinds[id].forEach((d, i) => {
+      const F = this.flocks[id]; if (!shown || (d.crowd && !this.bloom)) { d.y = -900; F.set(i, d, 0, 0, 0, 0, 0); return; } if (d.y < -500) this.put(d, me.x, me.z, d.crowd ? 0.4 : 0.8);
+      if (!d.crowd && Math.hypot(d.x - me.x, d.z - me.z) > this.reach * 1.25) this.put(d, me.x, me.z, 0.85); let to = { x: d.x + Math.sin(d.yaw) * 400, y: 260, z: d.z + Math.cos(d.yaw) * 400 }; const quick = Math.sqrt(d.length / 20); let on = false;
+      if (d.crowd && this.bloom) { const a = t * 0.05 + d.skip * 1.25, r = 230 + 70 * (d.skip % 3); to = { x: this.bloom.x + Math.cos(a) * r * 1.3, y: sea.level(d.skip % 3), z: this.bloom.z + Math.sin(a) * r * 1.3 }; if (Math.hypot(to.x - d.x, to.z - d.z) > this.reach * 2) this.put(d, this.bloom.x, this.bloom.z, 0.3); on = true; }
+      else {
+        const all = sea.near(d, t).filter((c) => !c.silt && c.rich > 0.5); let c: Cloud | undefined = all.find((c) => c.key === d.ride);
+        if (!c) { c = all.sort((a, b) => Math.hypot(a.middle.x - d.x, a.middle.z - d.z) - Math.hypot(b.middle.x - d.x, b.middle.z - d.z))[Math.min(all.length - 1, d.skip % 3 + (this.rand() < 0.4 ? 1 : 0))]; if (c) { d.ride = c.key; const a = c.nodes[0], b = c.nodes[NODES - 1]; d.way = Math.hypot(a.x - d.x, a.z - d.z) < Math.hypot(b.x - d.x, b.z - d.z) ? 1 : -1; d.seat = d.way > 0 ? 0 : NODES - 1; } }
+        if (c) { const n = c.nodes[clamp(d.seat, 0, NODES - 1)]; to = n; const s = Math.hypot(n.x - d.x, n.z - d.z); on = s < 170 * sea.S; if (s < d.length * 0.4 + 24) { c.left[clamp(d.seat, 0, NODES - 1)] *= 0.62; d.seat += d.way; if (d.seat < 0 || d.seat >= NODES) { d.ride = ''; d.skip = Math.floor(this.rand() * 4); } } }
+      }
+      // They go round the player rather than through them, and keep out of a storm's silt.
+      const dx = d.x - me.x, dz = d.z - me.z, dist = Math.hypot(dx, dz), wary = dist < d.length * 1.1 && Math.abs(d.y - me.y) < d.length * 0.5; const way = wary ? Math.atan2(dx, dz) : Math.atan2(to.x - d.x, to.z - d.z), turn = clamp(wrapAngle(way - d.yaw) * 0.9, -0.5, 0.5); d.yaw += turn * dt; d.roll = damp(d.roll, -turn * 0.5, 1.5, dt); d.net = damp(d.net, on ? 1 : 0, 1.4, dt); d.speed = damp(d.speed, lerp(25, 15, d.net) * quick, 0.8, dt);
+      const low = Math.max(floor(d.x, d.z) + d.length * 0.3, top + d.length * 0.2), rise = clamp((Math.max(to.y, low) - d.y) * 0.4, -9 * quick, 9 * quick); d.y += rise * dt; d.pitch = damp(d.pitch, clamp(Math.atan2(rise, d.speed), -0.35, 0.35), 1.2, dt); d.x += Math.sin(d.yaw) * d.speed * dt; d.z += Math.cos(d.yaw) * d.speed * dt; d.phase += dt * (1 + d.speed / (17 * quick) * 3) / Math.pow(d.length / 20, 0.36) * 2.4;
+      F.set(i, d, d.length, d.yaw, d.pitch, d.phase, 0.75, d.net, clamp(-turn * 0.2, -0.2, 0.2), d.roll);
+    });
+  }
+  *outlines(): Generator<Body> { for (const d of this.near()) if (d.id !== 'sagenograptus') yield { at: d, x: d.x, y: d.y, z: d.z, yaw: d.yaw, pitch: d.pitch, front: d.length * 0.5, back: d.length * 0.5, wide: d.length * 0.13, tall: d.length * 0.09, turn: (by) => { d.yaw += by; } }; }
+}
+
+/** The top of the layer of silt that a storm stirs up. Whoever swims above it looks down on a rolling sheet. */
+class Sheet {
+  readonly mesh: THREE.Mesh; private cover = uniform(0); private size = uniform(1);
+  constructor() {
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), p = (positionWorld.xz as any).div(this.size), roll = (mx_fractal_noise_float((vec3 as any)(p.x.div(17), p.y.div(17), time.mul(0.14)), 4) as any).mul(0.5).add(0.5), fine = (mx_fractal_noise_float((vec3 as any)(p.x.div(4.4), p.y.div(4.4), time.mul(0.35)), 3) as any).mul(0.5).add(0.5), away = uv().sub(0.5).length().mul(2);
+    m.colorNode = vec4(mix(vec3(0.045, 0.042, 0.034), vec3(0.23, 0.2, 0.15), smoothstep(0.25, 0.85, roll.mul(0.6).add(fine.mul(0.4)))), 1); m.opacityNode = smoothstep(float(1).sub(this.cover.mul(1.25)), float(1.3).sub(this.cover.mul(1.25)), roll.mul(0.7).add(fine.mul(0.3))).mul(smoothstep(1, 0.5, away)).mul(0.92);
+    this.mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), m); this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 1;
+  }
+  update(eye: THREE.Vector3, scale: number, cover: number, top: number): void { this.mesh.visible = cover > 0.02; this.cover.value = cover; this.size.value = scale; this.mesh.position.set(eye.x, top, eye.z); this.mesh.scale.setScalar(150 * Math.max(1, scale) ** 0.75); }
+}
+
+/** What the animals here share: the clouds of food and who lives off them, the storms, and everybody on the mud. */
+export class FezouataCompany implements Company {
+  readonly root = new THREE.Group(); readonly storm = new Storm(); readonly small: Dwellers; readonly drift: Drift; readonly painter: CloudPainter; clouds = new Clouds(40, 5); /** Seconds that the clouds have drifted. */ time = 0; readonly nets: Net[] = []; /** The hunters of whoever is being played. */ near: Local[] = []; /** Whether storms may come up. */ running = false; /** How large the player sees the world. */ scale = 1; me = new THREE.Vector3();
+  /** Patches of stirred-up silt that hide whatever is inside: where, how wide and for how long. */ readonly murk: { x: number; y: number; z: number; r: number; left: number }[] = [];
+  /** Smells, food and trails for an animal without eyes. */ readonly felt: Dust; /** How large an animal without eyes is, for how close to the camera these fade away. */ readonly lens = uniform(1); readonly crumbs: Dust; readonly marks: Dust; private clock = 0; private ground: Terrain; private next: Clouds | null = null; private plough = 0;
+  constructor(terrain: Terrain, solids: Solids, low: boolean) {
+    this.ground = terrain; this.small = new Dwellers(terrain, solids, low ? 0.5 : 0.9, low ? 0.72 : 1, rng(478), FEZOUATA); this.drift = new Drift(low ? 0.6 : 1); this.painter = new CloudPainter(low);
+    this.felt = new Dust(420, { near: this.lens.mul(3), soft: 0, fog: false }); this.crumbs = new Dust(480, { near: this.lens.mul(2), soft: 0.2 }); this.marks = new Dust(70, { near: this.lens.mul(2), soft: 0.12, fog: false, tall: 0.45 }); this.root.add(this.small.root, this.drift.root); this.storm.wait = 150;
+  }
+  /** Above this a swimmer is clear of a storm's silt. */
+  get top(): number { return this.ground.height(this.me.x, this.me.z) + 30 + 34 * Math.pow(this.scale, 0.8); }
+  /** How deep in a storm's silt a height is, 0 to 1. */
+  buried(y: number): number { return clamp(this.storm.murk * 2.4) * smooth(this.top, this.top - 5 * this.scale - 4, y); }
+  /** The clouds for an animal of this length. The old ones fade away and the new ones begin where it is. */
+  cast(length: number, at: { x: number; z: number }, thin: boolean, now = false): void { const n = new Clouds(length, Math.floor(Math.random() * 900) + 1); n.thin = thin; n.ox = at.x - n.cell * 0.5; n.oz = at.z - n.cell * 0.5; const f = n.flow(1); n.ox -= f.x * this.time; n.oz -= f.z * this.time; if (now) { this.clouds = n; this.next = null; this.painter.fade = 1; this.painter.forget(); } else this.next = n; }
+  /** Whether the clouds are just being changed. */ get changing(): boolean { return !!this.next; }
+  *all(): Generator<Local> { yield* this.near; yield* this.small.locals(); yield* this.drift.near(); }
+  gather(x: number, z: number, near: number, far: number, edge: number): void { this.me.set(x, 0, z); this.small.gather(x, z, near, Math.min(far, 420), edge); this.drift.place(x, z); this.murk.length = 0; }
+  update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void {
+    this.clock += dt; this.time += dt; this.me.copy(me); const S = this.storm; S.update(dt, this.running || S.phase !== 'calm'); for (const m of this.murk) m.left -= dt; while (this.murk[0]?.left <= 0) this.murk.shift();
+    const P = this.painter; if (this.next) { P.fade = Math.max(0, P.fade - dt / 1.2); if (P.fade <= 0) { this.clouds = this.next; this.next = null; P.forget(); } } else P.fade = Math.min(1, P.fade + dt / 1.6);
+    this.small.update(dt, me, dangers, near, Math.min(far, 420), edge); const shown = veil.on.value < 0.6; this.drift.reach = 420 * Math.pow(Math.max(1, this.scale), 0.65); this.drift.update(dt, me, this.clouds, this.time, (x, z) => this.ground.height(x, z), S.murk > 0.15 ? this.top : -1e3, shown);
+    // The ploughing trilobite shoves its head through the mud, and turns up food behind it.
+    if ((this.plough -= dt) < 0) { this.plough = 0.25; for (const t of this.small.list) if (t.id === 'megistaspis' && t.gone <= 0 && t.speed > 1 && t.need.doing === 'feed' && Math.hypot(t.x - me.x, t.z - me.z) < 120) { const h = t.length * 0.4; this.ground.dig(t.x + Math.sin(t.yaw) * h, t.z + Math.cos(t.yaw) * h, t.length * 0.24, 0.35, 0.7); if (Math.random() < 0.05) this.small.pasture.drop(t.x - Math.sin(t.yaw) * t.length, t.z - Math.cos(t.yaw) * t.length, 5); } }
+  }
+  /** Inside a patch of silt that somebody stirred up, 0 to 1. */
+  clouded(p: { x: number; y: number; z: number }): number { let v = 0; for (const m of this.murk) v = Math.max(v, clamp((m.r - Math.hypot(m.x - p.x, (m.y - p.y) * 1.3, m.z - p.z)) / (m.r * 0.35)) * clamp(m.left / 2)); return v; }
+  stinging() { return null; }
+  *outlines(): Generator<Body> {
+    for (const t of this.small.list) { const s = this.small.folk.species[t.kind]; if (away(t) || !BULKS[t.id]) continue; yield wanderer(t, BULKS[t.id], { floor: s.style !== 'zip' && s.style !== 'hop', rooted: s.style === 'stand' }); } yield* this.drift.outlines();
+  }
+}
+
+export function buildFezouata(terrain: Terrain, density: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: FezouataCompany; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number; warm: number; fall: number } } {
+  const group = new THREE.Group(), rand = rng(479), solids = new Solids(), obstacles: Obstacle[] = [], low = density < 1, many = (n: number) => Math.round(n * (low ? 0.6 : 1));
+  const strew = (count: number, size: () => number, tilt: number, sink: number, bunch = 0): Spot[] => { const list: Spot[] = []; let cx = 0, cz = 0; for (let i = 0; i < count; i++) { if (!bunch || i % bunch === 0) { const a = rand() * 6.283, r = Math.sqrt(rand()) * (rand() < 0.7 ? 620 : 2600); cx = Math.cos(a) * r; cz = Math.sin(a) * r; } const s = size(), q = bunch ? 3 + rand() * 11 : 0, b = rand() * 6.283; list.push({ x: cx + Math.cos(b) * q, z: cz + Math.sin(b) * q, size: s, yaw: rand() * 6.283, tilt: (rand() - 0.5) * tilt, sink: s * sink }); } return list; };
+  // A few sponges, in loose stands. There were no reefs and no seaweed forests here.
+  const stems = strew(420, () => 3 + rand() * 6, 0.25, 0.02, 5); for (const s of stems) { const y = terrain.height(s.x, s.z), r = s.size * 0.06; obstacles.push({ x: s.x, z: s.z, r, wide: r, h: s.size, top: y + s.size, slim: true }); solids.add(s.x, s.z, [0.1, 0.35, 0.6, 0.85].flatMap((t) => [s.x, y + s.size * t, s.z, r])); }
+  const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.66, side: THREE.DoubleSide }), tint = (attribute('tint', 'vec4') as any).xyz; skin.colorNode = vec4(tint, 1); skin.emissiveNode = tint.mul(0.05); const things: Lying[] = [];
+  [-0.05, 0.1].forEach((bend, i) => things.push(new Lying(terrain, plain(leptomitus(new Kit(low ? 0.55 : 0.85), bend)), skin, many(120), stems.filter((_, n) => n % 2 === i))));
+  // Empty shells of cephalopods, and the valves of lampshells.
+  const valve = new Kit(0.7); valve.surface(9, 20, (u, v) => { const a = v * 6.2832, r = 0.02 + 0.98 * u; return [Math.sin(a) * 0.52 * r, 0.15 * Math.sqrt(Math.max(0, 1 - r ** 2.4)), Math.cos(a) * 0.45 * r]; }, { color: (u, v) => { const k = 0.62 + 0.38 * u - 0.3 * Math.pow(Math.abs(Math.cos(v * 6.2832 * 14)), 6) * u; return [0.42 * k, 0.37 * k, 0.28 * k]; } });
+  const hole = new Kit(0.7); hole.surface(9, 16, (u, v) => { const a = v * 6.2832, r = 0.09 + 0.41 * u, h = 0.2 * Math.exp(-(((r - 0.2) / 0.1) ** 2)) - 0.16 * Math.exp(-((r / 0.13) ** 2)); return [Math.sin(a) * r, h, Math.cos(a) * r]; }, { color: (u) => { const k = smooth(0, 0.3, u); return [0.015 + 0.2 * k, 0.015 + 0.19 * k, 0.014 + 0.145 * k]; } });
+  things.push(new Lying(terrain, plain(emptyShell(new Kit(low ? 0.6 : 0.9))), skin, 60, strew(260, () => 2 + rand() * 3, 0.3, -0.06), !low), new Lying(terrain, plain(valve), skin, many(420), strew(4200, () => 0.4 + rand() ** 2 * 0.9, 0.9, 0.02, 8), !low), new Lying(terrain, plain(hole), skin, many(420), strew(4200, () => 0.5 + rand() * 0.9, 0.1, 0, 7), false));
+  for (const t of things) group.add(t.mesh); const sheet = new Sheet(), company = new FezouataCompany(terrain, solids, low), S = company.storm; group.add(sheet.mesh, company.painter.group, company.felt.mesh, company.crumbs.mesh, company.marks.mesh); let before = performance.now(), inside = 0, eyeY = 0;
+  return { group, obstacles, solids, company,
+    update(eye, me) {
+      const now = performance.now(), dt = Math.min(0.05, (now - before) / 1000); before = now; eyeY = eye.y; const big = me.scale, blind = veil.on.value; things.forEach((t, i) => t.update(eye, clamp((i < 2 ? 170 : 95) * Math.pow(Math.max(0.4, big), 0.6), 60, i < 2 ? 620 : 260)));
+      company.painter.group.visible = blind < 0.6; if (blind < 0.6) company.painter.update(dt, me.position, company.clouds, company.time, company.nets, big, 420 * Math.pow(Math.max(1, big), 0.65)); company.felt.send(); company.crumbs.send(); company.marks.send(); sheet.update(eye, big, S.murk * 2 * (1 - blind), company.top);
+    },
+    weather() { inside = company.buried(eyeY); const open = 1 - veil.on.value; return { murk: clamp(S.murk * 0.12 + inside * 0.44) * open, dark: S.dark * 0.8 * open, roar: S.roar, x: S.x * S.push * 9 * open, z: S.z * S.push * 9 * open, warm: inside * 0.35 * open, fall: 0 }; } };
+}
