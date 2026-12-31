@@ -1,7 +1,7 @@
 import type { Creature } from '../data/creatures.ts';
-import { FARAWAY, type FarCard } from '../data/faraway.ts';
+import type { FarCard } from '../data/faraway.ts';
 import { PLACES } from '../data/places.ts';
-import { SHELVES, inOrder, next, shelfOf, whenOf, type Shelf } from '../data/record.ts';
+import { FAR, SHELVES, inOrder, next, shelfOf, whenOf, type Shelf } from '../data/record.ts';
 import { LEVELS, type Journal } from '../game/journal.ts';
 import { farPage, page } from './guide.ts';
 import { $ } from './hud.ts';
@@ -9,7 +9,7 @@ import { $ } from './hud.ts';
 const picture = (id: string, lazy = true) => `<img src="${import.meta.env.BASE_URL}animals/${id}.webp" alt="" ${lazy ? 'loading="lazy"' : ''} draggable="false">`;
 /** A small trilobite in stone, for each finished life. */
 export const FOSSIL = '<svg class="stone" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 .8C9 .8 11.2 3 11.2 6.2L10 6.6V11C10 13.6 8.2 15.2 6 15.2S2 13.6 2 11V6.6L.8 6.2C.8 3 3 .8 6 .8Z"/><path class="cut" d="M2 6.6h8M2.2 8.7h7.6M2.3 10.7h7.4M3 12.7h6M4.6 2.6v11.6M7.4 2.6v11.6"/></svg>';
-const COUNT = new Map(FARAWAY.map((c) => [c.id, c]));
+const COUNT = new Map(FAR.map((c) => [c.id, c]));
 
 /** The Fossil Record: every animal of the game by time and place, opened from the title page. The living animal on a page is drawn by the studio. */
 export class FossilRecord {
@@ -43,8 +43,8 @@ export class FossilRecord {
     const card = (c: Creature, player: boolean) => { const l = this.journal.of(c.id), done = this.lived(c.id); return `<button data-animal="${c.id}" class="${l ? '' : 'unmet'}${player ? ' player' : ''}">${picture(c.id)}<b><i>${c.name}</i></b><small>${LEVELS[l]}${done ? `, lived ${FOSSIL}` : player ? ', playable' : ''}</small></button>`; };
     $('cases').innerHTML = (todo ? `<p class="onward"><span>${met || SHELVES.some((s) => s.players.some(this.lived)) ? 'A life to try next' : 'Every animal you meet is added here. A good place to begin'}</span><button data-visit="${todo.place}" data-as="${todo.id}"><i>${name}</i> in ${PLACES[todo.place].name}</button></p>` : '<p class="onward"><span>You have finished every life there is. Each one is a fossil on the timeline.</span></p>')
       + SHELVES.map((s) => { const p = PLACES[s.place], n = s.players.filter(this.lived).length, all = n === s.players.length; return `<section class="case${all ? ' whole' : ''}"><header><div><h2>${p.name}</h2><p class="when">${whenOf(s.place)}</p><p class="quiet">${p.today}</p></div><p class="lives"><span>${all ? 'Every life finished' : `Lives finished: ${n} of ${s.players.length}`}</span><span class="stones" aria-hidden="true">${s.players.map((_, i) => `<span class="${i < n ? 'got' : ''}">${FOSSIL}</span>`).join('')}</span><span>${this.met(s)} of ${s.creatures.length} animals met</span></p><button data-visit="${s.place}">Visit this sea</button></header><div class="cards">${inOrder(s).map((c) => card(c, s.players.includes(c.id))).join('')}</div></section>`; }).join('')
-      + `<section class="case"><header><div><h2>Far away</h2><p class="when">Ordovician</p><p class="quiet">Famous animals of other seas. You can read about them, but not meet them yet.</p></div></header><div class="cards">${FARAWAY.map((c) => `<button data-animal="${c.id}">${picture(c.id)}<b><i>${c.name}</i></b><small>${c.where}</small></button>`).join('')}</div></section>`;
-    this.order = [...SHELVES.flatMap((s) => inOrder(s).map((c) => c.id)), ...FARAWAY.map((c) => c.id)]; $('cases').scrollTop = this.scroll; (from ? $('cases').querySelector<HTMLElement>(`[data-animal="${from}"]`) : $('closerecord'))?.focus({ preventScroll: !from });
+      + `<section class="case"><header><div><h2>Far away</h2><p class="when">Ordovician</p><p class="quiet">Famous animals of other seas. You can read about them, but not meet them yet.</p></div></header><div class="cards">${FAR.map((c) => `<button data-animal="${c.id}">${picture(c.id)}<b><i>${c.name}</i></b><small>${c.where}</small></button>`).join('')}</div></section>`;
+    this.order = [...SHELVES.flatMap((s) => inOrder(s).map((c) => c.id)), ...FAR.map((c) => c.id)]; $('cases').scrollTop = this.scroll; (from ? $('cases').querySelector<HTMLElement>(`[data-animal="${from}"]`) : $('closerecord'))?.focus({ preventScroll: !from });
   }
   private turn(by: number): void { const n = this.order.length; this.show(this.order[(this.order.indexOf(this.at) + by + n) % n]); }
 

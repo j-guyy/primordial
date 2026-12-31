@@ -28,6 +28,7 @@ export const BRANCHES: Record<string, Branch> = {
 
   // The branch with the snails and the bristle worms.
   spiralians: { from: 'twosided', name: 'Spiralia', plain: 'Snails, clams, lamp shells and bristle worms' },
+  arrowworms: { from: 'spiralians', name: 'Chaetognatha and kin', plain: 'Arrow worms, small swimming hunters' },
   bristleworms: { from: 'spiralians', name: 'Annelida', plain: 'Bristle worms and earthworms' },
   molluscs: { from: 'spiralians', name: 'Mollusca', plain: 'Snails, clams and squid' },
   headfeet: { from: 'molluscs', name: 'Cephalopoda', plain: 'Squid, octopus and nautiluses' },
@@ -67,6 +68,7 @@ export const KIN: Record<string, Placed> = {
   ovatiovermis: { from: 'velvetworms', unsure: 'It is a relative of Hallucigenia. Whether the two belong right beside the velvet worms, or lower down among the first animals with legs, is not certain.' },
   banffia: { from: 'deuterostomes', unsure: 'It may belong with the vetulicolians, which are perhaps distant relatives of ours. Scientists still do not agree on what it was.', source: ['Royal Ontario Museum', 'https://burgess-shale.rom.on.ca/fossils/banffia-constricta/'] },
   burgessomedusa: { from: 'jellyfish' }, liangshanella: { from: 'crustaceans', unsure: BRADORIID, source: BRADORIIDS },
+  nectocaris: { from: 'arrowworms', unsure: 'For years it was thought to be an early relative of the squid. A 2025 study of a close relative put it beside the arrow worms.', source: ['Vinther and others, 2025', 'https://doi.org/10.1126/sciadv.adu6990'] },
   // Chengjiang
   haikouichthys: { from: 'vertebrates' }, yunnanozoon: { from: 'vertebrates', unsure: 'It has been placed in several very different groups. A 2022 study calls it one of the oldest relatives of the animals with a backbone.' },
   fuxianhuia: { from: 'jawed', unsure: 'Its brain and jaws hint at the arthropods with jaws. Others place it before the split between those and the spiders.', source: ['Strausfeld and others, 2025', 'https://doi.org/10.1038/s41467-025-62849-w'] },
@@ -75,16 +77,24 @@ export const KIN: Record<string, Placed> = {
   eoredlichia: { from: 'trilobites' }, kunmingella: { from: 'crustaceans', unsure: BRADORIID, source: BRADORIIDS },
   cricocosmia: { from: 'mudworms', unsure: 'Its group is placed near the burrowing worms, or near the start of all animals that shed their skin.' },
   herpetogaster: { from: 'deuterostomes', unsure: 'It is an early relative of the starfish and the acorn worms. Which of the two it is closer to is not certain.' },
+  vetulicola: { from: 'deuterostomes', unsure: 'It was first taken for an arthropod. Many scientists now place it near the animals that led to fish and to us.' }, microdictyon: { from: 'velvetworms', unsure: 'It is a relative of Hallucigenia. Whether the two belong right beside the velvet worms, or lower down among the first animals with legs, is not certain.' },
   diandongia: { from: 'lampshells' }, omnidens: { from: 'legged', unsure: 'Only its mouth and front limbs are known. They hint at a relative of the first arthropods.' }, leptomitus: { from: 'sponges' },
   // Kinnekulle. The unknown hunter is made up, so it has no place here.
   henningsmoenicaris: { from: 'crustaceans', unsure: EARLY, source: STEMS }, cambropachycope: { from: 'crustaceans', unsure: EARLY, source: STEMS }, oelandocaris: { from: 'crustaceans', unsure: EARLY, source: STEMS }, martinssonia: { from: 'crustaceans', unsure: EARLY, source: STEMS },
   hesslandona: { from: 'crustaceans', source: STEMS }, rehbachiella: { from: 'crustaceans', unsure: 'It may be an early relative of the fairy shrimps, but that is not certain.' }, skara: { from: 'crustaceans' },
   agnostus: { from: 'trilobitelike', unsure: 'A 2019 study makes the agnostids the sister group of the other trilobites. Others saw them as early relatives of the crustaceans.', source: AGNOSTID },
+  // Fezouata
+  aegirocassis: { from: 'radiodonts' }, falciscaris: { from: 'radiodonts' }, pseudoangustidontus: { from: 'radiodonts' },
+  ampyx: { from: 'trilobites' }, megistaspis: { from: 'trilobites' }, asaphellus: { from: 'trilobites' }, anacheirurus: { from: 'trilobites' },
+  carcinosoma: { from: 'spiderkin', unsure: 'It is a sea scorpion, but only a few pieces are known, so its place among them is not certain.' }, setapedites: { from: 'spiderkin' },
+  marrellid: { from: 'jawed', unsure: 'It goes wherever Marrella goes, and where that is has changed more than once.', source: ['Liu and others, 2025', 'https://doi.org/10.1038/s41598-025-03544-0'] },
+  sagenograptus: { from: 'halfchordates' }, cephalopod: { from: 'headfeet' }, babinka: { from: 'molluscs' }, calvapilosa: { from: 'molluscs' }, plumulites: { from: 'bristleworms' }, selkirkia: { from: 'mudworms' },
+  rhopalocystis: { from: 'echinoderms' }, villebrunaster: { from: 'echinoderms' },
   // Ohio
   isotelus: { from: 'trilobites' }, flexicalymene: { from: 'trilobites' }, megalograptus: { from: 'spiderkin' }, treptoceras: { from: 'headfeet' }, endocerid: { from: 'headfeet' }, oenonites: { from: 'bristleworms' },
   promopalaeaster: { from: 'echinoderms' }, carneyella: { from: 'echinoderms' }, cyclonema: { from: 'molluscs' }, ambonychia: { from: 'molluscs' }, rafinesquina: { from: 'lampshells' }, graptolites: { from: 'halfchordates' },
   // Far away
-  isotelusrex: { from: 'trilobites' }, pentecopterus: { from: 'spiderkin' }, aegirocassis: { from: 'radiodonts' }, astraspis: { from: 'vertebrates' }, sacabambaspis: { from: 'vertebrates' },
+  isotelusrex: { from: 'trilobites' }, pentecopterus: { from: 'spiderkin' }, astraspis: { from: 'vertebrates' }, sacabambaspis: { from: 'vertebrates' },
   promissum: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' },
 };
 /** Animals in the database that no scientist can place, because they are made up. */

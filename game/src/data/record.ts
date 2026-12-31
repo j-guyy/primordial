@@ -1,6 +1,8 @@
 import { PERIODS } from '../periods/period.ts';
 import { BURGESS_SHALE, type Creature } from './creatures.ts';
 import { CHENGJIANG } from './chengjiang.ts';
+import { FARAWAY } from './faraway.ts';
+import { FEZOUATA } from './fezouata.ts';
 import { OHIO } from './ohio.ts';
 import { ORSTEN } from './orsten.ts';
 import { PLACES } from './places.ts';
@@ -12,8 +14,11 @@ export const SHELVES: Shelf[] = [
   { place: 'chengjiang', creatures: CHENGJIANG, players: ['haikouichthys', 'fuxianhuia', 'amplectobelua'] },
   { place: 'burgess', creatures: BURGESS_SHALE, players: ['olenoides', 'pikaia', 'anomalocaris'] },
   { place: 'orsten', creatures: ORSTEN, players: ['henningsmoenicaris', 'rehbachiella', 'agnostus'] },
+  { place: 'fezouata', creatures: FEZOUATA, players: ['aegirocassis', 'ampyx', 'carcinosoma'] },
   { place: 'ohio', creatures: OHIO, players: ['isotelus', 'treptoceras', 'megalograptus'] },
 ];
+/** Animals of other seas that no place here holds. Ohio's own cards also tell of Aegirocassis, which can be met in Morocco. */
+export const FAR = FARAWAY.filter((c) => c.id !== 'farAegirocassis');
 export const shelfOf = (id: string): Shelf => SHELVES.find((s) => s.creatures.some((c) => c.id === id))!;
 /** The animals of a place, the ones that can be played first. */
 export const inOrder = (s: Shelf): Creature[] => [...s.players.map((id) => s.creatures.find((c) => c.id === id)!), ...s.creatures.filter((c) => !s.players.includes(c.id))];
