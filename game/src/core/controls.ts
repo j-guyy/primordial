@@ -105,7 +105,8 @@ export class Controls {
     camera.position.copy(at); camera.lookAt(this.look);
     // Behind the title, keep the animal clear of the words.
     this.shift = damp(this.shift, this.enabled ? 0 : 1, 2.5, dt);
-    const w = innerWidth, h = innerHeight, wide = w > h;
-    camera.setViewOffset(w, h, wide ? -w * 0.17 * this.shift : 0, wide ? 0 : h * 0.16 * this.shift, w, h);
+    // On a phone held sideways the advice is right below the animal, so the picture sits a little higher.
+    const w = innerWidth, h = innerHeight, wide = w > h, low = wide && h <= 560 ? h * 0.08 * (1 - this.shift) : 0;
+    camera.setViewOffset(w, h, wide ? -w * 0.17 * this.shift : 0, wide ? low : h * 0.16 * this.shift, w, h);
   }
 }

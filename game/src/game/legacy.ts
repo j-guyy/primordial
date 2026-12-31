@@ -70,7 +70,7 @@ export abstract class Legacy {
   /** Free ground as close as possible to a place that is not, or nothing if there is none at all: better too near than inside something solid or beyond the edge. */
   private nearest(me: { x: number; z: number }, at: { x: number; z: number }, room: number): { x: number; z: number; way: number } | null {
     const S = this.sea, most = S.edge * 0.8, far = Math.hypot(at.x, at.z), k = far > most ? most / far : 1, x0 = at.x * k, z0 = at.z * k;
-    for (const need of [room, room * 0.4]) for (let i = 0; i < 600; i++) { const r = most * 2 * Math.sqrt(i / 600) * (i / 600), a = i * 2.4, x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r; if (Math.hypot(x, z) <= most + 1e-6 && S.free(x, z, need)) return { x, z, way: Math.atan2(x - me.x, z - me.z) }; }
+    for (const [need, reach] of [[room, room * 5], [room * 0.4, room * 5], [room * 0.1, room * 5], [room, most * 2], [room * 0.1, most * 2]]) for (let i = 0; i < 400; i++) { const r = reach * (i / 400) ** 1.5, a = i * 2.4, x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r; if (Math.hypot(x, z) <= most + 1e-6 && S.free(x, z, need)) return { x, z, way: Math.atan2(x - me.x, z - me.z) }; }
     return null;
   }
   /** Sends the one that causes trouble away, and out of the picture once it is far enough. */

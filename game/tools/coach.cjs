@@ -2,7 +2,7 @@
 // node tools/coach.cjs [level] [folder for pictures]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const [only, folder] = process.argv.slice(2), dist = path.join(__dirname, '../dist'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const LEVELS = only ? [only] : ['cambrian', 'orsten', 'chengjiang', 'fezouata', 'ordovician', 'qujing', 'bertie'], SCREENS = [['desk', 1440, 900], ['phone', 390, 844], ['wide', 844, 390]];
+const LEVELS = only ? [only] : ['cambrian', 'orsten', 'chengjiang', 'fezouata', 'ordovician', 'qujing', 'bertie', 'herefordshire'], SCREENS = [['desk', 1440, 900], ['phone', 390, 844], ['wide', 844, 390], ['small', 390, 780], ['flat', 800, 450], ['low', 760, 360]];
 let bad = 0; const is = (what, ok, more = '') => { if (!ok) bad++; if (!ok || process.env.ALL) console.log(`${ok ? 'ok  ' : 'FAIL'} ${what} ${more}`); };
 (async () => {
   const server = http.createServer((q, r) => fs.readFile(path.join(dist, path.normalize(q.url.split('?')[0]).replace(/^\/$/, '/index.html')), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(q.url.split('?')[0])] || 'text/html' }); r.end(d); })); await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -15,7 +15,7 @@ let bad = 0; const is = (what, ok, more = '') => { if (!ok) bad++; if (!ok || pr
     for (const id of lives) {
       const sizes = await page.evaluate((id) => { primordial.choose(id); document.body.classList.add('playing'); primordial.controls.enabled = true; return primordial.play.life.stages.length; }, id);
       for (let n = 0; n < sizes; n++) {
-        const said = await page.evaluate((n) => { const P = primordial, G = P.play, L = G.life; G.leave(); L.stage = n; L.food = L.eaten = 0; L.legacy = 0; L.length = L.now.length; G.begin(); L.grace = 999; document.body.classList.remove('card'); G.sea.hud.clear(); if (n < L.stages.length - 1) for (let t = 0; t < 1500; t++) { L.grace = 99; L.energy = 1; P.step(1 / 30, 1); if (!L.alive) break; } G.sea.hud.toast('<b>Discovered: <i>Henningsmoenicaris</i></b> Now in Creatures.', 600); P.step(1 / 30, 2); return L.ready || !L.alive || G.resting ? 'none is needed' : document.getElementById('aimline').textContent; }, n);
+        const said = await page.evaluate((n) => { const P = primordial, G = P.play, L = G.life; G.leave(); L.stage = n; L.food = L.eaten = 0; L.legacy = 0; L.length = L.now.length; G.begin(); L.grace = 999; document.body.classList.remove('card'); G.sea.hud.clear(); if (n < L.stages.length - 1) for (let t = 0; t < 1500; t++) { L.grace = 99; L.energy = 1; P.step(1 / 30, 1); if (!L.alive) break; } if (n % 2) G.sea.hud.toast('<b>Discovered: <i>Henningsmoenicaris</i></b> Now in Creatures.', 600); else { G.sea.hud.danger = 0; G.sea.hud.queue.push({ html: '<b>Seen: <i>Henningsmoenicaris</i></b> Tap Creatures to read more.', time: 600, find: true }); } P.step(1 / 30, 2); return L.ready || !L.alive || G.resting ? 'none is needed' : document.getElementById('aimline').textContent; }, n);
         if (n < sizes - 1) is(`${id} ${n} has a goal`, said.length > 10, said);
         for (const [name, w, h] of SCREENS.filter((s) => touch === (s[0] !== 'desk'))) {
           await page.setViewportSize({ width: w, height: h });
