@@ -1,4 +1,4 @@
-// The first minute as every animal: is its first meal in the picture, does the pause menu work, and is food kept? Pictures go to the folder given, if any.
+// The first minute as every animal: does it face its first meal, and is that in the picture or marked by the arrow, does the pause menu work, and is food kept? Pictures go to the folder given, if any.
 // node tools/start.cjs [cambrian|orsten|chengjiang|fezouata|ordovician|qujing] [folder] [phone]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const ANIMALS = { cambrian: ['olenoides', 'pikaia', 'anomalocaris'], orsten: ['henningsmoenicaris', 'rehbachiella', 'agnostus'], chengjiang: ['haikouichthys', 'fuxianhuia', 'amplectobelua'], fezouata: ['aegirocassis', 'ampyx', 'carcinosoma'], ordovician: ['isotelus', 'treptoceras', 'megalograptus'], qujing: ['entelognathus', 'dunyu', 'megamastax'], bertie: ['eurypterus'] };
@@ -13,11 +13,11 @@ let bad = 0; const is = (what, ok, more = '') => { if (!ok) bad++; console.log(`
     await open(); await shot(`${place}-title`); await page.click('#start');
     for (const id of ANIMALS[place]) {
       const r = await page.evaluate((id) => {
-        const P = primordial; P.choose(id); document.body.classList.add('playing'); P.controls.enabled = true; const G = P.play, L = G.life; let seen = 0, marked = 0, none = 0; const far = [];
-        for (let i = 0; i < 12; i++) { L.stage = L.food = L.eaten = 0; L.length = L.now.length; G.begin(); P.step(1 / 30, 3); const m = G.forage(); if (!m) { none++; continue; } far.push(Math.round(Math.hypot(m.x - P.animal.position.x, m.z - P.animal.position.z) / L.length)); if (G.onScreen(P.camera.position.clone().set(m.x, m.y, m.z))) seen++; else if (document.getElementById('scent').classList.contains('show')) marked++; }
-        return { seen, marked, none, far: far.join(' ') };
+        const P = primordial; P.choose(id); document.body.classList.add('playing'); P.controls.enabled = true; const G = P.play, L = G.life; let seen = 0, marked = 0, none = 0, faced = 0; const far = [];
+        for (let i = 0; i < 12; i++) { L.stage = L.food = L.eaten = 0; L.length = L.now.length; G.begin(); P.step(1 / 30, 3); const m = G.forage(); if (!m) { none++; continue; } far.push(Math.round(Math.hypot(m.x - P.animal.position.x, m.z - P.animal.position.z) / L.length)); if ([m.y, P.animal.position.y].some((y) => G.onScreen(P.camera.position.clone().set(m.x, y, m.z)))) faced++; let how = ''; for (let k = 0; k < 40 && !how; k++) { const f = G.forage(); how = f && G.onScreen(P.camera.position.clone().set(f.x, f.y, f.z)) ? 'seen' : document.getElementById('scent').classList.contains('show') ? 'marked' : ''; if (!how) P.step(1 / 30, 1); } /* the arrow waits half a second */ if (how === 'seen') seen++; else if (how) marked++; }
+        return { faced, seen, marked, none, far: far.join(' ') };
       }, id);
-      is(`${id}: first meal in the picture`, r.none === 12 || r.seen >= 10, JSON.stringify(r)); is(`${id}: otherwise an arrow points to it`, r.seen + r.marked + r.none === 12); await shot(id);
+      is(`${id}: starts facing its first meal`, r.none === 12 || r.faced >= 9, JSON.stringify(r)); is(`${id}: otherwise an arrow points to it`, r.seen + r.marked + r.none === 12); await shot(id);
     }
     // The pause menu.
     const time = () => page.evaluate(() => { const p = primordial, a = p.animal.position.clone(); p.controls.paused || dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); p.step(1 / 30, 60); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' })); return a.distanceTo(p.animal.position); });

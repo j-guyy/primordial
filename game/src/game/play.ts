@@ -55,7 +55,7 @@ export class TrilobiteLife extends Chapter {
   /** Down on the mud and not in a hurry: a worm that looks out of its burrow does not notice it. */
   private get gentle(): boolean { const p = this.player; return p.altitude < 0.3 && Math.hypot(p.velocity.x, p.velocity.z) < olenoides.walk * Math.sqrt(p.size) * 1.3; }
 
-  override forage() { if (this.life.stage < DIGS) { const y = this.player.position.y; return closest(this.player.position, this.scraps.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y, z: c.z }))); } const y = this.player.position.y; return closest(this.player.position, this.worms.list.filter((w) => w.state !== 'gone').map((w) => ({ x: w.x, y, z: w.z }))); }
+  override forage() { const floor = this.sea.terrain; if (this.life.stage < DIGS) return closest(this.player.position, this.scraps.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y: this.scraps.height(c), z: c.z }))); return closest(this.player.position, this.worms.list.filter((w) => w.state !== 'gone').map((w) => ({ x: w.x, y: floor.height(w.x, w.z), z: w.z }))); }
   protected override freshest() { return this.life.stage === DIGS ? this.forage() : closest(this.player.position, this.sea.community.swarms.filter((s) => s.id === 'marrella').flatMap((s) => s.shoal.list.filter((f) => f.alive))); }
 
   /** Starts, or restarts, from the last moult. */

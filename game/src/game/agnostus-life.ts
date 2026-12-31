@@ -27,7 +27,7 @@ export class AgnostusLife extends TinyLife {
     super(sea, 'agnostus', 100, OARS); this.tough = 0.72; this.life = new Life(saved, AGNOSTUS_STAGES); this.done = this.life.adult; this.food = new Motes(sea.terrain, { count: 18, each: 80, wide: [14, 26], high: [2, 5], flat: 0.32, speck: 1, tint: [0.62, 0.5, 0.18], near: 60, far: 300 }, 1280); this.lofty = new Motes(sea.terrain, { count: 7, each: 80, wide: [17, 26], high: [60, 95], flat: 0.6, speck: 1.2, tint: [0.85, 0.5, 0.1], near: 60, far: 300 }, 1280, rng(43)); this.dark = new Motes(sea.terrain, { count: 2, each: 150, wide: [34, 40], high: [3, 6], flat: 0.3, speck: 1.7, tint: [0.75, 0.3, 0.45], near: 60, far: 300, rare: true }, 1280, rng(44)); this.root.add(this.art.mesh, this.food.sprite, this.lofty.sprite, this.dark.sprite); this.begin(true);
   }
   protected override get start(): number { return 6 + this.life.length * 0.3; }
-  override forage() { const p = this.player.position; return closest(p, this.food.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y: p.y, z: c.z }))); }
+  override forage() { const p = this.player.position; return closest(p, this.food.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y: this.food.height(c), z: c.z }))); }
   protected override freshest() {
     const S = this.life.stage, p = this.player.position; if (S === TRAIL) return this.trail; return closest(p, (S === OPEN ? this.lofty : this.dark).list.filter((c) => c.left > 0.1).map((c) => ({ x: c.x, y: (S === OPEN ? this.lofty : this.dark).height(c), z: c.z })));
   }

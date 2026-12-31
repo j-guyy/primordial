@@ -10,7 +10,7 @@ export interface Sea { height(x: number, z: number): number; /** Whether nothing
 /** Another animal of this chapter, on its way to a goal. */
 export interface Kin { x: number; y: number; z: number; yaw: number; pitch: number; length: number; phase: number; speed: number; /** Where it goes, and how fast at most, in cm/s. */ gx: number; gy: number; gz: number; pace: number; /** 0 to 1: how far it spreads or closes its limbs. */ act: number; /** Not in the picture. */ gone: boolean; /** Its place in the school. */ dx: number; dy: number; dz: number; joined: boolean; /** Which way round it goes, past something solid, and for how much longer. */ side: number; round: number }
 export type News = 'met' | 'laid' | 'coming' | 'chased' | 'robbed' | 'joined' | 'ground' | 'watched' | 'saved' | 'taken' | 'rear' | 'dodged' | 'struck' | 'beaten' | 'won' | 'full' | 'split' | 'missed' | 'pulled' | 'free' | 'looks' | 'seen' | 'away' | 'wave' | 'back' | 'torn' | 'hollow' | 'caught' | 'ready' | 'stops' | 'tight' | 'burst' | 'done';
-export interface Mark { x: number; z: number; label: string }
+export interface Mark { x: number; z: number; label: string; /** How high it is, if it is not at the player's own height. */ y?: number }
 
 const kin = (length: number, x = 0, y = 0, z = 0, yaw = 0): Kin => ({ x, y, z, yaw, pitch: 0, length, phase: x + z, speed: 0, gx: x, gy: y, gz: z, pace: 0, act: 0, gone: false, dx: 0, dy: 0, dz: 0, joined: false, side: 1, round: 0 });
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);

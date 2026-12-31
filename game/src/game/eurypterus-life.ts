@@ -58,7 +58,7 @@ export class EurypterusLife extends Chapter<LagoonCompany> {
   /** The way out of the salt. */
   private wayDown(): { way: number; label: string } | null { const p = this.player.position; if (!this.life.alive || this.strength > 0.5 || basin(p.x, p.z) > 0.25 || this.sea.community.day.salt < 0.2) return null; return { way: Math.atan2(clamp(p.x, -150, 150) - p.x, -300 - p.z), label: 'Deeper water' }; }
   override get errand(): Mark | null {
-    const l = this.life, C = this.sea.community, p = this.player.position, to = (s: { x: number; z: number }, label: string) => ({ x: s.x, z: s.z, label }) as Mark; if (!l.alive || l.adult) return null;
+    const l = this.life, C = this.sea.community, p = this.player.position, to = (s: { x: number; z: number }, label: string) => ({ x: s.x, y: this.ground(s.x, s.z), z: s.z, label }) as Mark; if (!l.alive || l.adult) return null;
     if (this.night) { if (l.stage !== 3 || this.nook || this.hidden) return null; const m = this.mounds(260); return m ? to(m, 'Mounds') : null; }
     if (l.stage === 3) { const m = C.herd.middle, c = C.mode === 'mass' ? m : this.crowd; return C.mode === 'mass' && C.herd.depth(p) < C.siege.need || Math.hypot(c.x - p.x, c.z - p.z) > 100 ? to(c, 'The gathering') : null; }
     if (l.ready) return this.gathered ? null : to(this.crowd, 'The gathering');

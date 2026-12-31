@@ -56,10 +56,10 @@ export class MegalograptusLife extends OhioLife {
   private get claw(): Claw { const p = this.player; return { x: p.position.x, z: p.position.z, yaw: p.yaw, length: this.life.length, altitude: p.altitude }; }
   private get rival(): Stalker { return this.scorpions[0]; }
 
-  override forage() { const p = this.player.position; return closest(p, [...this.finds()].filter((f) => !f.shut && f.kind !== 'worm' && f.kind !== 'eel').map((f) => ({ x: f.x, y: p.y, z: f.z }))); }
+  override forage() { const p = this.player.position; return closest(p, [...this.finds()].filter((f) => !f.shut && f.kind !== 'worm' && f.kind !== 'eel').map((f) => ({ x: f.x, y: this.sea.terrain.height(f.x, f.z) + (f.hanger?.h ?? 0), z: f.z }))); }
 
   protected override freshest() {
-    const S = this.life.stage, p = this.player.position, m = this.other.mind; if (S === SHELLS) return { x: m.x, y: p.y, z: m.z };
+    const S = this.life.stage, p = this.player.position, m = this.other.mind; if (S === SHELLS) return { x: m.x, y: this.sea.terrain.height(m.x, m.z) + m.h, z: m.z };
     return closest(p, this.herd.list.filter((g) => g.kind === (S === KINDRED ? 'kin' : 'soft') && g.body.group.visible && !g.held).map((g) => g.body.position));
   }
 
