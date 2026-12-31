@@ -3,7 +3,7 @@ import { key, type Sea } from './chapter.ts';
 import { AMPYX_STAGES } from './fezouata.ts';
 import { FezouataLife, GUESS, type Self } from './fezouata-life.ts';
 import { Life, type Saved } from './life.ts';
-import { Blind, BODY, CURRENT, RAKE_PACE, type Ring, type Told } from './line.ts';
+import { Blind, BODY, CURRENT, RAKE_PACE, type Member, type Ring, type Told } from './line.ts';
 import { clamp, damp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import { fezouataFlock } from '../creature/fezouata.ts';
 import type { Body } from '../world/apart.ts';
@@ -54,7 +54,7 @@ export class AmpyxLife extends FezouataLife {
   protected live(dt: number, playing: boolean): void {
     const { sim, sea, life } = this, C = sea.community, c = sea.controls, i = c.read(), me = sim.me, p = this.player.position, able = playing && life.alive && !this.dying, S = C.storm; this.lastDt = dt; this.act_ = able; veil.on.value = damp(veil.on.value, document.body.classList.contains('ending') ? 0 : 1, 3, dt); for (const t of C.small.list) if (t.id === 'ampyx') t.gone = 5; // the only lines here are those that can be joined
     // Big walkers feel it too, and go round it, so that nothing the size of a hill comes to stand on top of it.
-    for (const t of C.small.list) { if (t.gone > 0 || t.length < life.length * 1.9 || t.speed === 0 && t.length < life.length * 4) continue; const x = t.x - p.x, z = t.z - p.z, huge = t.length > life.length * 5, room = t.length * 0.75 + (huge ? 24 : 8) * this.k; if (x * x + z * z > room * room) continue; t.goal = Math.atan2(x, z); t.timer = Math.max(t.timer, 0.6); if (huge) t.fear = Math.max(t.fear, 0.4); }
+    for (const t of C.small.list) { if (t.gone > 0 || t.length < life.length * 1.9 || t.speed === 0 && t.length < life.length * 4) continue; const x = t.x - p.x, z = t.z - p.z, huge = t.length > life.length * 5, room = t.length * 0.75 + (huge ? 24 : 8) * this.k; if (x * x + z * z > room * room) continue; if (t.need.doing !== 'roam') t.need.startle(); /* it only changes its way, and is not frightened: it is far too big for that */ t.goal = Math.atan2(x, z); t.timer = Math.max(t.timer, 0.6); }
     // It grows without moving, and whatever pushed it since the last frame has moved it.
     me.x += (p.x - this.shown.x) / this.k; me.z += (p.z - this.shown.z) / this.k; const w = this.world(me), k = life.length / 2; this.k = k; this.origin.x = w.x - me.x * k; this.origin.z = w.z - me.z * k;
     const press = able && c.holding('KeyF', 'moult'); if (press && !this.was) { veil.clear.value = veil.clear.value ? 0 : 1; try { if (veil.clear.value) localStorage.setItem(PREF, '1'); else localStorage.removeItem(PREF); } catch { /* storage can be blocked */ } sea.hud.tip(veil.clear.value ? 'Brighter view: the mud stands out more, and you feel farther.' : 'Softer view.', 3); } this.was = press;
@@ -104,6 +104,9 @@ export class AmpyxLife extends FezouataLife {
     const n = sim.joined, tail = sim.line[sim.line.length - 1], mate = sim.gathering && (n === 0 || !tail) ? [...sim.strays].sort((a, b) => far(a) - far(b))[0] : n < 0 ? tail : null; set(1, on && mate && !mate.player && far(mate) < 90 && far(mate) > 7 ? mate : null, 0.9, 0.86);
     const lane = K && K.clock < 0, dh = far(h); set(2, !on ? null : lane ? { x: me.x - Math.sin(K.yaw) * 9, z: me.z - Math.cos(K.yaw) * 9 } : dh < 46 && h.mood !== 'eat' && h.speed > 0.4 ? h : null, lane ? 1 : clamp(1.35 - dh / 46) * (h.target === me ? 1 : 0.5), 0.8);
   }
+  /** Everybody keeps the same place among those drawn, whoever joins or leaves in front of it. Otherwise each would be seen gliding over to where the next one was. */
+  private seat: (Member | null)[] = [];
+  private seats(all: Member[]): void { const S = this.seat, here = new Set(all); S[0] = all[0]; for (let i = 1; i < KIN; i++) { const m = S[i]; if (!m || !here.has(m) || m === all[0]) S[i] = null; else here.delete(m); } here.delete(all[0]); for (const m of here) { const i = S.indexOf(null, 1); if (i < 0) break; S[i] = m; } }
   protected draw(): void {
     const { sim, k, life } = this, me = sim.me, C = this.sea.community, clear = veil.clear.value, dt = this.lastDt, H = (p: { x: number; z: number }, up = 0) => this.at(p, up), sound = this.sea.sound, yaw = this.sea.controls.yaw, S = C.storm;
     const here = this.player.position; veil.here.value.copy(here); C.lens.value = k;
@@ -123,7 +126,7 @@ export class AmpyxLife extends FezouataLife {
     // The line leaves its smell where it walked: a row of dots, brightest at its end.
     const tail = sim.line[sim.line.length - 1]; if (tail && !tail.player && sim.time > this.mark) { this.mark = sim.time + 0.5; this.marks.push({ x: tail.x, z: tail.z, t: sim.time }); if (this.marks.length > 80) this.marks.shift(); } if (sim.time < this.mark - 2) this.mark = 0; for (const m of this.marks) { const d = Math.hypot(m.x - me.x, m.z - me.z), w = H(m, 0.12), age = sim.time - m.t; C.marks.add(w.x, w.y, w.z, 0.5 * k, LINE, 0.85 * smooth(0, 1.2, age) * clamp(1 - age / 40) * smooth(43, 26, d)); }
     // The ones that are close enough to touch.
-    const all = [me, ...sim.line.filter((m) => !m.player), ...sim.strays]; for (let i = 0; i < KIN; i++) { const m = all[i]; if (!m) { this.kin.set(i, { x: 0, y: -900, z: 0 }, 0, 0, 0, 0, 0); continue; } const s = Math.sin(m.yaw), c = Math.cos(m.yaw), w = i ? H(m, 0.04) : this.player.position, a = H({ x: m.x + s, z: m.z + c }), b = H({ x: m.x - s, z: m.z - c }); this.kin.set(i, w, BODY * k, m.yaw, Math.atan2(a.y - b.y, 2 * k), m.phase, i || life.alive ? clamp(m.speed / 2.5) : 0, 0, 0, i || life.alive ? 0 : 0.5); }
+    const all = [me, ...sim.line.filter((m) => !m.player), ...sim.strays]; this.seats(all); for (let i = 0; i < KIN; i++) { const m = this.seat[i]; if (!m) { this.kin.set(i, { x: 0, y: -900, z: 0 }, 0, 0, 0, 0, 0); continue; } const s = Math.sin(m.yaw), c = Math.cos(m.yaw), w = i ? H(m, 0.04) : this.player.position, a = H({ x: m.x + s, z: m.z + c }), b = H({ x: m.x - s, z: m.z - c }); this.kin.set(i, w, BODY * k, m.yaw, Math.atan2(a.y - b.y, 2 * k), m.phase, i || life.alive ? clamp(m.speed / 2.5) : 0, 0, 0, i || life.alive ? 0 : 0.5); }
     const h = sim.hunter; this.hunter.set(0, H(h, 0.75), HUNTER * k, h.yaw, 0, h.phase * 1.4, 0.3 + clamp(h.speed / 6));
     if (K) { const big = Math.min(RAKER, 95 * k), q = RAKE_PACE * K.clock - big * 0.42 / k, w = H({ x: K.x + Math.sin(K.yaw) * q, z: K.z + Math.cos(K.yaw) * q }); w.y += big * 0.13; this.raker.set(0, w, big, K.yaw, 0, K.clock * 4, 1, 1); } else this.raker.set(0, { x: 0, y: -900, z: 0 }, 0, 0, 0, 0, 0);
   }

@@ -1,4 +1,5 @@
-import { clamp, damp, lerp, rng, wrapAngle } from '../core/noise.ts';
+import { swing } from '../core/motion.ts';
+import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 
 /**
  * How a blind trilobite lives, with nothing drawn: Ampyx on plain silt, with a line of its own kind to join, food to find, black mud without
@@ -7,7 +8,7 @@ import { clamp, damp, lerp, rng, wrapAngle } from '../core/noise.ts';
  * Lengths are half body lengths of the player, which is cm for one that is fully grown, and times are seconds.
  */
 export interface Place { x: number; z: number }
-export interface Member extends Place { yaw: number; speed: number; phase: number; player: boolean }
+export interface Member extends Place { yaw: number; speed: number; phase: number; player: boolean; /** How fast it is turning. Not used for the player, whose steps are its own. */ spin?: number }
 export interface Patch extends Place { r: number; key: string; left: number }
 export interface Ring extends Place { born: number; power: number; danger: boolean }
 export type Mood = 'roam' | 'chase' | 'search' | 'leave' | 'eat';
@@ -23,7 +24,7 @@ export class Blind {
   /** Whoever walks in the line, first to last. The player is among them once joined. */
   line: Member[] = [];
   /** Others of its kind that walk about alone. Whoever leads can gather them. */ strays: (Member & { way: number; clock: number })[] = []; gathering = false;
-  hunter = { x: 0, z: 0, yaw: 0, speed: 0, phase: 0, mood: 'roam' as Mood, clock: 0, target: null as Member | null, off: 14, last: { x: 0, z: 0 } };
+  hunter = { x: 0, z: 0, yaw: 0, speed: 0, spin: 0, phase: 0, mood: 'roam' as Mood, clock: 0, target: null as Member | null, off: 14, last: { x: 0, z: 0 } };
   rings: Ring[] = []; food = 0; caught = 0; inLine = 0; time = 0; eating = false; private left = new Map<string, number>(); private r: () => number; private step = 0; private soft = 0; private touch = 0; private away = 0; private twist = 0; private felt = 0; private asked = -25; private alone = 0;
   private goal: Patch | null = null; private been: string[] = []; private roam: Place = { x: 0, z: 0 };
   onTell: (what: Told) => void = () => {}; private readonly seed: number;
@@ -60,7 +61,10 @@ export class Blind {
     push(this.me, inside ? (still ? 0.6 : 1.6) : 7); for (const m of this.line) if (!m.player) push(m, still ? 0.6 : 1.6);
     if (this.joined === 0 && !still && this.line.length > 2 && this.r() < dt * power * 0.55) { this.line.pop(); this.onTell('torn'); }
   }
-  private walk(m: Member, dt: number, way: number, speed: number, turn = 3.4): void { const d = wrapAngle(way - m.yaw), by = clamp(d * 5, -turn, turn) * dt; m.yaw += by; if (m === this.me) this.twist += Math.abs(by); m.speed = damp(m.speed, speed * Math.max(0.3, Math.cos(d)), 9, dt); m.x += Math.sin(m.yaw) * m.speed * dt; m.z += Math.cos(m.yaw) * m.speed * dt; m.phase += m.speed * dt * 4.2; }
+  private walk(m: Member, dt: number, way: number, speed: number, turn = 3.4, brisk = 9): void {
+    const d = wrapAngle(way - m.yaw); let by: number; if (m === this.me) { by = clamp(d * 5, -turn, turn) * dt; this.twist += Math.abs(by); } else { m.spin = swing(m.spin ?? 0, d, turn, turn * 5, dt); by = m.spin * dt; }
+    m.yaw += by; m.speed = damp(m.speed, speed * Math.max(0.3, Math.cos(d)), brisk, dt); m.x += Math.sin(m.yaw) * m.speed * dt; m.z += Math.cos(m.yaw) * m.speed * dt; m.phase += m.speed * dt * 4.2;
+  }
   private ring(p: Place, power: number, danger: boolean): void { this.rings.push({ x: p.x, z: p.z, born: this.time, power, danger }); if (this.rings.length > 24) this.rings.shift(); }
   private drop(tell: Told): void { const i = this.joined; if (i < 0) return; this.line.splice(i, 1); this.touch = -1.2; this.onTell(tell); }
 
@@ -104,28 +108,31 @@ export class Blind {
     const first = this.line[0]; if (first && near < 0) { const nose = { x: first.x + Math.sin(first.yaw) * GAP * 0.9, z: first.z + Math.cos(first.yaw) * GAP * 0.9 }; if (apart(me, nose) < 1.7 && Math.cos(me.yaw - first.yaw) > 0.1) near = 0; }
     this.touch = near >= 0 ? this.touch + dt : Math.min(0, this.touch + dt); if (near >= 0 && this.touch > 0.3) { this.line.splice(near, 0, me); this.touch = 0; this.away = 0; this.twist = 0; this.onTell(near ? 'joined' : 'lead'); }
   }
-  private free(list: Member[], wait: number): void { for (const m of list) this.strays.push({ ...m, player: false, way: m.yaw, clock: wait + this.r() }); }
+  private free(list: Member[], wait: number): void { for (const m of list) this.strays.push(Object.assign(m, { way: m.yaw, clock: wait + this.r() })); /* the same animals, so that each is drawn on where it was */ }
   /** The lone ones wander from meal to meal. When a line passes that the player leads, they fall in at its end. */
   private loose(dt: number): void {
     if (!this.gathering) { this.strays.length = 0; return; } const me = this.me, S = this.strays; this.strays = S.filter((m) => apart(m, me) < 74); const lead = this.joined === 0 || (this.joined < 0 && (!this.line.length || apart(this.line[0], me) > 45));
     if (this.strays.length < STRAYS) { const a = me.yaw + (this.r() - 0.5) * (me.speed > 1 ? 2.4 : 6.28), d = 52 + this.r() * 12, p = { x: me.x + Math.sin(a) * d, z: me.z + Math.cos(a) * d }; if (this.foul(p) < 0.1) this.strays.push({ ...p, yaw: this.r() * 6.28, speed: 0, phase: this.r() * 6, player: false, way: this.r() * 6.28, clock: 0 }); }
     for (const m of [...this.strays]) {
       m.clock -= dt; const team = this.joined === 0 ? this.line : [me], tail = team[team.length - 1], close = lead && m.clock <= 0 && team.length < LONGEST && team.some((q) => apart(q, m) < 6.5);
-      if (close) { const to = { x: tail.x - Math.sin(tail.yaw) * GAP, z: tail.z - Math.cos(tail.yaw) * GAP }; this.walk(m, dt, Math.atan2(to.x - m.x, to.z - m.z), HURRY, 5); if (apart(m, to) < 2.2 || apart(m, tail) < GAP * 1.1) { this.strays.splice(this.strays.indexOf(m), 1); if (this.joined < 0) { this.line = [me]; this.twist = 0; } this.line.push({ x: m.x, z: m.z, yaw: m.yaw, speed: m.speed, phase: m.phase, player: false }); this.onTell('stray'); } continue; }
-      if (this.r() < dt * 0.25) m.way = m.yaw + (this.r() - 0.5) * 1.6; for (const b of this.bad(m)) if (apart(m, b) < b.r + 6) m.way = Math.atan2(m.x - b.x, m.z - b.z); this.walk(m, dt, m.way, Math.sin(this.time * 0.3 + m.phase * 0.02) > -0.2 ? 1.1 : 0, 1);
+      if (close) { const to = { x: tail.x - Math.sin(tail.yaw) * GAP, z: tail.z - Math.cos(tail.yaw) * GAP }; this.walk(m, dt, Math.atan2(to.x - m.x, to.z - m.z), HURRY, 5); if (apart(m, to) < 2.2 || apart(m, tail) < GAP * 1.1) { this.strays.splice(this.strays.indexOf(m), 1); if (this.joined < 0) { this.line = [me]; this.twist = 0; } this.line.push(m); this.onTell('stray'); } continue; }
+      if (this.r() < dt * 0.25) m.way = m.yaw + (this.r() - 0.5) * 1.6; for (const b of this.bad(m)) if (apart(m, b) < b.r + 6) m.way = Math.atan2(m.x - b.x, m.z - b.z); this.walk(m, dt, m.way, 1.1 * smooth(-0.45, 0.05, Math.sin(this.time * 0.3 + m.phase * 0.02)), 1, 3);
     }
   }
-  private follow(m: Member, ahead: Member, dt: number): void { const d = apart(m, ahead), t = { x: ahead.x - Math.sin(ahead.yaw) * 0.7, z: ahead.z - Math.cos(ahead.yaw) * 0.7 }; this.walk(m, dt, Math.atan2(t.x - m.x, t.z - m.z), d < GAP * 0.94 ? 0 : clamp(ahead.speed + (d - GAP) * 3, 0, HURRY), 5); }
+  private follow(m: Member, ahead: Member, dt: number): void { const d = apart(m, ahead), t = { x: ahead.x - Math.sin(ahead.yaw) * 0.7, z: ahead.z - Math.cos(ahead.yaw) * 0.7 }; const go = clamp(ahead.speed + (d - GAP) * 3, 0, HURRY);
+    // The player's own steps stay as they were. The others slow down as they close up, and do not stop and start on every step.
+    if (m === this.me) this.walk(m, dt, Math.atan2(t.x - m.x, t.z - m.z), d < GAP * 0.94 ? 0 : go, 5); else this.walk(m, dt, Math.atan2(t.x - m.x, t.z - m.z), go * smooth(GAP * 0.76, GAP * 0.94, d), 5, 7); }
+  private froze = false; private rounds = { key: '', side: 1 };
   private others(dt: number): void {
     const L = this.line, h = this.hunter; if (!L.length) return;
     // When the scorpion is nearly upon them the whole line stops, each because it feels the next one stop.
-    const near = (h.mood === 'chase' || h.mood === 'search') && L.some((m) => apart(m, h) < 10);
+    const near = (h.mood === 'chase' || h.mood === 'search') && L.some((m) => apart(m, h) < (this.froze ? 11.5 : 10)); this.froze = near;
     for (let i = 0; i < L.length; i++) {
-      const m = L[i]; if (m.player) continue; if (near) { m.speed = damp(m.speed, 0, 12, dt); continue; } if (i) { this.follow(m, L[i - 1], dt); continue; }
+      const m = L[i]; if (m.player) continue; if (near) { m.spin = 0; m.speed = damp(m.speed, 0, 12, dt); continue; } if (i) { this.follow(m, L[i - 1], dt); continue; }
       if (!this.goal || apart(m, this.goal) < 1.5) { if (this.goal) this.been.push(this.goal.key); if (this.been.length > 7) this.been.shift(); const from = apart(m, this.me) > 60 ? this.me : m; this.goal = this.patches(from).filter((p) => !this.been.includes(p.key) && p.left > 0.4).sort((a, b) => apart(a, m) - apart(b, m))[0] ?? null; }
       const on = this.patches(m).some((p) => p.left > 0.4 && L.some((q) => apart(q, p) < p.r)); let way = this.goal ? Math.atan2(this.goal.x - m.x, this.goal.z - m.z) + 0.14 * Math.sin(this.time * 0.35) : m.yaw; const K = this.rake; if (K && K.clock < 0.5) { const side = (m.x - K.x) * Math.cos(K.yaw) - (m.z - K.z) * Math.sin(K.yaw) >= 0 ? 1 : -1; way = this.lane(m) < K.wide * 0.5 + 24 ? Math.atan2(Math.cos(K.yaw) * side, -Math.sin(K.yaw) * side) : m.yaw; }
       // It smells black mud ahead and leads the others round it.
-      for (const b of this.bad(m)) { const d = apart(m, b), w = Math.atan2(b.x - m.x, b.z - m.z), off = wrapAngle(way - w); if (d < b.r + 9 && Math.abs(off) < 1.4) way = w + (off >= 0 ? 1.45 : -1.45); }
+      for (const b of this.bad(m)) { const d = apart(m, b), w = Math.atan2(b.x - m.x, b.z - m.z), off = wrapAngle(way - w); if (d < b.r + 9 && Math.abs(off) < 1.4) { if (this.rounds.key !== b.key) this.rounds = { key: b.key, side: off >= 0 ? 1 : -1 }; /* once round one side, it stays with it */ way = w + 1.45 * this.rounds.side; } }
       this.walk(m, dt, way, on && !this.rake ? 1.4 : this.rake ? HURRY * 0.7 : 3, this.rake ? 2.4 : 1.1);
     }
   }
@@ -135,7 +142,7 @@ export class Blind {
   }
   private hunt(dt: number): void {
     const h = this.hunter, me = this.me, i = this.joined, d = apart(h, me); h.clock -= dt; h.off -= dt;
-    const go = (p: Place, speed: number, turn = 2.2) => { const w = wrapAngle(Math.atan2(p.x - h.x, p.z - h.z) - h.yaw); h.yaw += clamp(w * 3, -turn, turn) * dt; h.speed = damp(h.speed, speed * Math.max(0.25, Math.cos(w)), 4, dt); h.x += Math.sin(h.yaw) * h.speed * dt; h.z += Math.cos(h.yaw) * h.speed * dt; h.phase += h.speed * dt * 1.5; };
+    const go = (p: Place, speed: number, turn = 2.2) => { const w = wrapAngle(Math.atan2(p.x - h.x, p.z - h.z) - h.yaw); h.spin = swing(h.spin, w, turn, turn * 4, dt); h.yaw += h.spin * dt; h.speed = damp(h.speed, speed * Math.max(0.25, Math.cos(w)), 4, dt); h.x += Math.sin(h.yaw) * h.speed * dt; h.z += Math.cos(h.yaw) * h.speed * dt; h.phase += h.speed * dt * 1.5; };
     const leave = (off: number) => { h.mood = 'leave'; h.clock = 7; h.off = off; h.target = null; const a = Math.atan2(h.x - me.x, h.z - me.z) + (this.r() - 0.5); this.roam = { x: me.x + Math.sin(a) * 58, z: me.z + Math.cos(a) * 58 }; };
     if (h.mood === 'roam') {
       // It walks round and closer until it feels feet. Only the two ends of a line stand out from the rest.
@@ -143,7 +150,7 @@ export class Blind {
       if (h.off < 0 && !this.calm) { const ends = [this.line[0], this.line[this.line.length - 1]].filter(Boolean), ok = (m: Member) => m.speed > 0.5 && apart(h, m) < 9 + 13 * Math.min(1, m.speed / HURRY); const heard = [...(i < 0 ? [me] : []), ...ends].filter(ok).sort((a, b) => apart(h, a) - apart(h, b))[0]; if (heard) { h.target = heard; h.mood = 'chase'; h.clock = 14; if (heard === me) this.onTell('chased'); } }
     } else if (h.mood === 'chase') {
       const t = h.target!; if (t.speed > 0.35) h.last = { x: t.x, z: t.z }; go(h.last, 6.7, 3); const gone = t.speed < 0.35 && (t === me || this.seed % 2 === 0);
-      /* Whoever is felt from right beside it still gets a moment to stop. */ if (apart(h, t) < 2.9 && (!gone || t !== me) && (t !== me || h.clock < 13.3)) { if (t === me) { this.caught++; this.drop('left'); this.onTell('caught'); leave(34); } else { this.line.splice(this.line.indexOf(t), 1); this.goal = null; h.mood = 'eat'; h.clock = 7; this.onTell('snatched'); } }
+      /* Whoever is felt from right beside it still gets a moment to stop. */ if (apart(h, t) < 2.9 && (!gone || t !== me) && (t !== me || h.clock < 13.3)) { if (t === me) { this.caught++; this.drop('left'); this.onTell('caught'); leave(34); } else { const n = this.line.indexOf(t); if (n >= 0) this.line.splice(n, 1); else this.strays = this.strays.filter((m) => m !== t); this.goal = null; h.mood = 'eat'; h.clock = 7; this.onTell('snatched'); } }
       else if (gone && apart(h, h.last) < 3.4) { h.mood = 'search'; h.clock = 3.4; } else if (h.clock < 0) { if (t === me) this.onTell('gone'); leave(16); }
     } else if (h.mood === 'search') {
       // It has lost the feeling of feet, and gropes round the last place. Any step gives the hider away.
