@@ -19,7 +19,7 @@ export const PROWLERS: Record<string, { how: Hunting; from: number; to: number }
 };
 export const after = (id: string, length: number): boolean => { const p = PROWLERS[id]; return length >= p.from && length < p.to; };
 /** What each of them takes when it is not after the player. */
-export const MENU: Record<string, string[]> = { falciscaris: ['asaphellus', 'anacheirurus', 'plumulites', 'cephalopod', 'ampyx'], scorpion: ['cephalopod'], elder: ['ampyx', 'marrellid', 'setapedites', 'selkirkia'] };
+export const MENU: Record<string, string[]> = { falciscaris: ['asaphellus', 'anacheirurus', 'plumulites', 'cephalopod', 'ampyx'], scorpion: ['cephalopod', 'drepanoistodus'], elder: ['ampyx', 'marrellid', 'setapedites', 'selkirkia'] };
 
 /** What a pounce comes to: how steeply it came down decides whether the mud stays where it is. `flat` and `drop` are the way it went. */
 export function clean(flat: number, drop: number): boolean { return drop > flat * 0.55; }

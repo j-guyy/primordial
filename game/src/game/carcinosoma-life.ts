@@ -13,7 +13,7 @@ import type { Dweller } from '../world/dwellers.ts';
 import type { FezouataCompany } from '../world/fezouata.ts';
 
 const FULL = 25, FINS: Fins = { cruise: 42, dash: 92, turn: 2.8, climb: 34, keel: 1.5, ceiling: 95, dashTime: 1.8, rest: 5, bulk: { front: 12.5, back: 12.5, wide: 4, tall: 1.6 } };
-const PREY = ['setapedites', 'marrellid', 'ampyx', 'plumulites', 'selkirkia', 'anacheirurus', 'asaphellus', 'cephalopod', 'calvapilosa'];
+const PREY = ['setapedites', 'marrellid', 'ampyx', 'plumulites', 'selkirkia', 'anacheirurus', 'asaphellus', 'cephalopod', 'drepanoistodus', 'calvapilosa'];
 /** The sizes at which it starts to lie in ambush, and to hunt in open water. */
 const LURKS = 1, OPEN = 2;
 /** Seconds that animals are driven out of the mud before the storm breaks, and how many catches it asks for. */

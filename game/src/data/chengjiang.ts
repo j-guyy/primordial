@@ -34,6 +34,7 @@ export const CHENGJIANG: Creature[] = [
       { text: 'It probably swept mud into its mouth with the limbs under its head, and lived on the food in it.', evidence: 'inferred', source: MUD },
       { text: 'How it fed is not settled. A 2026 study says the question is still open.', evidence: 'inferred', source: SWEEP },
       { text: 'It may also have caught small animals. One of them had a tiny trilobite in its gut.', evidence: 'fossil', source: wiki('Fuxianhuia') },
+      { text: 'That it had to stop to swallow, and that a cloud of stirred-up mud drew hunters, is our guess.', evidence: 'guess' },
       { text: 'Digging out worms at one size and running down small animals at the next is our guess. No fossil shows what it ate at each size.', evidence: 'guess' },
       { text: 'That grown ones looked after their young is our guess here. It rests on one fossil that scientists disagree about.', evidence: 'guess', source: CARE },
     ],

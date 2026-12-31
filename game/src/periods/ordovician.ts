@@ -1,5 +1,6 @@
 import { Walker } from '../creature/walker.ts';
 import { isotelus } from '../creature/isotelus.ts';
+import { amorphognathusFlock } from '../creature/conodonts.ts';
 import { farawayFlock } from '../creature/faraway.ts';
 import { ambonychiaFlock, carneyellaFlock, graptoliteFlock } from '../creature/settlers.ts';
 import { FARAWAY } from '../data/faraway.ts';
@@ -11,6 +12,8 @@ import { coil } from '../creature/kit.ts';
 import { IsotelusLife } from '../game/isotelus-life.ts';
 import { ISOTELUS_STAGES, MEGALOGRAPTUS_STAGES, TREPTOCERAS_STAGES } from '../game/life.ts';
 import { Ending } from '../game/ending.ts';
+import { STAGES_OF } from '../game/free.ts';
+import { EndoceridFree } from '../game/free-endocerid.ts';
 import { CAESAR_CREEK, OHIO_STORY } from '../game/ohio-story.ts';
 import { Flourish } from '../ui/flourish.ts';
 import { FossilScene } from '../ui/fossil.ts';
@@ -37,6 +40,7 @@ export const ordovician: Period = {
   kinds: { isotelus: { make: IsotelusLife, stages: ISOTELUS_STAGES, name: 'Isotelus', blurb: 'A trilobite that grows from 4 cm to a giant. Follow worm burrows, roll up when danger drops from above, and dig in when a storm comes.', verb: 'walk' },
     treptoceras: { make: TreptocerasLife, stages: TREPTOCERAS_STAGES, name: 'Treptoceras', blurb: 'A relative of squid that hangs head down in a long, straight shell. Drift over your food, drop on it, and jet away from danger.', verb: 'swim' },
     megalograptus: { make: MegalograptusLife, stages: MEGALOGRAPTUS_STAGES, name: 'Megalograptus', blurb: 'A sea scorpion with long, spiny front limbs. Seize what is soft, keep hunger away, and hide from your own kind after each moult.', verb: 'walk' } },
+  sandbox: { endocerid: { make: EndoceridFree, stages: STAGES_OF.endocerid, name: 'Endocerid', blurb: 'Two metres of shell, hanging head down. Drift up to smaller nautiloids and close your arms on them.', verb: 'swim' } },
   grow: (terrain, _silt, preset) => buildOhio(terrain, preset.density, preset.texture, EDGE),
   flourish: (renderer, quality, environment) => new Flourish(renderer, quality, environment),
   ending: (sea, scene, water, renderer, quality, texture, canvas) => { const ending: Ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, texture, scene.environment, canvas, () => ending.inRock, CAESAR_CREEK), OHIO_STORY); return ending; },
@@ -53,6 +57,7 @@ export const ordovician: Period = {
     ambonychia: () => { const f = ambonychiaFlock(1, 1.8), d = carneyellaFlock(1, 1), group = new THREE.Group(); let t = 0; group.add(f.mesh, d.mesh); return { group, size: 4.6, mid: 2.9, live: (dt) => { t += dt; const a = Math.min(1, Math.max(0, 0.6 - Math.cos(t * 0.5) * 1.2)); f.set(0, { x: 0, y: 0.55, z: 0 }, 5.8, -0.55, 0, 0, 0, a); const w = 5.8 * (0.17 + a * 0.075); d.set(0, { x: Math.cos(-0.55) * w, y: 3.45, z: -Math.sin(-0.55) * w }, 1.35, -0.55, 0, 0, 0, a, 0, -Math.PI / 2); } }; },
     carneyella: () => { const f = carneyellaFlock(1, 2.2), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 4, mid: 0.6, live: (dt) => { t += dt; f.set(0, { x: 0, y: 0.05, z: 0 }, 7, 0, 0, 0, 0, Math.min(1, Math.max(0, 0.6 - Math.cos(t * 0.6) * 1.2))); } }; },
     graptolites: () => { const f = graptoliteFlock(3, 1.6), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 4.6, mid: 4.4, live: (dt) => { t += dt; [[0, 4.6, 0, 7], [-2.6, 5.6, -2, 5.6], [2.7, 3.6, -1.6, 5]].forEach(([x, y, z, L], i) => f.set(i, { x, y: y + 0.25 * Math.sin(t * 0.6 + i * 2), z }, L, i * 0.8 + t * 0.12, -1.45 + 0.1 * Math.sin(t * 0.5 + i), t * 3 + i, 1)); } }; },
+    amorphognathus: () => { const f = amorphognathusFlock(1, 1.8), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 4.4, mid: 2.6, live: (dt) => { t += dt; f.set(0, { x: 0, y: 2.6 + 0.12 * Math.sin(t * 0.8), z: 0 }, 8.4, 0, 0.03 * Math.sin(t * 0.6), t * 5.5, 0.85); } }; },
     isotelusrex: () => standing(new Walker(isotelus, flat, () => {}, texture)),
     ...Object.fromEntries((['pentecopterus', 'farAegirocassis', 'astraspis', 'sacabambaspis', 'promissum'] as const).map((id) => [id, () => { const f = farawayFlock(id, 1.5), group = new THREE.Group(), high = id === 'pentecopterus' ? 1.5 : 3.2, long = 12; let t = 0; group.add(f.mesh); return { group, size: id === 'pentecopterus' ? 6.6 : 5.4, mid: high, live: (dt: number) => { t += dt; f.set(0, { x: 0, y: high + (high > 2 ? 0.15 * Math.sin(t * 0.8) : 0), z: 0 }, long, 0, 0, t * 2.6, 0.9); } }; }])),
   }; },

@@ -31,6 +31,10 @@ const CARNEY: [string, string] = ['Digital Atlas of Ordovician Life', 'https://o
 const EDRIO: [string, string] = ['Florida Museum', 'https://www.floridamuseum.ufl.edu/fossilproject/blog/fossil-edrioasteroids/'];
 const GRAPT: [string, string] = ['Digital Atlas of Ordovician Life', 'https://www.ordovicianatlas.org/atlas/hemichordata/graptolithina/graptoloidea/diplograptidae/arnheimograptus/'];
 const ARNHEIM: [string, string] = ['Mitchell, 1975', 'https://core.ac.uk/download/159555958.pdf'];
+const RICHMOND: [string, string] = ['Ohio State University thesis, 1993', 'https://kb.osu.edu/items/6108dba6-551c-5885-b9fe-5523fb76094d'];
+const SCOTLAND: [string, string] = ['Aldridge and others, 1993', 'https://doi.org/10.1098/rstb.1993.0082'];
+const SOOM: [string, string] = ['Gabbott and others, 1995', 'https://doi.org/10.1038/374800a0'];
+const CORE: [string, string] = ['Sweet and others, 1974', 'https://core.ac.uk/download/76310531.pdf'];
 
 /** The creature database for the sea over Ohio, about 446 million years ago. */
 export const OHIO: Creature[] = [
@@ -238,6 +242,23 @@ export const OHIO: Creature[] = [
       { text: 'Tiny graptolites of this kind come from the Arnheim rocks of Ohio, just below the layer this level is based on.', evidence: 'fossil', source: ARNHEIM },
       { text: 'We found none reported from this very layer, so their being here is a guess.', evidence: 'guess' },
       { text: 'In rock they are usually flat, dark marks that look like pencil writing. Their name means "writing on stone".', evidence: 'fossil', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Graptolite'] },
+    ],
+  },
+  {
+    id: 'amorphognathus', name: 'Amorphognathus', full: 'Amorphognathus ordovicicus', kind: 'Conodont, most likely an early relative of fish', size: 'About 4 to 5 cm long here, which is our guess', lengthCm: 5, ready: true,
+    intro: 'A slim swimmer with big eyes and no jaws. Only its teeth are known, and they are so useful for telling the age of rocks that a stretch of time is named after them.',
+    toObserve: 'Watch a few of them close by for a while.', toUnderstand: 'Watch them again as another of the three animals you can play.',
+    lived: [
+      { text: 'It swam by bending its body from side to side, as an eel does. That follows from the blocks of muscle in its relatives.', evidence: 'inferred', source: SCOTLAND },
+      { text: 'A giant relative, <i>Promissum</i>, had muscles made for steady cruising rather than for sudden bursts.', evidence: 'inferred', source: SOOM },
+      { text: 'That it swam in loose groups, picked small food off the mud and fled from bigger animals is our guess.', evidence: 'guess' },
+    ],
+    known: [
+      { text: 'A few of its teeth were found in Indiana, close to the bottom of the rock layer this level is based on. It was rare there.', evidence: 'fossil', source: RICHMOND },
+      { text: 'Other conodonts, such as <i>Phragmodus</i>, were far more common around Cincinnati, in slightly older rocks. We found no list for this very layer.', evidence: 'fossil', source: CORE },
+      { text: 'Its body has never been found. The shape, the large eyes and the tail fin follow relatives from Scotland, 2 to 5.5 cm long, that lived over 100 million years later.', evidence: 'inferred', source: SCOTLAND },
+      { text: 'It belongs to the same family as <i>Promissum</i> from South Africa, which you can find under "Meanwhile, far away".', evidence: 'inferred', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Balognathidae'] },
+      { text: 'Its length and its colours are our guess.', evidence: 'guess' },
     ],
   },
 ];

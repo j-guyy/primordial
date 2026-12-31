@@ -35,6 +35,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
   abstract readonly life: Life; readonly player: Swimmer; readonly breath = new Breath(); readonly hunters: Hunter[]; override readonly roam = { near: 9, far: 120, edge: 700 };
   protected readonly art: Flock; protected full: number; protected act = 0; protected part = 0; protected state = ''; protected hidden = false; protected sheltered = 0; protected done = false; private finish = -1; private last = new THREE.Vector3(); /** What is new at this size. */ protected override readonly lesson: Lesson;
   /** Whether water that is too fresh, or without oxygen, can end it. */ protected readonly frail: boolean = true;
+  /** How much mud it has stirred up, 0 to 1. A full cloud of it draws hunters. */ protected stir = 0;
   /** How much farther than others it notices a hunter that is not yet after it. */ protected readonly wary: number = 0;
 
   constructor(sea: Sea<DeltaCompany>, id: string, full: number, fins: Fins, detail = 1.7) {
@@ -117,7 +118,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
       // The player comes first, and somebody else once the player has hidden or got away.
       if (m.mood === 'roam') { h.after = null; if (seen && m.ready && h.full <= (h.keen && wanted && !this.hidden ? -PATIENCE : 0) && !h.meal.length && !flood) { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (!h.keen || !wanted || this.hidden || d > m.how.sight) h.after = C.small.quarry(MENU[h.id], m, m.how.sight * 0.85); } }
       // A wounded animal draws them from afar, until it hides or has healed.
-      if (wanted && life.wound > 0.05 && !this.hidden && !h.after && m.ready) m.lead(Math.atan2(p.x - m.x, p.z - m.z), 0.5, clamp(p.y - ground(p.x, p.z), L * 0.15, m.how.high[1]));
+      if (wanted && (life.wound > 0.05 || (this.stir >= 1 && Math.hypot(p.x - m.x, p.z - m.z) < m.how.sight * 2.5)) && !this.hidden && !h.after && m.ready) m.lead(Math.atan2(p.x - m.x, p.z - m.z), 0.5, clamp(p.y - ground(p.x, p.z), L * 0.15, m.how.high[1]));
       const t = h.after, prey = t ? { x: t.x, y: t.y, z: t.z, vx: Math.sin(t.yaw) * t.speed, vz: Math.cos(t.yaw) * t.speed, length: t.length, speed: 14, hidden: false, wanted: t.gone <= 0 && !t.held } : { x: p.x, y: p.y, z: p.z, vx: V.x, vz: V.z, length: life.length, speed: player.speed, hidden: this.hidden, wanted };
       let got = m.update(dt, prey, ground, Math.min(this.roam.far * 0.7, m.how.sight * 1.7)); m.y = Math.min(m.y, Math.max(ground(m.x, m.z) + L * 0.1, C.top - L * 0.13));
       if (t) {
@@ -192,11 +193,11 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
   protected ripe(): string { return `You have outgrown your skin. Hold ${key('F', this.buttons.action)} to shed it.`; }
 
   /** What the gauge under the growth bar shows: how well it bears the water, or how hungry it is. */
-  protected gauge(): { label: string; level: number; show: boolean } { return { label: 'Strength', level: this.breath.level, show: this.breath.level < 0.985 }; }
+  protected gauge(): { label: string; level: number; show: boolean; /** Being empty is nothing to worry about. */ plain?: boolean } { return { label: 'Strength', level: this.breath.level, show: this.breath.level < 0.985 }; }
   private show(dt: number, playing: boolean, fresh: number, stale: number): void {
     const { life, player, sea: { hud } } = this, g = this.gauge(), label = $('energy').firstChild!; if (label.nodeValue !== g.label) label.nodeValue = g.label;
     hud.text('stage', `${life.now.name}, ${life.length < 10 ? life.length.toFixed(1) : life.length.toFixed(0)} cm`); hud.bar('growth', life.moulting > 0 ? life.moulting : life.adult ? life.goal : clamp((life.food + this.part) / life.now.food)); hud.flag('growbar', 'ready', life.ready && this.moults);
-    hud.flag('energy', 'show', playing && g.show); hud.flag('energy', 'low', g.level < 0.35); hud.bar('fuel', g.level); hud.flag('moult', 'show', this.moults);
+    hud.flag('energy', 'show', playing && g.show); hud.flag('energy', 'low', !g.plain && g.level < 0.35); hud.bar('fuel', g.level); hud.flag('moult', 'show', this.moults);
     const harm = this.frail && fresh * (1 - this.sheltered) > 0.18, thin = this.frail && stale > 0.3, bad = harm || thin || life.wound > 0 || life.soft > 0.15, text = life.moulting > 0 ? 'Shedding your skin' : harm ? 'Water too fresh' : thin ? 'Little oxygen here' : this.hidden ? this.state || 'Hidden' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * 45)} s` : life.soft > 0 ? `Soft skin: ${Math.ceil(life.soft * 25)} s` : this.state || (life.ready && this.moults ? 'Ready to moult' : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`);
     hud.text('state', text); hud.flag('state', 'bad', bad && !(this.hidden && !harm)); hud.flag('state', 'good', this.hidden && !harm); hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98);
     if (!playing) return; hud.tip(!life.alive ? '' : this.advice(hud.danger) || this.lesson.update(dt, life.stage, hud.danger > 0.05 || life.ready || life.soft > 0.3)); hud.update(dt);

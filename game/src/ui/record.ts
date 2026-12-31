@@ -3,7 +3,7 @@ import type { FarCard } from '../data/faraway.ts';
 import { PLACES } from '../data/places.ts';
 import { FAR, SHELVES, inOrder, next, shelfOf, whenOf, type Shelf } from '../data/record.ts';
 import { LEVELS, type Journal } from '../game/journal.ts';
-import { farPage, page } from './guide.ts';
+import { EARN, farPage, FREELY, page } from './guide.ts';
 import { $ } from './hud.ts';
 
 const picture = (id: string, lazy = true) => `<img src="${import.meta.env.BASE_URL}animals/${id}.webp" alt="" ${lazy ? 'loading="lazy"' : ''} draggable="false">`;
@@ -40,9 +40,9 @@ export class FossilRecord {
   private shelves(): void {
     const from = this.at; this.leave(); this.at = ''; const met = SHELVES.reduce((n, s) => n + this.met(s), 0), todo = next(this.lived), name = todo && shelfOf(todo.id).creatures.find((c) => c.id === todo.id)!.name;
     $('tally').textContent = `${met} of ${this.total} animals met`;
-    const card = (c: Creature, player: boolean) => { const l = this.journal.of(c.id), done = this.lived(c.id); return `<button data-animal="${c.id}" class="${l ? '' : 'unmet'}${player ? ' player' : ''}">${picture(c.id)}<b><i>${c.name}</i></b><small>${LEVELS[l]}${done ? `, lived ${FOSSIL}` : player ? ', playable' : ''}</small></button>`; };
+    const card = (c: Creature, player: boolean, free: boolean) => { const l = this.journal.of(c.id), done = this.lived(c.id); return `<button data-animal="${c.id}" class="${l ? '' : 'unmet'}${player ? ' player' : ''}">${picture(c.id)}<b><i>${c.name}</i></b><small>${LEVELS[l]}${done ? `, lived ${FOSSIL}` : player || (free && l === 3) ? ', playable' : ''}</small></button>`; };
     $('cases').innerHTML = (todo ? `<p class="onward"><span>${met || SHELVES.some((s) => s.players.some(this.lived)) ? 'A life to try next' : 'Every animal you meet is added here. A good place to begin'}</span><button data-visit="${todo.place}" data-as="${todo.id}"><i>${name}</i> in ${PLACES[todo.place].name}</button></p>` : '<p class="onward"><span>You have finished every life there is. Each one is a fossil on the timeline.</span></p>')
-      + SHELVES.map((s) => { const p = PLACES[s.place], n = s.players.filter(this.lived).length, all = n === s.players.length; return `<section class="case${all ? ' whole' : ''}"><header><div><h2>${p.name}</h2><p class="when">${whenOf(s.place)}</p><p class="quiet">${p.today}</p></div><p class="lives"><span>${all ? 'Every life finished' : `Lives finished: ${n} of ${s.players.length}`}</span><span class="stones" aria-hidden="true">${s.players.map((_, i) => `<span class="${i < n ? 'got' : ''}">${FOSSIL}</span>`).join('')}</span><span>${this.met(s)} of ${s.creatures.length} animals met</span></p><button data-visit="${s.place}">Visit this sea</button></header><div class="cards">${inOrder(s).map((c) => card(c, s.players.includes(c.id))).join('')}</div></section>`; }).join('')
+      + SHELVES.map((s) => { const p = PLACES[s.place], n = s.players.filter(this.lived).length, all = n === s.players.length; return `<section class="case${all ? ' whole' : ''}"><header><div><h2>${p.name}</h2><p class="when">${whenOf(s.place)}</p><p class="quiet">${p.today}</p></div><p class="lives"><span>${all ? 'Every life finished' : `Lives finished: ${n} of ${s.players.length}`}</span><span class="stones" aria-hidden="true">${s.players.map((_, i) => `<span class="${i < n ? 'got' : ''}">${FOSSIL}</span>`).join('')}</span><span>${this.met(s)} of ${s.creatures.length} animals met</span></p><button data-visit="${s.place}">Visit this sea</button></header><div class="cards">${inOrder(s).map((c) => card(c, s.players.includes(c.id), s.free.includes(c.id))).join('')}</div></section>`; }).join('')
       + `<section class="case"><header><div><h2>Far away</h2><p class="when">Ordovician</p><p class="quiet">Famous animals of other seas. You can read about them, but not meet them yet.</p></div></header><div class="cards">${FAR.map((c) => `<button data-animal="${c.id}">${picture(c.id)}<b><i>${c.name}</i></b><small>${c.where}</small></button>`).join('')}</div></section>`;
     this.order = [...SHELVES.flatMap((s) => inOrder(s).map((c) => c.id)), ...FAR.map((c) => c.id)]; $('cases').scrollTop = this.scroll; (from ? $('cases').querySelector<HTMLElement>(`[data-animal="${from}"]`) : $('closerecord'))?.focus({ preventScroll: !from });
   }
@@ -54,8 +54,8 @@ export class FossilRecord {
     let known = true, level = 'ordovician';
     if (far) $('plate').innerHTML = farPage(far, 'Far away. You cannot meet this one yet.');
     else {
-      const s = shelfOf(id), c = s.creatures.find((x) => x.id === id)!, p = PLACES[s.place], l = this.journal.of(id), player = s.players.includes(id), done = this.lived(id); known = l > 0; level = p.level;
-      const go = `<p class="when">${p.name}, ${whenOf(s.place)}</p>${done ? `<p class="life">${FOSSIL}You lived a whole life as this animal, and left a fossil.</p>` : ''}<p class="go">${player ? `<button class="first" data-visit="${s.place}" data-as="${id}">Play as <i>${c.name}</i></button>` : `<button class="first" data-visit="${s.place}">Visit its sea</button>`}</p>`;
+      const s = shelfOf(id), c = s.creatures.find((x) => x.id === id)!, p = PLACES[s.place], l = this.journal.of(id), player = s.players.includes(id) || (s.free.includes(id) && l === 3), done = this.lived(id); known = l > 0; level = p.level;
+      const go = `<p class="when">${p.name}, ${whenOf(s.place)}</p>${done ? `<p class="life">${FOSSIL}You lived a whole life as this animal, and left a fossil.</p>` : ''}<p class="go">${player ? `<button class="first" data-visit="${s.place}" data-as="${id}">Play as <i>${c.name}</i></button>` : `<button class="first" data-visit="${s.place}">Visit its sea</button>`}</p>${s.free.includes(id) ? (l === 3 ? `<p class="quiet">${FREELY}</p>` : `<p class="quiet">${EARN}</p>`) : ''}`;
       $('plate').innerHTML = known ? page(c, l, go) : `<h2 tabindex="-1"><i>${c.name}</i></h2><p>You have not met this animal yet.${player ? ' You can play as it.' : ' Find it in its sea to see what it looked like and how it lived.'}</p>${go}`;
     }
     still.innerHTML = picture(id, false); still.classList.toggle('unmet', !known); $('plate').scrollTop = 0; $('plate').querySelector('h2')?.focus({ preventScroll: true });
