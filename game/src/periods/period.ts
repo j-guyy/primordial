@@ -31,7 +31,7 @@ export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: 
 export interface Period {
   id: PeriodId;
   /** Where on the ancient Earth it lies, for the way down from space. */
-  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang';
+  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata';
   where: string; sea: string; growing: string;
   floor: Floor; climate: Climate; silt: { count: number; color: number; /** Its colour in the dim half, if there is one. */ dim?: number };
   /** How far from the middle a small animal and a large one can go, and how fast the current at the edge carries them back. */
@@ -52,12 +52,13 @@ export interface Period {
   ending?(sea: Sea<any>, scene: THREE.Scene, water: Water, renderer: THREE.WebGPURenderer, quality: Quality, texture: number, canvas: HTMLElement): Finale;
 }
 
-export type PeriodId = 'cambrian' | 'chengjiang' | 'orsten' | 'ordovician';
+export type PeriodId = 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'ordovician';
 /** Every level, oldest first, with what the title needs before any of it is loaded. */
 export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Promise<Period> }> = {
   // Three places share the Cambrian, and each carries its period's name.
   chengjiang: { name: 'Cambrian', ago: '518 million years ago', load: async () => (await import('./chengjiang.ts')).chengjiang },
   cambrian: { name: 'Cambrian', ago: '505 million years ago', load: async () => (await import('./cambrian.ts')).cambrian },
   orsten: { name: 'Cambrian', ago: '498 million years ago', load: async () => (await import('./orsten.ts')).orsten },
+  fezouata: { name: 'Ordovician', ago: '478 million years ago', load: async () => (await import('./fezouata.ts')).fezouata },
   ordovician: { name: 'Ordovician', ago: '446 million years ago', load: async () => (await import('./ordovician.ts')).ordovician },
 };

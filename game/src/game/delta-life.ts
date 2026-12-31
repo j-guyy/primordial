@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { Chapter, key, type Sea } from './chapter.ts';
 import { Ambush, Breath, dimness, handful, MENU, prowls, PROWLERS, staleness, type Wave } from './delta.ts';
 import type { Life } from './life.ts';
-import { Stalker } from './stalker.ts';
+import { PEACE, Stalker } from './stalker.ts';
 import type { Note } from '../data/creatures.ts';
 import { deltaFlock } from '../creature/delta.ts';
 import type { Flock } from '../creature/kit.ts';
@@ -114,6 +114,8 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
       if (flood) this.driven(h); else if (h.meal.length) { this.chew(dt, h); m.lead(m.yaw + 0.15, 0.5); }
       // The player comes first, and somebody else once the player has hidden or got away.
       if (m.mood === 'roam') { h.after = null; if (seen && m.ready && h.full <= (h.keen && wanted && !this.hidden ? -PATIENCE : 0) && !h.meal.length && !flood) { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (!h.keen || !wanted || this.hidden || d > m.how.sight) h.after = C.small.quarry(MENU[h.id], m, m.how.sight * 0.85); } }
+      // A wounded animal draws them from afar, until it hides or has healed.
+      if (wanted && life.wound > 0.05 && !this.hidden && !h.after && m.ready) m.lead(Math.atan2(p.x - m.x, p.z - m.z), 0.5, clamp(p.y - ground(p.x, p.z), L * 0.15, m.how.high[1]));
       const t = h.after, prey = t ? { x: t.x, y: t.y, z: t.z, vx: Math.sin(t.yaw) * t.speed, vz: Math.cos(t.yaw) * t.speed, length: t.length, speed: 14, hidden: false, wanted: t.gone <= 0 && !t.held } : { x: p.x, y: p.y, z: p.z, vx: V.x, vz: V.z, length: life.length, speed: player.speed, hidden: this.hidden, wanted };
       let got = m.update(dt, prey, ground, Math.min(this.roam.far * 0.7, m.how.sight * 1.7)); m.y = Math.min(m.y, Math.max(ground(m.x, m.z) + L * 0.1, C.top - L * 0.13));
       if (t) {
@@ -125,7 +127,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
       this.pose(h, seen);
       if (m.level > level) { level = m.level; angle = Math.atan2(m.x - p.x, m.z - p.z); }
       if (wanted && this.wary && m.mood === 'roam') { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z), k = 0.3 * clamp((h.mind.how.sight * this.wary - d) / (h.mind.how.sight * 0.4)); if (k > level) { level = k; angle = Math.atan2(m.x - p.x, m.z - p.z); } }
-      if (m.escaped > gone) { h.keen = got; if (!got) h.full = Math.min(h.full, 0); for (const o of this.hunters) o.peace = Math.max(o.peace, got ? 45 : 26); } if (!playing) continue;
+      if (m.escaped > gone) { h.keen = got; if (!got) h.full = Math.min(h.full, 0); for (const o of this.hunters) o.peace = Math.max(o.peace, got ? PEACE.delta : PEACE.escape); } if (!playing) continue;
       if (before === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(h.id, 1); hud.tip(`You are being watched by ${NAMES[h.id]}. ${this.hide}`, 5); } if (m.escaped > gone && !got && life.alive && !flood) journal.learn(h.id, 2);
       if (got && life.alive) { journal.learn(h.id, 1); journal.learn(h.id, 2); this.bitten(h.id); }
     }
@@ -172,7 +174,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
   protected hide = 'It darts straight ahead: swim aside at the last moment.';
   protected present(_id: string): boolean { return true; }
   private bitten(id: string, end = id): void {
-    const { life, player, sea } = this, bite = life.bite(); if (bite === 'safe') return; this.hit(); sea.sound.cue('crack'); if (bite === 'hurt') { player.stamina = 1; sea.hud.tip('It had you for a moment, but you slipped away. Being caught again before you heal would be the end.', 6); } else { this.lost(); this.onSave(); this.over(...CAUGHT[end]); }
+    const { life, player, sea } = this, bite = life.bite(); if (bite === 'safe') return; this.hit(); sea.sound.cue('crack'); if (bite === 'hurt') { player.stamina = 1; sea.hud.tip('It had you for a moment, but you slipped away. Your wound will draw others: hide until it has healed. Being caught again before that would be the end.', 6); } else { this.lost(); this.onSave(); this.over(...CAUGHT[end]); }
   }
   /** Lets go of whatever it was doing, at the moment it dies. */ protected lost(): void { /* nothing by default */ }
   protected over(title: string, text: string): void { this.after(() => { if (!this.life.alive) this.card(title, text, this.life.stage ? 'Start again from your last size' : 'Start again'); }, 1.8); }

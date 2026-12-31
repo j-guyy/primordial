@@ -18,13 +18,15 @@ export const HUNTERS: Record<string, Hunting & { most: number; least: number }> 
 };
 export const hunts = (id: string, length: number): boolean => { const h = HUNTERS[id]; return length >= h.least && length <= h.most; };
 
+/** Below this share the rest of the oxygen lasts twice as long, so that a warning still leaves time to rise. */
+export const LOW = 0.35;
 /** Oxygen: how long it lasts in the fluff, in bad water and in the mud, in seconds, and how fast it comes back in clean water. */
 export const LASTS = { fluff: 30, stale: 15, mud: 9, tumbling: 26 }, REFILL = 5;
 export class Air {
   level = 1; /** Set while it is falling. */ falling = false;
   /** `tough` is the share of the loss that an animal used to bad mud is spared. Returns true at the moment it runs out. */
   update(dt: number, where: { fluff: boolean; stale: number; mud: number; tumbling: boolean }, tough = 0): boolean {
-    const loss = ((where.fluff ? 1 / LASTS.fluff : 0) + where.stale / LASTS.stale + where.mud / LASTS.mud + (where.tumbling ? 1 / LASTS.tumbling : 0)) * (1 - tough), was = this.level;
+    const loss = ((where.fluff ? 1 / LASTS.fluff : 0) + where.stale / LASTS.stale + where.mud / LASTS.mud + (where.tumbling ? 1 / LASTS.tumbling : 0)) * (1 - tough) * (this.level < LOW ? 0.5 : 1), was = this.level;
     this.falling = loss > 0.004; this.level = clamp(this.level + (this.falling ? -loss : 1 / REFILL) * dt); return was > 0 && this.level <= 0;
   }
 }

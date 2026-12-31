@@ -18,7 +18,7 @@ import { clamp } from '../core/noise.ts';
 type Fossil = Remains;
 /** What is said and shown at the end of a life, which differs from place to place. */
 export interface Story {
-  /** The way down the slope. */ heading: number; first: string; flow: string; epoch(part: number): string; dateText(part: number): string;
+  /** The way down the slope. */ heading: number; first: string; /** The same for one animal, where it differs. */ firsts?: Record<string, string>; flow: string; epoch(part: number): string; dateText(part: number): string;
   remains: Record<string, { name: string; note: Note }>; notes: Note[]; place: string; source: [string, string]; fine: string; /** Said while mud settles over the animal. */ under?: string;
   /** The mud comes out of a storm: it darkens the sea and then settles from above, instead of flowing down a slope. */ storm?: boolean; told(r: Fossil, life: Life): string;
 }
@@ -50,7 +50,7 @@ export class Ending {
   begin(chapter: Chapter<any>): void {
     if (this.running) return; this.chapter = chapter; this.album = false; this.ready = false; const s = this.story.storm ? (this.sea.community.storm as Storm) : null; if (s) { s.end(); s.start(); s.clock = 4; } this.heading = s ? s.angle : this.story.heading; this.burial.begin(chapter.view.scale, s ? GATHER : undefined, s ? SETTLE : 0); this.from.copy(chapter.view.position); this.clock = 0; this.said = ''; this.cracked = false;
     if (s) { if (!this.blanket) { this.blanket = new Blanket(this.detail, this.sea.terrain); this.scene.add(this.blanket.group); } } else if (!this.flow) { this.flow = new Mudflow(this.detail); this.scene.add(this.flow.group); }
-    this.sea.hud.clear(); this.sea.hud.quiet = true; this.sea.hud.say(this.story.first, 5); this.sea.sound.rumble(0.3); document.body.classList.add('ending');
+    this.sea.hud.clear(); this.sea.hud.quiet = true; this.sea.hud.say(this.story.firsts?.[chapter.id] ?? this.story.first, 6); this.sea.sound.rumble(0.3); document.body.classList.add('ending');
   }
   /** Looks at a fossil again from the database. */
   show(remains: Remains): void { if (this.running) return; this.album = true; this.chapter = null; this.clock = 0; this.cracked = true; document.body.classList.add('ending'); this.burial.skip(); this.burial.act = 'years'; this.burial.time = YEARS; this.build(remains, true); }

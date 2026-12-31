@@ -149,7 +149,7 @@ test('an animal is observed by watching it, and understood from a second point o
 });
 
 test('every database entry is complete and says where its facts come from', () => {
-  assert.equal(CREATURES.length, 54); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 54);
+  assert.equal(CREATURES.length, 72); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 72);
   for (const c of CREATURES) { assert.ok(c.ready && c.intro && c.lengthCm > 0 && c.toObserve && c.toUnderstand, c.id); assert.ok(c.lived.length >= 2 && c.known.length >= 2, c.id); for (const n of [...c.lived, ...c.known]) assert.ok(n.source?.[1].startsWith('https://') || n.evidence === 'guess', `${c.id}: ${n.text}`); }
 });
 
@@ -243,4 +243,10 @@ test('food survives a reload, and half of it survives a death', () => {
   const l = new Life(); l.eat(); l.eat(); l.eat(); assert.equal(new Life(JSON.parse(JSON.stringify(l.save()))).food, 3);
   l.die(); assert.equal(l.kept, 1); assert.equal(new Life(l.save()).food, 1); l.restart(); assert.equal(l.food, 1); assert.equal(l.kept, 1); l.restart(); assert.equal(l.food, 1);
   assert.equal(new Life({ stage: 0, food: 99 }).food, 4); assert.equal(new Life({ stage: 3, food: 5 }).food, 0); assert.equal(new Life({ stage: 1, eaten: 6 }).food, 0);
+});
+
+test('dying again and again at one size buys a longer safe start, until it grows', () => {
+  const l = new Life(), again = () => { l.die(); l.restart(); return l.grace; };
+  assert.equal(again(), 12); assert.equal(again(), 22); for (let i = 0; i < 9; i++) again(); assert.equal(l.grace, 52);
+  while (!l.ready) l.eat(); assert.ok(l.grow()); assert.equal(again(), 12);
 });
