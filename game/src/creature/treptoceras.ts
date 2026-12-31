@@ -28,7 +28,7 @@ export function treptoceras(k: Kit, giant = false): Kit {
   for (let i = 0; i < TREPTOCERAS.arms.value; i++) {
     const a = ((i + 0.5) / 10) * Math.PI * 2, x = Math.sin(a), y = Math.cos(a), root: P3 = [x * WIDE * 0.5, y * WIDE * 0.48, MOUTH + 0.035], out: P3 = [y, -x, 0], L = ARMS * (i % 2 ? 0.92 : 1);
     // Held in a loose, open bunch; `act` spreads them wide for a catch and curls the tips in.
-    k.tube([root, [x * (WIDE * 0.85), y * WIDE * 0.85, MOUTH + L * 0.38], [x * WIDE * 1.15, y * WIDE * 1.15, MOUTH + L * 0.72], [x * WIDE * 0.95, y * WIDE * 0.95, MOUTH + L]], (t) => 0.0145 * Math.pow(1 - t * 0.93, 0.75), { color: (t, v) => mix3(mix3(flesh, dark, 0.35 + 0.35 * Math.sin(t * 40)), pale, 0.4 * smooth(0.6, 1, Math.cos((v - 0.25) * 6.28)) + 0.25 * t), thin: (t) => 0.25 + 0.5 * t, pivot: root, axis: out, swing: (t) => 0.13 * t, lag: i * 1.9, act: (t) => 0.95 * clamp(t * 2.2) - 1.5 * t * t }, 26, 9);
+    k.tube([root, [x * (WIDE * 0.85), y * WIDE * 0.85, MOUTH + L * 0.38], [x * WIDE * 1.15, y * WIDE * 1.15, MOUTH + L * 0.72], [x * WIDE * 0.95, y * WIDE * 0.95, MOUTH + L]], (t) => 0.0145 * Math.pow(1 - t * 0.93, 0.75) * Math.sqrt(1 - t ** 10), { color: (t, v) => mix3(mix3(flesh, dark, 0.35 + 0.35 * Math.sin(t * 40)), pale, 0.4 * smooth(0.6, 1, Math.cos((v - 0.25) * 6.28)) + 0.25 * t), thin: (t) => 0.25 + 0.5 * t, pivot: root, axis: out, swing: (t) => 0.13 * t, lag: i * 1.9, act: (t) => 0.95 * clamp(t * 2.2) - 1.5 * t * t }, 26, 9);
   }
   return k;
 }
