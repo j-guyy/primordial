@@ -18,7 +18,7 @@ import { Motes } from '../world/motes.ts';
 import type { Obstacle } from '../world/flora.ts';
 import type { Bulk } from '../world/solid.ts';
 import type { Sea as Place } from './chapter.ts';
-import { Duel, glide, stroke, Nesting, NESTS, Schooling, type Kin, type Legacy, type Me, type Sea } from './legacy.ts';
+import { Duel, glide, Moulting, Rolling, stroke, Nesting, NESTS, Schooling, type Kin, type Legacy, type Me, type Sea } from './legacy.ts';
 import { Ring } from './ring.ts';
 
 type Any = Place<any>;
@@ -32,6 +32,18 @@ class Swarm implements Cast {
   constructor(flock: Drawn, bulk: Bulk, pulse = 1) { this.flock = flock; this.bulk = bulk; this.pulse = pulse; this.root = flock.mesh; }
   step(dt: number, list: Kin[], water: Sea): void { this.list = list; list.forEach((k, i) => { if (!k.gone) glide(k, dt, water); let e = this.eased.get(k); if (!e) this.eased.set(k, e = { effort: 0.6, act: k.act }); e.effort = damp(e.effort, k.act > 0.9 ? 1.4 : 0.6 + stroke(k) * 0.4, 8, dt); e.act = damp(e.act, k.act, 12, dt); this.flock.set(i, k, k.gone ? 0 : k.length, k.yaw, k.pitch, k.phase * this.pulse, e.effort, e.act); }); }
   *bodies(): Generator<Body> { const b = this.bulk; for (const k of this.list) if (!k.gone) yield { at: k, x: k.x, y: k.y, z: k.z, yaw: k.yaw, pitch: k.pitch, front: b.front * k.length, back: b.back * k.length, wide: b.wide * k.length, tall: b.tall * k.length, touches: k.act > 0.4 ? true : [] }; }
+}
+/** An empty skin, clear and still, that sinks to the mud. */
+class Husk implements Cast {
+  private flock: ReturnType<typeof tinyFlock>; constructor(id: string) { this.flock = tinyFlock(id, 1, 1, { clear: true }); } get root() { return this.flock.mesh; }
+  step(_dt: number, list: Kin[]): void { list.forEach((k, i) => this.flock.set(i, k, k.gone ? 0 : k.length, k.yaw, k.pitch, 0, 0)); }
+  *bodies(): Generator<Body> { /* nothing that could push anybody */ }
+}
+/** Others that roll along in the storm. The chapter itself moves them. */
+class Balls implements Cast {
+  private flock: ReturnType<typeof tinyFlock>; private list: Kin[] = []; constructor(count: number) { this.flock = tinyFlock('agnostus', count, 1); } get root() { return this.flock.mesh; }
+  step(_dt: number, list: Kin[]): void { this.list = list; list.forEach((k, i) => this.flock.set(i, k, k.length, k.yaw, k.pitch, k.phase, 0.6 * (1 - k.act), k.act)); }
+  *bodies(): Generator<Body> { for (const k of this.list) yield { at: k, x: k.x, y: k.y, z: k.z, yaw: k.yaw, pitch: 0, front: k.length * 0.4, back: k.length * 0.4, wide: k.length * 0.2, tall: k.length * 0.12, touches: true }; }
 }
 /** Straight shells that hang head down. */
 class Hangers implements Cast {
@@ -69,7 +81,7 @@ const slim: Bulk = { front: 0.5, back: 0.5, wide: 0.08, tall: 0.12 }, broad: Bul
 const foot = (s: Any, a: typeof olenoides) => new Afoot(s, () => new Walker(a, s.terrain, s.silt.puff, s.texture)), claws = (s: Any) => new Afoot(s, () => new SeaScorpion(s.terrain, s.silt.puff, s.texture)), COUNT = 24;
 /** Which of the three each animal gets, how fast it goes at a cruise in cm/s, how long the troublemaker is, and who plays the parts. */
 interface Plan { pace: number; make(water: Sea, pace: number, me: Me): Legacy; kin?(s: Any): Cast; raider(s: Any): Cast; feed?: [number, number, number] }
-const nests = (robber: number) => (w: Sea, pace: number, me: Me) => new Nesting(w, pace, me, robber), school = (hunter: number, size: [number, number], high: number) => (w: Sea, pace: number, me: Me) => new Schooling(w, pace, me, hunter, size, high), duel = (w: Sea, pace: number, me: Me) => new Duel(w, pace, me);
+const nests = (robber: number) => (w: Sea, pace: number, me: Me) => new Nesting(w, pace, me, robber), school = (hunter: number, size: [number, number], high: number) => (w: Sea, pace: number, me: Me) => new Schooling(w, pace, me, hunter, size, high), duel = (w: Sea, pace: number, me: Me) => new Duel(w, pace, me), moults = (hunter: number) => (w: Sea, pace: number, me: Me) => new Moulting(w, pace, me, hunter);
 const PLANS: Record<string, Plan> = {
   olenoides: { pace: 4.2, make: nests(12), kin: (s) => foot(s, olenoides), raider: (s) => foot(s, sidneyia) },
   isotelus: { pace: 10, make: nests(28), kin: (s) => foot(s, isotelus), raider: claws },
@@ -79,8 +91,8 @@ const PLANS: Record<string, Plan> = {
   anomalocaris: { pace: 24, make: duel, raider: (s) => new Giant(s.texture), feed: [0.36, 0.55, 0.3] },
   haikouichthys: { pace: 17, make: school(4, [0.65, 0.95], 6), kin: () => new Swarm(deltaFlock('haikouichthys', COUNT, 1.3), slim, 1.6), raider: () => new Swarm(deltaFlock('isoxys', 1, 1.3), slim, 1.5), feed: [0.62, 0.52, 0.2] },
   amplectobelua: { pace: 44, make: duel, raider: () => new Swarm(deltaFlock('amplectobelua', 1, 1.8), broad, 0.6), feed: [0.62, 0.52, 0.2] },
-  agnostus: { pace: 42, make: school(150, [0.28, 0.42], 16), kin: () => new Swarm(tinyFlock('agnostus', COUNT, 1), broad), raider: () => new Swarm(tinyFlock('shadow', 1), { ...slim, wide: 0.055, tall: 0.04 }, 0.5), feed: [0.62, 0.5, 0.18] },
-  rehbachiella: { pace: 28, make: school(15, [0.65, 0.95], 24), kin: () => new Swarm(tinyFlock('rehbachiella5', COUNT, 1), broad, 1.6), raider: () => new Swarm(tinyFlock('cambropachycope', 1, 1.2), broad, 1.6), feed: [0.5, 0.5, 0.2] },
+  agnostus: { pace: 42, make: (w, pace, me) => new Rolling(w, pace, me, [0.3, 0.85]), kin: () => new Balls(10), raider: () => new Husk('agnostus') },
+  rehbachiella: { pace: 28, make: moults(15), kin: () => new Husk('rehbachiella5'), raider: () => new Swarm(tinyFlock('cambropachycope', 1, 1.2), broad, 1.6), feed: [0.5, 0.5, 0.2] },
   henningsmoenicaris: { pace: 32, make: duel, raider: () => new Swarm(tinyFlock('henningsmoenicaris', 1, 1.5), broad, 1.5), feed: [0.5, 0.5, 0.2] },
 };
 export const hasLast = (id: string): boolean => id in PLANS;
@@ -98,22 +110,22 @@ export class Last {
 
   constructor(place: Any, id: string, me: Me, edge: number, west = -Infinity) {
     const P = PLANS[id], T = place.terrain; this.place = place; this.tale = LEGACIES[id]; this.was = { x: me.x, z: me.z };
-    this.water = { height: (x, z) => T.height(x, z), free: (x, z, r) => x > west && Math.hypot(x, z) < edge && !near(place.rocks, x, z, r), edge, calm: place.calm, rand: Math.random };
+    this.water = { height: (x, z) => T.height(x, z), free: (x, z, r) => x > west && Math.hypot(x, z) < edge && !near(place.rocks, x, z, r), edge, calm: place.calm, rand: Math.random, shelter: (x, z, far) => (place.community.tufts as { x: number; z: number; r: number; top: number }[] | undefined)?.filter((t) => t.r > 11 && t.top > 40 && Math.hypot(t.x, t.z) < edge * 0.85 && Math.hypot(t.x - x, t.z - z) > far * 0.5).reduce<{ x: number; z: number } | null>((a, b) => (!a || Math.abs(Math.hypot(b.x - x, b.z - z) - far) < Math.abs(Math.hypot(a.x - x, a.z - z) - far) ? b : a), null) ?? null };
     this.game = P.make(this.water, P.pace, me); this.kin = P.kin?.(place) ?? null; this.raider = P.raider(place); if (this.kin) this.root.add(this.kin.root); this.root.add(this.raider.root);
     for (let i = 0; i < 2; i++) { const r = new Ring(); r.hide(); this.rings.push(r); this.root.add(r.mesh); }
     if (this.game instanceof Nesting) { this.eggs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshPhysicalNodeMaterial({ color: 0xf0dcae, roughness: 0.25, clearcoat: 0.8, emissive: 0x3a2c12 }), NESTS * 26); this.eggs.frustumCulled = false; this.eggs.castShadow = true; this.eggs.count = 0; this.root.add(this.eggs); }
-    if (P.feed) { const L = me.length; this.food = new Motes(T, { count: 6, each: 110, wide: [L * 0.7, L * 1.2], high: [L * 0.25, L * 0.8], flat: 0.45, speck: L * 0.03, tint: P.feed, near: 0, far: 1e6 }, 1e7); this.food.sprite.visible = false; this.root.add(this.food.sprite); }
+    if (P.feed) { const L = me.length; this.food = new Motes(T, { count: 6, each: 110, wide: [L * 0.7, L * 1.2], high: this.game instanceof Moulting ? [L, L * 1.6] : [L * 0.25, L * 0.8], flat: 0.45, speck: L * 0.03, tint: P.feed, near: 0, far: 1e6 }, 1e7); this.food.sprite.visible = false; this.root.add(this.food.sprite); }
   }
   /** `move` pushes the player, after a blow. */
   update(dt: number, me: Me, busy: boolean, move: { x: number; z: number }): void {
-    const G = this.game; (this.water as { calm: boolean }).calm = this.place.calm; if (!me.length || dt <= 0) return;
+    const G = this.game, W = this.water as { calm: boolean; stormy: boolean }; W.calm = this.place.calm; W.stormy = !!this.place.community.storm && this.place.community.storm.phase !== 'calm'; if (!me.length || dt <= 0) return;
     // Woken up somewhere else, after a death or an ending.
     if (Math.hypot(me.x - this.was.x, me.z - this.was.z) > me.length * 4 + 20 && !G.done) G.restart(me); G.update(dt, me, busy);
-    if (G.shove) this.shove = { ...G.shove, left: 0.5 }; if (this.shove.left > 0) { this.shove.left -= dt; const k = clamp(this.shove.left * 2.5); move.x += this.shove.x * k * dt; move.z += this.shove.z * k * dt; } this.was = { x: move.x, z: move.z };
+    if (G.carry) { move.x += G.carry.x * dt; move.z += G.carry.z * dt; } if (G.shove) this.shove = { ...G.shove, left: 0.5 }; if (this.shove.left > 0) { this.shove.left -= dt; const k = clamp(this.shove.left * 2.5); move.x += this.shove.x * k * dt; move.z += this.shove.z * k * dt; } this.was = { x: move.x, z: move.z };
     this.kin?.step(dt, G.kin, this.water); this.raider.step(dt, [G.raider!], this.water);
-    this.rings.forEach((r, i) => { const at = G.rings[i]; if (at) r.lay(this.place.terrain, at.x, at.z, at.r, 0.1 + me.length * 0.012, at.full > 0 ? 0xffb347 : 0x9fe8d0, 0.3 + at.full * 0.6, 0.965); else r.hide(); });
+    this.rings.forEach((r, i) => { const at = G.rings[i]; if (at) r.lay(at.y === undefined ? this.place.terrain : { height: () => at.y! }, at.x, at.z, at.r, 0.1 + me.length * 0.012, at.full > 0 ? 0xffb347 : 0x9fe8d0, 0.3 + at.full * 0.6, 0.965); else r.hide(); });
     if (G instanceof Nesting) this.clutch(G, me.length);
-    if (this.food) { const at = G.rings[0]; if (at && (!this.fed || Math.hypot(this.fed.x - at.x, this.fed.z - at.z) > 1)) { this.fed = { x: at.x, z: at.z }; this.food.sprite.visible = true; this.food.list.forEach((c, i) => { const a = i * 1.05, r = i ? at.r * 0.7 : 0; c.x = at.x + Math.cos(a) * r; c.z = at.z + Math.sin(a) * r; }); } if (this.fed) this.food.update(dt, this.mouth.set(this.fed.x, -1e4, this.fed.z), 0, 0); }
+    if (this.food) { const R = G.rings[0], at = G.feast === undefined ? R : G.feast && { ...G.feast, r: R.r }; if (G.feast !== undefined) this.food.sprite.visible = !!at; if (at && (!this.fed || G.feast || Math.hypot(this.fed.x - at.x, this.fed.z - at.z) > 1)) { this.fed = { x: at.x, z: at.z }; this.food.sprite.visible = true; this.food.list.forEach((c, i) => { const a = i * 1.05, r = i ? at.r * 0.7 : 0; c.x = at.x + Math.cos(a) * r; c.z = at.z + Math.sin(a) * r; if (G.feast) c.left = G.feast.left; }); } if (this.fed) this.food.update(dt, G.feast ? this.mouth.set(me.x, me.y, me.z) : this.mouth.set(this.fed.x, -1e4, this.fed.z), G.feast ? 1e-6 : 0, me.length * 1.5); }
   }
   private mouth = new THREE.Vector3(); private m = new THREE.Matrix4();
   /** Eggs lie in a small heap, half in the mud, and grow fewer as they are eaten. */
