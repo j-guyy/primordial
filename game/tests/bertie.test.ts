@@ -11,12 +11,13 @@ function corners(a: Living): { p: Float32Array; bone: Float32Array } {
   return { p: out, bone };
 }
 const CELL = 0.008, key = (x: number, z: number) => Math.round(x / CELL) * 1000 + Math.round(z / CELL);
-const SPOTS = Array.from({ length: 28 }, (_, i) => { let r = 0, n = i; while (n > r) n -= ++r; return [n / 6, (r - n) / 6]; }); // evenly over a triangle
+/** Spots evenly over a triangle, `n` to a side: enough of them that a large one leaves no gaps. */
+const spread = new Map<number, number[][]>(), spots = (n: number) => { let s = spread.get(n); if (!s) { s = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) s.push([i / n, j / n]); spread.set(n, s); } return s; };
 /** How far limbs come up through the shell, seen from above: the worst height over the back and the bone that did it. */
 function through(a: Living, shell: Set<number>): { high: number; bone: number } {
   const { p, bone } = corners(a), top = new Map<number, number>(), index = a.pose.shape.geometry.index!.array;
   const mark = (x: number, y: number, z: number) => { const k = key(x, z); if (y > (top.get(k) ?? -9)) top.set(k, y); };
-  for (let i = 0; i < index.length; i += 3) { const A = index[i], B = index[i + 1], C = index[i + 2]; if (!shell.has(bone[A])) continue; for (const [u, v] of SPOTS) { const q = (c: number) => p[A * 3 + c] * (1 - u - v) + p[B * 3 + c] * u + p[C * 3 + c] * v; mark(q(0), q(1), q(2)); } }
+  for (let i = 0; i < index.length; i += 3) { const A = index[i], B = index[i + 1], C = index[i + 2]; if (!shell.has(bone[A])) continue; const side = (a: number, b: number) => Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 2] - p[b * 3 + 2]); for (const [u, v] of spots(Math.max(2, Math.ceil(Math.max(side(A, B), side(B, C), side(C, A)) / CELL / 0.6)))) { const q = (c: number) => p[A * 3 + c] * (1 - u - v) + p[B * 3 + c] * u + p[C * 3 + c] * v; mark(q(0), q(1), q(2)); } }
   let high = -9, worst = -1; for (let i = 0; i < bone.length; i++) if (!shell.has(bone[i])) { const k = key(p[i * 3], p[i * 3 + 2]), t = top.get(k); if (t !== undefined && [1, -1, 1000, -1000].every((d) => top.has(k + d)) /* the very rim says nothing */ && p[i * 3 + 1] - t > high) { high = p[i * 3 + 1] - t; worst = bone[i]; } }
   return { high, bone: worst };
 }

@@ -59,10 +59,15 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
           if (play.held && play.held !== window.wasHeld) { const k = play.held.id + l.stage + (play.sly ? ' ambush' : ''); near[k] = (near[k] ?? 0) + 1; } if (window.wasHeld && !play.held) { const k = l.eaten === window.meals ? 'let go or part' : 'meal'; near[k] = (near[k] ?? 0) + 1; } window.wasHeld = play.held; if (play.lunge && !window.wasL) near.strikes = (near.strikes ?? 0) + 1; window.wasL = play.lunge; window.meals = l.eaten;
           const toward = (x, z, f = 1) => { const d = Math.hypot(x - p.x, z - p.z), w = Math.atan2(x - p.x, z - p.z) + q.off; go(p.x + Math.sin(w) * d, p.z + Math.cos(w) * d, f); };
           const draw = (good) => { if (play.drawn >= 0) { if (play.drawn < Math.min(0.95, q.w) || !(q.go = good ? q.go + DT : 0) || q.go < late) want.push('KeyF'); else q.go = 0; } else if (good && T % 0.3 < 0.2) want.push('KeyF'); }, m = play.mark;
+          if (!h) { q.know = 0; q.blunder = undefined; }
           if (l.ready) { if (T % 1 > 0.1) want.push('KeyF'); }
-          else if (play.grip && !play.grip.end) { q.wait = play.grip.now ? q.wait + DT : clumsy && Math.random() < 0.008 ? 1 : 0; if (q.wait > late) want.push('KeyF'); }
+          else if (play.grip && !play.grip.end && (!h || careless || q.blunder)) { q.wait = play.grip.now ? q.wait + DT : clumsy && Math.random() < 0.008 ? 1 : 0; if (q.wait > late) want.push('KeyF'); }
           else if (F && play.quest === 1 && ((play.caught >= 7 && F.gap(p) < 90 + q.off * 60) || F.gap(p) < 6)) { want.push('Space', 'KeyW'); P.controls.yaw = F.angle + Math.PI; near.gap = Math.round(F.gap(p)); }
-          else if (!careless && h && !(F && play.quest === 1)) { if (l.stage && !play.dug && Math.hypot(h.x - p.x, h.z - p.z) > 40) want.push('KeyE'); else if (!play.dug) aside(); }
+          else if (!careless && h && !(F && play.quest === 1) && !(q.blunder ??= clumsy && Math.random() < 0.3 ? 1 : 0)) {
+            // It lets go of its catch, digs in if there is time, and otherwise swims sideways and turns back when the hunter shoots.
+            const id_ = play.hunters.find((o) => o.mind === h).id, far = Math.hypot(h.x - p.x, h.z - p.z); q.know = (q.know ?? 0) + DT;
+            if (q.know < late * 1.5) want.push('KeyW'); else if (play.held) { if (T % 0.4 < 0.2) want.push('ShiftLeft'); } else if (play.dug && !play.watched) { } else if (id_ !== 'falciscaris' && l.stage && far > h.how.sight * 0.45 && h.mood === 'notice' && a.altitude < 25) want.push('KeyE');
+            else { const back = h.mood === 'dart' && lag > late ? -1 : 1, t = Math.atan2(h.x - p.x, h.z - p.z) + 1.7 * back; go(p.x + Math.sin(t) * 50, p.z + Math.cos(t) * 50); if (h.mood === 'dart' && lag > late) want.push('ShiftLeft'); if (id_ === 'falciscaris') want.push('Space'); if (id_ === 'scorpion') want.push('KeyE'); } }
           else if (!careless && (S.phase === 'surge' || S.phase === 'warning') && !F && !play.dug) level(C.top + L + 12, 2);
           else if (lurks && l.soft < 0.4) { if (play.dug) { if (play.smell > 0 || m) draw(!!m && Math.hypot(m.x - p.x, m.z - p.z) < L * 1.9 + 3); else q.away = 1.6; if (q.away > 0) { q.away -= DT; go(p.x + Math.sin(a.yaw + q.off) * 99, p.z + Math.cos(a.yaw + q.off) * 99); } } else if ((q.away -= DT) > 0) { go(p.x + Math.sin(a.yaw + q.off) * 99, p.z + Math.cos(a.yaw + q.off) * 99); level(floor + 8, 2); } else want.push('KeyE'); }
           else if (!play.held && l.soft < 0.45) {
@@ -74,7 +79,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
           else { go(p.x + Math.sin(a.yaw + 0.02) * 9, p.z + Math.cos(a.yaw + 0.02) * 9); level(floor + L * 0.6 + 6, 2); }
         }
         const wound = l.wound; keys(want); P.step(DT, 1); T += DT;
-        if (l.stage !== last.stage) { log.push(`${T.toFixed(0)}s ${l.now.name}, ${l.eaten} meals`); last.stage = l.stage; } if (play.quest !== last.quest) { log.push(`${T.toFixed(0)}s quest ${play.quest}`); last.quest = play.quest; } if (l.wound > wound) log.push(`${T.toFixed(0)}s wounded`);
+        if (l.stage !== last.stage) { log.push(`${T.toFixed(0)}s ${l.now.name}, ${l.eaten} meals`); last.stage = l.stage; } if (play.quest !== last.quest) { log.push(`${T.toFixed(0)}s quest ${play.quest}`); last.quest = play.quest; } if (l.wound > wound) near.bites = (near.bites ?? 0) + 1; if (l.wound > wound) log.push(`${T.toFixed(0)}s wounded`);
         for (const e of document.querySelectorAll('#tip, #toast')) { const s = e.textContent; if (s && !seen[s] && !/^\d|Caught \d|Feed at the bloom/.test(s)) { seen[s] = 1; log.push(`${T.toFixed(0)}s   "${s.slice(0, 110)}"`); } }
       }
       const l = P.play.life, p = P.animal.position; return { fuel: P.play.feeder?.fuel.toFixed(2), T: Math.round(T), stage: l.stage, eaten: l.eaten, food: l.food, quest: P.play.quest, aim: P.play.aim?.label, x: Math.round(p.x), y: Math.round(p.y), z: Math.round(p.z), deaths: l.deaths, low: +last.low.toFixed(2), near, told: window.told, log: log.splice(0) };

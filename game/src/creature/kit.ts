@@ -20,6 +20,10 @@ export interface Part {
   act?: Over<number>;
   /** Share of the sideways and the up-and-down body wave. */
   side?: Over<number>; lift?: Over<number>;
+  /** A second joint further out. `bend` says how much of its turn each point takes: 0 up to the joint, 1 beyond it. The outer part rises by `rise` radians while the limb swings forwards (below 0 it hangs), and by `act` for the special act. */
+  knee?: { at: P3; bend: (u: number, v: number) => number; rise?: number; act?: number };
+  /** It hangs loose in the water and streams about by this many radians, whatever the animal does. */
+  loose?: Over<number>;
 }
 const at = <T>(v: Over<T> | undefined, a: number, b: number, or: T): T => (v === undefined ? or : typeof v === 'function' ? (v as (u: number, v: number) => T)(a, b) : v);
 
@@ -27,11 +31,13 @@ const at = <T>(v: Over<T> | undefined, a: number, b: number, or: T): T => (v ===
 const GRAIN = 4.5;
 
 export class Kit {
-  private data: Record<string, number[]> = { position: [], normal: [], aColor: [], aPivot: [], aAxis: [], aMove: [], aSkin: [] }; private index: number[] = [];
+  private data: Record<string, number[]> = { position: [], normal: [], aColor: [], aPivot: [], aAxis: [], aMove: [], aSkin: [] }; private index: number[] = []; private knees: number[] = [];
   /** `detail` scales how finely curves are cut. */
   readonly detail: number;
   constructor(detail = 1) { this.detail = detail; }
   get triangles(): number { return this.index.length / 3; }
+  /** Whether any limb has a second joint, or hangs loose. */
+  get jointed(): boolean { return this.knees.some((x) => x !== 0); }
   private cut(n: number, least: number): number { return Math.max(least, Math.round(n * this.detail)); }
 
   /** Any smooth surface given by a function of two numbers from 0 to 1. */
@@ -45,7 +51,7 @@ export class Kit {
       const a = f(x + e, v), b = f(x - e, v), c = f(x, v + e), g = f(x, v - e), U = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], V = [c[0] - g[0], c[1] - g[1], c[2] - g[2]];
       const n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], l = Math.hypot(n[0], n[1], n[2]) || 1;
       d.position.push(...p); d.normal.push(n[0] / l, n[1] / l, n[2] / l); d.aColor.push(...at(o.color, u, v, [1, 1, 1]), at(o.thin, u, v, 0));
-      axis.set(...at<P3>(o.axis, u, v, [1, 0, 0])).normalize(); d.aPivot.push(...at<P3>(o.pivot, u, v, [0, 0, 0]), o.lag ?? 0); d.aAxis.push(axis.x, axis.y, axis.z, at(o.swing, u, v, 0)); d.aMove.push(at(o.act, u, v, 0), at(o.side, u, v, 0), at(o.lift, u, v, 0)); d.aSkin.push(u * long, v * round);
+      axis.set(...at<P3>(o.axis, u, v, [1, 0, 0])).normalize(); d.aPivot.push(...at<P3>(o.pivot, u, v, [0, 0, 0]), o.lag ?? 0); d.aAxis.push(axis.x, axis.y, axis.z, at(o.swing, u, v, 0)); d.aMove.push(at(o.act, u, v, 0), at(o.side, u, v, 0), at(o.lift, u, v, 0)); d.aSkin.push(u * long, v * round); const j = o.knee, share = j ? j.bend(u, v) : 0; this.knees.push(...(j?.at ?? [0, 0, 0]), share * (j?.rise ?? 0), share * (j?.act ?? 0), at(o.loose, u, v, 0));
     }
     for (let i = 0; i < nu; i++) for (let k = 0; k < nv; k++) { const a = base + i * (nv + 1) + k, b = a + 1, c = a + nv + 1; this.index.push(a, b, c, b, c + 1, c); }
     return this;
@@ -90,7 +96,13 @@ export class Kit {
 
   geometry(): THREE.InstancedBufferGeometry {
     const g = new THREE.InstancedBufferGeometry(), size: Record<string, number> = { position: 3, normal: 3, aColor: 4, aPivot: 4, aAxis: 4, aMove: 3, aSkin: 2 };
-    for (const k in this.data) g.setAttribute(k, new THREE.Float32BufferAttribute(this.data[k], size[k])); g.setIndex(this.index); return g;
+    for (const k in this.data) g.setAttribute(k, new THREE.Float32BufferAttribute(this.data[k], size[k])); g.setIndex(this.index);
+    if (this.jointed) {
+      // One buffer for all of it, as graphics cards promise only eight.
+      const n = this.data.aSkin.length / 2, all = new Float32Array(n * 11); for (let i = 0; i < n; i++) { all.set(this.data.aMove.slice(i * 3, i * 3 + 3), i * 11); all.set(this.data.aSkin.slice(i * 2, i * 2 + 2), i * 11 + 3); all.set(this.knees.slice(i * 6, i * 6 + 6), i * 11 + 5); }
+      const b = new THREE.InterleavedBuffer(all, 11); g.setAttribute('aMove', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('aSkin', new THREE.InterleavedBufferAttribute(b, 2, 3)); g.setAttribute('aKnee', new THREE.InterleavedBufferAttribute(b, 3, 5)); g.setAttribute('aRise', new THREE.InterleavedBufferAttribute(b, 3, 8));
+    }
+    return g;
   }
 }
 export const both = (f: (side: 1 | -1) => void): void => { f(1); f(-1); };
@@ -120,6 +132,14 @@ export interface Habit {
   scan?: boolean;
   /** Its special act rolls the whole body up, belly inwards, about a line at this height and through this many radians. Whatever beats, such as legs, is pulled in. */
   curl?: Curl;
+  /** Its special act pulls everything that beats in towards where it is fixed, by this share of its length. */
+  tuck?: number;
+  /**
+   * It has no front, and goes any way on many feet: `bend` is no longer a turn of the body, but the way it goes, in radians from its own +z.
+   * The axis of a foot then says which way the foot points. Each foot leans and stretches so that its tip stays put while the body moves over it.
+   * A number below 1 says how much of that stretching it can do: little for arms with a hard skeleton.
+   */
+  crawl?: boolean | number;
 }
 export interface Placed { x: number; y: number; z: number }
 
@@ -133,19 +153,29 @@ export class Flock {
     const g = kit.geometry(), buffer = this.pose = new THREE.InstancedInterleavedBuffer(new Float32Array(count * 12), 12); buffer.setUsage(THREE.DynamicDrawUsage); g.instanceCount = count;
     g.setAttribute('iPlace', new THREE.InterleavedBufferAttribute(buffer, 4, 0)); g.setAttribute('iPose', new THREE.InterleavedBufferAttribute(buffer, 4, 4)); g.setAttribute('iMood', new THREE.InterleavedBufferAttribute(buffer, 4, 8));
     const a = (n: string, t: string) => attribute(n, t as 'vec4') as any, place = a('iPlace', 'vec4'), pose = a('iPose', 'vec4'), mood = a('iMood', 'vec4'), pivot = a('aPivot', 'vec4'), axis = a('aAxis', 'vec4'), move = a('aMove', 'vec3'), paint = a('aColor', 'vec4'), skinUv = a('aSkin', 'vec2');
-    const walk = habit.gait === 'walk', p = positionGeometry as any, flap = axis.z.abs(), away = p.sub(pivot.xyz).length();
+    const walk = habit.gait === 'walk', p = positionGeometry as any, flap = habit.crawl ? float(0) : axis.z.abs(), away = p.sub(pivot.xyz).length();
     // Limbs bend: the tip follows the root. Flaps on the side beat in a wave from head to tail, and rowing limbs from tail to head.
     const trail = away.div(away.add(0.25)).mul(walk ? 0.3 : 1.25), beat = pose.z.sub(pivot.w.mul(walk ? float(1) : flap.mul(2).sub(1))).sub(trail), swift = cos(beat);
     const idle = sin(time.mul(1.15).add(float(instanceIndex).mul(2.4)).sub(pivot.w).sub(trail.mul(2))).mul(pose.w.mul(8).min(1)).mul(0.13);
-    const turn = axis.w.mul(sin(beat).mul(swift.mul(mix(float(walk ? -0.42 : 0.4), float(-0.25), flap)).add(1)).mul(pose.w).add(idle)).add(move.x.mul(mood.x)), c = cos(turn), s = sin(turn), k = axis.xyz;
+    const extra = (kit.jointed ? a('aRise', 'vec3') : vec3(0)) as any, slow = time.mul(0.8).add(float(instanceIndex).mul(1.9)).add(pivot.w).sub(trail.mul(1.6)), drift = extra.z.mul(sin(slow).add(sin(slow.mul(2.3).add(pivot.w)).mul(0.4)));
+    const way = (vec3 as any)(sin(mood.z), 0, cos(mood.z)), across = cross(way, axis.xyz) as any, reach = habit.crawl ? axis.w.mul(Number(habit.crawl)).mul(sin(beat)).mul(pose.w).mul(way.dot(axis.xyz)).oneMinus() : float(1);
+    const turn = axis.w.mul(habit.crawl ? across.length() : float(1)).mul(sin(beat).mul(swift.mul(mix(float(walk ? -0.42 : 0.4), float(-0.25), flap)).add(1)).mul(pose.w).add(idle)).add(move.x.mul(mood.x)).add(drift), c = cos(turn), s = sin(turn), k = (habit.crawl ? across.div(across.length().max(1e-3)) : axis.xyz) as any;
     const fold = swift.negate().max(0).mul(smoothstep(walk ? 0.19 : 0.26, walk ? 0.24 : 0.4, axis.w.abs())).mul(pose.w.min(1)).mul(flap.oneMinus()).mul(walk ? 0.16 : 0.24).oneMinus();
+    const tuck = (habit.tuck ? fold.mul(axis.w.abs().greaterThan(0).select(mood.x.max(0).mul(habit.tuck), float(0)).oneMinus()) : fold) as any, pull = (habit.crawl ? vec3(tuck.mul(reach), tuck, tuck.mul(reach)) : tuck) as any; // a foot that stretches does so along the ground
+    // The outer part of a limb with a second joint turns first, about a line across the limb.
+    let from = p, face = normalGeometry as any;
+    if (kit.jointed) {
+      const joint = a('aKnee', 'vec3'), rise = extra, out = joint.sub(pivot.xyz), line = (vec3 as any)(out.z.negate(), 0, out.x), l = line.div(line.length().max(1e-4));
+      const lift = rise.x.mul(smoothstep(-0.25, 1, swift.negate())).mul(pose.w.min(1)).add(rise.y.mul(mood.x)), kc = cos(lift), ks = sin(lift), turned = (v: any) => v.mul(kc).add(cross(l, v).mul(ks)).add(l.mul(l.dot(v)).mul(kc.oneMinus()));
+      from = joint.add(turned(p.sub(joint))); face = turned(face);
+    }
     const spin = (v: any) => v.mul(c).add(cross(k, v).mul(s)).add(k.mul(k.dot(v)).mul(c.oneMinus()));
-    let q = pivot.xyz.add(spin(p.sub(pivot.xyz)).mul(fold)) as any, n = spin(normalGeometry as any) as any; const wave = float(habit.wave ?? 6), angle = pose.z.sub(float(0.5).sub(p.z).mul(wave)), slope = cos(angle).mul(wave).mul(pose.w);
+    let q = pivot.xyz.add(spin(from.sub(pivot.xyz)).mul(pull)) as any, n = spin(face) as any; const wave = float(habit.wave ?? 6), angle = pose.z.sub(float(0.5).sub(p.z).mul(wave)), slope = cos(angle).mul(wave).mul(pose.w);
     if (habit.curl) {
       const act = mood.x.max(0), T = act.mul(habit.curl.turn).max(0.02), R = float(1).div(T); q = mix(q, vec3(0, habit.curl.hinge, pivot.z), axis.w.abs().greaterThan(0).select(act.mul(1.6).min(1), float(0)));
       const a = q.z.mul(T), sa = sin(a), ca = cos(a), far = R.add(q.y).sub(habit.curl.hinge); q = (vec3 as any)(q.x, float(habit.curl.hinge).sub(R).add(far.mul(ca)), far.mul(sa)); n = (vec3 as any)(n.x, n.y.mul(ca).sub(n.z.mul(sa)), n.z.mul(ca).add(n.y.mul(sa)));
     }
-    const x = q.x.add(sin(angle).mul(move.y).mul(pose.w)).add(q.z.mul(q.z).mul(mood.z)), y = q.y.add(sin(angle).mul(move.z).mul(pose.w)); // mood.z bends the body into a turn
+    const x = q.x.add(sin(angle).mul(move.y).mul(pose.w)).add(habit.crawl ? float(0) : q.z.mul(q.z).mul(mood.z)), y = q.y.add(sin(angle).mul(move.z).mul(pose.w)); // mood.z bends the body into a turn
     const sy = sin(pose.x), cy = cos(pose.x), sp = sin(pose.y), cp = cos(pose.y), sr = sin(mood.w), cr = cos(mood.w);
     const forward = (vec3 as any)(sy.mul(cp), sp, cy.mul(cp)), level = (vec3 as any)(cy, 0, sy.negate()), above = cross(forward, level), right = level.mul(cr).add(above.mul(sr)), up = above.mul(cr).sub(level.mul(sr));
     const world = (vx: any, vy: any, vz: any) => right.mul(vx).add(up.mul(vy)).add(forward.mul(vz));

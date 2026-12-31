@@ -14,6 +14,7 @@ const load: Record<string, () => Promise<{ models(t: number): Record<string, () 
   // With `speed` (lengths a second) an animal of this place walks, or with `swim=1` swims; `youth`, `soft`, `feed`, `reach`, `turn` and `husk` change it further.
   bertie: async () => { const m = await import('../src/periods/bertie-models.ts'), n = (k: string) => Number(q.get(k) ?? 0); return { models: () => (['speed', 'swim', 'youth', 'soft', 'husk', 'feed', 'reach'].some((k) => q.has(k)) ? new Proxy(m.bertieModels(), { get: (_, id) => () => m.travelling(id as any, { speed: n('speed'), swim: q.has('swim') ? 1 : 0, youth: n('youth'), soft: n('soft'), feed: n('feed'), turn: n('turn'), husk: q.has('husk'), reach: n('reach') }) }) : m.bertieModels()) }; },
   iowa: async () => { const m = await import('../src/periods/iowa-models.ts'), n = (k: string) => Number(q.get(k) ?? 0), moving = ['speed', 'swim', 'reach', 'grip', 'feed', 'turn', 'soft', 'dead'].some((k) => q.has(k)); return { models: (t) => m.iowaModels(t, moving ? { speed: n('speed'), swim: n('swim'), reach: n('reach'), grip: n('grip'), feed: n('feed'), turn: n('turn'), soft: n('soft'), dead: q.has('dead') } : undefined) }; },
+  herefordshire: async () => ({ models: (await import('../src/periods/herefordshire-models.ts')).herefordshireModels }),
 };
 const SIDES: [number, number, number][] = [[0.75, 0.35, 1], [Math.PI / 2, 0.06, 1], [0.12, 0.16, 0.8], [0.02, 1.45, 1], [2.5, 0.4, 1]];
 /** Long shells that stand on end are laid at a slant on their cards, by this many radians. */
