@@ -19,7 +19,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     window.press = (keys) => { for (const k of ['KeyW', 'KeyE', 'KeyF', 'ShiftLeft', 'Space']) { const on = keys.includes(k); if (!!held[k] !== on) { dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: k })); held[k] = on; } } };
     // Like a person who is new to it: looks up now and then, steers past the food, gets the height wrong, drops late, and takes a second or two to notice a hunter.
     const q = { left: 0, still: false, off: 0, up: 0, seen: 0, alarm: 0, slow: 1.5, sure: 0.5, aware: false }; let shot = 0;
-    const steer = (food, d, far) => { const G = P.play, S = G.life.stage; if (!G.untried) return food; const q = G.newFood(); if (S === 3 && q && far(q) < 160) return G.loot ? [{ x: q.x, z: q.z, o: G.scorpions[0].hunger.meal }] : far(q) > 45 ? [{ x: q.x, z: q.z, o: 'trail' }] : food; return S === 1 && q && far(q) > 40 ? [{ x: q.x, z: q.z, o: 'trail' }] : food; }; // follows the arrow to the new food of its size
+    const steer = (food, d, far) => { const G = P.play, S = G.life.stage; if (!G.untried) return food; const q = G.newFood(); if (S === 3 && q && far(q) < 160) return G.loot ? [{ x: q.x, z: q.z, o: G.scorpions[0].hunger.meal }] : far(q) > 45 ? [{ x: q.x, z: q.z, o: 'trail' }] : food; if (S === 2 && q && G.herd.young.body.rolled < 0.3) return [{ x: q.x, z: q.z, o: G.herd.young }]; return S === 1 && q && far(q) > 40 ? [{ x: q.x, z: q.z, o: 'trail' }] : food; }; // follows the arrow to the new food of its size
     window.clumsy = () => {
       const G = P.play, L = G.life, d = G.diver, S = G.sea.community.storm, len = L.length, far = (o) => Math.hypot(o.x - d.x, o.z - d.z), keys = [], s = G.scorpions[0], level = (h) => { if (d.height < h - 2 - len * 0.1) keys.push('Space'); else if (d.height > h + 2 + len * 0.15) keys.push('KeyE'); };
       const giant = !G.aimed && !G.prize && G.giant.hunting, sign = G.giant.mood === 'spread' && giant ? G.giant.lock : G.spring.state === 'crouch' ? s.body.position : null, claws = !s.hunger.other && !s.hunger.meal && ['notice', 'chase'].includes(s.mind.mood) && far(s.body.position) < s.body.size * 13 * 3; shot -= 0.1;
@@ -30,7 +30,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
       const u = G.below(); q.seen = u?.sure && !u.shut ? q.seen + 0.1 : 0; if (q.seen > q.sure || Math.random() < 0.004) { q.seen = 0; q.sure = 0.25 + Math.random() * 0.5; out.drops = (out.drops ?? 0) + 1; return press(['KeyF']); }
       let food = [...G.burrows.list.filter((b) => b.state === 'out').map((b) => ({ x: b.wx, z: b.wz, o: b })), ...G.sea.community.small.bugs.filter((b) => b.act < 0.3 && !b.pinned).map((b) => ({ x: b.x, z: b.z, o: b })), ...(L.stage >= 2 && G.herd.young.body.rolled < 0.3 ? [{ x: G.herd.young.body.position.x, z: G.herd.young.body.position.z, o: G.herd.young }] : [])].sort((a, b) => far(a) - far(b)); food = steer(food, d, far);
       since += 0.1; let to = food.find((f) => f.o === pick); if (!to || since > 25) { to = food[since > 25 ? 1 : 0] ?? food[0]; pick = to?.o; since = 0; } if (!to) return press(['KeyW']);
-      const near = far(to) < d.reach * 3, off = near ? q.off * 0.8 : q.off * 0.5; P.controls.yaw = Math.atan2(d.x - to.x, d.z - to.z) + off; level(Math.max(2, len * 0.6 + 4 + q.up)); if (!(q.still && near)) keys.push('KeyW'); press(keys);
+      const near = far(to) < d.reach * 3, off = near ? q.off * 0.8 : q.off * 0.5; P.controls.yaw = Math.atan2(d.x - to.x, d.z - to.z) + off; level(Math.max(2, len * (to.o === G.herd.young ? 1.2 : 0.6) + 4 + q.up)); if (!(q.still && near)) keys.push('KeyW'); press(keys);
     }; window.out = {};
     window.think = (careful) => {
       const G = P.play, L = G.life, d = G.diver, S = G.sea.community.storm, len = L.length, far = (o) => Math.hypot(o.x - d.x, o.z - d.z), go = (o) => { P.controls.yaw = Math.atan2(d.x - o.x, d.z - o.z); }, keys = [];
@@ -47,7 +47,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
       const loot = L.stage >= 3 && G.scorpions[0].hunger.meal, q = loot && (loot.bug ?? loot.grazer.body.position); if (q && far(q) < 160) food.unshift({ x: q.x, z: q.z, o: pick = loot }); food = steer(food, d, far);
       since += 0.1; let to = food.find((f) => f.o === pick); if (!to || since > 25) { to = food[since > 25 ? 1 : 0] ?? food[0]; pick = to?.o; since = 0; } if (!to) return press(['KeyW']);
       const u = G.below(); if (u?.sure && !u.shut && d.height < len * 1.2 + 6) { tapped = !tapped; return press(tapped ? ['KeyF'] : []); }
-      go(to); level(len * 0.5 + 3); if (far(to) > d.reach * 0.6) keys.push('KeyW'); press(keys);
+      go(to); level(to.o === G.herd.young ? len * 1.18 + 2 : len * 0.5 + 3); if (far(to) > d.reach * 0.6) keys.push('KeyW'); press(keys);
     };
   };
   const enter = async (page) => { await page.evaluate(() => window.primordial.choose('treptoceras')); await page.evaluate(helpers); };
