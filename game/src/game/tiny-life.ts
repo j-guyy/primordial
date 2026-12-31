@@ -135,7 +135,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
   protected proof(n: Note): string { return `<ul>${note(n)}</ul>`; }
 
   private show(dt: number, playing: boolean, cover: boolean, stale: number, tumble: boolean): void {
-    const { life, player, sea: { hud } } = this; hud.text('stage', `${life.now.name}, ${mm(life.length)}`); hud.bar('growth', life.adult ? life.goal : clamp((life.food + this.part) / life.now.food)); hud.flag('growbar', 'ready', false); hud.flag('moult', 'show', false);
+    const { life, player, sea: { hud } } = this; hud.text('stage', `${life.now.name}, ${mm(life.length)}`); hud.bar('growth', life.adult ? life.goal : clamp((life.food + this.part) / life.now.food)); hud.flag('growbar', 'ready', false); hud.flag('moult', 'show', !!this.buttons.action);
     if (playing !== this.calmly) this.calmly = playing; hud.flag('energy', 'show', playing && this.air.level < 0.985); hud.flag('energy', 'low', this.air.level < 0.35); hud.bar('fuel', this.air.level);
     const bad = life.wound > 0 || stale > 0.35 || tumble, text = this.closed > 0.6 ? 'Shut tight' : tumble ? 'Tumbled by the surge' : stale > 0.35 ? 'In bad water' : this.lastly?.solo ? life.task : cover && this.hidden ? 'Hidden among the threads' : this.hidden ? 'Hidden in the fluff' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * life.woundTime)} s` : this.state || (life.adult ? life.task : `Food ${life.food} of ${life.now.food}`);
     hud.text('state', text); hud.flag('state', 'bad', bad && this.closed <= 0.6); hud.flag('state', 'good', this.hidden || this.closed > 0.6); hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98);

@@ -114,3 +114,8 @@ test('every last chapter has its words, and a life remembers that it is done', (
 test('a rival that stops after a charge does not thrash about', () => {
   const sea = water(3), me = start(90), q = new Duel(sea, 44, me), r = q.raider!; r.speed = 130; r.pace = 0; const was = r.phase; for (let i = 0; i < 30; i++) { glide(r, 1 / 30, sea); assert.ok(stroke(r) <= 1); } assert.ok(r.phase - was < 7); assert.ok(stroke(r) < 0.1);
 });
+
+test('a place to go to is never inside something solid or beyond the edge', () => {
+  const me = { ...start(20), x: 500, z: 0 }; // near the edge, with rock on all sides but for a gap far away
+  for (let seed = 0; seed < 20; seed++) { const sea: Sea = { ...water(seed), free: (x, z, r) => Math.hypot(x + 200, z - 100) < 90 - r }, n = new Nesting(sea, 40, me, 10), k = n.kin[0]; assert.ok(sea.free(k.x, k.z, 5) && Math.hypot(k.x, k.z) < 600, `${k.x} ${k.z}`); }
+});

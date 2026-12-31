@@ -1,11 +1,11 @@
 import { clamp } from '../core/noise.ts';
-import { Advice } from '../game/coach.ts';
+import { Advice, Finds, type Rank } from '../game/coach.ts';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 /** Everything drawn over the picture while playing. Values are only written when they change. */
 export class Hud {
-  private last = new Map<string, string>(); private queue: { html: string; time: number }[] = []; private toastLeft = 0; private advice = new Advice(); private shown = new Map<string, number>();
+  private last = new Map<string, string>(); private queue: { html: string; time: number; find?: boolean }[] = []; private toastLeft = 0; private advice = new Advice(); private finds = new Finds(); private shown = new Map<string, number>();
 
   private set(id: string, key: string, value: string, apply: (el: HTMLElement) => void): void { if (this.last.get(id + key) !== value) { this.last.set(id + key, value); apply($(id)); } }
   text(id: string, value: string): void { this.set(id, 't', value, (e) => (e.textContent = value)); }
@@ -21,8 +21,11 @@ export class Hud {
   quiet = false;
   say(text: string, seconds: number): void { const q = this.quiet; this.quiet = false; this.tip(text, seconds); this.quiet = q; }
   /** What to do in the last chapter: shown whenever there is no other advice. */ lesson = '';
-  tip(text: string, seconds = 0): void {
-    if (!text && !this.quiet) text = this.lesson; if (this.quiet && text) return; const a = this.advice; if (seconds) a.say(text, seconds, this.danger); if (a.busy) text = a.html;
+  /** What it warns of, for a warning that names the second bar: that bar has not filled up again. */
+  private about(text: string): (() => boolean) | null { const name = document.getElementById('energy')?.firstChild?.nodeValue?.trim().toLowerCase(); return name && text.toLowerCase().includes(name) && this.level('fuel') < 0.98 ? () => this.level('fuel') < 0.985 : null; }
+  /** `rank` is only needed where the moment does not tell: danger goes before a lesson, and a lesson before news. */
+  tip(text: string, seconds = 0, rank?: Rank): void {
+    if (!text && !this.quiet) text = this.lesson; if (this.quiet && text) return; const a = this.advice; if (seconds) { a.say(text, seconds, this.danger, rank, this.about(text)); if (a.busy) text = a.html; else return; } else text = a.now(text, this.danger);
     this.set('tip', 'h', text, (e) => { if (text) e.innerHTML = text; }); this.flag('tip', 'show', !!text);
   }
   /** The next tip is a warning, and goes before what is being read. */ warn(): void { this.advice.warn(); }
@@ -30,6 +33,8 @@ export class Hud {
   /** Whether a tip is still being read. */
   get busy(): boolean { return this.advice.busy; }
   toast(html: string, time = 4.5): void { if (!this.quiet) this.queue.push({ html, time }); }
+
+  /** A new animal in the database: told in a calm moment, and not in the last chapter. */ found(html: string): void { if (!this.quiet) this.finds.add(html); }
 
   /** An arc at the edge of the picture that points to a hunter. `angle` is clockwise from straight ahead. */
   /** How close to being caught, as last shown. */
@@ -49,11 +54,12 @@ export class Hud {
   river(angle: number | null, label = 'River', flee = false): void { this.text('way', label); this.flag('river', 'flee', flee); this.set('river', 'h', String(angle === null), (e) => { e.hidden = angle === null; }); if (angle !== null) this.set('river', 'a', angle.toFixed(2), (e) => e.style.setProperty('--turn', `${angle.toFixed(2)}rad`)); }
 
   /** Drops messages that belonged to the animal played before. */
-  clear(): void { this.queue.length = 0; this.lesson = ''; this.toastLeft = 0; this.advice.clear(); this.flag('toast', 'show', false); this.flag('tip', 'show', false); this.last.delete('tiph'); this.threat(0, 0); this.scent(null); }
+  clear(): void { this.queue.length = 0; this.lesson = ''; this.toastLeft = 0; this.advice.clear(); this.finds.clear(); this.flag('toast', 'show', false); this.flag('tip', 'show', false); this.last.delete('tiph'); this.threat(0, 0); this.scent(null); }
 
   update(dt: number): void {
-    this.advice.update(dt); this.toastLeft -= dt;
+    this.advice.update(dt, this.danger); this.toastLeft -= dt; const find = this.finds.next(dt, this.danger, !this.lesson && !this.quiet && this.toastLeft <= 0 && !this.queue.length);
     if (this.toastLeft < 0.5) this.flag('toast', 'show', false);
-    if (this.toastLeft <= 0 && this.queue.length) { const t = this.queue.shift()!; $('toast').innerHTML = t.html; this.toastLeft = t.time; this.flag('toast', 'show', true); }
+    if (find) this.queue.push({ html: find, time: 4.5, find: true });
+    if (this.toastLeft <= 0 && this.queue.length) { const t = this.queue.shift()!; this.flag('toast', 'find', !!t.find); $('toast').innerHTML = t.html; this.toastLeft = t.time; this.flag('toast', 'show', true); }
   }
 }

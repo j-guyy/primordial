@@ -194,6 +194,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Walk to the last pool, from shade to shade', eat: 'You need no more food. Walk to the one pool that is left, far off. Rest under curled plates of mud and hold {dig} on the damp mud there to get wet.', again: 'Follow the arrow, but only from one shady plate to the next. Hold {dig} in the shade until you are moist, then run on.', danger: 'The sun. In the open you dry out within seconds.' },
     ],
   },
+  pauline: {
+    hide: 'Hold still: when you stir up no light, it cannot find you. Or press {act} and let it rush to the flash you leave behind. While you are small, nothing with long legs can reach you between the sponges.', bars: { Flashes: 'How many flashes you can still throw. Each one costs one, and every fourth meal gives one back. It is not your food.' }, grown: LAST,
+    sizes: [
+      { goal: 'Swim into the golden sparks to eat', eat: 'Scraps of food shine as golden sparks beside the sponges. Swim right into them. Your strokes make the water shine, and that is how you see.', again: 'Follow the arrow to a golden spark near the sponges and swim through it. You do not need to press anything to eat.', danger: '<i>Haliestes</i>, a sea spider with red glowing legs. It comes for the light that you stir up.' },
+      { goal: 'Catch larvae: short green streaks', eat: 'Larvae show themselves only when they dart, in short green streaks. Creep up in the dark, then hurry with {dash} and touch them.', again: 'Follow the arrow slowly, so that you stay dark. When a green streak is close, hold {dash} and swim right into it.', danger: '<i>Haliestes</i>, a sea spider with red glowing legs. It comes for the light that you stir up.' },
+      { goal: 'Eat dead worms out on the open mud', eat: 'Dead worms lie far out on the open mud, under tall golden sparks. Go down to one and stay over it: you eat it bite by bite.', again: 'Follow the arrow to the tall golden sparks, sink close to the mud with {dig}, and stay right over the worm without {dash}.', danger: '<i>Haliestes</i>. Every bite shines, and you are too large now to hide among the sponges.' },
+    ],
+  },
   cambroraster: { hide: 'Nothing hunts you.', sizes: [], grown: 'Glide to where amber specks rise from the mud, and hold {act} to rake worms out of it. You do not grow, and you cannot starve.' },
   sidneyia: { hide: 'Nothing hunts you.', sizes: [], grown: 'Run after a small trilobite, and press {act} when it is right in front of you. You do not grow, and you cannot starve.' },
   hallucigenia: { hide: 'Nothing hunts you.', sizes: [], grown: 'Walk up to a sponge and press {act} to climb it. Push towards the sponge to go up. You do not grow, and you cannot starve.' },

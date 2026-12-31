@@ -66,7 +66,7 @@ export abstract class Chapter<C extends Company = Community> {
   /** What the arrow of a beginner points to. */ goal: string = 'Food';
   /** Whether this is no time to look for food, such as a night in hiding. */ get resting(): boolean { return false; }
   /** An animal of the sandbox: nothing about it is saved, and it neither grows nor ends. */ readonly free: boolean = false;
-  /** What is new at this size, and the way to it until the player has tried it. */ protected readonly lesson: Lesson | null = null; newFood(): Spot | null { return !this.free && this.lesson?.open ? this.freshest() : null; } protected freshest(): Spot | null { return this.forage(); }
+  /** What is new at this size, and the way to it until the player has tried it. */ protected readonly lesson: Lesson | null = null; newFood(): Spot | null { return !this.free && this.lesson?.open ? this.freshest() : null; } /** Whether it is still being told what is new. */ get telling(): boolean { return !!this.lesson?.telling; } protected freshest(): Spot | null { return this.forage(); }
   /** Which way the river is, if there is one. */ readonly river: number | null = null;
   /** Another place far off that it is making for, and what to call it. */ aim: { way: number; label: string } | null = null;
   /** The way out of water that harms it, or is about to. It comes before every other arrow. */ haven: { way: number; label: string } | null = null;
@@ -118,7 +118,7 @@ export abstract class Chapter<C extends Company = Community> {
   private waiting: { left: number; act: () => void }[] = [];
   /** Does something later in game time, so that reading the database pauses it too. */
   protected after(act: () => void, seconds: number): void { this.waiting.push({ left: seconds, act }); }
-  tick(dt: number): void { const due = this.waiting.filter((w) => (w.left -= dt) <= 0); this.waiting = this.waiting.filter((w) => w.left > 0); due.forEach((w) => w.act()); this.update(dt); this.finale(dt); }
+  tick(dt: number): void { const due = this.waiting.filter((w) => (w.left -= dt) <= 0); this.waiting = this.waiting.filter((w) => w.left > 0); due.forEach((w) => w.act()); this.lesson?.at(this.life.stage); this.update(dt); this.finale(dt); }
   /** Forgets anything still to come, when the player moves to another animal. */
   leave(): void { this.waiting = []; }
 

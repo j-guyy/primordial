@@ -164,6 +164,7 @@ async function main(): Promise<void> {
 
   const hud = new Hud(), coach = new Coach(); sound.onCue = (kind) => { if (kind === 'danger' || kind === 'crack') hud.warn(); };
   new ResizeObserver(() => $('hud').style.setProperty('--life', `${$('life').offsetHeight}px`)).observe($('life'));
+  new ResizeObserver(() => $('hud').style.setProperty('--tools', `${$('tools').offsetHeight}px`)).observe($('tools'));
   /** The lines beside the bars, the goal of this size, and help for whoever finds no food. */
   let taught = 0; const teach = (dt: number, able: boolean) => {
     const l = play.life, size = play.free ? null : sizeOf(play.id, l.stage), moulting = l.moulting > 0, grown = l.adult || play.free, last = grown && !l.legacy && l.goal < 1 && !play.free;
@@ -222,7 +223,7 @@ async function main(): Promise<void> {
   const calmly = () => { $('calm').setAttribute('aria-pressed', String(sea.calm)); $('calm').querySelector('span')!.textContent = sea.calm ? 'On. Nothing hunts you, and you never starve.' : 'Off. Hunters will chase you.'; }; calmly();
   $('calm').onclick = () => { sea.calm = !sea.calm; calmly(); store(); };
   let latest = '';
-  journal.onNew = (id, level) => { const c = KNOWN.find((x) => x.id === id)!; latest = id; guide.count(); const opened = level === 3 && FREE.includes(id); if (opened) describe(); sound.cue('find'); hud.toast(`<b>${LEVELS[level]}: <i>${c.name}</i></b> ${opened ? 'You can now play as it. ' : ''}${phone ? 'Tap Creatures to read more.' : 'Press C to read more.'}`); store(); };
+  journal.onNew = (id, level) => { const c = KNOWN.find((x) => x.id === id)!; latest = id; guide.count(); const opened = level === 3 && FREE.includes(id); if (opened) describe(); sound.cue('find'); hud[opened ? 'toast' : 'found'](`<b>${LEVELS[level]}: <i>${c.name}</i></b> ${opened ? 'You can now play as it. ' : ''}${phone ? 'Tap Creatures to read more.' : 'Press C to read more.'}`); store(); };
   guide.onToggle = (open) => { controls.paused = open; if (open) latest = ''; else if (ending?.aside) { ending.aside = false; document.body.classList.remove('aside'); setTimeout(() => $('real').focus()); } };
   const fresh = () => latest || undefined; // open at whatever was just discovered
   $('book').onclick = () => guide.toggle(true, fresh());
@@ -265,12 +266,14 @@ async function main(): Promise<void> {
     water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); growth.update(camera.position, at);
     ending?.update(dt, camera); hud.flag('end', 'show', !!ending && !play.free && play.life.adult && play.life.alive && !ending.running);
     teach(dt, controls.enabled && play.life.alive && !ending?.running);
+    // What is new stays in the lead until the player has managed it once; after a while only a place to go to comes before it. Its name on the arrow says so while the old food is nearer and in plain sight.
     // The way out of bad water, or else to food; and the way to the river. Straight ahead of the camera is 0.
     // Food comes in this order: the first meals and whatever is new at this size, then a place the animal has to go to, then the nearest thing to eat for as long as it still grows or is hungry.
     const bearing = (way: number) => -wrapAngle(way - controls.yaw - Math.PI), l = play.life, able = controls.enabled && l.alive && !ending?.running, calm = able && hud.danger < 0.3;
-    const lead = calm ? (l.stage === 0 && l.eaten < 2 ? play.forage() : play.newFood()) : null, errand = able && !lead ? play.errand : null, eats = calm && !errand && !l.ready && (play.free || !l.adult || l.energy < 0.6), me = { x: at.position.x, y: at.position.y, z: at.position.z, length: l.length };
+    const fresh = calm && !l.ready && !(l.stage === 0 && l.eaten < 2) ? play.newFood() : null, first = calm && l.stage === 0 && l.eaten < 2 ? play.forage() : null, going = able && !first && !(fresh && play.telling) ? play.errand : null, lead = going ? null : first ?? fresh, errand = lead ? null : going, eats = calm && !errand && !l.ready && (play.free || !l.adult || l.energy < 0.6), me = { x: at.position.x, y: at.position.y, z: at.position.z, length: l.length };
     const find = lead ? () => lead : errand ? () => ({ x: errand.x, y: errand.y ?? me.y, z: errand.z }) : eats ? () => play.forage() : null, away = able ? play.haven : null, goal = pointer.update(dt, me, away ? null : find, inView, height, errand ? 6 : 18);
-    if (away) hud.scent(bearing(away.way), away.label, true); else hud.scent(goal && bearing(goal.way), errand?.label ?? play.goal, false, goal?.lift, goal?.sheer); const to = away ?? play.aim; if (to) hud.river(bearing(to.way), to.label, !!away); else hud.river(play.river === null ? null : bearing(play.river));
+    const old = fresh && lead === fresh && goal ? play.forage() : null, other = !!old && inView(old) && Math.hypot(old.x - me.x, old.z - me.z) < Math.hypot(fresh!.x - me.x, fresh!.z - me.z) * 0.95;
+    if (away) hud.scent(bearing(away.way), away.label, true); else hud.scent(goal && bearing(goal.way), errand?.label ?? (other ? 'New food' : play.goal), false, goal?.lift, goal?.sheer); const to = away ?? play.aim; if (to) hud.river(bearing(to.way), to.label, !!away); else hud.river(play.river === null ? null : bearing(play.river));
     view.focus.value = Math.max(1.2, camera.position.distanceTo(at.position) - scale);
     if (at.steps !== steps) { sound.step((input.run ? 0.9 : 0.55) * at.weight); steps = at.steps; }
     sound.update(dt, { digging: at.digging, swimming: at.swimming, threat: hud.danger, size: scale });

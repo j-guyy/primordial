@@ -1,18 +1,26 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { Teaching } from '../src/game/lesson.ts';
 import { HOWTO } from '../src/data/howto.ts';
-import { Advice, AGAIN, Coach, fill, page, reading, STUCK, why, type Bars, type Names } from '../src/game/coach.ts';
+import { Advice, AGAIN, Coach, fill, Finds, page, reading, STUCK, why, type Bars, type Names } from '../src/game/coach.ts';
 
 const dir = new URL('../src/', import.meta.url), read = (p: string) => readFileSync(new URL(p, dir), 'utf8');
 /** Every animal that can be played: its class, its buttons and how many sizes it grows through, read from the levels themselves. */
 const files = readdirSync(new URL('game/', dir)).filter((f) => f.endsWith('.ts')).map((f) => read(`game/${f}`)), all = files.join('\n');
-const levels = readdirSync(new URL('periods/', dir)).filter((f) => !/models|period/.test(f)).map((f) => read(`periods/${f}`)).join('\n');
 const buttons = (id: string): Names => { const m = all.match(new RegExp(`readonly id = '${id}';[^\\n]*?readonly buttons = \\{ swim: '(.*?)', dig: '(.*?)', action: '(.*?)', dash: '(.*?)' \\}`)); assert.ok(m, `${id} has buttons`); return { swim: m[1], dig: m[2], action: m[3], dash: m[4] }; };
-const lives = [...levels.matchAll(/^ {4}(\w+): \{ make: \w+, stages: (\w+),/gm)].map((m) => { const s = all.match(new RegExp(`const ${m[2]}: Stage\\[\\] = \\[([\\s\\S]*?)\\];`)); assert.ok(s, m[2]); return { id: m[1], sizes: [...s[1].matchAll(/name:/g)].length - 1 }; });
+/** Every period that the title can load, and every life in it, however the level is written: one that cannot be read here fails, so that no new level goes without its words. */
+const names = [...read('periods/period.ts').matchAll(/^ {2}(\w+): \{.*?load: async \(\) => \(await import\('\.\/([\w-]+)\.ts'\)\)/gm)].map((m) => ({ id: m[1], text: read(`periods/${m[2]}.ts`) }));
+/** What stands between the brace after `from` and its partner. */
+const inside = (text: string, from: number): string => { const a = text.indexOf('{', from); let depth = 0, quote = ''; for (let i = a; i < text.length; i++) { const c = text[i]; if (quote) { if (c === '\\') i++; else if (c === quote) quote = ''; } else if (`'"\``.includes(c)) quote = c; else if (c === '{') depth++; else if (c === '}' && !--depth) return text.slice(a + 1, i); } throw new Error('no end'); };
+const lives = names.flatMap(({ id, text }) => {
+  const at = text.search(/\bkinds: \{/); assert.ok(at > 0, `${id} has kinds`); const block = inside(text, at), made = [...block.matchAll(/(\w+): \{ make: \w+, stages: (\w+),/g)];
+  assert.ok(made.length > 0 && made.length === [...block.matchAll(/\bmake: /g)].length, `every life of ${id} can be read`);
+  return made.map((m) => { const s = all.match(new RegExp(`const ${m[2]}: Stage\\[\\] = \\[([\\s\\S]*?)\\];`)); assert.ok(s, m[2]); return { id: m[1], sizes: [...s[1].matchAll(/name:/g)].length - 1 }; });
+});
 
 test('every life of every level says what to do at every size, with keys that the animal has', () => {
-  assert.ok(lives.length >= 20, `${lives.length} lives found`);
+  assert.equal(names.length, [...read('periods/period.ts').matchAll(/\bload: /g)].length, 'every period was read'); assert.ok(lives.length >= 22, `${lives.length} lives found`); assert.ok(lives.some((l) => l.id === 'pauline'));
   const codes: Record<string, keyof Names> = { swim: 'swim', dig: 'dig', act: 'action', dash: 'dash' };
   for (const { id, sizes } of lives) {
     const h = HOWTO[id], b = buttons(id); assert.ok(h, `${id} has an entry`); assert.equal(h.sizes.length, sizes, `${id}: one entry for each size that grows`);
@@ -60,4 +68,37 @@ test('whoever finds nothing to eat is told again in other words, until it works'
 test('after a bite it is said how to hide, once for each and three times at most', () => {
   const c = new Coach(); c.update(0.1, 'pikaia', bars()); assert.equal(c.hide(true, false), '', 'not over other advice'); assert.equal(c.hide(true, true), HOWTO.pikaia.hide); assert.equal(c.hide(true, true), '');
   for (let n = 0; n < 4; n++) { c.hide(false, true); assert.equal(!!c.hide(true, true), n < 2); }
+});
+
+test('danger goes before a lesson, and a lesson before news', () => {
+  const a = new Advice(), run = (s: number, danger = 0) => { for (let t = 0; t < s - 1e-6; t += 0.05) a.update(0.05, danger); }, stop = 'Stop dead.', eaten = 'You have eaten this patch up, so go on to the next one.';
+  // With a hunter near, what the life says about it stays, and the rest comes afterwards.
+  a.now('Follow the arc.', 0); a.now('Follow the arc.', 0.8); a.say(eaten, 7, 0.8); assert.equal(a.now('Follow the arc.', 0.8), eaten, 'words from before the hunter came are no warning');
+  assert.equal(a.now(stop, 0.8), stop); a.say('A snail.', 5, 0.8); for (let i = 0; i < 40; i++) { run(0.05, 0.8); assert.equal(a.now(stop, 0.8), stop); } run(0.6); assert.equal(a.html, eaten);
+  // A warning is read first, and then makes way for what to do right now.
+  a.clear(); a.warn(); a.say('A long shadow has stopped above you. Get down.', 5, 0.5); run(1, 0.5); assert.match(a.now('Hold F to shut.', 0.5), /shadow/); run(2, 0.5); assert.equal(a.now('Hold F to shut.', 0.5), 'Hold F to shut.');
+  // News makes way for a lesson, and comes back.
+  a.clear(); a.say('You felt a snail.', 5, 0, 'news'); run(0.5); a.say('You are in the line.', 7); assert.match(a.html, /line/); run(9); assert.match(a.html, /snail/); a.say(eaten, 3, 0.9, 'lesson'); a.warn(); a.say(stop, 5, 0.9); a.say('Eaten.', 3, 0.9, 'lesson'); assert.equal(a.html, stop);
+});
+
+test('a warning goes when what it warned of is over', () => {
+  const a = new Advice(), run = (s: number, danger = 0) => { for (let t = 0; t < s - 1e-6; t += 0.05) a.update(0.05, danger); }, long = 'It has seen you and is coming, so get in among the sponges, or lie still on the mud until it has gone away again.';
+  a.warn(); a.say(long, 9, 0.5); run(2, 0.6); run(1); assert.ok(a.busy, 'not before it could be read'); run(4); assert.ok(!a.busy);
+  a.clear(); a.warn(); a.say(long, 9, 0); run(6); assert.ok(a.busy, 'nothing has come yet'); let low = true; a.clear(); a.warn(); a.say('You are running out of oxygen. Rise.', 7, 0, undefined, () => low); run(3); assert.ok(a.busy); low = false; run(0.1); assert.ok(!a.busy);
+});
+
+test('news about animals waits for a calm moment', () => {
+  const f = new Finds(), run = (s: number, danger: number, free = true) => { let out = ''; for (let t = 0; t < s; t += 0.05) out ||= f.next(0.05, danger, free); return out; };
+  f.add('a'); f.add('b'); f.add('c'); assert.equal(run(5, 0.5), ''); assert.equal(run(5, 0, false), ''); assert.equal(run(1, 0), ''); assert.equal(run(1, 0), 'b', 'the oldest is dropped, as the database has it too');
+});
+
+test('a new size is taught until it works, whatever else there was to say', () => {
+  const l = new Teaching((n) => (n ? `Trick ${n}` : '')); l.at(0); assert.equal(l.open, false); l.at(1); assert.ok(l.open && l.telling, 'noticed without being asked for its words'); for (let t = 0; t < 60; t++) l.update(1, 1, false);
+  assert.equal(l.update(1, 1, false), ''); assert.ok(l.open && !l.telling, 'the arrow still leads to it'); l.used(); assert.equal(l.open, false); l.at(1); assert.equal(l.open, false); l.at(2); assert.ok(l.open);
+});
+
+test('every F button is on the screen of a phone, unless the life hides it for a reason', () => {
+  // A life of Orsten once had buttons that no phone ever showed.
+  assert.match(read('game/tiny-life.ts'), /'moult', 'show', !!this\.buttons\.action/);
+  for (const { id } of lives) if (buttons(id).action) { const own = files.find((f) => f.includes(`readonly id = '${id}'`))!; assert.ok(!/flag\('moult', 'show', false\)/.test(own), id); }
 });

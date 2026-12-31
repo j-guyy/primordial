@@ -1,4 +1,5 @@
 import { key } from './chapter.ts';
+import { Teaching } from './lesson.ts';
 
 /** What is new at each size, told when the player gets there. What an animal of each size could really do is our guess. The first size is taught by the opening hints, and the last one by its own chapter. */
 const NEWS: Record<string, (() => string)[]> = {
@@ -113,17 +114,4 @@ const NEWS: Record<string, (() => string)[]> = {
     () => '',
   ],
 };
-/** Seconds that the news stays up, unless the player tries it sooner. */
-const TELL = 40;
-
-/** Remembers whether the newest trick has been tried yet. */
-export class Lesson {
-  private stage = -1; private left = 0; private id: string;
-  constructor(id: string) { this.id = id; }
-  /** The hint to show now, if any. `quiet` while there is something more urgent to read. */
-  update(dt: number, stage: number, quiet: boolean): string { if (stage !== this.stage) { this.stage = stage; this.left = TELL; } if (this.left <= 0 || quiet) return ''; this.left -= dt; return NEWS[this.id]?.[stage]?.() ?? ''; }
-  /** Whether there is something here that the player has not tried yet. */
-  get open(): boolean { return this.left > 0 && !!NEWS[this.id]?.[this.stage]?.(); }
-  /** The player has done it. */
-  used(): void { this.left = 0; }
-}
+export class Lesson extends Teaching { constructor(id: string) { super((stage) => NEWS[id]?.[stage]?.() ?? ''); } }

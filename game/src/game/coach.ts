@@ -10,29 +10,59 @@ const words = (html: string): number => html.replace(/<[^>]*>/g, ' ').split(/\s+
 /** Seconds that a line of advice stays: at least as long as it takes to read. One that was meant for a moment (up to 3 s) is cut shorter, as it is about something that is happening now. */
 export function reading(html: string, asked: number): number { const n = words(html); return Math.max(asked, asked <= 3 ? Math.min(4, 0.8 + n / 5) : Math.min(13, 1.6 + n / 3)); }
 
-interface Waiting { html: string; time: number; until: number; at: number }
-/** Which piece of advice is on the screen. Something urgent goes first; anything else waits until the last one has been read. */
+/** What comes first: a hunter, then how to live, then what there is to know. */
+export type Rank = 'danger' | 'lesson' | 'news';
+const RANK: Record<Rank, number> = { danger: 2, lesson: 1, news: 0 };
+interface Waiting { html: string; time: number; until: number; at: number; rank: number }
+/** Seconds that a warning keeps its place before the words for this very moment take over, and how long the sea must be calm before a warning is out of date. */
+const HEARD = 2.5, OVER = 0.8;
+
+/** Which piece of advice is on the screen. Danger goes first; anything else waits until it is over and the last one has been read. */
 export class Advice {
-  /** What is shown, with a time of its own, and until when. */ html = ''; until = 0; clock = 0; private since = 0; private pressing = false; private waiting: Waiting[] = []; /** How often a line has come back. */ private back = new Map<string, number>();
-  /** Until when what is said counts as urgent: right after the warning sound, or while a hunter is close. */ private alarm = -1;
+  /** What is shown, with a time of its own, and until when. */ html = ''; until = 0; clock = 0; private since = 0; private rank = 0; private waiting: Waiting[] = []; /** How often a line has come back. */ private back = new Map<string, number>();
+  /** Until when what is said counts as danger: right after the warning sound. */ private alarm = -1;
+  /** What was said without a time while nothing was near, so it is no advice about a hunter. */ private idle = new Set<string>(); /** Until when words for this moment, with a hunter near, hold the place. */ private held = -1;
+  /** Whether a hunter has been close since this warning, and for how long there has been none. */ private met = false; private calm = 0; /** Tells whether the reason for this warning is still there. */ private cause: (() => boolean) | null = null;
   warn(): void { this.alarm = this.clock + 0.25; }
   get busy(): boolean { return this.clock < this.until; }
-  say(html: string, asked: number, danger = 0): void {
-    const urgent = asked <= 3 || this.clock <= this.alarm || (danger > 0.3 && !this.pressing), time = asked < 1 ? asked : reading(html, asked);
+  /** `asked` is in seconds. Without a rank, a warning sound just before or a very short time make it danger, and all else is a lesson. */
+  say(html: string, asked: number, danger = 0, rank?: Rank, cause: (() => boolean) | null = null): void {
+    const alarmed = this.clock <= this.alarm, r = RANK[rank ?? (alarmed || (asked <= 3 && danger > 0.3) ? 'danger' : 'lesson')], time = asked < 1 ? asked : reading(html, asked);
     if (this.busy && html === this.html) { this.until = Math.max(this.until, this.clock + Math.min(time, asked)); return; }
-    if (this.busy && !urgent) { this.wait(html, time, 9); return; }
-    // What is pushed aside before anyone could read it comes back, unless it was about a moment that is over.
-    const again = this.back.get(this.html) ?? 0; if (this.busy && !this.pressing && again < 2 && this.clock - this.since < reading(this.html, 4) * 0.6) { this.back.set(this.html, again + 1); this.wait(this.html, reading(this.html, 4), 14); }
-    this.show(html, time, urgent);
+    if (r < 2 && this.clock < this.held) { this.wait(html, time, 9, r); return; }
+    // Something short is about this moment, so it may push aside a lesson, but never a warning. News makes way for a lesson.
+    if (this.busy && !(r === 2 || (r === this.rank && r < 2 && asked <= 3) || r > this.rank)) { this.wait(html, time, 9, r); return; }
+    this.aside(); this.show(html, time, r); this.cause = cause; if (r === 2) this.alarm = -1;
   }
-  private wait(html: string, time: number, patience: number): void { if (this.waiting.some((w) => w.html === html)) return; this.waiting.push({ html, time, until: this.clock + patience, at: this.clock }); if (this.waiting.length > 2) this.waiting.shift(); }
-  private show(html: string, time: number, urgent: boolean): void { this.alarm = -1; this.html = html; this.since = this.clock; this.until = this.clock + time; this.pressing = urgent; }
-  update(dt: number): void {
-    this.clock += dt; if (this.busy) return; this.html = '';
-    while (this.waiting.length) { const w = this.waiting.shift()!; if (w.until > this.clock) { this.show(w.html, w.time, false); return; } }
+  /** What the life says at every moment, without a time. Returns the words to show. With a hunter near, words that belong to it go before everything but a warning that nobody could have read yet. */
+  now(html: string, danger: number): string {
+    if (danger <= 0.15 && html) { if (this.idle.size > 60) this.idle.clear(); this.idle.add(html); }
+    const live = danger > 0.3 && !!html && !this.idle.has(html);
+    if (live && this.busy && (this.rank < 2 || this.clock - this.since >= HEARD)) { this.aside(); this.until = this.clock; this.html = ''; }
+    if (live) this.held = this.clock + 0.3; return this.busy ? this.html : html;
+  }
+  /** What is pushed aside before anyone could read it comes back, unless it was about a moment that is over. */
+  private aside(): void { const again = this.back.get(this.html) ?? 0; if (this.busy && this.rank < 2 && again < 2 && this.clock - this.since < reading(this.html, 4) * 0.6) { this.back.set(this.html, again + 1); this.wait(this.html, reading(this.html, 4), 14, this.rank); } }
+  private wait(html: string, time: number, patience: number, rank: number): void { if (this.waiting.some((w) => w.html === html)) return; this.waiting.push({ html, time, until: this.clock + patience, at: this.clock, rank }); this.waiting.sort((a, b) => b.rank - a.rank || a.at - b.at); if (this.waiting.length > 3) this.waiting.pop(); }
+  private show(html: string, time: number, rank: number): void { this.html = html; this.since = this.clock; this.until = this.clock + time; this.rank = rank; this.met = false; this.calm = 0; this.cause = null; }
+  update(dt: number, danger = 0): void {
+    this.clock += dt; if (danger > 0.3) { this.met = true; this.calm = 0; } else if (danger < 0.1) this.calm += dt;
+    // A warning goes once it has been read and what it warned of is over.
+    if (this.busy && this.rank === 2) { const read = this.clock - this.since > 0.8 + words(this.html) / 5; if (read && (this.cause ? !this.cause() : this.met && this.calm > OVER)) this.until = this.clock; }
+    if (this.busy) return; this.html = ''; if (this.clock < this.held) { for (const w of this.waiting) w.until += dt; return; }
+    while (this.waiting.length) { const w = this.waiting.shift()!; if (w.until > this.clock) { this.show(w.html, w.time, w.rank); return; } }
   }
   /** A new size: what has been waiting is about the one before, unless it was said just now. */ forget(): void { this.waiting = this.waiting.filter((w) => w.at > this.clock - 0.2); this.back.clear(); }
-  clear(): void { this.waiting.length = 0; this.back.clear(); this.html = ''; this.until = 0; this.alarm = -1; }
+  clear(): void { this.waiting.length = 0; this.back.clear(); this.html = ''; this.until = 0; this.alarm = this.held = -1; this.idle.clear(); }
+}
+
+/** Messages at the top about a new animal: they wait for a calm moment, and only the newest few are worth the wait. */
+export class Finds {
+  private list: string[] = []; private calm = 0;
+  add(html: string): void { this.list.push(html); if (this.list.length > 2) this.list.shift(); }
+  /** The next one to show, if now is the time. `free`: nothing else is on the screen that has to be read or done. */
+  next(dt: number, danger: number, free: boolean): string { this.calm = danger > 0.1 || !free ? 0 : this.calm + dt; return this.calm > 1.5 && this.list.length ? this.list.shift()! : ''; }
+  clear(): void { this.list.length = 0; }
 }
 
 /** The words of an entry with the keys, or the touch buttons, of this animal. */
@@ -51,7 +81,7 @@ export interface Bars { stage: number; food: number; growth: number; moulting: b
 const FALLS: Record<string, string> = {
   Energy: 'Hunger: it falls all the time. Every catch fills it.', 'Stored food': 'Your body burns this all the time. Clouds fill it.', Noise: 'Your tail is loud. Hold still to be quiet.',
   Moist: 'You are drying out. Get wet again.', Water: 'The sea is running off. Get back to the deep.', 'Calm crowd': 'They feel you row. Glide in.', Cover: 'You are near the rim. Push into the middle.',
-  Teeth: 'Fangs broken on something hard. They grow back.', Grip: 'Let go while it pulls.', Mouth: 'Swallowing: this becomes food.',
+  Flashes: 'Every flash uses one. Every fourth meal gives one back.', Teeth: 'Fangs broken on something hard. They grow back.', Grip: 'Let go while it pulls.', Mouth: 'Swallowing: this becomes food.',
 };
 /** Where the same bar means different things. */
 const OWN: Record<string, string> = {
