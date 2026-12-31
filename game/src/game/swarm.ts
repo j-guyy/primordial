@@ -18,7 +18,7 @@ export class Swarm implements Spot {
   update(dt: number, m: Hunter, low: number, high: number): boolean {
     if (this.wait > 0) { if ((this.wait -= dt) <= 0) this.come(m, low, high); return false; }
     this.time += dt; const S = spread(m.length), dx = this.x - m.mouth.x, dy = this.y - m.mouth.y, dz = this.z - m.mouth.z, d = Math.hypot(dx, dy, dz); if (d > S * 900) { this.wait = 1.5; return false; }
-    if (d < Swarm.notice(m)) this.fear = 1; else this.fear = Math.max(0, this.fear - dt / 2.5); const flees = this.fear > 0.3; this.tired = clamp(this.tired + (flees ? dt / 24 : -dt / 40)); this.breath = clamp(this.breath + (flees ? -dt / 3 : dt / 8));
+    if (d < Swarm.notice(m)) this.fear = 1; else this.fear = Math.max(0, this.fear - dt / 2.5); const flees = this.fear > 0.3; this.tired = clamp(this.tired + (flees ? dt / 14 : -dt / 40)); this.breath = clamp(this.breath + (flees ? -dt / 3 : dt / 8));
     // Faster than an open net at first, and never as fast as a surge. After about three seconds it tires.
     const go = Feeder.OPEN * m.quick * (flees ? lerp(0.4, 1.12, smooth(0, 0.35, this.breath)) * lerp(1, 0.55, this.tired) : 0.16), way = flees ? Math.atan2(dx, dz) + this.bend * 0.55 * Math.sin(this.time * 1.1) : this.yaw + 0.3 * this.bend; this.yaw += clamp(wrapAngle(way - this.yaw), -2.4 * dt, 2.4 * dt); this.speed = damp(this.speed, go, 3.5, dt);
     this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; this.y = clamp(this.y + (flees ? this.bend * 0.22 * this.speed : Math.sin(this.time * 0.5) * S * 3) * dt, low, high);
