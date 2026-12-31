@@ -64,3 +64,28 @@ export const DUNYU_TRUTH: Truth[] = [
   { text: 'That you hid in the mud, crossed the channel, and gathered with others. Your colours and your size as a young fish are made up too.', evidence: 'guess' },
   { text: '<i>Megamastax</i> really lived in this bay. That it could feel the beat of your tail is a guess. Fish today do feel moving water.', evidence: 'guess', about: 'megamastax' },
 ];
+
+const JAWS: [string, string] = ['Choo and others, 2014', 'https://doi.org/10.1038/srep05242'], WHOLE: [string, string] = ['Nature, 2026', 'https://doi.org/10.1038/s41586-025-10008-y'];
+export const MEGA_EPOCHS: [number, string][] = [
+  [0, 'The bank of mud comes to rest. Your head lies in one place, and your lower jaw in another.'], [0.2, 'Limy mud piles up on top. Skin and flesh are gone. Bone and teeth stay.'], [0.42, 'The mud hardens into limestone.'], [0.64, 'The bay is long gone. Its floor is pushed up, and becomes the hills of Yunnan in southern China.'],
+  [0.82, 'Scientists describe a few jaw bones from the rocks at Qujing. They belong to the largest fish anyone has seen from this time.'],
+];
+export const megaEpoch = (part: number): string => MEGA_EPOCHS.filter(([at]) => at <= part).pop()![1];
+export const megaDate = (part: number): string => (part >= 0.82 ? '2014' : qujingDate(part));
+export const MEGA_JOINING: [number, string][] = [[6, '<b>2014</b> Only jaws are known, with blunt knobs on them. The fish is drawn as a crusher of shells.'], [11.2, '<b>2026</b> A whole head turns up. The knobs held cushions of fangs. It was no crusher of shells at all.'], [15, '']];
+export const MEGA_RESTING: [number, string][] = [[0, 'You have grown old. One evening your strength runs out, and you sink to the floor of your channel.'], [0.3, 'Night comes and goes. The small ones come, and pick at you.'], [0.58, 'Skin and muscle rot, and little holds you together any more.'], [0.82, 'Your lower jaw drops away from your head.']];
+export const MEGA_NOTES: Note[] = [
+  { text: 'In 2014 <i>Megamastax</i> was named from its jaws alone. Knobs on the inside of them looked like teeth for cracking shells, and pictures showed it that way.', evidence: 'fossil', source: JAWS },
+  { text: 'In 2026 a head with part of the body was described. The knobs turned out to be what cushions of sharp teeth stood on. It comes from another fish of the same kind. In the game, both pieces are yours.', evidence: 'fossil', source: WHOLE },
+  { text: 'How the fish of this bay were buried has not been worked out. That a bank of mud slid over you is our guess.', evidence: 'guess' },
+];
+export const MEGA_REMAINS = { name: 'Megamastax amblyodus', note: { text: 'Jaws, skull and the front of the body are known. Of the tail and most fins nothing is certain.', evidence: 'fossil', source: WHOLE } as Note };
+export const MEGA_TRUTH: Truth[] = [
+  { text: 'Your long, narrow head, your small eyes, your hooked snout, and the fangs on their cushions.', evidence: 'fossil', source: WHOLE, about: 'megamastax' },
+  { text: 'Your length of about 1 m. It is worked out from the jaws, with estimates from 65 to 122 cm.', evidence: 'inferred', source: JAWS },
+  { text: 'That you held on to soft prey, and that shells broke your teeth. Fangs like yours suit slippery animals, but no last meal has been found.', evidence: 'inferred', source: WHOLE },
+  { text: 'That your teeth grew back. The bone shows that old ones were dissolved and shed.', evidence: 'inferred', source: WHOLE },
+  { text: 'Your tail and the outline of your fins. They follow other early bony fish.', evidence: 'guess' },
+  { text: 'That you rushed from hiding, stole from others, and locked jaws over the channel. Your colours and your size as a young fish are made up too.', evidence: 'guess' },
+  { text: '<i>Guiyu</i>, <i>Qilinyu</i>, <i>Dunyu</i> and <i>Entelognathus</i> really lived here with you. That you ate them is our guess.', evidence: 'guess', about: 'guiyu' },
+];

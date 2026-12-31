@@ -1,7 +1,7 @@
 // Holds one set of keys down for two minutes with each animal at each size, without ever looking or steering, to see whether that alone is enough to grow up.
 // Usage: node tools/lazy.cjs cambrian|orsten|chengjiang|ordovician|fezouata|qujing [animal] [first size] [walk|down|act|both|dash]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const LIVES = { cambrian: ['pikaia', 'anomalocaris', 'olenoides'], orsten: ['henningsmoenicaris', 'rehbachiella', 'agnostus'], chengjiang: ['haikouichthys', 'fuxianhuia', 'amplectobelua'], ordovician: ['isotelus', 'treptoceras', 'megalograptus'], fezouata: ['aegirocassis', 'ampyx', 'carcinosoma'], qujing: ['entelognathus', 'dunyu'] };
+const LIVES = { cambrian: ['pikaia', 'anomalocaris', 'olenoides'], orsten: ['henningsmoenicaris', 'rehbachiella', 'agnostus'], chengjiang: ['haikouichthys', 'fuxianhuia', 'amplectobelua'], ordovician: ['isotelus', 'treptoceras', 'megalograptus'], fezouata: ['aegirocassis', 'ampyx', 'carcinosoma'], qujing: ['entelognathus', 'dunyu', 'megamastax'] };
 const WAYS = { walk: ['KeyW'], down: ['KeyW', 'KeyE'], act: ['KeyW', 'KeyF'], both: ['KeyW', 'KeyE', 'KeyF'], dash: ['KeyW', 'ShiftLeft'] };
 (async () => {
   const [period = 'chengjiang', only, first = 0, way] = process.argv.slice(2), root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };

@@ -12,8 +12,8 @@ export type Dive = 'hang' | 'drop' | 'hold';
 /** Half the width of the shell at its mouth, and how far the open arms reach to each side, for a shell of length 1. */
 export const GIRTH = 0.06, SPREAD = 0.15;
 /** How fast it drifts sideways, in cm/s, and how high the jet throws it, for a shell this long. Models of long straight shells
- *  moved badly sideways and well up and down; one of 57 cm reached about 120 cm/s upwards. The rest is chosen for play. */
-export const drift = (length: number) => 7.6 * Math.pow(length / 46, 0.36);
+ *  moved badly sideways and well up and down; one of 57 cm reached about 120 cm/s upwards. How fast it drifts is chosen for play, and faster than is likely. */
+export const drift = (length: number) => 12.5 * Math.pow(length / 46, 0.36);
 export const thrust = (length: number) => 120 * Math.sqrt(length / 57);
 
 /**
@@ -39,10 +39,10 @@ export class Diver {
 
   /** `aim` is something close below that a drop is drawn towards a little, because depth is hard to judge on a flat screen. */
   update(dt: number, want: Wish, aim: { x: number; z: number } | null = null): void {
-    const L = this.length, V = drift(L) * this.pace, amount = Math.min(1, Math.hypot(want.x, want.z)); this.jetted += dt; this.landed = 0; this.breath = clamp(this.breath + dt / 7);
+    const L = this.length, V = drift(L) * this.pace, amount = Math.min(1, Math.hypot(want.x, want.z)); this.jetted += dt; this.landed = 0; this.breath = clamp(this.breath + dt / 5);
     if (want.jet && this.breath >= 0.5 && this.jetted > 0.45) {
       // One hard squirt. Leaning into it carries it off at an angle.
-      this.breath -= 0.5; this.jetted = 0; this.mode = 'hang'; const v = thrust(L) * this.pace * (1 - 0.35 * this.heavy); this.vy = Math.max(this.vy, 0) * 0.3 + v * (1 - 0.25 * amount); this.vx += want.x * v * 0.42; this.vz += want.z * v * 0.42;
+      this.breath -= 0.5; this.jetted = 0; this.mode = 'hang'; const v = thrust(L) * this.pace * (1 - 0.35 * this.heavy); this.vy = Math.max(this.vy, 0) * 0.3 + v * (1 - 0.25 * amount); this.vx += want.x * v * 0.7; this.vz += want.z * v * 0.7;
     } else if (want.drop && this.mode === 'hang' && this.height > 0.05 * L) { this.mode = 'drop'; this.vy = Math.min(this.vy, 0); }
     else if (this.mode !== 'hang' && want.up > 0) this.mode = 'hang';
 

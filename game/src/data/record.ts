@@ -17,7 +17,7 @@ export const SHELVES: Shelf[] = [
   { place: 'orsten', creatures: ORSTEN, players: ['henningsmoenicaris', 'rehbachiella', 'agnostus'], free: [] },
   { place: 'fezouata', creatures: FEZOUATA, players: ['aegirocassis', 'ampyx', 'carcinosoma'], free: [] },
   { place: 'ohio', creatures: OHIO, players: ['isotelus', 'treptoceras', 'megalograptus'], free: ['endocerid'] },
-  { place: 'qujing', creatures: QUJING, players: ['entelognathus', 'dunyu'], free: [] },
+  { place: 'qujing', creatures: QUJING, players: ['entelognathus', 'dunyu', 'megamastax'], free: [] },
 ];
 /** Animals of other seas that no place here holds. Ohio's own cards also tell of Aegirocassis, which can be met in Morocco. */
 export const FAR = FARAWAY.filter((c) => c.id !== 'farAegirocassis');

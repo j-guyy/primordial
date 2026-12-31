@@ -32,10 +32,10 @@ export const ISOTELUS_STAGES: Stage[] = [
 ];
 /** Shell lengths. It never moults: each step adds chambers at the wide end. */
 export const TREPTOCERAS_STAGES: Stage[] = [
-  { name: 'Very young', length: 5, food: 3 },
-  { name: 'Young', length: 10, food: 6 },
-  { name: 'Growing', length: 18, food: 7 },
-  { name: 'Nearly grown', length: 30, food: 9 },
+  { name: 'Very young', length: 5, food: 4 },
+  { name: 'Young', length: 10, food: 7 },
+  { name: 'Growing', length: 18, food: 9 },
+  { name: 'Nearly grown', length: 30, food: 12 },
   { name: 'Adult', length: 46, food: 0 },
 ];
 /** Megalograptus. The young ones have never been found: their sizes, and the number of moults, are chosen for play. */
