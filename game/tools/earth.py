@@ -48,8 +48,9 @@ def home(name):
     if name not in HOMES:
         if name == 'america': land, y, x = shape(america)
         else:  # only this stretch of coast is drawn; the land behind it goes on
-            land, y, x = shape(lambda plate, p: np.ptp(p[:, 1]) < 170); south, north, west, east = {'europe': (54, 71.5, 4.5, 31), 'asia': (18, 41.5, 105, 129), 'africa': (12, 37.4, -19, 11), 'britain': (49.9, 58.8, -5.75, 1.78)}[name]; k = (y > south) & (y < north) & (x > west) & (x < east); y, x = y[k], x[k]
-            if name == 'britain': land = land.copy(); land[:int((90 - north) / 45 * H)] = land[int((90 - south) / 45 * H):] = False; land[:, :int((west + 180) / 90 * W)] = land[:, int((east + 180) / 90 * W):] = False  # an island: nothing goes on behind it
+            land, y, x = shape(lambda plate, p: np.ptp(p[:, 1]) < 170); south, north, west, east = {'europe': (54, 71.5, 4.5, 31), 'asia': (18, 41.5, 105, 129), 'africa': (12, 37.4, -19, 11), 'britain': (49.9, 58.8, -5.75, 1.78)}[name]; k = (y > south) & (y < north) & ((x > west) | (name == 'britain') & (y > 55.4) & (x > -7.8)) & (x < east); y, x = y[k], x[k]
+            if name == 'britain':  # an island: nothing goes on behind it, and Ireland is left out
+                a, b = np.mgrid[0:land.shape[0], 0:land.shape[1]]; a, b = 90 - (a + 0.5) * 45 / H, -180 + (b + 0.5) * 90 / W; land = land & (a > south) & (a < north) & (b < east) & ((b > west) | (a > 55.4) & (b > -7.8))
         HOMES[name] = land, cKDTree(ball(y, x))
     return HOMES[name]
 
