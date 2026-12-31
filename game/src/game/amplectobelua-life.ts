@@ -29,7 +29,7 @@ export class AmplectobeluaLife extends DeltaLife {
   }
   protected override get start(): number { return 7 + this.life.length * 0.22; }
   private get big(): boolean { return this.life.stage >= 2; }
-  protected override readonly west = 0;
+  /** The shoal of its last chapter stays so far from the shallows that there is room to swim all the way round it. */ protected override readonly west = 150;
   protected override get shore(): Limit { return this.sea.far; }
   protected override far(): void { const s = this.view.scale; this.roam.far = 118 + 34 * s; this.roam.near = 16 + this.life.length * 0.7; this.home.x = this.big ? 420 : -90; }
   /** What the arrow points to: soft swimmers, and never one that is already under its belly, or it would circle round that for ever. */
