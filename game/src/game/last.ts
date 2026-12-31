@@ -18,7 +18,7 @@ import { Motes } from '../world/motes.ts';
 import type { Obstacle } from '../world/flora.ts';
 import type { Bulk } from '../world/solid.ts';
 import type { Sea as Place } from './chapter.ts';
-import { Duel, glide, Moulting, stroke, Nesting, NESTS, Schooling, type Kin, type Legacy, type Me, type Sea } from './legacy.ts';
+import { Duel, glide, Moulting, Rolling, stroke, Nesting, NESTS, Schooling, type Kin, type Legacy, type Me, type Sea } from './legacy.ts';
 import { Ring } from './ring.ts';
 
 type Any = Place<any>;
@@ -38,6 +38,12 @@ class Husk implements Cast {
   private flock: ReturnType<typeof tinyFlock>; constructor(id: string) { this.flock = tinyFlock(id, 1, 1, { clear: true }); } get root() { return this.flock.mesh; }
   step(_dt: number, list: Kin[]): void { list.forEach((k, i) => this.flock.set(i, k, k.gone ? 0 : k.length, k.yaw, k.pitch, 0, 0)); }
   *bodies(): Generator<Body> { /* nothing that could push anybody */ }
+}
+/** Others that roll along in the storm. The chapter itself moves them. */
+class Balls implements Cast {
+  private flock: ReturnType<typeof tinyFlock>; private list: Kin[] = []; constructor(count: number) { this.flock = tinyFlock('agnostus', count, 1); } get root() { return this.flock.mesh; }
+  step(_dt: number, list: Kin[]): void { this.list = list; list.forEach((k, i) => this.flock.set(i, k, k.length, k.yaw, k.pitch, k.phase, 0.6 * (1 - k.act), k.act)); }
+  *bodies(): Generator<Body> { for (const k of this.list) yield { at: k, x: k.x, y: k.y, z: k.z, yaw: k.yaw, pitch: 0, front: k.length * 0.4, back: k.length * 0.4, wide: k.length * 0.2, tall: k.length * 0.12, touches: true }; }
 }
 /** Straight shells that hang head down. */
 class Hangers implements Cast {
@@ -85,7 +91,7 @@ const PLANS: Record<string, Plan> = {
   anomalocaris: { pace: 24, make: duel, raider: (s) => new Giant(s.texture), feed: [0.36, 0.55, 0.3] },
   haikouichthys: { pace: 17, make: school(4, [0.65, 0.95], 6), kin: () => new Swarm(deltaFlock('haikouichthys', COUNT, 1.3), slim, 1.6), raider: () => new Swarm(deltaFlock('isoxys', 1, 1.3), slim, 1.5), feed: [0.62, 0.52, 0.2] },
   amplectobelua: { pace: 44, make: duel, raider: () => new Swarm(deltaFlock('amplectobelua', 1, 1.8), broad, 0.6), feed: [0.62, 0.52, 0.2] },
-  agnostus: { pace: 42, make: school(150, [0.28, 0.42], 16), kin: () => new Swarm(tinyFlock('agnostus', COUNT, 1), broad), raider: () => new Swarm(tinyFlock('shadow', 1), { ...slim, wide: 0.055, tall: 0.04 }, 0.5), feed: [0.62, 0.5, 0.18] },
+  agnostus: { pace: 42, make: (w, pace, me) => new Rolling(w, pace, me, [0.3, 0.85]), kin: () => new Balls(10), raider: () => new Husk('agnostus') },
   rehbachiella: { pace: 28, make: moults(15), kin: () => new Husk('rehbachiella5'), raider: () => new Swarm(tinyFlock('cambropachycope', 1, 1.2), broad, 1.6), feed: [0.5, 0.5, 0.2] },
   henningsmoenicaris: { pace: 32, make: duel, raider: () => new Swarm(tinyFlock('henningsmoenicaris', 1, 1.5), broad, 1.5), feed: [0.5, 0.5, 0.2] },
 };
@@ -115,7 +121,7 @@ export class Last {
     const G = this.game, W = this.water as { calm: boolean; stormy: boolean }; W.calm = this.place.calm; W.stormy = !!this.place.community.storm && this.place.community.storm.phase !== 'calm'; if (!me.length || dt <= 0) return;
     // Woken up somewhere else, after a death or an ending.
     if (Math.hypot(me.x - this.was.x, me.z - this.was.z) > me.length * 4 + 20 && !G.done) G.restart(me); G.update(dt, me, busy);
-    if (G.shove) this.shove = { ...G.shove, left: 0.5 }; if (this.shove.left > 0) { this.shove.left -= dt; const k = clamp(this.shove.left * 2.5); move.x += this.shove.x * k * dt; move.z += this.shove.z * k * dt; } this.was = { x: move.x, z: move.z };
+    if (G.carry) { move.x += G.carry.x * dt; move.z += G.carry.z * dt; } if (G.shove) this.shove = { ...G.shove, left: 0.5 }; if (this.shove.left > 0) { this.shove.left -= dt; const k = clamp(this.shove.left * 2.5); move.x += this.shove.x * k * dt; move.z += this.shove.z * k * dt; } this.was = { x: move.x, z: move.z };
     this.kin?.step(dt, G.kin, this.water); this.raider.step(dt, [G.raider!], this.water);
     this.rings.forEach((r, i) => { const at = G.rings[i]; if (at) r.lay(at.y === undefined ? this.place.terrain : { height: () => at.y! }, at.x, at.z, at.r, 0.1 + me.length * 0.012, at.full > 0 ? 0xffb347 : 0x9fe8d0, 0.3 + at.full * 0.6, 0.965); else r.hide(); });
     if (G instanceof Nesting) this.clutch(G, me.length);

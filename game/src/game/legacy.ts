@@ -1,15 +1,15 @@
 import { clamp, damp, wrapAngle } from '../core/noise.ts';
 
 /**
- * The last chapter of a grown animal, free of graphics so that it can be tested. There are four kinds: bury eggs with a mate and guard
- * them, gather a school and lead it to a feeding ground, win a feeding ground from a rival, or moult and slip away from the empty skin. None of them can end a life: whatever goes
+ * The last chapter of a grown animal, free of graphics so that it can be tested. There are five kinds: bury eggs with a mate and guard
+ * them, gather a school and lead it to a feeding ground, win a feeding ground from a rival, moult and slip away from the empty skin, or roll through a storm. None of them can end a life: whatever goes
  * wrong only takes longer. Distances follow from how long the animal is and how fast it goes, so that each takes about as long.
  */
-export interface Me { x: number; y: number; z: number; yaw: number; length: number; /** Close to the bottom, and holding the key to dig or sink. */ low: boolean; hold: boolean }
+export interface Me { x: number; y: number; z: number; yaw: number; length: number; /** Close to the bottom, and holding the key to dig or sink. */ low: boolean; hold: boolean; /** How tightly it is rolled up, 0 to 1. */ shut?: number }
 export interface Sea { height(x: number, z: number): number; /** Whether nothing solid stands within `r`. */ free(x: number, z: number, r: number): boolean; /** How far out its animals go. */ edge: number; /** Nobody attacks anybody. */ calm: boolean; /** A storm is on its way or passing. */ stormy?: boolean; /** The nearest hiding place about this far from a point, where there are any. */ shelter?(x: number, z: number, far: number): { x: number; z: number } | null; rand: () => number }
 /** Another animal of this chapter, on its way to a goal. */
 export interface Kin { x: number; y: number; z: number; yaw: number; pitch: number; length: number; phase: number; speed: number; /** Where it goes, and how fast at most, in cm/s. */ gx: number; gy: number; gz: number; pace: number; /** 0 to 1: how far it spreads or closes its limbs. */ act: number; /** Not in the picture. */ gone: boolean; /** Its place in the school. */ dx: number; dy: number; dz: number; joined: boolean; /** Which way round it goes, past something solid, and for how much longer. */ side: number; round: number }
-export type News = 'met' | 'laid' | 'coming' | 'chased' | 'robbed' | 'joined' | 'ground' | 'watched' | 'saved' | 'taken' | 'rear' | 'dodged' | 'struck' | 'beaten' | 'won' | 'full' | 'split' | 'missed' | 'pulled' | 'free' | 'looks' | 'seen' | 'away' | 'done';
+export type News = 'met' | 'laid' | 'coming' | 'chased' | 'robbed' | 'joined' | 'ground' | 'watched' | 'saved' | 'taken' | 'rear' | 'dodged' | 'struck' | 'beaten' | 'won' | 'full' | 'split' | 'missed' | 'pulled' | 'free' | 'looks' | 'seen' | 'away' | 'wave' | 'back' | 'torn' | 'hollow' | 'done';
 export interface Mark { x: number; z: number; label: string }
 
 const kin = (length: number, x = 0, y = 0, z = 0, yaw = 0): Kin => ({ x, y, z, yaw, pitch: 0, length, phase: x + z, speed: 0, gx: x, gy: y, gz: z, pace: 0, act: 0, gone: false, dx: 0, dy: 0, dz: 0, joined: false, side: 1, round: 0 });
@@ -35,7 +35,7 @@ export function glide(k: Kin, dt: number, sea: Sea): void {
 
 export abstract class Legacy {
   /** Its own kind, and the one that causes trouble. */ readonly kin: Kin[] = []; raider: Kin | null = null; readonly news: News[] = [];
-  /** 0 to 1, for the bar. */ progress = 0; /** A few words on where it stands. */ task = ''; /** What to do now. */ hint = ''; mark: Mark | null = null; done = false; /** Danger to the others, 0 to 1. */ alarm = 0; /** Rings on the mud. */ /** Lying on the mud, or at height `y`. */ rings: { x: number; z: number; r: number; full: number; y?: number }[] = []; /** Where there is food and how much of it is left; without a word on it, food lies in the first ring. */ feast?: { x: number; z: number; left: number } | null; /** No hunter of the open sea joins in. */ readonly solo: boolean = false; /** Not a good moment for a storm. */ get tense(): boolean { return !!this.raider && !this.raider.gone; } /** A shove for the player, for one frame. */ shove: { x: number; z: number } | null = null;
+  /** 0 to 1, for the bar. */ progress = 0; /** A few words on where it stands. */ task = ''; /** What to do now. */ hint = ''; mark: Mark | null = null; done = false; /** Danger to the others, 0 to 1. */ alarm = 0; /** Rings on the mud. */ /** Lying on the mud, or at height `y`. */ rings: { x: number; z: number; r: number; full: number; y?: number }[] = []; /** Where there is food and how much of it is left; without a word on it, food lies in the first ring. */ feast?: { x: number; z: number; left: number } | null; /** No hunter of the open sea joins in. */ readonly solo: boolean = false; /** Not a good moment for a storm. */ get tense(): boolean { return !!this.raider && !this.raider.gone; } /** What the water does to the player, in cm/s. */ carry: { x: number; z: number } | null = null; /** A shove for the player, for one frame. */ shove: { x: number; z: number } | null = null;
   protected sea: Sea; /** Speed of the player at a cruise, in cm/s. */ protected pace: number;
   constructor(sea: Sea, pace: number) { this.sea = sea; this.pace = pace; }
   /** `busy`: a hunter is after the player, who has enough to do. */
@@ -224,5 +224,37 @@ export class Moulting extends Legacy {
       this.alarm = 1; r.act = 1; this.hint = 'It saw you move!'; send(r, me.x, me.y, me.z, this.pace * 4.5); if (Math.hypot(r.x - me.x, r.y - me.y, r.z - me.z) < L * 0.5 + r.length * 0.4) { const d = Math.max(1, out), k = L * 7; this.shove = { x: ((skin.x - me.x) / d) * k, z: ((skin.z - me.z) / d) * k }; this.news.push('beaten'); this.to('comes'); } else if (this.timer > 1.6) this.to('comes'); return;
     }
     this.hint = 'You got away.'; if (!this.away(me, this.pace * 8)) return; this.to('none'); skin.gone = true; if (this.moults >= MOULTS) this.finish(); else this.begin(me); void S;
+  }
+}
+
+export const HOLLOWS = 3, LEG = 22;
+/**
+ * Roll through a great storm. Waves run along the bottom towards the next hollow and back again. Rolled up in time, it is carried along;
+ * then it has to open and dig in, or the water takes it back just as far. In between it breathes and walks on.
+ */
+export class Rolling extends Legacy {
+  override readonly solo = true; reached = 0; phase: 'lull' | 'swell' | 'wave' | 'turn' | 'back' = 'lull'; hollow: { x: number; z: number; way: number }; /** Which way the waves run. */ way: number; /** -1 to 1: how hard the water runs, and which way. */ force = 0; /** How far it has turned over while rolling. */ spin = 0; /** Share of its own speed it has: none while the water has hold of it. */ get drag(): number { return this.phase === 'wave' || this.phase === 'back' ? 0 : 1; } private timer = 0; private from = 1; private torn = false; private speed = { x: 0, z: 0 };
+  constructor(sea: Sea, pace: number, me: Me, size: [number, number]) { super(sea, pace); this.hollow = this.spot(me, LEG); this.way = this.hollow.way; this.from = flat(this.hollow, me); this.raider = kin(1); this.raider.gone = true; for (let i = 0; i < 10; i++) { const a = sea.rand() * 6.283, r = me.length * (1.2 + sea.rand() * 2.6), k = kin(me.length * (size[0] + (size[1] - size[0]) * sea.rand()), me.x + Math.sin(a) * r, me.y, me.z + Math.cos(a) * r, this.way); k.dx = Math.sin(a) * r; k.dz = Math.cos(a) * r; this.kin.push(k); } }
+  override get tense(): boolean { return true; }
+  restart(me: Me): void { this.hollow = this.spot(me, LEG * 0.7); this.from = flat(this.hollow, me); this.to('lull'); this.force = 0; for (const k of this.kin) { k.x = me.x + k.dx; k.z = me.z + k.dz; } }
+  private to(p: Rolling['phase']): void { this.phase = p; this.timer = 0; }
+  /** Seconds that each part of a wave takes; the warning gets shorter. */ get lasts(): Record<Rolling['phase'], number> { return { lull: 3.6, swell: 2.5 - this.reached * 0.25, wave: 2.4 + this.reached * 0.4, turn: 1.2, back: 2.6 }; }
+  /** Holding on to the bottom. */ private dug(me: Me): boolean { return me.hold && (me.shut ?? 0) < 0.4 && me.y - this.sea.height(me.x, me.z) < me.length * 0.35; }
+
+  update(dt: number, me: Me, _busy: boolean): void {
+    if (this.done) return; const L = me.length, S = this.sea, h = this.hollow, shut = (me.shut ?? 0) > 0.6, d = flat(h, me); this.timer += dt; this.shove = null;
+    if (d < L * 1.5) { this.reached++; this.news.push('hollow'); if (this.reached >= HOLLOWS) { this.carry = null; this.force = 0; this.finish(); return; } this.hollow = this.spot(me, LEG, this.way, 1.2); this.from = flat(this.hollow, me); this.to('lull'); }
+    this.rings = [{ x: this.hollow.x, z: this.hollow.z, r: L * 1.5, full: 0 }]; this.mark = { x: this.hollow.x, z: this.hollow.z, label: 'Hollow' }; this.task = `Hollows reached: ${this.reached} of ${HOLLOWS}`; this.progress = clamp((this.reached + clamp(1 - d / this.from) * 0.9) / HOLLOWS);
+    if (this.timer > this.lasts[this.phase] && !(this.phase === 'lull' && S.stormy)) {
+      if (this.phase === 'lull') { this.way = Math.atan2(this.hollow.x - me.x, this.hollow.z - me.z); this.to('swell'); this.news.push('wave'); } else if (this.phase === 'swell') { this.torn = false; this.to('wave'); } else if (this.phase === 'wave') { this.to('turn'); this.news.push('back'); } else this.to(this.phase === 'turn' ? 'back' : 'lull');
+    }
+    const p = this.phase; this.force = damp(this.force, p === 'wave' ? 1 : p === 'back' ? -0.9 : p === 'swell' ? 0.12 : 0, 5, dt); let go = 0, turn = 0;
+    if (p === 'wave') { if (shut) { go = 2.4; turn = clamp(wrapAngle(me.yaw - this.way), -0.7, 0.7) * 0.6; } else { go = 0.3; if (!this.torn && this.timer > 0.35) { this.torn = true; this.news.push('torn'); } } }
+    // A ball rolls back as easily as it came. Legs in the mud hold.
+    if (p === 'back') go = this.dug(me) ? 0 : shut ? -2.4 : -3.6;
+    const k = this.pace * go, x = Math.sin(this.way + turn) * k, z = Math.cos(this.way + turn) * k; this.speed.x = damp(this.speed.x, x, go ? 5 : 9, dt); this.speed.z = damp(this.speed.z, z, go ? 5 : 9, dt); this.carry = this.speed; if (shut) this.spin += ((Math.hypot(this.speed.x, this.speed.z) * Math.sign(go || 1) * Math.cos(me.yaw - this.way)) / (L * 0.28)) * dt; else this.spin = damp(wrapAngle(this.spin), 0, 6, dt);
+    this.hint = S.stormy && p === 'lull' ? 'The first surge is only the beginning. Wait until it has passed.' : p === 'lull' ? 'Walk on towards the hollow while the water is quiet.' : p === 'swell' ? 'A wave is coming. Hold {shut} and stay shut!' : p === 'wave' ? (shut ? 'Stay shut, and let the wave roll you along.' : 'Too late! Shut before the wave gets here.') : this.dug(me) ? 'Hold on until the water has run back.' : 'The water is about to run back. Open up, and hold {sink} to dig in!';
+    // The others do the same, each a little early or late.
+    this.kin.forEach((q, i) => { const late = (i % 5) * 0.12, roll = (p === 'swell' && this.timer > 1 + late) || p === 'wave' || (p === 'turn' && this.timer < 0.25 + late), tx = me.x + q.dx, tz = me.z + q.dz, far = Math.hypot(tx - q.x, tz - q.z), v = p === 'wave' ? 2.6 : p === 'lull' || p === 'swell' ? 0.7 : 0, step = roll && p !== 'wave' ? 0 : Math.min(far, this.pace * v * dt); q.act = damp(q.act, roll ? 1 : 0, 9, dt); if (far > 0.01 && step) { const nx = q.x + ((tx - q.x) / far) * step, nz = q.z + ((tz - q.z) / far) * step; if (S.free(nx, nz, q.length * 0.2)) { q.x = nx; q.z = nz; } } if (far > L * 9) { q.x = tx; q.z = tz; } q.speed = step / Math.max(dt, 1e-3); q.yaw += clamp(wrapAngle(this.way - q.yaw), -2 * dt, 2 * dt); q.pitch = roll && p === 'wave' ? q.pitch + q.speed / (q.length * 0.28) * dt : damp(wrapAngle(q.pitch), 0, 6, dt); q.y = S.height(q.x, q.z) + q.length * (0.14 + q.act * 0.1); q.phase += dt * (1 + 3 * (1 - q.act)); });
   }
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { Chapter, type Sea } from './chapter.ts';
+import { Rolling } from './legacy.ts';
 import type { Life } from './life.ts';
 import { Lesson } from './sizes.ts';
 import { PEACE, Stalker } from './stalker.ts';
@@ -10,7 +11,7 @@ import { tinyFlock } from '../creature/orsten.ts';
 import { PATIENCE } from './hunting.ts';
 import type { Tiny } from '../world/tinies.ts';
 import { FLUFF, type Shallows } from '../world/orsten.ts';
-import { clamp, lerp } from '../core/noise.ts';
+import { clamp, damp, lerp } from '../core/noise.ts';
 import { CREATURES, type Note } from '../data/creatures.ts';
 import { note } from '../ui/guide.ts';
 import { $ } from '../ui/hud.ts';
@@ -60,6 +61,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
     // In the last chapter one trouble comes at a time: no surge while a hunter is about, and no hunter while a surge is.
     const G = this.lastly; if (G && S.phase === 'calm' && (G.tense || this.hunters.some((h) => !h.after && h.mind.mood !== 'roam'))) S.wait = Math.max(S.wait, 14);
     S.update(dt, playing && alive && (life.eaten > 2 || life.stage > 0)); if (S.phase !== was) this.surge(S.phase);
+    if (G instanceof Rolling) { S.angle = G.way; S.push = G.force * 0.85; S.dark = Math.max(S.dark, damp(S.dark, 0.3, 2, dt)); S.murk = Math.max(S.murk, damp(S.murk, 0.2, 2, dt)); S.lean = G.force; S.roar = 0.3 + Math.abs(G.force) * 0.55; }
     // A surge drags everything along, the small ones most.
     C.small.bite = this.bite; const flow = C.flow, light = 1 / (1 + life.length / 70), low = player.altitude < 48 + life.length * 0.3, tumble = S.push > 0.25 && low && this.closed < 0.5 && alive;
     if (alive) { const want = this.steer(dt, playing); player.update(dt, { ...want, flow: { x: flow.x * light, z: flow.z * light } }, sea.near); if (tumble) { player.yaw += Math.sin(S.clock * 2.7) * 3.2 * S.push * light * dt; player.pitch += Math.sin(S.clock * 3.9) * 1.6 * dt; } } else { player.position.y = Math.max(player.position.y - dt * 4, sea.terrain.height(player.position.x, player.position.z) + life.length * 0.1); player.velocity.set(0, 0, 0); }
@@ -75,7 +77,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
     if (this.finish > 0 && (this.finish -= dt) <= 0 && life.alive) this.adult();
   }
 
-  /** The last chapter, while it lasts. */ private get lastly() { return this.life.legacy ? null : this.epilogue?.game ?? null; }
+  /** The last chapter, while it lasts. */ protected get lastly() { return this.life.legacy ? null : this.epilogue?.game ?? null; }
   private surge(phase: string): void {
     const { hud, sound, community: C, controls } = this.sea; if (phase === 'clearing') { const p = this.player.position; C.stale.spread(p.x, p.z, 70 + this.view.scale * 34); this.stirred(C.stale.pools); } if (!controls.enabled || !this.life.alive) return;
     if (phase === 'warning') { sound.cue('danger'); hud.tip(this.warning, 7); } if (phase === 'clearing') hud.tip('The surge has passed. It has thrown up food, and let bad water out of the mud. Look out for the dark patches.', 7);
