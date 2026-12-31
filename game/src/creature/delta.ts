@@ -203,6 +203,35 @@ function leanchoilia(k: Kit): Kit {
   k.tube([[0, 0.01, 0.4], [0, 0.02, 0.1], [0, 0.02, -0.35]], (t) => 0.06 * bump(t, 0.12, 0.92), { color: soft, thin: 0.25, lift: 0.015 }, 12, 9, 0.7); return k;
 }
 
+/** Vetulicola: a stiff box of four plates with a wide mouth, a groove down each side with five openings, a keel above and below, and a flat tail of seven parts set high on its back. */
+function vetulicola(k: Kit): Kit {
+  const plateau: P3 = [0.33, 0.3, 0.24], pale: P3 = [0.72, 0.62, 0.45], dark: P3 = [0.13, 0.09, 0.08], gill: P3 = [0.62, 0.27, 0.22], sway = (u: number) => 0.008 + 0.085 * u ** 1.5;
+  const z = (u: number) => lerp(0.5, -0.04, u), close = (u: number) => Math.sqrt(clamp((1.002 - u) / 0.12, 0.002, 1)), H = (u: number) => lerp(0.1, 0.142, smooth(0, 0.55, u)) * close(u), W = (u: number) => lerp(0.07, 0.086, smooth(0, 0.5, u)) * close(u);
+  const box = (a: number) => { const c = Math.cos(a), s = Math.sin(a), r = Math.pow(Math.abs(c) ** 3.2 + Math.abs(s) ** 3.2, -1 / 3.2); return [s * r, c * r]; }, groove = (v: number) => Math.exp(-((Math.cos(v * TAU) / 0.13) ** 2)), seam = (v: number) => Math.exp(-((Math.sin(v * TAU) / 0.07) ** 2));
+  // The mouth is cut back at the sides, so from the side its edge is a V.
+  const rim = (u: number, v: number) => 0.075 * (1 - Math.abs(Math.cos(v * TAU))) * (1 - u) ** 5;
+  k.surface(cut(k, 38), cut(k, 44), (u, v) => { const [x, y] = box(v * TAU), g = 1 - 0.13 * groove(v) * smooth(0.02, 0.12, u); return [x * W(u) * g, y * H(u), z(u) - rim(u, v)]; }, { color: (u, v) => mix3(mix3(mix3(plateau, pale, 0.6 * smooth(0.3, -0.9, Math.cos(v * TAU)) + 0.45 * smooth(0.1, 0, u)), dark, 0.75 * groove(v) * smooth(0.02, 0.1, u)), dark, 0.35 * seam(v)), thin: 0.14, side: 0.008 });
+  k.surface(8, cut(k, 32), (u, v) => { const [x, y] = box(v * TAU), r = lerp(0.97, 0.12, u ** 1.4); return [x * W(0) * r, y * H(0) * r, 0.5 - rim(0, v) * (1 - u) - 0.16 * u]; }, { color: (u) => mix3([0.6, 0.34, 0.28], [0.03, 0.012, 0.012], smooth(0, 0.45, u)), side: 0.008 });
+  for (const s of [1, -1]) k.blade([[0, s * 0.128, 0.2], [0, s * 0.098, -0.03]], [[0, s * 0.166, 0.07], [0, s * 0.158, -0.055]], { color: (u) => mix3(plateau, pale, u * 0.7), thin: 0.35, side: 0.008 }, 0, 6, 8, 0.4);
+  both((s) => { for (let i = 0; i < 5; i++) { const u = 0.27 + i * 0.135, x = s * W(u) * 0.87, c = z(u); k.ball([x, 0, c], [0.006, 0.013, 0.019], { color: [0.05, 0.02, 0.02], side: 0.008 }, 6, 10); for (let j = 0; j < 4; j++) { const q = c + 0.012 - j * 0.008; k.tube([[x, 0.009, q], [x + s * 0.009, 0, q - 0.004], [x, -0.009, q - 0.002]], () => 0.0024, { color: gill, thin: 0.8, side: 0.008 }, 4, 4); } } });
+  // The tail: flat from side to side, and the only part that bends.
+  const up = (u: number) => 0.05 + 0.012 * Math.sin(u * 3), tall = (u: number) => lerp(0.042, 0.078, smooth(0, 0.5, u)) * lerp(1, 0.5, smooth(0.6, 1, u)) * Math.sqrt(clamp((1.002 - u) / 0.07, 0.002, 1)), ring = (u: number) => Math.pow(Math.abs(Math.cos(u * Math.PI * 7)), 9);
+  k.surface(cut(k, 70), cut(k, 18), (u, v) => { const a = v * TAU, g = 1 - 0.13 * ring(u) * smooth(0, 0.08, u); return [Math.sin(a) * lerp(0.032, 0.009, u) * Math.sqrt(clamp((1.002 - u) / 0.04, 0.002, 1)) * g, up(u) + Math.cos(a) * tall(u) * g, lerp(0, -0.5, u)]; }, { color: (u, v) => mix3(mix3(plateau, pale, 0.35 + 0.35 * Math.abs(Math.cos(v * TAU))), dark, 0.7 * ring(u)), thin: (u) => 0.2 + 0.35 * u, side: sway }); return k;
+}
+
+/** Microdictyon: a thin worm on ten pairs of soft legs with two claws each, and nine pairs of domed plates like nets on its flanks. The last two pairs of legs share a pair of plates. */
+function microdictyon(k: Kit): Kit {
+  const skin: P3 = [0.6, 0.36, 0.27], dark: P3 = [0.32, 0.16, 0.13], net: P3 = [0.82, 0.72, 0.5], pit: P3 = [0.14, 0.09, 0.07], sway = 0.014, leg = (i: number) => 0.27 - i * 0.076;
+  const y = (t: number) => 0.022 * smooth(0.24, 0, t), r = (t: number) => (t < 0.2 ? lerp(0.0165, 0.025, t / 0.2) : lerp(0.027, 0.02, (t - 0.2) / 0.8)) * (1 - 0.1 * Math.pow(Math.abs(Math.cos(t * 58 * Math.PI)), 6));
+  spindle(k, 0.49, -0.49, r, r, y, { color: (t) => mix3(skin, dark, 0.45 * Math.pow(Math.abs(Math.cos(t * 58 * Math.PI)), 6)), thin: 0.45, side: sway }, 116, 11, [0.3, 0.8]);
+  k.ball([0, 0.022, 0.497], [0.0085, 0.0085, 0.005], { color: [0.09, 0.03, 0.03], side: sway }, 5, 8);
+  both((s) => {
+    for (let i = 0; i < 10; i++) { const q = leg(i), L = i > 7 ? 0.9 : 1, o = { pivot: [s * 0.016, -0.008, q] as P3, axis: X, swing: 0.24, lag: i * 0.95 + (s > 0 ? 0 : 2.2) }, foot: P3 = [s * 0.068 * L, -0.118 * L, q + (i > 7 ? -0.012 : 0.006)]; k.tube([[s * 0.014, -0.01, q], [s * 0.045 * L, -0.035 * L, q + 0.006], [s * 0.064 * L, -0.08 * L, q], foot], (t) => lerp(0.0125, 0.0075, t) * (0.94 + 0.08 * Math.sin(t * 60)), { color: skin, thin: 0.45, ...o }, 9, 6); for (const e of [-0.005, 0.005]) k.tube([foot, [foot[0], foot[1] - 0.007, foot[2] + e + 0.007], [foot[0], foot[1] - 0.013, foot[2] + e + 0.003]], point(0.0034), { color: pit, ...o }, 3, 4); }
+    for (let i = 0; i < 9; i++) { const c = i < 8 ? leg(i) : (leg(8) + leg(9)) / 2, R = 0.031 - Math.abs(i - 3.5) * 0.0011, mesh = (a: number, b: number) => (Math.cos(a) + Math.cos(-a / 2 + b * 0.866) + Math.cos(-a / 2 - b * 0.866) + 1.5) / 4.5;
+      k.surface(cut(k, 9), cut(k, 20), (u, v) => { const a = v * TAU, q = (0.03 + 0.97 * u) * R, along = Math.cos(a) * q, over = Math.sin(a) * q, out = 0.019 + 0.013 * Math.sqrt(Math.max(0, 1 - (0.97 * u) ** 2.4)); return [s * (out * 0.86 - over * 0.45), 0.006 + out * 0.5 + over * 0.86, c + along]; }, { color: (u, v) => { const a = v * TAU, q = (0.03 + 0.97 * u) * 9; return mix3(net, pit, u > 0.93 ? 0.35 : 0.85 * smooth(0.42, 0.75, mesh(Math.cos(a) * q, Math.sin(a) * q))); }, thin: 0.05, side: sway }); }
+  }); return k;
+}
+
 /** Omnidens: only its mouth and its clawed front limbs are known. The rest of this body is a guess, and most of it stays in the mud. */
 function omnidens(k: Kit): Kit {
   const skin: P3 = [0.2, 0.17, 0.15], pale: P3 = [0.46, 0.34, 0.26], horn: P3 = [0.08, 0.05, 0.04];
@@ -224,7 +253,7 @@ export function leptomitus(k: Kit, bend = 0): Kit {
 const MAKE: Record<string, { build: (k: Kit) => Kit; habit: Habit }> = {
   haikouichthys: { build: haikouichthys, habit: { wave: 5.2, roughness: 0.25, coat: 0.9 } }, yunnanozoon: { build: yunnanozoon, habit: { wave: 5, roughness: 0.3, coat: 0.7 } },
   fuxianhuia: { build: fuxianhuia, habit: { wave: 4, roughness: 0.38, coat: 0.6 } }, amplectobelua: { build: amplectobelua, habit: { wave: 4.5, roughness: 0.4, coat: 0.5 } },
-  kunmingella: { build: kunmingella, habit: { roughness: 0.3, coat: 0.8 } }, cricocosmia: { build: cricocosmia, habit: { wave: 11, roughness: 0.35, coat: 0.7 } }, diandongia: { build: diandongia, habit: { roughness: 0.35, coat: 0.6 } }, herpetogaster: { build: herpetogaster, habit: { grain: 0.35, roughness: 0.34, coat: 0.7 } },
+  kunmingella: { build: kunmingella, habit: { roughness: 0.3, coat: 0.8 } }, cricocosmia: { build: cricocosmia, habit: { wave: 11, roughness: 0.35, coat: 0.7 } }, diandongia: { build: diandongia, habit: { roughness: 0.35, coat: 0.6 } }, vetulicola: { build: vetulicola, habit: { wave: 4, roughness: 0.3, coat: 0.8 } }, microdictyon: { build: microdictyon, habit: { gait: 'walk', grain: 0.45, wave: 5, roughness: 0.45, coat: 0.45 } }, herpetogaster: { build: herpetogaster, habit: { grain: 0.35, roughness: 0.34, coat: 0.7 } },
   eoredlichia: { build: eoredlichia, habit: { roughness: 0.5, coat: 0.35 } }, isoxys: { build: isoxys, habit: { wave: 4, roughness: 0.2, coat: 1 } }, leanchoilia: { build: leanchoilia, habit: { wave: 4, roughness: 0.35, coat: 0.6 } },
   omnidens: { build: omnidens, habit: { wave: 6, roughness: 0.55, coat: 0.4 } }, leptomitus: { build: (k) => leptomitus(k, 0.06), habit: { roughness: 0.6, coat: 0.2 } },
 };
