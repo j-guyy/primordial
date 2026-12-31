@@ -32,7 +32,7 @@ const SETTLE = 0.7;
 export class IsotelusLife extends OhioLife {
   readonly id = 'isotelus'; readonly buttons = { swim: 'Roll up', dig: 'Plough', action: 'Moult', dash: 'Hurry' }; readonly keys = 'Shift hurry, E plough, Space roll up, F moult';
   readonly player: Walker; readonly life: Life; readonly burrows: Burrows; readonly sheds: THREE.Group[] = [];
-  readonly scorpions: Stalker[] = []; readonly hangers: { mind: Hangman; phase: number; act: number; escaped: number; tilt: number; yaw: number }[] = []; private flock: Flock;
+  readonly scorpions: Stalker[] = []; readonly hangers: { mind: Hangman; phase: number; escaped: number }[] = []; private flock: Flock;
   /** A worm that it has cut off in this very moment. */ private pinned: Burrow | null = null;
   private meal: Burrow | null = null; private bites = 0; private time = 0; private unseen = 0; private hidden = false; /** How long it has been working itself into the mud on the spot, in seconds. */ private settled = 0; private emerge = 0; private finish = 0; private beaten = 0; private followed = 0; private step = 0;
   /** A grown one, which nobody plays. */ override readonly herd: Grazers; protected override readonly lesson = new Lesson('isotelus'); private cut: Burrow | null = null; private gulp = 0;
@@ -44,7 +44,7 @@ export class IsotelusLife extends OhioLife {
     this.player = new Walker(isotelus, community.ground, silt.puff, texture); this.root.add(this.player.group);
     this.burrows = new Burrows(terrain, rocks, 16, EDGE - 60, texture, texture > 256 ? 1 : 0.6); this.root.add(this.burrows.group);
     this.scorpions.push(this.scorpion());
-    for (let i = 0; i < 2; i++) this.hangers.push({ mind: new Hangman(), phase: i * 3, act: 0, escaped: 0, tilt: 0, yaw: i * 2 }); this.flock = treptocerasFlock(2, texture > 256 ? 1 : 0.6); this.root.add(this.flock.mesh);
+    for (let i = 0; i < 2; i++) this.hangers.push({ mind: new Hangman(), phase: i * 3, escaped: 0 }); this.flock = treptocerasFlock(2, texture > 256 ? 1 : 0.6); this.root.add(this.flock.mesh);
     this.herd = new Grazers(sea, EDGE, ['grown']); this.root.add(this.herd.root); this.begin(true);
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(p.size, 0.8), steps: p.steps, weight: Math.min(1.5, Math.sqrt(p.size)), digging: p.digging, swimming: 0 }; }
@@ -156,10 +156,8 @@ export class IsotelusLife extends OhioLife {
       const m = h.mind, was = m.mood, d = Math.hypot(m.x - me.x, m.z - me.z), len = HANGER[life.stage];
       if (alive && (d > len * 7.5 + 30 || (m.length !== len && d > len * 3.5 && m.mood === 'drift'))) this.hang(h, (speed > 1 ? me.yaw : Math.random() * 6.28) + (Math.random() - 0.5) * 1.4, 5 + Math.random() * 1.5);
       const { grab, own } = this.angle(dt, m, { x: me.x, z: me.z, length: L, walk: this.walk, hidden: this.hidden, rolled, wanted, visit: sea.calm ? 1.8 : 2.4 }, (x, z) => this.above(x, z, m.length)), mood = m.mood, before = own ? mood : was; // what it does to others is no news
-      h.act = damp(h.act, mood === 'drop' ? 0.95 : mood === 'grope' ? 0.35 : mood === 'eat' ? -0.35 : 0, 6, dt); h.phase += dt * (mood === 'grope' ? 5 : 1.6); const floor = sea.terrain.height(m.x, m.z);
-      // The shell trails a little behind whenever it moves sideways.
-      const lean = clamp(Math.hypot(m.vx, m.vz) / (m.length * 2.2), 0, 0.3), way = Math.atan2(m.vx, m.vz); h.tilt = damp(h.tilt, lean, 2, dt); h.yaw += clamp(Math.atan2(Math.sin(way - h.yaw), Math.cos(way - h.yaw)), -0.5, 0.5) * dt; const y = floor + m.h + m.length * (0.5 + ARMS) * Math.cos(h.tilt);
-      this.flock.set(i, { x: m.x, y, z: m.z }, m.length, h.yaw, -Math.PI / 2 + h.tilt, h.phase, mood === 'grope' ? 1.6 : 1, h.act); near.push({ id: 'treptoceras', x: m.x, y: y - m.length * 0.4, z: m.z, length: m.length * 0.6 });
+      h.phase += dt * (mood === 'grope' ? 5 : 1.6); const floor = sea.terrain.height(m.x, m.z);
+      const y = this.drawn(this.flock, i, m, floor + m.h, h.phase, mood === 'grope' ? 1.6 : 1); near.push({ id: 'treptoceras', x: m.x, y: y - m.length * 0.4, z: m.z, length: m.length * 0.6 });
       if (playing && d < len * 2.6 + 12 && this.onScreen(this.probe.set(m.x, y - m.length * 0.3, m.z))) { journal.learn('treptoceras', 1); if (this.once('hanger')) hud.tip(`<i>Treptoceras</i>, a relative of squid in a long, straight shell. ${sea.calm ? 'In a calm sea it leaves you alone.' : life.hunted ? 'It drops on small animals from above. Do not stay under it.' : 'You are too big for it now, while your shell is hard.'}`, 6); }
       if (before !== mood) {
         if (mood === 'notice') { sea.sound.cue('danger'); journal.learn('treptoceras', 1); hud.tip(`<i>Treptoceras</i> is right above you. Walk away, or hold ${key('Space', 'Roll up')} to roll up.`, 5); }

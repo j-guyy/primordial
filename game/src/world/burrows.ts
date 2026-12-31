@@ -9,7 +9,7 @@ import type { Terrain } from './terrain.ts';
 import { mudTexture } from './textures.ts';
 
 /** A worm and its burrow. The burrow starts at x, z and runs for `long` cm, turning by `bend` on the way. `tip` is how far along the worm is. */
-export interface Burrow { x: number; z: number; yaw: number; bend: number; long: number; wide: number; tip: number; state: 'in' | 'out' | 'gone'; dug: number; timer: number; left: number; length: number; wx: number; wz: number; wyaw: number; phase: number; act: number; stale: boolean }
+export interface Burrow { x: number; z: number; yaw: number; bend: number; long: number; wide: number; tip: number; state: 'in' | 'out' | 'gone'; dug: number; timer: number; left: number; length: number; wx: number; wz: number; wyaw: number; phase: number; act: number; stale: boolean; /** How far it has come out of the mud, 0 to 1. */ up: number }
 export interface Digger { x: number; z: number; yaw: number; length: number; digging: boolean; speed: number }
 const LINKS = 26, ACROSS = 6, MOTES = 9;
 
@@ -43,7 +43,7 @@ export class Burrows {
     const at = instancedBufferAttribute(this.mote) as any, sm = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), d = uv().sub(0.5).length(); this.speck = new THREE.Sprite(sm as any); this.speck.count = count * MOTES; this.speck.frustumCulled = false;
     sm.positionNode = at.xyz; sm.scaleNode = this.grain; sm.colorNode = vec4(mix(vec3(0.95, 0.5, 0.14), vec3(1, 0.8, 0.45), smoothstep(0.2, 0, d)), 1); sm.opacityNode = smoothstep(0.5, 0, d).mul(at.w);
     this.group.add(this.mesh, this.worms.mesh, this.speck);
-    for (let i = 0; i < count; i++) this.list.push({ x: 0, z: 0, yaw: 0, bend: 0, long: 10, wide: 1, tip: 0, state: 'gone', dug: 0, timer: 1e9, left: 1, length: 2, wx: 0, wz: 0, wyaw: 0, phase: i * 1.7, act: 0, stale: true });
+    for (let i = 0; i < count; i++) this.list.push({ x: 0, z: 0, yaw: 0, bend: 0, long: 10, wide: 1, tip: 0, state: 'gone', dug: 0, timer: 1e9, left: 1, length: 2, wx: 0, wz: 0, wyaw: 0, phase: i * 1.7, act: 0, stale: true, up: 0 });
   }
   /** For a player who cannot dig: nothing marks where the worms are down in the mud. */ quiet = false;
   private speck: THREE.Sprite; private grain = uniform(0.2) as any;
@@ -69,7 +69,7 @@ export class Burrows {
     const free = this.list.filter((b) => b.state !== 'out').sort((a, b) => Math.hypot(b.x - me.x, b.z - me.z) - Math.hypot(a.x - me.x, a.z - me.z)).slice(0, count);
     free.forEach((b, i) => { this.bury(b, me, 3 + me.length * (0.9 + i * 0.3), 6 + me.length * (1.6 + i * 0.6)); this.surface(b, along(b, 0)); b.timer = 45; });
   }
-  private surface(b: Burrow, at: { x: number; z: number; yaw: number }): void { b.state = 'out'; b.timer = 16; b.act = 1; b.wx = at.x; b.wz = at.z; b.wyaw = at.yaw; b.stale = true; }
+  private surface(b: Burrow, at: { x: number; z: number; yaw: number }): void { b.state = 'out'; b.up = 0; b.timer = 16; b.act = 1; b.wx = at.x; b.wz = at.z; b.wyaw = at.yaw; b.stale = true; }
   /** Combing the mud with spines: any worm whose burrow runs under them is pulled out after a moment. Returns it. */
   comb(dt: number, x: number, z: number, r: number): Burrow | null { for (const b of this.list) { if (b.state !== 'in') continue; const t = along(b, b.tip), m = along(b, b.tip * 0.6); if (Math.min(Math.hypot(t.x - x, t.z - z), Math.hypot(m.x - x, m.z - z)) < r + 1 && (b.dug += dt) > 0.7) { this.surface(b, Math.hypot(t.x - x, t.z - z) < r * 1.5 + 1 ? t : m); return b; } } return null; }
   within(x: number, z: number, r: number): Burrow | null { let best: Burrow | null = null, d = r; for (const b of this.list) if (b.state === 'out') { const k = Math.hypot(b.wx - x, b.wz - z) - b.length * 0.3; if (k < d) { d = k; best = b; } } return best; }
@@ -89,13 +89,13 @@ export class Burrows {
           else if (d < L * 0.45 + 1 && (b.dug += dt) > 0.45) { this.surface(b, tip); out = b; }
         }
       } else if (b.state === 'out') {
-        b.timer -= dt; b.act = damp(b.act, b === eating ? 1 : 0.35, 1.5, dt);
-        if (b !== eating) { b.wx += Math.sin(b.wyaw) * dt * b.length * 0.16; b.wz += Math.cos(b.wyaw) * dt * b.length * 0.16; b.wyaw += Math.sin(this.clock * 0.7 + i) * 0.4 * dt; if (b.timer <= 0) { b.x = b.wx; b.z = b.wz; this.bury(b, me, Math.max(near * 2, 30), far); } }
+        b.timer -= dt; b.up = b === eating || b.timer > 0.7 ? Math.min(1, b.up + dt / 0.6) : Math.max(0, b.timer / 0.7); /* it winds itself out of the mud, and back into it */ b.act = damp(b.act, b === eating ? 1 : 0.35, 1.5, dt);
+        if (b !== eating) { const go = dt * b.length * 0.16 * b.up; b.wx += Math.sin(b.wyaw) * go; b.wz += Math.cos(b.wyaw) * go; b.wyaw += Math.sin(this.clock * 0.7 + i) * 0.4 * dt; if (b.timer <= 0) { b.x = b.wx; b.z = b.wz; this.bury(b, me, Math.max(near * 2, 30), far); } }
       }
       if (b.stale || (me.digging && Math.hypot(b.x - me.x, b.z - me.z) < b.long + L * 1.5)) { this.ridge(i, b); b.stale = false; }
       const e = Math.hypot(tip.x - eye.x, tip.z - eye.z), smell = b.state === 'in' && !this.quiet ? clamp(1.35 - Math.hypot(tip.x - me.x, tip.z - me.z) / (30 + L * 5)) * clamp((e - 1) / 3) : 0, y = this.terrain.height(tip.x, tip.z), up = 1.6 + L * 0.42;
       for (let k = 0; k < MOTES; k++) { const t = (this.clock * 0.13 + k / MOTES + i * 0.37) % 1, a = k * 2.4 + i + t * 2, r = (0.05 + t * 0.16) * up; this.mote.setXYZW(i * MOTES + k, tip.x + Math.cos(a) * r, y + 0.15 + t * up, tip.z + Math.sin(a) * r, smell * Math.sin(Math.PI * t) * 0.85); }
-      if (b.state === 'out' && used < this.worms.count) { const k = b.length * (0.35 + 0.65 * b.left), h = this.terrain.height(b.wx, b.wz); b.phase += dt * (3 + b.act * 9); this.worms.set(used++, { x: b.wx, y: h + k * 0.03, z: b.wz }, k, b.wyaw, this.slope(b, k), b.phase, 0.7 + b.act * 0.6, 0, Math.sin(this.clock * 1.1 + i) * 0.5); }
+      if (b.state === 'out' && used < this.worms.count) { const out = smooth(0, 1, b.up), k = b.length * (0.35 + 0.65 * b.left) * (0.15 + 0.85 * out), h = this.terrain.height(b.wx, b.wz); b.phase += dt * (3 + b.act * 9); this.worms.set(used++, { x: b.wx, y: h + k * 0.03 - (1 - out) * b.length * 0.05, z: b.wz }, k, b.wyaw, this.slope(b, k), b.phase, 0.7 + b.act * 0.6, 0, Math.sin(this.clock * 1.1 + i) * 0.5); }
     });
     while (used < this.worms.count) this.worms.set(used++, { x: 0, y: -99, z: 0 }, 0, 0, 0, 0, 0); this.mote.needsUpdate = true; return { out, chase };
   }
