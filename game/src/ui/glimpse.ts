@@ -6,16 +6,44 @@ import { marineSnow, Water, type Climate } from '../world/water.ts';
 import { softNoise } from './globe.ts';
 
 /** Shallow, sunlit water, a little green. */
-const SHALLOW: Climate = {
+export const SHALLOW: Climate = {
   below: [0.012, 0.045, 0.042], level: [0.035, 0.17, 0.165], above: [0.16, 0.46, 0.42], haze: 0.0125, absorb: [1.7, 0.85, 1.0], glow: 0.7, sun: 0xfff0cf, sunlight: 4.6, sky: 0x9fd8d0, bounce: 0x54472f, skylight: 0.6, fill: 0.8,
   mirror: [[0.03, 0.03, 0.02], [0.05, 0.16, 0.15], [0.7, 1, 0.92]], exposure: 1.25, ripple: 0.95, shafts: 0.32, snow: [0.55, 0.68, 0.58], lamp: 0.25,
 };
 const STEADY = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export type Sight = 'mats' | 'garden';
-const pause = () => new Promise((r) => setTimeout(r, 8));
+export const pause = () => new Promise((r) => setTimeout(r, 8));
 
 /** How high the sea floor lies: low swells, and small ripples left by the waves. */
-const floorAt = (x: number, z: number) => (fbm(x / 34 + 50, z / 34 + 50, 3, 7) - 0.5) * 7 + (fbm(x / 7 + 50, z / 7 + 50, 2, 9) - 0.5) * 1.1 + Math.sin(z * 1.5 + Math.sin(x * 0.21) * 1.7 + noise2(x / 6 + 90, z / 6 + 90, 4) * 4) * 0.11 * smooth(0.35, 0.65, noise2(x / 19 + 70, z / 19 + 70, 12));
+export const floorAt = (x: number, z: number) => (fbm(x / 34 + 50, z / 34 + 50, 3, 7) - 0.5) * 7 + (fbm(x / 7 + 50, z / 7 + 50, 2, 9) - 0.5) * 1.1 + Math.sin(z * 1.5 + Math.sin(x * 0.21) * 1.7 + noise2(x / 6 + 90, z / 6 + 90, 4) * 4) * 0.11 * smooth(0.35, 0.65, noise2(x / 19 + 70, z / 19 + 70, 12));
+
+/** The sea floor: sand under a wrinkled skin of microbes. */
+export async function layGround(n: number): Promise<THREE.Mesh> {
+  // The squares are small in front, where the camera is, and wide far off.
+  const g = new THREE.PlaneGeometry(2, 2, n, n).rotateX(-Math.PI / 2), p = g.attributes.position as THREE.BufferAttribute; let since = performance.now(); const far = (v: number) => Math.sign(v) * (Math.abs(v) * 26 + Math.abs(v) ** 4 * 270);
+  for (let i = 0; i < p.count; i++) { if (i % 128 === 0 && performance.now() - since > 5) { await pause(); since = performance.now(); } const x = far(p.getX(i)), z = far(p.getZ(i)); p.setXYZ(i, x, floorAt(x, z), z); } g.computeVertexNormals();
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.86, metalness: 0 }), q = positionWorld.xz as any, noise = softNoise(), a = texture(noise, q.mul(0.013)) as any, b = texture(noise, q.mul(0.09)) as any, c = texture(noise, q.mul(0.55)) as any, d = texture(noise, q.mul(2.3)) as any;
+  // Sand, and over most of it a wrinkled skin of microbes, like the hide of an elephant.
+  const skin = smoothstep(0.4, 0.56, a.r.mul(0.6).add(b.g.mul(0.4))), fold = float(1).sub(abs(c.g.sub(0.5).mul(2.4).add(b.r.sub(0.5)))).clamp(0, 1).pow(6), sand = mix(vec3(0.24, 0.195, 0.125), vec3(0.42, 0.35, 0.235), b.r).mul(d.r.mul(0.7).add(0.62)), mat = mix(vec3(0.05, 0.058, 0.03), vec3(0.135, 0.125, 0.05), c.r).add(vec3(0.05, 0.02, 0).mul(b.b));
+  m.colorNode = vec4(mix(sand, mat.mul(fold.mul(0.7).add(0.7)), skin.mul(0.92)), 1); m.roughnessNode = mix(float(0.92), float(0.6), skin);
+  (m as any).normalNode = normalMap(vec3(c.b.sub(0.5).add(d.b.sub(0.5).mul(0.8)).add(fold.mul(skin).mul(0.25)).mul(1.25).add(0.5), c.a.sub(0.5).add(d.a.sub(0.5).mul(0.8)).mul(1.25).add(0.5), 1) as any);
+  const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh;
+}
+/** Domes and small columns that mats built up layer by layer. Returns where they stand and how wide they are. */
+export function reef(into: THREE.Group, count: number, large: [number, number, number][] = [[-5.5, 1, 4.6], [6.2, -5, 5.4], [1.2, 7.4, 1.8], [-1.6, 11, 1.1], [3.6, 9.6, 1.2], [-9.4, 8.6, 1.9]], open = 0): [number, number, number][] {
+  const noise = softNoise(), rand = rng(35), m = new THREE.MeshStandardNodeMaterial({ roughness: 0.7, metalness: 0 }), w = positionWorld as any, up = normalWorldGeometry.y, one = texture(noise, w.xz.mul(0.12).add(w.y.mul(0.05))) as any, two = texture(noise, w.xy.mul(0.4).add(w.z.mul(0.31))) as any, three = texture(noise, w.zy.mul(1.7).add(w.x)) as any;
+  const y = attribute('tall', 'float') as any, layer = sin(y.mul(17).add(one.r.mul(9)).add(two.g.mul(3))).mul(0.5).add(0.5), stone = mix(vec3(0.24, 0.15, 0.085), vec3(0.62, 0.48, 0.3), layer.mul(0.75).add(two.r.mul(0.25))), slime = mix(vec3(0.07, 0.12, 0.03), vec3(0.36, 0.34, 0.09), two.r.mul(0.6).add(three.r.mul(0.4))), top = smoothstep(0.3, 0.85, up.add(two.g.sub(0.5).mul(0.7)));
+  m.colorNode = vec4(mix(stone, slime, top).mul(three.g.mul(0.6).add(0.68)).mul(smoothstep(-0.1, 0.35, y).mul(0.65).add(0.35)), 1); m.roughnessNode = mix(float(0.88), float(0.42), top); (m as any).normalNode = normalMap(vec3(two.b.sub(0.5).add(three.b.sub(0.5)).mul(1.1).add(0.5), two.a.sub(0.5).add(three.a.sub(0.5)).add(cos(y.mul(17).add(one.r.mul(9))).mul(0.16).mul(top.oneMinus())).mul(1.1).add(0.5), 1) as any);
+  const spots: [number, number, number][] = []; for (let k = 0; k < count * 14 && spots.length < count; k++) { const a = rand() * 6.283, d = 9 + rand() ** 1.4 * 105, x = Math.cos(a) * d, z = Math.sin(a) * d, r = lerp(0.9, 4.4, rand() ** 2.2) * (d > 40 ? 1.4 : 1); if (Math.hypot(x, z - 26) < 15 + r || noise2(x / 17 + 40, z / 17 + 40, 3) < 0.4 || (Math.abs(x) < open - z * 0.1 && z > -34)) continue; if (spots.every(([sx, sz, sr]) => Math.hypot(x - sx, z - sz) > (r + sr) * 0.86)) spots.push([x, z, r]); }
+  // Two large ones stand where the camera looks.
+  spots.unshift(...large);
+  for (let kind = 0; kind < 3; kind++) {
+    const g = new THREE.SphereGeometry(1, 72, 40, 0, Math.PI * 2, 0, Math.PI * 0.6), p = g.attributes.position as THREE.BufferAttribute, tall = new Float32Array(p.count);
+    for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i), a = Math.atan2(v.z, v.x), rim = Math.hypot(v.x, v.z), lump = (fbm(v.x * 2.3 + 20 + kind * 9, v.z * 2.3 + 20 + v.y * 2, 4, 40 + kind) - 0.5) * 0.62, lobes = Math.sin(a * (5 + kind * 2) + kind) * 0.045 * rim, ledge = Math.sin(v.y * 21 + lump * 6) * 0.018 * rim, peak = kind === 1 ? 0.3 * Math.exp(-rim * rim * 7) : 0; const s = 1 + lump * 0.55 + lobes + ledge; p.setXYZ(i, v.x * s * (1 + 0.12 * smooth(0, 0.6, v.y) * (kind === 2 ? 1 : 0)), v.y * (0.92 + lump * 0.6) + peak, v.z * s); tall[i] = v.y; }
+    g.setAttribute('tall', new THREE.BufferAttribute(tall, 1)); g.computeVertexNormals(); const mine = spots.filter((_, i) => i % 3 === kind), mesh = new THREE.InstancedMesh(g, m, mine.length), o = new THREE.Object3D(); mine.forEach(([x, z, r], i) => { o.position.set(x, floorAt(x, z) - r * 0.05, z); o.rotation.set((rand() - 0.5) * 0.16, rand() * 6.28, (rand() - 0.5) * 0.16); o.scale.set(r, r * lerp(0.62, 1.05, rand()), r); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; into.add(mesh);
+  }
+  return spots;
+}
 
 /**
  * Two short looks at life before the Cambrian, for the years that run on after the first cells: domes that mats of microbes built in the shallows,
@@ -26,39 +54,12 @@ export class Glimpse {
   private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(38, 1, 0.3, 420); private view!: View; private water!: Water; private snow!: ReturnType<typeof marineSnow>; private mats = new THREE.Group(); private garden = new THREE.Group(); private exposure: number;
   /** Built a little at a time, while somebody plays. */
   static async make(renderer: THREE.WebGPURenderer, quality: Quality): Promise<Glimpse> {
-    const g = new Glimpse(renderer), high = quality === 'high', n = high ? 300 : 170, was = renderer.toneMappingExposure, ground = await g.ground(n); g.scene.add(ground, g.mats, g.garden); await pause();
-    g.reef(high ? 150 : 80); await pause(); g.quilts(high); await pause(); g.fronds(high ? 34 : 20); await pause();
+    const g = new Glimpse(renderer), high = quality === 'high', n = high ? 300 : 170, was = renderer.toneMappingExposure, ground = await layGround(n); g.scene.add(ground, g.mats, g.garden); await pause();
+    reef(g.mats, high ? 150 : 80); await pause(); g.quilts(high); await pause(); g.fronds(high ? 34 : 20); await pause();
     const p = PRESETS[quality]; g.water = new Water(g.scene, renderer, p.shadow / (high ? 1 : 2), SHALLOW, p.texture / 2); renderer.toneMappingExposure = was; g.snow = marineSnow(high ? 900 : 350, SHALLOW.snow); g.scene.add(g.snow.mesh); await pause();
     g.view = new View(renderer, g.scene, g.camera, quality); g.set('mats', 0, 0.01); g.mats.visible = g.garden.visible = true; await renderer.compileAsync(g.scene, g.camera); return g;
   }
   private constructor(private renderer: THREE.WebGPURenderer) { this.exposure = SHALLOW.exposure; }
-
-  private async ground(n: number): Promise<THREE.Mesh> {
-    // The squares are small in front, where the camera is, and wide far off.
-    const g = new THREE.PlaneGeometry(2, 2, n, n).rotateX(-Math.PI / 2), p = g.attributes.position as THREE.BufferAttribute; let since = performance.now(); const far = (v: number) => Math.sign(v) * (Math.abs(v) * 26 + Math.abs(v) ** 4 * 270);
-    for (let i = 0; i < p.count; i++) { if (i % 128 === 0 && performance.now() - since > 5) { await pause(); since = performance.now(); } const x = far(p.getX(i)), z = far(p.getZ(i)); p.setXYZ(i, x, floorAt(x, z), z); } g.computeVertexNormals();
-    const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.86, metalness: 0 }), q = positionWorld.xz as any, noise = softNoise(), a = texture(noise, q.mul(0.013)) as any, b = texture(noise, q.mul(0.09)) as any, c = texture(noise, q.mul(0.55)) as any, d = texture(noise, q.mul(2.3)) as any;
-    // Sand, and over most of it a wrinkled skin of microbes, like the hide of an elephant.
-    const skin = smoothstep(0.4, 0.56, a.r.mul(0.6).add(b.g.mul(0.4))), fold = float(1).sub(abs(c.g.sub(0.5).mul(2.4).add(b.r.sub(0.5)))).clamp(0, 1).pow(6), sand = mix(vec3(0.24, 0.195, 0.125), vec3(0.42, 0.35, 0.235), b.r).mul(d.r.mul(0.7).add(0.62)), mat = mix(vec3(0.05, 0.058, 0.03), vec3(0.135, 0.125, 0.05), c.r).add(vec3(0.05, 0.02, 0).mul(b.b));
-    m.colorNode = vec4(mix(sand, mat.mul(fold.mul(0.7).add(0.7)), skin.mul(0.92)), 1); m.roughnessNode = mix(float(0.92), float(0.6), skin);
-    (m as any).normalNode = normalMap(vec3(c.b.sub(0.5).add(d.b.sub(0.5).mul(0.8)).add(fold.mul(skin).mul(0.25)).mul(1.25).add(0.5), c.a.sub(0.5).add(d.a.sub(0.5).mul(0.8)).mul(1.25).add(0.5), 1) as any);
-    const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh;
-  }
-
-  /** Domes and small columns that mats built up layer by layer. */
-  private reef(count: number): void {
-    const noise = softNoise(), rand = rng(35), m = new THREE.MeshStandardNodeMaterial({ roughness: 0.7, metalness: 0 }), w = positionWorld as any, up = normalWorldGeometry.y, one = texture(noise, w.xz.mul(0.12).add(w.y.mul(0.05))) as any, two = texture(noise, w.xy.mul(0.4).add(w.z.mul(0.31))) as any, three = texture(noise, w.zy.mul(1.7).add(w.x)) as any;
-    const y = attribute('tall', 'float') as any, layer = sin(y.mul(17).add(one.r.mul(9)).add(two.g.mul(3))).mul(0.5).add(0.5), stone = mix(vec3(0.24, 0.15, 0.085), vec3(0.62, 0.48, 0.3), layer.mul(0.75).add(two.r.mul(0.25))), slime = mix(vec3(0.07, 0.12, 0.03), vec3(0.36, 0.34, 0.09), two.r.mul(0.6).add(three.r.mul(0.4))), top = smoothstep(0.3, 0.85, up.add(two.g.sub(0.5).mul(0.7)));
-    m.colorNode = vec4(mix(stone, slime, top).mul(three.g.mul(0.6).add(0.68)).mul(smoothstep(-0.1, 0.35, y).mul(0.65).add(0.35)), 1); m.roughnessNode = mix(float(0.88), float(0.42), top); (m as any).normalNode = normalMap(vec3(two.b.sub(0.5).add(three.b.sub(0.5)).mul(1.1).add(0.5), two.a.sub(0.5).add(three.a.sub(0.5)).add(cos(y.mul(17).add(one.r.mul(9))).mul(0.16).mul(top.oneMinus())).mul(1.1).add(0.5), 1) as any);
-    const spots: [number, number, number][] = []; for (let k = 0; k < count * 14 && spots.length < count; k++) { const a = rand() * 6.283, d = 9 + rand() ** 1.4 * 105, x = Math.cos(a) * d, z = Math.sin(a) * d, r = lerp(0.9, 4.4, rand() ** 2.2) * (d > 40 ? 1.4 : 1); if (Math.hypot(x, z - 26) < 15 + r || noise2(x / 17 + 40, z / 17 + 40, 3) < 0.4) continue; if (spots.every(([sx, sz, sr]) => Math.hypot(x - sx, z - sz) > (r + sr) * 0.86)) spots.push([x, z, r]); }
-    // Two large ones stand where the camera looks.
-    spots.unshift([-5.5, 1, 4.6], [6.2, -5, 5.4], [1.2, 7.4, 1.8], [-1.6, 11, 1.1], [3.6, 9.6, 1.2], [-9.4, 8.6, 1.9]);
-    for (let kind = 0; kind < 3; kind++) {
-      const g = new THREE.SphereGeometry(1, 72, 40, 0, Math.PI * 2, 0, Math.PI * 0.6), p = g.attributes.position as THREE.BufferAttribute, tall = new Float32Array(p.count);
-      for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i), a = Math.atan2(v.z, v.x), rim = Math.hypot(v.x, v.z), lump = (fbm(v.x * 2.3 + 20 + kind * 9, v.z * 2.3 + 20 + v.y * 2, 4, 40 + kind) - 0.5) * 0.62, lobes = Math.sin(a * (5 + kind * 2) + kind) * 0.045 * rim, ledge = Math.sin(v.y * 21 + lump * 6) * 0.018 * rim, peak = kind === 1 ? 0.3 * Math.exp(-rim * rim * 7) : 0; const s = 1 + lump * 0.55 + lobes + ledge; p.setXYZ(i, v.x * s * (1 + 0.12 * smooth(0, 0.6, v.y) * (kind === 2 ? 1 : 0)), v.y * (0.92 + lump * 0.6) + peak, v.z * s); tall[i] = v.y; }
-      g.setAttribute('tall', new THREE.BufferAttribute(tall, 1)); g.computeVertexNormals(); const mine = spots.filter((_, i) => i % 3 === kind), mesh = new THREE.InstancedMesh(g, m, mine.length), o = new THREE.Object3D(); mine.forEach(([x, z, r], i) => { o.position.set(x, floorAt(x, z) - r * 0.05, z); o.rotation.set((rand() - 0.5) * 0.16, rand() * 6.28, (rand() - 0.5) * 0.16); o.scale.set(r, r * lerp(0.62, 1.05, rand()), r); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; this.mats.add(mesh);
-    }
-  }
 
   /** Dickinsonia: a flat, soft oval, with ribs that run from a line down the middle to the rim. */
   private quilts(high: boolean): void {

@@ -47,7 +47,7 @@ export class Burial {
   /** Shaking of the ground, 0 to 1. */
   get shake(): number { return this.act === 'rumble' ? 0.3 * smooth(0, 2, this.time) : this.act === 'flow' ? 0.3 + 0.7 * (1 - clamp(this.gap / (START * 0.6 * this.scale))) : this.act === 'under' ? 1 - smooth(0.5, 3, this.time) : 0; }
   /** How thick the water is with mud, 0 to 1, for a camera `back` cm further from the front than the animal (negative: nearer to it). */
-  murk(back: number): number { const reach = 34 * this.scale; return this.act === 'rumble' || this.act === 'flow' ? smooth(reach, -reach * 0.35, this.gap + back) : this.act === 'under' ? Math.max(smooth(reach, -reach * 0.35, back - this.time * SPEED * this.scale), smooth(0, 0.8, this.time)) : 0; }
+  murk(back: number): number { const k = this.scale, at = (gap: number) => smooth(58 * k, 16 * k, gap); /* The lobes of the wall reach about 20 cm ahead of it: by then the lens must be in the dark of the mud. */ return this.act === 'rumble' || this.act === 'flow' ? at(this.gap + back) : this.act === 'under' ? Math.max(at(back - this.time * SPEED * k), smooth(0, 0.8, this.time)) : 0; }
   private rest = START; /** How much of the second act is over, 0 to 1. */
   private get near(): number { return 1 - clamp(this.gap / this.rest); }
   /** The same for a storm, which clouds the whole sea at once. */
