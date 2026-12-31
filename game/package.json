@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "trials": "tsc --noEmit && vite build -c vite.trials.config.ts",
     "test": "node --test 'tests/*.test.ts'"
   },
   "dependencies": {
