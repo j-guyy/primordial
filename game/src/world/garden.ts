@@ -116,10 +116,13 @@ export class Garden {
   add(shapes: THREE.BufferGeometry[], skin: THREE.Material, most: number, spots: Spot[], o: { far?: number; id?: string; shadow?: boolean } = {}): this {
     shapes.forEach((g, i) => { const row = new Lying(this.terrain, g, skin, Math.max(4, Math.ceil(most / shapes.length)), spots.filter((_, n) => n % shapes.length === i), o.shadow ?? true); row.every = 12; this.rows.push({ row, far: o.far ?? 1 }); this.group.add(row.mesh); }); if (o.id) this.named.push({ id: o.id, spots }); return this;
   }
+  /** Small living things that move about, and that nothing but the player takes notice of. */ live: (() => Iterable<Local>) | null = null;
+  /** Tells the database of plants that are drawn elsewhere. */
+  note(id: string, spots: Spot[]): void { this.named.push({ id, spots }); }
   update(eye: THREE.Vector3, me: { position: THREE.Vector3; scale: number }, reach: number): void { passing.at.value.copy(me.position); passing.wide.value = 1.1 + 2.6 * me.scale; passing.eye.value.copy(eye); const edges = new Map<THREE.Material, number>(); for (const { row, far } of this.rows) { row.update(eye, reach * far); const skin = row.mesh.material as THREE.Material; edges.set(skin, Math.min(edges.get(skin) ?? 1e6, row.full - 14)); }
     for (const [skin, to] of edges) { const e = skin.userData.edge; e.value += (to - e.value) * (e.value > 1e5 ? 1 : 0.06); } }
   /** Those near a point that have a page in the database. Nothing hunts or eats them, so they are no part of the company. */
-  *near(p: { x: number; z: number }, r: number): Generator<Local> { for (const { id, spots } of this.named) for (const s of spots) if (Math.abs(s.x - p.x) < r && Math.abs(s.z - p.z) < r) yield { id, x: s.x, y: this.terrain.height(s.x, s.z) + s.size * 0.2, z: s.z, length: s.size }; }
+  *near(p: { x: number; z: number }, r: number): Generator<Local> { for (const { id, spots } of this.named) for (const s of spots) if (Math.abs(s.x - p.x) < r + s.size && Math.abs(s.z - p.z) < r + s.size) yield { id, x: s.x, y: this.terrain.height(s.x, s.z) + s.size * 0.2, z: s.z, length: s.size }; if (this.live) yield* this.live(); }
 }
 
 /** The ones with a page of their own, for the turntable. */

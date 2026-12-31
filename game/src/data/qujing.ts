@@ -78,5 +78,11 @@ export const QUJING: Creature[] = [
     lived: [{ text: 'Corals grew in this bay.', evidence: 'fossil', source: WATER }, { text: 'How thickly they stood is not known. We found nothing that shows a reef here, so these are loose thickets on mud.', evidence: 'guess' }, { text: 'That fish hid between them is our guess, from how fish use corals today.', evidence: 'guess' }],
     known: [{ text: 'We could not find out which kinds grew here. Bushes, fences and domes are three shapes that many corals of this age had.', evidence: 'guess' }, { text: 'These old corals are not the ancestors of today’s reef corals. Both groups had sea anemones as relatives.', evidence: 'inferred', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Rugosa'] }, COLOUR],
   },
+  {
+    id: 'seedshrimp', name: 'Seed shrimps', full: 'Ostracods', kind: 'Tiny crustaceans in a shell', size: 'Drawn about 1 cm long. Most were around 1 mm', lengthCm: 1, ready: true,
+    intro: 'A shrimp-like animal folded up between two small shells, so that it looks like a seed with legs.', toObserve: LOOK, toUnderstand: 'Watch some for longer.',
+    lived: [{ text: 'We found no report of them from this bay. We put them here because they lived in seas of this age.', evidence: 'guess', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Ostracod'] }, { text: 'That they sat on corals, dug themselves in and were the food of young fish is our guess.', evidence: 'guess' }],
+    known: [{ text: 'Seed shrimps with their legs and gills still in place were found in England, in rocks about as old as these. <i>Colymbosathon</i> was about 5 mm long.', evidence: 'fossil', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Colymbosathon'] }, { text: 'They are still common today, in the sea and in ponds.', evidence: 'fossil', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Ostracod'] }, { text: 'We draw them far too large and bright orange, so that you can see what to eat.', evidence: 'guess' }],
+  },
   KUANTICRINOID,
 ];

@@ -1,3 +1,4 @@
+import { FEZOUATATUBE } from './rooted.ts';
 import type { Creature, Note } from './creatures.ts';
 
 type Source = [string, string];
@@ -9,6 +10,7 @@ const LOOK = 'Watch one close by for a while. As <i>Ampyx</i>, touch it.', AGAIN
 const SPONGES: Source = ['Botting, 2007', 'https://doi.org/10.1016/j.geobios.2007.02.006'];
 const COLOUR: Note = { text: 'The living colours are not known. Many fossils here are red and yellow, but that is rust.', evidence: 'guess' };
 
+const SHARP: [string, string] = ['University of Bristol, 2012', 'https://www.bristol.ac.uk/news/2012/8330.html'];
 /** The creature database for the cold sea of the Fezouata Shale, about 478 million years ago. */
 export const FEZOUATA: Creature[] = [
   {
@@ -106,6 +108,7 @@ export const FEZOUATA: Creature[] = [
     ],
     known: [
       { text: 'Teeth of this animal and several like it were found near Zagora, in the rocks this level is based on. Most are simple cones.', evidence: 'fossil', source: CONES },
+      { text: 'Conodonts had the sharpest teeth ever measured. The tips were only 2 thousandths of a millimetre across, about a twentieth of the width of a hair. They were measured on other kinds.', evidence: 'fossil', source: SHARP },
       { text: 'So few kinds lived here, and none from warm seas, that the scientists see it as the mark of a cold sea near the pole.', evidence: 'inferred', source: CONES },
       { text: 'Its body has never been found. The flat, broad shape here follows <i>Panderodus</i>, which lived about 40 million years later.', evidence: 'inferred', source: PANDER },
       { text: 'The eyes, the fins and the length are our guess. Not even <i>Panderodus</i> has been found with its eyes or tail.', evidence: 'guess' }, COLOUR,
@@ -161,6 +164,7 @@ export const FEZOUATA: Creature[] = [
     lived: [{ text: 'It crawled over the floor on its bristles.', evidence: 'inferred', source: PLUM }, { text: 'Here the sea scorpion hunts it. That is our guess.', evidence: 'guess' }],
     known: [{ text: 'For more than a century nobody knew what these plates belonged to.', evidence: 'fossil', source: PLUM }, { text: 'A fossil from here kept the soft body, and it is a bristle worm.', evidence: 'fossil', source: PLUM }],
   },
+  FEZOUATATUBE,
 ];
 
 /** What the open rock teaches here. */

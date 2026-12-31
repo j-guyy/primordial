@@ -8,6 +8,7 @@ export const OHIO_NOTES: Note[] = [
   { text: 'Here shells survive and soft parts almost never do. The Burgess Shale is the other way round: it is famous for legs, gills and guts.', evidence: 'fossil', source: GUIDE },
   { text: 'The rock is a stack of thin beds, limestone full of shells between layers of shale. The cliff at Caesar Creek was cut to let flood water past a dam.', evidence: 'fossil', source: GUIDE },
   { text: 'A few million years after you, ice spread over the lands around the South Pole and the sea fell by at least about 50 metres. About 85 in every 100 species in the sea died out.', evidence: 'fossil', source: ['Bartlett and others, 2018', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6003337'] },
+  { text: 'The top of Mount Everest was once the floor of an Ordovician sea too. The rock up there is about 470 million years old and holds bits of trilobites and sea lilies.', evidence: 'fossil', source: ['Montana State University', 'https://www.montana.edu/everest/facts/summit-limestone.html'] },
 ];
 export const OHIO_REMAINS: Record<string, { name: string; note: Note }> = {
   isotelus: { name: 'Isotelus maximus', note: { text: 'A whole Isotelus is rare. Most fossils are pieces, often of shells that were shed in a moult. Your legs and feelers are gone, because only the shell was hard.', evidence: 'fossil', source: ['Ohio Geological Survey, GeoFacts 6', 'https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/geology/GF6_Shrake_2023.pdf'] } },

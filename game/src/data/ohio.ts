@@ -1,4 +1,4 @@
-import { CYCLOCRINITES, STROMATOCERIUM, TETRADIUM } from './rooted.ts';
+import { BATOSTOMA, CYCLOCRINITES, CYPHOTRYPA, GLYPTOCRINUS, GREWINGKIA, STROMATOCERIUM, TETRADIUM } from './rooted.ts';
 import type { Creature } from './creatures.ts';
 
 const WIKI: [string, string] = ['Wikipedia', 'https://en.wikipedia.org/wiki/Isotelus'];
@@ -37,6 +37,7 @@ const SCOTLAND: [string, string] = ['Aldridge and others, 1993', 'https://doi.or
 const SOOM: [string, string] = ['Gabbott and others, 1995', 'https://doi.org/10.1038/374800a0'];
 const CORE: [string, string] = ['Sweet and others, 1974', 'https://core.ac.uk/download/76310531.pdf'];
 
+const SHARP: [string, string] = ['University of Bristol, 2012', 'https://www.bristol.ac.uk/news/2012/8330.html'];
 /** The creature database for the sea over Ohio, about 446 million years ago. */
 export const OHIO: Creature[] = [
   {
@@ -259,11 +260,12 @@ export const OHIO: Creature[] = [
     ],
     known: [
       { text: 'A few of its teeth were found in Indiana, close to the bottom of the rock layer this level is based on. It was rare there.', evidence: 'fossil', source: RICHMOND },
+      { text: 'Conodonts had the sharpest teeth ever measured. The tips were only 2 thousandths of a millimetre across, about a twentieth of the width of a hair. They were measured on other kinds.', evidence: 'fossil', source: SHARP },
       { text: 'Other conodonts, such as <i>Phragmodus</i>, were far more common around Cincinnati, in slightly older rocks. We found no list for this very layer.', evidence: 'fossil', source: CORE },
       { text: 'Its body has never been found. The shape, the large eyes and the tail fin follow relatives from Scotland, 2 to 5.5 cm long, that lived over 100 million years later.', evidence: 'inferred', source: SCOTLAND },
       { text: 'It belongs to the same family as <i>Promissum</i> from South Africa, which you can find under "Meanwhile, far away".', evidence: 'inferred', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Balognathidae'] },
       { text: 'Its length and its colours are our guess.', evidence: 'guess' },
     ],
   },
-  CYCLOCRINITES, TETRADIUM, STROMATOCERIUM,
+  BATOSTOMA, CYPHOTRYPA, GREWINGKIA, GLYPTOCRINUS, CYCLOCRINITES, TETRADIUM, STROMATOCERIUM,
 ];

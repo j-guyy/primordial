@@ -12,6 +12,9 @@ test('after Ohio the ages, the ice and the sea level join up from one stretch to
   for (let i = 1; i < AFTER.length; i++) { const a = AFTER[i - 1], b = AFTER[i]; assert.equal(b.age[0], a.age[1]); assert.ok(b.age[1] < b.age[0]); if (a.ice && b.ice) assert.equal(b.ice[0], a.ice[1]); assert.equal(b.fall?.[0] ?? 0, a.fall?.[1] ?? 0); }
   assert.equal(AFTER.at(-1)!.fall![1], 0);
 });
+test('the ring only spreads after the asteroid breaks up, is called an idea before it is there, and has room to finish', () => {
+  const l = rising(505).find((x) => x.ring !== undefined)!; assert.ok(l.age[0] >= 466 && l.age[1] <= 466); const idea = l.words.find(([, w]) => /idea/.test(w))!; assert.ok(idea[0] <= l.ring! && l.ring! + 6 < l.long);
+});
 test('every line stays long enough to read', () => {
   for (const l of [...rising(505), BLOOM, ...AFTER]) l.words.forEach(([at, text], i) => { const till = l.words[i + 1]?.[0] ?? l.long; assert.ok(till - at >= text.length / 24, `${(till - at).toFixed(1)} s for: ${text}`); });
 });

@@ -3,6 +3,8 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { attribute, float, hash, instanceIndex, mix, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, texture, time, uv, vec3, vec4, cameraViewMatrix, smoothstep, vertexColor } from 'three/tsl';
 import { lerp, rng, smooth } from '../core/noise.ts';
 import { Kit } from '../creature/kit.ts';
+import type { Model } from '../ui/studio.ts';
+import type { Spot } from './orsten.ts';
 import { beds, finsponge, Garden, netweed, rooted, shaped, thornbag } from './garden.ts';
 import { spongeTexture } from './textures.ts';
 import { HIDE, hollow, settled } from './wet.ts';
@@ -123,6 +125,37 @@ function tuft(seed: number): THREE.BufferGeometry {
   return g;
 }
 
+/** What the sponges here are made of, for the sea floor and for the database alike. */
+function skins(size: number) {
+  // No colour is known for any of these sponges, so these are quiet guesses.
+  const rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(2), lean = positionLocal.y.max(0).mul(0.012);
+  const fibre = (one: [number, number, number], two: [number, number, number], pores: number, fine: number) => {
+    const net = texture(spongeTexture(size), uv().mul(fine)), broad = texture(spongeTexture(size), uv().mul(0.31)).a, wall = new THREE.MeshStandardNodeMaterial({ roughness: 0.85 }), warm = mix(vec3(...one), vec3(...two), hash(instanceIndex));
+    // Darker and stained towards the foot, paler along the growing rim, with mud where it could settle.
+    const high = (positionGeometry as any).y.div(7).clamp(0, 1), foot = smoothstep(0.75, -0.1, (positionGeometry as any).y), live = mix(warm.mul(vec3(0.62, 0.66, 0.6)), warm.mul(1.18), smoothstep(0, 0.95, high.add(broad.sub(0.5).mul(0.7))));
+    wall.colorNode = vec4(settled(mix(live.mul(pores), live, smoothstep(0.2, 0.62, net.a)).mul(hollow(net.b, 1.6)).mul(mix(float(0.7), float(1.15), broad)), [0.15, 0.128, 0.096], 0.7, 6, foot), 1);
+    wall.emissiveNode = warm.mul(rim.mul(0.05).add(0.004)).mul(high);
+    wall.normalNode = normalView.add(cameraViewMatrix.mul(vec4(net.x.sub(0.5), net.y.sub(0.5), 0, 0)).xyz.mul(1.5)).normalize();
+    wall.positionNode = positionLocal.add(vec3(sin(time.mul(0.8).add(positionWorld.x.mul(0.05))).mul(lean), 0, sin(time.mul(0.63).add(2)).mul(lean).mul(0.7))); return wall;
+  };
+  const glass = new THREE.MeshPhysicalNodeMaterial({ color: 0x9a8f72, roughness: 0.4, ior: HIDE });
+  glass.colorNode = vec4(settled(vec3(0.33, 0.28, 0.17), [0.15, 0.128, 0.096], 0.75, 1.7), 1); glass.emissiveNode = vec3(0.32, 0.3, 0.24).mul(rim).mul(0.12);
+  const thread = new THREE.MeshStandardNodeMaterial({ roughness: 0.6, side: THREE.DoubleSide });
+  const tip = attribute('tip', 'float'), green = mix(vec3(0.02, 0.036, 0.022), vec3(0.1, 0.105, 0.045), hash(instanceIndex.add(7)));
+  thread.colorNode = vec4(mix(green.mul(0.45), green.mul(1.7), tip), 1);
+  thread.emissiveNode = green.mul(tip).mul(0.12);
+  const phase = hash(instanceIndex).mul(6.28), wave = tip.mul(tip).mul(0.16);
+  thread.positionNode = positionLocal.add(vec3(sin(time.mul(1.1).add(phase)).mul(wave), 0, sin(time.mul(0.83).add(phase.mul(1.7))).mul(wave)));
+  return { cup: fibre([0.4, 0.27, 0.15], [0.42, 0.36, 0.24], 0.42, 3), twig: fibre([0.34, 0.2, 0.1], [0.46, 0.33, 0.17], 0.2, 1), glass, thread };
+}
+/** Models for the database: Vauxia, Hazelia, Choia and Marpolia. */
+export const sponge = (id: 'vauxia' | 'hazelia' | 'canadachoia' | 'marpolia', size: number) => (): Model => {
+  const skin = skins(size / 2), group = new THREE.Group(), add = (g: THREE.BufferGeometry, m: THREE.Material, tall: number, x = 0, z = 0) => { const mesh = new THREE.Mesh(g, m); mesh.position.set(x, 0, z); mesh.scale.setScalar(tall); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); };
+  if (id === 'vauxia') { const g = vauxia(107); add(g, skin.twig, 6.4 / g.userData.tall); } else if (id === 'hazelia') { const g = hazelia(414, 3); add(g, skin.cup, 6 / g.userData.tall); }
+  else if (id === 'canadachoia') add(choia(), skin.glass, 2.1); else { skin.thread.colorNode = vec4(mix(vec3(0.05, 0.08, 0.035), vec3(0.24, 0.31, 0.12), attribute('tip', 'float') as any), 1); for (let i = 0; i < 6; i++) add(tuft(300 + i), skin.thread, 4.8 - i * 0.35, Math.sin(i * 2.4) * 0.22 * i, Math.cos(i * 2.4) * 0.22 * i); }
+  return { group, size: 4, mid: id === 'canadachoia' ? 0.6 : id === 'marpolia' ? 1.7 : 3 };
+};
+
 export function buildFlora(terrain: Terrain, density: number, texSize: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; stem: Stem; garden: Garden; update(eye: THREE.Vector3, me: { position: THREE.Vector3; scale: number }): void } {
   const solids = new Solids(), spot3 = new THREE.Vector3(), walls = new Map<Obstacle, THREE.Mesh>(), group = new THREE.Group(), obstacles: Obstacle[] = [], parts: { mesh: THREE.InstancedMesh; range: number }[] = [], rand = rng(2024);
   const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
@@ -142,11 +175,12 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   const groves = Array.from({ length: 110 }, () => { const a = rand() * 6.2832, r = Math.sqrt(lerp(INNER * INNER, OUTER * OUTER, rand())); return [Math.cos(a) * r, Math.sin(a) * r]; });
   const distant = (): [number, number] => { for (;;) { const c = groves[Math.floor(rand() * groves.length)], a = rand() * 6.2832, r = Math.pow(rand(), 0.7) * 26, x = c[0] + Math.cos(a) * r, z = c[1] + Math.sin(a) * r; if (Math.hypot(x, z) > INNER) return [x, z]; } };
   // Instances are grouped into square cells, so that cells out of view, or outside a shadow, cost nothing.
-  const scatter = (shape: THREE.BufferGeometry, material: THREE.Material, count: number, spread: number, clear: number, size: () => number, sink: number, tilt: number, range: number, solid = 0, far = false) => {
+  const met: Record<string, Spot[]> = {};
+  const scatter = (shape: THREE.BufferGeometry, material: THREE.Material, count: number, spread: number, clear: number, size: () => number, sink: number, tilt: number, range: number, solid = 0, far = false, id = '') => {
     const cells = new Map<number, THREE.Matrix4[]>();
     for (let i = 0; i < count; i++) {
       const [x, z] = far ? distant() : spot(spread, clear), k = size();
-      p.set(x, terrain.height(x, z) - sink * k, z);
+      p.set(x, terrain.height(x, z) - sink * k, z); if (id) (met[id] ??= []).push({ x, z, size: k * (shape.userData.tall ?? (id === 'marpolia' ? 1 : 2)), yaw: 0, tilt: 0, sink: 0 });
       q.setFromAxisAngle(up, rand() * 6.2832).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((rand() - 0.5) * tilt, 0, (rand() - 0.5) * tilt)));
       const wide = far || solid ? 100 : CELL, cell = Math.floor((x + 2000) / wide) * 1000 + Math.floor((z + 2000) / wide);
       const place = new THREE.Matrix4().compose(p, q, s.setScalar(k)); const list = cells.get(cell); if (list) list.push(place); else cells.set(cell, [place]);
@@ -160,38 +194,19 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
     }
   };
 
-  // No colour is known for any of these sponges, so these are quiet guesses.
-  const rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(2), lean = positionLocal.y.max(0).mul(0.012);
-  const fibre = (one: [number, number, number], two: [number, number, number], pores: number, fine: number) => {
-    const net = texture(spongeTexture(texSize / 2), uv().mul(fine)), broad = texture(spongeTexture(texSize / 2), uv().mul(0.31)).a, wall = new THREE.MeshStandardNodeMaterial({ roughness: 0.85 }), warm = mix(vec3(...one), vec3(...two), hash(instanceIndex));
-    // Darker and stained towards the foot, paler along the growing rim, with mud where it could settle.
-    const high = (positionGeometry as any).y.div(7).clamp(0, 1), foot = smoothstep(0.75, -0.1, (positionGeometry as any).y), live = mix(warm.mul(vec3(0.62, 0.66, 0.6)), warm.mul(1.18), smoothstep(0, 0.95, high.add(broad.sub(0.5).mul(0.7))));
-    wall.colorNode = vec4(settled(mix(live.mul(pores), live, smoothstep(0.2, 0.62, net.a)).mul(hollow(net.b, 1.6)).mul(mix(float(0.7), float(1.15), broad)), [0.15, 0.128, 0.096], 0.7, 6, foot), 1);
-    wall.emissiveNode = warm.mul(rim.mul(0.05).add(0.004)).mul(high);
-    wall.normalNode = normalView.add(cameraViewMatrix.mul(vec4(net.x.sub(0.5), net.y.sub(0.5), 0, 0)).xyz.mul(1.5)).normalize();
-    wall.positionNode = positionLocal.add(vec3(sin(time.mul(0.8).add(positionWorld.x.mul(0.05))).mul(lean), 0, sin(time.mul(0.63).add(2)).mul(lean).mul(0.7))); return wall;
-  };
   // Hazelia makes up most of the cover, as it does in the quarry. Vauxia was rare there: a few clumps. Sizes are heights in cm.
-  const cup = fibre([0.4, 0.27, 0.15], [0.42, 0.36, 0.24], 0.42, 3), twig = fibre([0.34, 0.2, 0.1], [0.46, 0.33, 0.17], 0.2, 1);
-  const stand = (shape: THREE.BufferGeometry, material: THREE.Material, count: number, low: number, high: number, solid: number, far = false) => scatter(shape, material, count, 17, START_CLEAR + 2, () => lerp(low, high, rand()) / shape.userData.tall, far ? 0.1 : 0, 0.16, 330, solid, far);
+  const { cup, twig, glass, thread } = skins(texSize / 2);
+  const stand = (shape: THREE.BufferGeometry, material: THREE.Material, count: number, low: number, high: number, solid: number, far = false) => scatter(shape, material, count, 17, START_CLEAR + 2, () => lerp(low, high, rand()) / shape.userData.tall, far ? 0.1 : 0, 0.16, 330, solid, far, material === cup ? 'hazelia' : 'vauxia');
   for (let v = 0; v < 6; v++) stand(hazelia(400 + v * 7, 1 + (v % 4)), cup, 84, 5, 11, 1.15);
   for (let v = 0; v < 3; v++) stand(vauxia(100 + v * 7), twig, 28, 5, 7.8, 0.95);
   const lots = 0.5 + density / 2;
   for (let v = 0; v < 4; v++) stand(hazelia(500 + v * 7, 1 + (v % 4)), cup, Math.round(150 * lots), 7, 14.5, 1.15, true);
   stand(vauxia(200), twig, Math.round(36 * lots), 6, 7.8, 0.95, true);
 
-  const glass = new THREE.MeshPhysicalNodeMaterial({ color: 0x9a8f72, roughness: 0.4, ior: HIDE });
-  glass.colorNode = vec4(settled(vec3(0.33, 0.28, 0.17), [0.15, 0.128, 0.096], 0.75, 1.7), 1); glass.emissiveNode = vec3(0.32, 0.3, 0.24).mul(rim).mul(0.12);
-  scatter(choia(), glass, 460, 30, 5, () => 0.6 + rand() * 0.7, 0.03, 0.12, 160);
+  scatter(choia(), glass, 460, 30, 5, () => 0.6 + rand() * 0.7, 0.03, 0.12, 160, 0, false, 'canadachoia');
 
-  const thread = new THREE.MeshStandardNodeMaterial({ roughness: 0.6, side: THREE.DoubleSide });
-  const tip = attribute('tip', 'float'), green = mix(vec3(0.02, 0.036, 0.022), vec3(0.1, 0.105, 0.045), hash(instanceIndex.add(7)));
-  thread.colorNode = vec4(mix(green.mul(0.45), green.mul(1.7), tip), 1);
-  thread.emissiveNode = green.mul(tip).mul(0.12);
-  const phase = hash(instanceIndex).mul(6.28), wave = tip.mul(tip).mul(0.16);
-  thread.positionNode = positionLocal.add(vec3(sin(time.mul(1.1).add(phase)).mul(wave), 0, sin(time.mul(0.83).add(phase.mul(1.7))).mul(wave)));
-  for (let v = 0; v < 3; v++) scatter(tuft(300 + v), thread, Math.round(900 * density), 24, 3, () => 0.6 + rand() * 1.1, 0.02, 0.3, 125);
-  scatter(tuft(310), thread, Math.round(640 * density), 0, 0, () => 1.2 + rand() * 1.6, 0.06, 0.3, 190, 0, true);
+  for (let v = 0; v < 3; v++) scatter(tuft(300 + v), thread, Math.round(900 * density), 24, 3, () => 0.6 + rand() * 1.1, 0.02, 0.3, 125, 0, false, 'marpolia');
+  scatter(tuft(310), thread, Math.round(640 * density), 0, 0, () => 1.2 + rand() * 1.6, 0.06, 0.3, 190, 0, true, 'marpolia');
 
   // Shell hash: broken plates and small cones lying on the mud.
   const chip = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.55, vertexColors: true, side: THREE.DoubleSide });
@@ -206,7 +221,7 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   // Smaller things between them, all of them soft: the fin-bladed sponge Takakkawia, which was common; the net-like seaweed Dictyophycus; and now and then a tall Chancelloria.
   const small = new Garden(terrain), mud: [number, number, number] = [0.15, 0.128, 0.096], lush = 0.5 + density / 2, low = density < 1, built = low ? 0.6 : 1, near = (r: () => number): [number, number] => { const c = patches[Math.floor(r() * patches.length)], a = r() * 6.2832, d = r() ** 0.7 * 15; return [c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d]; }, open = (x: number, z: number) => Math.hypot(x, z) > 5 && Math.hypot(x, z) < INNER;
   const fins = beds(5051, { clumps: Math.round(250 * lush), each: [2, 7], apart: 4.5, size: [2.2, 4.4], at: near, ok: open }), nets = beds(5052, { clumps: Math.round(210 * lush), each: [2, 6], apart: 4, size: [1.6, 4.6], mostly: 2, tilt: 0.4, at: near, ok: open }), tall = beds(5053, { clumps: 46, each: [1, 2], apart: 6, size: [7, 18], mostly: 2, at: near, ok: open });
-  small.add([1, 2].map((s) => shaped(finsponge(new Kit(built), s))), rooted(mud, 0.55, 2), Math.round(190 * lush), fins, { id: 'takakkawia', shadow: !low }).add([3, 4, 5].map((s) => shaped(netweed(new Kit(built), s))), rooted(mud, 1, 2, true), Math.round(190 * lush), nets, { id: 'dictyophycus', shadow: !low }).add([shaped(thornbag(new Kit(built), 7, 0.1, 0.075))], rooted(mud, 0.3), 26, tall, { id: 'chancelloria' }); group.add(small.group);
+  small.add([1, 2].map((s) => shaped(finsponge(new Kit(built), s))), rooted(mud, 0.55, 2), Math.round(190 * lush), fins, { id: 'takakkawia', shadow: !low }).add([3, 4, 5].map((s) => shaped(netweed(new Kit(built), s))), rooted(mud, 1, 2, true), Math.round(190 * lush), nets, { id: 'dictyophycus', shadow: !low }).add([shaped(thornbag(new Kit(built), 7, 0.1, 0.075))], rooted(mud, 0.3), 26, tall, { id: 'chancelloria' }); group.add(small.group); for (const [id, spots] of Object.entries(met)) small.note(id, spots);
   const update = (eye: THREE.Vector3, me: { position: THREE.Vector3; scale: number }) => { small.update(eye, me, 150);
     for (const { mesh, range } of parts) { const b = mesh.boundingSphere!; mesh.visible = b.center.distanceTo(eye) - b.radius < range; }
   };

@@ -40,6 +40,7 @@ export const BRANCHES: Record<string, Branch> = {
   bristleworms: { from: 'spiralians', name: 'Annelida', plain: 'Bristle worms and earthworms' },
   molluscs: { from: 'spiralians', name: 'Mollusca', plain: 'Snails, clams and squid' },
   headfeet: { from: 'molluscs', name: 'Cephalopoda', plain: 'Squid, octopus and nautiluses' },
+  mossanimals: { from: 'spiralians', name: 'Bryozoa', plain: 'Moss animals, which live in colonies' },
   lampshells: { from: 'spiralians', name: 'Brachiopoda', plain: 'Lamp shells' },
 
   // The branch of the animals that shed their skin.
@@ -67,8 +68,11 @@ export const KIN: Record<string, Placed> = {
   // Seaweeds, and animals that look like plants
   sinocylindra: { from: 'greens', unsure: 'It is only a bare thread, so there is little to tell which seaweeds it belongs with.' }, dictyophycus: { from: 'reds', unsure: 'Its net-like lobes suggest a red seaweed. Nothing finer is preserved that could prove it.' },
   cyclocrinites: { from: 'greens' }, medusaegraptus: { from: 'greens' }, kuanticrinoid: { from: 'echinoderms' },
-  takakkawia: { from: 'sponges' }, chinachoia: { from: 'sponges' }, stromatocerium: { from: 'sponges' }, chancelloria: { from: 'sponges', unsure: 'Its bag-shaped body grew the way sponges do, but no pores have been found.', source: ['Cong and others, 2018', 'https://doi.org/10.1098/rspb.2018.0296'] }, allonnia: { from: 'sponges', unsure: 'Its bag-shaped body grew the way sponges do, but no pores have been found.', source: ['Cong and others, 2018', 'https://doi.org/10.1098/rspb.2018.0296'] },
+  takakkawia: { from: 'sponges' }, vauxia: { from: 'sponges' }, hazelia: { from: 'sponges' }, canadachoia: { from: 'sponges' },
+  marpolia: { from: 'bacteria', unsure: 'It also looks like some living green seaweeds, so it may have been one.', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Marpolia'] }, chinachoia: { from: 'sponges' }, stromatocerium: { from: 'sponges' }, chancelloria: { from: 'sponges', unsure: 'Its bag-shaped body grew the way sponges do, but no pores have been found.', source: ['Cong and others, 2018', 'https://doi.org/10.1098/rspb.2018.0296'] }, allonnia: { from: 'sponges', unsure: 'Its bag-shaped body grew the way sponges do, but no pores have been found.', source: ['Cong and others, 2018', 'https://doi.org/10.1098/rspb.2018.0296'] },
   tetradium: { from: 'reds', unsure: 'It was long called a coral. A 2009 study reads it as a red seaweed.', source: ['Steele-Petrovich, 2009', 'https://doi.org/10.1111/j.1502-3931.2009.00151.x'] },
+  batostoma: { from: 'mossanimals' }, cyphotrypa: { from: 'mossanimals' }, grewingkia: { from: 'corals' }, glyptocrinus: { from: 'echinoderms' }, fezouatatube: { from: 'sponges' }, seedshrimp: { from: 'crustaceans' },
+  oscillatoriopsis: { from: 'bacteria' },
   // Burgess Shale
   olenoides: { from: 'trilobites' }, elrathina: { from: 'trilobites' }, sidneyia: { from: 'trilobitelike' },
   ottoia: { from: 'mudworms' }, pikaia: { from: 'chordates', unsure: 'It is a side branch near the start of the chordates. Exactly where it splits off is still argued about.', source: ['Mussini and others, 2024', 'https://doi.org/10.1016/j.cub.2024.05.026'] },

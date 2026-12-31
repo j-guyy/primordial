@@ -1,3 +1,4 @@
+import { OSCILLATORIOPSIS } from './rooted.ts';
 import type { Creature, Note } from './creatures.ts';
 
 const wiki = (page: string): [string, string] => ['Wikipedia', `https://en.wikipedia.org/wiki/${page}`];
@@ -131,6 +132,7 @@ export const ORSTEN: Creature[] = [
       { text: 'So a gap in the fossils is not the same as an empty sea. We drew a gap here on purpose.', evidence: 'guess' },
     ],
   },
+  OSCILLATORIOPSIS,
 ];
 
 /** What the microscope teaches: the same for every animal, then what is special about each. */
@@ -139,6 +141,7 @@ export const ORSTEN_NOTES: Note[] = [
   { text: 'The phosphate may have come from droppings, which lie thick in this mud.', evidence: 'inferred', source: DUNG },
   { text: 'Klaus Müller found the first site in 1975. Since then, more than one and a half tonnes of this limestone have been dissolved in acid to free animals with their limbs and bristles still on.', evidence: 'fossil', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Orsten'] },
   { text: 'The threads you swam among are real too. Bacteria like them were found as fossils in Swedish rock of the same age.', evidence: 'fossil', source: THREADS },
+  { text: 'Higher up, this same hill is made of younger limestone, from the Ordovician. More than 130 meteorites have turned up in a quarry there. They fell into the sea after an asteroid broke up about 466 million years ago.', evidence: 'fossil', source: ['Schmitz, 2019', 'https://communities.springernature.com/posts/gigantic-asteroid-collision-in-the-ordovician-period-boosted-biodiversity-on-earth'] },
 ];
 export const ORSTEN_REMAINS: Record<string, { name: string; about: string; note: Note }> = {
   henningsmoenicaris: { name: 'Henningsmoenicaris scutula', about: 'You grew too big to be kept whole. All that is left of you is a broken shield. The complete animal beside it is a young one.', note: { text: 'One broken piece of a body is why scientists think this animal grew to at least 2.5 mm. That yours was a shield is our invention.', evidence: 'inferred', source: EYES } },

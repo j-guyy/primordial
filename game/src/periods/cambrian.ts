@@ -18,7 +18,7 @@ import { TrilobiteLife } from '../game/play.ts';
 import { FossilScene } from '../ui/fossil.ts';
 import { standing, type Model } from '../ui/studio.ts';
 import { Community } from '../world/community.ts';
-import { buildFlora } from '../world/flora.ts';
+import { buildFlora, sponge } from '../world/flora.ts';
 import { onShow } from '../world/garden.ts';
 import { BIG, SMALL } from '../world/bounds.ts';
 import { BURGESS } from '../world/terrain.ts';
@@ -32,7 +32,7 @@ const POSES: Record<string, [number, number, number, number]> = { marrella: [1.7
 function models(texture: number): Record<string, () => Model> {
   const walker = (a: Anatomy) => () => standing(new Walker(a, { height: () => 0, dig: () => {} }, () => {}, texture));
   const all: Record<string, () => Model> = {
-    dictyophycus: onShow('dictyophycus'), takakkawia: onShow('takakkawia'), chancelloria: onShow('chancelloria'),
+    dictyophycus: onShow('dictyophycus'), vauxia: sponge('vauxia', texture), hazelia: sponge('hazelia', texture), canadachoia: sponge('canadachoia', texture), marpolia: sponge('marpolia', texture), takakkawia: onShow('takakkawia'), chancelloria: onShow('chancelloria'),
     olenoides: walker(olenoides), sidneyia: walker(sidneyia),
     ottoia: () => { const m = new THREE.Mesh(buildOttoia(), wormMaterial(uniform(0.6), uniform(0.25))); m.scale.setScalar(8); m.position.y = 0.5; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return { group: m, size: 3.4 }; },
     pikaia: () => { const p = new Pikaias(1), at = { x: 0, y: 1.9, z: 0 }; let phase = 0; return { group: p.mesh, size: 3.7, mid: 1.5, live: (dt) => p.set(0, at, 7.5, 0, 0, (phase += dt * 3.2), 0.7) }; },
