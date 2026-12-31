@@ -35,7 +35,7 @@ export class Guide {
     $('closebook').onclick = () => this.toggle(false);
     $('shelf').onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b || b.disabled) return; if (b.dataset.away) this.away(this.faraway[0].id); else if (this.faraway.some((c) => c.id === b.dataset.id)) this.away(b.dataset.id!); else this.select(b.dataset.id ?? this.at); $('shelf').querySelector<HTMLElement>('[aria-current]')?.focus(); };
     $('entry').onclick = (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-fossil]'); if (b) this.onFossil(b.dataset.fossil!); const p = (e.target as HTMLElement).closest<HTMLElement>('[data-play]'); if (p) this.onPlay(p.dataset.play!); };
-    addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.open && !document.body.classList.contains('ending')) this.toggle(false); });
+    addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.open && (!document.body.classList.contains('ending') || document.body.classList.contains('aside'))) this.toggle(false); });
     this.count();
   }
   count(): void { $('book').textContent = `Creatures ${this.creatures.filter((c) => this.journal.of(c.id)).length}/${this.creatures.length}`; }
