@@ -239,17 +239,17 @@ export const LOOK = 1.5, HELD = 1.3;
 
 /** The night after a moult. The giant comes up on to the shelf, looks under some of the skins, each time closer to the player, takes somebody and goes. */
 export class Vigil {
-  phase: 'none' | 'wait' | 'search' | 'take' | 'away' = 'none'; t = 0; left = 0; private wait = 0; /** The skin it is making for. */ next: Husk | null = null; victim: Fellow | null = null; private looked = new Set<Husk>();
+  phase: 'none' | 'wait' | 'search' | 'take' | 'away' = 'none'; t = 0; left = 0; private wait = 0; /** The skin it is making for. */ next: Husk | null = null; victim: Fellow | null = null;
   /** `wait` until it comes, and how many skins it looks under. */
-  begin(wait: number, lifts: number): void { this.phase = 'wait'; this.wait = wait; this.left = lifts; this.t = 0; this.next = null; this.victim = null; this.looked.clear(); }
+  begin(wait: number, lifts: number): void { this.phase = 'wait'; this.wait = wait; this.left = lifts; this.t = 0; this.next = null; this.victim = null; this.route = null; }
   stop(): void { this.phase = 'none'; this.next = null; this.victim = null; }
   get on(): boolean { return this.phase === 'search' || this.phase === 'take'; }
-  /** Which skin it goes to: some near the player first, and last of all the one that the player lies under. */
-  pick(husks: Husk[], me: Spot, under: Husk | null): Husk | null { if (this.left === 1 && under && !this.looked.has(under)) return under; const near = husks.filter((h) => h !== under && !this.looked.has(h) && far(h, me) < 130).sort((a, b) => Math.abs(far(a, me) - 24 - 22 * this.left) - Math.abs(far(b, me) - 24 - 22 * this.left)); return near[0] ?? under; }
+  /** The skins it is going to look under, in order. It makes up its mind when it gets here, so whoever then creeps to another one has got away. The one that the player lies under comes last. */ private route: Husk[] | null = null;
+  private plan(husks: Husk[], me: Spot, under: Husk | null): Husk[] { const n = this.left - (under ? 1 : 0), near = husks.filter((h) => h !== under && far(h, me) < 130).sort((a, b) => Math.abs(far(a, me) - 48) - Math.abs(far(b, me) - 48)).slice(0, Math.max(0, n)).sort((a, b) => far(b, me) - far(a, me)); return this.left > 0 && under ? [...near, under] : near; }
   /** Returns 'comes' when it sets out. */
   update(dt: number, r: Raider, husks: Husk[], me: Spot, under: Husk | null, herd: Herd): 'comes' | 'takes' | 'gone' | null {
     this.t += dt; if (this.phase === 'wait') { if (this.t > this.wait) { this.phase = 'search'; this.t = 0; return 'comes'; } return null; }
-    if (this.phase === 'search' && r.mood === 'roam') { if (far(r, me) > 260) { Object.assign(r.goal, { x: me.x, z: me.z }); return null; } if (this.left > 0) { this.next = this.pick(husks, me, under); this.left--; if (this.next) { this.looked.add(this.next); r.visit(this.next); return null; } } if (this.t < 7) { Object.assign(r.goal, { x: me.x + Math.sin(this.t * 0.9) * 70, z: me.z + Math.cos(this.t * 0.9) * 70 }); return null; } this.next = null; this.phase = 'take'; this.victim = herd.list.filter((f) => !f.gone && f.soft > 0.1).sort((a, b) => far(a, r) - far(b, r)).find((f) => far(f, me) > 45) ?? null; this.t = 0; }
+    if (this.phase === 'search' && r.mood === 'roam') { if (far(r, me) > 260) { Object.assign(r.goal, { x: me.x, z: me.z }); return null; } this.route ??= this.plan(husks, me, under); if (this.route.length) { this.next = this.route.shift()!; this.left = this.route.length; r.visit(this.next); this.t = 0; return null; } if (this.t < 7) { Object.assign(r.goal, { x: me.x + Math.sin(this.t * 0.9) * 70, z: me.z + Math.cos(this.t * 0.9) * 70 }); return null; } this.next = null; this.phase = 'take'; this.victim = herd.list.filter((f) => !f.gone && f.soft > 0.1).sort((a, b) => far(a, r) - far(b, r)).find((f) => far(f, me) > 45) ?? null; this.t = 0; }
     if (this.phase === 'take') { if (!this.victim || this.t > 14) { this.phase = 'away'; this.t = 0; return 'gone'; } if (r.mood === 'roam') r.visit(this.victim); if (r.mood === 'lift' && r.t > LOOK * 0.6) { this.phase = 'away'; this.t = 0; return 'takes'; } }
     return null;
   }
