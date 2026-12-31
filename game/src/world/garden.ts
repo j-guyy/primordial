@@ -55,7 +55,7 @@ export function ballweed(k: Kit, seed: number): Kit {
     const y = R === 0.36 ? 0.62 : R * 1.75, dots = Array.from({ length: Math.round(70 + R * 330) }, (_, i, A = Math.round(70 + R * 330)) => { const h = 1 - (2 * (i + 0.5)) / A, a = i * 2.39996, q = Math.sqrt(1 - h * h); return [Math.cos(a) * q, h, Math.sin(a) * q]; });
     const facet = (n: number[]) => { let a = -1, b = -1; for (const d of dots) { const m = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; if (m > a) { b = a; a = m; } else if (m > b) b = m; } return clamp((Math.acos(Math.min(1, b)) - Math.acos(Math.min(1, a))) * 11); }, way = (u: number, v: number) => { const e = Math.PI * u; return [Math.sin(e) * Math.sin(v * TAU), Math.cos(e), Math.sin(e) * Math.cos(v * TAU)]; };
     k.tube([[x * 0.6, -0.04, z * 0.6], [x * 0.9, y * 0.2, z * 0.9], [x, y - R * 0.9, z]], () => 0.045, { color: [0.2, 0.21, 0.1] }, 5, 6);
-    const n = k.detail < 0.7 ? 14 : 28; k.surface(n, Math.round(n * 1.8), (u, v) => { const d = way(u, v), q = R * (1 + 0.035 * facet(d) + 0.02 * Math.sin(d[0] * 4 + seed)); return [x + d[0] * q, y + d[1] * q, z + d[2] * q]; }, { color: (u, v) => mix3([0.075, 0.115, 0.045], [0.25, 0.33, 0.13], facet(way(u, v)) * (0.55 + 0.45 * (1 - u))) });
+    const n = k.detail < 0.7 ? 19 : 28; k.surface(n, Math.round(n * 1.8), (u, v) => { const d = way(u, v), q = R * (1 + 0.035 * facet(d) + 0.02 * Math.sin(d[0] * 4 + seed)); return [x + d[0] * q, y + d[1] * q, z + d[2] * q]; }, { color: (u, v) => mix3([0.075, 0.115, 0.045], [0.25, 0.33, 0.13], facet(way(u, v)) * (0.55 + 0.45 * (1 - u))) });
   } r(); return k;
 }
 /** A bush of slim upright tubes, as in Prismostylus, long known as Tetradium. It is one unit high and reaches about one to every side. */
