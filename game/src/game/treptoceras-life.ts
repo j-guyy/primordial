@@ -16,14 +16,17 @@ import { Hangman } from './hangman.ts';
 import { Ring } from './ring.ts';
 import { Life, TREPTOCERAS_STAGES, WOUND_TIME, type Saved } from './life.ts';
 import { EDGE, OhioLife, type Quarry, type Stalker } from './ohio-life.ts';
+import { Lesson } from './sizes.ts';
 import type { Body } from '../world/apart.ts';
 import { grazers, hanging, scorpion } from '../world/bodies.ts';
 
 /** How long the hunters are that come after each size of shell, in cm, and the young Isotelus it can take. All of it is a guess. */
 const SCORPION = [18, 28, 38, 46, 50], GIANT = [48, 80, 120, 165, 200], YOUNG = [0, 0, 5.5, 8.5, 12];
+/** The sizes at which it starts to follow a ploughing Isotelus, to take young ones, and to rob a sea scorpion of its catch. */
+const FURROW = 1, HOLDS = 2, ROBS = 3;
 /** How long a new chamber takes to empty, in seconds. In life it takes weeks. */
 const FILL = 16;
-type Meal = { bug: Bug } | { worm: Burrow } | { grazer: Grazer };
+type Meal = ({ bug: Bug } | { worm: Burrow } | { grazer: Grazer }) & { /** Taken from a sea scorpion. */ loot?: boolean };
 
 /** One life as Treptoceras: hanging head down over the sea floor of Ohio, from 5 cm to 46 cm. */
 export class TreptocerasLife extends OhioLife {
@@ -33,6 +36,7 @@ export class TreptocerasLife extends OhioLife {
   private art: Flock; private kin: Flock; private big: Flock; private ring = new Ring(); private meal: Meal | null = null; private left = 0; private bites = 0; private act = 0; private phase = 0; private filling = 0; private finish = 0; private beaten = 0; private time = 0; private step = 0; private was = false; private fresh = 0; private wish: Wish = { x: 0, z: 0, up: 0, jet: false, drop: false }; private giantAct = 0; private quiet = 0; private missed = 0;
   /** One of its own kind that the giant is after, one that it is eating, and for how much longer. */ private aimed: TreptocerasLife['others'][number] | null = null; private prize: TreptocerasLife['others'][number] | null = null; private gulp = 0; private choose = 0;
   private taker: 'megalograptus' | 'endocerid' | null = null; private caught = new THREE.Vector3(); private solid: Float32Array[] = [];
+  protected override readonly lesson = new Lesson('treptoceras'); private raid = 0; private feast = false;
   protected ballTip = 'Your arms find no way in. Rise, wait, and it will open again.';
 
   constructor(sea: Sea<Neighbours>, saved: Partial<Saved> | null) {
@@ -45,6 +49,12 @@ export class TreptocerasLife extends OhioLife {
   get view() { const L = this.life.length, d = this.diver, scale = Math.pow(L / 7.2, 0.82) * 1.6; return { position: this.player.position, yaw: d.yaw, scale, steps: 0, weight: 0, digging: 0, swimming: clamp(d.jetted < 1 ? 1 - d.jetted : 0), foot: d.height < L * 0.5 ? scale * 0.18 : 0.05 }; }
 
   override forage() { const d = this.diver, y = this.sea.terrain.height(d.x, d.z); return closest({ x: d.x, y, z: d.z }, [...this.burrows.list.filter((b) => b.state === 'out').map((b) => ({ x: b.wx, y, z: b.wz })), ...this.sea.community.small.bugs.filter((b) => b.act <= SHUT).map((b) => ({ x: b.x, y, z: b.z }))]); }
+
+  protected override freshest() {
+    const S = this.life.stage, g = this.herd.grown.body.position, H = this.scorpions[0].hunger, y = g.y; if (S === HOLDS) return this.herd.young.body.group.visible ? this.herd.young.body.position : null;
+    if (S === ROBS) { const m = H.meal; return m ? { x: m.bug?.x ?? m.grazer!.body.position.x, y, z: m.bug?.z ?? m.grazer!.body.position.z } : H.other ? this.scorpions[0].body.position : this.forage(); }
+    return closest(this.diver, this.burrows.list.filter((b) => b.state === 'out' && Math.hypot(b.wx - g.x, b.wz - g.z) < 50).map((b) => ({ x: b.wx, y, z: b.wz }))) ?? g;
+  }
 
   begin(first = false): void {
     const { life, diver, sea } = this; life.restart(); this.drop(); this.taker = null; this.beaten = this.filling = this.act = 0; this.was = true; this.fresh = 0; sea.community.storm.end();
@@ -96,7 +106,7 @@ export class TreptocerasLife extends OhioLife {
     this.burrows.update(dt, me, this.meal && 'worm' in this.meal ? this.meal.worm : null, this.eye);
     // Worms: now and then one crawls out of the mud ahead, more readily when there is none about.
     const out = this.burrows.list.filter((b) => b.state === 'out' && Math.hypot(b.wx - diver.x, b.wz - diver.z) < 45 + L * 4).length; if (playing && (this.fresh -= dt) <= 0) { this.fresh = 7; if (out < 2) { const a = diver.yaw + (Math.random() - 0.5) * 2, r = 16 + L * 1.8; this.worm(diver.x + Math.sin(a) * r, diver.z + Math.cos(a) * r); } }
-    if (this.herd.update(dt, { x: diver.x, z: diver.z, height: diver.height, length: L, speed: me.speed }, this.eye, alive && life.stage >= 2) && playing) { const g = this.herd.grown.body; this.worm(g.position.x - Math.sin(g.yaw) * 14, g.position.z - Math.cos(g.yaw) * 14, 0.2); if (g.position.distanceTo(this.player.position) < 60 + L * 2 && this.onScreen(g.position)) { journal.learn('isotelus', 1); if (this.once('plough')) hud.tip('A grown <i>Isotelus</i> is ploughing. It is far too big for you, but it stirs up worms as it goes. Follow it.', 6); } }
+    if (this.herd.update(dt, { x: diver.x, z: diver.z, height: diver.height, length: L, speed: me.speed }, this.eye, alive && life.stage >= HOLDS) && playing && life.stage >= FURROW) { const g = this.herd.grown.body; this.worm(g.position.x - Math.sin(g.yaw) * 14, g.position.z - Math.cos(g.yaw) * 14, 0.2); if (g.position.distanceTo(this.player.position) < 60 + L * 2 && this.onScreen(g.position)) { journal.learn('isotelus', 1); if (life.stage > FURROW && this.once('plough')) hud.tip('A grown <i>Isotelus</i> is ploughing. It is far too big for you, but it stirs up worms as it goes. Follow it.', 6); } }
 
     const threat = this.hunted(dt, me, playing); this.finished(dt); this.show(threat.level, threat.angle, under);
   }
@@ -105,9 +115,11 @@ export class TreptocerasLife extends OhioLife {
   private below(): { at: { x: number; z: number }; meal: Meal; name: string; sure: boolean; shut: boolean } | null {
     const { diver: d, life } = this, R = d.reach * 1.6 + 0.5; let best: ReturnType<TreptocerasLife['below']> = null, near = R;
     const look = (x: number, z: number, half: number, name: string, shut: boolean, meal: () => Meal) => { const k = Math.hypot(x - d.x, z - d.z) - half; if (k < near) { near = k; best = { at: { x, z }, meal: meal(), name, sure: k < d.reach, shut }; } };
-    for (const b of this.sea.community.small.bugs) look(b.x, b.z, b.length * 0.3, 'Flexicalymene', b.act > SHUT, () => ({ bug: b }));
+    const M = this.scorpions[0].hunger.meal, robs = life.stage >= ROBS; // what a sea scorpion holds is out of reach for a small one
+    for (const b of this.sea.community.small.bugs) if (!b.pinned || (robs && b === M?.bug)) look(b.x, b.z, b.length * 0.3 + (b.pinned ? this.life.length * 0.12 : 0), 'Flexicalymene', b.act > SHUT, () => ({ bug: b, loot: b.pinned }));
+    if (robs && M?.grazer) { const q = M.grazer.body.position; look(q.x, q.z, M.grazer.length * 0.3 + this.life.length * 0.12, 'Isotelus', false, () => ({ grazer: M.grazer!, loot: true })); }
     for (const b of this.burrows.list) if (b.state === 'out') look(b.wx, b.wz, b.length * 0.3, 'Oenonites', false, () => ({ worm: b }));
-    const g = this.herd.young; if (life.stage >= 2) look(g.body.position.x, g.body.position.z, g.length * 0.3, 'Isotelus', g.body.rolled > 0.5, () => ({ grazer: g })); return best;
+    const g = this.herd.young; if (life.stage >= HOLDS && !g.held) look(g.body.position.x, g.body.position.z, g.length * 0.3, 'Isotelus', g.body.rolled > 0.5, () => ({ grazer: g })); return best;
   }
 
   /** The arms reach the bottom, and close on what is there. */
@@ -117,17 +129,21 @@ export class TreptocerasLife extends OhioLife {
     const hit = this.below(); if (!hit?.sure || hit.shut) {
       diver.let(); if (hit?.sure) { if (hit.name === 'Flexicalymene') { journal.learn('flexicalymene', 1); journal.learn('flexicalymene', 2); } else for (const l of [1, 2, 3] as const) journal.learn('isotelus', l); hud.tip(`It is rolled up tight, and your arms find no way in. ${this.once('shut') ? 'Rise a little and wait until it opens.' : ''}`, 4); } else if (this.once('miss')) hud.tip('Missed. Hang still over it first, then drop. The ring on the mud shows where your arms will land.', 6); return;
     }
-    const m = this.meal = hit.meal; this.bites = 0; this.left = 'grazer' in m ? 3.4 : 1.5; diver.vx = diver.vz = 0; sea.sound.cue('eat');
-    if ('bug' in m) { m.bug.pinned = true; m.bug.ball = false; journal.learn('flexicalymene', 1); } if ('worm' in m) journal.learn('oenonites', 1); if ('grazer' in m) { m.grazer.held = true; journal.learn('isotelus', 1); if (this.once('grazer')) hud.tip('You have a young <i>Isotelus</i>. Hold on until you are done with it.', 4); }
+    const m = this.meal = hit.meal; this.bites = 0; this.left = this.long(m); diver.vx = diver.vz = 0; sea.sound.cue('eat');
+    if (m.loot) { // it is startled for a moment, and then comes after the thief
+      const s = this.scorpions[0]; s.hunger.reset(); s.hunger.full = 0; s.mind.feed(1.9); this.raid = 60; hud.tip(`You took it. Eat, then ${key('Shift', 'Jet')} away before <i>Megalograptus</i> gets it back.`, 4);
+    }
+    if ('bug' in m) { m.bug.pinned = true; m.bug.ball = false; journal.learn('flexicalymene', 1); } if ('worm' in m) journal.learn('oenonites', 1); if ('grazer' in m) { m.grazer.held = true; journal.learn('isotelus', 1); if (!m.loot && this.once('grazer')) hud.tip('You have a young <i>Isotelus</i>. Hold on until you are done with it.', 4); }
   }
+  private long(m: Meal): number { return 'grazer' in m && !m.loot ? 3.4 : 1.5; }
   private feed(dt: number): void {
     const m = this.meal, { diver: d, life, sea } = this; if (!m) { if (d.mode === 'hold') d.let(); return; }
     if (d.mode !== 'hold' || !life.alive) { this.drop(); return; }
-    this.left -= dt; const long = 'grazer' in m ? 3.4 : 1.5; if ((1 - this.left / long) * 3 > this.bites + 1) { this.bites++; sea.sound.cue('eat'); }
+    this.left -= dt; const long = this.long(m); if ((1 - this.left / long) * 3 > this.bites + 1) { this.bites++; sea.sound.cue('eat'); }
     if ('worm' in m) m.worm.left = clamp(this.left / long, 0.05, 1); if (this.left > 0) return;
     const { journal } = sea; let worth = 1; const visitor = { x: d.x, z: d.z, yaw: d.yaw, length: life.length, speed: 0, digging: false };
-    if ('bug' in m) { sea.community.small.take(m.bug, visitor); journal.learn('flexicalymene', 1); journal.learn('flexicalymene', 2); } else if ('worm' in m) { this.burrows.eaten(m.worm); journal.learn('oenonites', 1); journal.learn('oenonites', 2); } else { worth = 2; m.grazer.held = false; this.herd.settle(m.grazer, d.x, d.z, Math.random() * 6.28, 60 + life.length * 4); for (const l of [1, 2] as const) journal.learn('isotelus', l); }
-    this.meal = null; d.let(); d.vy = drift(life.length) * 1.4; for (let i = 0; i < worth; i++) life.eat(); journal.learn(this.id, 2); if (life.eaten >= 5) journal.learn('oenonites', 3);
+    if ('bug' in m) { sea.community.small.take(m.bug, visitor); journal.learn('flexicalymene', 1); journal.learn('flexicalymene', 2); } else if ('worm' in m) { const g = this.herd.grown.body.position; if (life.stage >= FURROW && Math.hypot(g.x - d.x, g.z - d.z) < 60) { worth = 2; if (life.stage === FURROW) this.lesson.used(); } this.burrows.eaten(m.worm); journal.learn('oenonites', 1); journal.learn('oenonites', 2); } else { worth = 2; if (life.stage === HOLDS) this.lesson.used(); m.grazer.held = false; this.herd.settle(m.grazer, d.x, d.z, Math.random() * 6.28, 60 + life.length * 4); for (const l of [1, 2] as const) journal.learn('isotelus', l); }
+    if (m.loot) { worth = 3; this.lesson.used(); } this.meal = null; d.let(); d.vy = drift(life.length) * 1.4; life.eat(worth); journal.learn(this.id, 2); if (life.eaten >= 5) journal.learn('oenonites', 3);
     if (life.grow()) { this.filling = 1; sea.sound.cue('find'); sea.hud.toast(`<b>A new chamber</b> Your shell is now ${life.now.length} cm long.`); sea.hud.tip('Your body moved forward in the shell and closed off a new chamber behind it. It is still full of water, so you are heavy until it has drained.', 8); if (life.stage >= 1) journal.learn(this.id, 3); if (life.adult) this.finish = 4; this.herd.settle(this.herd.young, d.x, d.z, Math.random() * 6.28, 60 + life.now.length * 3, Math.max(1, YOUNG[life.stage])); }
     this.onSave();
   }
@@ -149,6 +165,8 @@ export class TreptocerasLife extends OhioLife {
     const warn = (level: number, x: number, z: number) => { if (level > out.level) { out.level = level; out.angle = Math.atan2(x - me.x, z - me.z); } };
     for (const s of this.scorpions) {
       // Its long arms reach up less than half its length. Anything that hangs higher is out of its world.
+      // A big one follows the scorpion for its catch. It eats longer then, and goes after others more often, so that there is something to take.
+      if (life.stage >= ROBS && playing) { const H = s.hunger; if (H.meal && !this.feast) { H.eat = 13; s.mind.feed(13.4); } if ((this.raid -= dt) <= 0 && s.mind.mood === 'roam' && !H.meal && !H.other) { this.raid = 45; H.turn(); } } this.feast = !!s.hunger.meal;
       const len = SCORPION[life.stage], q: Quarry = { x: me.x, z: me.z, altitude: h * 0.4, length: L * 0.5, speed: diver.speed, digging: this.meal !== null, hidden: false, soft: life.wound > 0, wanted: prey && h < len * 0.75 && giant.mood !== 'notice' && giant.mood !== 'reach' }, b = s.body, { before, mood, d, strike } = this.stalk(dt, s, len, q, drift(L) * 1.75, []);
       near.push({ id: 'megalograptus', x: b.position.x, y: b.position.y, z: b.position.z, length: len * 0.5 });
       if (playing && d < len * 1.6 + 14 && this.onScreen(b.position)) { journal.learn('megalograptus', 1); if (this.once('scorpion')) hud.tip(`<i>Megalograptus</i>, a sea scorpion. ${sea.calm ? 'In a calm sea it leaves you alone.' : life.hunted ? 'It can catch you near the bottom. Stay above its reach.' : 'You are too big for it now.'}`, 6); }
@@ -224,6 +242,6 @@ export class TreptocerasLife extends OhioLife {
     hud.text('stage', `${life.now.name}, ${L < 10 ? L.toFixed(1) : Math.round(L)} cm`); hud.bar('growth', life.full); hud.flag('moult', 'show', true);
     hud.text('state', life.wound > 0 ? `Shell leaking: ${Math.ceil(life.wound * WOUND_TIME)} s` : this.meal ? 'Feeding' : sea.community.storm.push > 0.3 && d.height < L + 10 ? 'Dragged by the surge' : this.filling > 0.02 ? `New chamber draining: ${Math.ceil(this.filling * FILL)} s` : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', life.wound > 0); hud.flag('state', 'good', !!this.meal);
     hud.bar('stamina', d.breath); hud.flag('effort', 'show', d.breath < 0.98); this.compass(angle, life.alive ? threat : 0); if (!controls.enabled) return;
-    if (this.meal) hud.tip(''); else if (life.eaten === 0) hud.tip(under?.sure && !under.shut ? `<i>${under.name}</i> is right below you. Press ${key('F', 'Drop')}.` : `Drift over the worm on the mud. When the ring turns amber, press ${key('F', 'Drop')} to fall on it.`); else if (threat === 0) hud.tip(''); hud.update(this.step);
+    if (this.meal) hud.tip(''); else if (life.eaten === 0) hud.tip(under?.sure && !under.shut ? `<i>${under.name}</i> is right below you. Press ${key('F', 'Drop')}.` : `Drift over the worm on the mud. When the ring turns amber, press ${key('F', 'Drop')} to fall on it.`); else if (threat === 0) hud.tip(this.lesson.update(this.step, life.stage, life.wound > 0)); hud.update(this.step);
   }
 }

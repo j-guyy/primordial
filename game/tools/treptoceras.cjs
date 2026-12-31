@@ -26,6 +26,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
       if (careful && (S.phase === 'surge' || S.phase === 'warning')) { level(len * 2 + 20); return press(keys); }
       if (G.meal || d.mode !== 'hang') return press([]);
       const food = [...G.burrows.list.filter((b) => b.state === 'out').map((b) => ({ x: b.wx, z: b.wz, o: b })), ...G.sea.community.small.bugs.filter((b) => b.act < 0.3).map((b) => ({ x: b.x, z: b.z, o: b })), ...(L.stage >= 2 && G.herd.young.body.rolled < 0.3 ? [{ x: G.herd.young.body.position.x, z: G.herd.young.body.position.z, o: G.herd.young }] : [])].sort((a, b) => far(a) - far(b));
+      const loot = L.stage >= 3 && G.scorpions[0].hunger.meal, q = loot && (loot.bug ?? loot.grazer.body.position); if (q && far(q) < 160) food.unshift({ x: q.x, z: q.z, o: pick = loot });
       since += 0.1; let to = food.find((f) => f.o === pick); if (!to || since > 25) { to = food[since > 25 ? 1 : 0] ?? food[0]; pick = to?.o; since = 0; } if (!to) return press(['KeyW']);
       const u = G.below(); if (u?.sure && !u.shut && d.height < len * 1.2 + 6) { tapped = !tapped; return press(tapped ? ['KeyF'] : []); }
       go(to); level(len * 0.5 + 3); if (far(to) > d.reach * 0.6) keys.push('KeyW'); press(keys);
@@ -40,7 +41,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
         if (L.adult && !careful) { L.stage = 0; out.stages.length = 0; G.begin(); }
         if (L.alive) { think(careful); dead = 0; } else { press([]); if (!dead) out.by.push(G.taker); dead += 0.1; if (dead > 4) { P.controls.enabled = true; G.begin(); } }
         P.step(1 / 30, 3); t += 0.1; if (L.wound > 0 !== hurt) { hurt = L.wound > 0; if (hurt) out.bites.push([Math.round(t), G.giant.mood === 'leave' ? 'giant' : G.sea.community.storm.push > 0.3 ? 'surge' : 'scorpion', Math.round(G.diver.height)]); } if (out.stages.length < L.stage) out.stages.push(Math.round(t));
-        if (!!G.meal !== chewing) { chewing = !!G.meal; if (chewing) { const k = Object.keys(G.meal)[0]; out.meals[k] = (out.meals[k] ?? 0) + 1; } }
+        if (!!G.meal !== chewing) { chewing = !!G.meal; if (chewing) { const k = (G.meal.loot ? 'loot' : Object.keys(G.meal)[0]) + L.stage; out.meals[k] = (out.meals[k] ?? 0) + 1; } }
         const s = G.sea.community.storm; if (s.phase !== was) { was = s.phase; if (was === 'surge') out.storms++; }
         for (const m of [G.aimed || G.prize ? 'busy' : G.giant.mood, G.scorpions[0].hunger.other || G.scorpions[0].hunger.meal ? 'busy' : G.scorpions[0].mind.mood]) out.seen[m] = (out.seen[m] ?? 0) + 1; if (![G.diver.x, G.diver.y, P.camera.position.y].every(Number.isFinite)) { out.broke = t; break; }
       }

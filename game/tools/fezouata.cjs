@@ -28,8 +28,10 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
           const aim = play.aim, far = best ? Math.hypot(best.x - p.x, best.z - p.z) : 1e9, net = (open) => { if (f.open !== open && (open ? f.shaking <= 0 : true) && T % 0.4 < 0.2) want.push('KeyF'); };
           if (!careless && S.phase === 'surge') level(C.top + l.length * 0.6 + 20, 5);
           if (play.quest === 1 && aim && !(f.fuel < 0.5 && far < 900)) { go(p.x + Math.sin(aim.way) * 99, p.z + Math.cos(aim.way) * 99); net(f.fuel < 0.8 && C.clouds.taste(f.mouth, C.time).food > 0.2); }
+          else if (l.stage === 2 && aim && f.fuel > 0.3 && !careless) { go(p.x + Math.sin(aim.way) * 99, p.z + Math.cos(aim.way) * 99); net(false); level(C.clouds.level(1), 40); }
+          else if (l.stage === 1 && !careless && !h && f.open && f.clog < 0.6 && f.rate + 0.0 > 0.25) go(p.x + Math.sin(f.yaw + 1.2) * 99, p.z + Math.cos(f.yaw + 1.2) * 99);
           else if (best) { go(best.x, best.z); if (S.phase !== 'surge') level(best.y, 4 * C.clouds.S); if (f.clog > 0.6 && !careless) net(false); else if (!f.open) net(far < l.length * 3 + 60 || f.fuel < 0.1); else if (far > 260 * C.clouds.S && !careless) net(false); } else go(p.x + Math.sin(f.yaw) * 99, p.z + Math.cos(f.yaw) * 99);
-          near.hid = (near.hid ?? 0) + (play.hidden ? DT : 0); last.low = Math.min(last.low, f.fuel);
+          near.hid = (near.hid ?? 0) + (play.hidden ? DT : 0); last.low = Math.min(last.low, f.fuel); near.whirl = (near.whirl ?? 0) + (play.whirl > 0.5 ? DT : 0); near.bloom = (near.bloom ?? 0) + (l.stage === 2 && play.treat.left > 0 && !aim ? DT : 0);
         } else if (id === 'ampyx') {
           const s = play.sim, m = s.me, w = (q, speed) => { const x = q.x - m.x, z = q.z - m.z; go(p.x + x * 10, p.z + z * 10); }; near.line = (near.line ?? 0) + (s.joined >= 0 ? DT : 0); near.lead = (near.lead ?? 0) + (s.joined === 0 ? DT : 0); last.low = Math.min(last.low, s.breath);
           const K = s.rake, hd = Math.hypot(s.hunter.x - m.x, s.hunter.z - m.z), danger = s.hunter.target === m && (s.hunter.mood === 'chase' || s.hunter.mood === 'search'); if (danger && !window.wasH2) near.chased = (near.chased ?? 0) + 1; window.wasH2 = danger;
@@ -43,9 +45,10 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
           else if (l.stage > 0 && s.joined < 0 && s.line.length > 1 && !careless) { const t = s.line[s.line.length - 1], q = { x: t.x - Math.sin(t.yaw) * 2, z: t.z - Math.cos(t.yaw) * 2 }; steer(round(q)); if (Math.hypot(q.x - m.x, q.z - m.z) > 4) want.push('ShiftLeft'); }
           else if (s.joined > 0) { } else if (patch) { if (Math.hypot(patch.x - m.x, patch.z - m.z) > patch.r * 0.5) steer(round(patch), s.joined === 0); } else go(p.x + Math.sin(m.yaw) * 9, p.z + Math.cos(m.yaw) * 9);
         } else {
-          const L = l.length, t = play.target() ?? play.forage(), clear = floor + L * 0.6 + 4; near.hid = (near.hid ?? 0) + (play.hidden ? DT : 0); last.low = Math.min(last.low, l.energy);
+          const L = l.length, t = play.target() ?? play.forage(), clear = floor + L * 0.6 + 4; near.hid = (near.hid ?? 0) + (play.hidden ? DT : 0); last.low = Math.min(last.low, l.energy); if (play.held && play.held !== window.wasHeld) { const k = play.held.id + l.stage + (play.sly ? ' ambush' : ''); near[k] = (near[k] ?? 0) + 1; } window.wasHeld = play.held;
           if (play.quest === 1 && S.phase !== 'calm' && play.hunt_.gamble) level(C.top + L * 1.5 + 6, 2); else if (l.ready) { if (T % 1 > 0.1) want.push('KeyF'); } else if (!careless && h) aside();
           else if (!careless && (S.phase === 'surge' || S.phase === 'warning') && play.quest !== 1) level(C.top + L + 12, 2);
+          else if (!careless && l.stage === 1 && !play.held && T % 50 < 30) { const u = play.target(); if (!play.hidden && play.stir <= 0) want.push('KeyE'); else if (u && play.hidden && T % 0.4 < 0.2) { go(u.x, u.z, 0); want.push('KeyF'); } }
           else if (t && !play.held) { const flat = Math.hypot(t.x - p.x, t.z - p.z); go(t.x, t.z, flat > L * 0.6); level(careless ? t.y + L * 0.2 : t.y + L * 1.1 + 2, L * 0.2 + 0.4); if (flat < L * 1.4 + 1.5 && (careless || p.y - t.y > flat * 0.5) && T % 0.4 < 0.2) want.push('KeyF'); if (flat > 30 + L * 3) want.push('ShiftLeft'); }
           else { go(p.x + Math.sin(a.yaw + 0.02) * 9, p.z + Math.cos(a.yaw + 0.02) * 9); level(clear, 2); }
         }

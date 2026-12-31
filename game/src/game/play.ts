@@ -28,7 +28,7 @@ const threatless = (hunters: { mind: Hunter }[]) => hunters.every((h) => h.mind.
 /** One life as Olenoides on the sea floor: ties the rules to the animals, the mud and the screen. */
 export class TrilobiteLife extends Chapter {
   readonly id = 'olenoides'; readonly buttons = { swim: 'Swim', dig: 'Dig', action: 'Moult', dash: '' }; readonly keys = 'Shift hurry, E dig, Space swim, F moult';
-  readonly player: Walker; readonly life: Life; readonly worms: Worms; readonly scraps: Drift; /** The small swimmer in its legs. */ private catch: { fish: Fish; left: number } | null = null; private lesson = new Lesson('olenoides'); private fill = 0; private nibble = 0;
+  readonly player: Walker; readonly life: Life; readonly worms: Worms; readonly scraps: Drift; /** The small swimmer in its legs. */ private catch: { fish: Fish; left: number } | null = null; protected override readonly lesson = new Lesson('olenoides'); private fill = 0; private nibble = 0;
   readonly hunters: { body: Walker; mind: Hunter; order: Input; steps: number; table: Table }[] = [];
   readonly sheds: THREE.Group[] = [];
   readonly shoal: Shoal; readonly overhead: Overhead;
@@ -56,6 +56,7 @@ export class TrilobiteLife extends Chapter {
   private get gentle(): boolean { const p = this.player; return p.altitude < 0.3 && Math.hypot(p.velocity.x, p.velocity.z) < olenoides.walk * Math.sqrt(p.size) * 1.3; }
 
   override forage() { if (this.life.stage < DIGS) { const y = this.player.position.y; return closest(this.player.position, this.scraps.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y, z: c.z }))); } const y = this.player.position.y; return closest(this.player.position, this.worms.list.filter((w) => w.state !== 'gone').map((w) => ({ x: w.x, y, z: w.z }))); }
+  protected override freshest() { return this.life.stage === DIGS ? this.forage() : closest(this.player.position, this.sea.community.swarms.filter((s) => s.id === 'marrella').flatMap((s) => s.shoal.list.filter((f) => f.alive))); }
 
   /** Starts, or restarts, from the last moult. */
   begin(first = false): void {
