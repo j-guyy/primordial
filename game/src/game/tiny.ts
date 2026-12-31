@@ -7,8 +7,8 @@ export const mm = (length: number): string => `${Number((length / 10).toPrecisio
 
 export const HENNINGSMOENICARIS_STAGES: Stage[] = [{ name: 'Very young', length: 6, food: 4 }, { name: 'Young', length: 10, food: 6 }, { name: 'Nearly grown', length: 16, food: 8 }, { name: 'Adult', length: 25, food: 0 }];
 /** Rehbachiella is known from about thirty stages, from 0.16 to 1.7 mm. Six of them are lived here. */
-export const REHBACHIELLA_STAGES: Stage[] = [{ name: 'First larva', length: 1.6, food: 3 }, { name: 'Larva', length: 3, food: 4 }, { name: 'Late larva', length: 4.8, food: 5 }, { name: 'Young', length: 8, food: 6 }, { name: 'Nearly grown', length: 12, food: 8 }, { name: 'Largest known', length: 17, food: 0 }];
-export const AGNOSTUS_STAGES: Stage[] = [{ name: 'Very young', length: 6, food: 4 }, { name: 'Young', length: 12, food: 6 }, { name: 'Growing', length: 25, food: 8 }, { name: 'Nearly grown', length: 50, food: 9 }, { name: 'Adult', length: 100, food: 0 }];
+export const REHBACHIELLA_STAGES: Stage[] = [{ name: 'First larva', length: 1.6, food: 4 }, { name: 'Larva', length: 3, food: 6 }, { name: 'Late larva', length: 4.8, food: 7 }, { name: 'Young', length: 8, food: 6 }, { name: 'Nearly grown', length: 12, food: 8 }, { name: 'Largest known', length: 17, food: 0 }];
+export const AGNOSTUS_STAGES: Stage[] = [{ name: 'Very young', length: 6, food: 6 }, { name: 'Young', length: 12, food: 7 }, { name: 'Growing', length: 25, food: 8 }, { name: 'Nearly grown', length: 50, food: 9 }, { name: 'Adult', length: 100, food: 0 }];
 
 /** The hunters of this place, and the size of prey each goes for. */
 export const HUNTERS: Record<string, Hunting & { most: number; least: number }> = {
@@ -31,9 +31,11 @@ export class Air {
   }
 }
 
-/** Holding still to look: the picture sharpens while the animal is still, and is lost as soon as it moves. */
+/** Holding still to look: the picture sharpens while the animal is still, fades slowly while it creeps, and is lost at once when it darts. */
+/** Below this speed it still sees what it was looking at. */
+export const CREEP = 45;
 export class Stare {
   sharp = 0;
   /** `dim` is how dark it is here, 0 to 1. Returns how far it can judge distances now, as a share of the best. */
-  update(dt: number, speed: number, dim: number): number { this.sharp = clamp(this.sharp + (speed < 3 ? dt / (0.9 + dim * 1.4) : -dt * 3.5)); return this.sharp * (1 - 0.55 * dim); }
+  update(dt: number, speed: number, dim: number): number { this.sharp = clamp(this.sharp + (speed < 3 ? dt / (0.7 + dim * 1.1) : -dt * (speed < CREEP ? 0.4 : 3.5))); return this.sharp * (1 - 0.55 * dim); }
 }

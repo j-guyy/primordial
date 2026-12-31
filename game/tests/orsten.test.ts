@@ -23,7 +23,7 @@ test('oxygen runs out where there is none, comes back in clear water, and Agnost
 });
 
 test('its eyes only measure while it holds still, and badly in the dark', () => {
-  const s = new Stare(); for (let i = 0; i < 20; i++) s.update(0.1, 0, 0); assert.equal(s.sharp, 1); s.update(0.1, 30, 0); s.update(0.2, 30, 0); assert.equal(s.sharp, 0);
+  const s = new Stare(); for (let i = 0; i < 20; i++) s.update(0.1, 0, 0); assert.equal(s.sharp, 1); s.update(0.5, 30, 0); assert.ok(s.sharp > 0.6, 'creeping up keeps the prey in view'); s.update(0.3, 100, 0); assert.equal(s.sharp, 0);
   const see = (dim: number) => { const e = new Stare(); let r = 0; for (let i = 0; i < 100; i++) r = e.update(0.1, 0, dim); return r; }; assert.ok(see(1) < 0.5 && see(0) === 1);
 });
 
