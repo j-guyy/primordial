@@ -1,3 +1,4 @@
+import { Garden } from './garden.ts';
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { abs, attribute, cameraViewMatrix, cos, dFdx, dFdy, exp, float, floor, fract, fwidth, mix, mx_fractal_noise_float, normalWorldGeometry, positionWorld, sign, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
@@ -223,13 +224,13 @@ class Strewn {
   }
 }
 
-export function buildFezouata(terrain: Terrain, density: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: FezouataCompany; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number; warm: number; fall: number } } {
+export function buildFezouata(terrain: Terrain, density: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: FezouataCompany; garden: Garden; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number; warm: number; fall: number } } {
   const group = new THREE.Group(), rand = rng(479), solids = new Solids(), obstacles: Obstacle[] = [], low = density < 1, many = (n: number) => Math.round(n * (low ? 0.6 : 1));
   const strew = (count: number, size: () => number, tilt: number, sink: number, bunch = 0): Spot[] => { const list: Spot[] = []; let cx = 0, cz = 0; for (let i = 0; i < count; i++) { if (!bunch || i % bunch === 0) { const a = rand() * 6.283, r = Math.sqrt(rand()) * (rand() < 0.7 ? 620 : 2600); cx = Math.cos(a) * r; cz = Math.sin(a) * r; } const s = size(), q = bunch ? 3 + rand() * 11 : 0, b = rand() * 6.283; list.push({ x: cx + Math.cos(b) * q, z: cz + Math.sin(b) * q, size: s, yaw: rand() * 6.283, tilt: (rand() - 0.5) * tilt, sink: s * sink }); } return list; };
   // A few sponges, in loose stands. There were no reefs and no seaweed forests here.
   const stems = strew(420, () => 3 + rand() * 6, 0.25, 0.02, 5); for (const s of stems) { const y = terrain.height(s.x, s.z), r = s.size * 0.06; obstacles.push({ x: s.x, z: s.z, r, wide: r, h: s.size, top: y + s.size, slim: true }); solids.add(s.x, s.z, [0.1, 0.35, 0.6, 0.85].flatMap((t) => [s.x, y + s.size * t, s.z, r])); }
   const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.66, side: THREE.DoubleSide }), tint = (attribute('tint', 'vec4') as any).xyz; skin.colorNode = vec4(tint, 1); skin.emissiveNode = tint.mul(0.05); const things: Lying[] = [];
-  [-0.05, 0.1].forEach((bend, i) => things.push(new Lying(terrain, plain(leptomitus(new Kit(low ? 0.55 : 0.85), bend)), skin, many(120), stems.filter((_, n) => n % 2 === i))));
+  [-0.05, 0.1].forEach((bend, i) => things.push(new Lying(terrain, plain(leptomitus(new Kit(low ? 0.55 : 0.85), bend)), skin, many(120), stems.filter((_, n) => n % 2 === i)))); const garden = new Garden(terrain); garden.note('fezouatatube', stems);
   // Empty shells of cephalopods, and the valves of lampshells.
   const valve = new Kit(0.7); valve.surface(9, 20, (u, v) => { const a = v * 6.2832, r = 0.02 + 0.98 * u; return [Math.sin(a) * 0.52 * r, 0.15 * Math.sqrt(Math.max(0, 1 - r ** 2.4)), Math.cos(a) * 0.45 * r]; }, { color: (u, v) => { const k = 0.62 + 0.38 * u - 0.3 * Math.pow(Math.abs(Math.cos(v * 6.2832 * 14)), 6) * u; return [0.42 * k, 0.37 * k, 0.28 * k]; } });
   const hole = new Kit(0.7); hole.surface(9, 16, (u, v) => { const a = v * 6.2832, r = 0.09 + 0.41 * u, h = 0.2 * Math.exp(-(((r - 0.2) / 0.1) ** 2)) - 0.16 * Math.exp(-((r / 0.13) ** 2)); return [Math.sin(a) * r, h, Math.cos(a) * r]; }, { color: (u) => { const k = smooth(0, 0.3, u); return [0.015 + 0.2 * k, 0.015 + 0.19 * k, 0.014 + 0.145 * k]; } });
@@ -240,7 +241,7 @@ export function buildFezouata(terrain: Terrain, density: number): { group: THREE
   lay(patch([stalk], 17, 27, [3, 6], 1, 0.42), 330, 0, 54, 1, [0.8, 1.4], (z) => z.meadow * 0.95 + 0.012); lay(patch([...tubes, tubes[0], spiny], 12, 24, [5, 13], 2), 260, 0, 70, 1, [0.8, 1.5], (z) => z.meadow * 0.7 + 0.03 * (1 - z.scour)); lay(patch([disc], 7, 30, [6, 9.5], 3, 0.02), 130, 0, 110, 1, [0.8, 1.2], (z) => (1 - z.sand) * (1 - z.scour) * (0.12 + 0.4 * z.meadow));
   lay(patch([cone, cone, lid, lid, lid], 15, 34, [2.4, 6], 4, 0.07), 170, 0, 86, 1, [0.8, 1.4], (z) => z.shells * 0.85); lay(plain(fallenShield(new Kit(low ? 0.6 : 1))), 24, 0.07, 640, 1, [34, 78], (z) => 0.5 + 0.4 * z.scour, 760, 0.16); lay(plain(shedSkin(new Kit(low ? 0.5 : 0.8))), 40, 0.02, 400, 1, [19, 30], (z) => 0.42 - 0.3 * z.scour);
   for (const t of things) group.add(t.mesh); const sheet = new Sheet(), company = new FezouataCompany(terrain, solids, low), S = company.storm; group.add(sheet.mesh, company.painter.group, company.crumbs.mesh, company.glints.mesh, company.marks.mesh, company.mud.mesh); let before = performance.now(), inside = 0, eyeY = 0;
-  return { group, obstacles, solids, company,
+  return { group, obstacles, solids, company, garden,
     update(eye, me) {
       const now = performance.now(), dt = Math.min(0.05, (now - before) / 1000); before = now; eyeY = eye.y; const big = me.scale, blind = veil.on.value; things.forEach((t, i) => t.update(eye, clamp((i < 2 ? 170 : 95) * Math.pow(Math.max(0.4, big), 0.6), 60, i < 2 ? 620 : 260)));
       wide.forEach((t, i) => t.update(eye, (i < 4 ? 330 : 620) * Math.pow(Math.max(0.6, big / 6), 0.42)));

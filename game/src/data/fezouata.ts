@@ -1,3 +1,4 @@
+import { FEZOUATATUBE } from './rooted.ts';
 import type { Creature, Note } from './creatures.ts';
 
 type Source = [string, string];
@@ -161,6 +162,7 @@ export const FEZOUATA: Creature[] = [
     lived: [{ text: 'It crawled over the floor on its bristles.', evidence: 'inferred', source: PLUM }, { text: 'Here the sea scorpion hunts it. That is our guess.', evidence: 'guess' }],
     known: [{ text: 'For more than a century nobody knew what these plates belonged to.', evidence: 'fossil', source: PLUM }, { text: 'A fossil from here kept the soft body, and it is a bristle worm.', evidence: 'fossil', source: PLUM }],
   },
+  FEZOUATATUBE,
 ];
 
 /** What the open rock teaches here. */

@@ -1,4 +1,4 @@
-import { CYCLOCRINITES, STROMATOCERIUM, TETRADIUM } from './rooted.ts';
+import { BATOSTOMA, CYCLOCRINITES, CYPHOTRYPA, GLYPTOCRINUS, GREWINGKIA, STROMATOCERIUM, TETRADIUM } from './rooted.ts';
 import type { Creature } from './creatures.ts';
 
 const WIKI: [string, string] = ['Wikipedia', 'https://en.wikipedia.org/wiki/Isotelus'];
@@ -265,5 +265,5 @@ export const OHIO: Creature[] = [
       { text: 'Its length and its colours are our guess.', evidence: 'guess' },
     ],
   },
-  CYCLOCRINITES, TETRADIUM, STROMATOCERIUM,
+  BATOSTOMA, CYPHOTRYPA, GREWINGKIA, GLYPTOCRINUS, CYCLOCRINITES, TETRADIUM, STROMATOCERIUM,
 ];

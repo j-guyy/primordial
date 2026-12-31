@@ -6,6 +6,7 @@ import { emptyShield } from '../creature/orsten.ts';
 import { Kit } from '../creature/kit.ts';
 import type { Company } from '../game/chapter.ts';
 import type { Local } from './community.ts';
+import { Garden } from './garden.ts';
 import type { Danger } from './shoal.ts';
 import type { Obstacle } from './flora.ts';
 import { Solids } from './solid.ts';
@@ -137,7 +138,7 @@ export class Shallows implements Company {
   covered(p: { x: number; y: number; z: number }, floor: number): boolean { return this.tufts.some((t) => Math.abs(t.x - p.x) < t.r && Math.abs(t.z - p.z) < t.r && Math.hypot(t.x - p.x, t.z - p.z) < t.r && p.y - floor < t.top * 0.75); }
 }
 
-export function buildOrsten(terrain: Terrain, density: number, tex: number, edge: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: Shallows; update(eye: THREE.Vector3, me: { scale: number }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number } } {
+export function buildOrsten(terrain: Terrain, density: number, tex: number, edge: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: Shallows; garden: Garden; update(eye: THREE.Vector3, me: { scale: number }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number } } {
   const group = new THREE.Group(), rand = rng(498), solids = new Solids(), obstacles: Obstacle[] = [], span = edge + 220, taken: { x: number; z: number; r: number }[] = [];
   const spots = (count: number, size: () => number, tilt: number, sink: number, clear: number, own = 0): Spot[] => { const list: Spot[] = []; for (let i = 0; i < count; i++) for (let k = 0; k < 8; k++) { const a = rand() * 6.283, r = Math.sqrt(rand()) * span, x = Math.cos(a) * r, z = Math.sin(a) * r, s = size(); if (r < clear || (own && taken.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + s * own))) continue; if (own) taken.push({ x, z, r: s * own }); list.push({ x, z, size: s, yaw: rand() * 6.283, tilt: (rand() - 0.5) * tilt, sink: s * sink }); break; } return list; };
   const block = (s: Spot, r: number, h: number, lumps: number[]) => { const y = terrain.height(s.x, s.z); obstacles.push({ x: s.x, z: s.z, r, wide: r, h, top: y + h, slim: false }); solids.add(s.x, s.z, lumps); };
@@ -154,8 +155,8 @@ export function buildOrsten(terrain: Terrain, density: number, tex: number, edge
   const many = (n: number) => Math.round(n * (0.4 + 0.6 * density)), sheets = [0, 1, 2].map((i) => new Lying(terrain, tuft(11 + i, density < 1 ? 15 : 30), threads(), many(190), bundles.filter((_, n) => n % 3 === i), density >= 1));
   const things = [new Lying(terrain, pellet(), dung(tex), many(200), dungs), new Lying(terrain, cap, shell(), many(170), shields), new Lying(terrain, plain(half), shell(), many(170), valves), new Lying(terrain, grain(), quartz, many(900), grains), new Lying(terrain, flake, scrap, many(1500), litter, false), ...sheets];
   for (const t of things) group.add(t.mesh); const fluff = new Fluff(terrain, density < 1 ? 11 : 22, tex); group.add(fluff.sprite);
-  const company = new Shallows(new Stale(terrain), new Tinies(terrain, solids, edge - 30, density < 1 ? 0.62 : 1, density < 1 ? 0.75 : 1), bundles.map((b) => ({ x: b.x, z: b.z, r: b.size * 0.2 + 3, top: b.size }))); const S = company.storm; let bad = 0, before = performance.now();
-  return { group, obstacles, solids, company,
+  const company = new Shallows(new Stale(terrain), new Tinies(terrain, solids, edge - 30, density < 1 ? 0.62 : 1, density < 1 ? 0.75 : 1), bundles.map((b) => ({ x: b.x, z: b.z, r: b.size * 0.2 + 3, top: b.size }))), garden = new Garden(terrain); garden.note('oscillatoriopsis', bundles); const S = company.storm; let bad = 0, before = performance.now();
+  return { group, obstacles, solids, company, garden,
     update(eye, me) { const now = performance.now(), dt = Math.min(0.05, (now - before) / 1000); before = now; const far = clamp(260 * Math.pow(Math.max(0.6, me.scale), 0.62), 220, 1000); things.forEach((t, i) => t.update(eye, i === 4 ? Math.min(far, 260) : i === 3 ? Math.min(far, 420) : far)); fluff.update(eye); fluff.lift.value = damp(fluff.lift.value, S.push, 1.5, dt); lean.value.set(0, 0).addScalar(0); lean.value.set(S.x * S.lean, S.z * S.lean); bad = damp(bad, company.stale.at3(eye), 4, dt); },
     weather() { const f = company.flow; return { murk: clamp(S.murk * 1.15 + bad * 0.42, 0, 0.75), dark: S.dark * 0.6 + bad * 0.25, roar: S.roar, x: f.x, z: f.z }; } };
 }

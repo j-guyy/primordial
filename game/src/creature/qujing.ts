@@ -154,13 +154,23 @@ function trilobite(k: Kit): Kit {
 function brachiopod(k: Kit): Kit {
   both((s) => k.surface(cut(k, 16), cut(k, 40), (u, v) => { const a = v * TAU, r = u, rib = 1 + 0.03 * Math.cos(a * 22) * u; return [s * (0.006 + 0.16 * Math.sqrt(Math.max(0, 1 - r ** 2.4))) * rib, 0.02 + 0.46 * Math.sin(a) * r * rib + 0.08 * r, 0.5 * Math.cos(a) * r * rib]; }, { color: (u, v) => { const g = 0.74 + 0.26 * Math.cos(v * TAU * 22) * u - 0.22 * Math.pow(Math.abs(Math.sin(u * 13)), 8); return [0.56 * g, 0.5 * g, 0.37 * g]; }, thin: 0.12, pivot: [0, -0.44, 0], axis: [0, 0, 1], act: s * -0.16 })); return k;
 }
-/** One of the tiny animals that live among the corals: two small valves with a few legs between them, after the seed shrimps. */
+/** A seed shrimp: two bean-shaped valves that meet along a straight hinge on top and gape a little below, with two pairs of feelers in front, a few legs and a dark eye showing through each valve. */
 function mite(k: Kit): Kit {
-  k.ball([0, 0, 0], [0.24, 0.32, 0.48], { color: (u, v) => mix3([0.95, 0.62, 0.22], [0.98, 0.86, 0.5], 0.5 + 0.5 * Math.sin(u * 9 + v * 6)), thin: 0.8 }, 9, 10); both((s) => { k.ball([s * 0.17, 0.12, 0.28], [0.06, 0.07, 0.07], { color: EYE }, 5, 6); const f: P3 = [s * 0.06, -0.1, 0.4]; k.tube([f, [s * 0.2, -0.1, 0.66], [s * 0.34, -0.22, 0.8]], point(0.035, 0.2), { color: [0.9, 0.7, 0.4], thin: 0.7, pivot: f, axis: X, swing: 0.5, lag: s }, 4, 4); }); return k;
+  const warm: P3 = [0.86, 0.4, 0.09], pale: P3 = [0.95, 0.68, 0.3], limb: P3 = [0.92, 0.74, 0.46];
+  // `u` runs from the front to the back of a valve, `v` from the hinge down to the free edge.
+  const back = (u: number) => 0.27 * Math.pow(Math.sin(Math.PI * clamp(0.04 + 0.92 * u)), 0.42), belly = (u: number) => -0.3 * Math.pow(Math.sin(Math.PI * clamp(0.03 + 0.94 * u)), 0.55) * (1 + 0.12 * u);
+  k.ball([0, -0.03, 0], [0.13, 0.2, 0.38], { color: [0.7, 0.36, 0.16], thin: 0.5 }, 8, 9);
+  both((s) => {
+    k.surface(cut(k, 18), cut(k, 16), (u, v) => { const z = 0.48 * Math.cos(Math.PI * u), top = back(u), low = belly(u), round = Math.sqrt(Math.sin(Math.PI * clamp(0.02 + 0.98 * u))), w = (0.235 * Math.pow(Math.max(0, Math.sin(Math.PI * 0.95 * v)), 0.62) + 0.03 * v) * round; return [s * w, lerp(top, low, v), z]; }, { color: (u, v) => { const net = Math.pow(Math.abs(Math.sin(u * 40 + Math.sin(v * 17)) * Math.sin(v * 26 + Math.sin(u * 21))), 0.4); return mix3(mix3(warm, pale, 0.1 + 0.45 * v), [0.55, 0.28, 0.1], 0.3 * (1 - net) + 0.35 * smooth(0.93, 1, v)); }, thin: 0.7 });
+    k.ball([s * 0.2, 0.1, 0.24], [0.035, 0.05, 0.05], { color: EYE }, 6, 7);
+    const f: P3 = [s * 0.05, 0.0, 0.42], g: P3 = [s * 0.06, -0.12, 0.38]; k.tube([f, [s * 0.1, 0.1, 0.58], [s * 0.16, 0.06, 0.74], [s * 0.2, -0.06, 0.84]], point(0.026, 0.15), { color: limb, thin: 0.6, pivot: f, axis: X, swing: 0.5, lag: s }, 7, 5);
+    k.tube([g, [s * 0.15, -0.16, 0.56], [s * 0.22, -0.3, 0.68], [s * 0.24, -0.4, 0.66]], point(0.03, 0.15), { color: limb, thin: 0.6, pivot: g, axis: X, swing: 0.6, lag: s + 1.4 }, 7, 5);
+    for (const [i, z] of [0.16, 0.0, -0.17].entries()) { const h: P3 = [s * 0.045, -0.2, z]; k.tube([h, [s * 0.08, -0.33, z + 0.05], [s * 0.1, -0.43, z - 0.03]], point(0.022, 0.2), { color: limb, thin: 0.6, pivot: h, axis: X, swing: 0.4, lag: i * 0.9 + s }, 5, 4); }
+  }); return k;
 }
 
 const MAKE: Record<string, { build: (k: Kit) => Kit; habit: Habit }> = {
   entelognathus: { build: entelognathus, habit: { wave: 4.4, roughness: 0.4, coat: 0.6 } }, megamastax: { build: megamastax, habit: { wave: 4.8, roughness: 0.4, coat: 0.65 } }, guiyu: { build: guiyu, habit: { wave: 4.6, roughness: 0.34, coat: 0.8 } }, qilinyu: { build: qilinyu, habit: { wave: 4, roughness: 0.48, coat: 0.4 } },
-  dunyu: { build: dunyu, habit: { wave: 5.4, roughness: 0.5, coat: 0.4 } }, spinyfish: { build: spinyfish, habit: { wave: 5, roughness: 0.26, coat: 0.9 } }, kuantitrilobite: { build: trilobite, habit: { gait: 'walk', roughness: 0.45, coat: 0.5, curl: { hinge: 0.02, turn: 5.3, back: 0.12 } } }, kuantibrachiopod: { build: brachiopod, habit: { roughness: 0.6, coat: 0.3 } }, mite: { build: mite, habit: { roughness: 0.3, coat: 0.8 } },
+  dunyu: { build: dunyu, habit: { wave: 5.4, roughness: 0.5, coat: 0.4 } }, spinyfish: { build: spinyfish, habit: { wave: 5, roughness: 0.26, coat: 0.9 } }, kuantitrilobite: { build: trilobite, habit: { gait: 'walk', roughness: 0.45, coat: 0.5, curl: { hinge: 0.02, turn: 5.3, back: 0.12 } } }, kuantibrachiopod: { build: brachiopod, habit: { roughness: 0.6, coat: 0.3 } }, seedshrimp: { build: mite, habit: { roughness: 0.3, coat: 0.8 } },
 };
 export function qujingFlock(id: string, count: number, detail = 1): Flock { const m = MAKE[id]; return new Flock(count, m.build(new Kit(detail)), m.habit); }

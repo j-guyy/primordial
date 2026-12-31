@@ -23,5 +23,5 @@ test('the database hears only of plants that are near and have a page', () => {
   assert.deepEqual([...garden.near({ x: 0, z: 0 }, 20)], [{ id: 'cyclocrinites', x: 1, y: 3.4, z: 1, length: 2 }]);
 });
 test('each plant with a page has a model, and its page says what is known and what is a guess', () => {
-  assert.equal(ROOTED.length, 15); for (const c of ROOTED) { assert.ok(ON_SHOW[c.id] || ['vauxia', 'hazelia', 'canadachoia', 'marpolia'].includes(c.id), c.id); assert.ok([...c.lived, ...c.known].some((f: any) => f.evidence === 'fossil') && [...c.lived, ...c.known].some((f: any) => f.evidence !== 'fossil'), c.id); }
+  assert.equal(ROOTED.length, 21); for (const c of ROOTED) { assert.ok(ON_SHOW[c.id] || ['vauxia', 'hazelia', 'canadachoia', 'marpolia', 'batostoma', 'cyphotrypa', 'grewingkia', 'glyptocrinus', 'oscillatoriopsis', 'fezouatatube'].includes(c.id), c.id); assert.ok([...c.lived, ...c.known].some((f: any) => f.evidence === 'fossil') && [...c.lived, ...c.known].some((f: any) => f.evidence !== 'fossil'), c.id); }
 });
