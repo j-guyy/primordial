@@ -14,6 +14,8 @@ function noiseTexture(n: number): THREE.DataTexture {
 
 /** Made once, and shared by the title and the way down. */
 let shared: THREE.DataTexture | null = null;
+/** Soft noise that tiles: two fields, and the slope of the first. */
+export const softNoise = (): THREE.DataTexture => shared ??= noiseTexture(512);
 const blank = () => { const t = new THREE.DataTexture(new Uint8Array([100, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; };
 
 /**
@@ -35,7 +37,7 @@ export class Globe {
   readonly map: any; /** For a wide globe, the next map in time, and how far towards it we are. */ readonly later: any; readonly blend = uniform(0); private mesh: THREE.Mesh; private look = new THREE.Vector3(); private shift: [number, number] = [0, 0];
 
   constructor(private renderer: THREE.WebGPURenderer, detail: 'high' | 'low', wide = false) {
-    const map = this.map = texture(blank()), later = this.later = texture(blank()), noise = shared ??= noiseTexture(512), R = EARTH, layers = detail === 'high' ? 5 : 3;
+    const map = this.map = texture(blank()), later = this.later = texture(blank()), noise = softNoise(), R = EARTH, layers = detail === 'high' ? 5 : 3;
     const { at, high, sun, trace } = this;
     const n2 = (p: any) => texture(noise, p);
     const metres = (v: any) => { const s = v.sub(0.50196).mul(2); return s.mul(abs(s)).mul(10000); };
