@@ -9,7 +9,7 @@ export const AEGIROCASSIS_STAGES: Stage[] = [{ name: 'Very young', length: 20, f
 /** Bodies of 16 to 22 mm walked in the lines (doi.org/10.1038/s41598-019-51012-3). */
 export const AMPYX_STAGES: Stage[] = [{ name: 'Very young', length: 0.6, food: 7 }, { name: 'Young', length: 1.1, food: 10 }, { name: 'Nearly grown', length: 1.6, food: 9 }, { name: 'Adult', length: 2, food: 0 }];
 /** Estimated from pieces at up to 20 to 30 cm (doi.org/10.1098/rspb.2025.2061). */
-export const CARCINOSOMA_STAGES: Stage[] = [{ name: 'Very young', length: 3, food: 9 }, { name: 'Young', length: 7, food: 17 }, { name: 'Nearly grown', length: 14, food: 20 }, { name: 'Adult', length: 25, food: 0 }];
+export const CARCINOSOMA_STAGES: Stage[] = [{ name: 'Very young', length: 3, food: 9 }, { name: 'Young', length: 7, food: 17 }, { name: 'Nearly grown', length: 14, food: 24 }, { name: 'Adult', length: 25, food: 0 }];
 
 /** Who goes after the player, at which lengths, and how. All of it is our guess. */
 export const PROWLERS: Record<string, { how: Hunting; from: number; to: number }> = {

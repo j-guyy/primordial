@@ -44,6 +44,7 @@ export const OHIO: Creature[] = [
       { text: 'Under its head was a hard, forked plate. It may have worked like the claw of a hammer, to pull worms out of the mud.', evidence: 'inferred', source: WIKI },
       { text: 'It could roll up with the head tucked against the tail, which shut its legs and soft underside inside the hard shell. Young ones have been found that way in Warren County, Ohio.', evidence: 'fossil', source: SURVEY },
       { text: 'That rolling up made a hanging nautiloid let go, that it dug in during storms, and that young ones already hunted worms like the adults are our guesses.', evidence: 'guess' },
+      { text: 'In the game it follows grown ones when young, digs straight down on worms at 15 cm and runs down small trilobites at 25 cm. What it did at each size is not known.', evidence: 'guess' },
       { text: 'It may have crept into the empty shells of nautiloids to shed its own shell in safety.', evidence: 'inferred', source: WIKI },
       { text: 'In the game grown ones plough where the mud is rich and move on when it is worked over. That is our guess.', evidence: 'guess' },
     ],
@@ -66,6 +67,7 @@ export const OHIO: Creature[] = [
       { text: 'Behind the walking legs it had a pair of paddles. The blades beside its tail spine may have helped it steer.', evidence: 'inferred', source: MEGA },
       { text: 'It may also have raked the sea floor for food.', evidence: 'inferred', source: MEGASURVEY },
       { text: 'How fast it was, how long it could swim or go hungry, how often it moulted, and that others hunted it just after a moult are chosen for the game. No young ones have been found.', evidence: 'guess' },
+      { text: 'At 39 cm it can also seize a Treptoceras by its arms here. No fossil shows that it did.', evidence: 'guess' },
       { text: 'In the game it also hunts Flexicalymene, young Isotelus and smaller ones of its own kind. Droppings of a close relative hold the last two. Flexicalymene is our guess.', evidence: 'guess' },
     ],
     known: [
@@ -86,6 +88,7 @@ export const OHIO: Creature[] = [
       { text: 'In living Nautilus a new chamber starts out full of liquid and is drained through a tube of living tissue that runs through all the chambers. Treptoceras had such a tube too. In the game this takes seconds instead of weeks.', evidence: 'inferred', source: WARD },
       { text: 'It lived here, close to the sea floor, and its empty shells did not just drift in from elsewhere.', evidence: 'inferred', source: FREY },
       { text: 'That Treptoceras ate small trilobites and worms is our guess, and so is what hunted it. No fossil shows either.', evidence: 'guess' },
+      { text: 'That it followed a ploughing Isotelus for worms, and robbed sea scorpions of their catch once it was big, is made up for the game.', evidence: 'guess' },
       { text: 'How fast it drifted, how often it could jet, and that a cracked chamber leaked for a while are chosen for the game.', evidence: 'guess' },
       { text: 'In the game the others drop on Flexicalymene as well as on you. No fossil shows it.', evidence: 'guess' },
     ],

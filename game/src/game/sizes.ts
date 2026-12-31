@@ -44,6 +44,34 @@ const NEWS: Record<string, (() => string)[]> = {
     () => '',
     () => 'You can sieve among the threads of bacteria now. The clouds there are richer, and as long as you hang still no hunter can pick you out.',
   ],
+  isotelus: [
+    () => '',
+    () => 'You can keep up with a grown <i>Isotelus</i> now. Follow its furrow: it turns up worms that you only have to pick up. Close beside it no hunter can pick you out.',
+    () => `You are heavy enough to dig straight down now. Stand still right on the amber specks and hold ${key('E', 'Plough')}: you cut the worm off before it can flee. It counts double.`,
+    () => `You are fast enough for a <i>Flexicalymene</i> now. Hold ${key('Shift', 'Hurry')} and run right over it before it rolls up. It counts double.`,
+  ],
+  treptoceras: [
+    () => '',
+    () => 'You can keep up with a grown <i>Isotelus</i> now. It turns up fat worms as it ploughs, and one from its furrow counts double. Hang behind it and drop.',
+    () => `Your arms can hold a young <i>Isotelus</i> now. Come over it from high up and press ${key('F', 'Drop')} before it looks up and rolls into a ball. It counts double.`,
+    () => 'Let <i>Megalograptus</i> do the hunting now. Follow it from above, out of its reach. When it has caught something, drop on its catch. That counts three times, but it wants it back.',
+  ],
+  megalograptus: [
+    () => '',
+    () => 'You can tear up a freshly moulted <i>Isotelus</i> now. Look for a pale one beside its empty shell. It cannot roll up, and counts as two catches.',
+    () => 'You are big enough to eat your own kind now. A smaller <i>Megalograptus</i> counts as two catches, but it runs as soon as it notices you.',
+    () => `You can catch a <i>Treptoceras</i> now. Creep up under it, ${key('Space', 'Swim')} up if it hangs high, and seize it before it jets away. It counts as two catches.`,
+  ],
+  aegirocassis: [
+    () => '',
+    () => 'You are strong enough to whirl up food now. Swim in tight circles inside a thick cloud, and it spins into your net more than twice as fast.',
+    () => `You can taste far-off blooms now. They pay double, but fade within a minute. Shut your net with ${key('F', 'Net')}, race along the arrow, and open it when you are there.`,
+  ],
+  carcinosoma: [
+    () => '',
+    () => `You can lie in ambush now. Hold ${key('E', 'Dive')} on the mud to stir up a cloud, stay in it, and pounce on whatever comes near. A catch from ambush counts double.`,
+    () => 'You are fast enough for the open water now. Look up: small swimmers with straight shells hang there, and each one counts double.',
+  ],
   agnostus: [
     () => '',
     () => 'Keep close behind a bigger one of your own kind. It ploughs up more fluff than it can eat, so you graze twice as fast in its trail.',

@@ -19,7 +19,8 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     window.press = (keys) => { for (const k of ['KeyW', 'KeyE', 'KeyF', 'ShiftLeft', 'Space']) { const on = keys.includes(k); if (!!held[k] !== on) { key(k, on); held[k] = on; } } };
     const along = (b, s) => { const k = b.bend / b.long, a = b.yaw + k * s; return Math.abs(k) < 1e-5 ? { x: b.x + Math.sin(b.yaw) * s, z: b.z + Math.cos(b.yaw) * s } : { x: b.x + (Math.cos(b.yaw) - Math.cos(a)) / k, z: b.z + (Math.sin(a) - Math.sin(b.yaw)) / k }; };
     // One moment of a sensible player, or of a careless one who only ever eats.
-    let pick = null;
+    let pick = null, t1 = 0;
+    window.got = {}; { const G = P.play, fed = G.fed; G.fed = function (what, worth) { const k = what + this.life.stage + (worth > 1 ? 'x' + worth : '') + (this.herd.grown.body.position.distanceTo(this.player.position) < 75 ? ' by the grown one' : ''); got[k] = (got[k] ?? 0) + 1; return fed.call(this, what, worth); }; } // what it ate at each size
     window.think = (careful) => {
       const G = P.play, L = G.life, p = P.animal.position, S = P.play.sea.community.storm, len = L.length, d = (o) => Math.hypot(o.x - p.x, o.z - p.z), go = (o) => { P.controls.yaw = Math.atan2(p.x - o.x, p.z - o.z); }; // the camera's yaw points back at the player
       if (careful) {
@@ -31,9 +32,11 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
       if (L.ready) return press(['KeyF']);
       if (G.meal) return press([]);
       const list = G.burrows.list.filter((b) => b.state !== 'gone'), at = (b) => (b.state === 'out' ? { x: b.wx, z: b.wz } : along(b, b.tip)), out = list.filter((b) => b.state === 'out' && d(at(b)) < 30 + len * 3).sort((a, b) => d(at(a)) - d(at(b)))[0];
+      const g = G.herd.grown.body.position; if (L.stage === 1 && (!out || d(g) > 60) && t1++ % 600 < 400) { go(g); return press(d(g) < 26 ? [] : ['KeyW']); }
+      const bug = L.stage === 3 && G.sea.community.small.bugs.filter((b) => b.act < 0.2 && !b.pinned && d(b) < 150).sort((a, b) => d(a) - d(b))[0]; if (bug) { go(bug); return press(d(bug) < 45 ? ['KeyW', 'ShiftLeft'] : ['KeyW']); }
       if (out) { pick = null; go(at(out)); return press(['KeyW']); }
       if (!pick || pick.b.state !== 'in' || pick.t > 40 || d(at(pick.b)) > 400) pick = { b: list.sort((a, b) => d(at(a)) - d(at(b)))[pick && pick.t > 40 ? 1 : 0], t: 0 }; if (!pick.b) return press(['KeyW']); pick.t += 0.1;
-      const q = at(pick.b); go(q); press(d(q) < len * 0.9 + 3 ? ['KeyW', 'KeyE'] : ['KeyW']);
+      const q = at(pick.b); go(q); if (L.stage >= 2 && d(q) < len * 0.3) return press(['KeyE']); press(d(q) < len * 0.9 + 3 ? ['KeyW', 'KeyE'] : ['KeyW']);
     };
   };
   const sea = async () => {
@@ -73,7 +76,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
         const s = G.sea.community.storm; if (s.phase !== was) { was = s.phase; if (was === 'surge') out.storms++; }
         for (const m of [...G.hangers, ...G.scorpions].map((h) => { const t = h.hunger ?? G.table.get(h.mind); return t?.other || t?.after || t?.meal ? 'busy' : h.mind.mood; })) out.seen[m] = (out.seen[m] ?? 0) + 1; if (![P.animal.position.x, P.animal.position.y, P.camera.position.y].every(Number.isFinite)) { out.broke = t; break; }
       }
-      press([]); P.step(1 / 30, 900); out.time = Math.round(t); out.real = Math.round((performance.now() - t0) / 1000); out.stage = L.stage; out.eaten = L.eaten; out.deaths = L.deaths; out.scar = L.scar; out.hunted = L.hunted;
+      out.got = window.got; press([]); P.step(1 / 30, 900); out.time = Math.round(t); out.real = Math.round((performance.now() - t0) / 1000); out.stage = L.stage; out.eaten = L.eaten; out.deaths = L.deaths; out.scar = L.scar; out.hunted = L.hunted;
       out.known = Object.fromEntries(['isotelus', 'megalograptus', 'treptoceras', 'oenonites', 'flexicalymene', 'promopalaeaster', 'cyclonema', 'rafinesquina', 'ambonychia', 'carneyella', 'graptolites'].map((k) => [k, G.sea.journal.of(k)])); out.foiled = G.hangers.map((h) => [h.mind.foiled, h.mind.missed]); out.card = document.querySelector('#card')?.textContent.slice(0, 40); return out;
     }, [careful]);
     console.log(name, JSON.stringify(r)); check(!r.broke, `${name}: nothing breaks`);

@@ -25,25 +25,25 @@ export const ANOMALOCARIS_STAGES: Stage[] = [
 export const HUNGER_TIME = 100, MEAL = 0.3;
 export const ISOTELUS_STAGES: Stage[] = [
   { name: 'Very young', length: 4, food: 3 },
-  { name: 'Young', length: 8, food: 4 },
-  { name: 'Growing', length: 15, food: 5 },
-  { name: 'Nearly grown', length: 25, food: 5 },
+  { name: 'Young', length: 8, food: 5 },
+  { name: 'Growing', length: 15, food: 7 },
+  { name: 'Nearly grown', length: 25, food: 8 },
   { name: 'Adult', length: 37, food: 0 },
 ];
 /** Shell lengths. It never moults: each step adds chambers at the wide end. */
 export const TREPTOCERAS_STAGES: Stage[] = [
   { name: 'Very young', length: 5, food: 3 },
-  { name: 'Young', length: 10, food: 4 },
-  { name: 'Growing', length: 18, food: 5 },
-  { name: 'Nearly grown', length: 30, food: 6 },
+  { name: 'Young', length: 10, food: 6 },
+  { name: 'Growing', length: 18, food: 7 },
+  { name: 'Nearly grown', length: 30, food: 9 },
   { name: 'Adult', length: 46, food: 0 },
 ];
 /** Megalograptus. The young ones have never been found: their sizes, and the number of moults, are chosen for play. */
 export const MEGALOGRAPTUS_STAGES: Stage[] = [
   { name: 'Very young', length: 10, food: 3 },
-  { name: 'Young', length: 18, food: 4 },
-  { name: 'Growing', length: 28, food: 6 },
-  { name: 'Nearly grown', length: 39, food: 7 },
+  { name: 'Young', length: 18, food: 5 },
+  { name: 'Growing', length: 28, food: 8 },
+  { name: 'Nearly grown', length: 39, food: 9 },
   { name: 'Adult', length: 50, food: 0 },
 ];
 export const SOFT_TIME = 25, WOUND_TIME = 45, MOULT_TIME = 3, GRACE = 5;

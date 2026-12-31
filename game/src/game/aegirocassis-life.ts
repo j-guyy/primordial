@@ -4,6 +4,7 @@ import { AEGIROCASSIS_STAGES } from './fezouata.ts';
 import { FezouataLife, GUESS, type Self } from './fezouata-life.ts';
 import { Feeder, spread } from './clouds.ts';
 import { Life, type Saved } from './life.ts';
+import { Lesson } from './sizes.ts';
 import type { Phase } from '../world/storm.ts';
 import { clamp, damp } from '../core/noise.ts';
 import { fezouataFlock } from '../creature/fezouata.ts';
@@ -11,11 +12,12 @@ import type { Body } from '../world/apart.ts';
 import type { FezouataCompany, Net } from '../world/fezouata.ts';
 
 /** Food per meal, how long the last journey is, and how many meals the bloom asks for. */
-const MEAL = 1.7, JOURNEY = 8000, FEAST = 14;
+const WHIRLS = 1, TASTES = 2, /** How long a small bloom lasts, and the pause before the next, in seconds. */ LASTS = 60, WAIT = 14, MEAL = 1.7, JOURNEY = 8000, FEAST = 14;
 
 /** One life as Aegirocassis: it sweeps drifting clouds of food with its net, hides in them while small, and at last crosses the open sea to a great bloom. */
 export class AegirocassisLife extends FezouataLife {
   readonly id = 'aegirocassis'; readonly buttons = { swim: 'Up', dig: 'Down', action: 'Net', dash: '' }; readonly keys = 'F net, Space up, E down'; readonly life: Life; readonly feeder = new Feeder(20); private art = fezouataFlock('aegirocassis', 1, 1.6); private net: Net = { x: 0, y: 0, z: 0, reach: 11, pull: 0, slow: 1 }; private was = false; private empty = 0; private hum = 0; private place = { x: 0, z: 0, feast: 0, far: 0 }; private shown = new THREE.Vector3();
+  protected override readonly lesson = new Lesson('aegirocassis'); /** How well it whirls the food together, 0 to 1. */ private whirl = 0; private bend = 0; /** A bloom that comes and goes. */ private treat = { x: 0, z: 0, left: 0, wait: 0, in: 0 };
   readonly player: Self; override readonly roam = { near: 20, far: 200, edge: 8200 };
   constructor(sea: Sea<FezouataCompany>, saved: Partial<Saved> | null) { super(sea, ['falciscaris', 'scorpion']); this.life = new Life(saved, AEGIROCASSIS_STAGES); const f = this.feeder, position = new THREE.Vector3(); this.player = { position, get yaw() { return f.yaw; }, set yaw(v: number) { f.yaw = v; }, get altitude() { return position.y - sea.terrain.height(position.x, position.z); } }; this.root.add(this.art.mesh); this.begin(true); }
   get view() { return { position: this.player.position, yaw: this.feeder.yaw, scale: this.life.length / 5.8, steps: 0, weight: 0, digging: 0, swimming: clamp(this.feeder.speed / (30 * this.feeder.quick)) * 0.6 }; }
@@ -28,6 +30,20 @@ export class AegirocassisLife extends FezouataLife {
   }
   override forage() { const C = this.sea.community, p = this.player.position; let best = null as { x: number; y: number; z: number } | null, d = 1e9; for (const c of C.clouds.near(p, C.time)) if (!c.silt && c.rich > 0.5) c.nodes.forEach((n, i) => { const l = Math.hypot(n.x - p.x, (n.y - p.y) * 2, n.z - p.z) / Math.max(0.2, c.left[i]); if (l < d) { d = l; best = n; } }); return best; }
 
+  protected override freshest() { return this.life.stage === WHIRLS ? this.forage() : null; }
+  /** At its third size far-off blooms draw it. Each one fades after a while, and another begins elsewhere. */
+  private lured(dt: number): number {
+    const T = this.treat, C = this.sea.community, p = this.player.position, S = C.clouds.S; if (this.life.stage !== TASTES || this.quest || C.changing) { if (T.left > 0) { T.left = 0; C.clouds.extra.length = 0; } if (!this.quest) this.aim = null; T.wait = 5; return 1; }
+    if (T.left <= 0) { this.aim = null; if ((T.wait -= dt) > 0) return 1; const a = Math.atan2(-p.x, -p.z) + (Math.random() - 0.5) * (Math.hypot(p.x, p.z) > 3000 ? 1.5 : 6.28), d = S * 720; Object.assign(T, { x: p.x + Math.sin(a) * d, z: p.z + Math.cos(a) * d, left: LASTS, in: 0 }); C.clouds.bloom(T.x, T.z, 3); this.sea.sound.cue('find'); }
+    T.left -= dt; if (T.left < 9) for (const c of C.clouds.extra) for (let n = 0; n < c.left.length; n++) c.left[n] *= Math.exp(-0.45 * dt); if (T.left <= 0) { T.wait = WAIT; C.clouds.extra.length = 0; this.aim = null; return 1; }
+    const far = Math.hypot(T.x - p.x, T.z - p.z), near = far < S * 330; this.aim = near ? null : { way: Math.atan2(T.x - p.x, T.z - p.z), label: `Bloom, fades in ${Math.ceil(T.left)} s` }; if (!near) return 1; if (this.feeder.rate > 0.1 && (T.in += dt) > 2) this.lesson.used(); return 2;
+  }
+  /** Circling in a thick cloud gathers the food. It has to keep turning the same way. */
+  private spin(dt: number): number {
+    const f = this.feeder, most = 1.2 / f.slow, way = Math.sign(f.turn); if (way !== this.bend) { this.bend = way; this.whirl *= 0.3; } const on = this.life.stage >= WHIRLS && Math.abs(f.turn) > most * 0.42 && f.rate > 0.08;
+    this.whirl = clamp(this.whirl + dt * (on ? 0.45 : -0.7)); if (this.whirl > 0.9 && this.life.stage === WHIRLS) this.lesson.used(); return 1 + 1.6 * this.whirl;
+  }
+
   protected live(dt: number, playing: boolean): void {
     const { life, feeder: f, sea } = this, C = sea.community, c = sea.controls, i = c.read(), p = this.player.position, able = playing && life.alive && !this.dying;
     // Whatever pushed it since the last frame has moved it.
@@ -36,10 +52,10 @@ export class AegirocassisLife extends FezouataLife {
     if (this.dying) { f.y = damp(f.y, f.low, 0.45, dt); f.open = false; f.net = damp(f.net, 0.2, 1, dt); f.speed = damp(f.speed, 0, 0.5, dt); f.x += Math.sin(f.yaw) * f.speed * dt; f.z += Math.cos(f.yaw) * f.speed * dt; f.phase += dt * 0.5; } else if (life.alive) f.update(dt, able ? { x: i.x, z: i.z, up: (i.swim ? 1 : 0) - (i.dig ? 1 : 0) } : { x: 0, z: 0, up: 0 }, C.clouds, C.time, able); else { f.y = Math.max(f.low, f.y - dt * 3 * f.quick); f.net = damp(f.net, 0.3, 1, dt); }
     const S = C.storm, deep = C.buried(f.y); f.clog = clamp(f.clog + deep * f.net * dt * 0.16); const push = S.push * (0.25 + deep) * 13 * f.quick; f.x += S.x * push * dt; f.z += S.z * push * dt; p.set(f.x, f.y, f.z); sea.far(p, 0); f.x = p.x; f.z = p.z; this.shown.copy(p);
     const m = f.mouth, t = C.clouds.taste(p, C.time); Object.assign(this.net, m, { reach: f.length * 0.55, pull: f.net * clamp(f.speed / (10 * f.quick)) * (life.alive ? 1 : 0), slow: f.slow }); C.nets.length = 0; C.nets.push(this.net); for (const d of C.drift.near()) if (d.net > 0.3) C.nets.push({ x: d.x + Math.sin(d.yaw) * d.length * 0.42, y: d.y, z: d.z + Math.cos(d.yaw) * d.length * 0.42, reach: d.length * 0.5, pull: d.net * 0.5, slow: Math.pow(d.length / 20, 0.36) });
-    this.hidden = life.length < 120 && t.thick > 0.3; this.state = this.hidden ? 'Hidden in the cloud' : f.shaking > 0 ? 'Shaking the net clean' : f.clog > 0.55 ? 'Net clogged' : f.fuel < 0.2 ? 'Starving' : ''; life.energy = f.fuel; this.hum = damp(this.hum, able ? f.rate : 0, 8, dt); sea.sound.flow(clamp(this.hum * 1.6), clamp(this.hum)); if (!able) return;
+    this.hidden = life.length < 120 && t.thick > 0.3; this.state = this.hidden ? 'Hidden in the cloud' : f.shaking > 0 ? 'Shaking the net clean' : f.clog > 0.55 ? 'Net clogged' : f.fuel < 0.2 ? 'Starving' : this.whirl > 0.4 ? 'Whirling up food' : ''; life.energy = f.fuel; this.hum = damp(this.hum, able ? f.rate : 0, 8, dt); sea.sound.flow(clamp(this.hum * 1.6), clamp(this.hum)); if (!able) return;
     if (f.fuel <= 0 && !sea.calm) { if (this.empty === 0) sea.hud.tip('You have used up everything you had stored. Find a thick cloud quickly.', 6); this.empty += dt; if (this.empty > 20) this.kill('Starved', `<p>A net this large only pays where the food is thick.</p><p>${life.stage > 1 ? 'The larger you grow, the more you need. ' : ''}How long it could go without food is not known, so this end is our guess.</p>${GUESS}`); } else this.empty = Math.max(0, this.empty - dt * 4);
-    this.part += f.rate * dt / (MEAL * (1 + 0.12 * life.stage)); while (this.part >= 1) { this.part--; this.fed(); if (this.quest === 1 && this.near) this.place.feast++; }
-    if (life.ready && !C.changing) { life.grow(); this.part = 0; C.cast(life.now.length, p, life.stage >= 2); this.bigger('Grown', [``, ` You are too long to hide well now. Cross open water with the net shut.`, ` Nothing here hunts you any more. Now it is hunger that hurries you: thin, pale clouds are not worth the effort.`, ``][life.stage]); }
+    const gain = this.spin(dt) * this.lured(dt); f.fuel = Math.min(1, f.fuel + f.rate * (gain - 1) * 0.02 * dt); this.part += f.rate * gain * dt / (MEAL * (1 + 0.12 * life.stage)); while (this.part >= 1) { this.part--; this.fed(); if (this.quest === 1 && this.near) this.place.feast++; }
+    if (life.ready && !C.changing) { life.grow(); this.part = 0; C.cast(life.now.length, p, life.stage >= 2); this.bigger('Grown', [``, ` A larger hunter has its eye on you now. Cross open water with the net shut.`, ` Nothing here hunts you any more. Now it is hunger that hurries you.`, ``][life.stage]); }
     if (this.quest === 1) this.travel();
   }
   private get near(): boolean { const p = this.player.position; return Math.hypot(this.place.x - p.x, this.place.z - p.z) < 420 * spread(210); }
@@ -59,7 +75,7 @@ export class AegirocassisLife extends FezouataLife {
   protected advice(threat: number): string {
     const { life, feeder: f } = this, C = this.sea.community, net = key('F', 'Net'); if (threat > 0.3) return this.hidden ? 'It cannot see you in here. Stay in the thick of the cloud.' : 'Hide in the nearest cloud.'; if (f.clog > 0.5) return `Your net is clogged. Press ${net} to shut it and shake it clean, then ${net} again to open it.`; if (C.buried(f.y) > 0.3) return `Climb above the silt. Hold ${key('Space', 'Up')}.`;
     if (!f.open && f.shaking <= 0) return f.rate === 0 && C.clouds.taste(f.mouth, C.time).food > 0.15 ? `Food all round you. Press ${net} to open the net.` : `Net shut: you swim faster, but catch nothing. ${net} opens it.`; if (this.quest === 1) return this.near ? `Feed at the bloom: ${this.place.feast} of ${FEAST}` : 'Follow the arrow to the bloom, and feed on the thick clouds you pass.'; if (life.adult) return 'You are full grown.';
-    if (life.stage === 0 && life.food < 2) return 'Swim along the middle of the cloud. Food flows into your net as you move.'; if (life.stage === 0 && life.food < 5) return 'Follow the bend of the cloud. The hum rises where food is thick.'; if (life.stage === 0 && life.food < 9) return `Clouds drift at three heights. Hold ${key('Space', 'Up')} to rise, and ${key('E', 'Down')} to sink.`; if (f.rate < 0.02 && f.fuel < 0.35) return 'Look for the floating colonies: they gather where the food is thickest.'; if (life.stage === 1 && life.food < 4) return `Between clouds, shut the net with ${net} to swim faster.`; return '';
+    if (life.stage === 0 && life.food < 2) return 'Swim along the middle of the cloud. Food flows into your net as you move.'; if (life.stage === 0 && life.food < 5) return 'Follow the bend of the cloud. The hum rises where food is thick.'; if (life.stage === 0 && life.food < 9) return `Clouds drift at three heights. Hold ${key('Space', 'Up')} to rise, and ${key('E', 'Down')} to sink.`; if (f.rate < 0.02 && f.fuel < 0.35) return 'Look for the floating colonies: they gather where the food is thickest.'; if (life.stage === 1 && !this.lesson.open && life.food < 14) return `Between clouds, shut the net with ${net} to swim faster.`; return '';
   }
   protected draw(): void { const { feeder: f, life } = this, L = f.length, shake = f.shaking > 0 ? 0.1 * Math.sin(f.shaking * 40) : 0, roll = life.alive ? clamp(-f.turn * 0.35 * f.slow, -0.4, 0.4) : 0.5, bend = clamp(-f.turn * 0.12, -0.16, 0.16); this.art.set(0, this.player.position, L, f.yaw, f.pitch, f.phase * 2.4, life.alive ? 0.55 + 0.4 * clamp(f.speed / (20 * f.quick)) : 0.05, f.net + shake, bend, roll); }
 }
