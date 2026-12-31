@@ -10,6 +10,8 @@ const guess = (text: string): Note => ({ text, evidence: 'guess' });
 const NESTS = { met: 'It follows you now. Lead it to the quiet spot.', laid: 'Eggs are buried here.', coming: 'Something has smelled the eggs, and is coming to dig them up. Go straight at it.', chased: 'It is running from you. The eggs are safe for now.', robbed: 'A nest was dug up and eaten. Bury another one.' };
 const SCHOOL = { joined: 'They are following you. Do not go too fast for them.', ground: 'There is plenty of food here. Your group spreads out to feed.', watched: 'A hunter is taking aim at one of your group. Swim straight at it.', saved: 'You spoiled its aim, and it is leaving.', taken: 'It caught one of your group. Stay closer to them.' };
 const DUEL = { met: 'This place is taken, by one as big as you. It will not leave without a fight.', rear: 'It is about to charge. Move sideways!', dodged: 'It missed you and is out of breath. Go at it now!', struck: 'You struck it, and it backs off. It will be quicker next time.', beaten: 'It knocked you aside. Wait until it rears up, then move sideways.', won: 'It has had enough. The feeding ground is yours.' };
+const STORM = { torn: 'The wave tore at your legs. Shut yourself before the next one gets here.', hollow: 'You reached a quiet hollow. Catch your breath.' };
+const MOULTING = { full: 'You are full, and your skin is getting tight. Find shelter.', missed: 'Not yet. Wait for the rings to meet.', free: 'You are out, a little bigger than before.', looks: 'It is looking up. Hold still!', seen: 'It saw you move!', beaten: 'It knocked you back towards your old skin. Go only while it is busy.', away: 'It has lost you, and your new skin is hardening.' };
 const eggs = guess('That a pair buried eggs in several places and guarded them is our guess. The eggs in the game are drawn much too large, or you could not see them.');
 const fight = guess('No fossil shows two of them fighting over a place to feed. This fight is our guess.');
 
@@ -53,14 +55,14 @@ export const LEGACIES: Record<string, Tale> = {
     title: 'The feeding ground is yours', done: '<p>Your rival has gone, and the swarms of the deeper water are yours.</p>', proof: [fight], fossil: 'Before the flood came, you won a feeding ground from a rival.',
   },
   agnostus: {
-    button: 'Gather the young ones', about: 'Your kind lives here in huge numbers. Gather the young ones, and lead them to good grazing.', news: { ...SCHOOL, watched: 'The long shadow is taking aim at a young one. Swim straight at it.' },
-    title: 'The young ones are fed', done: '<p>{n} young <i>Agnostus</i> have grazed their fill, and the long shadow has moved on.</p>',
-    proof: [{ text: 'Whole layers of this rock are packed with its shields.', evidence: 'fossil', source: ['Eriksson and Horn, 2017', 'https://doi.org/10.1016/j.earscirev.2017.08.004'] }, guess('That they kept together while alive, and that big ones led the young, is our guess.')], fossil: 'Before the mud came, you led the young ones to food.',
+    button: 'Ride out the great storm', about: 'The biggest storm of your life is on its way, and the mud here is going bad. You are the one animal here that can shut itself up like a ball. Let the waves roll you to clean ground.', news: STORM,
+    title: 'You rode out the storm', done: '<p>The waves have rolled you from hollow to hollow, and the water is growing quiet. Here the mud is clean, and there is plenty to graze on.</p>',
+    proof: [{ text: 'It could fold up until its two shields closed tightly on each other, with everything soft inside.', evidence: 'fossil', source: ['Eriksson and Horn, 2017', 'https://doi.org/10.1016/j.earscirev.2017.08.004'] }, { text: 'On this very hill its empty shields lie lined up by a current, among layers that storms probably laid down.', evidence: 'fossil', source: ['Terfelt, 2003', 'https://app.pan.pl/archive/published/app48/app48-409.pdf'] }, guess('That it let the waves roll it along, and held on to the mud when they ran back, is our guess.')], fossil: 'Before the mud came, you rode out the greatest storm of your life.',
   },
   rehbachiella: {
-    button: 'Lead others of your kind', about: 'There are others like you in the water. Gather them, and lead them to a thick cloud of food.', news: SCHOOL,
-    title: 'Your swarm is fed', done: '<p>{n} <i>Rehbachiella</i> have eaten their fill, and <i>Cambropachycope</i> has gone to look elsewhere.</p>',
-    proof: [guess('Many small crustaceans swarm today. Whether <i>Rehbachiella</i> did is not known, so this swarm is our guess.')], fossil: 'Before the mud came, you led a swarm of your kind to food.',
+    button: 'Shed your last skins', about: 'Your last limbs are only stumps, so you are not done growing. Moult three more times, and become what nobody has ever found.', news: MOULTING,
+    title: 'Bigger than any ever found', done: '<p>You have shed your skin three more times, and your last limbs are whole. <i>Cambropachycope</i> got nothing but an empty skin.</p>',
+    proof: [{ text: 'It grew in more than thirty steps, and even the largest one found still had unfinished limbs.', evidence: 'fossil', source: ['Walossek, 1993', 'https://foreninger.uio.no/ngf/FOS/pdfs/F&S_32.pdf'] }, guess('The grown animal is not known. How big it got, where it moulted, and that a hunter came for its empty skin is our guess.')], fossil: 'Before the mud came, you outgrew every other one ever found.',
   },
   henningsmoenicaris: {
     button: 'Win a hunting ground', about: 'The best place to hunt belongs to another of your kind, as big as you. Take it.', news: DUEL,
