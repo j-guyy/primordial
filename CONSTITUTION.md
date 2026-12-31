@@ -11,7 +11,7 @@ If an idea for a level doesn't serve this sentence, it doesn't go in, however go
 ## The principles
 
 1. **One living world per place.** All playable animals share the same surroundings, with the usual view and controls. No mazes, puzzles or separate game modes.
-2. **Evidence first, guesses labelled.** Animals, plants and places fit their exact time. A guess may stay if the game says it is one.
+2. **Evidence first, guesses labelled.** Animals, plants and places fit their exact time. A guess may stay if the game says it is one. The newest evidence decides, and an idea it has disproved is never told as fact (see "Keeping up with the science").
 3. **Every creature has its own life.** Others eat, rest, hide and hunt each other. A hunter comes for you until you hide or get away, then goes after something else.
 4. **Every life plays differently.** You choose between animals. Each has its own way to feed, hide and finish, and each size plays differently. No finale repeats another.
 5. **Every place earns its spot.** Places in one period differ clearly from each other, and each is well researched.
@@ -26,9 +26,18 @@ If an idea for a level doesn't serve this sentence, it doesn't go in, however go
 
 ### When two principles pull apart
 
-1. Never contradict the evidence.
+1. Never tell the player something the evidence contradicts as if it were true.
 2. Where the evidence is silent, choose what is most fun, and label it as a guess.
 3. If a beautiful effect makes the game stutter or hides what the player needs to see, cut the effect.
+
+### Keeping up with the science
+
+> "When in doubt, always refer to the latest scientific evidence if we need to disprove old theories. We want to keep this up to date with the latest findings, and sometimes if old data gets disproven, we should make an effort not to treat it as fact. But if it adds to the gameplay, just make a note of that." (Justin, 31 December 2026)
+
+- **Look for the newest study** before writing or changing what the game says about an animal, a place or an event, and give it as the source.
+- **When a newer study disproves an idea,** the game stops telling it as fact, everywhere it appears: cards, endings, "What was real?" and the tree of life.
+- **When scientists still disagree,** say so in a line and name both sides. One new study does not settle a question by itself.
+- **When a disproved idea makes the game better to play,** it may stay, with a note where the player learns about the animal: what was once thought, what is thought now, and that we kept it for the game.
 
 ## The graphics standard
 
@@ -44,7 +53,7 @@ The goal is a game that looks like a AAA title and runs in the browser. The Burg
 
 ## The check before a level goes live
 
-1. **Plan:** the level's plan answers each principle in a line, and a fresh reviewer checks the science.
+1. **Plan:** the level's plan answers each principle in a line, and a fresh reviewer checks the science against the newest studies.
 2. **Rough piece:** a small part is playable inside the real game before the rest is built. If it isn't fun, the plan changes.
 3. **Play tests:** whole lives are played by a careful, a careless and a clumsy test player, and with phone controls.
 4. **Side by side:** pictures and short clips are set next to the Burgess Shale. Someone who didn't build the level lists anything weaker, and it gets fixed.

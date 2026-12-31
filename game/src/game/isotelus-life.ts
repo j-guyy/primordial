@@ -123,7 +123,7 @@ export class IsotelusLife extends OhioLife {
     const threat = this.hunted(dt, me, speed, rolled, playing);
     for (const s of this.sheds) if ((s.userData.age += dt) > 240) { this.root.remove(s); this.sheds.splice(this.sheds.indexOf(s), 1); break; }
     if (life.soft === 0 && life.stage > 0 && this.once('hard' + life.stage)) { if (this.time > 5) hud.tip('Your new shell has hardened.', 4); journal.learn(this.id, 3); if (life.adult && this.finish === 0) this.finish = 2.5; }
-    if (this.finish > 0 && (this.finish -= dt) <= 0) { this.finish = -1; this.grown(`<p>You are 37 cm long, as long as the largest complete <i>Isotelus</i> found in Ohio. You had ${life.eaten} meals and were eaten ${life.deaths === 1 ? 'once' : `${life.deaths} times`} on the way.</p><p>With a hard shell this thick, the hunters leave you alone now. Nothing on the sea floor here is wider than you.</p>`, 'Keep exploring'); }
+    if (this.finish > 0 && (this.finish -= dt) <= 0) { this.finish = -1; this.grown(`<p>You are 37 cm long, as long as a famous whole <i>Isotelus</i> found in Ohio. You had ${life.eaten} meals and were eaten ${life.deaths === 1 ? 'once' : `${life.deaths} times`} on the way.</p><p>With a hard shell this thick, the hunters leave you alone now. Nothing on the sea floor here is wider than you.</p>`, 'Keep exploring'); }
     this.show(threat.level, threat.angle);
   }
   /** Running over a small trilobite before it has rolled up. */

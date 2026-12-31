@@ -18,7 +18,7 @@ import { PLACES, type Place } from './places.ts';
 export const OLDEST = 538;
 export interface Age { name: string; from: number; to: number; color: string; tale: string }
 export const AGES: Age[] = [
-  { name: 'Cambrian', from: 538.8, to: 486.85, color: '#5f8a5a', tale: 'Most of the big groups of animals appear, and nearly all of them live in the sea. The land is bare rock and sand.' },
+  { name: 'Cambrian', from: 538.8, to: 486.85, color: '#5f8a5a', tale: 'Most of the big groups of animals appear, and nearly all of them live in the sea. No plants grow on land yet, at most thin crusts of tiny living things.' },
   { name: 'Ordovician', from: 486.85, to: 443.1, color: '#2f8f7f', tale: 'High, warm seas cover much of the continents and fill with shells. The first small plants reach the land. It ends in an ice age and a mass extinction.' },
   { name: 'Silurian', from: 443.1, to: 419.62, color: '#7fae9f', tale: 'Life recovers in warm seas, and fish with jaws spread. On land, small plants with veins stand up along the water. The oldest known traces of wildfire are from this time.' },
   { name: 'Devonian', from: 419.62, to: 358.86, color: '#b98a4a', tale: 'Fish of every kind fill the seas. The first forests grow, and animals with four legs appear.' },
