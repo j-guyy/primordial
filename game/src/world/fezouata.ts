@@ -1,3 +1,4 @@
+import { bed } from '../core/thrift.ts';
 import { Garden } from './garden.ts';
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -240,7 +241,7 @@ export function buildFezouata(terrain: Terrain, density: number): { group: THREE
   const lay = (shape: THREE.BufferGeometry, most: number, sink: number, cell: number, each: number, size: [number, number], likes: (z: Zone) => number, inner?: number, tilt?: number) => { const t = new Strewn(terrain, shape, skin, Math.round(most * K), { cell, each, seed: wide.length * 31 + 7, size, likes, sink, inner, tilt }); wide.push(t); group.add(t.mesh); };
   lay(patch([stalk], 17, 27, [3, 6], 1, 0.42), 330, 0, 54, 1, [0.8, 1.4], (z) => z.meadow * 0.95 + 0.012); lay(patch([...tubes, tubes[0], spiny], 12, 24, [5, 13], 2), 260, 0, 70, 1, [0.8, 1.5], (z) => z.meadow * 0.7 + 0.03 * (1 - z.scour)); lay(patch([disc], 7, 30, [6, 9.5], 3, 0.02), 130, 0, 110, 1, [0.8, 1.2], (z) => (1 - z.sand) * (1 - z.scour) * (0.12 + 0.4 * z.meadow));
   lay(patch([cone, cone, lid, lid, lid], 15, 34, [2.4, 6], 4, 0.07), 170, 0, 86, 1, [0.8, 1.4], (z) => z.shells * 0.85); lay(plain(fallenShield(new Kit(low ? 0.6 : 1))), 24, 0.07, 640, 1, [34, 78], (z) => 0.5 + 0.4 * z.scour, 760, 0.16); lay(plain(shedSkin(new Kit(low ? 0.5 : 0.8))), 40, 0.02, 400, 1, [19, 30], (z) => 0.42 - 0.3 * z.scour);
-  for (const t of things) group.add(t.mesh); const sheet = new Sheet(), company = new FezouataCompany(terrain, solids, low), S = company.storm; group.add(sheet.mesh, company.painter.group, company.crumbs.mesh, company.glints.mesh, company.marks.mesh, company.mud.mesh); let before = performance.now(), inside = 0, eyeY = 0;
+  for (const t of things) { group.add(t.mesh); bed(t.mesh); } for (const t of wide) bed(t.mesh); const sheet = new Sheet(), company = new FezouataCompany(terrain, solids, low), S = company.storm; group.add(sheet.mesh, company.painter.group, company.crumbs.mesh, company.glints.mesh, company.marks.mesh, company.mud.mesh); let before = performance.now(), inside = 0, eyeY = 0;
   return { group, obstacles, solids, company, garden,
     update(eye, me) {
       const now = performance.now(), dt = Math.min(0.05, (now - before) / 1000); before = now; eyeY = eye.y; const big = me.scale, blind = veil.on.value; things.forEach((t, i) => t.update(eye, clamp((i < 2 ? 170 : 95) * Math.pow(Math.max(0.4, big), 0.6), 60, i < 2 ? 620 : 260)));

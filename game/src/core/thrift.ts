@@ -1,0 +1,116 @@
+import * as THREE from 'three/webgpu';
+
+/**
+ * Drawing no more than can be seen. Crowds of animals and beds of plants are drawn in one call each, so the graphics card would work through every
+ * one of them, also those behind the lens, and give one that covers ten dots as many triangles as one that fills the screen. Just before each
+ * picture, `sight.look` lets every crowd sort itself: who is in view, and how fine each has to be. Shapes only get simpler where the difference is
+ * smaller than about one dot of the screen. Pictures of other scenes, such as the turntable and the fossils, leave everything whole.
+ */
+export interface Thrifty { readonly mesh: THREE.Mesh; thin(): void }
+/** How far one point of a shape may move, in dots of the screen, and how fine the simpler shapes are, as a share of the whole. */
+const SLACK = 1.1, STEPS = [0.012, 0.03, 0.07];
+
+class Sight {
+  readonly eye = new THREE.Vector3(); /** Everything closer than this is kept, as its shadow may fall into the picture. */ near = 40; /** Dots of the screen per unit of size, at a distance of 1. */ dots = 1000;
+  /** Draws everything whole, for tools/cost.cjs to compare with. */ whole = false;
+  private frustum = new THREE.Frustum(); private m = new THREE.Matrix4(); private ball = new THREE.Sphere(); private all = new Set<WeakRef<Thrifty>>(); private kept = new WeakMap<THREE.Mesh, Thrifty[]>();
+  /** Known only as long as its mesh is: an animal that was built for one picture is forgotten with it. */
+  add(t: Thrifty): void { this.all.add(new WeakRef(t)); const k = this.kept.get(t.mesh); if (k) k.push(t); else this.kept.set(t.mesh, [t]); }
+  look(scene: THREE.Scene, camera: THREE.PerspectiveCamera, high: number): void {
+    camera.updateMatrixWorld(); this.eye.setFromMatrixPosition(camera.matrixWorld); this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth); this.dots = (camera.projectionMatrix.elements[5] * high) / 2;
+    for (const ref of this.all) { const t = ref.deref(); if (!t) { this.all.delete(ref); continue; } let o: THREE.Object3D | null = t.mesh, on = true; for (; o.parent; o = o.parent) on &&= o.visible; if (on && o === scene) t.thin(); }
+  }
+  /** How fine something here has to be, from 0 for whole, or -1 if it is out of view. `size` is how big the unit of its shape is, `far` how many units it reaches from this point. */
+  judge(x: number, y: number, z: number, size: number, far: number): number {
+    if (!(size > 0)) return -1; if (this.whole) return 0; const b = this.ball, r = b.radius = size * far; b.center.set(x, y, z); const d = b.center.distanceTo(this.eye) - r;
+    if (d > this.near && !this.frustum.intersectsSphere(b)) return -1;
+    return this.fine(d, r);
+  }
+  /** The same for something that is certainly in view, `d` away and reaching `r` from its middle. */
+  fine(d: number, r: number): number { if (this.whole) return 0; const may = (SLACK * Math.max(d, 1e-3)) / (r * this.dots); let k = 0; while (k < STEPS.length && STEPS[k] <= may) k++; return k; }
+  /** Whether any of a round patch of ground is in view. */
+  sees(b: THREE.Sphere): boolean { return this.whole || this.frustum.intersectsSphere(b); }
+}
+export const sight = new Sight();
+
+/** How far the points of a shape reach from its middle. */
+export function extent(g: THREE.BufferGeometry): number { const p = g.attributes.position; let r = 0; for (let i = 0; i < p.count; i++) r = Math.max(r, Math.hypot(p.getX(i), p.getY(i), p.getZ(i))); return r; }
+const made = new WeakMap<object, THREE.BufferGeometry[]>();
+/**
+ * A simpler shape out of the same points: those that lie together, face the same way and move together become one. The two sides of a thin leg face
+ * different ways, so it never vanishes. Nothing is copied but the list of triangles.
+ */
+export function simpler(g: THREE.BufferGeometry, step: number): THREE.BufferGeometry {
+  if (step < 1) return g; const key = g.attributes.position; let list = made.get(key); if (!list) made.set(key, list = []); if (list[step]) return dressed(g, list[step]);
+  const p = g.attributes.position, n = g.attributes.normal, part = g.attributes.aBone, pivot = g.attributes.aPivot, ix = g.index, count = ix ? ix.count : p.count, cell = STEPS[step - 1] * extent(g) || 1, first = new Map<string, number>(), to = new Int32Array(p.count).fill(-1), out: number[] = [];
+  const of = (i: number): number => {
+    if (to[i] >= 0) return to[i]; const q = (v: number) => Math.round(v / cell), k = `${q(p.getX(i))} ${q(p.getY(i))} ${q(p.getZ(i))} ${n ? (n.getX(i) > 0 ? 1 : 0) + (n.getY(i) > 0 ? 2 : 0) + (n.getZ(i) > 0 ? 4 : 0) : 0} ${part ? part.getX(i) : pivot ? `${pivot.getX(i).toFixed(3)} ${pivot.getY(i).toFixed(3)} ${pivot.getZ(i).toFixed(3)}` : 0}`;
+    let f = first.get(k); if (f === undefined) first.set(k, f = i); return to[i] = f;
+  };
+  for (let t = 0; t < count; t += 3) { const a = of(ix ? ix.getX(t) : t), b = of(ix ? ix.getX(t + 1) : t + 1), c = of(ix ? ix.getX(t + 2) : t + 2); if (a !== b && b !== c && c !== a) out.push(a, b, c); }
+  const s = new THREE.BufferGeometry(); s.setIndex(new THREE.BufferAttribute(new Uint32Array(out), 1)); list[step] = s; return dressed(g, s);
+}
+/** The points of one shape with the triangles of another. */
+function dressed(g: THREE.BufferGeometry, by: THREE.BufferGeometry): THREE.BufferGeometry { const s = (g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(); for (const k in g.attributes) s.setAttribute(k, g.attributes[k]); s.setIndex(by.index); s.boundingSphere = g.boundingSphere; s.boundingBox = g.boundingBox; s.userData = g.userData; return s; }
+
+/** Shares one crowd out over the whole shape and its simpler ones. The animals of a crowd are known by `stride` numbers each. */
+export class Shares {
+  private meshes: THREE.Mesh[] = []; private packs: THREE.InstancedBufferAttribute[] | THREE.InstancedInterleavedBuffer[] = []; private n = [0, 0, 0, 0]; readonly far: number;
+  private mesh: THREE.Mesh; private stride: number; private dress: (g: THREE.InstancedBufferGeometry, count: number) => any;
+  /** `dress` gives a shape its own list of who is drawn, and returns that list. */
+  constructor(mesh: THREE.Mesh, own: any, stride: number, dress: (g: THREE.InstancedBufferGeometry, count: number) => any) { this.mesh = mesh; this.stride = stride; this.dress = dress; this.far = extent(mesh.geometry); this.meshes[0] = mesh; this.packs[0] = own; }
+  begin(): void { this.n.fill(0); }
+  put(step: number, from: ArrayLike<number>, at: number): void {
+    if (!this.meshes[step]) {
+      const g = simpler(this.mesh.geometry, step) as THREE.InstancedBufferGeometry, m = new THREE.Mesh(g, this.mesh.material); this.packs[step] = this.dress(g, (this.packs[0] as any).array.length / this.stride);
+      m.castShadow = this.mesh.castShadow; m.receiveShadow = this.mesh.receiveShadow; m.renderOrder = this.mesh.renderOrder; m.frustumCulled = false; this.mesh.add(this.meshes[step] = m);
+    }
+    const a = (this.packs[step] as any).array as Float32Array, S = this.stride, o = this.n[step]++ * S; for (let i = 0; i < S; i++) a[o + i] = from[at + i];
+  }
+  end(): void { this.meshes.forEach((m, k) => { (m.geometry as THREE.InstancedBufferGeometry).instanceCount = this.n[k]; if (k) m.visible = this.n[k] > 0; if (this.n[k]) (this.packs[k] as any).needsUpdate = true; }); }
+}
+
+/** A cluster of still things, drawn whole or not at all: only how fine they are changes. */
+export function cluster(mesh: THREE.InstancedMesh): void {
+  const whole = mesh.geometry, far = extent(whole), shapes = [whole], a = mesh.instanceMatrix.array; let big = 0, version = -1;
+  sight.add({ mesh, thin() {
+    if (version !== mesh.instanceMatrix.version) { version = mesh.instanceMatrix.version; big = 0; for (let i = 0; i < mesh.count; i++) big = Math.max(big, Math.hypot(a[i * 16], a[i * 16 + 1], a[i * 16 + 2])); }
+    const b = mesh.boundingSphere, e = sight.eye; if (!b) return; const d = Math.max(0, b.center.distanceTo(e) - b.radius), k = sight.fine(d, big * far);
+    mesh.geometry = shapes[k] ??= simpler(whole, k);
+  } });
+}
+
+/** A bed of plants round the eye, whose owner now and then writes a new list: only those in view are drawn, each as fine as it needs to be. Their looks must not depend on their place in the list. */
+export function bed(mesh: THREE.InstancedMesh, /** Lists that go along with the places, as attributes of the shape. */ along: string[] = []): void {
+  const whole = mesh.geometry, far = extent(whole), most = mesh.instanceMatrix.count, sizes = along.map((n) => whole.attributes[n].itemSize), kept = new Float32Array(most * 16), keptAlong = sizes.map((s) => new Float32Array(most * s)), meshes = [mesh]; let count = 0, version = -1;
+  sight.add({ mesh, thin() {
+    if (version !== mesh.instanceMatrix.version) { count = mesh.count; kept.set(mesh.instanceMatrix.array); along.forEach((n, j) => keptAlong[j].set(whole.attributes[n].array)); }
+    const n = [0, 0, 0, 0];
+    for (let i = 0; i < count; i++) {
+      const o = i * 16, size = Math.max(Math.hypot(kept[o], kept[o + 1], kept[o + 2]), Math.hypot(kept[o + 4], kept[o + 5], kept[o + 6])), k = sight.judge(kept[o + 12], kept[o + 13], kept[o + 14], size, far); if (k < 0) continue;
+      let m = meshes[k]; if (!m) {
+        const g = simpler(whole, k); along.forEach((name, j) => g.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(most * sizes[j]), sizes[j]))); m = meshes[k] = new THREE.InstancedMesh(g, mesh.material, most);
+        m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; m.frustumCulled = false; m.renderOrder = mesh.renderOrder; mesh.add(m);
+      }
+      const to = n[k]++, a = m.instanceMatrix.array; for (let q = 0; q < 16; q++) a[to * 16 + q] = kept[o + q]; along.forEach((name, j) => { const S = sizes[j], t = m.geometry.attributes[name].array; for (let q = 0; q < S; q++) t[to * S + q] = keptAlong[j][i * S + q]; });
+    }
+    meshes.forEach((m, k) => { m.count = n[k]; if (k) m.visible = n[k] > 0; if (n[k]) { m.instanceMatrix.needsUpdate = true; for (const name of along) m.geometry.attributes[name].needsUpdate = true; } }); version = mesh.instanceMatrix.version;
+  } });
+}
+
+const wholes = new WeakMap<object, THREE.BufferGeometry>();
+/** The shape of a mesh before it was made simpler. */ export const wholeOf = (m: THREE.Mesh): THREE.BufferGeometry => wholes.get(m) ?? m.geometry;
+/** One jointed animal made of many meshes: none is drawn while it is out of view, and each is as fine as it needs to be. `reach` is how far it stretches from `at`, feelers and all, `half` how far its body does. Shapes that are written anew all the time are left whole. */
+export function jointed(group: THREE.Object3D, at: THREE.Object3D, reach: number, half: number): void {
+  const parts: { mesh: THREE.Mesh; shapes: THREE.BufferGeometry[]; far: number; still: boolean }[] = []; let first: THREE.Mesh | null = null;
+  group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !first) first = o as THREE.Mesh; }); if (!first) return;
+  sight.add({ mesh: first, thin() {
+    if (!parts.length) group.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const g = mesh.geometry; wholes.set(mesh, g); const still = (g.attributes.position as THREE.BufferAttribute).usage === THREE.StaticDrawUsage; parts.push({ mesh, shapes: [g], far: still ? extent(g) : 0, still }); });
+    const p = at.position, size = at.scale.x, seen = sight.judge(p.x, p.y, p.z, size, reach) >= 0, d = Math.max(0, p.distanceTo(sight.eye) - size * half);
+    for (const q of parts) {
+      q.mesh.layers.mask = seen ? 1 : 0; if (!seen || !q.still) continue; let big = size; const crowd = q.mesh as THREE.InstancedMesh;
+      if (crowd.isInstancedMesh) { const a = crowd.instanceMatrix.array; big = 0; for (let i = 0; i < crowd.count * 16; i += 16) big = Math.max(big, Math.hypot(a[i], a[i + 1], a[i + 2]), Math.hypot(a[i + 4], a[i + 5], a[i + 6]), Math.hypot(a[i + 8], a[i + 9], a[i + 10])); if (!(big > 0)) continue; }
+      const k = sight.fine(d, big * q.far); q.mesh.geometry = q.shapes[k] ??= simpler(q.shapes[0], k);
+    }
+  } });
+}
