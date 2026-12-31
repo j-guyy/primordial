@@ -17,6 +17,7 @@ export const BRANCHES: Record<string, Branch> = {
   animals: { from: '', name: 'Animalia', plain: 'All animals' },
   sponges: { from: 'animals', name: 'Porifera', plain: 'Sponges' },
   jellyfish: { from: 'animals', name: 'Medusozoa', plain: 'Jellyfish and their kin' },
+  corals: { from: 'animals', name: 'Anthozoa', plain: 'Corals and sea anemones' },
   twosided: { from: 'animals', name: 'Bilateria', plain: 'Animals with a left and a right side' },
 
   // The branch with the starfish and the fish.
@@ -25,6 +26,8 @@ export const BRANCHES: Record<string, Branch> = {
   halfchordates: { from: 'deuterostomes', name: 'Hemichordata', plain: 'Acorn worms and graptolites' },
   chordates: { from: 'deuterostomes', name: 'Chordata', plain: 'Animals with a stiff rod along the back' },
   vertebrates: { from: 'chordates', name: 'Vertebrata', plain: 'Fish and all animals with a backbone' },
+  jawedfish: { from: 'vertebrates', name: 'Gnathostomata', plain: 'Fish with jaws, and everything that came from them' },
+  bonyfish: { from: 'jawedfish', name: 'Osteichthyes and kin', plain: 'Bony fish, and all animals with four legs' },
 
   // The branch with the snails and the bristle worms.
   spiralians: { from: 'twosided', name: 'Spiralia', plain: 'Snails, clams, lamp shells and bristle worms' },
@@ -98,6 +101,10 @@ export const KIN: Record<string, Placed> = {
   promissum: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' },
   drepanoistodus: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' },
   amorphognathus: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' },
+  // The bay at Qujing
+  entelognathus: { from: 'jawedfish', unsure: 'It has the jaw bones of a bony fish and the armour of a placoderm. Most place it just before the bony fish and the sharks went separate ways.', source: ['Zhu and others, 2013', 'https://doi.org/10.1038/nature12617'] }, qilinyu: { from: 'jawedfish', unsure: 'It stands close to Entelognathus, just before the bony fish and the sharks went separate ways. The exact order is still argued about.' },
+  megamastax: { from: 'bonyfish', unsure: 'It was first seen as a relative of lungfish. A study of 2026 places it before all the bony fish alive today split up.', source: ['Nature, 2026', 'https://doi.org/10.1038/s41586-025-10008-y'] }, guiyu: { from: 'bonyfish', unsure: 'It was first seen as a relative of lungfish. Some newer studies place it before the bony fish of today split up.' },
+  spinyfish: { from: 'jawedfish', unsure: 'Most now count the spiny fish among the first relatives of the sharks, but those of this bay are known only from scraps.' }, kuantitrilobite: { from: 'trilobites' }, kuantibrachiopod: { from: 'lampshells' }, kuanticoral: { from: 'corals' },
 };
 /** Animals in the database that no scientist can place, because they are made up. */
 export const UNPLACED = ['shadow'];

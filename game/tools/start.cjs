@@ -1,7 +1,7 @@
 // The first minute as every animal: is its first meal in the picture, does the pause menu work, and is food kept? Pictures go to the folder given, if any.
-// node tools/start.cjs [cambrian|orsten|chengjiang|fezouata|ordovician] [folder] [phone]
+// node tools/start.cjs [cambrian|orsten|chengjiang|fezouata|ordovician|qujing] [folder] [phone]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const ANIMALS = { cambrian: ['olenoides', 'pikaia', 'anomalocaris'], orsten: ['henningsmoenicaris', 'rehbachiella', 'agnostus'], chengjiang: ['haikouichthys', 'fuxianhuia', 'amplectobelua'], fezouata: ['aegirocassis', 'ampyx', 'carcinosoma'], ordovician: ['isotelus', 'treptoceras', 'megalograptus'] };
+const ANIMALS = { cambrian: ['olenoides', 'pikaia', 'anomalocaris'], orsten: ['henningsmoenicaris', 'rehbachiella', 'agnostus'], chengjiang: ['haikouichthys', 'fuxianhuia', 'amplectobelua'], fezouata: ['aegirocassis', 'ampyx', 'carcinosoma'], ordovician: ['isotelus', 'treptoceras', 'megalograptus'], qujing: ['entelognathus'] };
 const [only, folder, phone] = process.argv.slice(2), dist = path.join(__dirname, '../dist'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 let bad = 0; const is = (what, ok, more = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what} ${more}`); };
 (async () => {

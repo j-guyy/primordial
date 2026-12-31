@@ -10,6 +10,7 @@ const load: Record<string, () => Promise<{ models(t: number): Record<string, () 
   cambrian: async () => (await import('../src/periods/cambrian.ts')).cambrian, chengjiang: async () => (await import('../src/periods/chengjiang.ts')).chengjiang,
   orsten: async () => (await import('../src/periods/orsten.ts')).orsten, ordovician: async () => (await import('../src/periods/ordovician.ts')).ordovician,
   fezouata: async () => ({ models: (await import('../src/periods/fezouata-models.ts')).fezouataModels }),
+  qujing: async () => ({ models: (await import('../src/periods/qujing-models.ts')).qujingModels }),
 };
 const SIDES: [number, number, number][] = [[0.75, 0.35, 1], [Math.PI / 2, 0.06, 1], [0.12, 0.16, 0.8], [0.02, 1.45, 1], [2.5, 0.4, 1]];
 /** Long shells that stand on end are laid at a slant on their cards, by this many radians. */

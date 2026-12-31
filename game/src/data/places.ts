@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480 and 445 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445 and 425 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -13,6 +13,9 @@
  * Its depth only colours the water; no source gives one that all agree on.
  *
  * Fezouata: this model puts it at about 75 S; others give 65 to 74 S, so the words say that estimates differ. Its depth is estimated at 30 to 150 m; 70 is used.
+ *
+ * Qujing: the map for 425 million years ago; another model puts it at about 2 S, so the words say that it is not settled. The coarse map has low land there, so the depth is set by hand, and only
+ * colours the water: the study of the rocks says below low tide, and gives no metres.
  *
  * Our guesses: the colours of the land, the clouds, the fine shape of every coast, and the time of day.
  */
@@ -85,6 +88,16 @@ export const PLACES: Record<string, Place> = {
       [4.2, 'The glowing line is the coast of today’s North America. The sea stands so high that most of it is under water.'],
       [9.2, 'We are going to a warm, shallow sea south of the equator, over what is now Ohio.'],
       [12.8, 'The water here is only about 20 to 25 metres deep, and storms can stir it to the bottom.'],
+    ],
+  },
+  qujing: {
+    map: 'qujing.png', age: 'About 423 million years ago', name: 'Qujing', today: 'Today: hills and lakes in Yunnan, China', level: 'qujing', million: 423, scene: 'A warm, green bay with thickets of coral, where fish have grown jaws, in what is now China.', lat: 9.05, lon: 129.93, depth: 35, side: 1.1, water: ['#7fae74', '#14301f'],
+    lands: [{ name: 'Gondwana', lat: -45, lon: 60 }],
+    words: [
+      [0.5, 'This is the Earth late in the Silurian. Small plants have begun to grow on wet land, and in the sea, fish have jaws.'],
+      [4.2, 'The glowing line is the coast of today’s Asia. South China is still a land of its own, in the tropics.'],
+      [9.2, 'This map puts our spot at 9° north. Another puts it just south of the equator, so that is not settled.'],
+      [12.8, 'We are going into a warm, shallow bay. The oldest fish with faces like ours swim there.'],
     ],
   },
 };

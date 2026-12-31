@@ -3,6 +3,7 @@ import { NEIGHBOURS } from './neighbours.ts';
 import { OHIO } from './ohio.ts';
 import { CHENGJIANG } from './chengjiang.ts';
 import { FEZOUATA } from './fezouata.ts';
+import { QUJING } from './qujing.ts';
 import { ORSTEN } from './orsten.ts';
 
 /** The creature database. Text is data, so a new period only needs a new list. */
@@ -71,6 +72,8 @@ export const BURGESS_SHALE: Creature[] = [
       { text: 'It lived in the mud and moved around in it.', evidence: 'inferred', source: ROM('ottoia-prolifica') },
       { text: 'Small cone-shaped animals called hyoliths are often found in its gut, swallowed whole. Small trilobites have been found there too.', evidence: 'fossil', source: ROM('ottoia-prolifica') },
       { text: 'It probably hunted, and it ate the dead too. One slab holds at least five of them around the body of a Sidneyia, and a second slab shows four.', evidence: 'inferred', source: ['Vannier, 2012', 'https://doi.org/10.1371/journal.pone.0052200'] },
+      { text: 'Some living priapulids rest upright in their burrows with the tip of the snout at the surface of the mud, or just above it.', evidence: 'inferred', source: ['Kesidis and others, 2019', 'https://doi.org/10.1098/rspb.2018.2505'] },
+      { text: 'In the game Ottoia looks out of its burrow in the same way, a little further, and pulls back when something hurries up to it. That is our guess.', evidence: 'guess' },
       { text: 'Trilobites eating it is our guess. Worm-hunting trilobites are known from Cambrian traces elsewhere, and the prey there may have been this kind of worm.', evidence: 'guess', source: TRACE },
     ],
     known: [
@@ -116,6 +119,6 @@ export const BURGESS_SHALE: Creature[] = [
   ...NEIGHBOURS,
 ];
 /** Every period together. The journal keeps them all, whichever level is open. */
-export const CREATURES: Creature[] = [...BURGESS_SHALE, ...CHENGJIANG, ...ORSTEN, ...FEZOUATA, ...OHIO];
+export const CREATURES: Creature[] = [...BURGESS_SHALE, ...CHENGJIANG, ...ORSTEN, ...FEZOUATA, ...OHIO, ...QUJING];
 
 export const EVIDENCE: Record<Evidence, string> = { fossil: 'Fossil evidence', inferred: 'Inferred', guess: 'Our guess' };

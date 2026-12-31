@@ -140,7 +140,7 @@ export class Dwellers {
       else { const jump = s.style === 'hop' ? Math.min(2.4, t.speed * 0.35) : 0; t.y = Math.max(floor + t.length * 0.45, damp(t.y, Math.min(floor + t.high + jump, Math.max(floor + 1, this.top - 2 - t.length)), jump ? 5 : 1.6, dt)); t.pitch = damp(t.pitch, clamp((t.y - old) / Math.max(dt, 1e-3) / 14, -0.5, 0.5), 5, dt); }
       if (d < far * 0.6 && s.style !== 'hop') this.solids.push(t, t.yaw, 0, t.length, BULK);
       t.phase += dt * (walks ? t.speed / t.length * 11 : 5 + 5 * Math.min(2, t.speed / (pace + 1)) / Math.sqrt(Math.max(0.5, t.length / 3)));
-      flock.set(i, t, t.length, t.yaw, t.pitch + nod, t.phase, walks ? clamp(t.speed / 2) : 0.55 + Math.min(0.8, t.speed / 40), 0, clamp(turn, -0.4, 0.4) * 0.25);
+      flock.set(i, t, t.length, t.yaw, t.pitch + nod, t.phase, walks ? clamp(t.speed / 2) : 0.55 + Math.min(0.8, t.speed / 40), t.act, clamp(turn, -0.4, 0.4) * 0.25);
     });
   }
 }

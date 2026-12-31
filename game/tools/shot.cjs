@@ -165,6 +165,8 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
   swim: { cam: [2.0, 0.05, 17], swim: 1.6 },
   wide: { cam: [0.2, 0.16, 32] },
   worm: { cam: [2.2, 0.45, 13], js: "const w=P.play.worms.list[0]; P.play.worms.put(w,P.animal.position.x+Math.sin(P.animal.yaw)*3.6,P.animal.position.z+Math.cos(P.animal.yaw)*3.6); w.state='out'; w.timer=99; w.wriggle=0.6" },
+  peek: { cam: [2.4, 0.22, 13], js: "const w=P.play.worms.list[0]; P.play.life.stage=1; P.play.life.length=3.8; P.play.begin(); P.play.worms.put(w,P.animal.position.x+Math.sin(P.animal.yaw)*4,P.animal.position.z+Math.cos(P.animal.yaw)*4); w.peeking=true; w.rest=99; w.up=1" },
+  dugup: { quick: 1, cam: [0.7, 0.3, 10], js: "const w=P.play.worms.list[0]; P.play.life.stage=1; P.play.life.length=3.8; P.play.begin(); P.step(1/60,30); P.play.worms.put(w,P.animal.position.x+Math.sin(P.animal.yaw)*1.6,P.animal.position.z+Math.cos(P.animal.yaw)*1.6); w.rest=99", hold: ['KeyE', 1.6] },
   burrow: { cam: [2.4, 0.3, 15], js: "P.play.worms.put(P.play.worms.list[0],P.animal.position.x+Math.sin(P.animal.yaw)*4,P.animal.position.z+Math.cos(P.animal.yaw)*4)" },
   hunt: { cam: [2.75, 0.2, 22], js: "const h=P.play.hunters[0],a=P.animal; h.body.place(a.position.x-Math.sin(a.yaw)*15,a.position.z-Math.cos(a.yaw)*15,a.yaw); h.mind.mood='chase'; h.mind.breath=9" },
   hunter: { cam: [-0.5, 0.3, 40], js: "const h=P.play.hunters[0],a=P.animal; h.body.place(a.position.x-Math.sin(a.yaw)*10,a.position.z-Math.cos(a.yaw)*10,a.yaw+0.35); h.mind.feed(99)" },
@@ -184,13 +186,20 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
   tgiant: { quick: 1, cam: [3.3, -0.12, 60], js: "P.choose('treptoceras'); const G=P.play,g=G.giant; G.life.stage=2; G.life.length=18; G.begin(true); g.begin(G.diver.x+Math.sin(G.diver.yaw+0.2)*95,G.diver.z+Math.cos(G.diver.yaw+0.2)*95,120,18); P.step(1/60,60)" },
   tseized: { quick: 1, cam: [2.4, -0.25, 60], js: "P.choose('treptoceras'); const G=P.play,g=G.giant; G.life.stage=2; G.life.length=18; G.begin(true); G.diver.y+=45; g.begin(G.diver.x+3,G.diver.z+2,120,18); g.sated=0; g.mood='reach'; g.timer=9; G.life.grace=0; P.step(1/60,70)" },
   tscorpion: { quick: 1, cam: [2.4, 0.2, 18], js: "P.choose('treptoceras'); const G=P.play,s=G.scorpions[0]; G.life.stage=2; G.life.length=18; G.begin(true); s.body.place(G.diver.x+Math.sin(G.diver.yaw)*32,G.diver.z+Math.cos(G.diver.yaw)*32,G.diver.yaw+3.1); s.mind.mood='chase'; s.mind.breath=9; P.step(1/60,25)" },
+  // The bay at Qujing.
+  bay: { quick: 0 }, bayIn: { js: "const C=P.community,t=C.bay.thickets[0],p=P.animal.position;p.set(t.x-14,p.y,t.z-10);P.animal.yaw=0.6", quick: 0 },
+  bayMid: { js: "P.play.life.stage=1;P.play.life.length=12;P.play.begin()", quick: 0 },
+  bayBig: { js: "P.play.life.stage=2;P.play.life.length=20;P.play.begin()", quick: 0 },
+  giant: { js: "P.play.life.stage=1;P.play.life.length=12;P.play.begin();P.play.life.grace=99;const h=P.community.giant,p=P.animal.position,m=h.mind,a=P.animal.yaw+2.2;P.controls.yaw=a+Math.PI;P.animal.yaw=a;P.step(1/60,40);m.x=p.x+Math.sin(a+0.2)*115;m.z=p.z+Math.cos(a+0.25)*120;m.y=p.y+14;m.yaw=a+2.3;m.mood='feed';m.timer=9;h.full=99;P.community.spill(m.mouth,8,0.9,14);P.step(1/60,2);", quick: 1 },
+  rival: { js: "const L=P.play;L.life.stage=2;L.life.length=20;L.begin();L.den=P.community.bay.thickets.find((t)=>t.ways==='wide');L.life.food=2;L.challenge();const r=L.rival,p=P.animal.position;const a=P.animal.yaw;r.x=p.x+Math.sin(a)*34;r.z=p.z+Math.cos(a)*34;r.y=p.y;r.yaw=a+3.14;r.mood='rear';r.timer=1.4", quick: 0 },
+  bayMud: { js: "P.play.life.stage=1;P.play.life.length=12;P.play.begin();const p=P.animal.position;P.community.storm.wait=0;P.community.running=true;P.play.life.grace=999;for(let i=0;i<34*60;i++){P.step(1/60,1)}const h=P.community.giant;const y=P.controls.yaw+Math.PI;h.full=99;h.mind.calm();h.mind.yaw=y-1.5;h.mind.goal={x:p.x-Math.cos(y)*900,z:p.z+Math.sin(y)*900};h.mind.x=p.x+Math.sin(y)*95;h.mind.z=p.z+Math.cos(y)*95;h.mind.y=p.y+20;P.step(1/60,20)", quick: 1 },
   guide: { js: "P.journal.learn('olenoides',1);P.journal.learn('olenoides',2);P.journal.learn('sidneyia',1);P.journal.learn('ottoia',1); P.guide.toggle(true,'olenoides')", guide: 1 },
   guide2: { js: "P.journal.learn('sidneyia',1);P.journal.learn('sidneyia',2);P.journal.learn('sidneyia',3); P.guide.toggle(true,'sidneyia'); P.guide.select('sidneyia')", guide: 1 },
   guide3: { js: "P.journal.learn('ottoia',1); P.guide.toggle(true,'ottoia'); P.guide.select('ottoia')", guide: 1 },
 };
 (async () => {
   const [out = '/tmp/shots', ...rest] = process.argv.slice(2), gl = rest.includes('webgl');
-  const names = rest.filter((x) => !['webgl', 'low', 'phone', 'x2', 'ordovician', 'orsten', 'chengjiang', 'fezouata'].includes(x)), root = path.join(__dirname, '..');
+  const names = rest.filter((x) => !['webgl', 'low', 'phone', 'x2', 'ordovician', 'orsten', 'chengjiang', 'fezouata', 'qujing'].includes(x)), root = path.join(__dirname, '..');
   // A tiny static server for the built game, so several runs can go side by side.
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
   const srv = http.createServer((q, r) => {
@@ -204,7 +213,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
     const page = await b.newPage({ viewport: rest.includes('phone') ? { width: 390, height: 780 } : { width: 1200, height: 700 }, deviceScaleFactor: rest.includes('x2') ? 2 : 1, hasTouch: rest.includes('phone'), isMobile: rest.includes('phone') });
     page.on('console', (m) => { if (m.type() !== "log") console.log(m.type(), m.text().slice(0, 700)); });
     page.on('pageerror', (e) => console.log('pageerror', (e.stack||e.message).slice(0, 300)));
-    await page.goto(`http://127.0.0.1:${port}/?manual&quality=${rest.includes('low') ? 'low' : 'high'}${gl ? '&webgl' : ''}${['ordovician', 'orsten', 'chengjiang', 'fezouata'].filter((x) => rest.includes(x)).map((x) => '&period=' + x)}`);
+    await page.goto(`http://127.0.0.1:${port}/?manual&quality=${rest.includes('low') ? 'low' : 'high'}${gl ? '&webgl' : ''}${['ordovician', 'orsten', 'chengjiang', 'fezouata', 'qujing'].filter((x) => rest.includes(x)).map((x) => '&period=' + x)}`);
     await page.waitForSelector('body.ready, body.failed', { timeout: 280000 });
     console.log('backend', await page.evaluate(() => window.primordial?.backend));
     for (const n of names.length ? names : Object.keys(scenes)) {
@@ -214,7 +223,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
         if (!title) document.body.classList.add('playing');
         c.enabled = !title;
         const run = (codes, sec) => { codes.forEach((k) => dispatchEvent(new KeyboardEvent('keydown', { code: k }))); P.step(1 / 60, Math.round(sec * 60)); };
-        if (!/period=(o|chen|fez)/.test(location.search) && !s.guide && !/choose/.test(s.js || '') && P.play.id !== 'olenoides') P.choose('olenoides');
+        if (!/period=(o|chen|fez|qu)/.test(location.search) && !s.guide && !/choose/.test(s.js || '') && P.play.id !== 'olenoides') P.choose('olenoides');
         if (s.scope) { const E = P.ending; if (E.inRock) E.close(); E.show(s.scope); while (!E.ready) await new Promise((r) => setTimeout(r, 100)); P.step(1 / 20, 30); P.ending.scope.settle(); for (let i = 0; i < 3; i++) P.render(); await new Promise((r) => setTimeout(r, 300)); P.render(); return {}; }
         if (s.fossil) {
           const E = P.ending; if (E.inRock) E.close(); E.show(s.fossil); while (!E.ready) await new Promise((r) => setTimeout(r, 100));

@@ -90,8 +90,8 @@ export class SidneyiaFree extends FreeLife<Community> {
       community.hold({ id: t.id, x: t.x, y: t.y, z: t.z, length: t.length, loner: t }, { x: p.x + s * reach * 0.86, y: sea.terrain.height(p.x, p.z) + 0.75, z: p.z + c * reach * 0.86 }, k, w.yaw + 1.5, this.time * 9);
       if (this.left <= 0) { community.take({ id: t.id, x: t.x, y: t.y, z: t.z, length: t.length, loner: t }); this.prey = null; this.crushed++; this.found(); if (playing && this.crushed === 1) hud.tip('Shell and all. Small trilobites like <i>Elrathina</i> were its most common food.', 6); }
     }
-    this.worms.update(dt, { x: p.x, z: p.z, yaw: w.yaw, length: life.length, digging: playing && w.digging > 0.5 }, this.worm, this.eye); if (!busy && w.altitude < 0.4 && w.digging < 0.3) { this.worm = this.worms.within(jaws.x, jaws.z, 2.4); this.left = 1.6; }
-    const m = this.worm; if (m) { m.left -= dt / 1.6; if (m.left <= 0) { this.worms.eaten(m); this.worm = null; this.found(); } }
+    const v = Math.hypot(w.velocity.x, w.velocity.z), dug = this.worms.update(dt, { x: p.x, z: p.z, yaw: w.yaw, length: life.length, digging: playing && w.digging > 0.5, speed: v, hasty: w.altitude > 0.3 || v > sidneyia.walk * 1.3 }, this.worm, this.eye); if (!busy && w.altitude < 0.4) { this.worm = dug ?? this.worms.within(jaws.x, jaws.z, 2.4); this.left = 1.6; }
+    const m = this.worm; if (m) { m.x = damp(m.x, p.x + s * reach * 0.86, 4, dt); m.z = damp(m.z, p.z + c * reach * 0.86, 4, dt); m.left -= dt / 1.6; if (m.left <= 0) { this.worms.eaten(m); this.worm = null; this.found(); } }
     w.feeding = damp(w.feeding, busy || this.lunge > 0 ? 1 : 0, 8, dt);
     panel(hud, life, t ? 'Crushing a shell' : m ? 'Eating a worm' : this.crushed ? `Trilobites crushed: ${this.crushed}` : 'Free to roam', busy, w.stamina); this.compass(0, 0); if (!playing) return;
     if (!this.crushed && !busy) hud.tip(`Run after a small trilobite, and press ${key('F', 'Bite')} when it is right in front of you.`); else { hud.tip(''); this.lessons.update(dt, hud, !busy); } hud.update(dt);
