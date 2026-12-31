@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Fn, abs, asin, atan, cos, cross, dot, exp, float, floor, fract, hash, length, max, min, mix, normalize, pow, rand, reflect, screenUV, select, sin, smoothstep, sqrt, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, abs, asin, atan, cos, cross, dot, exp, float, floor, fract, hash, length, max, min, mix, normalize, pow, rand, reflect, screenUV, select, sin, smoothstep, sqrt, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { CLOUDS, EARTH, type Vec } from '../core/flight.ts';
 import { fbm } from '../core/noise.ts';
 
@@ -33,6 +33,7 @@ export class Globe {
   private east = uniform(new THREE.Vector3()); private zenith = uniform(new THREE.Vector3()); private south = uniform(new THREE.Vector3());
   readonly sun = uniform(new THREE.Vector3(0.5, 0.7, 0.4).normalize()); /** How strongly today's coastline is drawn, 0 to 1. */ readonly trace = uniform(0); /** Depth of the water around the spot, in metres, or 0 to follow the map. */ readonly depth = uniform(0);
   /** The poleward latitude, in degrees, from which land is under ice in the south and in the north; 95 for none. */ readonly ice = uniform(new THREE.Vector2(95, 95)); /** How much of the cloud is drawn, 0 to 1. */ readonly cover = uniform(1); /** How many metres the sea has fallen below the map. */ readonly fall = uniform(0); /** How far `depth` is trusted, 0 to 1. */ readonly sure = uniform(1);
+  /** For a wide globe, a ring of rubble over the equator: how far it has spread round the Earth, and how much of it is drawn, 0 to 1. */ readonly ring = uniform(0); readonly haze = uniform(1);
   readonly map: any; /** For a wide globe, the next map in time, and how far towards it we are. */ readonly later: any; readonly blend = uniform(0); /** For a wide globe, the turn of every block from the first map to the next, and how far the fine shape of the ground is the one that the way down has, 0 to 1. */ readonly drift: any; readonly near = uniform(0);
   private bake: { scene: THREE.Scene; target: THREE.RenderTarget } | null = null; private mesh: THREE.Mesh; private look = new THREE.Vector3(); private shift: [number, number] = [0, 0];
 
@@ -143,6 +144,18 @@ export class Globe {
         const edge = smoothstep(0, 0.12, dot(nc, d).negate());
         out.assign(mix(out, sunlight.mul(lit.mul(0.75).add(0.2)).mul(0.62 + lift * 0.5).add(vec3(0.02, 0.03, 0.05).mul(lit)), a.mul(edge)));
       }
+      if (wide) If(this.ring.greaterThan(0), () => {
+        // The ring lies flat over the equator. Its shape is made up; its edge is about as far out as the Earth can tear a loose asteroid apart.
+        const pole = vec3(this.east.y, this.zenith.y, this.south.y), dense = (k: any) => { const band = n2(vec2(k.mul(0.83), 0.37)).r.mul(0.65).add(n2(vec2(k.mul(4.1), 0.71)).g.mul(0.35)); return smoothstep(1.38, 1.46, k).mul(smoothstep(2.3, 2.16, k)).mul(smoothstep(0.3, 0.62, band).mul(0.8).add(0.12)); };
+        const far = dot(oc, pole).negate().div(dot(d, pole)).toVar(), q = oc.add(d.mul(far)).toVar(), k = length(q).div(R).toVar(), front = far.greaterThan(0).and(hit.not().or(far.lessThan(t)));
+        // It begins as a streak on the near side. The inner pieces go round faster, so the streak is sheared as it grows.
+        const c0 = normalize(oc.sub(pole.mul(dot(oc, pole)))), s0 = cross(pole, c0), turn = atan(dot(q, s0), dot(q, c0)).sub(k.sub(1.8).mul(-1.1).mul(float(1).sub(this.ring))), round = smoothstep(0, 0.28, this.ring.mul(3.6).sub(abs(turn))).mul(smoothstep(0, 0.12, this.ring));
+        const back = dot(q, sun), shade2 = select(back.lessThan(0), smoothstep(0.97, 1.03, length(q.sub(sun.mul(back))).div(R)), float(1));
+        const speck = n2(vec2(turn.mul(1.9), k.mul(7))).r.mul(0.5).add(0.75), dust = vec3(0.62, 0.55, 0.47).mul(speck).mul(shade2.mul(0.96).add(0.04));
+        // The shadow it throws on the ground, seen where the light comes through it.
+        const up2 = dot(n, pole).negate().div(dot(sun, pole)), cast = select(hit.and(up2.greaterThan(0)), dense(length(n.add(sun.mul(up2)))), float(0)).mul(this.ring).mul(this.haze); out.mulAssign(float(1).sub(cast.mul(0.5)));
+        out.assign(mix(out, dust, select(front, dense(k).mul(round), float(0)).mul(this.haze).mul(0.92)));
+      });
       // Falling through the cloud itself.
       const inside2 = exp(high.sub(CLOUDS).div(1.5).pow(2).negate()).mul(0.97);
       out.assign(mix(out, vec3(0.72, 0.78, 0.84).mul(d.y.mul(0.25).add(0.9)), inside2));

@@ -78,6 +78,8 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 `game/tools/record.cjs` takes pictures of the Fossil Record, and `check` with it uses it as a player would. `node tools/cards.cjs`, run in `game`, draws the small pictures of the animals; run it when one is added or changes its look (`cambrian ids=waptia` for a single one).
 
+`game/tools/ring.cjs` takes pictures of the way from the Cambrian to Ohio at any second of it (add `phone`, `low` or `x2`).
+
 `game/tools/legacy.cjs` plays the last chapter of every grown animal, or of the ones named after a folder for its pictures (add `calm`, `idle`, `phone` or `quick`).
 
 `game/tools/motion.cjs fezouata aegirocassis 1 30` measures how smoothly every animal that nobody plays moves: sudden turns, jolts, sliding sideways, spinning on the spot and blinking out, per kind and minute (add `walk`, a file name and `last` for the last chapter). `game/src/core/motion.ts` holds the springs and limited turns that all of them go through; the animal that is played is left out, so that it answers its keys at once.
@@ -103,6 +105,8 @@ In the sea over Sweden, all speeds, how long oxygen lasts, what hunted whom, the
 In the sea off Chengjiang, all speeds and colours, how long an animal can stand fresh water, what hunted whom, big swimmers leaving for deeper water in a flood, *Omnidens* lying in wait, its body and *Fuxianhuia* looking after its young are guesses. Where it lay is not settled: the map model puts it at 35.5 N, and rock magnetism at about 13.6 S. The text is in `game/src/data/chengjiang.ts`.
 
 In the sea over Morocco, all speeds and colours, the clouds of food, how fast a net clogs, the young of *Aegirocassis*, its journey, the swarms it chases and the fast water it rides, what a blind trilobite felt, why it walked in lines and what hunted it, the body, eyes and paddles of *?Carcinosoma* and all its ways of hunting, and the larger sea scorpion in open water are guesses. For the conodont *Drepanoistodus*, only the teeth are fossils: the body follows a relative with similar teeth, and its eyes, fins, length, prey and enemies are guesses. The text is in `game/src/data/fezouata.ts`.
+
+The ring round the Earth in the film between the Cambrian and the Ordovician follows a 2024 study that other scientists still doubt, and the film says so. How wide, thick and bright it was is our guess.
 
 How the last storm in Ohio looked and how fast its mud came, how far the ice reached and which coasts fell dry afterwards are guesses. The globe lowers the sea by 160 m there, because its map is too coarse to show the 50 to 100 m that the sources give. In the game the mud settles within seconds; the real burial took hours to weeks. The text and sources are in `game/src/data/ohio-burial.ts` and `game/src/data/tours.ts`.
 

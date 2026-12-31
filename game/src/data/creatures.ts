@@ -42,6 +42,7 @@ export const BURGESS_SHALE: Creature[] = [
     ],
     known: [
       { text: 'Shells are common, but the Burgess Shale also kept legs, feelers and gills. That is how we know what was under the shell.', evidence: 'fossil', source: ROM('olenoides-serratus') },
+      { text: 'Trilobites looked out through crystal. The lenses of their eyes were made of calcite, the mineral in limestone. A 2019 study doubted that they were like this in life, and a later one found no good evidence against it.', evidence: 'inferred', source: ['A 2021 study of trilobite eyes', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8027602'] },
       { text: 'Some specimens carry bite-shaped gaps that had begun to heal, with new spines growing. Those animals were probably attacked, got away and moulted again.', evidence: 'fossil', source: HURT },
       { text: 'Still argued about: how many legs it had under its head. A 2024 study argues for four pairs, not three, and the model here follows it.', evidence: 'inferred', source: ['Hou and Hopkins, 2024', 'https://doi.org/10.1111/pala.12723'] },
       { text: 'Still argued about: who did the biting. Your scar in the game comes from Sidneyia, but no fossil proves it.', evidence: 'guess' },
@@ -80,6 +81,7 @@ export const BURGESS_SHALE: Creature[] = [
     ],
     known: [
       { text: 'Thousands of fossils are known, most of them curled into a U. A dark line down the middle is the gut, sometimes still holding mud or a last meal.', evidence: 'fossil', source: ROM('ottoia-prolifica') },
+      { text: 'Some worms of this group lived like hermit crabs. In China, four were found tucked inside the empty shells of hyoliths, in rock about 500 million years old. No Ottoia has been found like that.', evidence: 'inferred', source: ['Durham University, 2021', 'https://phys.org/news/2021-11-ancient-penis-worms-hermit-crab.html'] },
       { text: 'The smallest are about 1 cm long and look like small adults, so they probably did not change shape much as they grew.', evidence: 'inferred', source: ROM('ottoia-prolifica') },
       { text: 'Family: a priapulid. A few kinds of priapulid worm still burrow in sea mud today.', source: wiki('Priapulida') },
     ],
