@@ -6,7 +6,7 @@ import { Need, Pasture, type Diet, type Quarry } from '../src/game/needs.ts';
 import { Appetite } from '../src/game/hunting.ts';
 import { Hunter } from '../src/game/hunter.ts';
 import { Solids } from '../src/world/solid.ts';
-import { Community } from '../src/world/community.ts';
+import { ARMOURED, Community } from '../src/world/community.ts';
 import { Dwellers } from '../src/world/dwellers.ts';
 import { Tinies } from '../src/world/tinies.ts';
 import { Residents } from '../src/world/residents.ts';
@@ -58,6 +58,11 @@ test('in the Burgess Shale the others feed, rest and catch each other', (t) => {
   luck(t, 5); const sea = new Community(flat, [], new Solids(), undefined as any, () => {}, 0.55, 0.7), me = { x: 0, y: 1, z: 0 }, spent = {} as Record<string, number>; sea.gather(0, 0, 9, 50, 98);
   for (let i = 0; i < 30 * 240; i++) { sea.update(1 / 30, me, [], 9, 50, 98); if (i % 30 === 0) busy(sea.loners, spent); } for (const l of sea.loners) assert.ok(Number.isFinite(l.x + l.y + l.z));
   for (const d of ['roam', 'seek', 'feed', 'rest', 'eat']) assert.ok(spent[d] > 5, `${d}: ${JSON.stringify(spent)}`); assert.ok(sea.loners.reduce((n, l) => n + l.need.caught, 0) > 3);
+});
+test('Nectocaris swims clear of the mud, hunts small prey and catches some', (t) => {
+  luck(t, 8); const sea = new Community(flat, [], new Solids(), undefined as any, () => {}, 0.55, 0.7), me = { x: 0, y: 1, z: 0 }; sea.gather(0, 0, 9, 50, 98); const list = sea.loners.filter((l) => l.id === 'nectocaris'); assert.equal(list.length, 3); let hunts = 0, high = 0, n = 0;
+  for (let i = 0; i < 30 * 240; i++) { sea.update(1 / 30, me, [], 9, 50, 98); for (const l of list) if (l.gone <= 0) { assert.ok(l.y > 0.3); if (l.need.doing === 'hunt') hunts++; else if (l.need.doing === 'roam') { n++; high += l.y; } } }
+  assert.ok(hunts > 30 && high / n > 3 && list.reduce((s, l) => s + l.need.caught, 0) > 2, `${hunts}, ${high / n}, ${list.map((l) => l.need.caught)}`); assert.ok(!ARMOURED.has('nectocaris'));
 });
 test('in China they feed and hunt, but do not empty the sea', () => {
   const sea = new Dwellers(flat, new Solids(), 0.6, 1), me = new THREE.Vector3(-170, 5, 0), spent = {} as Record<string, number>; sea.gather(-170, 0, 9, 120, 700); let gone = 0, n = 0;
