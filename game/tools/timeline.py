@@ -1,16 +1,18 @@
-"""Makes the maps for the timeline on the title page (public/earth/time/*.webp), one every 5 million years, and the paths of the lands (src/data/lands.json).
+"""Makes the maps for the timeline on the title page (public/earth/time/*.webp), one every 5 million years, and the paths of the lands (src/data/lands.json),
+and how the ground moves from each map to the next (public/earth/drift.webp), so that the lands can slide from one to the other.
 
-Usage: python3 tools/timeline.py <folder>, with the same needs as tools/earth.py. Red and green are as there, but with the deep sea smoothed
+Usage: python3 tools/timeline.py <folder> [--drift for the drift alone], with the same needs as tools/earth.py. Red and green are as there, but with the deep sea smoothed
 and today's coast kept only close to its line, so that the files stay small.
 Blue: how much grows on the land, 0 for bare ground. This is a rough guess and not a published map: a simple rule for how much rain a place gets
 (belts of latitude, and wind that dries as it crosses land), times how far plants had spread by then.
 """
-import json, os
+import json, os, sys
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter
-from earth import OUT, coast, grid, heights, red, sample, then
+import pygplates as pg
+from scipy.ndimage import distance_transform_edt, gaussian_filter
+from earth import OUT, SRC, coast, glob, grid, heights, red, rot, sample, then
 
 W, AGES = 1024, range(0, 541, 5)
 # Spores of the first land plants are about 470 million years old, the first forests about 385.
@@ -36,6 +38,27 @@ def growth(high, lat, age):
     g = np.clip(m * belt * 1.75 - 0.2, 0, 1) * chill * np.interp(age, *SPREAD); near = np.where(sea, 0, 1.0)
     return gaussian_filter(g * near, 2.5, mode=('nearest', 'wrap')) / np.maximum(gaussian_filter(near, 2.5, mode=('nearest', 'wrap')), 0.05) * (gaussian_filter(near, 2.5, mode=('nearest', 'wrap')) > 0.02)
 
+# The drift: 12 by 9 small maps, the youngest first, one for each step of 5 million years. Every point holds the turn of its block over the step,
+# as an axis times an angle, each part on a square-root scale with 128 for none and 127 steps to FASTEST radians.
+DW, DH, FASTEST = 192, 96, 0.5
+
+def drift(age):
+    lon, lat = grid(DW); z, step = heights(age); z2, step2 = heights(age + 5); parts = pg.PlatePartitioner(glob.glob(f'{SRC}/StaticPolygons/*')[0], rot, reconstruction_time=age + 2.5)
+    high = np.maximum(sample(z, step, lon, lat), sample(z2, step2, lon, lat)); turns, out, known = {}, np.zeros((DH, DW, 3)), np.zeros((DH, DW), bool)
+    for y, x in zip(*np.nonzero(high > -1200)):  # only the blocks of the lands and their shelves: the deep sea shows nothing that moves
+        p = parts.partition_point(pg.PointOnSphere(lat[y, x], lon[y, x]))
+        if not p: continue
+        k = p.get_feature().get_reconstruction_plate_id()
+        if k not in turns:
+            r = rot.get_rotation(float(age + 5), k, float(age))
+            if r.represents_identity_rotation(): turns[k] = np.zeros(3)
+            else: q, a = r.get_euler_pole_and_angle(); v = q.to_xyz(); turns[k] = np.array([v[1], v[2], v[0]]) * ((a + np.pi) % (2 * np.pi) - np.pi)
+        out[y, x] = turns[k]; known[y, x] = True
+    # Everywhere else moves with the nearest block, and the seams are softened. Three copies side by side join the edges of the map.
+    wide, seen = np.tile(out, (1, 3, 1)), np.tile(known, (1, 3)); j, i = distance_transform_edt(~seen, return_distances=False, return_indices=True); full = wide[j, i]
+    full = np.dstack([gaussian_filter(full[..., c], 0.9, mode='nearest') for c in range(3)])[:, DW:2 * DW]
+    return np.clip(np.round(128 + 127 * np.sign(full) * np.sqrt(np.abs(full) / FASTEST)), 0, 255).astype('u1'), np.abs(full).max(), len(turns)
+
 def make(age):
     lon, lat = grid(W); z, step = heights(age); h = sample(z, step, lon, lat)
     soft = gaussian_filter(h, 2, mode=('nearest', 'wrap')); r = red(np.where((h < -600) & (soft < -600), soft, h)); r = np.where(r < 100, np.round(r / 5) * 5, np.where(r > 132, np.round(r / 2) * 2, r))
@@ -44,6 +67,10 @@ def make(age):
 
 if __name__ == '__main__':
     os.makedirs(f'{OUT}/time', exist_ok=True)
-    with Pool(4) as p: p.map(make, AGES, 1)
+    with Pool(4) as p:
+        if '--drift' not in sys.argv: p.map(make, AGES, 1)
+        steps = p.map(drift, AGES[:-1], 1)
+    print('fastest turn', max(s[1] for s in steps)); sheet = np.concatenate([np.concatenate([s[0] for s in steps[r * 12:r * 12 + 12]], 1) for r in range(9)])
+    Image.fromarray(sheet).save(f'{OUT}/drift.webp', lossless=True, quality=100, method=6)
     out = [{'name': n, 'from': a, 'to': b, 'path': [[round(v, 1) for v in then(t, la, lo)[:2]] for t in range(5 * (b // 5), a + 5, 5)]} for n, la, lo, a, b in LANDS]
     with open(os.path.join(OUT, '..', '..', 'src', 'data', 'lands.json'), 'w') as f: f.write('[\n' + ',\n'.join(json.dumps(o, separators=(',', ':')) for o in out) + '\n]\n')
