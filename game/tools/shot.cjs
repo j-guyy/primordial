@@ -11,6 +11,8 @@ const LIFE = (n) => `const l=P.play.life;l.stage=${n};l.length=l.now.length;P.pl
 const ORS = (id, n) => `P.choose('${id}');` + LIFE(n);
 const MEG = "P.choose('megalograptus');", PREY = (i, d) => `const g=P.play.herd.list[${i}],a=P.animal;g.body.place(a.position.x+Math.sin(a.yaw)*l.length*${d},a.position.z+Math.cos(a.yaw)*l.length*${d},a.yaw+1.2);`;
 const scenes = {
+  // New York: the slab as it opens, the fossil, and what of the animal is known.
+  ...Object.fromEntries([['a', 0.6], ['b', 3.8], ['c', 12], ['d', 12, true]].map(([n, t, real]) => ['bfos' + n, { fossil: { id: 'eurypterus', length: 20 }, at: t, real }])),
   // The others at their own business: Sidneyia with an Elrathina, a sea scorpion with a Flexicalymene, a hunter in Sweden with its catch, a swarm that feeds.
   needsid: { js: "P.choose('olenoides');" + UNTIL + "const h=until(()=>P.play.hunters.find(h=>h.table.hunger.meal&&h.table.hunger.eat>3&&h.table.hunger.eat<4)),b=h.body;look(h.table.hunger.meal.loner??b.position,15,6,b.yaw+.8)", cam: [2.5, 0.3, 14], quick: 1, look: 'LOOK()' },
   needscorp: { js: "P.choose('isotelus');" + LIFE(1) + UNTIL + "const h=until(()=>P.play.scorpions.find(s=>s.hunger.meal&&s.hunger.eat>2.5&&s.hunger.eat<4)),b=h.body;look({x:(h.hunger.meal.bug??b.position).x,z:(h.hunger.meal.bug??b.position).z,y:b.position.y+b.size},b.size*12,b.size*6,b.yaw+.8)", cam: [2.5, 0.3, 14], quick: 1, look: 'LOOK()' },
@@ -237,11 +239,11 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
         if (!title) document.body.classList.add('playing');
         c.enabled = !title;
         const run = (codes, sec) => { codes.forEach((k) => dispatchEvent(new KeyboardEvent('keydown', { code: k }))); P.step(1 / 60, Math.round(sec * 60)); };
-        if (!/period=(o|chen|fez|qu)/.test(location.search) && !s.guide && !/choose/.test(s.js || '') && P.play.id !== 'olenoides') P.choose('olenoides');
+        if (!/period=(o|chen|fez|qu|ber)/.test(location.search) && !s.guide && !/choose/.test(s.js || '') && P.play.id !== 'olenoides') P.choose('olenoides');
         if (s.scope) { const E = P.ending; if (E.inRock) E.close(); E.show(s.scope); while (!E.ready) await new Promise((r) => setTimeout(r, 100)); P.step(1 / 20, 30); P.ending.scope.settle(); for (let i = 0; i < 3; i++) P.render(); await new Promise((r) => setTimeout(r, 300)); P.render(); return {}; }
         if (s.fossil) {
           const E = P.ending; if (E.inRock) E.close(); E.show(s.fossil); while (!E.ready) await new Promise((r) => setTimeout(r, 100));
-          E.fossil.time = s.at - 0.5; E.fossil.open = 0; E.burial.act = 'reveal'; E.burial.time = 5; P.step(1 / 60, 2); E.fossil.time = s.at - 0.5; E.fossilTime = s.at < 9 ? -9 : 9; P.step(1 / 60, 1);
+          E.fossil.time = s.at - 0.5; E.fossil.open = 0; E.burial.act = 'reveal'; E.burial.time = 5; P.step(1 / 60, 2); E.fossil.time = s.at - 0.5; E.fossilTime = s.at < 9 ? -9 : 9; P.step(1 / 60, 1); if (s.real) { E.fossil.real = true; P.step(1 / 30, 150); }
           for (let i = 0; i < 30; i++) P.render(); await new Promise((r) => setTimeout(r, 1200)); P.render(); await new Promise((r) => setTimeout(r, 300)); return {};
         }
         if (s.js) new Function('P', s.js)(P);
