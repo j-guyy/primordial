@@ -5,12 +5,12 @@ import { Fish, FishHide, type FishKind, type Gliding } from '../creature/greenla
 import type { Model } from '../ui/studio.ts';
 
 /** The animals of East Greenland's rivers. No level uses them yet: they are seen with tools/models.cjs only, with `land=1` or `swim=1`, `speed`, `jaw`, `turn` and `prop` to make them do one thing. */
-const COAT = { ichthyostega: { scales: 110, blotch: [17, 0.26] as [number, number], roughness: 0.46 }, acanthostega: { scales: 130, blotch: [21, 0.24] as [number, number], roughness: 0.42 }, brittagnathus: { scales: 100, blotch: [23, 0.32] as [number, number], roughness: 0.42 } };
+export const COAT = { ichthyostega: { scales: 110, blotch: [17, 0.26] as [number, number], roughness: 0.46 }, acanthostega: { scales: 130, blotch: [21, 0.24] as [number, number], roughness: 0.42 }, brittagnathus: { scales: 100, blotch: [23, 0.32] as [number, number], roughness: 0.42 } };
 const limbed = (kind: LimbedKind, age: Age, act: (t: number) => Going, wet?: number) => (): Model => {
   const hide = new LimbedHide(kind, age), herd = new Herd(hide, 1, COAT[kind]), a = new Limbed(hide, kind), group = new THREE.Group(); let t = 0; group.add(herd.mesh); a.stance.length = 8; a.y = 2.2;
   return { group, size: 4.4, mid: act(0).land ? 1.1 : 2.2, live: (dt) => { t += dt; const go = act(t); a.update(dt, go, () => 0.35); herd.show(0, a.stance, wet ?? go.land); group.position.set(-a.x, 0, -a.z); } };
 };
-const FISH = { eusthenodon: { scales: 92, blotch: [15, 0.26] as [number, number], roughness: 0.4 }, holoptychius: { scales: 40, blotch: [13, 0.24] as [number, number], roughness: 0.38 }, oervigia: { scales: 66, blotch: [18, 0.26] as [number, number], roughness: 0.42 }, remigolepis: { scales: 60, blotch: [20, 0.3] as [number, number], roughness: 0.5 } };
+export const FISH = { eusthenodon: { scales: 92, blotch: [15, 0.26] as [number, number], roughness: 0.4 }, holoptychius: { scales: 40, blotch: [13, 0.24] as [number, number], roughness: 0.38 }, oervigia: { scales: 66, blotch: [18, 0.26] as [number, number], roughness: 0.42 }, remigolepis: { scales: 60, blotch: [20, 0.3] as [number, number], roughness: 0.5 } };
 const fish = (kind: FishKind, act: (t: number) => Gliding) => (): Model => {
   const hide = new FishHide(kind), herd = new Herd(hide, 1, FISH[kind]), a = new Fish(hide, kind), group = new THREE.Group(); let t = 0; group.add(herd.mesh); a.stance.length = 8; a.y = 2.2;
   return { group, size: 4.4, mid: 2.2, live: (dt) => { t += dt; a.update(dt, act(t)); herd.show(0, a.stance, 0); group.position.set(-a.x, 2.2 - a.y, -a.z); } };

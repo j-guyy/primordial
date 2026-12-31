@@ -14,7 +14,7 @@ export interface Sky {
   /** Share of the light that is lost over one unit of plain air. */ haze: number;
   /** Mist or steam that lies on the ground: how thick it is there, over how many units it thins out upwards, and its colour. */ mist?: { thick: number; high: number; color: RGB };
   /** What the light goes through below the tide: how fast each colour is lost per unit, and the colour of the water itself. */ water?: { fade: RGB; color: RGB };
-  /** Half the side of the square round the player in which things cast shadows, for a `scale` of 1, and how tall the tallest thing is that does. */ shade: number; tall: number;
+  /** Half the side of the square round the player in which things cast shadows, for a `scale` of 1, and how tall the tallest thing is that does. */ shade: number; tall: number; /** How far one can see at least, in the units of the level: hills and woods on the horizon need more than a sea does. */ far?: number;
 }
 export interface OpenAir extends Climate { air: Sky }
 export const isOpen = (c: Climate): c is OpenAir => 'air' in c;

@@ -135,7 +135,8 @@ class Solid2 extends Solid { constructor(skull: Solid, body: Solid, z: number) {
 
 const V = THREE.Vector3, X = new V(1, 0, 0), Y = new V(0, 1, 0), Q = () => new THREE.Quaternion();
 /** What an animal is asked to do in one moment. */
-export interface Going { /** Lengths a second. */ speed: number; /** 1 on land, 0 in water deep enough to swim. */ land: number; /** To the left above 0. */ turn?: number; /** Up above 0, in the water. */ climb?: number; jaw?: number; /** 1 to stand on its arms and look about. */ prop?: number }
+export interface Going { /** Lengths a second. */ speed: number; /** 1 on land, 0 in water deep enough to swim. */ land: number; /** To the left above 0. */ turn?: number; /** Up above 0, in the water. */ climb?: number; jaw?: number; /** 1 to stand on its arms and look about. */ prop?: number;
+  /** Where the rules have it already, so that it only has to look the part: `beat` is the moment within a haul, and `back` that it shoves itself backwards. */ at?: { x: number; y: number; z: number; yaw: number; beat: number; back?: boolean } }
 /**
  * A limbed animal that moves. On land Ichthyostega swings both arms forwards together, plants them and hauls itself over them, as a mudskipper does (the joints of
  * its shoulders and hips did not let it walk as a salamander does: Pierce and others 2012). In the water its hind paddles kick in turn and its tail sways.
@@ -146,12 +147,15 @@ export class Limbed {
   constructor(hide: LimbedHide, kind: LimbedKind) { const { root: a, joint: b, end: c } = hide.plan.arm; this.stride = 0.15 * clamp((Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) + Math.hypot(b[0] - c[0], b[1] - c[1], b[2] - c[2])) / 0.127, 0.5, 1) ** 1.5; this.hide = hide; this.kind = kind; this.stance = new Stance(hide); }
   /** Share of the way that one haul has carried it by moment `u` of its beat. It lies still while the arms swing forwards. */
   static ride = (u: number) => smooth(0.4, 0.93, u);
+  /** The same haul run backwards: the hands swing back first, are planted, and shove the body away from them. */
+  static reverse = (beat: number): number => { const u = ((beat % 1) + 1) % 1; return u < 0.34 ? 0.34 - u : u < 0.4 ? lerp(0.9999, 0.93, (u - 0.34) / 0.06) : u < 0.93 ? 1.33 - u : lerp(0.4, 0.34, (u - 0.93) / 0.07); };
   /** Moves for one moment. `ground` gives the height of the bed or the bank. */
   update(dt: number, go: Going, ground: (x: number, z: number) => number): void {
-    const L = this.stance.length, land = (this.land = damp(this.land, go.land, 5, dt)), P = this.hide.plan; this.t += dt; this.pace = damp(this.pace, go.speed, 7, dt); this.bend = damp(this.bend, clamp((go.turn ?? 0) * 0.5, -0.7, 0.7), 4, dt); this.jaw = damp(this.jaw, go.jaw ?? 0, 16, dt); this.prop = damp(this.prop, go.prop ?? 0, 4, dt); this.yaw += (go.turn ?? 0) * dt * lerp(1, 0.55 + 0.45 * this.haul, land);
+    const L = this.stance.length, land = (this.land = damp(this.land, go.land, 5, dt)), P = this.hide.plan; this.t += dt; this.pace = damp(this.pace, go.speed, 7, dt); const led = go.at; this.bend = damp(this.bend, clamp((go.turn ?? 0) * 0.5, -0.7, 0.7), 4, dt); this.jaw = damp(this.jaw, go.jaw ?? 0, 16, dt); this.prop = damp(this.prop, go.prop ?? 0, 4, dt); this.yaw += (go.turn ?? 0) * dt * lerp(1, 0.55 + 0.45 * this.haul, land);
     const STEP = this.stride, before = this.phase; let ahead: number;
     if (land > 0.5) { this.phase += this.pace > 0.01 ? dt * Math.max(0.35, this.pace / STEP) : 0; const u = this.phase % 1, was = before % 1; ahead = this.phase === before ? 0 : (Limbed.ride(u) - (u < was ? Limbed.ride(was) - 1 : Limbed.ride(was))) * STEP; } else { this.phase += dt * lerp(0.45, 2.1, clamp(this.pace)); ahead = this.pace * dt; }
-    const f = Math.sin(this.yaw), c = Math.cos(this.yaw); this.x += f * ahead * L; this.z += c * ahead * L; if (land < 0.5) this.y += (go.climb ?? 0) * L * dt;
+    if (led) { ahead = 0; this.x = led.x; this.z = led.z; this.yaw = led.yaw; if (land > 0.5) this.phase = led.back ? Math.floor(led.beat) + Limbed.reverse(led.beat) : led.beat; }
+    const f = Math.sin(this.yaw), c = Math.cos(this.yaw); this.x += f * ahead * L; this.z += c * ahead * L; if (led && land < 0.5) this.y = damp(this.y, led.y, 16, dt); else if (land < 0.5) this.y += (go.climb ?? 0) * L * dt;
     // The slope below it, and how high its belly rides.
     const u = this.phase % 1, rest = this.hide.plan.down(0.1) * 0.97, hoist = land * (0.042 * Math.sin(Math.PI * clamp((u - 0.36) / 0.58)) * clamp(this.pace * 8) + this.prop * 0.035), gz = (s: number) => ground(this.x + f * s * L, this.z + c * s * L), front = gz(0.2), rear = gz(-0.14), slope = Math.atan2(front - rear, 0.34 * L), tilt = land * (slope + hoist * 2.6) + (1 - land) * clamp((go.climb ?? 0) * 1.1, -0.7, 0.7);
     this.pitch = damp(this.pitch, tilt, 9, dt); this.lean = damp(this.lean, (1 - land) * (go.turn ?? 0) * -0.22, 4, dt); if (land > 0.02) this.y = damp(this.y, lerp(front, rear, 0.32) + (rest + hoist * 0.75) * L, land * 14, dt);
