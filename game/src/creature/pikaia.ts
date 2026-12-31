@@ -57,7 +57,7 @@ export class Pikaias {
     const at = instancedBufferAttribute(this.place) as any, how = instancedBufferAttribute(this.pose) as any; // xyz + length; yaw, pitch, phase, effort
     const g = positionGeometry, s = float(0.5).sub(g.z), size = at.w;
     // An S-shaped wave that grows towards the tail, as in an eel.
-    const grow = s.mul(s).mul(0.085).add(0.012).mul(how.w), angle = how.z.sub(s.mul(7.4)), hook = instancedBufferAttribute(this.curve) as any, mid = s.sub(0.4), off = sin(angle).mul(grow).add(mid.mul(mid).mul(0.5).mul(hook)), slope = cos(angle).mul(grow).mul(7.4).sub(sin(angle).mul(s.mul(0.17)).mul(how.w)).sub(mid.mul(hook)); // and the whole of it curves into a turn
+    const grow = s.mul(s).mul(0.1).add(0.012).mul(how.w), angle = how.z.sub(s.mul(7.4)), hook = instancedBufferAttribute(this.curve) as any, mid = s.sub(0.4), off = sin(angle).mul(grow).add(mid.mul(mid).mul(0.5).mul(hook)), slope = cos(angle).mul(grow).mul(7.4).sub(sin(angle).mul(s.mul(0.2)).mul(how.w)).sub(mid.mul(hook)); // and the whole of it curves into a turn
     const sy = sin(how.x), cy = cos(how.x), sp = sin(how.y), cp = cos(how.y);
     const forward = (vec3 as any)(sy.mul(cp), sp, cy.mul(cp)), right = (vec3 as any)(cy, 0, sy.negate()), up = cross(forward, right);
     const m = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.3, ior: SOFT, side: THREE.DoubleSide, transparent: true });

@@ -25,7 +25,7 @@ const FULL = PIKAIA.length.value, SLOW = 0.62;
 /** From which size it roots in the mud, and from which it feeds in open water. */
 const ROOTS = 1, LOFTY = 2, CLOUDS = 7;
 /** Seconds before the first Anomalocaris comes for one that has just grown, and between two of its hunts. A bite takes 45 seconds to heal, so whoever is careless twice in a row is lost. */
-const FIRST = 9, NEXT = 21;
+const FIRST = 9, NEXT = 25;
 /** A Waptia that is after the smallest Pikaia. It hunted soft prey (Vannier and others, 2018); that it took young Pikaia is our guess. */
 const SNAP = { length: 5.5, sight: 19, pace: 3.4, leap: 26, grasp: 1.1, stare: 1.7, high: [2, 5] as [number, number], tries: 2 }, SHAPE = { front: 0.7, back: 0.5, wide: 0.12, tall: 0.09 };
 
@@ -119,12 +119,13 @@ export class PikaiaLife extends Chapter {
     if (young && wanted && w.ready && far > 10) w.lead(Math.atan2(p.x - w.x, p.z - w.z), 0.6, clamp(player.altitude, 1, 6)); // it knows where young ones feed
     // Once it has lost the player it goes after something else.
     if (w.ready === false && w.mood === 'roam') { const o = sea.community.quarry(['marrella'], w, 40); if (o) { w.lead(Math.atan2(o.x - w.x, o.z - w.z), 0.6, clamp(o.y - floor(o.x, o.z), 1, 8)); if (Math.hypot(o.x - w.x, o.z - w.z) < 7) sea.community.web.frighten(o, w); } }
-    const mood = w.mood, vx = (p.x - this.was.x) / Math.max(dt, 1e-3), vz = (p.z - this.was.z) / Math.max(dt, 1e-3); this.was = { x: p.x, z: p.z };
+    const mood = w.mood, lost = w.escaped, vx = (p.x - this.was.x) / Math.max(dt, 1e-3), vz = (p.z - this.was.z) / Math.max(dt, 1e-3); this.was = { x: p.x, z: p.z };
     const got = w.update(dt, { x: p.x, y: p.y, z: p.z, vx, vz, length: life.length, speed: player.speed, hidden: this.hidden || this.cover, wanted: wanted && young }, floor, 45), touch = sea.solids.push(w, w.yaw, w.pitch, SNAP.length, SHAPE);
     if (touch.hit && w.mood === 'roam') w.yaw += clamp(touch.twist, -1.5 * dt, 1.5 * dt); w.show(dt, { rate: 5.7, open: 0.3 });
     this.waptia.set(0, w, SNAP.length, w.yaw, w.pitch, w.phase, w.effort, w.act, w.bend(0.4), w.lean);
     if (wanted && far < 26 && this.onScreen(this.probe.set(w.x, w.y, w.z))) journal.learn('waptia', 1);
     if (mood !== 'notice' && w.mood === 'notice') { sea.sound.cue('danger'); if (this.once('waptia')) hud.tip(`<i>Waptia</i> has seen you, and you are small enough to eat. It darts in a straight line: dart aside with ${key('Shift', 'Dart')}, or hide among the sponges.`, 6); }
+    if (w.escaped > lost && !got) w.spare(26); // whoever got away has time for a meal
     if (w.escaped > 0 && young) journal.learn('waptia', 2); if (!got || !life.alive) return young && life.alive ? w.level : 0;
     const bite = life.bite(); if (bite === 'safe') return 0; this.hit(); sea.sound.cue('crack'); journal.learn('waptia', 2);
     if (bite === 'hurt') { player.stamina = 1; w.spare(20); hud.tip('<i>Waptia</i> nipped you, but you slipped free. A second bite before you heal would be the end. Hide!', 6); return 0; }
