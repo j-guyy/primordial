@@ -1,9 +1,9 @@
 // Plays a whole life in the bay at Qujing by itself, to check that it can be finished and is neither too easy nor too hard.
-// Usage: node tools/qujing.cjs entelognathus|dunyu|megamastax [careless|clumsy] [stage] [seconds of real time]
+// Usage: node tools/qujing.cjs entelognathus|dunyu|megamastax [careless|clumsy|hints|holder] [stage] [seconds of real time]
 // TRACE=1 also prints, every ten seconds of the game, how it is doing, and at the end the longest wait for a meal at each size.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 (async () => {
-  const [id = 'entelognathus', ...rest] = process.argv.slice(2), mode = rest.includes('careless') ? 'careless' : rest.includes('clumsy') ? 'clumsy' : '', from = Number(rest.find((x) => /^\d$/.test(x)) ?? 0), max = Number(rest.find((x) => /^\d\d+$/.test(x)) ?? 50) * 1000, root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+  const [id = 'entelognathus', ...rest] = process.argv.slice(2), mode = rest.includes('careless') ? 'careless' : rest.includes('clumsy') ? 'clumsy' : rest.includes('hints') ? 'hints' : rest.includes('holder') ? 'holder' : '', from = Number(rest.find((x) => /^\d$/.test(x)) ?? 0), max = Number(rest.find((x) => /^\d\d+$/.test(x)) ?? 50) * 1000, root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
   const srv = http.createServer((q, r) => fs.readFile(path.join(root, path.normalize(q.url.split('?')[0]).replace(/^\/$/, '/index.html')), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(q.url.split('?')[0]) || '.html'] || 'application/octet-stream' }); r.end(d); })); await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
@@ -27,7 +27,17 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
         if (id === 'dunyu') {
           // Keeps its distance until it is lined up with a ribbon, gathers speed, holds still and steers along it.
           const q = window.fly ??= { d: null, t: 0, i: 0, legs: 0 }, D = C.drifts, turn = (x, z) => { const o = Math.atan2(Math.sin(Math.atan2(x - p.x, z - p.z) - a.yaw), Math.cos(Math.atan2(x - p.x, z - p.z) - a.yaw)); P.controls.yaw = a.yaw + Math.PI; if (o > 0.08) want.push('KeyA'); if (o < -0.08) want.push('KeyD'); return Math.abs(o); }, alt = p.y - floor;
-          if (h && !careless && Math.hypot(h.mind.x - p.x, h.mind.z - p.z) < h.mind.how.length * 3.5) { want.push('KeyE'); if (a.speed > 6) want.push('KeyS'); q.d = null; }
+          if (mode === 'holder') { const f = play.stop ?? play.forage(); if (f) go(f.x, f.z); }
+          else if (mode === 'hints') {
+            // Knows only what the screen says and shows: the arrow, the hint, the food it can see, and the red edge of danger. Reacts a third of a second late and aims a little off.
+            const u = window.human ??= { until: 0, coast: false, gap: 0 }, tip = document.getElementById('tip'), say = tip.classList.contains('show') ? tip.textContent : '', f = play.stop ?? play.forage(), d = f ? Math.hypot(f.x - p.x, f.z - p.z) : 99; u.gap = l.eaten === u.eaten ? u.gap + DT : 0; u.eaten = l.eaten; if (l.stage < 2 && u.gap > (near.gap ?? 0)) near.gap = u.gap;
+            if (/hold E and lie flat/.test(say) || (u.scared && P.play.sea?.hud?.danger > 0.3)) { u.scared = true; u.until = T + 1; want.push('KeyE'); }
+            else if (T < u.until) want.push('KeyE'); else if (/Rise with/.test(say) && a.settled > 0.2) want.push('Space');
+            else if (play.stop) { const x = 390 + 95 * Math.sin(p.z / 270) + 45 * Math.sin(p.z / 118 + 1.4); if (Math.abs(p.x - x) < 90 && a.speed > 14) turn(f.x, f.z); else { go(f.x, f.z); if (Math.abs(p.x - x) < 170 && a.speed > 25) want.push('KeyE'); } }
+            else if (f) { if (a.speed < L * 0.8 + 2) u.coast = false; else if (d < L * 1.6 + 7) u.coast = true; else if (d > 30 + L * 3) u.coast = false; if (!u.coast) { go(f.x, f.z); P.controls.yaw += 0.12 * Math.sin(T * 1.7); } else { const q = D.list.flatMap((r) => r.crumbs).filter((c) => c.here && Math.hypot(c.x - p.x, c.z - p.z) < L * 3 + 10 && Math.cos(Math.atan2(c.x - p.x, c.z - p.z) - a.yaw) > 0.4).sort((v, w) => Math.hypot(v.x - p.x, v.z - p.z) - Math.hypot(w.x - p.x, w.z - p.z))[0]; if (q) { const o = Math.atan2(Math.sin(Math.atan2(q.x - p.x, q.z - p.z) - a.yaw), Math.cos(Math.atan2(q.x - p.x, q.z - p.z) - a.yaw)); if (o > 0.2) want.push('KeyA'); if (o < -0.2) want.push('KeyD'); } else u.coast = false; if (!a.low) want.push('KeyE'); } }
+            const w = u.list ??= []; w.push([P.controls.yaw, want.slice()]); if (w.length > 10) { const o = w.shift(); if (want.includes('KeyW')) P.controls.yaw = o[0]; want.splice(0, 9, ...o[1]); }
+          }
+          else if (h && !careless && Math.hypot(h.mind.x - p.x, h.mind.z - p.z) < h.mind.how.length * 3.5) { want.push('KeyE'); if (a.speed > 6) want.push('KeyS'); q.d = null; }
           else if (a.settled > 0.2 && h) { /* waits in the mud */ }
           else if (l.stage === 2 && play.stop) { const near = Math.abs(p.x - (390 + 95 * Math.sin(p.z / 270) + 45 * Math.sin(p.z / 118 + 1.4))); if (near < 150 && !careless && a.speed > 20) { turn(play.stop.x, play.stop.z); if (near > 60 && Math.sign(p.x - 400) !== Math.sign(play.stop.x - 400)) want.push('KeyE'); } else { go(play.stop.x, play.stop.z); if (alt < 25) want.push('Space'); } }
           else if (l.stage < 2) {
