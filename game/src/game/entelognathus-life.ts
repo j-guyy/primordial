@@ -37,7 +37,7 @@ export class EntelognathusLife extends Chapter<BayCompany> {
   private far(): void { const s = this.view.scale; this.roam.far = 105 + 105 * s; this.roam.near = 9 + this.life.length * 1.2; }
   private ground = (x: number, z: number) => this.sea.terrain.height(x, z);
   /** What every size is told at the start of it. */
-  private get lesson(): string { return ['', `You are too wide now for the small gaps you were born in. Hold ${key('E', this.buttons.dig)} over the mud to dig for food, and dart into trilobites with ${key('Shift', this.buttons.dash)}.`, 'You are full grown. Small gaps shut you out, so good hiding places are few. Find corals with wide gaps, and make them yours.', ''][this.life.stage]; }
+  private get briefing(): string { return ['', `You are too wide now for the small gaps you were born in. Hold ${key('E', this.buttons.dig)} over the mud to dig for food, and dart into trilobites with ${key('Shift', this.buttons.dash)}.`, 'You are full grown. Small gaps shut you out, so good hiding places are few. Find corals with wide gaps, and make them yours.', ''][this.life.stage]; }
 
   begin(first = false): void {
     const { life, player, sea } = this, C = sea.community, bay = C.bay; life.restart(); this.part = this.bruises = this.digging = this.looking = 0; this.finish = -1; this.den = null; this.rival.mood = 'gone'; this.next = 8;
@@ -86,7 +86,7 @@ export class EntelognathusLife extends Chapter<BayCompany> {
     const { sea, life } = this, C = sea.community, L = life.length; for (let k = C.scraps.length - 1; k >= 0; k--) { const s = C.scraps[k], d = Math.hypot(s.x - this.mouth.x, s.y - this.mouth.y, s.z - this.mouth.z); if (d > L * 0.5 + 3) continue; this.gape = 1; if (this.nibble > 0 || d > L * 0.16 + 1.4 + s.r) continue; this.nibble = 0.3; const big = s.r > 0.7; s.r -= L * 0.05 + 0.15; if (s.r < 0.3) C.scraps.splice(k, 1); sea.sound.cue('eat'); this.reward(big ? 2 : 1); if (big && this.once('stole')) sea.hud.tip('Stolen from under its nose. Meat like this is worth more than anything in the mud.', 4); }
   }
   private fed(): void { const { life, sea } = this; life.eat(); sea.journal.learn(this.id, 1); sea.journal.learn(this.id, 2); if (life.stage > 0) sea.sound.cue('eat'); this.onSave(); }
-  private bigger(): void { const { life, sea } = this; this.part = 0; this.next = 10; sea.sound.cue('find'); sea.hud.toast(`<b>${['', 'Half grown', 'Full grown', 'The corals are yours'][life.stage]}</b> ${life.adult ? 'Nobody comes to fight you for them any more.' : `You are now ${life.now.length} cm long.`}`, 5); life.grace = Math.max(life.grace, 6); const words = this.lesson; if (words) this.after(() => sea.hud.tip(words, 9), 3); if (life.adult && !this.done) { this.done = true; sea.journal.learn(this.id, 3); this.finish = 4; } this.onSave(); }
+  private bigger(): void { const { life, sea } = this; this.part = 0; this.next = 10; sea.sound.cue('find'); sea.hud.toast(`<b>${['', 'Half grown', 'Full grown', 'The corals are yours'][life.stage]}</b> ${life.adult ? 'Nobody comes to fight you for them any more.' : `You are now ${life.now.length} cm long.`}`, 5); life.grace = Math.max(life.grace, 6); const words = this.briefing; if (words) this.after(() => sea.hud.tip(words, 9), 3); if (life.adult && !this.done) { this.done = true; sea.journal.learn(this.id, 3); this.finish = 4; } this.onSave(); }
 
   /** Full grown: it takes a thicket, and drives off whoever comes for it. */
   private own(dt: number): void {
