@@ -53,7 +53,7 @@ const NEWS: Record<string, (() => string)[]> = {
   treptoceras: [
     () => '',
     () => 'You can keep up with a grown <i>Isotelus</i> now. It turns up fat worms as it ploughs, and one from its furrow counts double. Hang behind it and drop.',
-    () => `Your arms can hold a young <i>Isotelus</i> now. Come over it from high up and press ${key('F', 'Drop')} before it looks up and rolls into a ball. It counts double.`,
+    () => `Your arms can hold a young <i>Isotelus</i> now. Come over it from high up and press ${key('F', 'Drop')} before it looks up and rolls into a ball. It counts three times.`,
     () => 'Let <i>Megalograptus</i> do the hunting now. Follow it from above, out of its reach. When it has caught something, drop on its catch. That counts three times, but it wants it back.',
   ],
   megalograptus: [
