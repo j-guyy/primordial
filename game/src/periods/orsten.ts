@@ -14,8 +14,8 @@ import type { Period } from './period.ts';
 
 /** Bright above and black below: light from the surface dies out in the last few millimetres over the mud. The colours are our guess. */
 const OLIVE: Climate = {
-  below: [0.022, 0.026, 0.014], level: [0.085, 0.125, 0.062], above: [0.55, 0.78, 0.46], haze: 0.0085, absorb: [1.2, 0.88, 1.4], glow: 0.55, sun: 0xfff2d0, sunlight: 3.4, sky: 0xb4d8a4, bounce: 0x5a4a2c, skylight: 0.85, fill: 0.6,
-  mirror: [[0.05, 0.05, 0.03], [0.17, 0.24, 0.13], [1.05, 1.3, 0.9]], exposure: 1.2, ripple: 0.35, shafts: 0.12, snow: [0.72, 0.78, 0.55], lamp: 0.55,
+  below: [0.01, 0.014, 0.008], level: [0.03, 0.066, 0.036], above: [0.5, 0.74, 0.36], haze: 0.0074, absorb: [1.25, 0.86, 1.3], glow: 0.6, sun: 0xffedc4, sunlight: 4.6, sky: 0xa4cf9c, bounce: 0x4a3a22, skylight: 0.6, fill: 0.5,
+  mirror: [[0.05, 0.05, 0.03], [0.17, 0.24, 0.13], [1.05, 1.3, 0.9]], exposure: 1.25, ripple: 0.5, shafts: 0.14, snow: [0.72, 0.78, 0.55], lamp: 0.55,
 };
 const EDGE = 1500;
 /** A few bundles of threads, still, as there is no water on the turntable. */
