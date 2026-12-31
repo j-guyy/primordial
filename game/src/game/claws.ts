@@ -19,8 +19,8 @@ export function inClaws(c: Claw, m: Morsel): boolean {
 export function inLunge(c: Claw, m: Morsel): boolean { const b = bearing(c, m.x, m.z); return c.altitude < c.length * 0.22 + 2 && b.far < c.length * 1.16 + m.length * 0.4 && b.far > c.length * 0.12 && Math.abs(b.turn) < 0.75; }
 
 /** What a catch is worth: 1 or more makes it grow, anything less only holds off hunger. Small fry stops being a meal as it gets bigger. */
-export function worth(kind: 'worm' | 'bug' | 'trilobite' | 'soft' | 'kin' | 'shell', length: number, me: number): number {
-  if (kind === 'soft' || kind === 'kin' || kind === 'shell') return 2; if (kind === 'trilobite') return length > me * 0.2 ? 1 : 0.6; const k = (length * (kind === 'worm' ? 0.38 : 1)) / (me * 0.085); return k >= 1 ? 1 : k * 0.8;
+export function worth(kind: 'worm' | 'bug' | 'trilobite' | 'soft' | 'kin' | 'shell' | 'eel' | 'star' | 'feast', length: number, me: number): number {
+  if (kind === 'soft' || kind === 'kin' || kind === 'shell' || kind === 'feast') return 2; if (kind === 'eel' || kind === 'star') return 1; if (kind === 'trilobite') return length > me * 0.2 ? 1 : 0.6; const k = (length * (kind === 'worm' ? 0.38 : 1)) / (me * 0.085); return k >= 1 ? 1 : k * 0.8;
 }
 
 /** The timing of one lunge. */

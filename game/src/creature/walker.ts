@@ -23,6 +23,7 @@ export interface Anatomy {
   plough?: { rate: number; drag: number; radius: number; ahead: number };
   /** For an animal that can roll up: the height its joints turn at, how far it bends in all (radians), and how the ball is moved to rest on the mud. */
   curl?: { hinge: number; turn: number; back: number; lift: number };
+  /** The rim of a flat back that the legs must not come up through: how high it is, and how wide. */ lid?: { y: number; wide: number };
   walk: number; run: number; swim: number; turn: number; // cm/s and radians/s at full size
 }
 
@@ -339,7 +340,8 @@ export class Walker {
       upv.addScaledVector(out, -upv.dot(out)).normalize();
       side.crossVectors(out, upv).normalize();
       solveLeg(reach, 0, length, this.joints);
-      const J = this.joints, at = (i: number, v: THREE.Vector3) => v.copy(hip).addScaledVector(out, J[i * 2]).addScaledVector(upv, J[i * 2 + 1]);
+      // Under a broad flat back the joints stay below its rim, and rise only once they are out from under it.
+      const J = this.joints, at = (i: number, v: THREE.Vector3) => { v.copy(hip).addScaledVector(out, J[i * 2]).addScaledVector(upv, J[i * 2 + 1]); if (A.lid) { this.body.worldToLocal(v); v.y = Math.min(v.y, A.lid.y - A.legWidth * l.size * 0.6 - this.swimming * 0.1 - (this.bendPitch * v.z * v.z) / 2 /* the back bends */ + Math.max(0, Math.abs(v.x) - A.lid.wide) * 0.45 * (1 - this.swimming)); this.body.localToWorld(v); } return v; };
       for (let i = 0; i < LEG_SEGMENTS.length; i++) {
         at(i, a); at(i + 1, b);
         const dir = b.clone().sub(a), len = dir.length(); dir.divideScalar(len);

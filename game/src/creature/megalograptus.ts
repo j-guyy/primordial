@@ -42,13 +42,13 @@ function build(): Plate[] {
 function eye(s: number): THREE.BufferGeometry { const g = new THREE.SphereGeometry(1, 30, 20).scale(0.17, 0.17, 0.3), p = g.attributes.position as THREE.BufferAttribute, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { p.setX(i, p.getX(i) - s * 1.1 * p.getZ(i) ** 2); c.set([0.02, 0.014, 0.01], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); return g.translate(s * (EYE.x + 0.07), EYE.y, EYE.z - HEAD_BACK); }
 
 let made: Plate[] | null = null;
-const leg = (z: number, size: number, restX: number, restZ: number, fore: boolean) => ({ z, size, hipX: 0.62, hipY: 0.1, restX, restZ, fore, gill: false });
+const leg = (z: number, size: number, restX: number, restZ: number, fore: boolean) => ({ z, size, hipX: 0.62, hipY: -0.06, restX, restZ, fore, gill: false });
 /** The short, spiny fourth pair and the slender fifth do the walking here, helped by the small second pair. */
 export const megalograptus: Anatomy = {
   half: HALF, width: 2.12, plates: () => (made ??= build()), eyes: () => [eye(1), eye(-1)],
   legs: [leg(HEAD_BACK + 1.45, 0.62, 1.7, HEAD_BACK + 2.3, true), leg(HEAD_BACK + 0.95, 0.86, 2.75, HEAD_BACK + 1.2, true), leg(HEAD_BACK + 0.5, 1, 3.15, HEAD_BACK - 0.5, false), leg(HEAD_BACK + 0.1, 0.95, 2.7, HEAD_BACK - 2, false)],
   legLength: 4.1, legWidth: 0.3, gillLength: 0, ride: 1.05, stride: 2.3, belly: { x: 1.15, y: 0.4, z: 3.2, lift: 0.22, along: 2.2 },
-  feelers: [], limb: 0x5a4a28, gill: 0x5a4a28, walk: 3.1, run: 6.2, swim: 6.2, turn: 1.7,
+  feelers: [], limb: 0x5a4a28, gill: 0x5a4a28, lid: { y: 0.06, wide: 2.2 }, walk: 3.1, run: 6.2, swim: 6.2, turn: 1.7,
 };
 
 type Pose = [turn: number, dip: number][];
@@ -80,7 +80,7 @@ export class SeaScorpion extends Walker {
     for (const side of [1, -1]) {
       const joints: THREE.Group[] = []; let on: THREE.Object3D = this.head;
       arm.forEach((g, i) => { const j = new THREE.Group(); j.rotation.order = 'YXZ'; if (i) j.position.z = LONG * SHARE[i - 1]; else j.position.set(side * 0.62, 0.16, HEAD - 0.5); j.add(mesh(g)); on.add(j); on = j; joints.push(j); }); this.arms.push({ side, joints });
-      const root = new THREE.Group(), blade = new THREE.Group(); root.rotation.order = blade.rotation.order = 'YXZ'; root.position.set(side * 1.3, 0.12, 0.25); blade.position.z = 1.7; blade.add(mesh(paddle)); root.add(mesh(limb), blade); this.head.add(root); this.oars.push({ side, root, blade });
+      const root = new THREE.Group(), blade = new THREE.Group(); root.rotation.order = blade.rotation.order = 'YXZ'; root.position.set(side * 1.3, -0.2, 0.25); blade.position.z = 1.7; blade.add(mesh(paddle)); root.add(mesh(limb), blade); this.head.add(root); this.oars.push({ side, root, blade });
     }
   }
   /** Moves the front limbs and the paddles. */
@@ -88,6 +88,6 @@ export class SeaScorpion extends Walker {
     this.clock += dt; this.r = damp(this.r, this.reach, this.reach > this.r ? 13 : 4, dt); this.h = damp(this.h, this.hold, 9, dt);
     for (const { side, joints } of this.arms) joints.forEach((j, i) => { const f = (n: 0 | 1) => lerp(lerp(REST[i][n], REACH[i][n], this.r), HOLD[i][n], this.h), sway = Math.sin(this.clock * 1.1 - i * 0.5 + side) * 0.035; j.rotation.set(f(1) + sway * 0.6 + this.h * 0.12 * Math.sin(this.clock * 7 + i), side * (f(0) + sway), 0); });
     const v = Math.hypot(this.velocity.x, this.velocity.z) / this.size, beat = clamp(v / 5), t = this.clock * 7;
-    for (const { side, root, blade } of this.oars) { root.rotation.set(-0.08 + 0.16 * beat * Math.cos(t), side * (2.15 + 0.42 * beat * Math.sin(t)), 0); blade.rotation.set(0.06, side * (0.35 + 0.3 * beat * Math.sin(t - 0.9)), side * beat * 0.9 * Math.cos(t)); }
+    for (const { side, root, blade } of this.oars) { root.rotation.set(0.14 + 0.1 * beat * Math.cos(t), side * (1.95 + 0.36 * beat * Math.sin(t)), 0); blade.rotation.set(-0.12, side * (0.32 + 0.2 * beat * Math.sin(t - 0.9)), side * beat * 0.9 * Math.cos(t)); /* kept low and well out, so that they pass beside the back and never through it */ }
   }
 }

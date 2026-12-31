@@ -21,7 +21,7 @@ export interface Perch { x: number; y: number; z: number; size: number }
 const BUG: Diet = { lasts: 80, fills: 20, range: 34, wakes: 200, rests: 14 };
 export interface Bug { need: Need; /** How long a hunter has been close, and how long this one takes to notice it. */ alarm: number; slow: number; x: number; z: number; yaw: number; goal: number; length: number; act: number; ball: boolean; calm: number; timer: number; stride: number; vx: number; vz: number; roll: number; mine: boolean; fright: number; pinned: boolean; /** How high a hunter holds it over the mud. */ up: number }
 interface Shell { x: number; z: number; yaw: number; size: number; act: number; shut: number; hop: number; vx: number; vz: number; deep: number; beats: number; wait: number; dug: number; phase: number }
-interface Star { x: number; z: number; yaw: number; span: number; act: number; at: number; time: number; clams: { x: number; z: number; yaw: number; size: number; act: number; up: number }[]; phase: number }
+export interface Star { x: number; z: number; yaw: number; span: number; act: number; at: number; time: number; clams: { x: number; z: number; yaw: number; size: number; act: number; up: number }[]; phase: number; /** In somebody's claws: how high, and how much of it is left. */ held?: boolean; lift?: number; left?: number }
 interface Crawler { x: number; z: number; yaw: number; size: number; hide: number; phase: number }
 
 /** The ball Flexicalymene rolls into, for a length of 1. */
@@ -66,6 +66,10 @@ export class Residents {
   private bug(b: Bug, me: Visitor, a = 0.8, c = 1.05): void { const R = this.reach(me); Object.assign(b, this.spot(me, R * a, R * c, 3), { yaw: this.rand() * 6.283, act: 0, ball: false, timer: this.rand() * 4, vx: 0, vz: 0, roll: 0, mine: false, fright: 0, pinned: false, alarm: 0, up: 0 }); b.goal = b.yaw; b.need.reset(); }
   /** One was eaten, so another turns up elsewhere. */
   take(b: Bug, me: Visitor): void { this.pasture.drop(b.x, b.z, 3); this.bug(b, me); }
+  /** A starfish was eaten, with the clam it stood over, if it had one. Another turns up elsewhere. */
+  pick(s: Star, me: Visitor): void { this.pasture.drop(s.x, s.z, 4); s.held = false; this.star(s, me); }
+  /** Whether it stands over a clam and has begun to pull. */
+  static feasting(s: Star): boolean { const m = s.clams[s.at]; return !!m && s.act > 0.6 && Math.hypot(m.x - s.x, m.z - s.z) < 0.5; }
   /** Living shells lie in loose beds of up to six. */
   private bed(i: number, me: Visitor, a = 0.85, c = 1.1): void {
     const R = this.reach(me), at = this.spot(me, R * a, R * c, 10);
@@ -95,7 +99,7 @@ export class Residents {
     const gone = (o: { x: number; z: number }) => Math.hypot(o.x - me.x, o.z - me.z) > far;
     for (const b of this.bugs) { if (gone(b)) this.bug(b, me); this.moveBug(dt, b, me, threats, alive); }
     for (let i = 0; i < this.shells.length; i += 6) if (gone(this.shells[i])) this.bed(i, me); for (const s of this.shells) this.moveShell(dt, s, me, alive);
-    for (const s of this.stars) { if (gone(s)) this.star(s, me); this.moveStar(dt, s, me); }
+    for (const s of this.stars) { if (s.held) continue; if (gone(s)) this.star(s, me); this.moveStar(dt, s, me); }
     for (const c of this.crawlers) { if (gone(c)) this.crawler(c, me); this.moveCrawler(dt, c, me); }
     if (this.ticks++ % 20 === 0) this.near = this.perches.filter((p) => Math.abs(p.x - me.x) < 90 + me.length * 2 && Math.abs(p.z - me.z) < 90 + me.length * 2);
     for (const p of this.near) { this.locals.push({ id: 'cyclonema', x: p.x, y: p.y, z: p.z, length: p.size }); if (alive && !this.found.has(p) && Math.hypot(p.x - me.x, p.z - me.z) < 14 + me.length * 0.8 && sees(p.x, p.y, p.z)) { this.found.add(p); this.tell('perched', p); } }
@@ -167,7 +171,7 @@ export class Residents {
     });
     this.shells.forEach((s, i) => F.shell.set(i, { x: s.x, y: h(s.x, s.z) + Math.sin(Math.min(1, s.hop) * Math.PI) * 1.1 - s.deep * s.size * 0.3, z: s.z }, s.size, s.yaw + s.hop * 0.6, this.lie(s.x, s.z, s.yaw, s.size * 0.4) + s.hop * 0.35, 0, 0, s.act));
     this.stars.forEach((s, i) => {
-      F.star.set(i, { x: s.x, y: h(s.x, s.z) + s.act * s.span * (0.2 + 0.006 * Math.sin(s.phase * 1.3)), z: s.z }, s.span, s.yaw, this.lie(s.x, s.z, s.yaw, s.span * 0.4), 0, 0, s.act * (0.97 + 0.03 * Math.sin(s.phase * 1.3)) + (1 - s.act) * 0.035 * Math.sin(s.phase * 0.9));
+      F.star.set(i, { x: s.x, y: h(s.x, s.z) + (s.held ? s.lift ?? 0 : 0) + s.act * s.span * (0.2 + 0.006 * Math.sin(s.phase * 1.3)), z: s.z }, s.span * (s.held ? s.left ?? 1 : 1), s.yaw, this.lie(s.x, s.z, s.yaw, s.span * 0.4) + (s.held ? 0.7 : 0), 0, 0, s.act * (0.97 + 0.03 * Math.sin(s.phase * 1.3)) + (1 - s.act) * 0.035 * Math.sin(s.phase * 0.9));
       s.clams.forEach((m, k) => F.clam.set(i * 2 + k, { x: m.x, y: h(m.x, m.z) + m.size * (0.05 + 0.16 * m.up), z: m.z }, m.size, m.yaw, 0, 0, 0, m.act));
     });
     this.crawlers.forEach((c, i) => F.snail.set(i, { x: c.x, y: h(c.x, c.z) - clamp(c.hide) * 0.09 * c.size, z: c.z }, c.size, c.yaw, this.lie(c.x, c.z, c.yaw, c.size * 0.4), c.phase, c.hide > 0 ? 0 : 1));
