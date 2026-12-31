@@ -20,6 +20,12 @@ const eggs = guess('That a pair buried eggs in several places and guarded them i
 const fight = guess('No fossil shows two of them fighting over a place to feed. This fight is our guess.');
 
 export const LEGACIES: Record<string, Tale> = {
+  pauline: {
+    button: 'Go to the lights', about: 'Far above the mud, small lights blink in the dark. They are your own kind. Rise to them, call, and answer when they call back.',
+    news: { there: 'You are among your own kind.', step: '', gone: 'That string has faded. Call again.', joined: 'It swims with you now.', clear: 'The hunter has passed, and the lights come back.' },
+    title: 'The whole sea answers', done: '<p>Four strangers swim with you, and all round you strings of light climb through the dark.</p>',
+    proof: [{ text: 'Some seed shrimps court this way today. The males leave strings of light in the water as they swim. That habit is at least 151 million years old, which makes it far younger than you.', evidence: 'inferred', source: ['Ellis, Goodheart and others, 2023', 'https://doi.org/10.1093/sysbio/syac057'] }, guess('No fossil shows that <i>Pauline</i> made light, or that it gathered. Its living relatives that shine belong to another family.')], fossil: 'Before the ash came, you called in the dark, and the whole sea answered.',
+  },
   olenoides: {
     button: 'Find a mate and bury your eggs', about: 'There is one thing left to do. Find another of your kind, and bury your eggs where they are safe.', news: NESTS,
     title: 'Three nests are safe', done: '<p>The mud has closed over the eggs of three nests, and <i>Sidneyia</i> has given up.</p>',

@@ -4,6 +4,7 @@ import { HEREFORDSHIRE_IDS, herefordshireHabit, herefordshireKit } from '../src/
 import { STAND } from '../src/creature/herefordshire-parts.ts';
 import { LUDLOW_IDS, LUDLOW_STAND, ludlowHabit, ludlowKit } from '../src/creature/ludlow.ts';
 import { HEREFORDSHIRE, LUDFORD_LANE } from '../src/data/herefordshire.ts';
+import { REEF_ANIMALS } from '../src/data/herefordshire-reef.ts';
 import { CREATURES } from '../src/data/creatures.ts';
 import type { Habit, Kit, P3 } from '../src/creature/kit.ts';
 
@@ -57,7 +58,7 @@ test('a seed shrimp that shuts itself has its limbs inside', () => {
   for (const [id, b] of ALL) if (SHELLED.includes(id)) { const pose = posed(b, 1, 0, 1), { limb } = shellOf(b, pose); let front = 0, wide = 0; for (let i = 0; i < b.n; i++) if (limb[i]) front = Math.max(front, pose[i][2]); else wide = Math.max(wide, Math.abs(pose[i][0])); const rim = new Map<number, number>(), row = (y: number) => Math.round(y / 0.03); let out = 0; for (let i = 0; i < b.n; i++) if (isValve(b, i)) rim.set(row(pose[i][1]), Math.max(rim.get(row(pose[i][1])) ?? 0, pose[i][2])); for (let i = 0; i < b.n; i++) if (!isValve(b, i) && Math.abs(b.at('aAxis', i)[3]) < 0.01 && pose[i][1] < 0.15) out = Math.max(out, pose[i][2] - (rim.get(row(pose[i][1])) ?? 9)); assert.ok(out < 0.015, `${id}: its body sticks ${out.toFixed(3)} out of the front`); if (process.env.SHOW) console.log(id, 'shut: front', front.toFixed(3)); assert.ok(front < 0.55, `${id}: a limb still reaches ${front.toFixed(3)}`); assert.ok(wide < 0.4); }
 });
 
-test('each has its facts and a source, and the game does not offer them yet', () => {
+test('each has its facts and a source, and the game only offers those that live in its reef', () => {
   assert.deepEqual([...new Set(HEREFORDSHIRE_IDS.map((id) => id.replace(/\d$/, '')))].sort(), Object.keys(HEREFORDSHIRE).sort()); assert.deepEqual([...LUDLOW_IDS].sort(), Object.keys(LUDFORD_LANE).sort());
-  for (const [id, a] of [...Object.entries(HEREFORDSHIRE), ...Object.entries(LUDFORD_LANE)]) { assert.ok(a.lengthCm > 0 && a.known.length && a.made && a.source[1].startsWith('https://'), id); assert.ok(!CREATURES.some((c) => c.id === id), `${id} must wait for its level`); }
+  for (const [id, a] of [...Object.entries(HEREFORDSHIRE), ...Object.entries(LUDFORD_LANE)]) { assert.ok(a.lengthCm > 0 && a.known.length && a.made && a.source[1].startsWith('https://'), id); assert.equal(CREATURES.some((c) => c.id === id), REEF_ANIMALS.some((c) => c.id === id), `${id}: in the database exactly when it lives in the reef`); }
 });
