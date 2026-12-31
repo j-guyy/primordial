@@ -1,5 +1,5 @@
 // Plays a whole life in the sea over Sweden by itself, to check that it can be finished and is neither too easy nor too hard.
-// Usage: node tools/orsten.cjs low|high henningsmoenicaris|rehbachiella|agnostus [careless|average] [stage]: careless never reacts to danger, average misses it about half of the time
+// Usage: node tools/orsten.cjs low|high henningsmoenicaris|rehbachiella|agnostus [careless|average|clumsy] [stage]: careless never reacts to danger, average misses it about half of the time
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 (async () => {
   const [quality = 'low', id = 'rehbachiella', ...rest] = process.argv.slice(2), mode = rest.includes('careless') ? 'careless' : rest.includes('average') ? 'average' : rest.includes('clumsy') ? 'clumsy' : '', from = Number(rest.find((x) => /^\d$/.test(x)) ?? 0), root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };

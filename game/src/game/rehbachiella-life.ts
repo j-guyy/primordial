@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { closest, type Sea } from './chapter.ts';
+import { closest, key, type Sea } from './chapter.ts';
 import { Moulting, MOULTS } from './legacy.ts';
 import { Life, type Saved } from './life.ts';
 import { mm, REHBACHIELLA_STAGES } from './tiny.ts';
@@ -26,16 +26,16 @@ export class RehbachiellaLife extends TinyLife {
 
   constructor(sea: Sea<Shallows>, saved: Partial<Saved> | null) {
     super(sea, 'rehbachiella', 17, OARS); this.life = new Life(saved, REHBACHIELLA_STAGES); this.done = this.life.adult;
-    this.high = new Motes(sea.terrain, { count: 14, each: 80, wide: [7, 12], high: [...HIGH], flat: 0.7, speck: 0.42, tint: [0.36, 0.55, 0.22], near: 34, far: 125 }, 1280); this.low = new Motes(sea.terrain, { count: 13, each: 90, wide: [17, 27], high: [13, 24], flat: 0.5, speck: 0.9, tint: [0.5, 0.5, 0.2], near: 60, far: 200 }, 1280);
-    this.bright = new Motes(sea.terrain, { count: 6, each: 80, wide: [9, 14], high: [88, 122], flat: 0.7, speck: 0.6, tint: [0.85, 0.5, 0.1], near: 36, far: 125 }, 1280, rng(41)); this.aloft = new Motes(sea.terrain, { count: 3, each: 90, wide: [11, 15], high: [64, 82], flat: 0.7, speck: 0.7, tint: [0.5, 0.5, 0.2], near: 24, far: 160, rare: true }, 1280, rng(53)); this.root.add(this.aloft.sprite, this.high.sprite, this.low.sprite, this.bright.sprite); this.begin(true);
+    this.high = new Motes(sea.terrain, { count: 14, each: 80, wide: [7, 12], high: [...HIGH], flat: 0.7, speck: 0.42, tint: [0.14, 0.42, 0.06], core: [0.4, 0.85, 0.16], near: 34, far: 125 }, 1280); this.low = new Motes(sea.terrain, { count: 13, each: 90, wide: [17, 27], high: [13, 24], flat: 0.5, speck: 0.9, tint: [0.5, 0.42, 0.08], core: [0.85, 0.72, 0.24], near: 60, far: 200 }, 1280);
+    this.bright = new Motes(sea.terrain, { count: 6, each: 80, wide: [9, 14], high: [88, 122], flat: 0.7, speck: 0.6, tint: [0.8, 0.38, 0.03], core: [1, 0.66, 0.12], near: 36, far: 125 }, 1280, rng(41)); this.aloft = new Motes(sea.terrain, { count: 3, each: 90, wide: [11, 15], high: [64, 82], flat: 0.7, speck: 0.7, tint: [0.5, 0.42, 0.08], core: [0.85, 0.72, 0.24], near: 24, far: 160, rare: true }, 1280, rng(53)); this.root.add(this.aloft.sprite, this.high.sprite, this.low.sprite, this.bright.sprite); this.begin(true);
   }
   override forage() { const from = this.riding ? this.aloft : this.sieves ? this.low : this.high; return closest(this.player.position, from.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y: from.height(c), z: c.z }))); }
-  protected override freshest() { const S = this.life.stage; return this.riding ? this.forage() : S === LIGHT ? closest(this.player.position, this.bright.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y: this.bright.height(c), z: c.z }))) : S === THREADS ? closest(this.player.position, this.low.list.slice(0, 5).filter((c) => c.left > 0 && this.moved.has(c)).map((c) => ({ x: c.x, y: this.low.height(c), z: c.z }))) : null; }
+  protected override freshest() { const S = this.life.stage; return this.riding ? this.forage() : S === LIGHT ? closest(this.player.position, this.bright.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y: this.bright.height(c), z: c.z }))) : S === THREADS ? closest(this.player.position, this.low.list.slice(0, 7).filter((c) => c.left > 0 && this.moved.has(c)).map((c) => ({ x: c.x, y: this.low.height(c), z: c.z }))) : null; }
   /** Clouds that hang among threads. */ private moved = new Map<Patch, number>();
   /** Some of the food near the bottom gathers among the threads. */
   private gather(): void {
     const p = this.player.position; if (this.life.stage < THREADS) return;
-    this.low.list.slice(0, 5).forEach((c) => { if (this.moved.get(c) === c.x) return; this.moved.delete(c); if (c.left <= 0) return; const t = this.sea.community.tufts.filter((t) => t.top > 45 && t.r > 11 && Math.hypot(t.x - p.x, t.z - p.z) > 45).reduce((a, b) => (Math.hypot(b.x - c.x, b.z - c.z) < Math.hypot(a.x - c.x, a.z - c.z) ? b : a)); this.low.put(c, t.x, t.z, 14, Math.min(24, t.r + 3)); this.moved.set(c, c.x); });
+    this.low.list.slice(0, 7).forEach((c) => { if (this.moved.get(c) === c.x) return; this.moved.delete(c); if (c.left <= 0) return; const t = this.sea.community.tufts.filter((t) => t.top > 45 && t.r > 11 && Math.hypot(t.x - p.x, t.z - p.z) > 45).reduce((a, b) => (Math.hypot(b.x - c.x, b.z - c.z) < Math.hypot(a.x - c.x, a.z - c.z) ? b : a)); this.low.put(c, t.x, t.z, 14, Math.min(24, t.r + 3)); this.moved.set(c, c.x); });
   }
   /** A surge is near or here, and there is food up out of its reach. */ private get riding(): boolean { return this.weather !== 'calm' && this.aloft.list.some((c) => c.left > 0); }
   protected override warning = 'It is getting dark. A storm surge is about to tear at the bottom. Swim up, away from the mud. Food is swept up there too, so eat while you ride it out.';
@@ -62,7 +62,7 @@ export class RehbachiellaLife extends TinyLife {
     this.effort = damp(this.effort, player.darting ? 1.4 : this.eating > 0 && this.sieves ? 1 : 0.45 + clamp(player.speed / 14) * 0.5, 7, dt); art.set(0, p, L * (1 + 0.07 * (life.legacy ? MOULTS : this.moulting?.moults ?? 0)), player.yaw, player.pitch, player.phase + (this.sieves ? performance.now() / 160 : 0), life.alive ? (this.moulting?.phase === 'shed' ? 0.2 : this.effort) : 0.03, 0, clamp(player.turn * 0.05, -0.2, 0.2));
   }
   protected advice(threat: number): string {
-    if (threat > 0.3) return ''; const l = this.life; if (l.stage === 0 && l.eaten < 2) return this.eating > 0 ? 'Keep rowing. You gather food only while you move through it.' : 'Row through the clouds of green specks. They hang in the water above the mud.';
+    if (threat > 0.3) return ''; const l = this.life; if (l.stage === 0 && l.eaten < 2) return this.eating > 0 ? 'Keep rowing. You gather food only while you move through it.' : 'Row through the clouds of green specks. They hang in the water above the mud.'; if (l.stage === 0 && this.eating <= 0 && l.food < 3) return `The next green clouds hang higher. Follow the arrow, and hold ${key('Space', this.buttons.swim)} to rise.`;
     if (l.stage === SIEVE && l.food < 1) return this.eating > 0 ? 'That is it. Hold still and let your legs bring the food to you.' : 'You no longer need to chase food. Go down to the yellowish clouds near the bottom, then hold still and let your legs sieve.'; return '';
   }
   protected override news(): string { return NEWS[this.life.stage]; }
