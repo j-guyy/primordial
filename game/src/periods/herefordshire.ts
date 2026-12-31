@@ -1,4 +1,5 @@
 import { REEF_ANIMALS } from '../data/herefordshire-reef.ts';
+import { AshEnding } from '../game/ash-ending.ts';
 import { PaulineLife } from '../game/pauline-life.ts';
 import { PAULINE_STAGES, REEF } from '../game/stir.ts';
 import { buildReef, NIGHT, REEF_FLOOR } from '../world/herefordshire.ts';
@@ -15,4 +16,5 @@ export const herefordshire: Period = {
   kinds: { pauline: { make: PaulineLife, stages: PAULINE_STAGES, name: 'Pauline', blurb: 'A seed shrimp in the dark. Every stroke makes the water shine: move, and you see. Move, and you are seen. Throw a flash of light, and vanish.', verb: 'swim' } },
   grow: (terrain, _silt, preset) => buildReef(terrain, preset.density, preset.texture),
   models: () => { const m = herefordshireModels(); return { ...m, pauline: m.pauline2, rhamphoverritor: m.rhamphoverritor0 }; },
+  ending: (sea, scene, water, renderer, quality, _texture, canvas) => new AshEnding(sea, water, renderer, quality, canvas, scene),
 };
