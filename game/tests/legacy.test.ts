@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { rng } from '../src/core/noise.ts';
 import { LEGACIES, legacyLine } from '../src/data/legacies.ts';
 import { Life } from '../src/game/life.ts';
-import { Duel, glide, stroke, HITS, HOLLOWS, MOULTS, Moulting, Rolling, NESTS, RESTS, Upstream, Nesting, Schooling, type Legacy, type Me, type News, type Sea } from '../src/game/legacy.ts';
+import { Duel, glide, stroke, HITS, HOLLOWS, MOULTS, Moulting, Rolling, NESTS, RESTS, Upstream, Tracking, TRACES, Dancing, FIGURES, Herding, PASSES, Nesting, Schooling, type Legacy, type Me, type News, type Sea } from '../src/game/legacy.ts';
 
 const water = (seed: number, calm = false, rock = false): Sea => ({ height: () => 0, free: (x, z, r) => !rock || Math.hypot(((x + 1050) % 60) - 30, ((z + 1050) % 60) - 30) > 4 + r, edge: 600, calm, rand: rng(seed) });
 /** Plays it with a player who goes where `where` says, at a cruise. */
@@ -63,6 +63,33 @@ for (const [who, late] of [['a quick player', 0.2], ['a slow player', 0.8]] as c
 });
 test('swimming on without a rest does not get it up the current', () => {
   for (const how of ['walk', 'burst'] as const) { const sea = water(2), me = start(2.5), q = new Upstream(sea, 17, me, -1.57); play(q, me, sea, 17, climber(0.2, how), 200); assert.ok(!q.done, `${how}: ${q.task}`); } assert.ok(RESTS > 5);
+});
+/** What a player saw `late` seconds ago. */
+const delay = <T>(late: number) => { const seen: { at: number; v: T }[] = []; let t = 0; return (v: T): T => { t += 1 / 30; seen.push({ at: t, v }); while (seen.length > 1 && seen[1].at <= t - late) seen.shift(); return seen[0].v; }; };
+/** Ploughs behind the worm at just over half its pace, and digs in when the surge comes. */
+const tracker = (late: number, off = 0) => { const eye = delay<{ x: number; z: number }>(late), ear = delay<string>(late); let t = 0; return (q: Legacy, me: Me) => { const m = q as Tracking, p = ear(m.phase); t += 1 / 30; me.low = true; me.hold = p !== 'seek'; if (p === 'warning' || p === 'surge') return null; if (m.phase === 'seek') return m.mark; const w = eye({ x: m.worm.x, z: m.worm.z }), s = Math.sin(me.yaw), c = Math.cos(me.yaw), a = Math.atan2(w.x - me.x - s * me.length * 0.3, w.z - me.z - c * me.length * 0.3) + Math.sin(t * 1.3) * off; me.x -= Math.sin(a) * 10 * 0.42 / 30; me.z -= Math.cos(a) * 10 * 0.42 / 30; return { x: me.x + Math.sin(a) * 50, z: me.z + Math.cos(a) * 50 }; }; };
+for (const [who, late, off] of [['a quick player', 0.2, 0], ['a slow and clumsy player', 0.7, 0.35]] as const) test(`Isotelus can leave its marks under the sand, played by ${who}`, () => {
+  for (let seed = 1; seed < 9; seed++) { const sea = water(seed, false, seed % 2 === 0), me = start(37), q = new Tracking(sea, 10, me), { time } = play(q, me, sea, 10, tracker(late, off)); assert.ok(q.done, `seed ${seed}: ${q.phase} ${q.tired} ${q.task}`); assert.equal(q.traces, TRACES); assert.ok(time > 50 && time < 260, `${time}`); }
+});
+test('ploughing straight on leaves no mark, and neither does walking about in the surge', () => {
+  let sea = water(2), me = start(37), q = new Tracking(sea, 10, me); play(q, me, sea, 10, (l, m) => { m.hold = true; return { x: m.x + Math.sin(m.yaw) * 90, z: m.z + Math.cos(m.yaw) * 90 }; }, 200); assert.equal(q.traces, 0);
+  sea = water(3); me = start(37); q = new Tracking(sea, 10, me); const good = tracker(0.2), { news } = play(q, me, sea, 10, (l, m) => { const to = good(l, m); return q.phase === 'warning' || q.phase === 'surge' ? { x: m.x + 50, z: m.z } : to; }, 200); assert.equal(q.traces, 0); assert.ok(news.includes('torn'));
+});
+/** Swims to where the partner was, and darts when it leaps. */
+const dancer = (late: number) => { const eye = delay<{ x: number; y: number; z: number; far: boolean }>(late); return (q: Legacy, me: Me) => { const m = q as Dancing, p = m.kin[0], s = eye({ x: p.x, y: p.y, z: p.z, far: m.leap === 'leaps' }); me.y += Math.max(-0.7, Math.min(0.7, s.y - me.y)); const d = Math.hypot(s.x - me.x, s.z - me.z); if (s.far && d > me.length) { me.x += ((s.x - me.x) / d) * 90 / 30; me.z += ((s.z - me.z) / d) * 90 / 30; } return d > me.length * 1.2 ? s : null; }; };
+for (const [who, late] of [['a quick player', 0.2], ['a slow player', 0.8]] as const) test(`Henningsmoenicaris can dance up to the light, played by ${who}`, () => {
+  for (let seed = 1; seed < 9; seed++) { const sea = water(seed, false, seed % 2 === 0); (sea as { edge: number }).edge = 1300; const me = start(25), q = new Dancing(sea, 32, me, 16), { time, news } = play(q, me, sea, 32, dancer(late)); assert.ok(q.done, `seed ${seed}: ${q.hint} ${q.task}`); assert.ok(q.figure < FIGURES && news.includes('stops') && news.includes('ready')); assert.ok(time > 35 && time < 200, `${time}`); }
+});
+test('neither hanging still nor swimming straight on is a dance', () => {
+  for (const go of [false, true]) { const sea = water(2), me = start(25), q = new Dancing(sea, 32, me, 16); play(q, me, sea, 32, (l, m) => ((l as Dancing).phase === 'meet' ? l.mark : go ? { x: m.x + Math.sin(m.yaw) * 90, z: m.z + Math.cos(m.yaw) * 90 } : null), 120); assert.ok(!q.done); }
+});
+/** Swims round the shoal, and dashes through once it is tight. */
+const herder = (late: number, off = 0) => { const ear = delay<boolean>(late); let t = 0; return (q: Legacy, me: Me) => { const m = q as Herding, h = m.hub; t += 1 / 30; if (m.phase !== 'herd') return m.mark; const tight = m.hint === 'pounce', go = ear(tight || m.hint.startsWith('Snatch')); if (go) { const d = Math.hypot(h.x - me.x, h.z - me.z); if (d > 3) { me.x += ((h.x - me.x) / d) * 84 / 30; me.z += ((h.z - me.z) / d) * 84 / 30; } return { x: me.x + (h.x - me.x) * 3, z: me.z + (h.z - me.z) * 3 }; } const a = Math.atan2(me.x - h.x, me.z - h.z) + 0.5, R = m.reach(me.length) * (1 + Math.sin(t) * off); return { x: h.x + Math.sin(a) * R, z: h.z + Math.cos(a) * R }; }; };
+for (const [who, late, off] of [['a quick player', 0.2, 0], ['a slow and clumsy player', 0.8, 0.3]] as const) test(`Amplectobelua can herd a shoal, played by ${who}`, () => {
+  for (let seed = 1; seed < 9; seed++) { const sea = water(seed); (sea as { edge: number }).edge = 1300; const me = start(90), q = new Herding(sea, 44, me, 4), { time, news } = play(q, me, sea, 44, herder(late, off)); assert.ok(q.done, `seed ${seed}: ${q.phase} ${q.tight} ${q.task}`); assert.equal(q.passes, PASSES); assert.ok(q.caught > 6, `${q.caught}`); assert.ok(news.includes('tight')); assert.ok(time > 35 && time < 200, `${time}`); }
+});
+test('dashing at a loose shoal only scatters it', () => {
+  const sea = water(2); (sea as { edge: number }).edge = 1300; const me = start(90), q = new Herding(sea, 44, me, 4), { news } = play(q, me, sea, 44, (l, m) => { const h = (l as Herding).hub, d = Math.hypot(h.x - m.x, h.z - m.z); if (d > 3) { m.x += ((h.x - m.x) / d) * 84 / 30; m.z += ((h.z - m.z) / d) * 84 / 30; } return h; }, 120); assert.ok(!q.done); assert.ok(news.includes('burst'));
 });
 test('it takes the right moment to get out of a skin, and stillness to get away', () => {
   const sea = water(2), a = start(17); let q = new Moulting(sea, 28, a, 15); const m = moulter(0.2); play(q, a, sea, 28, (g, me) => { const to = m(g, me); me.hold = true; return to; }, 120); assert.equal(q.moults, 0);
