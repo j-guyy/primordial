@@ -59,6 +59,7 @@ export class Residents {
   }
   /** How far around the player they live. A bigger player sees farther. */
   private reach(me: Visitor): number { return 62 + me.length * 4.6; }
+  /** The player and the hunters as they were a moment ago, and how far around them there is life, for those that swim. */ last: { me: Visitor; threats: Threat[]; far: number } | null = null;
 
   /** Puts everybody down around the player, for a start or after a jump. */
   gather(me: Visitor): void { this.started = false; const R = this.reach(me); this.bugs.forEach((b, i) => this.bug(b, me, i < 2 ? 0.25 : 0.35, i < 2 ? 0.4 : 1)); for (let i = 0; i < this.shells.length; i += 6) this.bed(i, me, i ? 0.35 : 0.25, i ? 1 : 0.45); this.stars.forEach((s, i) => this.star(s, me, i ? 0.5 : 0.35, i ? 1 : 0.55)); this.crawlers.forEach((c) => this.crawler(c, me, R * 0.2)); this.settlers.gather(me); this.started = true; }
@@ -90,7 +91,7 @@ export class Residents {
 
   /** `sees` tells whether a point is in the picture. A snail counts as found only once it has been in view. */
   update(dt: number, me: Visitor, threats: Threat[], alive: boolean, sees: (x: number, y: number, z: number) => boolean = () => true): void {
-    this.news.length = 0; this.locals = []; this.pasture.update(dt); if (this.storm.push > 0.6) this.pasture.renew(); const far = this.reach(me) * 1.35; if (!this.started || Math.hypot(this.bugs[0].x - me.x, this.bugs[0].z - me.z) > far * 3) this.gather(me);
+    this.last = { me, threats, far: this.reach(me) }; this.news.length = 0; this.locals = []; this.pasture.update(dt); if (this.storm.push > 0.6) this.pasture.renew(); const far = this.reach(me) * 1.35; if (!this.started || Math.hypot(this.bugs[0].x - me.x, this.bugs[0].z - me.z) > far * 3) this.gather(me);
     const gone = (o: { x: number; z: number }) => Math.hypot(o.x - me.x, o.z - me.z) > far;
     for (const b of this.bugs) { if (gone(b)) this.bug(b, me); this.moveBug(dt, b, me, threats, alive); }
     for (let i = 0; i < this.shells.length; i += 6) if (gone(this.shells[i])) this.bed(i, me); for (const s of this.shells) this.moveShell(dt, s, me, alive);
