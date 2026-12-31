@@ -5,7 +5,7 @@ import type { Hunting } from './stalker.ts';
 /** The rules of the muddy delta at Chengjiang, free of graphics. Lengths are cm. The river lies towards -x and deeper water towards +x. */
 export const HAIKOUICHTHYS_STAGES: Stage[] = [{ name: 'Very young', length: 1, food: 7 }, { name: 'Young', length: 1.5, food: 11 }, { name: 'Nearly grown', length: 2, food: 15 }, { name: 'Adult', length: 2.5, food: 0 }];
 export const FUXIANHUIA_STAGES: Stage[] = [{ name: 'Very young', length: 2, food: 7 }, { name: 'Young', length: 3.5, food: 10 }, { name: 'Nearly grown', length: 5.5, food: 13 }, { name: 'Adult', length: 8, food: 0 }];
-export const AMPLECTOBELUA_STAGES: Stage[] = [{ name: 'Young hunter', length: 10, food: 5 }, { name: 'Growing', length: 22, food: 7 }, { name: 'Nearly grown', length: 45, food: 10 }, { name: 'Adult', length: 90, food: 0 }];
+export const AMPLECTOBELUA_STAGES: Stage[] = [{ name: 'Young hunter', length: 10, food: 6 }, { name: 'Growing', length: 22, food: 9 }, { name: 'Nearly grown', length: 45, food: 13 }, { name: 'Adult', length: 90, food: 0 }];
 
 /** How far from the river: 0 in the bright, muddy half and 1 in the calm, dim one. */
 export const dimness = (x: number): number => smooth(-110, 150, x);

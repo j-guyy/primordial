@@ -50,6 +50,8 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 `node tools/models.cjs sheet.png period=chengjiang ids=haikouichthys`, run in `game`, draws animals from five sides, and with `beat=1` over one second of movement. Run one at a time: two at once spoil each other's Vite cache.
 
+`game/tools/balance.cjs chengjiang 3` plays three careful, average and careless lives of each animal in China (or `orsten`, for Sweden) and sums up wounds and deaths.
+
 `game/tools/orsten.cjs low rehbachiella` (or another of its animals, with `careless`) plays a whole life in Sweden, and `game/tools/shrink.cjs` takes pictures of the fall past a fingertip. `game/tools/chengjiang.cjs low fuxianhuia` does the same for China. `game/tools/hunts.cjs chengjiang haikouichthys` lets a sea run by itself and counts whom its hunters go after (`cambrian`, `orsten` and `ordovician` work as well, and `walk` as the last word makes the player wander about).
 
 `game/tools/descent.cjs` takes pictures of the opening, and `check` with it tries the Start, Skip and replay buttons. `game/tools/earth.py` makes the maps for it. Add `?straight` to the address to start without the globe and the opening. `game/tools/apart.cjs cambrian olenoides` counts how often animals are inside each other, with and without the step in `game/src/world/apart.ts` that keeps them apart.

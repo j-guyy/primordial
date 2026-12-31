@@ -64,7 +64,7 @@ export interface Lurker extends Local { yaw: number; mind: Ambush; /** True for 
 export class Lurkers {
   readonly list: Lurker[] = []; readonly flock: Flock; private terrain: Terrain; private puff: Puff;
   constructor(terrain: Terrain, detail: number, puff: Puff, rand = rng(77)) {
-    this.terrain = terrain; this.puff = puff; for (const [x, z] of [[265, -170], [330, 210], [470, -20], [410, -430], [560, 330], [210, 480], [820, -260], [980, 420], [1300, -700], [1500, 260]]) this.list.push({ id: 'omnidens', x: x + rand() * 30, z: z + rand() * 30, y: 0, length: 95 + rand() * 45, yaw: rand() * 6.28, mind: new Ambush(), snapped: false, breath: rand() * 3, heave: 0, lean: 0, mid: 0 }); this.flock = deltaFlock('omnidens', this.list.length, detail); this.flock.room = 0.1; // seen from close by: hiding it there made it blink in and out
+    this.terrain = terrain; this.puff = puff; for (const [x, z] of [[265, -170], [330, 210], [470, -20], [410, -430], [560, 330], [210, 480], [820, -260], [980, 420], [1300, -700], [1500, 260], [395, 95], [505, -215], [400, 370], [640, 90]]) this.list.push({ id: 'omnidens', x: x + rand() * 30, z: z + rand() * 30, y: 0, length: 95 + rand() * 45, yaw: rand() * 6.28, mind: new Ambush(), snapped: false, breath: rand() * 3, heave: 0, lean: 0, mid: 0 }); this.flock = deltaFlock('omnidens', this.list.length, detail); this.flock.room = 0.1; // seen from close by: hiding it there made it blink in and out
   }
   /** Where the ring of teeth is once it is up. */
   mouth(o: Lurker): { x: number; y: number; z: number } { const h = o.length * 0.42; return { x: o.x + Math.sin(o.yaw) * h, y: this.terrain.height(o.x, o.z) + o.length * 0.075, z: o.z + Math.cos(o.yaw) * h }; }
