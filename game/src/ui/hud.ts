@@ -15,7 +15,8 @@ export class Hud {
   /** While true, only `say` gets through: the ending is no time for hints. */
   quiet = false;
   say(text: string, seconds: number): void { const q = this.quiet; this.quiet = false; this.tip(text, seconds); this.quiet = q; }
-  tip(text: string, seconds = 0): void { if (this.quiet && text) return; if (seconds === 0 && this.clock < this.tipUntil) return; if (seconds) this.tipUntil = this.clock + seconds; this.set('tip', 'h', text, (e) => { if (text) e.innerHTML = text; }); this.flag('tip', 'show', !!text); }
+  /** What to do in the last chapter: shown whenever there is no other advice. */ lesson = '';
+  tip(text: string, seconds = 0): void { if (!text && !this.quiet) text = this.lesson; if (this.quiet && text) return; if (seconds === 0 && this.clock < this.tipUntil) return; if (seconds) this.tipUntil = this.clock + seconds; this.set('tip', 'h', text, (e) => { if (text) e.innerHTML = text; }); this.flag('tip', 'show', !!text); }
   /** Whether a tip is still being read. */
   get busy(): boolean { return this.clock < this.tipUntil; }
   toast(html: string, time = 4.5): void { if (!this.quiet) this.queue.push({ html, time }); }
@@ -25,13 +26,13 @@ export class Hud {
   danger = 0;
   threat(angle: number, level: number): void { this.danger = level; const v = level.toFixed(2), a = angle.toFixed(2); this.set('threat', 'o', v, (e) => (e.style.opacity = v)); if (level > 0) this.set('threat', 'a', a, (e) => (e.style.transform = `rotate(${a}rad)`)); }
 
-  /** Points to the nearest meal, for a player who is still finding out what to eat. Null hides it. */
-  scent(angle: number | null): void { this.flag('scent', 'show', angle !== null); if (angle !== null) this.set('scent', 'a', angle.toFixed(2), (e) => { e.style.setProperty('--turn', `${angle.toFixed(2)}rad`); e.style.setProperty('--in', `${28 + Math.abs(Math.sin(angle)) * 16}px`); }); }
+  /** Points to the nearest meal, for a player who is still finding out what to eat, or to what the last chapter is about. Null hides it. */
+  scent(angle: number | null, label = 'Food'): void { if (angle !== null) this.text('scentof', label); this.flag('scent', 'show', angle !== null); if (angle !== null) this.set('scent', 'a', angle.toFixed(2), (e) => { e.style.setProperty('--turn', `${angle.toFixed(2)}rad`); e.style.setProperty('--in', `${28 + Math.abs(Math.sin(angle)) * 16}px`); }); }
   /** Which way the river is, in a sea that has one. */
   river(angle: number | null): void { this.set('river', 'h', String(angle === null), (e) => { e.hidden = angle === null; }); if (angle !== null) this.set('river', 'a', angle.toFixed(2), (e) => e.style.setProperty('--turn', `${angle.toFixed(2)}rad`)); }
 
   /** Drops messages that belonged to the animal played before. */
-  clear(): void { this.queue.length = 0; this.toastLeft = 0; this.tipUntil = 0; this.flag('toast', 'show', false); this.flag('tip', 'show', false); this.last.delete('tiph'); this.threat(0, 0); this.scent(null); }
+  clear(): void { this.queue.length = 0; this.lesson = ''; this.toastLeft = 0; this.tipUntil = 0; this.flag('toast', 'show', false); this.flag('tip', 'show', false); this.last.delete('tiph'); this.threat(0, 0); this.scent(null); }
 
   update(dt: number): void {
     this.clock += dt; this.toastLeft -= dt;

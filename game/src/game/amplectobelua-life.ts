@@ -22,6 +22,7 @@ export class AmplectobeluaLife extends DeltaLife {
   }
   protected override get start(): number { return 7 + this.life.length * 0.22; }
   private get big(): boolean { return this.life.stage >= 2; }
+  protected override readonly west = 0;
   protected override get shore(): Limit { return this.sea.far; }
   protected override far(): void { const s = this.view.scale; this.roam.far = 118 + 34 * s; this.roam.near = 16 + this.life.length * 0.7; this.home.x = this.big ? 420 : -90; }
   override forage() { return closest(this.player.position, this.sea.community.small.list.filter((t) => this.suits(t) && !(this.big && t.x < -30))); }
