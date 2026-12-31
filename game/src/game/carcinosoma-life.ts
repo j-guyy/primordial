@@ -23,7 +23,7 @@ const LURKS = 1, OPEN = 2;
 /** How many catches the storm asks for, how many seconds the smell of fresh mud draws others in, and how long it takes to dig in. */
 /** How far its sea goes, and how far while it runs from the storm. */
 const HOME_SEA = 500, OPEN_SEA = 7800;
-const NEED = 7, SMELL = 26, DIG = 0.7;
+const NEED = 10, SMELL = 26, DIG = 0.7;
 /** Its hunters come back sooner than those of the others here, and aim ahead of whoever swims straight on. */
 const FIERCE: Record<string, Partial<Hunting>> = { elder: { stare: 1.15, tries: 4, lead: 0.8, leap: 80 }, falciscaris: { stare: 1.5, lead: 0.5 }, scorpion: { length: 85, sight: 190, pace: 44, leap: 215, grasp: 13, stare: 1.25, high: [50, 105], tries: 3, lead: 0.7 } };
 /** Below this height the floor hunter rules, and above it the one of the open water. */
@@ -39,7 +39,7 @@ export class CarcinosomaLife extends FezouataLife {
   /** How far the limbs are open, 0 to 1, while the key is held; -1 while it is not. */ drawn = -1; /** What a strike would go for. */ mark: Dweller | null = null; lunge: Lunge | null = null;
   private hurry = false; /** A hunter watched it dig in, so the mud does not hide it. */ private watched = false; /** Dug into the mud, and for how long the smell of it still draws others in. */ dug = false; private digging = 0; private smell = 0; private spent = 0; private sly = false; private stroke = 0; private step = 1 / 60; private miss = 0;
   /** Where the camera looks: a little ahead of a fast swimmer, and towards what it is about to strike. */ private gaze = new THREE.Vector3(); private ahead = new THREE.Vector3(); private want = new THREE.Vector3(); private moved = new THREE.Vector3(); private before = new THREE.Vector3();
-  /** The storm of the last chapter. */ front: Front | null = null; caught = 0;
+  /** The storm of the last chapter. */ front: Front | null = null; caught = 0; /** Half of the catches of a run that ended in the silt count for the next one. */ private kept = 0; readonly need = NEED;
 
   constructor(sea: Sea<FezouataCompany>, saved: Partial<Saved> | null) {
     super(sea, ['elder', 'falciscaris', 'scorpion']); for (const h of this.hunters) { Object.assign(h.mind.how, FIERCE[h.id]); h.local.length = h.mind.how.length; } this.life = new Life(saved, CARCINOSOMA_STAGES); this.player = new Swimmer({ ...FINS }, sea.terrain, sea.solids); this.art = new CarcinosomaBody(sea.texture); this.rivals = { elder: new CarcinosomaBody(sea.texture), scorpion: new CarcinosomaBody(sea.texture) }; this.wall = new SiltWall(sea.texture < 1024);
@@ -77,7 +77,7 @@ export class CarcinosomaLife extends FezouataLife {
   blind(t: Dweller): boolean { const p = this.player.position, x = p.x - t.x, z = p.z - t.z, flat = Math.hypot(x, z) || 1; return unseen({ ambush: this.dug || (this.hidden && this.life.stage >= LURKS), flat, drop: p.y - t.y, open: this.open && SWIMMERS.includes(t.id), ahead: (x * Math.sin(t.yaw) + z * Math.cos(t.yaw)) / flat }); }
 
   protected live(dt: number, playing: boolean): void {
-    const { life, player: b, sea } = this, C = sea.community, c = sea.controls, i = c.read(), p = b.position, able = playing && life.alive && !this.dying, L = life.length, S = C.storm; this.step = dt; b.size = L / FULL; this.cool -= dt; this.smell -= dt; this.miss -= dt;
+    const { life, player: b, sea } = this, C = sea.community, c = sea.controls, i = c.read(), p = b.position, able = playing && life.alive && !this.dying, L = life.length, S = C.storm; this.step = dt; this.truce.bite = [30, 22][life.stage] ?? 14; b.size = L / FULL; this.cool -= dt; this.smell -= dt; this.miss -= dt;
     if (!life.alive) { this.release(); this.lunge = this.mark = null; this.drawn = -1; this.dug = false; p.y = Math.max(p.y - dt * 4, this.ground(p.x, p.z) + L * 0.06); this.runStorm(dt, false); return; }
     if (able) { if (sea.calm || life.stage === 0) life.energy = Math.min(1, life.energy + dt * 0.05); else if (life.hunger(dt * (this.front ? 0.3 : 0.75))) { life.alive = true; life.deaths--; this.kill('Starved', `<p>A bigger hunter needs bigger prey, and more of it.</p><p>How long it could go without food is not known, so this end is our guess.</p>${GUESS}`); return; } }
     const dash = able && c.dash, press = able && c.holding('KeyF', 'moult'), down = press && !this.was, shed = life.ready && press && !this.held && !this.lunge && this.drawn < 0; if (life.moult(dt, shed)) this.moulted(); else if (this.held && dash && !this.hurry) this.letGo(); else if (this.held) this.eat(dt, down); else this.aimAt(dt, press && !life.ready && life.soft < 0.45, down);
@@ -118,9 +118,17 @@ export class CarcinosomaLife extends FezouataLife {
   private strike(drawn: number): void {
     const { player: b, life } = this, p = b.position, y = b.yaw, L = life.length, far = reach(L, drawn), t = this.mark = this.target(far), speed = swift(L, drawn); this.sly = this.dug || (this.hidden && life.stage >= LURKS); const hid = t ? this.blind(t) : false; this.cool = 0.55;
     let go = { x: Math.sin(y) * far * 0.6, y: this.dug ? L * 0.3 : -L * 0.4, z: Math.cos(y) * far * 0.6 }; if (t) { const lead = (Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z) / speed) * 0.8; go = { x: t.x + Math.sin(t.yaw) * t.speed * lead - p.x, y: t.y - p.y, z: t.z + Math.cos(t.yaw) * t.speed * lead - p.z }; }
+    if (!t) this.refuse();
     // One that sees it coming jumps aside, so the strike goes where it was.
     if (t && !hid) { const side = Math.random() < 0.5 ? 1 : -1; t.fear = 1.4; t.goal = Math.atan2(go.x, go.z) + side * 1.35; t.yaw += wrapAngle(t.goal - t.yaw) * 0.6; t.speed += 12 + t.length * 6; t.timer = 0.1; }
     const d = Math.hypot(go.x, go.y, go.z) || 1; this.dug = false; this.lunge = { left: Math.min(0.75, d / speed + 0.06), x: go.x / d, y: go.y / d, z: go.z / d, prey: t, speed, unseen: hid, steep: -go.y > Math.hypot(go.x, go.z) * 0.55 }; this.sea.sound.thud(0.5, 0, 90);
+  }
+  /** Says once for each kind why a strike at it comes to nothing. */
+  private refuse(): void {
+    const p = this.player.position, L = this.life.length, y = this.player.yaw; let near: Dweller | null = null, d = reach(L, 1);
+    for (const t of this.sea.community.small.list) { if (t.gone > 0 || t.held || this.suits(t)) continue; const x = t.x - p.x, z = t.z - p.z, flat = Math.hypot(x, z), l = Math.hypot(flat, t.y - p.y) - t.length * 0.5; if (l < d && (flat < L || (x * Math.sin(y) + z * Math.cos(y)) / flat > 0.5)) { d = l; near = t; } }
+    if (!near) { if (this.once('empty')) this.sea.hud.tip('Nothing was in reach. Swim closer, until a ring shows round your prey.', 5); return; }
+    const big = PREY.includes(near.id) && !worth(near.length, L) && near.length > L * 0.5; if (this.once(`refuse ${near.id}${big}`)) this.sea.hud.tip(`${big ? `This <i>${this.called(near.id)}</i> is too big for you now.` : `You cannot eat <i>${this.called(near.id)}</i>.`} A ring shows round what you can catch.`, 5);
   }
   private fall(dt: number): void {
     const U = this.lunge!, b = this.player, p = b.position, L = this.life.length, C = this.sea.community, go = U.speed * Math.min(dt, U.left); U.left -= dt; p.x += U.x * go; p.y += U.y * go; p.z += U.z * go; const floor = this.ground(p.x, p.z) + FINS.keel * b.size, hit = p.y <= floor + 0.01; p.y = Math.max(p.y, floor); this.bound(p, 0);
@@ -148,21 +156,21 @@ export class CarcinosomaLife extends FezouataLife {
   }
 
   protected embark(): void {
-    const { life, sea, player: b } = this, p = b.position; life.energy = Math.max(life.energy, 0.8); this.caught = 0; this.dug = false; this.roam.edge = OPEN_SEA; sea.community.storm.end(); sea.community.storm.wait = 1e4; this.front = new Front(sea.controls.yaw + Math.PI, p, 230); sea.community.small.gather(p.x, p.z, 26, this.roam.far * 0.95, this.roam.edge); sea.sound.cue('danger');
-    sea.hud.tip(`The floor is trembling. A storm rolls a wall of silt towards you, and everything runs from it. Swim with them, and catch ${NEED} on the way.`, 9);
+    const { life, sea, player: b } = this, p = b.position; life.energy = Math.max(life.energy, 0.8); this.caught = this.kept; this.kept = 0; this.dug = false; this.roam.edge = OPEN_SEA; sea.community.storm.end(); sea.community.storm.wait = 1e4; this.front = new Front(sea.controls.yaw + Math.PI, p, 230); sea.community.small.gather(p.x, p.z, 26, this.roam.far * 0.95, this.roam.edge); sea.sound.cue('danger');
+    sea.hud.tip(`The floor is trembling. A storm rolls a wall of silt towards you, and everything runs from it. Swim with them, and catch ${this.caught ? `${NEED - this.caught} more` : NEED} on the way.`, 9);
   }
   /** The wall of silt, and everybody who runs from it. */
   private runStorm(dt: number, able: boolean): void {
     const F = this.front, { sea, life, player: { position: p } } = this, small = sea.community.small; this.wall.update(dt, F, p, this.ground); if (!F) return; this.aim = able && this.quest === 1 ? { way: F.angle, label: 'Away from the storm' } : null; const high = p.y - this.ground(p.x, p.z);
-    if (able && !(sea.calm && F.gap(p) < 60)) F.update(dt, p, high); const g = F.gap(p); sea.sound.rumble(able ? clamp(1 - g / 260) * 0.55 : 0); if (!able) return;
+    if (able && !(sea.calm && F.gap(p) < 60)) F.update(dt, p, high); if (able && this.quest === 1 && this.caught >= NEED && high > F.top && F.gap(p) > 40) F.at += 110 * dt; /* nothing is left to do up there but watch it pass */ const g = F.gap(p); sea.sound.rumble(able ? clamp(1 - g / 260) * 0.55 : 0); if (!able) return;
     const s = Math.sin(F.angle), c = Math.cos(F.angle), base = F.across(p), here = F.along(p);
     if (this.quest === 1) small.list.forEach((t, i) => {
       if (t.held || t.gone > 0 || !PREY.includes(t.id) || t.length < life.length * 0.1) return; const d = F.gap(t);
-      // Those that it has swallowed are replaced by others far ahead, out in the haze.
-      if (d < -14) { const a = here + this.roam.far * (0.92 + 0.1 * Math.random()), q = base + (Math.random() - 0.5) * 170; t.x = a * s + q * c; t.z = a * c - q * s; t.y = this.ground(t.x, t.z) + Math.max(t.length * 0.45, t.high); t.fear = 0; t.speed = 0; return; }
+      // Those that it has swallowed, or that the player has left far behind, are replaced by others far ahead, out in the haze.
+      if (d < -14 || here - F.along(t) > this.roam.far * 0.85) { const a = here + this.roam.far * (0.92 + 0.1 * Math.random()), q = base + (Math.random() - 0.5) * 170; t.x = a * s + q * c; t.z = a * c - q * s; t.y = this.ground(t.x, t.z) + Math.max(t.length * 0.45, t.high); t.fear = 0; t.speed = 0; return; }
       if (d < 210) { t.fear = Math.max(t.fear, 0.3); if (t.fear < 0.5) t.goal = F.angle + Math.sin(i * 1.7 + F.clock * 0.6) * 0.5; if (!SWIMMERS.includes(t.id)) t.speed = Math.max(t.speed, 11 + (i % 5) * 1.6); }
     });
-    if (g < 0 && high < F.top) { p.x += s * 26 * dt; p.z += c * 26 * dt; if (Math.random() < dt * 20) sea.silt.puff(p.x + (Math.random() - 0.5) * 40, p.y + (Math.random() - 0.5) * 16, p.z + (Math.random() - 0.5) * 40, 12, 2); if (F.inside > 2.4 && !sea.calm && this.quest === 1) { this.front = null; this.kill('Buried by the storm', `<p>${this.caught >= NEED ? 'One more catch was one too many. ' : ''}The silt closed over you.</p><p>This is how the fossils of this place were laid down: storms far above moved the mud, and it settled on whatever lay below.</p>`); return; } }
+    if (g < 0 && high < F.top) { p.x += s * 26 * dt; p.z += c * 26 * dt; if (Math.random() < dt * 20) sea.silt.puff(p.x + (Math.random() - 0.5) * 40, p.y + (Math.random() - 0.5) * 16, p.z + (Math.random() - 0.5) * 40, 12, 2); if (F.inside > 2.4 && !sea.calm && this.quest === 1) { this.front = null; this.kept = Math.floor(Math.min(this.caught, NEED) / 2); this.kill('Buried by the storm', `<p>${this.caught >= NEED ? 'One more catch was one too many. ' : ''}The silt closed over you.${this.kept ? ` ${this.kept} of your ${this.caught} catches still count when you try again.` : ''}</p><p>This is how the fossils of this place were laid down: storms far above moved the mud, and it settled on whatever lay below.</p>`); return; } }
     if (this.quest !== 1) { if (g < -260) this.front = null; return; }
     if (this.caught === NEED && this.once('enough' + life.deaths)) { sea.sound.cue('find'); sea.hud.tip(`${NEED} is enough to last through the storm. Climb above the silt and let it pass, or risk one more.`, 7); }
     if (F.above > 2.2) { const n = this.caught; if (n >= NEED) { this.aim = null; sea.sound.rumble(0); this.complete(`<p>You made <b>${n} catches</b> in front of the storm and rose above it${n > NEED ? `, with ${n - NEED} more than you needed` : ''}.</p><p>That storms drove animals ahead of them, and hunters after those, is our guess. That storms buried what is found here is not.</p>`, 'Stay above the silt'); } else { sea.hud.toast(`<b>The storm has passed below you.</b> You have ${n} of ${NEED}. Another one is coming.`, 6); this.front = null; this.embark(); this.caught = n; this.front!.at -= 60; } }
