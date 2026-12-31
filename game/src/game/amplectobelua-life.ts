@@ -13,6 +13,9 @@ import { clamp, damp, lerp } from '../core/noise.ts';
 const FULL = 90, FINS: Fins = { cruise: 44, dash: 128, turn: 2.5, climb: 26, keel: 11, ceiling: 86, dashTime: 2.1, rest: 6, bulk: { front: 45, back: 45, wide: 17, tall: 6 } };
 const SOFT = new Set(['yunnanozoon', 'haikouichthys', 'isoxys', 'leanchoilia']), HARD = new Set(['eoredlichia', 'fuxianhuia', 'vetulicola']);
 
+/** The size from which it can hold a Vetulicola by the tail. */
+const TAILS = 1;
+
 /** One life as Amplectobelua: from 10 to 90 cm, pinching prey and carrying it off, until the bright shallows are too small for it. */
 export class AmplectobeluaLife extends DeltaLife {
   readonly id = 'amplectobelua'; readonly buttons = { swim: 'Rise', dig: 'Dive', action: 'Pinch', dash: 'Dash' }; readonly keys = 'Shift dash, F pinch, Space rise, E dive'; readonly life: Life; protected override readonly moults = true; protected override readonly frail = false;
@@ -26,6 +29,7 @@ export class AmplectobeluaLife extends DeltaLife {
   protected override get shore(): Limit { return this.sea.far; }
   protected override far(): void { const s = this.view.scale; this.roam.far = 118 + 34 * s; this.roam.near = 16 + this.life.length * 0.7; this.home.x = this.big ? 420 : -90; }
   override forage() { return closest(this.player.position, this.sea.community.small.list.filter((t) => this.suits(t) && !(this.big && t.x < -30))); }
+  protected override freshest() { return this.life.stage === TAILS ? closest(this.player.position, this.sea.community.small.list.filter((t) => t.id === 'vetulicola' && t.gone <= 0 && !t.held)) : this.forage(); }
   protected settle(): void { this.release(); this.snap = this.cool = 0; }
   protected override present(id: string): boolean { return id === 'amplectobelua'; }
   protected override lost(): void { this.release(); }
@@ -43,7 +47,9 @@ export class AmplectobeluaLife extends DeltaLife {
     player.pace = (1 - 0.3 * life.soft) * (this.held.length ? 0.72 : 1); let up = (i.swim ? 1 : 0) - (i.dig ? 1 : 0); const t = this.nearest(); if (up === 0 && player.dashing && t) up = clamp((t.y + life.length * 0.05 - p.y) / (3 + life.length * 0.08), -1, 1);
     return shed ? { x: 0, z: 0, up: 0, dash: false } : { x: i.x, z: i.z, up, dash: c.dash };
   }
-  private suits(t: Dweller): boolean { return SOFT.has(t.id) && t.gone <= 0 && !t.held; }
+  private suits(t: Dweller): boolean { return (SOFT.has(t.id) || (t.id === 'vetulicola' && this.life.stage >= TAILS)) && t.gone <= 0 && !t.held; }
+  /** Whether it has a Vetulicola by the tail, and not by its stiff front. */
+  private behind(t: Dweller): boolean { return t.id !== 'vetulicola' || Math.cos(t.yaw - this.player.yaw) > 0.25; }
   /** The closest thing ahead that is worth a dash. */
   nearest(): Dweller | null { const p = this.player.position, y = this.player.yaw; let best: Dweller | null = null, d = 46 + this.life.length * 1.4; for (const t of this.sea.community.small.list) { if (!this.suits(t) || (this.big && t.x < -30)) continue; const x = t.x - p.x, z = t.z - p.z, l = Math.hypot(x, z); if (l < d && (x * Math.sin(y) + z * Math.cos(y)) / l > 0.5) { d = l; best = t; } } return best; }
 
@@ -57,9 +63,9 @@ export class AmplectobeluaLife extends DeltaLife {
   }
   private pinch(): boolean {
     const { life, sea, player } = this, C = sea.community, p = player.position, b = { x: p.x, y: p.y, z: p.z, yaw: player.yaw, length: life.length, floor: 0 } as any, ease = 1.12; let first: Dweller | null = null;
-    for (const t of C.small.list) if (this.suits(t) && inGrasp(b, t.x, t.y, t.z, ease)) { first = t; break; }
-    if (first) { const most = handful(life.length, first.length), near = C.small.list.filter((t) => t.id === first!.id && this.suits(t) && inGrasp(b, t.x, t.y, t.z, ease * 1.7)).slice(0, most); if (!near.includes(first)) near[0] = first; for (const t of near) { t.held = true; this.held.push(t); } this.catchId = first.id; this.worth = filling(life.length, first.length, near.length); this.eatTime = 1 + 0.12 * near.length; sea.sound.cue('eat'); sea.journal.learn(first.id, 1); return true; }
-    for (const t of C.small.list) if (HARD.has(t.id) && t.gone <= 0 && inGrasp(b, t.x, t.y, t.z, ease * 1.2)) { this.hit(); sea.sound.cue('crack'); this.cool = 1.8; sea.journal.learn(t.id, 1); sea.hud.tip(`<i>${CREATURES.find((c) => c.id === t.id)!.name}</i> is too well armoured. Your claws slip off. Look for soft swimmers.`, 5); return true; } return false;
+    for (const t of C.small.list) if (this.suits(t) && this.behind(t) && inGrasp(b, t.x, t.y, t.z, ease)) { first = t; break; }
+    if (first) { const most = handful(life.length, first.length), near = C.small.list.filter((t) => t.id === first!.id && this.suits(t) && this.behind(t) && inGrasp(b, t.x, t.y, t.z, ease * 1.7)).slice(0, most); if (!near.includes(first)) near[0] = first; for (const t of near) { t.held = true; this.held.push(t); } this.catchId = first.id; this.worth = first.id === 'vetulicola' && life.stage === TAILS ? 2 : filling(life.length, first.length, near.length); if (life.stage === TAILS ? first.id === 'vetulicola' : near.length > 1) this.lesson.used(); this.eatTime = 1 + 0.12 * near.length; sea.sound.cue('eat'); sea.journal.learn(first.id, 1); return true; }
+    for (const t of C.small.list) if (HARD.has(t.id) && t.gone <= 0 && inGrasp(b, t.x, t.y, t.z, ease * 1.2)) { this.hit(); sea.sound.cue('crack'); this.cool = 1.8; sea.journal.learn(t.id, 1); sea.hud.tip(t.id === 'vetulicola' && life.stage >= TAILS ? 'Its front is a stiff box, and your claws slip off. Come from behind and take it by the tail.' : `<i>${CREATURES.find((c) => c.id === t.id)!.name}</i> is too well armoured. Your claws slip off. Look for soft swimmers.`, 5); return true; } return false;
   }
   private starved(): void { this.release(); this.onSave(); this.over('You starved', '<p>A big swimmer has to eat often. Every dash that misses costs more than it brings in.</p><p>How long <i>Amplectobelua</i> could really go without food is not known.</p><p class="proof"><b class="guess">Our guess</b></p>'); }
   protected override gauge() { return { label: 'Energy', level: this.life.energy, show: !this.sea.calm }; }

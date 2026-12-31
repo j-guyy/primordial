@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { Chapter, type Sea } from './chapter.ts';
 import type { Life } from './life.ts';
+import { Lesson } from './sizes.ts';
 import { PEACE, Stalker } from './stalker.ts';
 import { Air, HUNTERS, hunts, mm } from './tiny.ts';
 import { Darter, type Oars, type Pull } from '../creature/darter.ts';
@@ -27,10 +28,10 @@ interface Hunter { id: string; mind: Stalker; flock: Flock; local: { id: string;
 /** What the three animals of the Orsten sea share: thick water, little oxygen, the surges and the hunters. */
 export abstract class TinyLife extends Chapter<Shallows> {
   abstract readonly life: Life; readonly player: Darter; readonly air = new Air(); readonly hunters: Hunter[]; override readonly roam = { near: 14, far: 200, edge: 1300 };
-  /** Share of the loss of oxygen it is spared. */ protected tough = 0; protected closed = 0; protected hidden = false; protected inFluff = false; protected state = ''; protected done = false; private last = new THREE.Vector3(); private calmly = false; protected full: number; private finish = -1;
+  /** Share of the loss of oxygen it is spared, and how hard bad water is on it. */ protected tough = 0; protected gasps = 1; /** What is new at this size. */ protected override readonly lesson: Lesson; protected closed = 0; protected hidden = false; protected inFluff = false; protected state = ''; protected done = false; private last = new THREE.Vector3(); private calmly = false; protected full: number; private finish = -1;
 
-  constructor(sea: Sea<Shallows>, full: number, oars: Oars) {
-    super(sea); this.full = full; this.player = new Darter(oars, sea.terrain, sea.solids); $('energy').firstChild!.nodeValue = 'Oxygen';
+  constructor(sea: Sea<Shallows>, id: string, full: number, oars: Oars) {
+    super(sea); this.lesson = new Lesson(id); this.full = full; this.player = new Darter(oars, sea.terrain, sea.solids); $('energy').firstChild!.nodeValue = 'Oxygen';
     this.hunters = Object.keys(HUNTERS).map((id) => { const flock = tinyFlock(id, 1); this.root.add(flock.mesh); return { id, mind: new Stalker(HUNTERS[id]), flock, local: { id, x: 0, y: 0, z: 0, length: HUNTERS[id].length }, beat: 0, after: null, meal: null, eat: 0, full: Math.random() * 10, keen: true }; });
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(this.life.length / 7.6, 0.8), steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 40) }; }
@@ -40,7 +41,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
   protected get start(): number { return 26 + this.life.length * 0.4; }
 
   begin(first = false): void {
-    const { life, player, sea } = this; life.restart(); this.air.level = 1; this.closed = 0; this.finish = -1; let x = -4, z = 6, yaw = 0.8;
+    const { life, player, sea } = this; sea.community.small.friend = this.id; life.restart(); this.air.level = 1; this.closed = 0; this.finish = -1; let x = -4, z = 6, yaw = 0.8;
     if (!first) for (let k = 0; k < 60; k++) { const a = Math.random() * 6.28, r = 40 + Math.random() * 900; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + life.length)) break; }
     player.size = life.length / this.full; sea.terrain.follow(x, z); player.place(x, z, yaw, this.start); this.last.copy(player.position); sea.controls.reset(yaw); this.far(); const floor = (a: number, b: number) => sea.terrain.height(a, b);
     for (const h of this.hunters) { this.drop(h); h.mind.begin(x, z, this.roam.far * 0.85, floor); } sea.community.storm.end(); sea.community.stale.clear(); sea.community.gather(x, z, this.roam.near, this.roam.far); this.settle(x, z); this.face(); this.closeCard();
@@ -60,9 +61,9 @@ export abstract class TinyLife extends Chapter<Shallows> {
     if (alive) { const want = this.steer(dt, playing); player.update(dt, { ...want, flow: { x: flow.x * light, z: flow.z * light } }, sea.near); if (tumble) { player.yaw += Math.sin(S.clock * 2.7) * 3.2 * S.push * light * dt; player.pitch += Math.sin(S.clock * 3.9) * 1.6 * dt; } } else { player.position.y = Math.max(player.position.y - dt * 4, sea.terrain.height(player.position.x, player.position.z) + life.length * 0.1); player.velocity.set(0, 0, 0); }
     const p = player.position, floor = sea.terrain.height(p.x, p.z), stale = C.stale.at3(p), buried = clamp((floor - (p.y - life.length * 0.1)) / (2 + life.length * 0.06)); this.inFluff = p.y - floor < FLUFF + life.length * 0.05; const cover = C.covered(p, floor) && life.length < 30, still = player.speed + player.burst < player.oars.cruise * Math.sqrt(player.size) * 0.62;
     this.hidden = alive && still && ((this.inFluff && life.length < 34) || cover);
-    if (playing && alive && !sea.calm && this.air.update(dt, { fluff: this.inFluff, stale, mud: buried, tumbling: tumble }, this.tough)) this.suffocate(stale > 0.3, buried > 0.3); if (sea.calm) this.air.level = 1;
+    if (playing && alive && !sea.calm && this.air.update(dt, { fluff: this.inFluff, stale: stale * this.gasps, mud: buried, tumbling: tumble }, this.tough)) this.suffocate(stale > 0.3, buried > 0.3); if (sea.calm) this.air.level = 1;
     if (playing && alive) {
-      if (stale > 0.35 && this.once('stale')) hud.tip('This dark water has no oxygen in it. The surge let it out of the mud. Swim up or out of it.', 6);
+      if (stale > 0.35 && this.once('stale')) hud.tip('This dark water came out of the mud and has no oxygen in it. Do not stay long: swim up or out of it.', 6);
       if (this.air.level < 0.45 && this.air.falling && this.once('air')) hud.tip('You are running out of oxygen. Rise into clear water to breathe.', 5); if (this.air.level > 0.95) this.told.delete('air');
       if (cover && life.eaten > 0 && this.once('cover')) hud.tip('Among these threads of bacteria a hunter loses sight of you, as long as you hardly move.', 5);
     }
@@ -117,9 +118,9 @@ export abstract class TinyLife extends Chapter<Shallows> {
     this.life.die(); this.hit(); this.onSave(); this.over(mud ? 'Lost in the mud' : 'No oxygen left', `<p>${mud ? 'You sank into the black mud, where there is no oxygen at all.' : stale ? 'The bad water that the surge let out of the mud closed around you.' : 'You stayed in the fluff for too long, just above mud that has no oxygen in it.'}</p><p>This is how the fossils of this place may have begun: almost nothing could live in such mud, so almost nothing disturbed the dead. How long you can hold out is our guess.</p><p class="proof"><b class="inferred">Inferred</b><a href="https://doi.org/10.1016/j.palwor.2006.10.005" target="_blank" rel="noopener">Maas and others, 2006</a></p>`);
   }
 
-  /** One mouthful more. Grows when it is time. */
-  protected fed(): void {
-    const { life, sea } = this; life.eat(); sea.journal.learn(this.id, 1); sea.journal.learn(this.id, 2);
+  /** One mouthful more, or a bigger one. Grows when it is time. */
+  protected fed(worth = 1): void {
+    const { life, sea } = this; life.eat(worth); sea.journal.learn(this.id, 1); sea.journal.learn(this.id, 2);
     if (life.grow()) { sea.sound.cue('find'); sea.hud.toast(`<b>You have moulted and grown</b> You are now ${mm(life.now.length)} long.${this.news()}`, 6); if (life.adult && !this.done) { this.done = true; sea.journal.learn(this.id, 3); this.finish = 3; } } this.onSave();
   }
   /** What is new about the body at this size. */ protected news(): string { return ''; }
@@ -131,7 +132,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
     if (playing !== this.calmly) this.calmly = playing; hud.flag('energy', 'show', playing && this.air.level < 0.985); hud.flag('energy', 'low', this.air.level < 0.35); hud.bar('fuel', this.air.level);
     const bad = life.wound > 0 || stale > 0.35 || tumble, text = this.closed > 0.6 ? 'Shut tight' : tumble ? 'Tumbled by the surge' : stale > 0.35 ? 'In bad water' : cover && this.hidden ? 'Hidden among the threads' : this.hidden ? 'Hidden in the fluff' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * 45)} s` : this.state || (life.adult ? life.task : `Food ${life.food} of ${life.now.food}`);
     hud.text('state', text); hud.flag('state', 'bad', bad && this.closed <= 0.6); hud.flag('state', 'good', this.hidden || this.closed > 0.6); hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98);
-    if (!playing) return; hud.tip(life.alive ? this.advice(hud.danger) : ''); hud.update(dt);
+    if (!playing) return; hud.tip(!life.alive ? '' : this.advice(hud.danger) || this.lesson.update(dt, life.stage, hud.danger > 0.05)); hud.update(dt);
   }
   /** Share of the next mouthful already taken. */ protected part = 0;
   /** Carried down into the mud, for the end of its life. */

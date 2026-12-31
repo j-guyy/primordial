@@ -38,7 +38,7 @@ const BULK: Bulk = { front: 0.5, back: 0.5, wide: 0.2, tall: 0.16 };
 
 /** The small animals around the player. The ones left behind turn up again ahead, out in the haze. */
 export class Tinies {
-  readonly root = new THREE.Group(); readonly list: Tiny[] = []; private flocks: Flock[]; private rand: () => number; private ticks = 0; private far = 200; private ground: Ground; private solids: Solids; private edge: number;
+  readonly root = new THREE.Group(); readonly list: Tiny[] = []; private flocks: Flock[]; private rand: () => number; private ticks = 0; private far = 200; private ground: Ground; private solids: Solids; private edge: number; /** The kind that the player is. These do not take fright at it, unless it hunts. */ friend = '';
   /** The fluff, and what there is to eat in it. */ readonly pasture = new Pasture(9, 58, 60);
   constructor(ground: Ground, solids: Solids, edge: number, detail: number, share = 1, rand = rng(77)) {
     this.ground = ground; this.solids = solids; this.edge = edge; this.rand = rand;
@@ -72,7 +72,7 @@ export class Tinies {
       if (idle) t.y = -999; else if (t.y < -900) this.put(t, me.x, me.z, far * 0.9, far * 1.05);
       if (t.gone > 0 || idle) { this.flocks[t.kind].set(i, t, 0, 0, 0, 0, 0); return; }
       // Fright: something quick and close. The rest is a slow wander.
-      for (const e of dangers) { if (e.speed < 1 && e.reach < 1) continue; const D = Math.hypot(t.x - e.x, t.y - e.y, t.z - e.z); if (D < (e.reach + t.length * 0.4) * (e.speed > 50 ? 1 : t.need.nerve) && t.fear < 0.4) { t.fear = 1; t.goal = Math.atan2(t.x - e.x, t.z - e.z) + (this.rand() - 0.5) * 0.8; t.timer = Math.min(t.timer, 0.08); } }
+      for (const e of dangers) { if (e === dangers[0] && t.id === this.friend && t.id === 'agnostus') continue; if (e.speed < 1 && e.reach < 1) continue; const D = Math.hypot(t.x - e.x, t.y - e.y, t.z - e.z); if (D < (e.reach + t.length * 0.4) * (e.speed > 50 ? 1 : t.need.nerve) && t.fear < 0.4) { t.fear = 1; t.goal = Math.atan2(t.x - e.x, t.z - e.z) + (this.rand() - 0.5) * 0.8; t.timer = Math.min(t.timer, 0.08); } }
       t.fear = Math.max(0, t.fear - dt); t.timer -= dt; const shut = (s.style === 'crowd' || s.style === 'graze') && t.fear > 0; t.act = damp(t.act, shut ? 1 : 0, shut ? 9 : 2.5, dt);
       const N = t.need; if (t.fear > 0) { if (N.doing !== 'roam') N.startle(); } else N.update(dt, t, DIETS[t.id], { pasture: this.pasture }); if (N.doing === 'seek' && N.goal) t.goal = Math.atan2(N.goal.x - t.x, N.goal.z - t.z);
       // Feeding, it comes down into the fluff and works through it in short pushes. Resting, it hardly stirs.

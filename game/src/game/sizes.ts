@@ -1,6 +1,6 @@
 import { key } from './chapter.ts';
 
-/** What is new at each size in the Burgess Shale, told when the player gets there. What an animal of each size could really do is our guess. The first size is taught by the opening hints, and the last one by its own chapter. */
+/** What is new at each size, told when the player gets there. What an animal of each size could really do is our guess. The first size is taught by the opening hints, and the last one by its own chapter. */
 const NEWS: Record<string, (() => string)[]> = {
   olenoides: [
     () => '',
@@ -17,6 +17,39 @@ const NEWS: Record<string, (() => string)[]> = {
     () => 'You are too big to be hunted now, and strong enough for a freshly moulted trilobite. Look for pale ones on the mud. One counts as two catches.',
     () => 'Your limbs can sweep up several animals at once now. Dash into the thick of a group and grab. But a body this big gets hungry faster.',
   ],
+  haikouichthys: [
+    () => '',
+    () => 'You can keep up with a shoal now. The others whirl up food wherever they go: swim in their midst and you eat twice as fast, and safely.',
+    () => 'You are bold enough for scraps now. When a hunter has caught something, red crumbs sink from its claws. They are worth three clouds, and it leaves you alone while it eats.',
+  ],
+  fuxianhuia: [
+    () => '',
+    () => `You can dig out worms now. Find a <i>Cricocosmia</i> on the mud and sweep over it with ${key('E', 'Sweep')}. It is worth two mouthfuls of mud.`,
+    () => `You are quick enough for small animals now. Hold ${key('Shift', 'Run')} and run right through a group of <i>Kunmingella</i> to scoop them up.`,
+  ],
+  amplectobelua: [
+    () => '',
+    () => 'Your claws are strong enough for <i>Vetulicola</i> now, but only by its soft tail. Come at it from behind. It is worth two catches.',
+    () => 'You are too big for the shallows, and nothing hunts you out here. Dash into the thick of a swarm and take several at once. But keep high above the mud: <i>Omnidens</i> lies in it.',
+  ],
+  henningsmoenicaris: [
+    () => '',
+    () => 'Your eyes stay fixed for a moment after a catch now. Look for two animals close together: a second one taken straight away counts double.',
+    () => 'You can crack a <i>Hesslandona</i> now, if you grab it before it shuts its shells. Creep up, hold still, then dart. It counts double.',
+  ],
+  rehbachiella: [
+    () => '',
+    () => '',
+    () => 'Your new eyes can find light. Rich golden clouds hang high in the bright water and are worth twice as much, but a hunter sees you from every side up there.',
+    () => '',
+    () => 'You can sieve among the threads of bacteria now. The clouds there are richer, and as long as you hang still no hunter can pick you out.',
+  ],
+  agnostus: [
+    () => '',
+    () => 'Keep close behind a bigger one of your own kind. It ploughs up more fluff than it can eat, so you graze twice as fast in its trail.',
+    () => `You are strong enough for open water now. Rise to the golden clouds, worth twice as much. If the long shadow comes, hold ${key('F', 'Shut')} and drop like a stone.`,
+    () => 'Look for dark patches near the mud. The richest food of all grows in that bad water, but there is no oxygen in it: go in, graze, and come up to breathe.',
+  ],
 };
 /** Seconds that the news stays up, unless the player tries it sooner. */
 const TELL = 40;
@@ -26,7 +59,9 @@ export class Lesson {
   private stage = -1; private left = 0; private id: string;
   constructor(id: string) { this.id = id; }
   /** The hint to show now, if any. `quiet` while there is something more urgent to read. */
-  update(dt: number, stage: number, quiet: boolean): string { if (stage !== this.stage) { this.stage = stage; this.left = TELL; } if (this.left <= 0 || quiet) return ''; this.left -= dt; return NEWS[this.id][stage]?.() ?? ''; }
+  update(dt: number, stage: number, quiet: boolean): string { if (stage !== this.stage) { this.stage = stage; this.left = TELL; } if (this.left <= 0 || quiet) return ''; this.left -= dt; return NEWS[this.id]?.[stage]?.() ?? ''; }
+  /** Whether there is something here that the player has not tried yet. */
+  get open(): boolean { return this.left > 0 && !!NEWS[this.id]?.[this.stage]?.(); }
   /** The player has done it. */
   used(): void { this.left = 0; }
 }

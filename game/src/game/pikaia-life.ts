@@ -29,7 +29,7 @@ const SNAP = { length: 5.5, sight: 19, pace: 3.4, leap: 26, grasp: 1.1, stare: 1
 export class PikaiaLife extends Chapter {
   readonly id = 'pikaia'; readonly buttons = { swim: 'Rise', dig: 'Dive', action: '', dash: 'Dart' }; readonly keys = 'Shift dart, Space rise, E dive';
   readonly life: Life; readonly player: Swimmer; readonly shoal: Shoal; readonly overhead: Overhead; readonly food: Drift; readonly crowd: Crowd;
-  readonly snapper = new Stalker(SNAP); private waptia: Flock; private beat = 0; private eaten = false; private lesson = new Lesson('pikaia'); private was = { x: 0, z: 0 };
+  readonly snapper = new Stalker(SNAP); private waptia: Flock; private beat = 0; private eaten = false; protected override readonly lesson = new Lesson('pikaia'); private was = { x: 0, z: 0 };
   private mouth = new THREE.Vector3(); private taken = false; private hidden = false; private cover = false; private murk = false; private herd = false; private effort = 0.5; private fill = 0; private nibble = 0; private done = false; private probe = new THREE.Vector3();
 
   constructor(sea: Sea, saved: Partial<Saved> | null) {

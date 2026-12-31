@@ -26,7 +26,7 @@ const TAKES = 1, SWEEPS = 2, MANY = 3, GREED = 1.25;
 export class AnomalocarisLife extends Chapter {
   readonly id = 'anomalocaris'; readonly buttons = { swim: 'Rise', dig: 'Dive', action: 'Grab', dash: 'Dash' }; readonly keys = 'Shift dash, F grab, Space rise, E dive';
   readonly life: Life; readonly player: Swimmer; readonly body: Radiodont; readonly shoal: Shoal; readonly crowd: Crowd;
-  private snap = 0; private cool = 0; private was = false; private struck = false; /** A grown one, which hunts the player while it is small. */ readonly elder: Overhead; private taken = false; private lesson = new Lesson('anomalocaris'); private hidden = false;
+  private snap = 0; private cool = 0; private was = false; private struck = false; /** A grown one, which hunts the player while it is small. */ readonly elder: Overhead; private taken = false; protected override readonly lesson = new Lesson('anomalocaris'); private hidden = false;
   private held: { fish?: Fish; /** Others caught in the same sweep. */ more?: Fish[]; walker?: Neighbour; local?: Local } | null = null; private done = false; private jaws = new THREE.Vector3(); private probe = new THREE.Vector3();
 
   constructor(sea: Sea, saved: Partial<Saved> | null) {
@@ -50,6 +50,7 @@ export class AnomalocarisLife extends Chapter {
     player.size = life.length / FULL; sea.terrain.follow(x, z); player.place(x, z, yaw, 12); sea.controls.reset(yaw); this.elder.begin(x, z, 110); this.elder.body.group.visible = false;
     for (let g = 0; g < 4; g++) this.shoal.settle(g, x, z, g ? 60 : 32, g ? 170 : 42, this.prey); for (const n of this.crowd.list) this.crowd.settle(n, x, z, 32, 130, EDGE); sea.community.gather(x, z, 30, 135, this.roam.edge); this.face(); this.closeCard();
   }
+  protected override freshest() { return this.life.stage === TAKES ? closest(this.player.position, this.crowd.list.filter((n) => n.soft && n.gone <= 0 && !n.held).map((n) => n.body.position)) : this.forage(); }
   override forage() { return closest(this.player.position, this.shoal.list.filter((f) => f.alive)); }
 
   update(dt: number): void {

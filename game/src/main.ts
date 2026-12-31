@@ -197,8 +197,8 @@ async function main(): Promise<void> {
     const sky = growth.weather?.(); if (sky) { if (!ending?.running) water.cloud(sky.murk, sky.dark, sky.warm); snow.flow.value.y -= (sky.fall ?? 0) * dt; sound.rumble(sky.roar); silt.wind.x = sky.x; silt.wind.z = sky.z; snow.flow.value.x += sky.x * dt; snow.flow.value.z += sky.z * dt; }
     water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); growth.update(camera.position, at);
     ending?.update(dt, camera); hud.flag('end', 'show', !!ending && play.life.adult && play.life.alive && !ending.running);
-    // The way to food, until it has eaten twice, and the way to the river. Straight ahead of the camera is 0.
-    const bearing = (way: number) => -wrapAngle(way - controls.yaw - Math.PI), l = play.life, meal = controls.enabled && l.alive && l.stage === 0 && l.eaten < 2 && hud.danger < 0.3 && !ending?.running ? play.forage() : null;
+    // The way to food, until it has eaten twice, and to whatever is new at each size, until it has tried that, and the way to the river. Straight ahead of the camera is 0.
+    const bearing = (way: number) => -wrapAngle(way - controls.yaw - Math.PI), l = play.life, meal = controls.enabled && l.alive && hud.danger < 0.3 && !ending?.running ? (l.stage === 0 && l.eaten < 2 ? play.forage() : play.newFood()) : null;
     const goal = meal ?? (controls.enabled && !ending?.running ? play.errand : null), far = !!goal && !meal && Math.hypot(goal.x - at.position.x, goal.z - at.position.z) > l.now.length * 6;
     hud.scent(goal && (far || !onScreen(probe2.set(goal.x, meal ? meal.y : at.position.y, goal.z))) ? bearing(Math.atan2(goal.x - at.position.x, goal.z - at.position.z)) : null, meal ? 'Food' : play.errand?.label); if (play.aim) { hud.text('way', play.aim.label); hud.river(bearing(play.aim.way)); } else hud.river(play.river === null ? null : bearing(play.river));
     view.focus.value = Math.max(1.2, camera.position.distanceTo(at.position) - scale);

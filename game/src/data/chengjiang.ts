@@ -18,6 +18,7 @@ export const CHENGJIANG: Creature[] = [
       { text: 'It was probably a lively swimmer that filtered small bits of food out of the water.', evidence: 'inferred', source: wiki('Haikouichthys') },
       { text: 'One layer of rock only 5 mm thick is packed with them, so many died together. That they lived in shoals, and were safer there, is our guess.', evidence: 'guess', source: FISH_BED },
       { text: 'What the second pair of eyes was good for is not known. Here it lets you see wider and notice shadows early. That is our guess.', evidence: 'guess' },
+      { text: 'That a shoal whirls up food, and that larger ones dare to eat scraps under a feeding hunter, are choices for the game. No fossil shows them.', evidence: 'guess' },
     ],
     known: [
       { text: 'It had a skull, gills, bent blocks of muscle and a fin along its back. More than 500 fossils were known by 2003.', evidence: 'fossil', source: wiki('Haikouichthys') },
@@ -33,6 +34,7 @@ export const CHENGJIANG: Creature[] = [
       { text: 'It probably swept mud into its mouth with the limbs under its head, and lived on the food in it.', evidence: 'inferred', source: MUD },
       { text: 'How it fed is not settled. A 2026 study says the question is still open.', evidence: 'inferred', source: SWEEP },
       { text: 'It may also have caught small animals. One of them had a tiny trilobite in its gut.', evidence: 'fossil', source: wiki('Fuxianhuia') },
+      { text: 'Digging out worms at one size and running down small animals at the next is our guess. No fossil shows what it ate at each size.', evidence: 'guess' },
       { text: 'That grown ones looked after their young is our guess here. It rests on one fossil that scientists disagree about.', evidence: 'guess', source: CARE },
     ],
     known: [
@@ -109,7 +111,7 @@ export const CHENGJIANG: Creature[] = [
   {
     id: 'vetulicola', name: 'Vetulicola', full: 'Vetulicola cuneata', kind: 'Swimmer in a stiff box, perhaps a distant relative of ours', size: 'Up to 7 cm long', lengthCm: 7, ready: true,
     intro: 'A box of four stiff plates with a wide open mouth, pushed along by a flat tail.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It probably spent most of its time swimming.', evidence: 'inferred', source: wiki('Vetulicola_cuneata') }, { text: 'Mud was found in its gut, so it may have fed on the sea floor and swum from one good spot to the next.', evidence: 'inferred', source: wiki('Vetulicola_cuneata') }, { text: 'Tiny worms lived inside the front of some of them. One had 88.', evidence: 'fossil', source: wiki('Vetulicola') }, { text: 'That its plates are too hard for Amplectobelua is our guess.', evidence: 'guess' }],
+    lived: [{ text: 'It probably spent most of its time swimming.', evidence: 'inferred', source: wiki('Vetulicola_cuneata') }, { text: 'Mud was found in its gut, so it may have fed on the sea floor and swum from one good spot to the next.', evidence: 'inferred', source: wiki('Vetulicola_cuneata') }, { text: 'Tiny worms lived inside the front of some of them. One had 88.', evidence: 'fossil', source: wiki('Vetulicola') }, { text: 'That its plates are too hard for Amplectobelua, and that its tail was the weak spot, is our guess.', evidence: 'guess' }],
     known: [{ text: 'Openings along both sides led out from its throat. They may be an early kind of gill slit, like those of fish.', evidence: 'inferred', source: GILLS }, { text: 'The tail has seven parts and sits high, level with the back.', evidence: 'fossil', source: wiki('Vetulicola_cuneata') }, { text: 'Still argued about: its family. It was first taken for an arthropod. Many scientists now place it near the animals that led to fish and to us.', evidence: 'inferred', source: wiki('Vetulicola_cuneata') }, { text: 'Banffia, from the Burgess Shale in Canada, may belong to the same group.', evidence: 'inferred', source: ['Royal Ontario Museum', 'https://burgess-shale.rom.on.ca/fossils/banffia-constricta/'] }],
   },
   {
