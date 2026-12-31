@@ -1,17 +1,17 @@
 // Is what the screen says readable? For every life and size at three screen sizes: does the goal, the longest advice, a message or the arrow cover something else, and does somebody who does nothing get told what to do?
-// node tools/coach.cjs [level] [folder for pictures]
+// node tools/coach.cjs [level or -] [folder for pictures or -] [animals, with commas]. Runs JOBS (3) pages side by side.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const [only, folder] = process.argv.slice(2), dist = path.join(__dirname, '../dist'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const [only, folder, wanted] = process.argv.slice(2).map((a) => (a === '-' ? '' : a)), dist = path.join(__dirname, '../dist'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const LEVELS = only ? [only] : ['cambrian', 'orsten', 'chengjiang', 'fezouata', 'ordovician', 'qujing', 'bertie', 'herefordshire'], SCREENS = [['desk', 1440, 900], ['phone', 390, 844], ['wide', 844, 390], ['small', 390, 780], ['flat', 800, 450], ['low', 760, 360]];
 let bad = 0; const is = (what, ok, more = '') => { if (!ok) bad++; if (!ok || process.env.ALL) console.log(`${ok ? 'ok  ' : 'FAIL'} ${what} ${more}`); };
 (async () => {
   const server = http.createServer((q, r) => fs.readFile(path.join(dist, path.normalize(q.url.split('?')[0]).replace(/^\/$/, '/index.html')), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(q.url.split('?')[0])] || 'text/html' }); r.end(d); })); await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const browser = await chromium.launch();
-  for (const level of LEVELS) for (const touch of [false, true]) {
+  const jobs = LEVELS.flatMap((level) => [[level, true], [level, false]]), work = async () => { for (let job; (job = jobs.shift()); ) { const [level, touch] = job, t0 = Date.now();
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 }), page = await context.newPage(); page.on('pageerror', (e) => is('no errors', false, e.message));
-    await page.goto(`http://127.0.0.1:${server.address().port}/?straight&manual&quality=low&period=${level}`); await page.waitForSelector('body.ready', { timeout: 120000 }); await page.click('#start');
+    await page.goto(`http://127.0.0.1:${server.address().port}/?straight&manual&quality=low&period=${level}`); await page.waitForSelector('body.ready', { timeout: 50000 }); await page.click('#start');
     await page.addStyleTag({ content: '*{transition:none!important}' });
-    const lives = await page.evaluate(() => [...document.querySelectorAll('#choose > button')].map((b) => b.dataset.id));
+    const lives = await page.evaluate(() => [...document.querySelectorAll('#choose > button')].map((b) => b.dataset.id)).then((all) => all.filter((id) => !wanted || wanted.split(',').includes(id)));
     for (const id of lives) {
       const sizes = await page.evaluate((id) => { primordial.choose(id); document.body.classList.add('playing'); primordial.controls.enabled = true; return primordial.play.life.stages.length; }, id);
       for (let n = 0; n < sizes; n++) {
@@ -31,7 +31,8 @@ let bad = 0; const is = (what, ok, more = '') => { if (!ok) bad++; if (!ok || pr
         await page.setViewportSize({ width: 1440, height: 900 }); await page.evaluate(() => { document.getElementById('tip').classList.remove('show'); primordial.play.sea.hud.clear(); });
       }
     }
-    await context.close();
-  }
+    await context.close(); console.log(`done ${level} ${touch ? 'phone' : 'computer'} ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  } };
+  await Promise.all(Array.from({ length: Number(process.env.JOBS) || 3 }, work));
   await browser.close(); server.close(); console.log(bad ? `${bad} problems` : 'all readable'); process.exit(bad ? 1 : 0);
 })();
