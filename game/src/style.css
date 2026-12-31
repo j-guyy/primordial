@@ -69,7 +69,7 @@ figure { margin: 14px 0 0; } figure svg { width: 100%; max-height: 260px; color:
   #stick { pointer-events: auto; touch-action: none; width: 124px; height: 124px; border-radius: 50%; border: 1px solid #ffffff44; background: rgb(6 22 22 / .35); display: grid; place-items: center; } #stick div { width: 50px; height: 50px; border-radius: 50%; background: #e9efe9aa; }
 }
 /* On a phone held sideways the rings on the mud must stay in sight, so hints go to the top, between the two corners. */
-@media (pointer: coarse) and (max-height: 480px) { [data-place='greenland'] #tip { bottom: auto; top: 12px; left: 252px; right: 232px; width: auto; max-width: none; transform: none; font-size: 14px; } }
+@media (pointer: coarse) and (max-height: 480px) { [data-place='greenland'] #tip { bottom: auto; top: 12px; left: 252px; right: 232px; width: auto; max-width: none; transform: none; font-size: 14px; } body:has(#end.show)[data-place='greenland'] #tip, body:has(#end.show) [data-place='greenland'] #tip, [data-place='greenland']:has(#end.show) #tip { top: 68px; } }
 #stayon { margin-left: 8px; }
 #ending { position: fixed; inset: 0; pointer-events: none; visibility: hidden; } .ending #ending { visibility: visible; } #veil { position: absolute; inset: 0; background: #050403; opacity: 0; }
 .held #touch { opacity: 0; visibility: hidden; } .ending #tools, .ending #life, .ending .keys, .ending #effort, .ending #threat { opacity: 0; visibility: hidden; } .buried #hud, .found #hud, .found #title, .years #title, .buried #title { opacity: 0; visibility: hidden; }

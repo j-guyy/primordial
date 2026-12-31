@@ -51,7 +51,9 @@ export class Acanthostega {
   get level(): number { return this.world.level; }
   private get S(): number { return this.life.stage; }
 
+  private begun = -1;
   begin(): void {
+    this.begun = this.S;
     const { life, me, world: W } = this, S = this.S; life.restart(); W.welcome(S === 2 ? FULL : S === 3 ? LEVELS[Math.min(4, this.breaths)] : LOW); this.news.length = 0; this.aims = 0; this.grip = null; this.hold = null; this.strength = this.air = 1; this.gasping = false; this.under = 0; this.veils = []; this.shrimps = []; this.mates = []; this.log.live = false; this.hidden = false; this.stirring = false; const k = W.arm.lurker; k.path = this.usual; k.sight = 5; k.place(1); k.off = 14 * mode.peace;
     if (S === 0) { this.patch = 5; const s = STEMS[this.patch * 3]; me.put(s.x + 14, s.z + 6, -1.4, 8, LOW); me.pace = 2.1; this.clouds = 0; this.stream(75); W.arm.bits.length = 0; }
     if (S === 1) { const A = W.arm.school; me.put(A.x + 40, A.z, -1.5, 25, LOW); me.pace = 1.35; A.next = 15; A.up = false; k.path = (t) => { const a = t * 6.283; return { x: A.x + Math.sin(a) * 190, z: armZ(clamp(A.x, ARM_END, 470)) + Math.cos(a) * 95 }; }; k.sight = 6; k.off = 8; W.arm.fry.wary = [1.2, 0.35]; }
@@ -66,6 +68,7 @@ export class Acanthostega {
 
   update(dt: number, q: Asks, playing = true): void {
     const { life, me } = this; this.clock += dt; me.L = life.length; if (playing) life.update(dt); const on = playing && life.alive, h = on ? q : REST; this.tired = Math.max(0, this.tired - dt); const snap = h.snap && this.tired <= 0; if (on && snap) this.aims = 0.24;
+    if (this.S !== this.begun) this.begin(); /* a saved life, put straight into another size */
     if (this.S === 0) this.cling(dt, h, snap, on); else if (this.S === 1) this.breathe(dt, h, snap, on); else if (this.S === 2) this.climb(dt, h, snap, on); else this.shield(dt, h, snap, on);
     if (on && this.S < 3 && life.grow()) { this.news.push('grown'); this.begin(); }
   }
