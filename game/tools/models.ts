@@ -13,6 +13,7 @@ const load: Record<string, () => Promise<{ models(t: number): Record<string, () 
   qujing: async () => ({ models: (await import('../src/periods/qujing-models.ts')).qujingModels }),
   // With `speed` (lengths a second) an animal of this place walks, or with `swim=1` swims; `youth`, `soft`, `feed`, `reach`, `turn` and `husk` change it further.
   bertie: async () => { const m = await import('../src/periods/bertie-models.ts'), n = (k: string) => Number(q.get(k) ?? 0); return { models: () => (['speed', 'swim', 'youth', 'soft', 'husk', 'feed', 'reach'].some((k) => q.has(k)) ? new Proxy(m.bertieModels(), { get: (_, id) => () => m.travelling(id as any, { speed: n('speed'), swim: q.has('swim') ? 1 : 0, youth: n('youth'), soft: n('soft'), feed: n('feed'), turn: n('turn'), husk: q.has('husk'), reach: n('reach') }) }) : m.bertieModels()) }; },
+  iowa: async () => { const m = await import('../src/periods/iowa-models.ts'), n = (k: string) => Number(q.get(k) ?? 0), moving = ['speed', 'swim', 'reach', 'grip', 'feed', 'turn', 'soft', 'dead'].some((k) => q.has(k)); return { models: (t) => m.iowaModels(t, moving ? { speed: n('speed'), swim: n('swim'), reach: n('reach'), grip: n('grip'), feed: n('feed'), turn: n('turn'), soft: n('soft'), dead: q.has('dead') } : undefined) }; },
 };
 const SIDES: [number, number, number][] = [[0.75, 0.35, 1], [Math.PI / 2, 0.06, 1], [0.12, 0.16, 0.8], [0.02, 1.45, 1], [2.5, 0.4, 1]];
 /** Long shells that stand on end are laid at a slant on their cards, by this many radians. */
@@ -28,7 +29,7 @@ function trimmed(from: ImageData, tilt: number): string {
 }
 (async () => {
   const all = (await load[q.get('period') ?? 'cambrian']()).models(512), ids = q.get('ids')?.split(',') ?? Object.keys(all), beat = Number(q.get('beat') ?? 0), from = Number(q.get('at') ?? 0.6);
-  const views = beat ? Array.from({ length: 6 }, (_, i) => i) : q.has('cut') ? [0] : SIDES, one = SIDES[Number(q.get('side') ?? 0)], cut = q.has('cut'), zoom = Number(q.get('zoom') ?? 1);
+  const views = beat ? Array.from({ length: 6 }, (_, i) => i) : q.has('cut') ? [0] : SIDES, one = SIDES[Number(q.get('side') ?? 0)], cut = q.has('cut'), zoom = Number(q.get('zoom') ?? 1), ahead = Number(q.get('ahead') ?? 0);
   canvas.width = W * views.length; canvas.height = H * ids.length;
   const r = new THREE.WebGPURenderer({ antialias: true, forceWebGL: true }); r.setPixelRatio(1); r.setSize(W, H, true); await r.init(); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(); if (cut) r.setClearColor(0, 0); else scene.background = new THREE.Color(0x1d2f33); const sheet = canvas.getContext('2d')!; scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.25;
@@ -40,8 +41,8 @@ function trimmed(from: ImageData, tilt: number): string {
     go(from); let count = 0; m.group.traverse((o) => { const g = (o as THREE.Mesh).geometry; if (g) count += (g.index?.count ?? g.attributes.position.count) / 3 * ((o as THREE.InstancedMesh).count ?? 1); }); sizes[id] = Math.round(count);
     for (let i = 0, back = 1; i < views.length; i++) {
       if (beat && i) go(beat / views.length); const [yaw, pitch, far] = beat ? one : SIDES[i], d = m.size * 1.55 * far * zoom * back / Math.tan(14 * Math.PI / 180) * 0.55, mid = m.mid ?? 0.5;
-      cam.position.set(Math.sin(yaw) * Math.cos(pitch) * d, mid + Math.sin(pitch) * d, Math.cos(yaw) * Math.cos(pitch) * d); cam.lookAt(0, mid, 0);
-      r.render(scene, cam); sheet.drawImage(r.domElement, i * W, row * H, W, H);
+      cam.position.set(Math.sin(yaw) * Math.cos(pitch) * d, mid + Math.sin(pitch) * d, Math.cos(yaw) * Math.cos(pitch) * d + ahead); cam.lookAt(0, mid, ahead);
+      if (!i) r.render(scene, cam); /* else it still wears the shadow of the animal before */ r.render(scene, cam); sheet.drawImage(r.domElement, i * W, row * H, W, H);
       if (cut) { const card = trimmed(sheet.getImageData(0, row * H, W, H), TILT[id] ?? 0); if (!card && back < 6) { back *= 1.3; sheet.clearRect(0, row * H, W, H); i--; } else ((window as any).cards ??= {})[id] = card; }
     }
     scene.remove(m.group);
