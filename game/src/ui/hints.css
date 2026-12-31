@@ -7,3 +7,18 @@
 #menu > div { max-height: none; }
 @media (max-aspect-ratio: 1/1) { #aimline { font-size: 13.5px; } }
 @media (max-aspect-ratio: 1/1) { #toast { top: calc(var(--life, 90px) + 22px); } }
+/* Phones: the line for breath and the advice stay clear of the buttons. On its side, everything goes between the stick and the buttons. */
+@media (pointer: coarse) { #effort { bottom: 200px; } #tip { bottom: 226px; } }
+@media (pointer: coarse) and (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  #effort { bottom: 10px; } #tip { bottom: 36px; max-width: calc(100vw - 408px); font-size: 15px; line-height: 1.4; } #scent { top: 41%; }
+  #tools { flex-wrap: wrap; justify-content: flex-end; max-width: 236px; } #end { order: 3; }
+  #toast { left: 256px; top: 12px; max-width: calc(100vw - 510px); font-size: 14px; line-height: 1.4; transform: translate(0, -14px); } #toast.show { transform: none; }
+}
+@media (pointer: coarse) and (max-aspect-ratio: 1/1) and (max-width: 500px) { #tip { font-size: 15px; line-height: 1.4; padding: 7px 12px; } #scent { top: 47%; transform: rotate(var(--turn, 0rad)) translateY(-98px); } #toast.show ~ #scent { top: 51%; transform: rotate(var(--turn, 0rad)) translateY(-84px); } }
+/* The pause menu: what to do beside the buttons where there is room; on a tall phone, the way back stays at the top. */
+@media (min-width: 760px) {
+  #menu > div:has(#howto:not(:empty)) { width: min(50rem, 100%); grid-template-columns: 1fr minmax(15rem, 19rem); grid-template-rows: repeat(7, auto) 1fr; column-gap: 24px; }
+  #howto { grid-area: 2 / 1 / span 7; } #menu h2 { grid-column: 1 / -1; } #menu > div:has(#howto:not(:empty)) > :not(h2, #howto) { grid-column: 2; }
+}
+@media (max-width: 759px) { #menu h2 { order: -2; } #resume { order: -1; } }
+@media (max-height: 560px) and (min-width: 760px) { #menu { padding: 8px 16px; } #menu > div { padding: 12px 20px 14px; gap: 7px; } #menu h2 { font-size: 24px; margin: 0; } #howto { font-size: 14px; line-height: 1.35; } }
