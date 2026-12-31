@@ -14,7 +14,7 @@ const OARS: Oars = { cruise: 46, dart: 95, turn: 2.2, climb: 34, keel: 0.13, cei
 
 /** The sizes from which it follows a bigger one, feeds in open water, and grazes in bad water. All of it is our guess. */
 /** How fast it uses up its oxygen with its head down in the fluff. A guess, like the raking itself. */
-const RAKES = 2.2;
+const RAKES = 4;
 const TRAIL = 1, OPEN = 2, DARK = 3;
 
 /** One life as Agnostus: graze through the fluff, and shut both shields when something comes. */
