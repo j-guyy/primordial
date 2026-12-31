@@ -56,24 +56,25 @@ export class Clouds {
 }
 
 /** `way` is where to go, and `up` runs from -1 to 1. */
-export interface Helm { x: number; z: number; up: number }
+export interface Helm { x: number; z: number; up: number; /** Beats all its flaps at once, for as long as its breath lasts. */ surge?: boolean }
 export class Feeder {
   x = 0; y = 0; z = 0; yaw = 0; pitch = 0; turn = 0; speed = 0; rise = 0; phase = 0;
   open = true; /** How far the net is spread, how clogged it is, and how full the animal is, each 0 to 1. */ net = 1; clog = 0; fuel = 0.6;
   /** Seconds left of shaking the net clean. */ shaking = 0; eaten = 0; /** Food per second just now, 0 to about 1. */ rate = 0;
+  /** Racing ahead, and how much breath it has left for that, 0 to 1. */ surging = false; breath = 1;
   length: number; /** The lowest it can swim, and how fast it burns what it has eaten. */ low: number | null = null; burn = 1;
-  get quick(): number { return Math.sqrt(this.length / 20); } get slow(): number { return Math.pow(this.length / 20, 0.36); }
+  get quick(): number { return Math.pow(this.length / 20, 0.68); } get slow(): number { return Math.pow(this.length / 20, 0.2); }
   constructor(length: number) { this.length = length; }
-  static CLOSED = 27; static OPEN = 17;
+  static CLOSED = 42; static OPEN = 24; static TURN = 2;
   get mouth(): Spot { const l = this.length * 0.42, c = Math.cos(this.pitch); return { x: this.x + Math.sin(this.yaw) * c * l, y: this.y + Math.sin(this.pitch) * l, z: this.z + Math.cos(this.yaw) * c * l }; }
   /** Closing the net shakes it clean, and it cannot open again until that is done. */
   toggle(): void { if (this.open) { this.open = false; this.shaking = 0.5 + this.clog * 1.6; } else if (this.shaking <= 0) this.open = true; }
 
   update(dt: number, want: Helm, sea: Clouds, t: number, take = true): void {
-    const amount = Math.min(1, Math.hypot(want.x, want.z)), top = lerp(Feeder.CLOSED, Feeder.OPEN, this.net) * this.quick * (this.fuel < 0.02 ? 0.65 : 1);
+    const amount = Math.min(1, Math.hypot(want.x, want.z)); this.surging = !!want.surge && amount > 0.05 && this.breath > (this.surging ? 0 : 0.3); this.breath = clamp(this.breath + (this.surging ? -dt / 1.5 : dt / 4.5)); const top = lerp(Feeder.CLOSED, Feeder.OPEN, this.net) * this.quick * (this.fuel < 0.02 ? 0.8 : 1) * (this.surging ? 2.1 : 1);
     this.net = damp(this.net, this.open ? 1 : 0, 3.2 / this.slow, dt); if (this.shaking > 0) { this.shaking -= dt; this.clog = damp(this.clog, 0, 3, dt); if (this.shaking <= 0) this.clog = 0; }
-    let goal = 0; if (amount > 0.05) { const d = wrapAngle(Math.atan2(want.x, want.z) - this.yaw), most = 1.7 * lerp(1, 0.72, this.net) / this.slow; this.turn = damp(this.turn, clamp(d * 3, -most, most), 5 / this.slow, dt); goal = amount * top * Math.max(0.35, Math.cos(d)); } else this.turn = damp(this.turn, 0, 4 / this.slow, dt);
-    this.yaw += this.turn * dt; this.speed = damp(this.speed, goal, 1.8 / this.slow, dt); this.rise = damp(this.rise, want.up * 11 * this.quick, 3 / this.slow, dt);
+    let goal = 0; if (amount > 0.05) { const d = wrapAngle(Math.atan2(want.x, want.z) - this.yaw), most = Feeder.TURN * lerp(1, 0.8, this.net) / this.slow; this.turn = damp(this.turn, clamp(d * 3, -most, most), 5 / this.slow, dt); goal = amount * top * Math.max(0.35, Math.cos(d)); } else this.turn = damp(this.turn, 0, 4 / this.slow, dt);
+    this.yaw += this.turn * dt; this.speed = damp(this.speed, goal, (this.surging ? 5 : 2.4) / this.slow, dt); this.rise = damp(this.rise, want.up * 17 * this.quick, 3 / this.slow, dt);
     this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; this.y = clamp(this.y + this.rise * dt, this.low ?? sea.S * 26, sea.S * 235);
     this.pitch = damp(this.pitch, clamp(Math.atan2(this.rise, Math.max(this.speed, 8 * this.quick)), -0.7, 0.7), 4 / this.slow, dt); this.phase += dt * (1.2 + 3.6 * this.speed / (Feeder.OPEN * this.quick)) / this.slow;
     // Too slow and nothing flows in. A clogged net lets less and less through.

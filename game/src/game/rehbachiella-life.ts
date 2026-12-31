@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { closest, type Sea } from './chapter.ts';
+import { Moulting, MOULTS } from './legacy.ts';
 import { Life, type Saved } from './life.ts';
 import { mm, REHBACHIELLA_STAGES } from './tiny.ts';
 import { TinyLife } from './tiny-life.ts';
@@ -38,7 +39,8 @@ export class RehbachiellaLife extends TinyLife {
   protected override stirred(pools: { x: number; z: number }[]): void { (this.sieves ? this.low : this.high).bloom(pools, this.player.position); }
   get sieves(): boolean { return this.life.stage >= SIEVE; }
 
-  protected steer(): Pull { const c = this.sea.controls, i = c.read(); return { x: i.x, z: i.z, up: (i.swim ? 1 : 0) - (i.dig ? 1 : 0), dart: c.dash, held: this.inFluff ? 0.35 : 0, sink: Math.hypot(i.x, i.z) < 0.05 && !this.sieves ? 0.8 : 0, bury: i.dig ? this.life.length * 0.12 : 0 }; }
+  /** Its last moults, while they last. */ private get moulting(): Moulting | null { const g = this.epilogue?.game; return g instanceof Moulting && !this.life.legacy ? g : null; }
+  protected steer(): Pull { const c = this.sea.controls, i = c.read(); if (this.moulting?.phase === 'shed') return { x: 0, z: 0, up: clamp((20 - this.player.altitude) / 8), dart: false }; return { x: i.x, z: i.z, up: (i.swim ? 1 : 0) - (i.dig ? 1 : 0), dart: c.dash, held: Math.max(this.inFluff ? 0.35 : 0, 1 - (this.moulting?.drag ?? 1)), sink: Math.hypot(i.x, i.z) < 0.05 && !this.sieves ? 0.8 : 0, bury: i.dig ? this.life.length * 0.12 : 0 }; }
 
   protected act(dt: number, playing: boolean): void {
     const { life, player, sea } = this, p = player.position, L = life.length, able = playing && life.alive; this.mouth.set(Math.sin(player.yaw), 0, Math.cos(player.yaw)).multiplyScalar(L * 0.25).add(p); const slow = player.speed < OARS.cruise * Math.sqrt(player.size) * 0.4, rowing = player.speed > OARS.cruise * Math.sqrt(player.size) * 0.35 && !player.darting;
@@ -47,7 +49,7 @@ export class RehbachiellaLife extends TinyLife {
     if (up > 0 || (among && got > 0)) { if ((this.tried += dt) > 1.5) { this.lesson.used(); this.tried = 0; } }
     if (got > 0) { this.eating = 0.4; this.part += got * (this.sieves ? 1.35 : 1.5); if ((this.nibble -= dt) < 0) { this.nibble = 0.4; sea.sound.step(0.4, 2.2); } while (this.part >= 1) { this.part -= 1; this.fed(); } } this.eating = Math.max(0, this.eating - dt); this.state = this.eating > 0 ? (this.sieves ? 'Sieving' : 'Feeding') : '';
     let art = this.bodies.get(life.stage); if (!art) { art = tinyFlock(`rehbachiella${life.stage}`, 1, 1.5); this.bodies.set(life.stage, art); this.root.add(art.mesh); } for (const [k, f] of this.bodies) f.mesh.visible = k === life.stage;
-    this.effort = damp(this.effort, player.darting ? 1.4 : this.eating > 0 && this.sieves ? 1 : 0.45 + clamp(player.speed / 14) * 0.5, 7, dt); art.set(0, p, L, player.yaw, player.pitch, player.phase + (this.sieves ? performance.now() / 160 : 0), life.alive ? this.effort : 0.03, 0, clamp(player.turn * 0.05, -0.2, 0.2));
+    this.effort = damp(this.effort, player.darting ? 1.4 : this.eating > 0 && this.sieves ? 1 : 0.45 + clamp(player.speed / 14) * 0.5, 7, dt); art.set(0, p, L * (1 + 0.07 * (life.legacy ? MOULTS : this.moulting?.moults ?? 0)), player.yaw, player.pitch, player.phase + (this.sieves ? performance.now() / 160 : 0), life.alive ? (this.moulting?.phase === 'shed' ? 0.2 : this.effort) : 0.03, 0, clamp(player.turn * 0.05, -0.2, 0.2));
   }
   protected advice(threat: number): string {
     if (threat > 0.3) return ''; const l = this.life; if (l.stage === 0 && l.eaten < 2) return this.eating > 0 ? 'Keep rowing. You gather food only while you move through it.' : 'Row through the clouds of green specks. They hang in the water above the mud.';

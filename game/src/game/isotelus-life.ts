@@ -24,13 +24,16 @@ import { grazers, hanging, scorpion, walker } from '../world/bodies.ts';
 const SCORPION = [18, 28, 38, 46, 50], HANGER = [16, 26, 36, 43, 46];
 /** The sizes at which it starts to follow a grown one, to dig straight down on worms, and to run down small trilobites. All of it is a guess. */
 const FURROW = 1, DIGS = 2, RUNS = 3;
+/** How long it digs on the spot before the mud hides it, in seconds. */
+const SETTLE = 0.7;
 
 /** One life as Isotelus on the sea floor of Ohio, from 4 cm to 37 cm. */
 export class IsotelusLife extends OhioLife {
   readonly id = 'isotelus'; readonly buttons = { swim: 'Roll up', dig: 'Plough', action: 'Moult', dash: 'Hurry' }; readonly keys = 'Shift hurry, E plough, Space roll up, F moult';
   readonly player: Walker; readonly life: Life; readonly burrows: Burrows; readonly sheds: THREE.Group[] = [];
   readonly scorpions: Stalker[] = []; readonly hangers: { mind: Hangman; phase: number; act: number; escaped: number; tilt: number; yaw: number }[] = []; private flock: Flock;
-  private meal: Burrow | null = null; private bites = 0; private time = 0; private unseen = 0; private hidden = false; private emerge = 0; private finish = 0; private beaten = 0; private followed = 0; private step = 0;
+  /** A worm that it has cut off in this very moment. */ private pinned: Burrow | null = null;
+  private meal: Burrow | null = null; private bites = 0; private time = 0; private unseen = 0; private hidden = false; /** How long it has been working itself into the mud on the spot, in seconds. */ private settled = 0; private emerge = 0; private finish = 0; private beaten = 0; private followed = 0; private step = 0;
   /** A grown one, which nobody plays. */ override readonly herd: Grazers; protected override readonly lesson = new Lesson('isotelus'); private cut: Burrow | null = null; private gulp = 0;
   private taker: { body?: SeaScorpion; mind?: Hangman } | null = null; private rollers = 0;
   private husk = new THREE.MeshPhysicalNodeMaterial({ color: 0xc2a878, roughness: 0.6, transparent: true, opacity: 0.62, side: THREE.DoubleSide });
@@ -59,7 +62,7 @@ export class IsotelusLife extends OhioLife {
   }
 
   begin(first = false): void {
-    const { player, life, sea } = this; life.restart(); this.meal = null; this.taker = null; this.emerge = this.bites = this.beaten = 0; player.rolled = 0; sea.community.storm.end();
+    const { player, life, sea } = this; life.restart(); this.meal = null; this.taker = null; this.settled = this.unseen = 0; this.emerge = this.bites = this.beaten = 0; player.rolled = 0; sea.community.storm.end();
     let x = 0, z = 0, yaw = 0.5; const L = life.length, clear = (r: number) => !sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.wide + r);
     if (!first) for (let k = 0; k < 60; k++) { const a = Math.random() * 6.28, r = 40 + Math.random() * 600; x = player.position.x + Math.cos(a) * r; z = player.position.z + Math.sin(a) * r; yaw = Math.random() * 6.28; if (Math.hypot(x, z) < EDGE * 0.7 && clear(L + 8)) break; }
     player.size = L / ISOTELUS_LENGTH; sea.terrain.follow(x, z); player.place(x, z, yaw); player.group.visible = true; sea.clear(player); sea.controls.reset(player.yaw);
@@ -100,17 +103,18 @@ export class IsotelusLife extends OhioLife {
     // Food: follow a burrow to its end.
     const speed = Math.hypot(player.velocity.x, player.velocity.z), me = { x: player.position.x, z: player.position.z, yaw: player.yaw, length: L, digging: playing && player.digging > 0.5, speed }, low = alive && player.rolled < 0.3;
     const pins = life.stage >= DIGS && push < 0.05, { out, chase } = burrows.update(dt, pins ? { ...me, digging: false } : me, this.meal, this.eye); if (chase) this.followed += dt;
-    if (out) { journal.learn('oenonites', 1); if (this.once('worm')) hud.tip('The burrow ends here, so the worm has to come out. Walk onto it to feed.', 5); }
+    if (out) { journal.learn('oenonites', 1); if (this.once('worm')) hud.tip('The burrow ends here, so the worm has to come out. Your legs hold on to it while you eat.', 5); }
     // A grown one that ploughs turns up worms. A bigger player digs straight down on one instead of chasing it.
     const plough = this.herd.grown.body.position; if (this.herd.update(dt, { x: me.x, z: me.z, height: 0, length: L, speed }, this.eye, false) && playing && life.stage >= FURROW) burrows.bare({ x: plough.x, z: plough.z, length: L * 0.5 }, 1);
-    if (pins && me.digging && low && !this.meal) { const w = burrows.comb(dt, me.x + Math.sin(me.yaw) * L * 0.2, me.z + Math.cos(me.yaw) * L * 0.2, L * 0.28); if (w) { this.cut = w; journal.learn('oenonites', 1); sea.sound.step(1.4, 0.3); if (this.once('cut')) hud.tip(`You cut the worm off. Let go of ${key('E', 'Plough')} and eat it.`, 4); } }
+    this.pinned = null; if (pins && me.digging && low && !this.meal) { const w = burrows.comb(dt, me.x + Math.sin(me.yaw) * L * 0.2, me.z + Math.cos(me.yaw) * L * 0.2, L * 0.28); if (w) { this.cut = this.pinned = w; journal.learn('oenonites', 1); sea.sound.step(1.4, 0.3); if (this.once('cut')) hud.tip('You cut the worm off, and your legs hold on to it while you eat.', 4); } }
     this.run(dt, me, low, speed);
-    if (!this.meal && low && !still && player.digging < 0.5) { this.meal = burrows.within(me.x + Math.sin(me.yaw) * L * 0.2, me.z + Math.cos(me.yaw) * L * 0.2, L * 0.36 + 0.4); this.bites = 0; if (this.meal) journal.learn('oenonites', 1); }
-    if (this.meal) { const m = this.meal; if (!low || Math.hypot(m.wx - me.x, m.wz - me.z) > L * 0.75 + 2) this.meal = null; else { m.left -= dt / 1.8; if (1 - m.left > this.bites * 0.34) { this.bites++; sea.sound.cue('eat'); } if (m.left <= 0) { burrows.eaten(m); this.meal = null; const furrow = life.stage === FURROW && Math.hypot(plough.x - me.x, plough.z - me.z) < 75; if (furrow || (life.stage === DIGS && this.cut === m)) this.lesson.used(); this.fed('oenonites', this.cut === m ? 2 : 1); this.cut = null; } } }
+    if (!this.meal && low && !still) { this.meal = out ?? this.pinned ?? burrows.within(me.x + Math.sin(me.yaw) * L * 0.2, me.z + Math.cos(me.yaw) * L * 0.2, L * 0.36 + 0.4); this.bites = 0; if (this.meal) journal.learn('oenonites', 1); }
+    if (this.meal) { const m = this.meal; if (!low || Math.hypot(m.wx - me.x, m.wz - me.z) > L * 0.75 + 2) this.meal = null; else { const hold = L * (0.2 + 0.2 * m.left); m.wx = damp(m.wx, me.x + Math.sin(me.yaw) * hold, 5, dt); m.wz = damp(m.wz, me.z + Math.cos(me.yaw) * hold, 5, dt); /* drawn in under the head */ m.left -= dt / 1.8; if (1 - m.left > this.bites * 0.34) { this.bites++; sea.sound.cue('eat'); } if (m.left <= 0) { burrows.eaten(m); this.meal = null; const furrow = life.stage === FURROW && Math.hypot(plough.x - me.x, plough.z - me.z) < 75; if (furrow || (life.stage === DIGS && this.cut === m)) this.lesson.used(); this.fed('oenonites', this.cut === m ? 2 : 1); this.cut = null; } } }
     player.feeding = damp(player.feeding, this.meal || (this.gulp -= dt) > 0 ? 1 : 0, 8, dt);
 
     // Hiding: in a dent in the mud, close against something solid, or in the murk of a storm.
-    const dug = low && speed < 0.12 * this.walk && sea.terrain.depth(me.x, me.z) > this.deep * (player.digging > 0.5 ? 0.42 : 0.28), beside = low && lee && speed < this.walk * 0.4, murky = alive && storm.murk > 0.3, led = low && life.stage >= FURROW && L < 20 && Math.hypot(plough.x - me.x, plough.z - me.z) < 18 + L * 0.6;
+    // What counts is how long it has dug on one spot, not how deep one point of the mud is: a small one could lie there with the key held and never be hidden.
+    const lies = low && speed < 0.12 * this.walk; this.settled = !lies ? 0 : player.digging > 0.5 ? Math.min(SETTLE, this.settled + dt) : this.settled; const dug = lies && (this.settled >= SETTLE || (player.digging < 0.5 && sea.terrain.depth(me.x, me.z) > this.deep * 0.28)), beside = low && lee && speed < this.walk * 0.4, murky = alive && storm.murk > 0.3, led = low && life.stage >= FURROW && L < 20 && Math.hypot(plough.x - me.x, plough.z - me.z) < 18 + L * 0.6;
     this.unseen = dug || beside || murky || led ? 0.8 : this.unseen - dt; this.hidden = alive && this.unseen > 0;
     if (this.hidden && playing && life.hunted && !murky && this.once('hidden')) hud.tip(led && !dug && !beside ? 'Hidden beside the grown one, as long as you stay close to it.' : beside ? 'Hidden, as long as you stay close and move slowly.' : 'Hidden in the mud, as long as you keep still.', 4);
 
@@ -217,7 +221,7 @@ export class IsotelusLife extends OhioLife {
   private show(threat: number, angle: number): void {
     const { life, player, sea } = this, { hud, controls } = sea, storm = sea.community.storm;
     hud.text('stage', `${life.now.name}, ${life.length < 10 ? life.length.toFixed(1) : Math.round(life.length)} cm`); hud.bar('growth', life.moulting > 0 ? life.moulting : life.full); hud.flag('growbar', 'ready', life.ready);
-    hud.text('state', life.moulting > 0 ? 'Shedding your shell' : player.rolled > 0.6 ? 'Rolled up' : life.soft > 0 ? `${this.hidden ? 'Hidden, soft' : 'Soft'} shell: ${Math.ceil(life.soft * SOFT_TIME)} s` : life.wound > 0 ? `${this.hidden ? 'Hidden, wounded' : 'Wounded'}: ${Math.ceil(life.wound * WOUND_TIME)} s` : storm.push > 0.3 ? player.digging > 0.5 ? 'Dug in' : 'Dragged by the surge' : this.hidden ? 'Hidden' : life.ready ? 'Ready to moult' : player.digging > 0.5 ? 'Ploughing' : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`);
+    hud.text('state', life.moulting > 0 ? 'Shedding your shell' : player.rolled > 0.6 ? 'Rolled up' : life.soft > 0 ? `${this.hidden ? 'Hidden, soft' : 'Soft'} shell: ${Math.ceil(life.soft * SOFT_TIME)} s` : life.wound > 0 ? `${this.hidden ? 'Hidden, wounded' : 'Wounded'}: ${Math.ceil(life.wound * WOUND_TIME)} s` : storm.push > 0.3 ? player.digging > 0.5 ? this.hidden ? 'Dug in and hidden' : 'Dug in' : 'Dragged by the surge' : this.hidden ? 'Hidden' : life.ready ? 'Ready to moult' : player.digging > 0.5 ? 'Ploughing' : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`);
     hud.flag('state', 'bad', !this.hidden && (life.soft > 0 || life.wound > 0)); hud.flag('state', 'good', this.hidden || player.rolled > 0.6); hud.flag('moult', 'show', life.ready); this.compass(angle, life.alive ? threat : 0);
     if (!controls.enabled) return;
     if (life.ready) hud.tip(`${sea.calm ? 'Hold' : 'Find shelter, then hold'} ${key('F', 'Moult')} to shed your shell.`);
