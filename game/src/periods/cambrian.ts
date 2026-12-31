@@ -10,6 +10,8 @@ import { buildOttoia } from '../creature/ottoia.ts';
 import { BURGESS_SHALE } from '../data/creatures.ts';
 import { AnomalocarisLife } from '../game/anomalocaris-life.ts';
 import { Ending } from '../game/ending.ts';
+import { STAGES_OF } from '../game/free.ts';
+import { CambrorasterFree, HallucigeniaFree, SidneyiaFree } from '../game/free-burgess.ts';
 import { ANOMALOCARIS_STAGES, PIKAIA_STAGES, STAGES } from '../game/life.ts';
 import { PikaiaLife } from '../game/pikaia-life.ts';
 import { TrilobiteLife } from '../game/play.ts';
@@ -50,6 +52,11 @@ export const cambrian: Period = {
     olenoides: { make: TrilobiteLife, stages: STAGES, name: 'Olenoides', blurb: 'A trilobite. Dig for worms, shed your shell, hide.', verb: 'walk' },
     pikaia: { make: PikaiaLife, stages: PIKAIA_STAGES, name: 'Pikaia', blurb: 'A relative of ours. Slow, soft and on the menu.', verb: 'swim' },
     anomalocaris: { make: AnomalocarisLife, stages: ANOMALOCARIS_STAGES, name: 'Anomalocaris', blurb: 'The big hunter. Fast, and always hungry.', verb: 'swim' },
+  },
+  sandbox: {
+    cambroraster: { make: CambrorasterFree, stages: STAGES_OF.cambroraster, name: 'Cambroraster', blurb: 'Rake the mud with your front limbs, and sift out what hides in it.', verb: 'swim' },
+    sidneyia: { make: SidneyiaFree, stages: STAGES_OF.sidneyia, name: 'Sidneyia', blurb: 'Run down small trilobites and crack them.', verb: 'walk' },
+    hallucigenia: { make: HallucigeniaFree, stages: STAGES_OF.hallucigenia, name: 'Hallucigenia', blurb: 'Climb a sponge on seven pairs of clawed legs.', verb: 'walk' },
   },
   grow(terrain, silt, preset, quality) {
     const flora = buildFlora(terrain, preset.density, preset.texture), high = quality === 'high';

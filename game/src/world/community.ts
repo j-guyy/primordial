@@ -91,7 +91,7 @@ export class Community {
   /** Told where Cambroraster has just laid the mud bare behind it. */
   onRake: (x: number, z: number) => void = () => {};
 
-  private terrain: Terrain; private rocks: Obstacle[]; private solids: Solids; private stem: Stem; private puff: (x: number, y: number, z: number, strength: number) => void;
+  private terrain: Terrain; private rocks: Obstacle[]; private solids: Solids; readonly stem: Stem; private puff: (x: number, y: number, z: number, strength: number) => void;
   constructor(terrain: Terrain, rocks: Obstacle[], solids: Solids, stem: Stem, puff: (x: number, y: number, z: number, strength: number) => void, detail: number, share = 1) {
     this.terrain = terrain; this.rocks = rocks; this.solids = solids; this.stem = stem; this.puff = puff;
     for (const id in SWARMS) { const s = SWARMS[id], n = Math.max(s.groups * 3, Math.round(s.count * share)), art = makeFlock(id, n, detail), shoal = new Shoal(terrain, rocks, solids, n, s.groups, 0, HOME, art, s.style, id); shoal.web = this.web; this.swarms.push({ id, shoal }); this.root.add(art.mesh); }

@@ -4,6 +4,8 @@ import { CHENGJIANG } from '../data/chengjiang.ts';
 import { AmplectobeluaLife } from '../game/amplectobelua-life.ts';
 import { AMPLECTOBELUA_STAGES, FUXIANHUIA_STAGES, HAIKOUICHTHYS_STAGES } from '../game/delta.ts';
 import { Ending } from '../game/ending.ts';
+import { STAGES_OF } from '../game/free.ts';
+import { OmnidensFree } from '../game/free-omnidens.ts';
 import { FuxianhuiaLife } from '../game/fuxianhuia-life.ts';
 import { HaikouichthysLife } from '../game/haikouichthys-life.ts';
 import { CHENGJIANG_STORY, YUNNAN } from '../game/chengjiang-story.ts';
@@ -31,6 +33,7 @@ export const chengjiang: Period = {
     fuxianhuia: { make: FuxianhuiaLife, stages: FUXIANHUIA_STAGES, name: 'Fuxianhuia', blurb: 'A walker with a crowd of legs. Sweep the mud for food, dig in when the river floods, and raise four young.', verb: 'walk' },
     amplectobelua: { make: AmplectobeluaLife, stages: AMPLECTOBELUA_STAGES, name: 'Amplectobelua', blurb: 'A giant with pincers, up to 90 cm long. Start small, dash into swarms, and outgrow the shallows.', verb: 'swim' },
   },
+  sandbox: { omnidens: { make: OmnidensFree, stages: STAGES_OF.omnidens, name: 'Omnidens', blurb: 'Sink into the mud, wait, and snap at what swims over you.', verb: 'walk' } },
   grow: (terrain, silt, preset) => buildChengjiang(terrain, preset.density, preset.texture, silt.puff),
   models: () => ({
     haikouichthys: turning('haikouichthys'), fuxianhuia: turning('fuxianhuia', { y: 0.62, mid: 0.9, pitch: 0, effort: 0.7, act: (t) => 0.3 + 0.3 * Math.sin(t * 2) }), amplectobelua: turning('amplectobelua', { act: (t) => now(t, 0.6), beat: 3, long: 6.4, size: 5 }), yunnanozoon: turning('yunnanozoon'), isoxys: turning('isoxys', { act: (t) => now(t, 0.5) }), leanchoilia: turning('leanchoilia', { act: (t) => now(t, 0.45) }),

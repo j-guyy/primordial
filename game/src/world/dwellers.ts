@@ -91,6 +91,8 @@ export class Dwellers {
   /** Eaten: it comes back later as another one. */
   take(t: Dweller): void { t.gone = 16; t.held = false; const had = t.need.reset(); if (had) had.held = false; }
   scare(p: { x: number; y: number; z: number }, reach: number): void { for (const t of this.list) if (Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z) < reach + t.length * 0.5) { t.fear = 1.8; t.goal = Math.atan2(t.x - p.x, t.z - p.z) + (this.rand() - 0.5); t.timer = 0; } }
+  /** Shoals that are not afraid wander towards a quiet spot. */
+  lure(p: { x: number; z: number }, range: number, dt: number): void { for (const G of this.schools) for (const g of G) { const x = p.x - g.x, z = p.z - g.z, d = Math.hypot(x, z); if (g.fear > 0 || d > range || d < 6) continue; g.yaw += clamp(wrapAngle(Math.atan2(x, z) - g.yaw), -1.4 * dt, 1.4 * dt); if (d < 60) g.high = Math.max(7, g.high - 3 * dt); } }
   *locals(): Generator<Local> { for (const t of this.list) if (t.gone <= 0) yield t; }
   /** The closest one of these kinds within reach that is free to be hunted. */
   quarry(kinds: string[], p: { x: number; y: number; z: number }, reach: number): Dweller | null { let best: Dweller | null = null, d = reach; for (const t of this.list) { if (t.gone > 0 || t.held || !kinds.includes(t.id)) continue; const l = Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z); if (l < d) { d = l; best = t; } } return best; }

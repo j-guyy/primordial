@@ -48,7 +48,7 @@ export const BURGESS_SHALE: Creature[] = [
   {
     id: 'sidneyia', name: 'Sidneyia', full: 'Sidneyia inexpectans', kind: 'Early arthropod', size: 'At least 16 cm long', lengthCm: 16, ready: true,
     intro: 'The hunter that young trilobites need to watch for. Broad and smooth, with eyes on stalks, a narrow abdomen and a tail fan.',
-    toObserve: 'Be noticed by one, and see how it hunts.', toUnderstand: 'Be caught by one, or get away from two hunts.',
+    toObserve: 'As Olenoides, be noticed by one and see how it hunts. In a calm sea, or once you are grown, stay near one.', toUnderstand: 'Be caught by one, or get away from two hunts. In a calm sea, or once you are grown, stay near one for longer.',
     lived: [
       { text: 'Its last meals are still inside it: mostly small trilobites, with some brachiopods and probably worms.', evidence: 'fossil', source: ZACAI },
       { text: 'It could crush shells. A computer model of its leg bases performs much like the horseshoe crab, which cracks clams today.', evidence: 'inferred', source: CRUSH },

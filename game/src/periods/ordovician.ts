@@ -11,6 +11,8 @@ import { coil } from '../creature/kit.ts';
 import { IsotelusLife } from '../game/isotelus-life.ts';
 import { ISOTELUS_STAGES, MEGALOGRAPTUS_STAGES, TREPTOCERAS_STAGES } from '../game/life.ts';
 import { Ending } from '../game/ending.ts';
+import { STAGES_OF } from '../game/free.ts';
+import { EndoceridFree } from '../game/free-endocerid.ts';
 import { CAESAR_CREEK, OHIO_STORY } from '../game/ohio-story.ts';
 import { Flourish } from '../ui/flourish.ts';
 import { FossilScene } from '../ui/fossil.ts';
@@ -37,6 +39,7 @@ export const ordovician: Period = {
   kinds: { isotelus: { make: IsotelusLife, stages: ISOTELUS_STAGES, name: 'Isotelus', blurb: 'A trilobite that grows from 4 cm to a giant. Follow worm burrows, roll up when danger drops from above, and dig in when a storm comes.', verb: 'walk' },
     treptoceras: { make: TreptocerasLife, stages: TREPTOCERAS_STAGES, name: 'Treptoceras', blurb: 'A relative of squid that hangs head down in a long, straight shell. Drift over your food, drop on it, and jet away from danger.', verb: 'swim' },
     megalograptus: { make: MegalograptusLife, stages: MEGALOGRAPTUS_STAGES, name: 'Megalograptus', blurb: 'A sea scorpion with long, spiny front limbs. Seize what is soft, keep hunger away, and hide from your own kind after each moult.', verb: 'walk' } },
+  sandbox: { endocerid: { make: EndoceridFree, stages: STAGES_OF.endocerid, name: 'Endocerid', blurb: 'Two metres of shell, hanging head down. Drift up to smaller nautiloids and close your arms on them.', verb: 'swim' } },
   grow: (terrain, _silt, preset) => buildOhio(terrain, preset.density, preset.texture, EDGE),
   flourish: (renderer, quality, environment) => new Flourish(renderer, quality, environment),
   ending: (sea, scene, water, renderer, quality, texture, canvas) => { const ending: Ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, texture, scene.environment, canvas, () => ending.inRock, CAESAR_CREEK), OHIO_STORY); return ending; },
