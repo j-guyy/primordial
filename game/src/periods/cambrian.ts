@@ -23,7 +23,7 @@ import { DIM } from '../world/water.ts';
 import { wormMaterial } from '../world/worms.ts';
 import type { Period } from './period.ts';
 
-const POSES: Record<string, [number, number, number, number]> = { marrella: [1.7, 1.3, 6, 1], opabinia: [1.8, 1.4, 4, 1], waptia: [1.8, 1.4, 6, 1], metaspriggina: [1.8, 1.4, 5, 0.8], hallucigenia: [1.62, 1.5, 1.6, 1], ovatiovermis: [2.14, 2.2, 1.5, 1], wiwaxia: [0, 1.7, 1.2, 1], haplophrentis: [0.75, 0.7, 2, 1], sanctacaris: [1.9, 1.5, 5, 1], canadaspis: [1.75, 1.4, 5, 1], cambroraster: [1.6, 1.2, 3, 0.8], burgessomedusa: [3.9, 2.4, 1.7, 1], liangshanella: [2.4, 1.9, 5, 1], elrathina: [0.65, 0.8, 4, 0.9] };
+const POSES: Record<string, [number, number, number, number]> = { marrella: [1.7, 1.3, 6, 1], opabinia: [1.8, 1.4, 4, 1], waptia: [1.8, 1.4, 6, 1], metaspriggina: [1.8, 1.4, 5, 0.8], hallucigenia: [1.62, 1.5, 1.6, 1], ovatiovermis: [2.14, 2.2, 1.5, 1], banffia: [0.8, 1.2, 1.4, 1], wiwaxia: [0, 1.7, 1.2, 1], haplophrentis: [0.75, 0.7, 2, 1], sanctacaris: [1.9, 1.5, 5, 1], canadaspis: [1.75, 1.4, 5, 1], cambroraster: [1.6, 1.2, 3, 0.8], burgessomedusa: [3.9, 2.4, 1.7, 1], liangshanella: [2.4, 1.9, 5, 1], elrathina: [0.65, 0.8, 4, 0.9] };
 
 /** The animals of the database, each as it stands on the turntable. */
 function models(texture: number): Record<string, () => Model> {

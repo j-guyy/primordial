@@ -183,6 +183,28 @@ function wiwaxia(k: Kit): Kit {
   return k;
 }
 
+/**
+ * Banffia: a stiff front of two shells grown together and a soft back of 45 rings, about equally long. Everything turns about the long axis,
+ * clockwise as seen from the front: how far it turns is not given in what we read, so nearly half a turn is our guess.
+ */
+function banffia(k: Kit): Kit {
+  const shell: P3 = [0.42, 0.23, 0.1], pale: P3 = [0.66, 0.43, 0.22], soft: P3 = [0.62, 0.34, 0.27], groove: P3 = [0.26, 0.11, 0.09], TAU = Math.PI * 2, cut = (n: number) => Math.max(6, Math.round(n * Math.max(0.6, k.detail)));
+  const turned = (x: number, y: number, z: number): P3 => { const a = (0.5 - z) * TAU * 0.44 + 0.75, /* so that a seam crosses the back in full view */ c = Math.cos(a), s = Math.sin(a); return [x * c + y * s, y * c - x * s, z]; };
+  // The front: a tube, narrow at the mouth, with a seam down each side where the two shells meet.
+  const seam = (v: number) => Math.exp(-(((Math.abs(Math.cos(v * TAU)) - 0) / 0.13) ** 2));
+  k.surface(cut(38), cut(32), (u, v) => { const q = v * TAU, r = u < 0.9 ? lerp(0.052, 0.112, Math.sin(Math.min(1, u / 0.72) * Math.PI / 2) ** 1.2) * (1 - 0.16 * smooth(0.6, 0.9, u)) : lerp(0.094, 0.05, (u - 0.9) / 0.1), d = 1 - 0.17 * seam(v) * smooth(0, 0.12, u); return turned(Math.sin(q) * r * 1.06 * d, Math.cos(q) * r * 0.68 * d, lerp(0.47, -0.03, Math.min(1, u / 0.94))); },
+    { color: (u, v) => mix3(mix3(shell, pale, 0.5 * smooth(0.5, 0, u) + 0.35 * smooth(0.6, -0.8, Math.cos(v * TAU))), groove, 0.92 * seam(v) + 0.4 * smooth(0.86, 0.95, u) * (1 - seam(v))), thin: 0.12 });
+  // The back: rings that narrow to a tail with a notch. Only this part bends, more and more towards its end.
+  const RINGS = 45, back = (u: number) => lerp(0.062, 0.098, smooth(0, 0.2, u)) * lerp(1, 0.2, smooth(0.25, 1, u) ** 1.15), sway = (u: number) => 0.055 * u ** 1.6;
+  k.surface(cut(180), cut(20), (u, v) => { const q = v * TAU, r = back(u) * (1 - 0.09 * Math.pow(Math.abs(Math.cos(u * RINGS * Math.PI)), 5)) * (u > 0.985 ? 0.55 : 1) * (1 - 0.13 * seam(v)); return turned(Math.sin(q) * r * 1.08, Math.cos(q) * r * 0.64, lerp(-0.005, -0.49, u) - 0.012 * smooth(0.97, 1, u) * Math.abs(Math.sin(q))); },
+    { color: (u, v) => mix3(mix3(soft, pale, 0.45 * smooth(0.3, -0.9, Math.cos(v * TAU))), groove, Math.max(0.7 * Math.pow(Math.abs(Math.cos(u * RINGS * Math.PI)), 6), 0.6 * seam(v))), thin: (u) => 0.3 + 0.25 * u, side: sway, lift: (u) => 0.012 * u });
+  // The crown: three rings, one inside the other, around the mouth.
+  for (let r = 0; r < 3; r++) { const R = 0.052 - r * 0.0125, z = 0.472 + r * 0.007; k.surface(cut(6), cut(30), (u, v) => { const a = u * TAU, q = v * TAU, m = 0.0085 * (1 + 0.28 * Math.cos(v * TAU * (16 - r * 3))), out = R + Math.cos(a) * m; return turned(Math.sin(q) * out, Math.cos(q) * out * 0.82, z + Math.sin(a) * m * 1.25); }, { color: (_, v) => mix3(pale, groove, 0.45 + 0.45 * Math.cos(v * TAU * (16 - r * 3) + Math.PI)), thin: 0.25 }); }
+  k.ball([0, 0, 0.476], [0.024, 0.02, 0.008], { color: [0.1, 0.035, 0.03] }, 6, 12);
+  const root: P3 = [0.004, 0.05, 0.43]; k.tube([root, [0.008, 0.085, 0.47], [0.018, 0.1, 0.53], [0.032, 0.088, 0.59]], point(0.0085, 0.25), { color: pale, thin: 0.35, pivot: root, axis: Y, swing: 0.22 }, 12, 6); // the single feeler behind the mouth
+  return k;
+}
+
 /** Haplophrentis: a cone-shaped shell with a lid, held up on two curved struts called helens, and a crown of tentacles. */
 function haplophrentis(k: Kit): Kit {
   const shell = (t: number): P3 => mix3([0.44, 0.36, 0.25], [0.2, 0.13, 0.09], 0.75 * Math.pow(Math.abs(Math.sin(t * 34)), 5) + 0.15 * t), lip = 0.3, r = (t: number) => lerp(0.118, 0.006, Math.pow(t, 0.92)) * (1 + 0.018 * Math.sin(t * 160));
@@ -342,7 +364,7 @@ function elrathina(k: Kit): Kit {
 const MAKE: Record<string, { build: (k: Kit) => Kit; habit: Habit }> = {
   marrella: { build: marrella, habit: { roughness: 0.3, coat: 0.9 } }, opabinia: { build: opabinia, habit: { wave: 5, roughness: 0.36, coat: 0.7 } }, waptia: { build: waptia, habit: { wave: 4, roughness: 0.28, coat: 0.9 } },
   metaspriggina: { build: metaspriggina, habit: { grain: 0.35, wave: 7.6, roughness: 0.26, coat: 1 } }, hallucigenia: { build: hallucigenia, habit: { gait: 'walk', grain: 0.45, wave: 5, roughness: 0.5, coat: 0.35 } }, ovatiovermis: { build: ovatiovermis, habit: { grain: 0.35, wave: 1, roughness: 0.36, coat: 0.7 } }, wiwaxia: { build: wiwaxia, habit: { wave: 9, roughness: 0.34, coat: 0.8 } },
-  haplophrentis: { build: haplophrentis, habit: { roughness: 0.55, coat: 0.3 } }, sanctacaris: { build: sanctacaris, habit: { wave: 5, roughness: 0.3, coat: 0.9 } },
+  banffia: { build: banffia, habit: { grain: 0.4, wave: 7, roughness: 0.34, coat: 0.7 } }, haplophrentis: { build: haplophrentis, habit: { roughness: 0.55, coat: 0.3 } }, sanctacaris: { build: sanctacaris, habit: { wave: 5, roughness: 0.3, coat: 0.9 } },
   canadaspis: { build: canadaspis, habit: { gait: 'walk', wave: 5, roughness: 0.4, coat: 0.6 } }, cambroraster: { build: cambroraster, habit: { wave: 5, roughness: 0.42, coat: 0.6 } }, burgessomedusa: { build: burgessomedusa, habit: { grain: 0.1, wave: 3, roughness: 0.2, coat: 0.8, clear: true } },
   liangshanella: { build: liangshanella, habit: { roughness: 0.36, coat: 0.7 } }, elrathina: { build: elrathina, habit: { gait: 'walk', roughness: 0.42, coat: 0.5 } },
 };
