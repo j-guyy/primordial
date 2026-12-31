@@ -3,6 +3,9 @@ import test from 'node:test';
 import { bertieIds, bertieAnimal, type Living } from '../src/creature/bertie.ts';
 import type { P3 } from '../src/creature/kit.ts';
 
+/** Animals start at a random moment of their stroke. Here that moment is always the same, so that a check passes or fails every time: `SEED=2` tries another. */
+let seed = Number(process.env.SEED ?? 1); Math.random = () => { seed = (seed * 16807 + 11) % 2147483647; return seed / 2147483647; };
+
 /** Where every corner of an animal is, in the frame of its own body and in shares of its length. */
 function corners(a: Living): { p: Float32Array; bone: Float32Array } {
   const g = a.pose.shape.geometry, p = g.attributes.position.array, d = g.attributes.aYoung.array, bone = g.attributes.aBone.array as Float32Array, W = a.pose.world, out = new Float32Array(p.length), y = a.youth;
@@ -36,5 +39,5 @@ for (const id of bertieIds) test(`${id}: no limb comes up through its shell, at 
   for (const youth of [0, 0.5, 1]) for (const m of MOVES) { const a = bertieAnimal(id, 0.6); a.youth = youth; let worst = { high: -9, bone: -1 }, when = 0; act(a, m, (t) => { const w = through(a, new Set(a.shell)); if (w.high > worst.high) { worst = w; when = t; } }); assert.ok(worst.high < 0.002, `youth ${youth}, ${JSON.stringify(m)}: bone ${worst.bone} is ${worst.high.toFixed(4)} above the back at ${when.toFixed(1)} s`); }
 });
 for (const id of bertieIds) test(`${id}: it can be seen to move`, () => {
-  for (const youth of [0, 1]) { const a = bertieAnimal(id, 0.4); a.youth = youth; let most = 0; const low: P3[] = [], high: P3[] = []; act(a, { speed: 1, swim: a.swims ? 1 : 0 }, () => { a.limbs.forEach((b, i) => { const q = a.pose.into(0, a.pose.out(b, [0, 0, 0])); low[i] = low[i] ? (low[i].map((v, c) => Math.min(v, q[c])) as P3) : q; high[i] = high[i] ? (high[i].map((v, c) => Math.max(v, q[c])) as P3) : q; }); }); low.forEach((l, i) => { most = Math.max(most, Math.hypot(...l.map((v, c) => high[i][c] - v))); }); console.log(`# ${id}, youth ${youth}: ${most.toFixed(2)} lengths`); assert.ok(most > a.lively, `${most}`); }
+  for (const youth of [0, 1]) { const a = bertieAnimal(id, 0.4); a.youth = youth; let most = 0; const low: P3[] = [], high: P3[] = []; act(a, { speed: 1, swim: a.swims ? 1 : 0 }, () => { a.limbs.forEach((b, i) => { const q = a.pose.into(0, a.pose.out(b, [0, 0, 0])); low[i] = low[i] ? (low[i].map((v, c) => Math.min(v, q[c])) as P3) : q; high[i] = high[i] ? (high[i].map((v, c) => Math.max(v, q[c])) as P3) : q; }); }, 6 /* seconds, long enough for the slowest beat */); low.forEach((l, i) => { most = Math.max(most, Math.hypot(...l.map((v, c) => high[i][c] - v))); }); console.log(`# ${id}, youth ${youth}: ${most.toFixed(2)} lengths`); assert.ok(most > a.lively, `${most}`); }
 });
