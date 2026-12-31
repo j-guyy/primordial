@@ -95,10 +95,12 @@ let made: Made | null = null;
 /** The joints of one limb: how far each turns outwards and how far it dips. */
 type Pose = [number, number][];
 const pose = (f: (n: number) => Pose): Pose[] => LEGS.map((_, n) => f(n));
+/** Eases to a stop at `most` instead of passing it. */
+const held = (v: number, most: number, soft = 0.3): number => (v <= most - soft ? v : most - soft * Math.exp((most - soft - v) / soft));
 /** Held loosely forwards while it swims; stretched back along the body at full speed; thrown wide to strike; shut round a catch; and standing on the mud. */
-const CARRY = pose((n) => [[0.42 + n * 0.36, -0.16], [0.18, 0.34], [-0.5, 0.34], [-0.55, 0.22]]), TRAIL = pose((n) => [[n ? 1.9 + n * 0.14 : 0.5, 0.3], [n ? 0.5 : 0, 0.02], [0.28, -0.06], [0.14, -0.05]]);
-const OPEN = pose((n) => [[0.62 + n * 0.4, -0.72 + n * 0.12], [0.1, 0.1], [-0.34, 0.3], [-0.42, 0.38]]), SHUT = pose((n) => [[0.34 + n * 0.3, 0.24], [-0.3, 0.3], [-0.92, 0.42], [-0.95, 0.35]]);
-const STAND = pose((n) => [[0.6 + n * 0.5, -0.34], [0.16, 0.34], [0, 0.62], [0, 0.42]]), LIMP = pose((n) => [[0.5 + n * 0.34, 0.3], [-0.3, 0.5], [-0.6, 0.7], [-0.7, 0.6]]);
+const CARRY = pose((n) => [[0.42 + n * 0.36, n ? -0.16 : 0.12], [0.18, 0.34], [-0.5, 0.34], [-0.55, 0.22]]), TRAIL = pose((n) => [[n ? 1.86 + n * 0.12 : 0.5, 0.46], [n ? 0.42 : 0, 0.06], [0.22, 0.02], [0.1, 0]]);
+const OPEN = pose((n) => [[0.62 + n * 0.4, n ? -0.72 + n * 0.14 : 0.02], [0.1, 0.1], [-0.34, 0.3], [-0.42, 0.38]]), SHUT = pose((n) => [[0.34 + n * 0.3, 0.24], [-0.3, 0.3], [-0.92, 0.42], [-0.95, 0.35]]);
+const STAND = pose((n) => [[0.6 + n * 0.42, n ? -0.32 + n * 0.08 : 0.12], [0.16, 0.34], [0, 0.62], [0, 0.42]]), LIMP = pose((n) => [[0.5 + n * 0.34, 0.3], [-0.3, 0.5], [-0.6, 0.7], [-0.7, 0.6]]);
 
 export interface Moves {
   x: number; y: number; z: number; length: number; yaw: number; pitch: number; roll?: number;
@@ -144,9 +146,11 @@ export class CarcinosomaBody {
       } });
       // The paddles row together. The blade stands up to pull back and lies flat to slide forwards; in a turn the outer one pulls harder and the inner one brakes.
       const outer = clamp(1 - s * turn * 0.65, 0.2, 1.5), a = amp * outer, brake = Math.max(0, s * turn) * 0.5, sweep = Math.cos(q), back = smooth(-0.15, 0.55, -Math.sin(q)), hold = open * 0.5 + dug * 0.55 + limp * 0.4;
-      set(oarBone(s, 0), -0.12 - 0.42 * a * Math.sin(q + 0.35) + 0.3 * dug + 0.25 * limp - 0.35 * open, s * (1.62 - 0.68 * a * sweep - brake * 0.5 + hold * 0.7));
-      set(oarBone(s, 1), 0.1 - 0.16 * a * Math.sin(q - 0.5), s * (0.22 + 0.5 * a * (1 - back) - 0.12 * a * sweep), 0);
-      set(oarBone(s, 2), 0.05 - 0.22 * a * Math.sin(q - 0.9), s * (0.16 + 0.3 * a * Math.sin(q - 0.8)), -s * (a * (1.25 * back - 0.28 * (1 - back)) + brake * 1.1 + 0.12));
+      // Each joint stops short of the side of the body, so that no blade cuts through the back.
+      const hip = held(1.5 - 0.74 * a * sweep - brake * 0.5 + hold * 0.7, 2.2), knee = held(hip + 0.22 + 0.5 * a * (1 - back) - 0.12 * a * sweep, 2.3), tip = held(knee + 0.16 + 0.3 * a * Math.sin(q - 0.8), 2.38);
+      set(oarBone(s, 0), -0.12 - 0.42 * a * Math.sin(q + 0.35) + 0.3 * dug + 0.25 * limp - 0.35 * open, s * hip);
+      set(oarBone(s, 1), 0.1 - 0.16 * a * Math.sin(q - 0.5), s * (knee - hip), 0);
+      set(oarBone(s, 2), 0.05 - 0.22 * a * Math.sin(q - 0.9), s * (tip - knee), -s * (a * (1.25 * back - 0.28 * (1 - back)) + brake * 1.1 + 0.12));
     }
     this.root.updateMatrixWorld(true); this.mesh.skeleton.update(); // the renderer does this only once for each frame of the browser, which is too seldom for one that is stepped by hand
   }
