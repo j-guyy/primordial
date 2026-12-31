@@ -194,11 +194,11 @@ export class FossilScene {
     s.backgroundNode = vec4(mix(air(y.max(0)), vec3(0.95, 0.93, 0.9), cloud.mul(0.8)), 1);
     const dist = (positionWorld as any).sub(cameraPosition).length(); s.fogNode = fog(vec3(0.4, 0.5, 0.6), float(1).sub(exp(dist.mul(-0.00019))));
     const heaven = new THREE.Scene(), dome = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide }), up = y.negate(); dome.colorNode = vec4(mix(vec3(0.09, 0.085, 0.08), air(up.max(0)).mul(1.25), smoothstep(-0.05, 0.05, up)), 1); heaven.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), dome));
-    s.environment = new THREE.PMREMGenerator(this.renderer).fromScene(heaven, 0.02).texture; s.environmentIntensity = 0.5;
+    s.environment = new THREE.PMREMGenerator(this.renderer).fromScene(heaven, 0.02).texture; const strong = this.rock === SHALE ? 1.4 : 1; s.environmentIntensity = 0.5 * strong; // dark shale needs more light, for the film on it to be read
     // Late sun, low across the slab, so that it rakes over the relief and glints off the film.
-    const sun = new THREE.DirectionalLight(0xffeacb, 5.2); sun.position.set(-34, 19, 3); sun.castShadow = true; sun.shadow.mapSize.setScalar(high ? 2048 : 1024); sun.shadow.radius = 3; sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.0004; const c = sun.shadow.camera; c.left = c.bottom = -17; c.right = c.top = 17; c.near = 5; c.far = 80; s.add(sun);
+    const sun = new THREE.DirectionalLight(0xffeacb, 5.2 * strong); sun.position.set(-34, 19, 3); sun.castShadow = true; sun.shadow.mapSize.setScalar(high ? 2048 : 1024); sun.shadow.radius = 3; sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.0004; const c = sun.shadow.camera; c.left = c.bottom = -17; c.right = c.top = 17; c.near = 5; c.far = 80; s.add(sun);
     // Light thrown back by the sunlit ledge, so that the half in the shade can be read.
-    const back = new THREE.DirectionalLight(0xffe6cc, 1.5); back.position.set(5, 5, 20); s.add(back);
+    const back = new THREE.DirectionalLight(0xffe6cc, 1.5 * strong); back.position.set(5, 5, 20); s.add(back);
   }
 
   private place(dt: number): void {
