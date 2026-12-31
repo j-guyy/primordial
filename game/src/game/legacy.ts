@@ -31,12 +31,12 @@ const PAST = [0, 0.4, 0.8, 1.2, 1.7, 2.3];
 export function glide(k: Kin, dt: number, sea: Sea): void {
   const x = k.gx - k.x, z = k.gz - k.z, d = Math.hypot(x, z), near = k.length * 0.3, r = k.length * 0.25, way = Math.atan2(x, z), looks = gaze(k, dt); let vx: number, vz: number;
   if (looks) { // it only drifts to where it wants to be
-    const v = k.pace * clamp(d / (k.length * 2 + 1)); k.speed = damp(k.speed, 0, 4, dt); vx = Math.sin(k.yaw) * k.speed + (x / (d || 1)) * v; vz = Math.cos(k.yaw) * k.speed + (z / (d || 1)) * v;
+    const v = Math.min(k.pace, k.length * 0.24) * clamp(d / k.length); k.speed = damp(k.speed, 0, 4, dt); vx = Math.sin(k.yaw) * k.speed + (x / (d || 1)) * v; vz = Math.cos(k.yaw) * k.speed + (z / (d || 1)) * v;
   } else {
     k.there = d < near * (k.there ? 1.4 : 0.5); const idle = k.there || k.pace <= 0;
     if ((k.peek -= dt) <= 0) { // several times a second it looks ahead, and it stays on the side on which it began to pass something
       k.peek = 0.12; k.round -= 0.12; const far = Math.min(d, k.length * 0.9 + k.speed * 0.8), clear = (a: number) => sea.free(k.x + Math.sin(way + a) * far, k.z + Math.cos(way + a) * far, r) && sea.free(k.x + Math.sin(way + a) * far * 0.5, k.z + Math.cos(way + a) * far * 0.5, r);
-      if (idle || k.act >= 1 || !sea.free(k.x, k.z, r) || clear(0)) k.veer = 0; /* a charge goes straight */ else { const other = k.round <= 0; const a = PAST.find((q) => clear(q * k.side)), b = other ? PAST.find((q) => clear(-q * k.side)) : undefined; if (b !== undefined && (a === undefined || b < a)) { k.side = -k.side; k.veer = b * k.side; } else k.veer = (a ?? 2.7) * k.side; k.round = 1.2; }
+      if (idle || k.act >= 1 || !sea.free(k.x, k.z, r)) k.veer = 0; /* a charge goes straight */ else if (clear(0)) k.veer = Math.abs(k.veer) < 0.1 ? 0 : k.veer * 0.65; /* back on its way bit by bit, or it would swerve again at once */ else { const other = k.round <= 0; const a = PAST.find((q) => clear(q * k.side)), b = other ? PAST.find((q) => clear(-q * k.side)) : undefined; if (b !== undefined && (a === undefined || b < a)) { k.side = -k.side; k.veer = b * k.side; } else k.veer = (a ?? 2.7) * k.side; k.round = 1.2; }
     }
     const off = idle ? 0 : wrapAngle(way + k.veer - k.yaw), /* from a standstill it has to get going before it can swing round */ most = clamp(4.4 / (1 + k.length / 40), 2, 4) * clamp(0.35 + k.speed / k.length, 0, 1), want = idle && k.pace <= 0 ? 0 : k.pace * clamp(d / (near + k.pace * 0.25)) * Math.max(d < near * 2 ? 0.15 : 0.45, Math.cos(off));
     k.turn = swing(k.turn, off, most, 6 + 100 / (k.length + 10), dt); k.yaw += k.turn * dt; k.speed = damp(k.speed, want, want > k.speed ? 5 : 4, dt); vx = Math.sin(k.yaw) * k.speed; vz = Math.cos(k.yaw) * k.speed;
@@ -73,15 +73,15 @@ export abstract class Legacy {
 export const NESTS = 3, LAYING = 3.5, ROBBING = 10;
 /** Find a mate, bury eggs in three places, and drive off whatever comes to dig them up. */
 export class Nesting extends Legacy {
-  readonly nests: { x: number; z: number; laid: number; eaten: number }[] = []; private next: { x: number; z: number } | null = null; private laying = 0; private met = false; private wait = 0; private mood: 'none' | 'comes' | 'digs' | 'leaves' = 'none'; private target: Nesting['nests'][number] | null = null; private last = false; private lost = 0; private robber: number; /** Nests there were when the last thief set out. */ private tempted = 0;
-  constructor(sea: Sea, pace: number, me: Me, robber: number) { super(sea, pace); this.robber = robber; const at = this.spot(me, 20); this.kin.push(kin(me.length * 0.94, at.x, sea.height(at.x, at.z), at.z, at.way + 2)); this.raider = kin(robber); this.raider.gone = true; }
+  readonly nests: { x: number; z: number; laid: number; eaten: number }[] = []; private next: { x: number; z: number } | null = null; private laying = 0; private met = false; private wait = 0; private mood: 'none' | 'comes' | 'digs' | 'leaves' = 'none'; private target: Nesting['nests'][number] | null = null; private last = false; private lost = 0; private robber: number; /** Nests there were when the last thief set out. */ private tempted = 0; private stroll: number;
+  constructor(sea: Sea, pace: number, me: Me, robber: number) { super(sea, pace); this.robber = robber; const at = this.spot(me, 20); this.kin.push(kin(me.length * 0.94, at.x, sea.height(at.x, at.z), at.z, at.way + 2)); this.stroll = at.way + 2; this.raider = kin(robber); this.raider.gone = true; }
   restart(me: Me): void { const at = this.spot(me, 10), m = this.kin[0]; Object.assign(m, { x: at.x, y: this.sea.height(at.x, at.z), z: at.z }); this.met = false; this.next = null; this.raider!.gone = true; this.mood = 'none'; this.wait = 8; }
   get safe(): number { return this.nests.length; }
 
   update(dt: number, me: Me, busy: boolean): void {
     if (this.done) return; this.step = dt; const m = this.kin[0], L = me.length, S = this.sea, r = this.raider!; this.rings = []; this.alarm = 0;
     if (!this.met) {
-      this.mark = { x: m.x, z: m.z, label: 'Your kind' }; this.task = 'Find your kind'; this.hint = 'Another of your kind is near. Follow the arrow to it.'; send(m, m.x + Math.sin(m.yaw + 0.4) * L, me.y, m.z + Math.cos(m.yaw + 0.4) * L, this.pace * 0.12);
+      this.mark = { x: m.x, z: m.z, label: 'Your kind' }; this.task = 'Find your kind'; this.hint = 'Another of your kind is near. Follow the arrow to it.'; this.stroll += dt * Math.min(0.35, this.pace / L * 0.4); /* it strolls round in a wide curve: a goal beside its own head would have it spin */ send(m, m.x + Math.sin(this.stroll) * L, me.y, m.z + Math.cos(this.stroll) * L, this.pace * 0.12);
       if (flat(m, me) < L * 2.2) { this.met = true; this.news.push('met'); }
     } else {
       const side = me.yaw + 2.2, d = flat(m, me); send(m, me.x + Math.sin(side) * L * 1.15, me.y, me.z + Math.cos(side) * L * 1.15, this.pace * (d > L * 3 ? 1.5 : 1.1));

@@ -103,7 +103,7 @@ export class LagoonCompany implements Company {
   *outlines(): Generator<Body> {
     for (const t of this.small.list) if (!away(t)) yield wanderer(t, BULKS[t.id], { floor: t.id === 'naraoia' });
     // In the great gathering they shove each other by rules of their own.
-    if (this.mode !== 'mass') for (const f of this.herd.list) if (!f.gone) { const L = f.length; yield { at: f, x: f.x, y: f.y, z: f.z, yaw: f.yaw, pitch: 0, front: L * 0.46, back: L * 0.38, wide: L * 0.1, tall: L * 0.04, floor: f.up < 1, rooted: f.mood === 'still' || f.soft > 0.1, turn: (by) => { f.nudged += (by / step - f.nudged) * 0.12; } }; }
+    if (this.mode !== 'mass') for (const f of this.herd.list) if (!f.gone) { const L = f.length; yield { at: f, x: f.x, y: f.y, z: f.z, yaw: f.yaw, pitch: 0, front: L * 0.46, back: L * 0.38, wide: L * 0.1, tall: L * 0.04, floor: f.up < 1, rooted: f.mood === 'still' || f.soft > 0.1, turn: (by) => { f.nudged += (by / step - f.nudged) * 0.07; } }; }
     for (const h of this.hunters) if (h.local.y > -900 && this.mode !== 'mass') { const r = h.raider, L = h.how.length; yield { at: h.local, x: h.local.x, y: h.local.y, z: h.local.z, yaw: r.yaw, pitch: 0, front: L * 0.45, back: L * 0.42, wide: L * 0.1, tall: L * 0.045, rooted: true, touches: h.prey ? [h.prey] : h.fellow ? [h.fellow] : h.onMe || h.id === 'acutiramus' ? true : [] }; }
   }
 

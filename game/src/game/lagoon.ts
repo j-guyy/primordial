@@ -167,7 +167,7 @@ export class Herd {
   invite(): void { this.list.forEach((f, i) => { if (!f.guest || !f.gone) return; const a = i * 1.9; f.gone = false; f.x = this.at.x + Math.cos(a) * 330; f.z = this.at.z + Math.sin(a) * 260; if (basin(f.x, f.z) < 0.3 && inland(f.x, f.z) > -160) f.z = 380; f.soft = 0; f.up = 0; f.mood = 'go'; }); }
 
   /** Swings it round towards a heading, at up to `most` radians per second. Whoever it touches turns it as well. */
-  private steer(dt: number, f: Fellow, off: number, most: number, force: number): void { f.turn = swing(f.turn, off * 0.5 + clamp(f.nudged, -1.5, 1.5) * 0.3, most, force, dt); f.yaw += f.turn * dt; f.nudged = damp(f.nudged, 0, 8, dt); }
+  private steer(dt: number, f: Fellow, off: number, most: number, force: number): void { /* a small correction is made without haste, or it would shake in a crowd */ const want = off * 0.5 + clamp(f.nudged, -1.5, 1.5) * 0.3; f.turn = swing(f.turn, want, most, force * clamp(Math.abs(want) * 2, 0.3, 1), dt); f.yaw += f.turn * dt; f.nudged = damp(f.nudged, 0, 5, dt); }
   private step(dt: number, f: Fellow, x: number, z: number, pace: number, swim: number): number {
     const dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz); f.there = d < (f.there ? 6 : 3); let off = 0;
     if (!f.there) { const to = past(this.L, f, { x, z }, 5, 22 + pace * 0.9, f.side); f.side = to.side; off = wrapAngle(to.way - f.yaw); }
