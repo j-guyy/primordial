@@ -132,7 +132,7 @@ export function bed(mesh: THREE.InstancedMesh, /** Lists that go along with the 
 
 const wholes = new WeakMap<object, THREE.BufferGeometry>();
 /** The shape of a mesh before it was made simpler. */ export const wholeOf = (m: THREE.Mesh): THREE.BufferGeometry => wholes.get(m) ?? m.geometry;
-/** One jointed animal made of many meshes: none is drawn while it is out of view, and each is as fine as it needs to be. `reach` is how far it stretches from `at`, feelers and all, `half` how far its body does. Shapes that are written anew all the time are left whole. What comes back says whether it was in view in the last picture, so that its owner need not work out limbs that nobody sees; `late` is called just before it is drawn, to catch up. */
+/** One jointed animal made of many meshes: none is drawn while it is out of view, and each is as fine as it needs to be. Twice as fine as others, as the one that is played is looked at all the time. `reach` is how far it stretches from `at`, feelers and all, `half` how far its body does. Shapes that are written anew all the time are left whole. What comes back says whether it was in view in the last picture, so that its owner need not work out limbs that nobody sees; `late` is called just before it is drawn, to catch up. */
 export function jointed(group: THREE.Object3D, at: THREE.Object3D, reach: number, half: number, late?: () => void): { seen: boolean } {
   const parts: { mesh: THREE.Mesh; shapes: THREE.BufferGeometry[]; far: number; still: boolean }[] = []; const state = { seen: true }; let first: THREE.Mesh | null = null;
   group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !first) first = o as THREE.Mesh; }); if (!first) return state;
@@ -143,7 +143,8 @@ export function jointed(group: THREE.Object3D, at: THREE.Object3D, reach: number
     for (const q of parts) {
       q.mesh.layers.mask = seen ? 1 : 0; if (!seen || !q.still) continue; let big = size; const crowd = q.mesh as THREE.InstancedMesh;
       if (crowd.isInstancedMesh) { const a = crowd.instanceMatrix.array; big = 0; for (let i = 0; i < crowd.count * 16; i += 16) big = Math.max(big, Math.hypot(a[i], a[i + 1], a[i + 2]), Math.hypot(a[i + 4], a[i + 5], a[i + 6]), Math.hypot(a[i + 8], a[i + 9], a[i + 10])); if (!(big > 0)) continue; }
-      const k = sight.fine(d, big * q.far); q.mesh.geometry = finest(q.shapes, k);
+      let k = sight.fine(d, big * q.far * (crowd.isInstancedMesh ? 5 : 2)); if (k === 1 && crowd.isInstancedMesh) k = 0; // legs are few triangles and thin, so the first step shows and hardly helps
+      q.mesh.geometry = finest(q.shapes, k);
     }
   } }); return state;
 }
