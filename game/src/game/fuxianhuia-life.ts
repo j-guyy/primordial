@@ -31,7 +31,7 @@ export class FuxianhuiaLife extends DeltaLife {
   }
   protected override get start(): number { return 0.7; }
   override get young(): number { return this.brood?.here.length ?? 0; }
-  override forage() { const S = this.life.stage; this.goal = ['Fresh mud', 'Worm', 'Kunmingella'][Math.min(S, SMALL)]; return S < WORMS ? this.untouched() : closest(this.player.position, this.sea.community.small.list.filter((t) => t.gone <= 0 && !t.held && (t.id === (S >= SMALL ? 'kunmingella' : 'cricocosmia')))); }
+  override forage() { const S = this.life.stage; if (this.life.adult) return null; this.goal = ['Fresh mud', 'Worm', 'Kunmingella'][Math.min(S, SMALL)]; return S < WORMS ? this.untouched() : closest(this.player.position, this.sea.community.small.list.filter((t) => t.gone <= 0 && !t.held && (t.id === (S >= SMALL ? 'kunmingella' : 'cricocosmia')))); }
   /** At the first size food lies in all mud, so the arrow shows only where this mud is spent or poor: the closest patch it has not swept, or the rich mud towards the river. */
   private untouched(): Spot | null {
     const p = this.player.position, T = this.sea.terrain, at = (x: number, z: number) => ({ x, y: T.height(x, z), z }); if (dimness(p.x) > 0.5) return at(-60, p.z); if (this.barren < 0.8 && !this.patch) return null;
