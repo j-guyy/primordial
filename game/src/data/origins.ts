@@ -50,7 +50,7 @@ export const LOOKS: [from: number, to: number, what: 'mats' | 'pair' | 'garden']
 /** Who appears with the last line: one that digs, one that hunts, one in armour. When, and which picture. */
 export const FIRST: [at: number, id: string][] = [[24.6, 'ottoia'], [25.5, 'anomalocaris'], [26.4, 'olenoides']];
 /** What year it is at each moment: long stretches go by quickly, and the end takes its time. */
-const COUNT: [number, number][] = [[0, 4200], [5, 3400], [10.4, 2000], [15.1, 1600], [15.6, 760], [16.2, 717], [19.2, 635], [21.5, 580], [25.4, 539], [YEARS, 539]];
+const COUNT: [number, number][] = [[0, 4200], [5, 3400], [10.4, 2000], [15, 1600], [15.5, 760], [16.2, 717], [19.2, 635], [21.5, 580], [25.4, 539], [YEARS, 539]];
 export const yearAt = (t: number): number => { let i = 1; while (i < COUNT.length - 1 && COUNT[i][0] < t) i++; const [a, x] = COUNT[i - 1], [b, y] = COUNT[i]; return x + (y - x) * Math.max(0, Math.min(1, (t - a) / (b - a))); };
 export const said = (million: number): string => million >= 1000 ? `${(million / 1000).toFixed(1)} billion years ago` : `${Math.round(million)} million years ago`;
 

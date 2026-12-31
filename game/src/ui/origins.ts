@@ -26,9 +26,9 @@ export class Origins {
     const end = new Promise<void>((r) => { this.done = r; }); this.go('film'); this.ready = this.build().catch((e) => { console.warn('The first cells could not be shown.', e); this.finish(); }); await end;
   }
   /** The level is made while the film runs. */
-  private async build(): Promise<void> { const c = await CellView.make(this.renderer, this.quality); if (this.act === 'over') { c.dispose(); return; } await c.warm(this.game); this.cells = c; void this.later(); }
-  /** The looks from close by come much later, so they are made while the level is played. Without them the years are seen from space. */
-  private async later(): Promise<void> { try { while (this.act === 'film') await new Promise((r) => setTimeout(r, 200)); if (this.act === 'over') return; const g = await Glimpse.make(this.renderer, this.quality); if ((this.act as Act) === 'over') g.dispose(); else this.glimpse = g; } catch (e) { console.warn('The looks from close by could not be made.', e); } }
+  private async build(): Promise<void> { const c = await CellView.make(this.renderer, this.quality); if (this.act === 'over') { c.dispose(); return; } await c.warm(this.game); this.cells = c; }
+  /** The looks from close by come much later, so they are made in the dark moment between two steps of the level and while the second is played, where a hitch does no harm. Without them the years are seen from space. */
+  private asked = false; private async later(): Promise<void> { if (this.asked) return; this.asked = true; try { const g = await Glimpse.make(this.renderer, this.quality); if ((this.act as Act) === 'over') g.dispose(); else this.glimpse = g; } catch (e) { console.warn('The looks from close by could not be made.', e); } }
   private listen(): void {
     const o = { signal: this.off.signal }; $('oskip').onclick = () => this.skip(); $('oall').onclick = () => this.finish(); $('onext').onclick = () => this.finish(); $('osound').onclick = () => { if (this.heard) this.sound.toggle(); this.hear(); $('osound').setAttribute('aria-pressed', String(!this.sound.muted)); if (this.act === 'cells') this.canvas.focus(); };
     addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; const button = (e.target as HTMLElement).tagName === 'BUTTON'; this.hear(); if (e.code === 'KeyM') { $('osound').click(); return; } if (e.code === 'Escape' && !e.repeat) { if (this.act !== 'cells') this.skip(); return; } if (this.act !== 'cells') return; if (MOVE[e.code]) { e.preventDefault(); this.keys.add(e.code); this.hand = null; } if (e.code === 'Space' && !button) { e.preventDefault(); this.keys.add('Space'); } }, o);
@@ -53,7 +53,7 @@ export class Origins {
   private veil(to: number, seconds: number): void { const s = $('oveil').style; s.transition = seconds ? `opacity ${seconds}s` : 'none'; s.opacity = String(to); void $('oveil').offsetWidth; }
   private tip(text: string, long = 5): void { $('otip').textContent = text; $('otip').classList.toggle('show', !!text); this.told = long; }
 
-  private enter(step: number): void { if (step) this.game.enter(step); this.cells!.jump(this.game); const s = STEPS[step]; $('ostep').textContent = s.name; $('ocount').textContent = ''; this.say(s.when, s.text); this.wait = 5.2; this.next = -1; this.split = false; this.veil(0, 1.8); }
+  private enter(step: number): void { if (step) { this.game.enter(step); void this.later(); } this.cells!.jump(this.game); const s = STEPS[step]; $('ostep').textContent = s.name; $('ocount').textContent = ''; this.say(s.when, s.text); this.wait = 5.2; this.next = -1; this.split = false; this.veil(0, 1.8); }
   private steer(): { x: number; y: number; act: boolean } {
     let x = 0, y = 0; for (const k of this.keys) if (MOVE[k]) { x += MOVE[k][0]; y += MOVE[k][1]; } if (this.hand) { const [a, b] = this.cells!.toward(...this.hand, this.game), l = Math.hypot(a, b); if (l > 0.8) { const k = Math.min(1, l / 4) / l; x = a * k; y = b * k; } }
     const act = this.keys.has('Space') || this.pressing; this.pressing = false; return { x, y, act };
