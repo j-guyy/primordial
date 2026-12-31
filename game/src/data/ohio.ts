@@ -72,6 +72,8 @@ export const OHIO: Creature[] = [
       { text: 'It may also have raked the sea floor for food.', evidence: 'inferred', source: MEGASURVEY },
       { text: 'How fast it was, how long it could swim or go hungry, how often it moulted, and that others hunted it just after a moult are chosen for the game. No young ones have been found.', evidence: 'guess' },
       { text: 'At 39 cm it can also seize a Treptoceras by its arms here. No fossil shows that it did.', evidence: 'guess' },
+      { text: 'Here it also catches conodonts. Droppings from a sea of about the same age in South Africa hold broken conodont teeth. Sea scorpions are one of several animals that could have left them.', evidence: 'guess', source: ['Palaeontology, 2006', 'https://palass.org/publications/palaeontology-journal/archive/49/4/article_pp857-871'] },
+      { text: 'That it took starfish, and the clams they had pulled open, is our guess.', evidence: 'guess' },
       { text: 'In the game it also hunts Flexicalymene, young Isotelus and smaller ones of its own kind. Droppings of a close relative hold the last two. Flexicalymene is our guess.', evidence: 'guess' },
     ],
     known: [
