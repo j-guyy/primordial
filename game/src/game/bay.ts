@@ -91,7 +91,7 @@ export class Nests {
 }
 
 /** What a big fish knows of the one that it is after. */
-export interface Target { x: number; y: number; z: number; length: number; /** How far inside a thicket it is. */ cover: number }
+export interface Target { x: number; y: number; z: number; length: number; /** How far inside a thicket it is. */ cover: number; /** It lies in the mud, not between corals. */ buried?: boolean }
 /** How a big fish is built. Speeds are cm/s. `reach` is how far its snout gets in between the corals. */
 export interface Build { length: number; cruise: number; stalk: number; charge: number; sight: number; reach: number; wind: number; tries: number; high: [number, number]; lurks: [number, number] }
 export const MEGAMASTAX: Build = { length: 105, cruise: 40, stalk: 56, charge: 172, sight: 380, reach: 13, wind: 0.85, tries: 2, high: [20, 46], lurks: [6, 10] };
@@ -142,6 +142,9 @@ export class Prowler {
       case 'lurk': {
         if (!sheltered) { this.mood = 'windup'; this.timer = H.wind; break; } if (this.timer <= 0) { this.calm(); event = 'quit'; break; }
         // It holds itself just outside, at the spot nearest to what it is after, and thrusts now and then.
+        if (t!.buried) { // it has lost it, and swims slowly round and round the spot
+          const a = Math.atan2(this.x - t!.x, this.z - t!.z) + 0.5, gx = t!.x + Math.sin(a) * L * 0.5, gz = t!.z + Math.cos(a) * L * 0.5; want = Math.atan2(gx - this.x, gz - this.z); pace = H.cruise * 0.6; rate = 1.6; jaw = 0.1; break;
+        }
         const o = nearest(bay, t!)!, a = Math.atan2(t!.x - o.x, t!.z - o.z), out = o.r + L * 0.5 + 4 - (this.thrust < 0.28 ? H.reach + 8 : 0), gx = o.x + Math.sin(a) * out, gz = o.z + Math.cos(a) * out, off = Math.hypot(gx - this.x, gz - this.z); this.thrust -= dt; const g = 1 - Math.exp(-(this.thrust < 0.28 ? 11 : 1.6) * dt);
         this.x += clamp((gx - this.x) * g, -H.charge * dt, H.charge * dt); this.z += clamp((gz - this.z) * g, -H.charge * dt, H.charge * dt); want = off > L ? Math.atan2(gx - this.x, gz - this.z) : a + Math.PI; pace = 0; rate = 3; jaw = this.thrust < 0.5 ? 0.9 : 0.2;
         if (this.thrust <= 0) { this.thrust = 1.8 + this.rand() * 1.2; event = near < t!.length * 0.35 + 5 && t!.cover < H.reach ? 'bite' : 'poke'; } break;
@@ -150,7 +153,7 @@ export class Prowler {
     }
     const bend = clamp(wrapAngle(want - this.yaw) * 2.4, -rate, rate); this.turn = damp(this.turn, bend, 5, dt); this.yaw += this.turn * dt; this.speed = damp(this.speed, pace, this.mood === 'charge' ? 4.2 : 1.8, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt;
     // It passes over the corals, and comes down to its prey only in the open.
-    const ground = Math.max(floor(this.x, this.z), floor(m.x, m.z)); let high = ground + lerp(...H.high, 0.5 + 0.5 * Math.sin(this.phase * 0.07)); if (t && this.after) high = Math.max(ground + L * 0.13, t.y + (this.mood === 'stalk' ? L * 0.12 : 0)); if (this.mood === 'feed') high = ground + H.high[0];
+    const ground = Math.max(floor(this.x, this.z), floor(m.x, m.z)); let high = ground + lerp(...H.high, 0.5 + 0.5 * Math.sin(this.phase * 0.07)); if (t && this.after) high = Math.max(ground + L * 0.13, t.y + (this.mood === 'stalk' ? L * 0.12 : 0)); if (this.mood === 'feed') high = ground + H.high[0]; if (this.mood === 'lurk' && t?.buried) high = ground + L * 0.2;
     if (this.mood !== 'lurk' && this.mood !== 'dazed' && this.mood !== 'charge') for (const o of bay.thickets) { const e = Math.hypot(o.x - this.x, o.z - this.z) - o.r; if (e < L * 0.75) high = Math.max(high, lerp(floor(o.x, o.z) + o.top + L * 0.16, ground, smooth(L * 0.3, L * 0.75, e))); }
     const old = this.y; this.y = Math.max(ground + L * 0.09, damp(this.y, high, this.mood === 'charge' ? 6 : 1.7, dt)); rise = (this.y - old) / Math.max(dt, 1e-3); this.pitch = damp(this.pitch, clamp(Math.atan2(rise, Math.max(this.speed, H.cruise * 0.6)), -0.5, 0.5), 4, dt); this.jaw = damp(this.jaw, jaw, 9, dt); this.phase += dt * (1.6 + (this.speed / H.cruise) * 2.6) * Math.pow(35 / L, 0.4); return event;
   }
