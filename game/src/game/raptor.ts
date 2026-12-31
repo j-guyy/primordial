@@ -10,8 +10,8 @@ export interface Will { x: number; z: number; up: number; dash: boolean; grab: b
 export const TELEGRAPH = 0.6;
 /** After losing its prey it keeps away for at least SHY seconds, and for WARY seconds after the prey leaves its hiding place. */
 export const SHY = 26, WARY = 8;
-/** How far from the middle of the level it flies, and how far from the prey it stays while it keeps away, in cm. */
-const STOOP = 3.2, HEIGHT = 24, RANGE = HOME, AWAY = 130;
+/** How far from the prey it stays while it keeps away, in cm. */
+const STOOP = 3.2, HEIGHT = 24, AWAY = 130;
 
 /** Is a point inside the space the front limbs close on? Lengths scale with the hunter. */
 export function inGrasp(b: Body, x: number, y: number, z: number, ease = 1): boolean {
@@ -22,7 +22,7 @@ export function inGrasp(b: Body, x: number, y: number, z: number, ease = 1): boo
 export function sightRange(t: Target): number { return !t.wanted || t.hidden ? 0 : t.sheltered ? 0 : t.speed > 6 ? 55 : t.speed > 0.8 ? 40 : 22; }
 
 export class Raptor {
-  mood: Phase = 'cruise'; escaped = 0;
+  mood: Phase = 'cruise'; escaped = 0; /** How far from the middle of the level it flies, in cm. */ edge = HOME;
   private timer = 0; private shy = 0; private goal = { x: 40, z: 0 }; private aim = { x: 0, y: 0, z: 0 }; private rand: () => number;
   constructor(rand: () => number = Math.random) { this.rand = rand; }
   begin(): void { this.mood = 'climb'; this.timer = 18; this.shy = 0; this.goal = { x: NaN, z: NaN }; }
@@ -34,7 +34,7 @@ export class Raptor {
   private depart(b: Body, t: Target): void {
     let best = -Infinity; const turn = this.rand() * Math.PI * 2;
     for (let k = 0; k < 12; k++) {
-      const a = turn + (k / 12) * Math.PI * 2, g = { x: t.x + Math.cos(a) * AWAY, z: t.z + Math.sin(a) * AWAY }, d = Math.max(1, Math.hypot(g.x, g.z) / RANGE); g.x /= d; g.z /= d;
+      const a = turn + (k / 12) * Math.PI * 2, g = { x: t.x + Math.cos(a) * AWAY, z: t.z + Math.sin(a) * AWAY }, d = Math.max(1, Math.hypot(g.x, g.z) / this.edge); g.x /= d; g.z /= d;
       const gx = g.x - b.x, gz = g.z - b.z, l = Math.hypot(gx, gz) || 1, on = clamp(((t.x - b.x) * gx + (t.z - b.z) * gz) / (l * l)), pass = Math.hypot(b.x + gx * on - t.x, b.z + gz * on - t.z);
       const score = Math.min(Math.hypot(g.x - t.x, g.z - t.z), 70) + Math.min(pass, 60) * 2 + ((gx * Math.sin(b.yaw) + gz * Math.cos(b.yaw)) / l) * 10 - (l < 30 ? 40 : 0); if (score > best) { best = score; this.goal = g; }
     }
@@ -50,7 +50,7 @@ export class Raptor {
       else if (this.timer <= 0 || there) {
         if (blind || (t.wanted && this.shy > 0)) { this.depart(b, t); this.timer = 14; } else {
         // Wide passes that keep crossing the water above the player.
-        const a = this.rand() * Math.PI * 2, r = 15 + this.rand() * 75; this.goal = { x: t.x + Math.cos(a) * r, z: t.z + Math.sin(a) * r }; const d = Math.hypot(this.goal.x, this.goal.z); if (d > RANGE) { this.goal.x *= RANGE / d; this.goal.z *= RANGE / d; } this.timer = 14; }
+        const a = this.rand() * Math.PI * 2, r = 15 + this.rand() * 75; this.goal = { x: t.x + Math.cos(a) * r, z: t.z + Math.sin(a) * r }; const d = Math.hypot(this.goal.x, this.goal.z); if (d > this.edge) { this.goal.x *= this.edge / d; this.goal.z *= this.edge / d; } this.timer = 14; }
       }
     } else if (this.mood === 'notice') {
       if (sight === 0) this.lose(); else if (this.timer <= 0) { this.mood = 'stoop'; this.timer = STOOP; }
