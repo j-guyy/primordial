@@ -43,3 +43,22 @@ for (const youth of [0, 0.5, 1]) test(`pentecopterus, youth ${youth}: no limb co
 test('pentecopterus: its limbs can be seen to move', () => {
   for (const youth of [0, 1]) for (const m of [{ speed: 1, swim: 1 }, { speed: 0.4, swim: 0 }]) { const a = pentecopterusAnimal(0.4); a.youth = youth; let most = 0; const low: P3[] = [], high: P3[] = []; act(a, m, () => { a.limbs.forEach((b, i) => { const q = a.pose.into(0, a.pose.out(b, [0, 0, 0])); low[i] = low[i] ? (low[i].map((v, c) => Math.min(v, q[c])) as P3) : q; high[i] = high[i] ? (high[i].map((v, c) => Math.max(v, q[c])) as P3) : q; }); }); low.forEach((l, i) => { most = Math.max(most, Math.hypot(...l.map((v, c) => high[i][c] - v))); }); assert.ok(most > (m.swim ? 0.09 : 0.02), `${youth} ${JSON.stringify(m)} ${most}`); }
 });
+
+/** Where the graphics card puts every point of a creature from kit.ts that rows or walks (see `Flock`), as in herefordshire.test.ts. */
+function posed(id: string, phase: number, act: number): { q: P3[]; limb: boolean[]; index: ArrayLike<number>; shell: number } {
+  const g = crater[id].build(new Kit(1)).geometry(), h = crater[id].habit, walk = h.gait === 'walk', A = g.attributes, p = A.position, f = id === 'decoracaris' ? 1.3 : id === 'iosuperstes' ? 1.6 : 1, q: P3[] = [], limb: boolean[] = [], step = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < p.count; i++) {
+    const v = [p.getX(i) - A.aPivot.getX(i), p.getY(i) - A.aPivot.getY(i), p.getZ(i) - A.aPivot.getZ(i)], k = [A.aAxis.getX(i), A.aAxis.getY(i), A.aAxis.getZ(i)], w = A.aAxis.getW(i), flap = Math.abs(k[2]), away = Math.hypot(...v), beat = phase - A.aPivot.getW(i) * (walk ? 1 : flap * 2 - 1) - (away / (away + 0.25)) * (walk ? 0.3 : 1.25), swift = Math.cos(beat);
+    const turn = w * Math.sin(beat) * (1 + swift * (walk ? -0.42 : 0.4) * (1 - flap) - swift * 0.25 * flap) + A.aMove.getX(i) * act, c = Math.cos(turn), s = Math.sin(turn), d = (k[0] * v[0] + k[1] * v[1] + k[2] * v[2]) * (1 - c), fold = 1 - Math.max(0, -swift) * step(walk ? 0.19 : 0.26, walk ? 0.24 : 0.4, Math.abs(w)) * (1 - flap) * (walk ? 0.16 : 0.24);
+    q.push([0, 1, 2].map((j) => [A.aPivot.getX(i), A.aPivot.getY(i), A.aPivot.getZ(i)][j] + (v[j] * c + (k[(j + 1) % 3] * v[(j + 2) % 3] - k[(j + 2) % 3] * v[(j + 1) % 3]) * s + k[j] * d) * fold) as P3); limb.push(Math.abs(w) > 0.01);
+  }
+  return { q, limb, index: g.index!.array, shell: 2 * (Math.round(22 * f) + 1) * (Math.round(48 * f) + 1) };
+}
+for (const id of ['decoracaris', 'ceratiocaris', 'iosuperstes', 'leperditicopid']) test(`${id}: no limb passes through its shell`, () => {
+    for (const act of [0, 0.5, 1]) for (let n = 0; n < 6; n++) {
+    const { q, limb, index, shell } = posed(id, (n / 6) * Math.PI * 2, act), grid = new Map<string, number>(), key = (y: number, z: number, x: number) => `${Math.round(y / 0.012)},${Math.round(z / 0.012)},${x < 0}`; assert.ok(limb.slice(0, shell).every((l) => !l) );
+    for (let t = 0; t < index.length; t += 3) if (index[t] < shell) for (const [u, v] of SPOTS) { const at = (c: number) => q[index[t]][c] * (1 - u - v) + q[index[t + 1]][c] * u + q[index[t + 2]][c] * v, k = key(at(1), at(2), at(0)); grid.set(k, Math.max(grid.get(k) ?? 0, Math.abs(at(0)))); }
+    const side = (p: P3) => { const w = grid.get(key(p[1], p[2], p[0])); return w === undefined ? 0 : Math.abs(p[0]) > w + 0.006 ? 1 : Math.abs(p[0]) < w - 0.006 ? -1 : 0; }; let through = 0, where: P3 = [0, 0, 0];
+    for (let i = shell; i < q.length; i++) if (side(q[i]) > 0 && q[i][2] > -0.07 - (id === 'ceratiocaris' ? 0 : 1) /* its tail comes out behind */) { through++; where = q[i]; } if (process.env.SHOW) console.log('#', id, act, n, through, where.map((x) => x.toFixed(2)).join(' ')); assert.ok(process.env.SHOW || through <= 6, `${through} points stand out of its shell, one at ${where.map((x) => x.toFixed(2))}`);
+  }
+});
