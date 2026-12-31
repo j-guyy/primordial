@@ -199,7 +199,7 @@ async function main(): Promise<void> {
   /** Puts one animal in the water and hides the others. Each is built the first time it is chosen. */
   const choose = (id: string) => {
     if (play) play.leave();
-    let c = made.get(id); if (!c) { c = new KINDS[id].make(sea, lives[id] ?? null); c.onScreen = onScreen; c.onSave = store; c.onEnd = () => ending?.begin(c!); made.set(id, c); scene.add(c.root); }
+    let c = made.get(id); if (!c) { c = new KINDS[id].make(sea, lives[id] ?? null); c.onScreen = onScreen; c.onSave = store; c.onEnd = () => ending?.begin(c!); made.set(id, c); scene.add(c.root); view.clear(c.root); }
     else if (!c.life.alive) c.begin(); else { controls.reset(c.view.yaw); community.gather(c.view.position.x, c.view.position.z, c.roam.near, c.roam.far, c.roam.edge); }
     const own = (c as any).art; if (own instanceof Flock) own.exact.add(0); play = c; resize(); steps = c.view.steps; for (const x of made.values()) x.root.visible = x === c; document.body.classList.remove('card'); document.body.classList.toggle('free', c.free); hud.clear();
     hud.flag('energy', 'show', false); hud.flag('moult', 'show', false);

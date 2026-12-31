@@ -21,6 +21,9 @@ export class View {
   readonly scale = uniform(1);
   readonly sight = sight; private pipeline: THREE.RenderPipeline; private look: () => void; private compile: (painted: Promise<void>) => Promise<void>;
 
+  /** Marks what is see-through in something added to the sea later, such as the food of an animal that is chosen. */
+  clear: (root: THREE.Object3D) => void = () => { /* only high graphics needs it */ };
+
   constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, quality: Quality) {
     const p = new THREE.RenderPipeline(renderer), shot = pass(scene, camera, { samples: 0 });
     const size = new THREE.Vector2(); this.look = () => sight.look(scene, camera, renderer.getDrawingBufferSize(size).y);
@@ -30,7 +33,7 @@ export class View {
     if (quality === 'high') {
       // Specks, mud clouds and shafts of light have no surface: without this they would leave dark patches on what is behind them.
       const both = mrt({ output, normal: vec4(normalView, 1) }); both.setBlendMode('normal', new THREE.BlendMode(THREE.MaterialBlending)); shot.setMRT(both);
-      scene.traverse((o) => { const m = (o as THREE.Mesh).material as any; if (m?.transparent) m.mrtNode = mrt({ normal: vec4(0) }); });
+      this.clear = (root) => root.traverse((o) => { const m = (o as THREE.Mesh).material as any; if (m?.transparent && !m.mrtNode) m.mrtNode = mrt({ normal: vec4(0) }); }); this.clear(scene);
       const colour = shot.getTextureNode('output'), depth = shot.getTextureNode('depth'), normal = shot.getTextureNode('normal');
       const shade = ao(depth, normal as any, camera);
       shade.radius = this.scale.mul(1.1) as any; shade.resolutionScale = 0.5;

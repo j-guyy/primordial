@@ -24,10 +24,3 @@
 #hud #toast.find { left: auto; right: 16px; top: calc(var(--tools, 44px) + 26px); max-width: 230px; padding: 6px 12px; font-size: 14px; line-height: 1.4; transform: translateX(14px); } #hud #toast.find.show { transform: none; }
 @media (max-aspect-ratio: 1/1) { #hud #toast.find { max-width: calc(100vw - 230px); } }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) { #hud:has(#end.show) #toast.find { left: 256px; right: auto; top: 12px; max-width: calc(100vw - 510px); } }
-/* The pause menu: what to do beside the buttons where there is room; on a tall phone, the way back stays at the top. */
-@media (min-width: 760px) {
-  #menu > div:has(#howto:not(:empty)) { width: min(50rem, 100%); grid-template-columns: 1fr minmax(15rem, 19rem); grid-template-rows: repeat(7, auto) 1fr; column-gap: 24px; }
-  #howto { grid-area: 2 / 1 / span 7; } #menu h2 { grid-column: 1 / -1; } #menu > div:has(#howto:not(:empty)) > :not(h2, #howto) { grid-column: 2; }
-}
-@media (max-width: 759px) { #menu h2 { order: -2; } #resume { order: -1; } }
-@media (max-height: 560px) and (min-width: 760px) { #menu { padding: 8px 16px; } #menu > div { padding: 12px 20px 14px; gap: 7px; } #menu h2 { font-size: 24px; margin: 0; } #howto { font-size: 14px; line-height: 1.35; } }
