@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { deltaFlock } from '../creature/delta.ts';
 import type { Flock } from '../creature/kit.ts';
+import { Follow, swing } from '../core/motion.ts';
 import { clamp, damp, wrapAngle } from '../core/noise.ts';
 import type { Body } from '../world/apart.ts';
 import type { DeltaCompany } from '../world/chengjiang.ts';
@@ -19,7 +20,7 @@ export class OmnidensFree extends FreeLife<DeltaCompany> {
   readonly id = 'omnidens'; readonly buttons = { swim: '', dig: 'Bury', action: 'Snap', dash: 'Hurry' }; readonly keys = 'F snap, E bury or come up, Shift hurry';
   readonly player = { position: new THREE.Vector3(), yaw: 0, altitude: 0 }; override readonly roam = { near: 60, far: 270, edge: 1500 };
   private art: Flock; private prize: Flock; private buried = false; private dug = false; private up = 1; private speed = 0; private turn = 0; private gape = 0; private opening = false; private rest = 0; private pitch = 0; private phase = 0; private still = 0; private heave = 0; private swallow: Dweller[] = []; private gulp = 0; private snaps = 0;
-  /** The one big animal that can be seized. That the two ever fought is our guess. */ private big = { id: 'amplectobelua', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, length: 78, beat: 0, high: 30, away: 0, held: 0, grip: 0, timer: 0 };
+  /** The one big animal that can be seized. That the two ever fought is our guess. */ private big = { id: 'amplectobelua', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, length: 78, beat: 0, high: 30, away: 0, held: 0, grip: 0, timer: 0, speed: 30, turn: 0, effort: 0.7, act: 0, drag: [new Follow(), new Follow(), new Follow()] };
   protected readonly lessons = new Lessons([
     'Only the teeth and the front limbs of this animal have ever been found. The rest of the body you are using is our guess.',
     `Shoals keep clear while they can see you. Press ${key('E', 'Bury')} and lie still, and they will come closer.`,
@@ -37,7 +38,7 @@ export class OmnidensFree extends FreeLife<DeltaCompany> {
   private mouth(): Spot { const p = this.player, h = this.life.length * 0.43; return { x: p.position.x + Math.sin(p.yaw) * h, y: this.ground(0.42) + this.life.length * 0.075, z: p.position.z + Math.cos(p.yaw) * h }; }
   /** The height of the mud this share of its length ahead of its middle. */
   private ground(on: number): number { const p = this.player, h = this.life.length * on; return this.sea.terrain.height(p.position.x + Math.sin(p.yaw) * h, p.position.z + Math.cos(p.yaw) * h); }
-  private send(far: number): void { const b = this.big, p = this.player.position, a = Math.random() * 6.283; Object.assign(b, { x: p.x + Math.cos(a) * far, z: p.z + Math.sin(a) * far, yaw: a, high: 34 + Math.random() * 14, away: 0, held: 0, grip: 0, timer: 0 }); b.yaw = Math.atan2(p.x - b.x, p.z - b.z); b.y = this.sea.terrain.height(b.x, b.z) + b.high; }
+  private send(far: number): void { const b = this.big, p = this.player.position, a = Math.random() * 6.283; Object.assign(b, { x: p.x + Math.cos(a) * far, z: p.z + Math.sin(a) * far, yaw: a, high: 34 + Math.random() * 14, away: 0, held: 0, grip: 0, timer: 0, speed: 30, turn: 0 }); b.yaw = Math.atan2(p.x - b.x, p.z - b.z); b.y = this.sea.terrain.height(b.x, b.z) + b.high; }
   begin(): void {
     const at = this.open(60, 330, 0, 160), p = this.player, C = this.sea.community; this.life.restart(); this.release(); p.position.set(at.x, 0, at.z); p.yaw = at.yaw; this.buried = false; this.up = 1; this.gape = 0; this.opening = false; this.speed = this.turn = 0; this.sea.terrain.follow(at.x, at.z); p.position.y = this.sea.terrain.height(at.x, at.z); this.sea.controls.reset(p.yaw); for (const o of C.lurkers.list) Object.assign(o.mind, new Ambush()); C.near = []; C.flood.end(); C.gather(at.x, at.z, this.roam.near, this.roam.far, this.roam.edge); this.send(330); this.closeCard();
   }
@@ -74,13 +75,13 @@ export class OmnidensFree extends FreeLife<DeltaCompany> {
   private other(dt: number, m: Spot, holding: boolean, playing: boolean): void {
     const b = this.big, { sea } = this, p = this.player.position, L = this.life.length, d = Math.hypot(b.x - p.x, b.z - p.z), ground = (x: number, z: number) => sea.terrain.height(x, z);
     if (b.held > 0) {
-      b.held += dt; b.beat += dt * 13; if (holding) b.grip += dt; const k = 1 - Math.exp(-9 * dt), w = b.beat; b.x += (m.x + Math.sin(w) * 4 - b.x) * k; b.y += (m.y + L * 0.05 + Math.sin(w * 1.3) * 3 - b.y) * k; b.z += (m.z + Math.cos(w * 0.8) * 4 - b.z) * k; b.yaw += Math.sin(w * 0.9) * 2 * dt; b.pitch = 0.25 + Math.sin(w * 1.4) * 0.3; if (Math.random() < dt * 8) sea.sound.step(1.8, 0.6);
-      if (b.grip >= HOLD) { this.found(); sea.sound.cue('find'); if (playing) say(sea, 'It has stopped struggling. Two giants of the same sea: whether they ever fought is not known.'); this.send(420); } else if (b.held > 1 && b.held - b.grip > 1.1) { b.held = 0; b.away = 9; b.yaw = Math.random() * 6.28; if (playing) say(sea, 'It tore itself loose.'); }
+      b.held += dt; b.beat += dt * 11; if (holding) b.grip += dt; const w = b.beat, [X, Y, Z] = b.drag; if (b.speed > 0) { X.speed = Math.sin(b.yaw) * b.speed; Y.speed = 0; Z.speed = Math.cos(b.yaw) * b.speed; b.speed = 0; } X.at = b.x; Y.at = b.y; Z.at = b.z; b.x = X.to(m.x + Math.sin(w * 0.5) * 5, 7, dt); b.y = Y.to(m.y + L * 0.05 + Math.sin(w * 0.65) * 4, 7, dt); b.z = Z.to(m.z + Math.cos(w * 0.4) * 5, 7, dt); b.turn = damp(b.turn, Math.sin(w * 0.45) * 1.1, 5, dt); b.yaw += b.turn * dt; b.pitch = damp(b.pitch, 0.25 + Math.sin(w * 0.6) * 0.25, 5, dt); if (Math.random() < dt * 8) sea.sound.step(1.8, 0.6);
+      if (b.grip >= HOLD) { this.found(); sea.sound.cue('find'); if (playing) say(sea, 'It has stopped struggling. Two giants of the same sea: whether they ever fought is not known.'); this.send(420); } else if (b.held > 1 && b.held - b.grip > 1.1) { b.held = 0; b.away = 9; if (playing) say(sea, 'It tore itself loose.'); }
     } else {
-      b.timer -= dt; b.away -= dt; const flee = b.away > 0 || (d < 130 && !this.opening && !(this.buried && this.up < 0.35)), quiet = this.still > 5; if (flee && b.away <= 0) b.away = 2.5; const to = flee ? Math.atan2(b.x - p.x, b.z - p.z) : quiet || d > 300 ? Math.atan2(m.x - b.x, m.z - b.z) : b.yaw + Math.sin(this.time * 0.3) * 0.5; b.yaw += clamp(wrapAngle(to - b.yaw), -1, 1) * (flee ? 2.6 : 0.8) * dt; const v = flee ? 88 : 30; b.x += Math.sin(b.yaw) * v * dt; b.z += Math.cos(b.yaw) * v * dt;
-      const high = flee ? 60 : quiet && d < 130 ? 17 : b.high, y = ground(b.x, b.z) + high; b.pitch = damp(b.pitch, clamp((y - b.y) * 0.03, -0.4, 0.4), 3, dt); b.y = Math.max(ground(b.x, b.z) + 8, damp(b.y, y, 0.9, dt)); b.beat += dt * (flee ? 6 : 2.6); if (d > 560) this.send(400);
+      b.timer -= dt; b.away -= dt; const flee = b.away > 0 || (d < 130 && !this.opening && !(this.buried && this.up < 0.35)), quiet = this.still > 5; if (flee && b.away <= 0) b.away = 2.5; const to = flee ? Math.atan2(b.x - p.x, b.z - p.z) : quiet || d > 300 ? Math.atan2(m.x - b.x, m.z - b.z) : b.yaw + Math.sin(this.time * 0.3) * 0.5; const near = !flee && d < 150 ? 1 : 0.7; b.turn = swing(b.turn, wrapAngle(to - b.yaw), flee ? 2 : near, flee ? 7 : 1.6, dt); b.yaw += b.turn * dt; b.speed = damp(b.speed, flee ? 88 : 30, flee ? 3.2 : 1, dt); b.x += Math.sin(b.yaw) * b.speed * dt; b.z += Math.cos(b.yaw) * b.speed * dt;
+      const high = flee ? 60 : quiet && d < 130 ? 17 : b.high, y = ground(b.x, b.z) + high; b.pitch = damp(b.pitch, clamp((y - b.y) * 0.03, -0.4, 0.4), 3, dt); b.y = Math.max(ground(b.x, b.z) + 8, damp(b.y, y, 0.9, dt)); b.beat += dt * (1.5 + b.speed * 0.05); if (d > 560) this.send(400);
     }
-    this.prize.set(0, b, b.length, b.yaw, b.pitch, b.beat, b.held ? 1.7 : b.away > 0 ? 1.3 : 0.7, b.held ? 1 : 0, b.held ? Math.sin(b.beat * 1.7) * 0.25 : 0, b.held ? Math.sin(b.beat * 1.1) * 0.5 : 0); sea.community.near = [b];
+    b.effort = damp(b.effort, b.held ? 1.5 : 0.45 + b.speed / 100, 5, dt); b.act = damp(b.act, b.held ? 1 : 0, 6, dt); this.prize.set(0, b, b.length, b.yaw, b.pitch, b.beat, b.effort, b.act, b.held ? Math.sin(b.beat * 0.55) * 0.22 : clamp(b.turn * 0.25, -0.28, 0.28), b.held ? Math.sin(b.beat * 0.4) * 0.4 : clamp(-b.turn * 0.35, -0.45, 0.45)); sea.community.near = [b];
   }
 }
 const say = (sea: Sea<DeltaCompany>, text: string) => sea.hud.tip(text, 5);

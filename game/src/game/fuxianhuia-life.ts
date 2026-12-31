@@ -8,12 +8,13 @@ import type { Flock } from '../creature/kit.ts';
 import type { Fins, Steer } from '../creature/swimmer.ts';
 import type { DeltaCompany } from '../world/chengjiang.ts';
 import type { Dweller } from '../world/dwellers.ts';
+import { swing } from '../core/motion.ts';
 import { clamp, damp, wrapAngle } from '../core/noise.ts';
 import type { Body } from '../world/apart.ts';
 import { stalker } from '../world/bodies.ts';
 
 const FULL = 8, FINS: Fins = { cruise: 12, dash: 25, turn: 3.6, climb: 0, keel: 0.62, ceiling: 0.02, dashTime: 1.8, rest: 6, bulk: { front: 3.6, back: 3.6, wide: 1.2, tall: 0.42 } };
-interface Follower { child: Child; x: number; y: number; z: number; yaw: number; phase: number; speed: number; pitch: number }
+interface Follower { child: Child; x: number; y: number; z: number; yaw: number; phase: number; speed: number; pitch: number; turn: number }
 
 /** The sizes from which it digs out worms, and from which it runs down small animals. What it ate at each size is our guess. */
 const WORMS = 1, SMALL = 2;
@@ -23,7 +24,7 @@ const MOUTH = 1.4, SWALLOW = 0.7, SHOWS = 4.5;
 /** One life as Fuxianhuia: sweep the mud for food, dig in when the river floods, and look after four young. */
 export class FuxianhuiaLife extends DeltaLife {
   readonly id = 'fuxianhuia'; readonly buttons = { swim: 'Gather', dig: 'Sweep', action: 'Moult', dash: 'Run' }; readonly keys = 'E sweep or dig in, Space gather young, Shift run, F moult'; readonly life: Life; protected override readonly moults = true;
-  brood: Brood | null = null; readonly followers: Follower[] = []; private babies: Flock; private raider = new Stalker({ ...PROWLERS.isoxys, sight: 24, stare: 2.2 }); private raid: Flock; private raidBeat = 0; private target: Child | null = null; private tilt = 0; private sweeping = 0; private sound = 0; private gathered = false; private brooded = 0; private barren = 0; /** Mud in its mouth, and how far it has got with swallowing it. */ private mouth = 0; private gulp = 0; private worm: Dweller | null = null; private chewing = 0;
+  brood: Brood | null = null; readonly followers: Follower[] = []; private babies: Flock; private raider = new Stalker({ ...PROWLERS.isoxys, sight: 24, stare: 2.2 }); private raid: Flock; private target: Child | null = null; private tilt = 0; private sweeping = 0; private sound = 0; private gathered = false; private brooded = 0; private barren = 0; /** Mud in its mouth, and how far it has got with swallowing it. */ private mouth = 0; private gulp = 0; private worm: Dweller | null = null; private chewing = 0;
   constructor(sea: Sea<DeltaCompany>, saved: Partial<Saved> | null) {
     super(sea, 'fuxianhuia', FULL, FINS, 1.9); this.life = new Life(saved, FUXIANHUIA_STAGES); this.done = this.life.adult; this.hide = `Stop and hold ${key('E', 'Sweep')} to dig in, or run aside when it comes.`; this.after_ = 'The flood is over. It has laid fresh mud, full of food, over everything you had swept.';
     this.babies = deltaFlock('fuxianhuia', 4, 0.8); this.raid = deltaFlock('isoxys', 1, 1); this.root.add(this.babies.mesh, this.raid.mesh); this.begin(true);
@@ -81,15 +82,16 @@ export class FuxianhuiaLife extends DeltaLife {
   protected override draw(): void { const q = this.player.position, y = q.y; q.y -= this.sheltered * this.life.length * 0.09; super.draw(); q.y = y; }
 
   private hatch(): void {
-    const p = this.player.position, a = this.player.yaw; this.brood = new Brood(); this.followers.length = 0; this.brood.young.forEach((child, i) => this.followers.push({ child, x: p.x - Math.sin(a) * (5 + i) + (i - 1.5) * 1.6, y: p.y, z: p.z - Math.cos(a) * (5 + i), yaw: a, phase: i * 2, speed: 0, pitch: 0 })); this.raider.begin(p.x, p.z, 60, (x, z) => this.sea.terrain.height(x, z)); this.raider.spare(14); this.target = null;
+    const p = this.player.position, a = this.player.yaw; this.brood = new Brood(); this.followers.length = 0; this.brood.young.forEach((child, i) => this.followers.push({ child, x: p.x - Math.sin(a) * (5 + i) + (i - 1.5) * 1.6, y: p.y, z: p.z - Math.cos(a) * (5 + i), yaw: a, phase: i * 2, speed: 0, pitch: 0, turn: 0 })); this.raider.begin(p.x, p.z, 60, (x, z) => this.sea.terrain.height(x, z)); this.raider.spare(14); this.target = null;
   }
   /** The young walk behind, eat what it stirs up, and crowd in under it when it gathers them. */
   private rear(dt: number, playing: boolean, got: number): void {
     const { player, sea, life, brood } = this, { terrain, hud, journal, sound } = sea, p = player.position, s = Math.sin(player.yaw), c = Math.cos(player.yaw); this.followers.forEach((f, i) => {
       const on = !!brood && f.child.state === 'here'; if (!on) { this.babies.set(i, f, 0, 0, 0, 0, 0); return; }
       const side = i % 2 ? 1 : -1, back = this.gathered ? (i < 2 ? 1 : -1.4) : -(4.4 + Math.floor(i / 2) * 2.4), out = side * (this.gathered ? 0.8 : 1.5), tx = p.x + s * back + c * out, tz = p.z + c * back - s * out, dx = tx - f.x, dz = tz - f.z, d = Math.hypot(dx, dz);
-      if (d > 0.3) f.yaw += clamp(wrapAngle(Math.atan2(dx, dz) - f.yaw), -5 * dt, 5 * dt); else f.yaw += clamp(wrapAngle(player.yaw - f.yaw), -2 * dt, 2 * dt); f.speed = damp(f.speed, clamp(d * 2.2, 0, 21), 6, dt); if (d < 0.25) f.speed = 0; f.x += Math.sin(f.yaw) * f.speed * dt; f.z += Math.cos(f.yaw) * f.speed * dt; if (d > 90) { f.x = tx; f.z = tz; }
-      f.y = terrain.height(f.x, f.z) + f.child.length * 0.078; f.phase += dt * f.speed / f.child.length * 9; this.babies.set(i, f, f.child.length, f.yaw, 0, f.phase, clamp(f.speed / 2) + 0.05, got > 0 && d < 9 ? 0.6 : 0);
+      // Close to its place it looks where the big one looks, and it settles instead of stopping dead.
+      f.turn = swing(f.turn, wrapAngle(Math.atan2(dx + s * 0.9, dz + c * 0.9) - f.yaw), 5 * clamp(0.25 + f.speed / 3), 26, dt); f.yaw += f.turn * dt; f.speed = damp(f.speed, clamp((d - 0.2) * 2.2, 0, 21) * clamp(0.4 + Math.cos(Math.atan2(dx, dz) - f.yaw), 0, 1), 6, dt); f.x += Math.sin(f.yaw) * f.speed * dt; f.z += Math.cos(f.yaw) * f.speed * dt; if (d > 90) { f.x = tx; f.z = tz; }
+      f.y = terrain.height(f.x, f.z) + f.child.length * 0.078; f.phase += dt * f.speed / f.child.length * 9; this.babies.set(i, f, f.child.length, f.yaw, 0, f.phase, clamp(f.speed / 2) + 0.05, got > 0 && d < 9 ? 0.6 : 0, clamp(f.turn * 0.05, -0.15, 0.15));
       if (playing && got > 0 && Math.hypot(f.x - p.x, f.z - p.z) < 11 && brood!.feed(f.child, got * 1.15)) { sound.cue('find'); hud.toast('<b>Half grown</b> One of your young can look after itself now.', 5); }
     });
     if (!brood) { this.raid.set(0, this.raider, 0, 0, 0, 0, 0); return; } brood.update(dt);
@@ -100,7 +102,7 @@ export class FuxianhuiaLife extends DeltaLife {
       if (Math.hypot(R.x - p.x, R.z - p.z) > 130) R.begin(p.x, p.z, 70, (x, z) => terrain.height(x, z)); if (before === 'roam' && R.mood === 'notice') { sound.cue('danger'); journal.learn('isoxys', 1); hud.tip(`An <i>Isoxys</i> is after your young. Hold ${key('Space', 'Gather')} to gather them under you.`, 5); }
       if (R.mood !== 'roam') this.compass(Math.atan2(R.x - p.x, R.z - p.z), Math.max(0.4, R.level)); if (took) { brood.lose(f.child); this.hit(); sound.cue('crack'); hud.tip(left.length > 1 ? 'It has taken one of your young. The others are still with you.' : 'It has taken the last of your young.', 5); }
     }
-    this.raidBeat += dt * 11; this.raid.set(0, R, f ? 3 : 0, R.yaw, R.pitch, this.raidBeat, R.mood === 'dart' ? 1.4 : 0.7, R.mood === 'dart' ? 1 : 0);
+    R.show(dt, { rate: 9.4, open: 0.35 }); this.raid.set(0, R, f ? 3 : 0, R.yaw, R.pitch, R.phase, R.effort, R.act, R.bend(0.15), R.lean);
     if (brood.over && playing && life.alive) { const raised = brood.raised; this.brood = null; this.followers.length = 0; this.brooded++; this.after(() => { if (life.alive) this.reared(raised); }, 2.5); }
   }
   private reared(raised: number): void {
