@@ -25,9 +25,9 @@ function onychodus(k: Kit): Kit {
   };
   trunk(k, f, 38); eye(k, f, 0.062, 0.165, 0.0125, [0.55, 0.36, 0.1], 0.2, 0.46); teeth(k, f, 15, 0.0085, 0.006); both((s) => { pore(k, f, 0.022, s * 0.115, 0.0022, 0.003, 0.0008); pore(k, f, 0.04, s * 0.155, 0.0026, 0.0019, 0.0005); });
   // The tusks: three on each whorl. With the mouth shut they lie back in the pits of the snout; as it opens the whorl turns them up and forwards.
-  const H = hinge(f), y = f.mid(0.03), W: P3 = [0, y - 0.013, zAt(f, 0.034)];
+  const H = hinge(f), y = f.mid(0.018), W: P3 = [0, y - 0.0115, zAt(f, 0.019)];
   both((s) => {
-    const x = s * 0.0082, hub: P3 = [x, W[1], W[2]], o = { pivot: H, axis: X, act: f.open, knee: { at: hub, bend: () => 1, act: -1.5 } }, on = (g: number, r: number): P3 => [x + s * r * 0.12, hub[1] + Math.cos(g) * r, hub[2] - Math.sin(g) * r];
+    const x = s * 0.0072, hub: P3 = [x, W[1], W[2]], o = { pivot: H, axis: X, act: f.open, knee: { at: hub, bend: () => 1, act: -1.5 } }, on = (g: number, r: number): P3 => [x + s * r * 0.12, hub[1] + Math.cos(g) * r, hub[2] - Math.sin(g) * r];
     put(k, f, many(k, 14, 6), many(k, 9, 5), (u, v) => { const g = lerp(-1.5, 1.9, u), q = v * TAU, r = 0.0078 * Math.sqrt(Math.max(0.02, 1 - Math.abs(u * 2 - 1) ** 3)); return add(on(g, 0.0062 + Math.cos(q) * r * 0.75), X, Math.sin(q) * r * 0.62); }, { color: (u) => mix3([0.55, 0.28, 0.24], [0.68, 0.48, 0.34], 0.5 + 0.5 * Math.sin(u * 20)), ...o });
     for (const [g, long] of [[-0.62, 0.019], [0.28, 0.0265], [1.12, 0.018]]) tooth(k, f, [on(g, 0.006), on(g + 0.2, 0.006 + long * 0.4), on(g + 0.5, 0.006 + long * 0.75), on(g + 0.95, 0.006 + long * 0.98)], 0.0042, o, 9, 7);
   });
