@@ -80,7 +80,7 @@ const NEWS: Record<string, (() => string)[]> = {
   ],
   eurypterus: [
     () => '',
-    () => `Walk into a skin to tip it over. The ones that tremble have somebody under them. When it bolts, run it down with ${key('Shift', 'Row')}.`,
+    () => `Your food hides under the skins that tremble. Swim into one, then chase what bolts out with ${key('Shift', 'Row')}.`,
     () => 'Go up on the white shelf while your strength is good, grab what is stuck in the hollows, and get back into deep water to recover.',
     () => '',
   ],
