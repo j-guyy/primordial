@@ -17,6 +17,8 @@ export class Overhead {
   constructor(private sea: Sea, length = 30, edge = HOME) { this.mind.edge = edge; this.body = new Radiodont(sea.texture); this.move = new Swimmer({ ...anomalocarisFins, cruise: 21, dash: 34, turn: 1.15 }, sea.terrain, sea.solids); this.move.size = length / ANOMALOCARIS.length.value; this.move.heavy = true; }
 
   begin(x: number, z: number, away: number): void { const a = Math.random() * 6.28, d = Math.max(1, Math.hypot(x + Math.cos(a) * away, z + Math.sin(a) * away) / this.mind.edge); this.move.place((x + Math.cos(a) * away) / d, (z + Math.sin(a) * away) / d, Math.atan2(x, z), 26); this.mind.begin(); this.hold = 0; this.after = this.meal = null; }
+  /** Whether it is after the player at this moment. */ get aimed(): boolean { const m = this.mind.mood; return !this.after && (m === 'notice' || m === 'stoop' || m === 'strike'); }
+  /** For how long it passes over the others. */ private bent = 0; /** Turns its mind back to the player, for a life in which it is the only danger. A player in hiding does not hold it up. */ seek(): void { if (this.after || this.meal) return; this.keen = true; this.bent = 8; this.full = Math.min(this.full, 4); this.mind.again(0); }
   private where(a: Local): { x: number; y: number; z: number } { return a.fish ?? a.loner ?? a; }
   private there(a: Local): boolean { return a.fish ? a.fish.alive && !a.fish.held : !!a.loner && a.loner.gone <= 0 && !a.loner.held; }
   /** The closest soft animal ahead that is not in among the stems. */
@@ -25,9 +27,9 @@ export class Overhead {
 
   update(dt: number, target: Target, eye: THREE.Vector3): { near: number; noticed: boolean; caught: boolean; level: number; angle: number } {
     const m = this.move, p = m.position, length = m.size * ANOMALOCARIS.length.value, before = this.mind.mood;
-    const b = { x: p.x, y: p.y, z: p.z, yaw: m.yaw, length, floor: this.sea.terrain.height(p.x, p.z) }, C = this.sea.community; this.full -= dt;
+    const b = { x: p.x, y: p.y, z: p.z, yaw: m.yaw, length, floor: this.sea.terrain.height(p.x, p.z) }, C = this.sea.community; this.full -= dt; this.bent -= dt;
     // It goes for the player first, and for somebody else when the player is hidden, far off or has just got away; and when it has just eaten, for nobody.
-    if (before === 'cruise' && (this.look -= dt) < 0) { this.look = 0.4; const seen = Math.hypot(p.x - target.x, p.z - target.z) < sightRange(target); this.after = this.full <= 0 && (!this.keen || !seen) ? this.quarry(b) : null; }
+    if (before === 'cruise' && (this.look -= dt) < 0) { this.look = 0.4; const seen = Math.hypot(p.x - target.x, p.z - target.z) < sightRange(target); this.after = this.full <= 0 && (!this.keen || !seen) && (this.bent <= 0 || target.hidden || target.sheltered) ? this.quarry(b) : null; }
     if (this.after && !this.there(this.after)) this.after = null;
     const other = this.after, gone = this.mind.escaped, at = other && this.where(other), prey: Target = other ? { x: at!.x, y: at!.y, z: at!.z, speed: 7, hidden: false, sheltered: C.hidden({ ...other, ...{ x: at!.x, y: at!.y, z: at!.z } }), wanted: true, quick: true } : { ...target, wanted: target.wanted && this.full <= 0 }, w = this.mind.update(dt, b, prey);
     m.update(dt, w, this.mind.edge > HOME ? this.sea.far : this.sea.near);

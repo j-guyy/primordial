@@ -13,9 +13,9 @@ export const STAGES: Stage[] = [
   { name: 'Adult', length: 8, food: 0 },
 ];
 export const PIKAIA_STAGES: Stage[] = [
-  { name: 'Young', length: 1.8, food: 8 },
-  { name: 'Growing', length: 2.8, food: 10 },
-  { name: 'Nearly grown', length: 4, food: 13 },
+  { name: 'Young', length: 1.8, food: 10 },
+  { name: 'Growing', length: 2.8, food: 14 },
+  { name: 'Nearly grown', length: 4, food: 17 },
   { name: 'Adult', length: 5.5, food: 0 },
 ];
 export const ANOMALOCARIS_STAGES: Stage[] = [

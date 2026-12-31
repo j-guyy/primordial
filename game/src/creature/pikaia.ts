@@ -4,7 +4,7 @@ import { watch } from '../core/watch.ts';
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { abs, cameraViewMatrix, cos, cross, float, fwidth, instancedBufferAttribute, mix, normalGeometry, normalView, positionGeometry, positionViewDirection, sin, smoothstep, uv, varying, vec3, vec4 } from 'three/tsl';
-import { lerp, smooth } from '../core/noise.ts';
+import { clamp, damp, lerp, smooth, wrapAngle } from '../core/noise.ts';
 import { PIKAIA } from '../data/swimmers.ts';
 import type { Fins } from './swimmer.ts';
 import { SOFT } from '../world/wet.ts';
@@ -47,17 +47,17 @@ function buildPikaia(): THREE.BufferGeometry {
 /** Swimming Pikaia, any number in one draw call. The bending of each body happens on the graphics card. */
 export class Pikaias {
   readonly mesh: THREE.InstancedMesh;
-  private place: THREE.InstancedBufferAttribute; private pose: THREE.InstancedBufferAttribute;
+  private place: THREE.InstancedBufferAttribute; private pose: THREE.InstancedBufferAttribute; /** How far each body is curved into its turn, as an angle from head to tail. */ private curve: THREE.InstancedBufferAttribute; private turned: { yaw: number; clock: number }[] = [];
 
   readonly count: number; /** Those drawn exactly as they are told, such as the one that is played. */ readonly exact = new Set<number>(); private eased: Eased[] = [];
   constructor(count: number) {
     this.count = count;
     const attr = () => new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
-    this.place = attr(); this.pose = attr();
+    this.place = attr(); this.pose = attr(); this.curve = new THREE.InstancedBufferAttribute(new Float32Array(count), 1).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
     const at = instancedBufferAttribute(this.place) as any, how = instancedBufferAttribute(this.pose) as any; // xyz + length; yaw, pitch, phase, effort
     const g = positionGeometry, s = float(0.5).sub(g.z), size = at.w;
     // An S-shaped wave that grows towards the tail, as in an eel.
-    const grow = s.mul(s).mul(0.085).add(0.012).mul(how.w), angle = how.z.sub(s.mul(7.4)), off = sin(angle).mul(grow), slope = cos(angle).mul(grow).mul(7.4).sub(sin(angle).mul(s.mul(0.17)).mul(how.w));
+    const grow = s.mul(s).mul(0.085).add(0.012).mul(how.w), angle = how.z.sub(s.mul(7.4)), hook = instancedBufferAttribute(this.curve) as any, mid = s.sub(0.4), off = sin(angle).mul(grow).add(mid.mul(mid).mul(0.5).mul(hook)), slope = cos(angle).mul(grow).mul(7.4).sub(sin(angle).mul(s.mul(0.17)).mul(how.w)).sub(mid.mul(hook)); // and the whole of it curves into a turn
     const sy = sin(how.x), cy = cos(how.x), sp = sin(how.y), cp = cos(how.y);
     const forward = (vec3 as any)(sy.mul(cp), sp, cy.mul(cp)), right = (vec3 as any)(cy, 0, sy.negate()), up = cross(forward, right);
     const m = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.3, ior: SOFT, side: THREE.DoubleSide, transparent: true });
@@ -81,6 +81,8 @@ export class Pikaias {
 
   set(i: number, p: { x: number; y: number; z: number }, length: number, yaw: number, pitch: number, phase: number, effort: number): void {
     if (!this.exact.has(i) && Flock.clock >= 0) { const one = (this.eased[i] ??= new Eased()); if (!(length > 0)) one.forget(); else { const q = one.follow([p.x, p.y, p.z, yaw, pitch, phase, effort, 0, 0, 0], length, Flock.clock); p = { x: q[0], y: q[1], z: q[2] }; [, , , yaw, pitch, phase, effort] = q; } }
+    // The curve follows from how fast it swings round.
+    const t = (this.turned[i] ??= { yaw, clock: Flock.clock }), dt = Flock.clock - t.clock; if (dt > 0) { this.curve.setX(i, damp(this.curve.getX(i), dt < 0.2 && length > 0 ? clamp((wrapAngle(yaw - t.yaw) / dt) * 0.4, -1.2, 1.2) : 0, 7, dt)); this.curve.needsUpdate = true; t.yaw = yaw; t.clock = Flock.clock; }
     watch.see?.(this, i, { x: p.x, y: p.y, z: p.z, length, yaw, pitch, phase, effort, act: 0, bend: 0, roll: 0 }); this.place.setXYZW(i, p.x, p.y, p.z, length); this.pose.setXYZW(i, yaw, pitch, phase, effort); this.place.needsUpdate = this.pose.needsUpdate = true;
   }
 }

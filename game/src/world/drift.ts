@@ -16,7 +16,7 @@ export const RICH = 2;
 
 /** Patches of stirred-up organic mud and specks, just above the bottom: the food of Pikaia, and of a very young Olenoides. */
 export class Drift {
-  readonly sprite: THREE.Sprite; readonly list: Cloud[] = []; private at: THREE.InstancedBufferAttribute; private gold: THREE.InstancedBufferAttribute; private seeds: Float32Array; private pulled: Float32Array; private rand = rng(31); /** How many of the clouds float in open water. */ lofty = 0; private look: Look; private terrain: Terrain;
+  readonly sprite: THREE.Sprite; readonly list: Cloud[] = []; private at: THREE.InstancedBufferAttribute; private gold: THREE.InstancedBufferAttribute; private seeds: Float32Array; private pulled: Float32Array; private rand = rng(31); /** How many of the clouds float in open water. */ lofty = 0; /** Whether a mouth can get there. */ free: (x: number, z: number) => boolean = () => true; private look: Look; private terrain: Terrain;
 
   constructor(terrain: Terrain, count: number, look = GREEN) {
     this.terrain = terrain; this.look = look;
@@ -28,7 +28,7 @@ export class Drift {
   }
   /** The middle of a patch. */
   height(c: Cloud): number { return this.terrain.height(c.x, c.z) + c.high + this.look.tall * 0.4; }
-  settle(c: Cloud, x: number, z: number, near: number, far: number): void { for (let k = 0; k < 20; k++) { const a = this.rand() * 6.28, r = near + this.rand() * (far - near); c.x = x + Math.cos(a) * r; c.z = z + Math.sin(a) * r; if (Math.hypot(c.x, c.z) < HOME) break; } c.r = 2.2 + this.rand() * 1.6; c.left = 1; c.wait = 0; c.high = this.list.indexOf(c) < this.lofty ? 9 + this.rand() * 4 : 0; }
+  settle(c: Cloud, x: number, z: number, near: number, far: number): void { for (let k = 0; k < 20; k++) { const a = this.rand() * 6.28, r = near + this.rand() * (far - near); c.x = x + Math.cos(a) * r; c.z = z + Math.sin(a) * r; if (Math.hypot(c.x, c.z) < HOME && this.free(c.x, c.z)) break; } c.r = 2.2 + this.rand() * 1.6; c.left = 1; c.wait = 0; c.high = this.list.indexOf(c) < this.lofty ? 9 + this.rand() * 4 : 0; }
   /** Food stirred up from the mud here by something else. It takes a cloud that is used up or far away. */
   stir(x: number, z: number, player: { x: number; z: number }): boolean {
     const c = this.list.find((c) => c.left <= 0 || Math.hypot(c.x - player.x, c.z - player.z) > 45); if (!c || Math.hypot(x, z) > HOME) return false;
