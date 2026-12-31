@@ -15,6 +15,10 @@ import { HOME } from '../world/bounds.ts';
 import { wrapAngle } from '../core/noise.ts';
 import { $, type Hud } from '../ui/hud.ts';
 import { LEAN } from '../core/controls.ts';
+import type { Mark, Me } from './legacy.ts';
+import { hasLast, Last } from './last.ts';
+import { LEGACIES } from '../data/legacies.ts';
+import { note } from '../ui/guide.ts';
 
 /** The animals that share a sea with the player, as far as every level needs to know them. */
 export interface Company {
@@ -77,12 +81,35 @@ export abstract class Chapter<C extends Company = Community> {
   /** Tumbled along inside the mudflow. */
   swept(dt: number, x: number, z: number, speed: number, time: number): void { const p = this.player; p.position.x += x * speed * dt; p.position.z += z * speed * dt; p.yaw += Math.sin(time * 2.3) * 3.4 * dt; }
   /** Shown once an animal is fully grown: the player decides when the story moves on. */
-  protected grown(html: string, stay: string): void { this.card('Fully grown', `${html}<p>When you are ready, let time pass and see what becomes of you.</p>`, 'Let time pass'); $('stayon').textContent = stay; $('stayon').hidden = false; $('stayon').onclick = () => this.closeCard(); $('again').onclick = () => { this.closeCard(); this.onEnd(); }; }
+  protected grown(html: string, stay: string): void {
+    const pass = () => { this.closeCard(); this.onEnd(); }, more = hasLast(this.id) && !this.life.legacy; this.card('Fully grown', more ? `${html}<p>${LEGACIES[this.id].about}</p>` : `${html}<p>When you are ready, let time pass and see what becomes of you.</p>`, more ? LEGACIES[this.id].button : 'Let time pass'); this.wait = 0.5;
+    this.second(more ? 'Let time pass' : stay, more ? pass : () => this.closeCard()); $('again').onclick = more ? () => this.closeCard() : pass;
+  }
+  private second(text: string, act: () => void): void { $('stayon').textContent = text; $('stayon').hidden = false; $('stayon').onclick = act; }
+
+  /** The last chapter of a grown animal, while it lasts and after. */ epilogue: Last | null = null; /** Seconds until it starts; a life that was saved fully grown gets a moment to look round. */ private wait = NaN;
+  /** Where to go now, in the last chapter. */ get errand(): Mark | null { return this.life.alive && !this.life.legacy ? this.epilogue?.game.mark ?? null : null; }
+  /** What the last chapter needs to know about the player. */
+  protected me(): Me { const p = this.player, q = p.position; return { x: q.x, y: q.y, z: q.z, yaw: p.yaw, length: this.life.now.length, low: p.altitude < 0.4, hold: this.sea.controls.holding('KeyE', 'dig') }; }
+  /** How far west its sea goes. */ protected readonly west: number = -Infinity;
+  /** Moves the player when something knocks it aside. */ protected get anchor(): { x: number; z: number } { return this.player.position; }
+  private finale(dt: number): void {
+    const { life, sea } = this, { hud, controls } = sea; if (!life.adult || !hasLast(this.id) || (life.legacy && !this.epilogue)) { life.goal = 1; life.task = 'Fully grown'; return; }
+    const reading = document.body.classList.contains('card'); if (!this.epilogue) { life.goal = 0; if (!controls.enabled || !life.alive || reading) return; if (Number.isNaN(this.wait)) this.wait = 5; if (life.moulting > 0 || life.soft > 0 || (this.wait -= dt) > 0) return; this.epilogue = new Last(sea, this.id, this.me(), this.roam.edge, this.west); this.root.add(this.epilogue.root); hud.toast(`<b>Your last chapter</b> ${LEGACIES[this.id].button}`, 5); sea.sound.cue('find'); }
+    const L = this.epilogue, G = L.game, T = L.tale; if (life.alive && !hud.quiet && !reading) L.update(dt, this.me(), !controls.enabled || hud.danger > 0.3, this.anchor); if (life.legacy) { hud.lesson = ''; return; }
+    life.energy = Math.max(life.energy, 0.36); /* nobody starves in the middle of it */ life.goal = G.progress; life.task = G.task; hud.lesson = !life.alive ? '' : G.hint === 'lay' ? `Hold ${key('E', this.buttons.dig)} to leave your eggs here.` : G.hint;
+    if (G.alarm > hud.danger && life.alive && G.raider) { const q = this.player.position; this.compass(Math.atan2(G.raider.x - q.x, G.raider.z - q.z), G.alarm); }
+    for (const n of G.news.splice(0)) {
+      if (n === 'done') { life.legacy = 1; life.goal = 1; life.task = 'Fully grown'; hud.lesson = ''; sea.sound.cue('find'); this.onSave(); this.after(() => { if (life.alive) this.farewell(T.title, T.done, G.kin.filter((k) => k.joined && !k.gone).length); }, 2.5); break; }
+      if (['coming', 'watched', 'rear'].includes(n)) sea.sound.cue('danger'); if (['laid', 'joined', 'ground', 'won'].includes(n)) sea.sound.cue('find'); if (['robbed', 'taken', 'beaten', 'struck'].includes(n)) sea.sound.cue('crack'); if (n === 'beaten' || n === 'taken') this.hit(); if (T.news[n]) hud.tip(T.news[n], n === 'rear' || n === 'dodged' ? 1.4 : 3.5);
+    }
+  }
+  private farewell(title: string, html: string, count: number): void { const T = LEGACIES[this.id]; this.card(title, `${html.replace('{n}', String(count))}<ul>${T.proof.map(note).join('')}</ul><p>When you are ready, let time pass and see what becomes of you.</p>`, 'Let time pass'); this.second('Keep exploring', () => this.closeCard()); $('again').onclick = () => { this.closeCard(); this.onEnd(); }; }
 
   private waiting: { left: number; act: () => void }[] = [];
   /** Does something later in game time, so that reading the database pauses it too. */
   protected after(act: () => void, seconds: number): void { this.waiting.push({ left: seconds, act }); }
-  tick(dt: number): void { const due = this.waiting.filter((w) => (w.left -= dt) <= 0); this.waiting = this.waiting.filter((w) => w.left > 0); due.forEach((w) => w.act()); this.update(dt); }
+  tick(dt: number): void { const due = this.waiting.filter((w) => (w.left -= dt) <= 0); this.waiting = this.waiting.filter((w) => w.left > 0); due.forEach((w) => w.act()); this.update(dt); this.finale(dt); }
   /** Forgets anything still to come, when the player moves to another animal. */
   leave(): void { this.waiting = []; }
 

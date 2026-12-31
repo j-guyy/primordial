@@ -55,6 +55,8 @@ export class TreptocerasLife extends OhioLife {
     this.aimed = this.prize = null; this.call(yaw + 2.2, L * 5 + 55); this.others.forEach((h, i) => { this.join(h, yaw + 0.8 + i * 2.4, 4 + i * 2); }); this.herd.settle(this.herd.grown, x, z, yaw - 0.9, 70 + L * 1.5, 37); this.herd.settle(this.herd.young, x, z, yaw + 1.2, 30 + L * 2, Math.max(1, YOUNG[life.stage])); this.glance(); this.closeCard();
   }
   leave(): void { super.leave(); this.drop(); }
+  protected override me() { const d = this.diver; return { ...super.me(), x: d.x, y: d.y, z: d.z, yaw: d.yaw, low: d.height < this.life.length * 0.45 }; }
+  protected override get anchor() { return this.diver; }
   /** The camera looks at the head, and lower still when the floor is far below, so that what lies under it stays in the picture, and on a phone held upright above the buttons. */
   *outlines(): Generator<Body> {
     const d = this.diver, g = this.giant, land = (q: { x: number; z: number; h: number }) => this.sea.terrain.height(q.x, q.z) + q.h;
@@ -220,7 +222,7 @@ export class TreptocerasLife extends OhioLife {
   private show(threat: number, angle: number, under: ReturnType<TreptocerasLife['below']>): void {
     const { life, diver: d, sea } = this, { hud, controls } = sea, L = life.length;
     hud.text('stage', `${life.now.name}, ${L < 10 ? L.toFixed(1) : Math.round(L)} cm`); hud.bar('growth', life.full); hud.flag('moult', 'show', true);
-    hud.text('state', life.wound > 0 ? `Shell leaking: ${Math.ceil(life.wound * WOUND_TIME)} s` : this.meal ? 'Feeding' : sea.community.storm.push > 0.3 && d.height < L + 10 ? 'Dragged by the surge' : this.filling > 0.02 ? `New chamber draining: ${Math.ceil(this.filling * FILL)} s` : life.adult ? 'Fully grown' : `Food ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', life.wound > 0); hud.flag('state', 'good', !!this.meal);
+    hud.text('state', life.wound > 0 ? `Shell leaking: ${Math.ceil(life.wound * WOUND_TIME)} s` : this.meal ? 'Feeding' : sea.community.storm.push > 0.3 && d.height < L + 10 ? 'Dragged by the surge' : this.filling > 0.02 ? `New chamber draining: ${Math.ceil(this.filling * FILL)} s` : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', life.wound > 0); hud.flag('state', 'good', !!this.meal);
     hud.bar('stamina', d.breath); hud.flag('effort', 'show', d.breath < 0.98); this.compass(angle, life.alive ? threat : 0); if (!controls.enabled) return;
     if (this.meal) hud.tip(''); else if (life.eaten === 0) hud.tip(under?.sure && !under.shut ? `<i>${under.name}</i> is right below you. Press ${key('F', 'Drop')}.` : `Drift over the worm on the mud. When the ring turns amber, press ${key('F', 'Drop')} to fall on it.`); else if (threat === 0) hud.tip(''); hud.update(this.step);
   }

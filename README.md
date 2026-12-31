@@ -12,7 +12,7 @@ The title page is the Earth through time. Drag the line from the Cambrian to tod
 
 Each level opens with the whole Earth as it was then, and falls through the clouds to the very spot. It plays the first time a level is started and then for the first new life of each visit. It can be skipped, or watched again from the title.
 
-A grown animal can let time pass: a mudflow buries it, 505 million years go by, and the shale splits open on the player's own fossil. A calm sea, switched on from the title, has no hunters and no hunger.
+A grown animal has one last chapter: it buries and guards its eggs, leads a school of its own kind to food, or wins a feeding ground from a rival. The game says which parts of that are our guess. Then it can let time pass: a mudflow buries it, 505 million years go by, and the shale splits open on the player's own fossil. A calm sea, switched on from the title, has no hunters and no hunger.
 
 The second level has begun: the warm, shallow sea over Ohio about 446 million years ago, in the Ordovician. You live the life of *Isotelus*, a trilobite that grows from 4 to 37 cm: follow burrows through the mud to catch worms, moult four times, dig in when a storm passes, roll up when the nautiloid *Treptoceras* drops from above, and outrun or hide from the sea scorpion *Megalograptus*. Or you live as *Treptoceras* itself, from 5 to 46 cm: hang over worms and small trilobites, drop on them, jet up from the sea scorpion, get down on the mud when a giant nautiloid comes near, and rise above the storms. It never moults; each new chamber of its shell is full of water at first and weighs it down. Or you live as *Megalograptus*, from 10 to 50 cm: lunge at trilobites before they roll up, look for pale ones that have just moulted, rake worms out of the mud, keep hunger away, and hide from bigger ones of your own kind while your new skin is soft. Once an animal is fully grown, you can let time pass: a last storm buries it in mud, and the rock at Caesar Creek opens with its fossil. From there a short scene shows what came next, as ice grows at the South Pole and the sea falls. From a fossil in any Cambrian place you can go on to the Ordovician, through a scene in which the years run and life multiplies. `?period=ordovician` in the address skips the globe and goes straight to that sea.
 
@@ -55,6 +55,8 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 `game/tools/descent.cjs` takes pictures of the opening, and `check` with it tries the Start, Skip and replay buttons. `game/tools/earth.py` makes the maps for it. Add `?straight` to the address to start without the globe and the opening. `game/tools/apart.cjs cambrian olenoides` counts how often animals are inside each other, with and without the step in `game/src/world/apart.ts` that keeps them apart.
 
 `game/tools/title.cjs` takes pictures of the title page at any time, and `check` with it drags the line, picks places and goes back out. `game/tools/timeline.py` makes its maps. A new place needs an entry in `game/src/data/places.ts`, which puts it on the globe and on the line, and its map from `earth.py`.
+
+`game/tools/legacy.cjs` plays the last chapter of every grown animal, or of the ones named after a folder for its pictures (add `calm`, `idle`, `phone` or `quick`).
 
 `game/tools/start.cjs` checks the first moments as every animal (is the first meal in the picture?), the pause menu, and that food is kept. Name a level, a folder for pictures, or `phone` with it.
 

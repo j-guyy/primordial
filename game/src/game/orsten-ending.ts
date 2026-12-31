@@ -1,3 +1,4 @@
+import { legacyLine } from '../data/legacies.ts';
 import * as THREE from 'three/webgpu';
 import type { Chapter, Sea } from './chapter.ts';
 import type { Shallows } from '../world/orsten.ts';
@@ -34,7 +35,7 @@ export class OrstenEnding implements Finale {
     setTimeout(() => { (async () => { this.scope ??= new Microscope(this.renderer, this.canvas, () => this.inRock); await this.scope.prepare(r, r.id === 'rehbachiella' ? stage : 0); if (this.album) this.scope.settle(); this.write(r); this.ready = true; })().catch((e) => { console.error(e); this.close(); this.onBack(); }); }, 120);
   }
   private write(r: Remains): void {
-    const it = ORSTEN_REMAINS[r.id], l = this.chapter?.life, n = (c: number, one: string, many: string) => `${c} ${c === 1 ? one : many}`, story = l ? `<p>You ${r.id === 'henningsmoenicaris' ? `made ${n(l.eaten, 'catch', 'catches')}` : `took ${n(l.eaten, 'mouthful', 'mouthfuls')} of food`} and died ${n(l.deaths, 'time', 'times')} on the way here.</p>` : '';
+    const it = ORSTEN_REMAINS[r.id], l = this.chapter?.life, n = (c: number, one: string, many: string) => `${c} ${c === 1 ? one : many}`, story = l ? `<p>You ${r.id === 'henningsmoenicaris' ? `made ${n(l.eaten, 'catch', 'catches')}` : `took ${n(l.eaten, 'mouthful', 'mouthfuls')} of food`} and died ${n(l.deaths, 'time', 'times')} on the way here.${legacyLine(r.id, l)}</p>` : '';
     $('foundtext').innerHTML = `<h2 tabindex="-1">Your fossil</h2><p class="when"><i>${it.name}</i>, ${mm(r.length)} long. Turn it by dragging.</p><p>${it.about}</p>${story}<ul>${[it.note, ...ORSTEN_NOTES].map(note).join('')}</ul><p>${MEANWHILE}</p><p class="fine">The picture is made from the game’s own model, in the grey style of an electron microscope. It is not a photograph of a real fossil.</p>`;
     $('again2').hidden = this.album; $('stay').textContent = this.album ? 'Close' : 'Back to the sea';
   }

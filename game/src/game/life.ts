@@ -50,10 +50,11 @@ export const SOFT_TIME = 25, WOUND_TIME = 45, MOULT_TIME = 3, GRACE = 5;
 /** Sidneyia takes small trilobites, or larger ones whose new shell has not hardened. */
 export const PREY_LENGTH = 6;
 
-export interface Saved { stage: number; scar: number; deaths: number; eaten: number; /** Meals towards the next size. */ food?: number }
+export interface Saved { /** 1 once the last chapter of a grown animal is finished. */ legacy?: number; stage: number; scar: number; deaths: number; eaten: number; /** Meals towards the next size. */ food?: number }
 
 export class Life {
-  stage = 0; food = 0; soft = 0; wound = 0; grace = 0; scar = 0; deaths = 0; eaten = 0; alive = true; moulting = 0; energy = 1; wear = 0;
+  stage = 0; food = 0; soft = 0; wound = 0; grace = 0; scar = 0; deaths = 0; eaten = 0; alive = true; moulting = 0; energy = 1; wear = 0; legacy = 0;
+  /** How far the last chapter of a grown animal has got, and what it is about. */ goal = 1; task = 'Fully grown';
   length: number; readonly stages: Stage[];
   /** Only the trilobites have a shell that keeps the gap where it was bitten. */
   get shelled(): boolean { return this.stages === STAGES || this.stages === ISOTELUS_STAGES; }
@@ -64,13 +65,13 @@ export class Life {
     this.stages = stages; this.length = stages[0].length;
     if (saved) {
       const n = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(Math.floor(v), 0, max) : 0);
-      this.stage = n(saved.stage, stages.length - 1); this.scar = this.shelled ? clamp(Number(saved.scar) || 0) : 0; this.deaths = n(saved.deaths, 1e6); this.eaten = n(saved.eaten, 1e6); this.food = n(saved.food, stages[this.stage].food);
+      this.stage = n(saved.stage, stages.length - 1); this.scar = this.shelled ? clamp(Number(saved.scar) || 0) : 0; this.deaths = n(saved.deaths, 1e6); this.eaten = n(saved.eaten, 1e6); this.food = n(saved.food, stages[this.stage].food); this.legacy = this.adult ? n(saved.legacy, 1) : 0;
       this.length = stages[this.stage].length;
     }
   }
   get now(): Stage { return this.stages[this.stage]; }
   get adult(): boolean { return this.stage === this.stages.length - 1; }
-  get full(): number { return this.adult ? 1 : clamp(this.food / this.now.food); }
+  get full(): number { return this.adult ? this.goal : clamp(this.food / this.now.food); }
   get ready(): boolean { return this.alive && !this.adult && this.food >= this.now.food; }
   get hunted(): boolean { return this.alive && (this.now.length < this.safe || this.soft > 0.15); }
 
@@ -116,5 +117,5 @@ export class Life {
   get kept(): number { return this.alive ? this.food : Math.floor(this.food / 2); }
   /** Back to the last moult: same size, with half the food if it died, and a little time to get going. */
   restart(): void { this.food = this.kept; this.alive = true; this.soft = this.wound = this.moulting = this.wear = 0; this.energy = 1; this.grace = 12; this.length = this.now.length; }
-  save(): Saved { return { stage: this.stage, scar: this.scar, deaths: this.deaths, eaten: this.eaten, food: this.kept }; }
+  save(): Saved { return { stage: this.stage, scar: this.scar, deaths: this.deaths, eaten: this.eaten, food: this.kept, legacy: this.legacy }; }
 }
