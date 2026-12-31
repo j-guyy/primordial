@@ -1,6 +1,7 @@
 import { clamp } from '../core/noise.ts';
 import type { Stage } from './life.ts';
 import type { Hunting } from './stalker.ts';
+import { mode } from './mode.ts';
 
 /** The rules of a life about a millimetre long, free of graphics. One unit is a tenth of a millimetre. */
 export const mm = (length: number): string => `${Number((length / 10).toPrecision(2))} mm`;
@@ -26,7 +27,7 @@ export class Air {
   level = 1; /** Set while it is falling. */ falling = false;
   /** `tough` is the share of the loss that an animal used to bad mud is spared. Returns true at the moment it runs out. */
   update(dt: number, where: { fluff: boolean; stale: number; mud: number; tumbling: boolean }, tough = 0): boolean {
-    const loss = ((where.fluff ? 1 / LASTS.fluff : 0) + where.stale / LASTS.stale + where.mud / LASTS.mud + (where.tumbling ? 1 / LASTS.tumbling : 0)) * (1 - tough) * (this.level < LOW ? 0.5 : 1), was = this.level;
+    const loss = ((where.fluff ? 1 / LASTS.fluff : 0) + where.stale / LASTS.stale + where.mud / LASTS.mud + (where.tumbling ? 1 / LASTS.tumbling : 0)) * (1 - tough) * mode.air * (this.level < LOW ? 0.5 : 1), was = this.level;
     this.falling = loss > 0.004; this.level = clamp(this.level + (this.falling ? -loss : 1 / REFILL) * dt); return was > 0 && this.level <= 0;
   }
 }

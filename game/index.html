@@ -21,8 +21,9 @@
   <div id="load"><div id="bar"></div></div>
   <p id="status" role="status">Loading</p>
   </section>
+  <div id="mode" role="group" aria-label="Difficulty"><span>Difficulty</span><div></div><p></p></div>
 </main>
-<button id="collection"></button>
+<button id="collection"></button><button id="beginning">How it all began</button>
 <div id="line"><div id="strip" aria-hidden="true"></div><input id="when" type="range" min="0" max="538" step="1" aria-label="Time, from the Cambrian to today"></div>
 <p id="credit">Maps: Scotese and Wright 2018, CC BY 4.0, with coasts roughened. Colours, ice and clouds are a guess. The glowing line is the coast of a land of today.</p>
 <div id="hud">
@@ -37,13 +38,17 @@
 <section id="menu" role="dialog" aria-modal="true" aria-labelledby="menutitle" inert><div><h2 id="menutitle">Paused</h2>
   <button id="resume">Back to the sea</button><button id="change">Change animal</button>
   <div class="row"><button id="sound" aria-pressed="true">Sound</button><button id="lamp" aria-pressed="true">Lamp</button></div>
-  <button id="quality">Graphics</button><div id="menukeys" class="keys"></div></div></section>
+  <button id="harder">Difficulty</button><button id="quality">Graphics</button><div id="menukeys" class="keys"></div></div></section>
 <section id="card" role="dialog" aria-labelledby="cardtitle"><div><h2 id="cardtitle"></h2><div id="cardtext"></div><button id="again"></button> <button id="stayon" hidden></button></div></section>
 <section id="ending" aria-live="polite"><div id="veil"></div><div id="years"><p id="ago"></p><p id="epoch"></p></div><div id="micron" aria-hidden="true"></div><p id="piece" aria-live="polite"></p><button id="skip">Skip</button><article id="found"><div id="foundtext"></div><div id="foundgo"><button id="real" hidden>What was real?</button><button id="again2">Live another life</button><button id="onward" hidden></button><button id="stay">Back to the sea</button></div></article></section>
 <section id="sky" aria-label="The Earth at the time"><p id="era"></p><p id="telling" aria-live="polite"></p><div id="spot"><i></i><p><b></b><span></span></p></div><p id="source">Map: Scotese and Wright 2018, CC BY 4.0, with coasts roughened. Colours, ice and clouds are a guess.</p><button id="dive">Skip</button></section>
 <section id="shrink" aria-label="How small you are"><p id="past-words" aria-live="polite"></p><button id="past">Skip</button></section><div id="past-water" aria-hidden="true"></div>
 <section id="tour" aria-label="Through time"><p id="tourwhen"></p><p id="tourwords" aria-live="polite"></p><button id="tourskip">Skip</button></section>
 <div id="splash" aria-hidden="true"></div>
+<section id="origins" aria-label="How it all began"><div id="oveil"></div><p id="owhen"></p><p id="owords" aria-live="polite"></p><div id="ofirst" aria-hidden="true"></div>
+  <div id="ogoal"><p id="ostep"></p><p id="otask" role="status"></p><div id="olevel"><div id="opart"></div></div><p id="ocount"></p></div><p id="otip" role="status"></p><p id="okeys"><span class="mouse"><b>W A S D</b> or hold the mouse to swim</span><span class="finger">Hold a finger where you want to go</span></p><button id="osplit" hidden>Divide</button>
+  <article id="ocard"><div><h2>What was real?</h2><ul id="ofacts"></ul><button id="onext">On to the Cambrian</button></div></article>
+  <div id="obuttons"><button id="osound" aria-pressed="false">Sound</button><button id="oall">Skip it all</button><button id="oskip">Skip to the cells</button></div></section>
 <section id="guide" aria-label="Creature database" inert>
   <header><h1>Creatures</h1><button id="closebook">Back to the sea</button></header>
   <nav id="shelf" aria-label="Animals"></nav>

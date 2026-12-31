@@ -23,12 +23,14 @@ import { SHELVES } from './data/record.ts';
 import { FOSSIL, FossilRecord } from './ui/record.ts';
 import { AFTER, BLOOM, rising } from './data/tours.ts';
 import { Teller } from './ui/teller.ts';
+import type { Origins } from './ui/origins.ts';
 import type { Flourish } from './ui/flourish.ts';
 import { Apart } from './world/apart.ts';
 import { Naturalist } from './game/naturalist.ts';
 import { PRESETS, View, type Quality } from './core/view.ts';
 import { Controls } from './core/controls.ts';
 import { Sound } from './core/audio.ts';
+import { isMode, mode, MODES, setMode, type ModeId } from './game/mode.ts';
 
 const params = new URLSearchParams(location.search);
 const phone = matchMedia('(pointer: coarse)').matches;
@@ -39,7 +41,21 @@ function chosenQuality(): Quality {
   const q = params.get('quality') ?? saved; return q === 'high' || q === 'low' ? q : phone ? 'low' : 'high';
 }
 
-const SAVE = 'primordial.life';
+const SAVE = 'primordial.life', BEGUN = 'primordial.begun';
+/** Whether the opening of the whole game has been watched or skipped here. Without storage it never plays by itself, or it would come back on every visit. */
+const begun = (): boolean => { try { return localStorage.getItem(BEGUN) === '1'; } catch { return true; } };
+/** Kept apart from the life, so that it can be picked before any sea is built and outlasts a fresh start. */
+const HARD = 'primordial.mode';
+function chooseMode(): void {
+  let saved: string | null = null; try { saved = localStorage.getItem(HARD); } catch { /* storage can be blocked */ }
+  const asked = params.get('mode'), box = $('mode'), ids = Object.keys(MODES) as ModeId[]; box.querySelector('div')!.innerHTML = ids.map((id) => `<button data-id="${id}">${MODES[id].name}</button>`).join('');
+  const pick = (id: ModeId) => { setMode(id); for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.id === id)); box.querySelector('p')!.textContent = MODES[id].blurb; $('harder').textContent = `Difficulty: ${MODES[id].name.toLowerCase()}`; };
+  const change = (id: ModeId) => { pick(id); try { localStorage.setItem(HARD, id); } catch { /* it still holds for this visit */ } };
+  pick(isMode(asked) ? asked : isMode(saved) ? saved : 'medium');
+  box.onclick = (e) => { const id = (e.target as HTMLElement).closest('button')?.dataset.id; if (isMode(id)) change(id); };
+  $('harder').onclick = () => change(ids[(ids.indexOf(mode.id) + 1) % ids.length]);
+}
+
 const load = (): { life?: any; lives?: any; journal?: any; animal?: string; animals?: any; period?: string; fossils?: any; calm?: boolean; seen?: unknown } => { try { const v = JSON.parse(localStorage.getItem(SAVE) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));
@@ -49,6 +65,7 @@ const progress = async (text: string, part: number) => { $('status').textContent
 const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? saved; return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
 
 async function main(): Promise<void> {
+  chooseMode();
   const saved = load(), quality = chosenQuality(), preset = PRESETS[quality], canvas = $<HTMLCanvasElement>('view'), manual = params.has('manual');
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
   await renderer.init();
@@ -71,13 +88,23 @@ async function main(): Promise<void> {
   const marks = () => title?.mark(Object.fromEntries(SHELVES.map((s) => [s.place, s.players.filter((id) => fossils[id]).length])));
   record.onToggle = (open) => { if (title) title.covered = open; }; record.onVisit = (place, animal) => { record.toggle(false); take(animal); title!.visit(place); };
 
+  // How it all began: a film, the first cells and the way to the Cambrian. It comes before the title on the first visit, and can be asked for again there.
+  const sound = new Sound(), PLAIN = ['title', 'period', 'straight', 'place', 'from', 'as'].every((k) => !params.has(k)); let origins: Origins | null = null;
+  if (params.has('beginning') || (PLAIN && !manual && !begun())) {
+    const { Origins } = await import('./ui/origins.ts'), o = origins = new Origins(renderer, quality, canvas, sound); (window as any).primordial = { origins, renderer }; space(true);
+    let then = performance.now(); if (!manual) renderer.setAnimationLoop((now: number) => { const real = now - then; then = now; o.update(Math.min(0.05, real / 1000)); o.render(); ease(real); });
+    try { await o.play(); } catch (e) { console.warn('The opening could not be shown.', e); o.finish(); } renderer.setAnimationLoop(null); try { localStorage.setItem(BEGUN, '1'); } catch { /* it plays when asked for */ } o.dispose(); space(false);
+    if (params.has('beginning')) { params.delete('beginning'); const to = new URL(location.href); to.searchParams.delete('beginning'); history.replaceState(null, '', to); }
+  }
+  $('beginning').onclick = () => { keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from', 'as', 'place']) to.searchParams.delete(k); to.searchParams.set('beginning', ''); location.href = to.href; };
+
   // The title is the Earth through time, and the sea is only built once a place is chosen. An address that names a period goes straight to its sea.
   let title: Timeline | null = null, era = chosenPeriod(saved.period); const home = () => Object.entries(PLACES).find(([, p]) => p.level === era)![0];
   /** Another place is another sea, so the page starts afresh and only ever holds one of them. */
   let keep = () => { /* nothing to save yet */ }; const travel = (id: string, from = '') => { if (PLACES[id].level === era) return; keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from', 'as']) to.searchParams.delete(k); to.searchParams.set('place', id); if (wish) to.searchParams.set('as', wish); if (from) to.searchParams.set('from', from); location.href = to.href; };
   if (params.has('title') || !(params.has('period') || params.has('straight') || manual)) {
     const t = title = new Timeline(renderer, quality, canvas), named = params.get('place') ?? '', pick = Object.hasOwn(PLACES, named); (window as any).primordial = { title, record, studio }; space(true); marks();
-    const picked = new Promise<string>((r) => { t.onChoose = r; }); await t.begin(pick ? named : home(), pick ? 'pick' : 'sweep');
+    const picked = new Promise<string>((r) => { t.onChoose = r; }); await t.begin(pick ? named : home(), pick ? 'pick' : origins ? 'look' : 'sweep');
     let then = performance.now(); if (!manual) renderer.setAnimationLoop((now: number) => { const real = now - then; then = now; const dt = Math.min(0.05, real / 1000); if (!record.open) { t.update(dt); t.render(); } else if (record.staged && !t.hold) studio.render(dt); ease(real); });
     era = PLACES[pick ? named : await picked].level; t.onChoose = (id) => travel(id);
   }
@@ -90,7 +117,7 @@ async function main(): Promise<void> {
   const snow = marineSnow(preset.snow, period.climate.snow); scene.add(snow.mesh);
   await progress(period.growing, 0.45); const growth = period.grow(terrain, silt, preset, quality), community = growth.company; scene.add(growth.group, community.root);
   await progress('Building the animals', 0.65);
-  const water = new Water(scene, renderer, preset.shadow, period.climate, preset.texture / 2), sound = new Sound();
+  const water = new Water(scene, renderer, preset.shadow, period.climate, preset.texture / 2);
   const view = new View(renderer, scene, camera, quality);
 
   resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = (w < h ? 50 : 36) * (play?.sweep ?? 1); camera.updateProjectionMatrix(); };
@@ -171,7 +198,7 @@ async function main(): Promise<void> {
   guide.onPlay = (id) => { if (!may(id) || ending?.running) return; store(); guide.toggle(false); choose(id); if (document.body.classList.contains('playing')) enter(); };
   guide.onShow = (id) => studio.show(id);
   if (journal.met > 0) $('fresh').hidden = false;
-  let sure = false; $('fresh').onclick = () => { if (!sure) { sure = true; $('fresh').textContent = 'Erase every life and the database?'; return; } try { localStorage.removeItem(SAVE); } catch { /* nothing was stored */ } location.reload(); };
+  let sure = false; $('fresh').onclick = () => { if (!sure) { sure = true; $('fresh').textContent = 'Erase every life and the database?'; return; } try { localStorage.removeItem(SAVE); localStorage.removeItem(BEGUN); } catch { /* nothing was stored */ } location.reload(); };
 
   $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
   // Coming back to the page finds the sea as it was left, and closing it loses nothing.

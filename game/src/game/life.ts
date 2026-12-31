@@ -1,6 +1,7 @@
 import { clamp, damp } from '../core/noise.ts';
 import { ACUTIRAMUS_STAGES } from './acutiramus.ts';
 import { EURYPTERUS_STAGES } from './lagoon.ts';
+import { mode } from './mode.ts';
 
 /** The rules of one life, free of graphics so that they can be tested. Lengths are cm. */
 export interface Stage { name: string; length: number; food: number }
@@ -66,6 +67,8 @@ export class Life {
   /** From this length on, a hard shell is enough to be left alone. */
   private get safe(): number { return this.stages === ISOTELUS_STAGES ? 30 : this.stages === TREPTOCERAS_STAGES ? 40 : this.stages === MEGALOGRAPTUS_STAGES ? 25 : PREY_LENGTH; }
 
+  /** Seconds a wound takes to heal. */
+  get woundTime(): number { return WOUND_TIME * mode.heal; }
   /** Seconds a new shell takes to harden. */
   get softTime(): number { return this.stages === EURYPTERUS_STAGES ? 19 : this.stages === ACUTIRAMUS_STAGES ? 9 : this.shelled || this.stages === MEGALOGRAPTUS_STAGES ? SOFT_HIDER : SOFT_TIME; }
 
@@ -92,7 +95,7 @@ export class Life {
   /** Caught by something it cannot survive. */
   die(): void { if (this.alive) { this.alive = false; this.deaths++; this.falls++; } }
   /** A big hunter burns through its food. Returns true at the moment it starves. */
-  hunger(dt: number): boolean { if (!this.alive) return false; this.energy = Math.max(0, this.energy - dt / HUNGER_TIME); this.wear = Math.max(0, this.wear - dt / 70); if (this.energy > 0) return false; this.die(); return true; }
+  hunger(dt: number): boolean { if (!this.alive) return false; this.energy = Math.max(0, this.energy - (dt * mode.hunger) / HUNGER_TIME); this.wear = Math.max(0, this.wear - dt / 70); if (this.energy > 0) return false; this.die(); return true; }
   catch(): void { this.eat(); this.energy = Math.min(1, this.energy + MEAL); }
   /** Something too small to grow on still holds off hunger a little. `worth` is its length over that of good prey. */
   snack(worth: number): void { this.energy = Math.min(1, this.energy + MEAL * clamp(worth)); }
@@ -119,13 +122,13 @@ export class Life {
   }
 
   update(dt: number): void {
-    this.soft = Math.max(0, this.soft - dt / this.softTime); this.wound = Math.max(0, this.wound - dt / WOUND_TIME); this.grace = Math.max(0, this.grace - dt);
+    this.soft = Math.max(0, this.soft - dt / this.softTime); this.wound = Math.max(0, this.wound - dt / this.woundTime); this.grace = Math.max(0, this.grace - dt);
     this.length = damp(this.length, this.now.length, 1.1, dt);
   }
 
-  /** How many of its meals it still has after a restart: half of them once it has died. */
-  get kept(): number { return this.alive ? this.food : Math.floor(this.food / 2); }
-  /** Back to the last moult: same size, with half the food if it died, and a little time to get going. */
-  restart(): void { this.food = this.kept; this.alive = true; this.soft = this.wound = this.moulting = this.wear = 0; this.energy = 1; this.grace = 12 + 10 * clamp(this.falls - 1, 0, 4); this.length = this.now.length; }
+  /** How many of its meals it still has after a restart: half of them once it has died, or as the difficulty has it. */
+  get kept(): number { return this.alive ? this.food : Math.floor(this.food * mode.kept); }
+  /** Back to the last moult: same size, with only part of the food if it died, and a little time to get going. */
+  restart(): void { this.food = this.kept; this.alive = true; this.soft = this.wound = this.moulting = this.wear = 0; this.energy = 1; this.grace = 12 * mode.peace + 10 * clamp(this.falls - 1, 0, 4); this.length = this.now.length; }
   save(): Saved { return { stage: this.stage, scar: this.scar, deaths: this.deaths, eaten: this.eaten, food: this.kept, legacy: this.legacy }; }
 }
