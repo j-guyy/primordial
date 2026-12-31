@@ -1,3 +1,4 @@
+import { KUANTICRINOID } from './rooted.ts';
 import type { Creature, Note } from './creatures.ts';
 
 type Source = [string, string];
@@ -77,4 +78,5 @@ export const QUJING: Creature[] = [
     lived: [{ text: 'Corals grew in this bay.', evidence: 'fossil', source: WATER }, { text: 'How thickly they stood is not known. We found nothing that shows a reef here, so these are loose thickets on mud.', evidence: 'guess' }, { text: 'That fish hid between them is our guess, from how fish use corals today.', evidence: 'guess' }],
     known: [{ text: 'We could not find out which kinds grew here. Bushes, fences and domes are three shapes that many corals of this age had.', evidence: 'guess' }, { text: 'These old corals are not the ancestors of today’s reef corals. Both groups had sea anemones as relatives.', evidence: 'inferred', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Rugosa'] }, COLOUR],
   },
+  KUANTICRINOID,
 ];

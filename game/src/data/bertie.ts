@@ -1,3 +1,4 @@
+import { MEDUSAEGRAPTUS } from './rooted.ts';
 import type { Creature, Note } from './creatures.ts';
 
 type Source = [string, string];
@@ -72,4 +73,5 @@ export const BERTIE: Creature[] = [
     lived: [{ text: 'Its stalks forked, and spores ripened in caps at their tips.', evidence: 'fossil', source: wiki('Cooksonia') }, { text: 'It grows here along the wet edge of the lagoon.', evidence: 'inferred', source: wiki('Bertie_Group') }],
     known: [{ text: 'Its stalks carried water through fine tubes. All large plants that came later do that too.', evidence: 'inferred', source: wiki('Cooksonia') }, { text: 'Whether any animal lived among the plants here is not known. Nobody is sure if the scorpion <i>Proscorpius</i> lived in the water or beside it.', evidence: 'inferred', source: wiki('Proscorpius') }],
   },
+  MEDUSAEGRAPTUS,
 ];

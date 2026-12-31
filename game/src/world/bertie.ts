@@ -6,7 +6,7 @@ import { bertie, type BertieId, type Kind, type Living } from '../creature/berti
 import type { Flock } from '../creature/kit.ts';
 import type { ScorpionBody } from '../creature/scorpions.ts';
 import type { Company } from '../game/chapter.ts';
-import { basin, bed, Day, drifts, GIANT, Herd, husk, inland, LAGOON, layOut, Lodgers, LURKER, Raider, screened, Siege, Strandings, TOP, Vigil, type Event, type Fellow, type How, type Husk, type Lagoon, type Mode, type Prey } from '../game/lagoon.ts';
+import { basin, bed, Day, drifts, GIANT, Herd, husk, inland, LAGOON, layOut, Lodgers, LURKER, POOLS, Raider, screened, Siege, Strandings, TOP, Vigil, type Event, type Fellow, type How, type Husk, type Lagoon, type Mode, type Prey } from '../game/lagoon.ts';
 import type { Diet } from '../game/needs.ts';
 import type { Body } from './apart.ts';
 import { away, wanderer } from './bodies.ts';
@@ -18,6 +18,8 @@ import type { Danger } from './shoal.ts';
 import { Solids, type Bulk } from './solid.ts';
 import { Storm } from './storm.ts';
 import type { Floor, Terrain } from './terrain.ts';
+import { Kit } from '../creature/kit.ts';
+import { beds, brushweed, Garden, rooted, shaped } from './garden.ts';
 import { maskTexture, mudTexture, rippleTexture } from './textures.ts';
 import { waterColor, type Climate } from './water.ts';
 import { mode } from '../game/mode.ts';
@@ -213,16 +215,19 @@ export class LagoonCompany implements Company {
   }
 }
 
-export function buildBertie(terrain: Terrain, density: number, size: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: LagoonCompany; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number; warm: number; fall: number; overcast: number; moon: number } } {
+export function buildBertie(terrain: Terrain, density: number, size: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: LagoonCompany; garden: Garden; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number; warm: number; fall: number; overcast: number; moon: number } } {
   const group = new THREE.Group(), low = density < 1, lagoon = layOut(), solids = new Solids(), obstacles: Obstacle[] = [], rand = rng(11);
   // Mounds never move, so they are laid out once.
   const heaps = bertie('mound', lagoon.mounds.length, low ? 0.26 : 0.5), one = heaps.animal(); heaps.troupe.room = 0; group.add(heaps.troupe.mesh);
   lagoon.mounds.forEach((m, i) => { const y = bed(m.x, m.z) - 0.6, size = m.r / 0.47; one.length = size; one.place(m.x, y, m.z, m.yaw); one.update(1 / 60); const w = one.pose.world, tall = clamp(m.h / (size * 0.25), 0.8, 1.7); for (let b = 0; b < one.pose.shape.bones; b++) { const o = b * 12; for (let k = 4; k < 7; k++) w[o + k] *= tall; } heaps.troupe.show(i, one.pose); const R = (m.r * m.r + m.h * m.h) / (2 * m.h); solids.add(m.x, m.z, [m.x, y + m.h - R, m.z, R]); obstacles.push({ x: m.x, z: m.z, r: m.r * 0.8, wide: m.r, h: m.h, top: y + m.h, slim: false }); });
   // The first small plants stand where the mud stays wet, right at the edge of the water.
-  const plants = low ? 26 : 54, green = bertie('cooksonia', plants, low ? 0.25 : 0.5), stems = Array.from({ length: plants }, () => green.animal()); green.troupe.room = 0; group.add(green.troupe.mesh);
+  const plants = low ? 40 : 90, green = bertie('cooksonia', plants, low ? 0.25 : 0.5), stems = Array.from({ length: plants }, () => green.animal()); green.troupe.room = 0; group.add(green.troupe.mesh);
   stems.forEach((s, i) => { let x = 0, z = 0; for (let k = 0; k < 400; k++) { const c = Math.floor(i / 5), wide = 190; x = ((c * 0.381966) % 1) * 1100 - 550 + (rand() - 0.5) * wide * 0.25; for (z = 480; z < LAGOON && bed(x, z) < TOP - 5; z += 2); z += (rand() - 0.35) * 14; if (Math.hypot(x, z) < LAGOON + 40) break; } s.length = 9 + rand() * 9; s.place(x, bed(x, z) - 0.2, z, rand() * 6.283); s.update(1 / 60); green.troupe.show(i, s.pose); });
+  // Brushes of green seaweed, holding on round the foot of the mounds and in beds on the open shelf, but not in the hollows, which turn to brine.
+  const garden = new Garden(terrain), hold = lagoon.mounds.filter((m) => basin(m.x, m.z) < 0.5), weeds = beds(4201, { clumps: low ? 330 : 520, each: [2, 8], apart: 8, size: [4, 11], mostly: 1.4, tilt: 0.3, at: (r, i) => { const a = r() * 6.283; if (i % 5 < 3) { const m = hold[Math.floor(r() * hold.length)], d = m.r + 3 + r() * 4; return [m.x + Math.sin(a) * d, m.z + Math.cos(a) * d]; } const d = Math.sqrt(r()) * LAGOON * 0.95, x = Math.sin(a) * d, z = Math.cos(a) * d; return inland(x, z) > -190 || basin(x, z) > 0.3 ? null : [x, z]; }, ok: (x, z) => lagoon.mounds.every((m) => Math.hypot(m.x - x, m.z - z) > m.r * 0.98) && POOLS.every((p) => Math.hypot(p.x - x, p.z - z) > p.r * 1.15) });
+  garden.add([1, 2, 3].map((s) => shaped(brushweed(new Kit(low ? 0.5 : 1), s))), rooted([0.42, 0.4, 0.3], 1, 12), low ? 108 : 220, weeds, { id: 'medusaegraptus', shadow: !low }); group.add(garden.group);
   const lid = surface(size); group.add(lid); const company = new LagoonCompany(terrain, solids, lagoon, low), S = company.storm; let sunk = 0;
-  return { group, obstacles, solids, company,
-    update(eye, me) { company.scale = me.scale; const top = company.level; lid.position.set(me.position.x, top, me.position.z); eye.y = Math.min(eye.y, top - 4 - me.scale * 2); if (Math.hypot(me.position.x, me.position.z) > 260 && me.position.z > 200) stems.forEach((s, i) => { if (Math.hypot(s.x - eye.x, s.z - eye.z) < 420) { s.update(1 / 60); green.troupe.show(i, s.pose); } }); sunk = basin(me.position.x, me.position.z); },
+  return { group, obstacles, solids, company, garden,
+    update(eye, me) { company.scale = me.scale; garden.update(eye, me, clamp(170 + 80 * me.scale, 190, 420)); const top = company.level; lid.position.set(me.position.x, top, me.position.z); eye.y = Math.min(eye.y, top - 4 - me.scale * 2); if (Math.hypot(me.position.x, me.position.z) > 260 && me.position.z > 200) stems.forEach((s, i) => { if (Math.hypot(s.x - eye.x, s.z - eye.z) < 420) { s.update(1 / 60); green.troupe.show(i, s.pose); } }); sunk = basin(me.position.x, me.position.z); },
     weather() { const D = company.day, m = clamp(S.murk * 1.5), night = D.night; return { murk: m * 0.88, dark: clamp(S.dark * 0.55 + night * 0.56 + sunk * 0.2 * (1 - night) + D.glow * 0.14), roar: S.roar * 0.55, x: S.x * S.push * 7, z: S.z * S.push * 7, warm: D.glow * 0.72 * (1 - night), fall: m * 1.5, overcast: Math.max(night * 0.9, D.glow * 0.45, sunk * 0.35), moon: night }; } };
 }
