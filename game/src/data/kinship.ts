@@ -1,0 +1,95 @@
+import type { Creature } from './creatures.ts';
+
+/**
+ * Who is related to whom, for an evolution tree that can grow as periods are added. Nothing on the screen shows it yet.
+ *
+ * Every animal hangs from one branch, and every branch from an older one, up to `animals`. A new period only needs a line per animal,
+ * and a branch where none fits. Relatives are never listed by hand: they follow from the tree (see `relatives`).
+ *
+ * `unsure` marks a place that scientists still argue about, or that rests on little. A tree should draw it as a broken line and say why.
+ * The sources were found through PubMed, or are the ones the creature database already gives. Branches without either follow the usual textbook order.
+ */
+export interface Placed { /** The branch it grows from. */ from: string; /** Why this place is not certain. */ unsure?: string; source?: [label: string, url: string] }
+export interface Branch extends Placed { name: string; /** In everyday words. */ plain: string }
+
+export const ROOT = 'animals';
+export const BRANCHES: Record<string, Branch> = {
+  animals: { from: '', name: 'Animalia', plain: 'All animals' },
+  sponges: { from: 'animals', name: 'Porifera', plain: 'Sponges' },
+  jellyfish: { from: 'animals', name: 'Medusozoa', plain: 'Jellyfish and their kin' },
+  twosided: { from: 'animals', name: 'Bilateria', plain: 'Animals with a left and a right side' },
+
+  // The branch with the starfish and the fish.
+  deuterostomes: { from: 'twosided', name: 'Deuterostomia', plain: 'Starfish, acorn worms, fish and us' },
+  echinoderms: { from: 'deuterostomes', name: 'Echinodermata', plain: 'Starfish, sea lilies and sea urchins' },
+  halfchordates: { from: 'deuterostomes', name: 'Hemichordata', plain: 'Acorn worms and graptolites' },
+  chordates: { from: 'deuterostomes', name: 'Chordata', plain: 'Animals with a stiff rod along the back' },
+  vertebrates: { from: 'chordates', name: 'Vertebrata', plain: 'Fish and all animals with a backbone' },
+
+  // The branch with the snails and the bristle worms.
+  spiralians: { from: 'twosided', name: 'Spiralia', plain: 'Snails, clams, lamp shells and bristle worms' },
+  bristleworms: { from: 'spiralians', name: 'Annelida', plain: 'Bristle worms and earthworms' },
+  molluscs: { from: 'spiralians', name: 'Mollusca', plain: 'Snails, clams and squid' },
+  headfeet: { from: 'molluscs', name: 'Cephalopoda', plain: 'Squid, octopus and nautiluses' },
+  lampshells: { from: 'spiralians', name: 'Brachiopoda', plain: 'Lamp shells' },
+
+  // The branch of the animals that shed their skin.
+  moulters: { from: 'twosided', name: 'Ecdysozoa', plain: 'Animals that shed their skin' },
+  mudworms: { from: 'moulters', name: 'Priapulida and kin', plain: 'Burrowing worms with a toothed snout' },
+  legged: { from: 'moulters', name: 'Panarthropoda', plain: 'Moulting animals with legs' },
+  velvetworms: { from: 'legged', name: 'Onychophora and kin', plain: 'Velvet worms and their early relatives' },
+  jointed: { from: 'legged', name: 'Arthropoda and kin', plain: 'Animals with jointed legs, and their early relatives' },
+  radiodonts: { from: 'jointed', name: 'Radiodonta', plain: 'Anomalocaris and its relatives' },
+  arthropods: { from: 'jointed', name: 'Euarthropoda', plain: 'Insects, spiders, crabs, trilobites and their kin' },
+  trilobitelike: { from: 'arthropods', name: 'Artiopoda', plain: 'Trilobites and their soft-shelled relatives', unsure: 'Whether they stand closer to the spiders or to the insects and crabs is still argued about.' },
+  trilobites: { from: 'trilobitelike', name: 'Trilobita', plain: 'Trilobites' },
+  spiderkin: { from: 'arthropods', name: 'Chelicerata and kin', plain: 'Spiders, scorpions, horseshoe crabs and sea scorpions' },
+  jawed: { from: 'arthropods', name: 'Mandibulata and kin', plain: 'Arthropods with jaws: insects, crabs and centipedes' },
+  shieldbearers: { from: 'jawed', name: 'Hymenocarina', plain: 'Early arthropods under a folded shield' },
+  crustaceans: { from: 'jawed', name: 'Crustacea and kin', plain: 'Crabs, shrimps and their early relatives' },
+};
+
+const AGNOSTID: Placed['source'] = ['Moysiuk and Caron, 2019', 'https://doi.org/10.1098/rspb.2018.2314'], HABELIA: Placed['source'] = ['Aria and Caron, 2017', 'https://doi.org/10.1186/s12862-017-1088-7'];
+const BRADORIIDS: Placed['source'] = ['Hou and others, 2010', 'https://doi.org/10.1098/rspb.2009.2194'], STEMS: Placed['source'] = ['Haug and others, 2010', 'https://doi.org/10.1016/j.asd.2010.01.005'];
+const BRADORIID = 'A 2010 study put the bradoriids beside the crustaceans. Few of them keep their soft parts, so this may change.', EARLY = 'It left the line to the crustaceans before their last shared ancestor. In which order these small animals branched off is not certain.';
+
+/** The branch each animal grows from, including the ones that lived far away. */
+export const KIN: Record<string, Placed> = {
+  // Burgess Shale
+  olenoides: { from: 'trilobites' }, elrathina: { from: 'trilobites' }, sidneyia: { from: 'trilobitelike' },
+  ottoia: { from: 'mudworms' }, pikaia: { from: 'chordates', unsure: 'It is a side branch near the start of the chordates. Exactly where it splits off is still argued about.', source: ['Mussini and others, 2024', 'https://doi.org/10.1016/j.cub.2024.05.026'] },
+  anomalocaris: { from: 'radiodonts' }, cambroraster: { from: 'radiodonts' }, opabinia: { from: 'jointed' },
+  marrella: { from: 'jawed', unsure: 'A 2025 study of a relative puts its family near the first arthropods with jaws. Earlier work placed it elsewhere.', source: ['Liu and others, 2025', 'https://doi.org/10.1038/s41598-025-03544-0'] },
+  waptia: { from: 'shieldbearers' }, canadaspis: { from: 'shieldbearers' }, sanctacaris: { from: 'spiderkin', source: HABELIA },
+  metaspriggina: { from: 'vertebrates' }, hallucigenia: { from: 'velvetworms', source: ['Smith and Caron, 2015', 'https://doi.org/10.1038/nature14573'] },
+  wiwaxia: { from: 'spiralians', unsure: 'It has features of the molluscs and of the bristle worms, and may be close to the ancestor of both.', source: ['Zhang and others, 2015', 'https://doi.org/10.1038/srep14810'] },
+  haplophrentis: { from: 'spiralians', unsure: 'A 2017 study found it close to the lamp shells. Others see hyoliths as relatives of the molluscs.', source: ['Moysiuk and others, 2017', 'https://doi.org/10.1038/nature20804'] },
+  burgessomedusa: { from: 'jellyfish' }, liangshanella: { from: 'crustaceans', unsure: BRADORIID, source: BRADORIIDS },
+  // Chengjiang
+  haikouichthys: { from: 'vertebrates' }, yunnanozoon: { from: 'vertebrates', unsure: 'It has been placed in several very different groups. A 2022 study calls it one of the oldest relatives of the animals with a backbone.' },
+  fuxianhuia: { from: 'jawed', unsure: 'Its brain and jaws hint at the arthropods with jaws. Others place it before the split between those and the spiders.', source: ['Strausfeld and others, 2025', 'https://doi.org/10.1038/s41467-025-62849-w'] },
+  amplectobelua: { from: 'radiodonts' }, isoxys: { from: 'jointed', source: ['Zhang and others, 2023', 'https://doi.org/10.1098/rspb.2023.0335'] },
+  leanchoilia: { from: 'spiderkin', unsure: 'Its great front limbs may be the forerunners of the fangs of spiders. Others place it before the spiders split off.', source: ['Liu and others, 2020', 'https://doi.org/10.1016/j.cub.2020.05.085'] },
+  eoredlichia: { from: 'trilobites' }, kunmingella: { from: 'crustaceans', unsure: BRADORIID, source: BRADORIIDS },
+  cricocosmia: { from: 'mudworms', unsure: 'Its group is placed near the burrowing worms, or near the start of all animals that shed their skin.' },
+  diandongia: { from: 'lampshells' }, omnidens: { from: 'legged', unsure: 'Only its mouth and front limbs are known. They hint at a relative of the first arthropods.' }, leptomitus: { from: 'sponges' },
+  // Kinnekulle. The unknown hunter is made up, so it has no place here.
+  henningsmoenicaris: { from: 'crustaceans', unsure: EARLY, source: STEMS }, cambropachycope: { from: 'crustaceans', unsure: EARLY, source: STEMS }, oelandocaris: { from: 'crustaceans', unsure: EARLY, source: STEMS }, martinssonia: { from: 'crustaceans', unsure: EARLY, source: STEMS },
+  hesslandona: { from: 'crustaceans', source: STEMS }, rehbachiella: { from: 'crustaceans', unsure: 'It may be an early relative of the fairy shrimps, but that is not certain.' }, skara: { from: 'crustaceans' },
+  agnostus: { from: 'trilobitelike', unsure: 'A 2019 study makes the agnostids the sister group of the other trilobites. Others saw them as early relatives of the crustaceans.', source: AGNOSTID },
+  // Ohio
+  isotelus: { from: 'trilobites' }, flexicalymene: { from: 'trilobites' }, megalograptus: { from: 'spiderkin' }, treptoceras: { from: 'headfeet' }, endocerid: { from: 'headfeet' }, oenonites: { from: 'bristleworms' },
+  promopalaeaster: { from: 'echinoderms' }, carneyella: { from: 'echinoderms' }, cyclonema: { from: 'molluscs' }, ambonychia: { from: 'molluscs' }, rafinesquina: { from: 'lampshells' }, graptolites: { from: 'halfchordates' },
+  // Far away
+  isotelusrex: { from: 'trilobites' }, pentecopterus: { from: 'spiderkin' }, aegirocassis: { from: 'radiodonts' }, astraspis: { from: 'vertebrates' }, sacabambaspis: { from: 'vertebrates' },
+  promissum: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' },
+};
+/** Animals in the database that no scientist can place, because they are made up. */
+export const UNPLACED = ['shadow'];
+
+/** The branches from this animal down to the root, nearest first. */
+export function lineage(id: string): string[] { const out: string[] = []; for (let b = KIN[id]?.from; b && !out.includes(b); b = BRANCHES[b]?.from) out.push(b); return out; }
+/** Its closest relatives among these animals, and the branch they share. */
+export function relatives(id: string, among: Pick<Creature, 'id'>[]): { branch: string; ids: string[] } | null {
+  for (const branch of lineage(id)) { const ids = among.map((c) => c.id).filter((x) => x !== id && lineage(x).includes(branch)); if (ids.length) return { branch, ids }; } return null;
+}

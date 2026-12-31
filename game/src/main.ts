@@ -11,12 +11,14 @@ import { Terrain } from './world/terrain.ts';
 import { drifted } from './world/bounds.ts';
 import { wrapAngle } from './core/noise.ts';
 import { texturesReady } from './world/textures.ts';
-import { marineSnow, Silt, Water } from './world/water.ts';
+import { marineSnow, Silt, skylight, Water } from './world/water.ts';
 import { Flock } from './creature/kit.ts';
 import { Descent } from './ui/descent.ts';
 import { Shrink } from './ui/shrink.ts';
 import { Timeline } from './ui/timeline.ts';
 import { PLACES } from './data/places.ts';
+import { SHELVES } from './data/record.ts';
+import { FossilRecord } from './ui/record.ts';
 import { AFTER, BLOOM, rising } from './data/tours.ts';
 import { Teller } from './ui/teller.ts';
 import type { Flourish } from './ui/flourish.ts';
@@ -56,19 +58,29 @@ async function main(): Promise<void> {
   /** If the machine cannot keep up, lowers the resolution in steps before anything else. */
   const ease = (real: number) => { if (++frames > 60 && document.visibilityState === 'visible') { slow = slow * 0.97 + real * 0.03; if (slow > 24 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.85); renderer.setPixelRatio(ratio); resize(); slow = 12; frames = 0; } } };
 
+  const journal = new Journal(saved.journal);
+  const fossils: Record<string, { id: string; length: number; scar: number; young?: number }> = saved.fossils && typeof saved.fossils === 'object' ? Object.fromEntries(Object.entries(saved.fossils as Record<string, any>).filter(([, v]) => v?.length > 0).map(([k, v]) => [k, { id: k, length: Number(v.length), scar: k === 'olenoides' ? Number(v.scar) || 0 : 0, young: Number(v.young) || 0 }])) : {};
+  // Every animal of every place, from the title. Only the levels whose animals are looked at are loaded.
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; let reading = () => false; const ready = new Set<string>();
+  const studio = new Studio(renderer, quality, canvas, () => record.staged || reading());
+  const record = new FossilRecord(journal, (id) => !!fossils[id], async (id, level) => { if (!ready.has(level)) { const p = await PERIODS[level as PeriodId].load(); if (!ready.has(level)) { ready.add(level); studio.add(p.models(preset.texture / 2), skylight(renderer, p.climate)); } } await breathe(); await breathe(); studio.show(id); await texturesReady(); });
+  /** The animal asked for along with a place. Once its sea is there it is chosen at once. */
+  let wish = params.get('as') ?? '', take = (animal: string) => { wish = animal; };
+  const marks = () => title?.mark(Object.fromEntries(SHELVES.map((s) => [s.place, s.players.filter((id) => fossils[id]).length])));
+  record.onToggle = (open) => { if (title) title.covered = open; }; record.onVisit = (place, animal) => { record.toggle(false); take(animal); title!.visit(place); };
+
   // The title is the Earth through time, and the sea is only built once a place is chosen. An address that names a period goes straight to its sea.
   let title: Timeline | null = null, era = chosenPeriod(saved.period); const home = () => Object.entries(PLACES).find(([, p]) => p.level === era)![0];
   /** Another place is another sea, so the page starts afresh and only ever holds one of them. */
-  let keep = () => { /* nothing to save yet */ }; const travel = (id: string, from = '') => { if (PLACES[id].level === era) return; keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from']) to.searchParams.delete(k); to.searchParams.set('place', id); if (from) to.searchParams.set('from', from); location.href = to.href; };
+  let keep = () => { /* nothing to save yet */ }; const travel = (id: string, from = '') => { if (PLACES[id].level === era) return; keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from', 'as']) to.searchParams.delete(k); to.searchParams.set('place', id); if (wish) to.searchParams.set('as', wish); if (from) to.searchParams.set('from', from); location.href = to.href; };
   if (params.has('title') || !(params.has('period') || params.has('straight') || manual)) {
-    const t = title = new Timeline(renderer, quality, canvas), named = params.get('place') ?? '', pick = Object.hasOwn(PLACES, named); (window as any).primordial = { title }; space(true);
+    const t = title = new Timeline(renderer, quality, canvas), named = params.get('place') ?? '', pick = Object.hasOwn(PLACES, named); (window as any).primordial = { title, record, studio }; space(true); marks();
     const picked = new Promise<string>((r) => { t.onChoose = r; }); await t.begin(pick ? named : home(), pick ? 'pick' : 'sweep');
-    let then = performance.now(); if (!manual) renderer.setAnimationLoop((now: number) => { const real = now - then; then = now; t.update(Math.min(0.05, real / 1000)); t.render(); ease(real); });
+    let then = performance.now(); if (!manual) renderer.setAnimationLoop((now: number) => { const real = now - then; then = now; const dt = Math.min(0.05, real / 1000); if (!record.open) { t.update(dt); t.render(); } else if (record.staged && !t.hold) studio.render(dt); ease(real); });
     era = PLACES[pick ? named : await picked].level; t.onChoose = (id) => travel(id);
   }
   const period = await PERIODS[era].load(); $('where').textContent = `${period.where}, about ${PERIODS[era].ago}`; $('calm').hidden = !period.calm;
   $('choose').innerHTML = Object.entries(period.kinds).map(([id, k]) => `<button data-id="${id}"><b><i>${k.name}</i></b><span>${k.blurb}</span><small></small></button>`).join('');
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.08, 1300);
   await progress('Laying down mud', 0.15); const terrain = new Terrain(preset.texture, period.floor); scene.add(terrain.mesh);
@@ -101,14 +113,13 @@ async function main(): Promise<void> {
     halted = controls.paused = on; document.body.classList.toggle('paused', on); $('menu').inert = !on; $('hud').inert = on; unsure(); if (on) { store(); $('resume').focus(); } else canvas.focus();
   };
 
-  const journal = new Journal(saved.journal), hud = new Hud();
+  const hud = new Hud();
   // Saves from the first build held only the trilobite's life.
   const lives: Record<string, any> = saved.lives && typeof saved.lives === 'object' ? { ...saved.lives } : saved.life ? { olenoides: saved.life } : {};
   const sea: Sea<any> = { community, terrain, silt, rocks: growth.obstacles, near: within(period.near.edge, period.near.current), far: within(period.far.edge, period.far.current), solids: growth.solids, controls, hud, sound, journal, texture: preset.texture / 2, calm: saved.calm === true,
     clear: (b) => { const A = b.anatomy, S = b.size, p = b.position; for (let i = 0; i < 20; i++) { const r = growth.solids.brace(p, b.yaw, A.half * S, A.width * S, p.y - 0.6 * S, p.y + 1.1 * S); if (r.fits) { b.yaw = r.yaw; b.place(p.x, p.z, b.yaw); return true; } b.yaw = r.yaw; } return false; } };
   const KINDS = period.kinds, made = new Map<string, Chapter<any>>(); let steps = 0;
-  const guide = new Guide(journal, period.creatures, period.faraway), studio = new Studio(renderer, quality, period.models(preset.texture / 2), scene.environment, canvas, () => guide.open);
-  const fossils: Record<string, { id: string; length: number; scar: number; young?: number }> = saved.fossils && typeof saved.fossils === 'object' ? Object.fromEntries(Object.entries(saved.fossils as Record<string, any>).filter(([, v]) => v?.length > 0).map(([k, v]) => [k, { id: k, length: Number(v.length), scar: k === 'olenoides' ? Number(v.scar) || 0 : 0, young: Number(v.young) || 0 }])) : {};
+  const guide = new Guide(journal, period.creatures, period.faraway); reading = () => guide.open; if (!ready.has(era)) { ready.add(era); studio.add(period.models(preset.texture / 2), scene.environment); }
   // Saves from before there were periods hold one animal, from the Cambrian.
   const animals: Record<string, string> = saved.animals && typeof saved.animals === 'object' ? { ...saved.animals } : saved.animal ? { cambrian: saved.animal } : {};
   /** Places whose opening has been watched. */
@@ -131,11 +142,13 @@ async function main(): Promise<void> {
     for (const [el, label] of [['swim', c.buttons.swim], ['dig', c.buttons.dig], ['moult', c.buttons.action], ['dash', c.buttons.dash]]) { $(el).textContent = label; $(el).hidden = !label; }
     canvas.setAttribute('aria-label', `${CREATURES.find((x) => x.id === id)!.name} in ${period.sea}`); describe();
   };
-  choose(Object.hasOwn(KINDS, animals[era] ?? '') ? animals[era] : period.first);
+  const first = Object.hasOwn(KINDS, wish) ? wish : animals[era]; choose(Object.hasOwn(KINDS, first ?? '') ? first : period.first); wish = '';
+  if (params.has('as')) { const to = new URL(location.href); to.searchParams.delete('as'); history.replaceState(null, '', to); }
+  take = (animal) => { if (!Object.hasOwn(KINDS, animal)) wish = animal; else if (animal !== play.id) choose(animal); };
   $('choose').onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && b.dataset.id !== play.id) choose(b.dataset.id!); };
   const ending = period.ending?.(sea, scene, water, renderer, quality, preset.texture / 2, canvas);
   if (ending) {
-  ending.onFound = (r) => { fossils[r.id] = r; store(); };
+  ending.onFound = (r) => { fossils[r.id] = r; marks(); store(); };
   ending.onBack = () => { if (guide.open) { $('closebook').focus(); return; } play.begin(); canvas.focus(); };
   ending.onOver = () => { const l = play.life; l.stage = l.eaten = l.deaths = l.scar = l.legacy = 0; play.leave(); lives[play.id] = null; made.get(play.id)?.root.removeFromParent(); made.delete(play.id); controls.enabled = false; document.body.classList.remove('playing', 'card'); choose(play.id); store(); $('start').focus(); };
   guide.hasFossil = (id) => !!fossils[id]; guide.onFossil = (id) => { if (fossils[id]) ending.show(fossils[id]); };
@@ -166,8 +179,9 @@ async function main(): Promise<void> {
   const shrink = new Shrink(renderer, quality, () => scene.environment); let adrift = false;
   const teller = new Teller(); let blooming: Flourish | null = null, bloomed = 0, bloomOver = () => { /* set while it plays */ };
   /** The globe of the title, made when it is first needed. */
-  const earth = () => { if (!title) { title = new Timeline(renderer, quality, canvas); title.onChoose = (id) => travel(id); } return title; };
+  const earth = () => { if (!title) { title = new Timeline(renderer, quality, canvas); title.onChoose = (id) => travel(id); marks(); } return title; };
   const tick = (dt: number) => {
+    if (record.open) return;
     if (descent.running) { descent.update(dt); return; }
     if (shrink.running) { shrink.update(dt); return; }
     if (blooming) { bloomed += dt; const { long, age, words } = BLOOM, part = Math.min(1, bloomed / long); blooming.set(part); teller.tell(age[0] + (age[1] - age[0]) * part, words, bloomed); if (part >= 1) bloomOver(); return; }
@@ -219,14 +233,14 @@ async function main(): Promise<void> {
   void descent.prepare(period.place).catch(() => { /* Start tries again */ });
   $('change').onclick = () => { pause(false); store(); play.leave(); controls.enabled = false; document.body.classList.remove('playing', 'card'); if (!play.life.alive) play.begin(); $('fresh').hidden = false; describe(); $('start').focus(); };
 
-  const draw = (dt: number) => { if (descent.running) descent.render(); else if (shrink.running) shrink.render(); else if (blooming) blooming.render(); else if (title?.showing) title.render(); else if (ending?.inRock) ending.render(dt); else if (ending?.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };
+  const draw = (dt: number) => { if (record.open) { if (record.staged && !title?.hold) studio.render(dt); } else if (descent.running) descent.render(); else if (shrink.running) shrink.render(); else if (blooming) blooming.render(); else if (title?.showing) title.render(); else if (ending?.inRock) ending.render(dt); else if (ending?.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };
   let last = performance.now();
   const frame = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000), real = now - last; last = now; tick(dt); draw(dt);
     ease(real);
   };
   if (!manual) renderer.setAnimationLoop(frame);
-  (window as any).primordial = { apart, bodies, get title() { return title; }, get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, descent, shrink, community, guide, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
+  (window as any).primordial = { apart, bodies, get title() { return title; }, get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, descent, shrink, community, guide, record, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
 }
 
 main().catch((e) => { console.error(e); document.body.classList.add('failed'); $('status').textContent = 'This browser could not start the 3D view. Try the latest Chrome, Edge or Safari.'; });

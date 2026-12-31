@@ -26,7 +26,9 @@ The Cambrian sea is 8 m across for the small animals and 16 m for *Anomalocaris*
 
 The other animals live by their own needs (`game/src/game/needs.ts` and `hunting.ts`). They get hungry and tired, look for mud or water with food in it, use it up and move on, rest, and hunt each other. A hunter goes for you first. Once you have hidden or got away it swims or walks off and goes after somebody else, and when it has just eaten it leaves you alone for a while. Which animal eats what follows the fossils where they say something, and the database marks the rest as our guess.
 
-Each life is saved separately, with the food eaten so far; dying costs half of what was eaten since the last growth. A new start faces the nearest meal, and an arrow points to it until the animal has eaten twice. `P` or `Escape` pauses. A creature database fills in as you meet animals. It has 18 animals for the Burgess Shale, nine for Sweden, 12 for China and nine for the Ordovician, and each entry says what is fossil evidence, what is inferred and what is our guess. Thirteen of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
+Each life is saved separately, with the food eaten so far; dying costs half of what was eaten since the last growth. A new start faces the nearest meal, and an arrow points to it until the animal has eaten twice. `P` or `Escape` pauses. A creature database fills in as you meet animals. It has 18 animals for the Burgess Shale, nine for Sweden, 12 for China and 12 for the Ordovician, and each entry says what is fossil evidence, what is inferred and what is our guess. Thirteen of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
+
+The Fossil Record, on the title page, brings all of these together: every animal by time and place, the ones not met yet as outlines, and a page for each with the living animal (`game/src/ui/record.ts`). A finished life lies as a fossil on the timeline. `game/src/data/record.ts` lists the places and who can be played there, and `game/src/data/kinship.ts` holds who is related to whom, with the branches that are not certain marked, for an evolution tree later on. Nothing on the screen shows that yet.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)
 - `game/src/periods/`: one file per level, loaded only when it is played
@@ -55,6 +57,8 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 `game/tools/descent.cjs` takes pictures of the opening, and `check` with it tries the Start, Skip and replay buttons. `game/tools/earth.py` makes the maps for it. Add `?straight` to the address to start without the globe and the opening. `game/tools/apart.cjs cambrian olenoides` counts how often animals are inside each other, with and without the step in `game/src/world/apart.ts` that keeps them apart.
 
 `game/tools/title.cjs` takes pictures of the title page at any time, and `check` with it drags the line, picks places and goes back out. `game/tools/timeline.py` makes its maps. A new place needs an entry in `game/src/data/places.ts`, which puts it on the globe and on the line, and its map from `earth.py`.
+
+`game/tools/record.cjs` takes pictures of the Fossil Record, and `check` with it uses it as a player would. `node tools/cards.cjs`, run in `game`, draws the small pictures of the animals; run it when one is added or changes its look (`cambrian ids=waptia` for a single one).
 
 `game/tools/legacy.cjs` plays the last chapter of every grown animal, or of the ones named after a folder for its pictures (add `calm`, `idle`, `phone` or `quick`).
 
