@@ -1,5 +1,5 @@
 // Plays a whole life in the lagoon at Passage Gulf by itself, to check that it can be finished and is neither too easy nor too hard.
-// Usage: node tools/bertie.cjs [careless|clumsy|lazy] [stage] [seconds of real time]. A lazy player only holds keys and never steers.
+// Usage: node tools/bertie.cjs [careless|clumsy|lazy] [calm] [stage] [seconds of real time]. A lazy player only holds keys and never steers.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 (async () => {
   const rest = process.argv.slice(2), mode = rest.find((x) => /^(careless|clumsy|lazy)$/.test(x)) ?? '', from = Number(rest.find((x) => /^\d$/.test(x)) ?? 0), max = Number(rest.find((x) => /^\d\d+$/.test(x)) ?? 50) * 1000, root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -7,10 +7,10 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
     const page = await b.newPage({ viewport: { width: 500, height: 300 } }); page.on('pageerror', (e) => console.log('pageerror', e.stack)); page.on('console', (m) => m.type() === 'error' && console.log('error', m.text().slice(0, 300))); await page.goto(`http://127.0.0.1:${srv.address().port}/?straight&manual&webgl&quality=low&period=bertie`); await page.waitForSelector('body.ready, body.failed', { timeout: 120000 });
-    await page.evaluate(([from]) => {
-      const P = window.primordial, l = P.play.life; l.stage = from; l.length = l.now.length; P.play.begin(true); document.body.classList.add('playing'); P.controls.enabled = true; Object.assign(window, { T: 0, down: new Set(), log: [], last: -1, was: '', near: { hunted: 0, bites: 0, hidden: 0 }, stuck: { t: 0, x: 0, z: 0, off: 0 }, queue: [], quietest: 0, lull: 0 });
+    await page.evaluate(([from, calm]) => {
+      const P = window.primordial, l = P.play.life; P.play.sea.calm = calm; l.stage = from; l.length = l.now.length; P.play.begin(true); document.body.classList.add('playing'); P.controls.enabled = true; Object.assign(window, { T: 0, down: new Set(), log: [], last: -1, was: '', near: { hunted: 0, bites: 0, hidden: 0 }, stuck: { t: 0, x: 0, z: 0, off: 0 }, queue: [], quietest: 0, lull: 0 });
       window.keys = (want) => { for (const k of down) if (!want.includes(k)) { dispatchEvent(new KeyboardEvent('keyup', { code: k })); down.delete(k); } for (const k of want) if (!down.has(k)) { dispatchEvent(new KeyboardEvent('keydown', { code: k })); down.add(k); } };
-    }, [from]);
+    }, [from, rest.includes('calm')]);
     const start = Date.now(); let out;
     do out = await page.evaluate(([mode]) => { const careless = mode === 'careless', clumsy = mode === 'clumsy', lazy = mode === 'lazy';
       const P = window.primordial, C = P.community, DT = 1 / 30, until = Date.now() + 1500, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

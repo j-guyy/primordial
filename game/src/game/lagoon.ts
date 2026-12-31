@@ -259,6 +259,7 @@ export class Vigil {
 export const CHARGES = 3;
 export class Siege {
   phase: 'none' | 'gather' | 'circle' | 'charge' | 'after' | 'won' = 'none'; t = 0; charges = 0; private side = 1; private a = 0; long = 11;
+  /** How many others have to be round about one that is safe. The crowd gets more ragged with every charge, and the giant pickier. */ get need(): number { return 2 + Math.min(2, this.charges); }
   begin(done = 0): void { this.phase = 'gather'; this.t = 0; this.charges = done; }
   stop(): void { this.phase = 'none'; }
   /** Moves the giant round the crowd. Returns what has just begun. */
