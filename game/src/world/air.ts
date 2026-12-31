@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { cameraPosition, exp, float, mix, normalWorldGeometry, output, positionWorld, smoothstep, texture, time, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { cameraPosition, exp, float, mix, normalWorldGeometry, output, positionWorld, smoothstep, texture, time, uniform, vec2, vec3, vec4, Fn, reference } from 'three/tsl';
 import { damp } from '../core/noise.ts';
 import { maskTexture } from './textures.ts';
 import { TIDE } from './tide.ts';
@@ -54,7 +54,7 @@ export class Air {
     const breath = mix(veil, mistLight, steam.div(steam.add(plain).max(1e-5))), throughAir = (c: any) => c.mul(left).add(breath.mul(left.oneMinus())), seen = (output as any).rgb; let out: any = throughAir(seen);
     if (water) { const kept = exp((vec3 as any)(...water.fade).mul(dist.mul(wet as any)).negate()) as any, body = (vec3 as any)(...water.color).mul(mix(float(1), float(0.4), dark)).mul(night.mul(0.95).oneMinus()), throughWater = (c: any) => c.mul(kept).add(body.mul(kept.oneMinus())); out = inside(a).select(throughWater(throughAir(seen)), throughAir(throughWater(seen))); }
     scene.fogNode = vec4(out, (output as any).a); scene.environment = skylight(renderer, climate); scene.environmentIntensity = climate.fill;
-    const { sun, lamp } = this; sun.castShadow = true; sun.shadow.mapSize.setScalar(shadowSize); sun.shadow.radius = 3; sun.shadow.normalBias = 0.04; sun.shadow.bias = -0.0004; lamp.castShadow = false; scene.add(this.heavenly, sun, sun.target, lamp, lamp.target);
+    const { sun, lamp } = this; sun.castShadow = true; sun.shadow.mapSize.setScalar(shadowSize); sun.shadow.radius = 3; (sun.shadow as any).filterNode = softEdge; sun.shadow.normalBias = 0.04; sun.shadow.bias = -0.0004; lamp.castShadow = false; scene.add(this.heavenly, sun, sun.target, lamp, lamp.target);
   }
   /** Moves the sun. */
   aim(way: RGB): void { this.dir.set(...way).normalize(); toSun.value.copy(this.dir); }
@@ -71,4 +71,6 @@ export class Air {
     this.level = damp(this.level, this.lampOn ? 1 : 0, 4, dt); this.lamp.intensity = this.level * 6 * C.lamp * Math.pow(8 * scale, 1.1); this.lamp.position.copy(camera.position); this.lamp.target.position.copy(focus);
   }
 }
+/** Soft edges of shadows. three.js turns its five looks by another angle at every point of the screen, which shows as dots on pale ground. These lie on a fixed ring. */
+const softEdge = (Fn as any)(({ depthTexture, shadowCoord, shadow }: any) => { const step = vec2(1).div(reference('mapSize', 'vec2', shadow) as any) as any, look = (x: number, y: number) => (texture(depthTexture, shadowCoord.xy.add(step.mul(vec2(x, y)))) as any).compare(shadowCoord.z); return look(0, 0).add(look(1.4, 0.5)).add(look(-0.5, 1.4)).add(look(-1.4, -0.5)).add(look(0.5, -1.4)).mul(0.2); });
 const LOW = new THREE.Color(1, 0.52, 0.24), MOON = new THREE.Color(0.5, 0.66, 1);

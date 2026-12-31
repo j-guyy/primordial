@@ -6,13 +6,16 @@ import { palaeocharinusPlan, Palaeocharinus } from './rhynie-tarbid.ts';
 import { Crussolum, crussolumPlan } from './rhynie-centipede.ts';
 import { Rhyniella, rhyniellaPlan } from './rhynie-springtail.ts';
 import { Heterocrania, heterocraniaPlan } from './rhynie-euthy.ts';
+import { Protacarus, protacarusPlan } from './rhynie-mite.ts';
+import { Eophalangium, eophalangiumPlan } from './rhynie-harvestman.ts';
+import { Giant, giantPlan } from './rhynie-giant.ts';
 import { Crawler, dice, type Plan } from './rhynie-walk.ts';
 
 /**
- * The animals of the Rhynie chert, Scotland, 407 million years ago: the trigonotarbid that is played, the centipede that hunts it, a springtail to catch, and a
- * euthycarcinoid of the pools. What fossils show and what we chose is said beside each. All of them can stand on any surface: see rhynie-walk.ts.
+ * The animals of the Rhynie chert, Scotland, 407 million years ago: the trigonotarbid that is played, the centipede that hunts it, a springtail to catch, a
+ * euthycarcinoid of the pools, a mite that lives in crowds, a harvestman whose young climb the stems, and a large trigonotarbid without a name. What fossils show and what we chose is said beside each. All of them can stand on any surface: see rhynie-walk.ts.
  */
-export type RhynieId = 'palaeocharinus' | 'crussolum' | 'rhyniella' | 'heterocrania';
+export type RhynieId = 'palaeocharinus' | 'crussolum' | 'rhyniella' | 'heterocrania' | 'protacarus' | 'eophalangium' | 'giant';
 export interface RhynieAnimal { readonly pose: Pose; length: number; /** 1 for the youngest, 0 when grown. */ youth: number; x: number; y: number; z: number; ahead: V3; up: V3; feed: number; reach: number; crouch: number; tuck: number; jump: number; grip: number; groom: number; swim: number; search: number; tumble: number; readonly speed: number; readonly ride: number; readonly planted: boolean[]; /** Its limbs and the bones of its body, for the checks. */ readonly plan: Plan; place(p: V3, ahead?: V3, up?: V3): void; update(dt: number, foot?: (p: V3) => V3): void }
 export interface RhynieKind { troupe: Troupe; animal(): RhynieAnimal }
 
@@ -22,6 +25,9 @@ const KINDS: Record<RhynieId, Entry> = {
   crussolum: { plan: crussolumPlan, look: { grain: 0.35, roughness: 0.44, scale: 0.22, tiles: 6 }, make: (s: Shape) => new Crussolum('crussolum', s, crussolumPlan) },
   rhyniella: { plan: rhyniellaPlan, look: { grain: 0.3, roughness: 0.3, scale: 0.26, tiles: 9 }, make: (s: Shape) => new Rhyniella('rhyniella', s, rhyniellaPlan) },
   heterocrania: { plan: heterocraniaPlan, look: { grain: 0.4, roughness: 0.36, scale: 0.25, tiles: 6 }, make: (s: Shape) => new Heterocrania('heterocrania', s, heterocraniaPlan) },
+  protacarus: { plan: protacarusPlan, look: { grain: 0.2, roughness: 0.26, scale: 0.08, tiles: 6 }, make: (s: Shape) => new Protacarus('protacarus', s, protacarusPlan) },
+  eophalangium: { plan: eophalangiumPlan, look: { grain: 0.4, roughness: 0.48, scale: 0.3, tiles: 4 }, make: (s: Shape) => new Eophalangium('eophalangium', s, eophalangiumPlan) },
+  giant: { plan: giantPlan, look: { grain: 0.6, roughness: 0.42, scale: 0.55, tiles: 3.4 }, make: (s: Shape) => new Giant('giant', s, giantPlan) },
 };
 export const rhynieIds = Object.keys(KINDS) as RhynieId[];
 

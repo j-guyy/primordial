@@ -1,4 +1,5 @@
 import { RHYNIE_ANIMALS } from '../data/rhynie.ts';
+import { ChertEnding } from '../game/chert-ending.ts';
 import { PalaeocharinusLife } from '../game/palaeocharinus-life.ts';
 import { PALAEOCHARINUS_STAGES, THICKET } from '../game/thicket.ts';
 import { RHYNIE_AIR } from '../world/rhynie-air.ts';
@@ -16,4 +17,5 @@ export const rhynieLevel: Period = {
   floor: RHYNIE_FLOOR, climate: RHYNIE_AIR, silt: { count: 160, color: 0xb8a684 }, near: { edge: THICKET, current: 0 }, far: { edge: THICKET, current: 0 }, first: 'palaeocharinus', creatures: RHYNIE_ANIMALS, calm: true, size: (l) => `${l} mm`,
   kinds: { palaeocharinus: { make: PalaeocharinusLife, stages: PALAEOCHARINUS_STAGES, name: 'Palaeocharinus', blurb: 'A cousin of spiders, 4 mm long. A stem is your web: hold on, feel who walks below, and drop on them.', verb: 'walk' } },
   grow: (terrain, _silt, preset) => buildThicket(terrain, preset.density, preset.texture), models: () => rhynieModels(),
+  ending: (sea, scene, _water, renderer, quality, _texture, canvas) => new ChertEnding(sea, renderer, quality, canvas, scene),
 };

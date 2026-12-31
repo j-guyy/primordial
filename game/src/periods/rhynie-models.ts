@@ -30,4 +30,7 @@ export const rhynieModels = (): Record<RhynieId, () => Model> => ({
   crussolum: turning('crussolum', { long: 6, act: (t) => ({ search: on(Math.sin(t * 0.6) - 0.2), reach: on(Math.sin(t * 0.6 - 2) - 0.8), grip: on(Math.sin(t * 0.6 - 2.5) - 0.8) }) }),
   rhyniella: turning('rhyniella', { size: 5.5, act: (t) => ({ feed: on(Math.sin(t * 1.26 + 0.6) - 0.6), jump: on(0.4 - hop(t)) * on(hop(t)), tumble: hop(t) * Math.PI * 2 }), high: (t) => 2.4 * hop(t) * (1 - hop(t)) }),
   heterocrania: turning('heterocrania', { long: 6, act: (t) => ({ swim: on(Math.sin(t * 0.5 - 1)) }) }),
+  protacarus: turning('protacarus', { act: (t) => ({ feed: on(Math.sin(t * 1.1 + 0.5) - 0.4) }) }),
+  eophalangium: turning('eophalangium', { long: 2.1, size: 7, act: (t) => ({ search: on(Math.sin(t * 0.7 - 1) - 0.2), feed: on(Math.sin(t * 0.7 + 1.6) - 0.5) }) }),
+  giant: turning('giant', { long: 5.4, size: 5, act: (t) => ({ search: on(Math.sin(t * 0.7 + 0.4) - 0.3), reach: on(Math.sin(t * 0.7 - 1.7) - 0.6), grip: on(Math.sin(t * 0.7 - 2.3) - 0.6), feed: on(Math.sin(t * 0.7 - 3) - 0.6) }) }),
 });

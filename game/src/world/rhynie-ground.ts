@@ -1,7 +1,9 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionGeometry, positionWorld, sin, smoothstep, texture, varying, vec2, vec3, vec4 } from 'three/tsl';
-import { clamp, fbm, lerp, rng, smooth } from '../core/noise.ts';
+import { attribute, cameraPosition, cameraViewMatrix, float, mix, normalView, normalWorld, normalWorldGeometry, positionGeometry, positionWorld, sin, smoothstep, texture, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { clamp, fbm, lerp, noise2, rng, smooth } from '../core/noise.ts';
 import { damp, ground, heat, peat, sinter } from '../game/rhynie-land.ts';
+import { SUNLIT } from './air.ts';
+import { sub, unit, type V3 } from './footing.ts';
 import { maskTexture, mudTexture } from './textures.ts';
 import type { Floor } from './terrain.ts';
 import { TIDE } from './tide.ts';
@@ -68,23 +70,92 @@ function hotGround(size: number): THREE.MeshStandardNodeMaterial {
 }
 export const RHYNIE_FLOOR: Floor = { size: 160, cells: 400, deep: 0.8, heap: 0.4, height: ground, material: hotGround, span: 2600, coarse: 13 };
 
+interface Heights { height(x: number, z: number): number }
+/** A closed lump: how far out its skin lies each way. Its light comes from that shape and not from its flat faces, so that a few faces are enough. */
+function lump(detail: number, r: (d: V3) => number): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, at = (d: V3): V3 => { const u = unit(d), k = r(u); return [u[0] * k, u[1] * k, u[2] * k]; };
+  for (let i = 0; i < p.count; i++) { const d = unit([p.getX(i), p.getY(i), p.getZ(i)]), a = unit(Math.abs(d[1]) > 0.8 ? [0, d[2], -d[1]] : [d[2], 0, -d[0]]), b: V3 = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]], e = 0.05, off = (v: V3, k: number): V3 => at([d[0] + v[0] * k, d[1] + v[1] * k, d[2] + v[2] * k]), u = sub(off(a, e), off(a, -e)), w = sub(off(b, e), off(b, -e)); let m = unit([u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]); if (m[0] * d[0] + m[1] * d[1] + m[2] * d[2] < 0) m = [-m[0], -m[1], -m[2]]; p.setXYZ(i, ...at(d)); n.setXYZ(i, ...m); }
+  g.deleteAttribute('uv'); return g;
+}
+/** A grain of quartz: a ball worn flat on a dozen sides, with rounded edges between them. */
+const quartzShape = (seed: number) => { const r = rng(seed), flats = Array.from({ length: 12 }, () => [...unit([r() - 0.5, r() - 0.5, r() - 0.5]), 0.7 + 0.28 * r()]); return (d: V3): number => { let s = 0.5; for (const f of flats) s += Math.max(0, (d[0] * f[0] + d[1] * f[1] + d[2] * f[2]) / f[3]) ** 11; return s ** (-1 / 11); }; };
+/** A crumb of peat: rotted scraps stuck together. */
+const crumbShape = (d: V3): number => 0.66 + 0.2 * Math.sin(d[0] * 5.1 + 2 * Math.sin(d[1] * 4 + 1)) * Math.sin(d[2] * 4.6 + d[1] * 3) + 0.13 * Math.sin(d[1] * 11 + d[0] * 6) * Math.sin(d[2] * 12 + 2) + 0.12 * Math.abs(d[0]);
+
+/**
+ * How a loose bit takes the light. Quartz lets it through: it glows on the side away from the sun, and its middle shows the dark ground behind it.
+ * Peat drinks it. Both are dark and shiny where they stand in the damp.
+ */
+function loosely(kind: 'quartz' | 'crumb' | 'shred'): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ side: kind === 'shred' ? THREE.DoubleSide : THREE.FrontSide }), t = varying(attribute('tone', 'vec4')) as N, sit = varying(attribute('sit', 'vec4')) as N, g = positionGeometry as N, seed = sit.z.mul(40) as N, up = (positionWorld.y as N).sub(sit.x), foot = smoothstep(sit.y.mul(0.5).add(0.05), float(0), up).mul(sit.w.mul(0.6).add(0.4)) as N, see = (positionWorld as N).sub(cameraPosition).normalize() as N, sun = SUNLIT.way as N, n = (normalWorld as N).normalize() as N;
+  if (kind === 'shred') {
+    // Threads run along it, and it is torn where it ends.
+    const thread = sin(g.x.mul(95).add(seed)).mul(0.5).add(0.5).mul(sin(g.x.mul(41).add(g.z.mul(2.2)).add(seed.mul(1.7))).mul(0.5).add(0.5)) as N, rot = sin(g.z.mul(5.3).add(seed)).mul(sin(g.x.mul(16).add(g.z.mul(2.1)).add(seed.mul(2)))).mul(0.5).add(0.5) as N, end = sin(g.x.mul(67).add(seed)).mul(0.11).add(sin(g.x.mul(23).sub(seed)).mul(0.09)).add(0.8) as N;
+    m.colorNode = vec4(t.rgb.mul(thread.mul(0.75).add(0.55)).mul(mix(float(0.5), float(1.15), rot)).mul(mix(float(1), float(0.45), foot)), smoothstep(end.add(0.02), end.sub(0.02), g.z.abs())); m.alphaTest = 0.5; m.roughnessNode = mix(float(0.88), float(0.4), foot); m.normalNode = (normalView as N).add((vec3 as N)(thread.sub(0.4).mul(0.5), rot.sub(0.5).mul(0.3), 0)).normalize(); m.emissiveNode = t.rgb.mul(vec3(1.3, 1, 0.55)).mul(see.dot(sun).max(0).pow(2).mul(0.5).add(0.06)).mul(SUNLIT.on).mul(thread.mul(0.6).add(0.3)); return m;
+  }
+  const a = (sin as N)(g.yzx.mul(7.3).add(seed)) as N, b = (sin as N)(g.zxy.mul(15.7).add(a.mul(1.6)).add(seed.mul(1.3))) as N;
+  if (kind === 'crumb') { const c = (sin as N)(g.xyz.mul(37).add(b.mul(2))) as N, pit = a.x.mul(b.y).add(b.z.mul(c.x).mul(0.6)).mul(0.5).add(0.5) as N; m.colorNode = vec4(t.rgb.mul(smoothstep(0.1, 0.95, pit).mul(1.35).add(0.25)).mul(mix(float(1), float(0.45), foot)), 1); m.roughnessNode = mix(float(0.95), float(0.45), foot); m.normalNode = (normalView as N).add(b.mul(0.26)).add(c.mul(0.2)).normalize(); return m; }
+  // Little clouds and cracks inside, a stain of iron in its hollows, and shallow chips in its skin.
+  const cloud = a.x.mul(a.y).add(b.z.mul(0.5)).mul(0.5).add(0.5).clamp(0, 1) as N, core = n.dot(see).abs() as N, stain = smoothstep(0.72, 0.95, b.x.mul(0.5).add(0.5)) as N, clear = t.w as N;
+  const skin = mix(t.rgb.mul(1.12), t.rgb.mul(vec3(0.85, 0.55, 0.3)), stain.mul(0.4).mul(clear)).mul(cloud.mul(0.2).add(0.87)) as N, deep = t.rgb.mul(vec3(0.62, 0.45, 0.27)).mul(cloud.mul(0.5).add(0.45)) as N;
+  m.colorNode = vec4((mix(skin, deep, core.mul(core).mul(clear)) as N).mul(mix(float(1), float(0.4), foot)), 1); m.roughnessNode = mix(mix(float(0.5), float(0.3), clear), float(0.1), foot); m.normalNode = (normalView as N).add(a.mul(0.05)).add(b.mul(0.06)).normalize();
+  m.emissiveNode = t.rgb.mul(vec3(1.15, 0.95, 0.65)).mul(see.dot(sun).max(0).pow(2).mul(core.oneMinus().mul(0.5).add(0.12)).add(n.dot(sun).mul(-0.5).add(0.5).mul(0.13))).mul(cloud.mul(0.6).add(0.5)).mul(clear.mul(0.7).add(0.3)).mul(SUNLIT.on); return m;
+}
+
 /** What lies loose on the ground round the eye: grains of sand, crumbs of peat and shreds of stem. It always lies in the same places. */
 export class Loose {
-  readonly group = new THREE.Group(); private rows: { mesh: THREE.InstancedMesh; tone: THREE.InstancedBufferAttribute }[]; private terrain: { height(x: number, z: number): number }; private last = new THREE.Vector3(1e9, 0, 0); private reach: number; private gap: number;
-  constructor(terrain: { height(x: number, z: number): number }, density: number) {
-    this.terrain = terrain; this.reach = density < 0.7 ? 34 : 52; this.gap = density < 0.7 ? 1.9 : 1.5; const most = Math.ceil((2 * this.reach / this.gap + 2) ** 2);
-    const grit = (seed: number): THREE.BufferGeometry => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position as THREE.BufferAttribute, r = rng(seed), at = new Map<string, number>(); for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(2)} ${p.getY(i).toFixed(2)} ${p.getZ(i).toFixed(2)}`, f = at.get(k) ?? at.set(k, 0.8 + 0.34 * r()).get(k)!; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.85, p.getZ(i) * f); } g.computeVertexNormals(); return g; };
-    // A shred of stem: a short split tube, frayed at its ends.
-    const shred = (): THREE.BufferGeometry => { const g = new THREE.PlaneGeometry(1, 2, 3, 6), p = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const a = p.getX(i) * 2.6, y = p.getY(i); p.setXYZ(i, Math.sin(a) * 0.09 * (1.15 - 0.4 * y * y) + 0.12 * Math.sin(y * 1.7), Math.cos(a) * 0.08 + 0.06 * Math.sin(y * 2.3), y + (Math.abs(y) > 0.9 ? 0.2 * Math.sin(a * 5) : 0)); } g.computeVertexNormals(); return g; };
-    this.rows = [[grit(3), false], [shred(), true]].map(([g, plant]) => { const geo = g as THREE.BufferGeometry, tone = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute; geo.setAttribute('tone', tone); const m = new THREE.MeshStandardNodeMaterial({ side: plant ? THREE.DoubleSide : THREE.FrontSide }), t = varying(attribute('tone', 'vec4')) as N, g3 = positionGeometry as N; m.colorNode = vec4(t.rgb.mul(plant ? sin(g3.x.mul(60)).mul(0.18).add(0.9) : g3.y.mul(0.3).add(0.85)), 1); m.roughnessNode = t.w; const mesh = new THREE.InstancedMesh(geo, m, most); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.count = 0; mesh.name = plant ? 'shreds' : 'grains'; this.group.add(mesh); return { mesh, tone }; });
+  readonly group = new THREE.Group(); private rows: { mesh: THREE.InstancedMesh; tone: THREE.InstancedBufferAttribute; sit: THREE.InstancedBufferAttribute }[]; private terrain: Heights; private last = new THREE.Vector3(1e9, 0, 0); private reach: number; private gap: number; private close: number;
+  constructor(terrain: Heights, density: number) {
+    const low = density < 0.7; this.terrain = terrain; this.reach = low ? 34 : 52; this.gap = low ? 1.9 : 1.5; this.close = low ? 11 : 20; const most = Math.ceil((2 * this.reach / this.gap + 2) ** 2), worn = quartzShape(3);
+    // A shred of stem: a short split tube.
+    const shred = (): THREE.BufferGeometry => { const g = new THREE.PlaneGeometry(1, 2, 4, 7), p = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const a = p.getX(i) * 2.6, y = p.getY(i); p.setXYZ(i, Math.sin(a) * 0.1 * (1.1 - 0.35 * y * y + 0.12 * Math.sin(y * 6)) + 0.12 * Math.sin(y * 1.7), Math.cos(a) * 0.08 + 0.05 * Math.sin(y * 2.3) + 0.02 * Math.sin(y * 9 + a), y); } g.computeVertexNormals(); g.deleteAttribute('uv'); return g; };
+    // The same grain with many faces and with few, for near the eye and further off.
+    this.rows = ([['grains', lump(low ? 2 : 4, worn), 'quartz'], ['grains, further off', lump(1, worn), 'quartz'], ['crumbs', lump(low ? 2 : 4, crumbShape), 'crumb'], ['shreds', shred(), 'shred']] as const).map(([name, geo, kind]) => { const live = () => new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute, tone = live(), sit = live(); geo.setAttribute('tone', tone); geo.setAttribute('sit', sit); const mesh = new THREE.InstancedMesh(geo, loosely(kind), most); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.count = 0; mesh.name = name; this.group.add(mesh); return { mesh, tone, sit }; });
   }
   update(eye: THREE.Vector3): void {
-    if (Math.hypot(eye.x - this.last.x, eye.z - this.last.z) < 4) return; this.last.copy(eye); const { reach: R, gap: G } = this, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), n = [0, 0], a = new THREE.Vector3(), s = new THREE.Vector3();
+    if (Math.hypot(eye.x - this.last.x, eye.z - this.last.z) < 3) return; this.last.copy(eye); const { reach: R, gap: G } = this, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), n = this.rows.map(() => 0), a = new THREE.Vector3(), s = new THREE.Vector3();
     for (let j = Math.floor((eye.z - R) / G); j <= (eye.z + R) / G; j++) for (let i = Math.floor((eye.x - R) / G); i <= (eye.x + R) / G; i++) {
       const h = (k: number) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); }, x = (i + h(1)) * G, z = (j + h(2)) * G, d = Math.hypot(x - eye.x, z - eye.z); if (d > R) continue; const drift = fbm(x / 9 + 700, z / 9 + 700, 2, 5), pick = h(3); if (pick > smooth(0.3, 0.7, drift) * 1.05) continue;
-      const white = sinter(x, z), rich = peat(x, z), kind = h(4) < 0.1 + 0.3 * rich * (1 - white) ? 1 : 0, row = this.rows[kind], size = kind ? 0.5 + 1.7 * h(5) ** 2 : 0.15 + 0.36 * h(5) ** 2.5, fade = smooth(R, R * 0.72, d), y = this.terrain.height(x, z); if (n[kind] >= row.mesh.instanceMatrix.count) continue;
-      q.setFromEuler(e.set(h(6) * (kind ? 0.5 : 6), h(7) * 6.28, h(8) * (kind ? 0.5 : 6))); m.compose(a.set(x, y + size * (kind ? 0.08 : 0.25), z), q, s.set(size * fade, size * fade * (kind ? 1 : 0.6 + 0.4 * h(11)), size * fade * (kind ? 1 : 0.65 + 0.5 * h(12)))); row.mesh.setMatrixAt(n[kind], m); const wet = y < 2.5 ? 0.68 : 0.88, crumb = h(9) < 0.04 + 0.34 * rich, k = h(10), c = kind ? [lerp(0.06, 0.3, k), lerp(0.034, 0.19, k), lerp(0.016, 0.085, k)] : crumb && white < 0.5 ? [0.07 + 0.09 * k, 0.038 + 0.055 * k, 0.02 + 0.022 * k] : white > 0.5 ? [0.6 + 0.15 * k, 0.57 + 0.15 * k, 0.5 + 0.15 * k] : k > 0.6 ? [0.5, 0.42, 0.3] : [0.17 + 0.3 * k, 0.1 + 0.24 * k, 0.045 + 0.15 * k]; row.tone.setXYZW(n[kind], c[0] * wet, c[1] * wet, c[2] * wet, kind || crumb ? 0.85 : 0.5); n[kind]++;
+      const white = sinter(x, z), rich = peat(x, z), plant = h(4) < 0.1 + 0.3 * rich * (1 - white), crumb = !plant && h(9) < 0.04 + 0.34 * rich && white < 0.5, y = this.terrain.height(x, z), kind = plant ? 3 : crumb ? 2 : Math.hypot(d, eye.y - y) < this.close ? 0 : 1, row = this.rows[kind], size = plant ? 0.5 + 1.7 * h(5) ** 2 : (crumb ? 1.15 : 1) * (0.15 + 0.36 * h(5) ** 2.5), fade = smooth(R, R * 0.72, d); if (n[kind] >= row.mesh.instanceMatrix.count) continue;
+      q.setFromEuler(e.set(h(6) * (plant ? 0.3 : 6), h(7) * 6.28, h(8) * (plant ? 0.5 : 6))); m.compose(a.set(x, y + size * (plant ? 0.06 : 0.22), z), q, s.set(size * fade, size * fade * (plant ? 1 : 0.64 + 0.4 * h(11)), size * fade * (plant ? 1 : 0.7 + 0.45 * h(12)))); row.mesh.setMatrixAt(n[kind], m);
+      const k = h(10), wet = damp(x, z), c = plant ? [lerp(0.06, 0.3, k), lerp(0.034, 0.19, k), lerp(0.016, 0.085, k)] : crumb ? [0.05 + 0.08 * k, 0.027 + 0.048 * k, 0.014 + 0.02 * k] : white > 0.5 ? [0.5 + 0.12 * k, 0.48 + 0.12 * k, 0.43 + 0.11 * k] : k > 0.55 ? [0.5, 0.44, 0.34] : k > 0.3 ? [0.44, 0.3, 0.15] : [0.24 + 0.4 * k, 0.15 + 0.3 * k, 0.08 + 0.2 * k], dim = 1 - 0.25 * wet;
+      // Glassy and clear, or milky.
+      row.tone.setXYZW(n[kind], c[0] * dim, c[1] * dim, c[2] * dim, white > 0.5 ? 0.15 : 0.25 + 0.75 * h(13)); row.sit.setXYZW(n[kind], y, size * fade, h(14), wet); n[kind]++;
     }
-    this.rows.forEach((r, k) => { r.mesh.count = n[k]; r.mesh.instanceMatrix.needsUpdate = true; r.tone.needsUpdate = true; });
+    this.rows.forEach((r, k) => { r.mesh.count = n[k]; r.mesh.visible = n[k] > 0; r.mesh.instanceMatrix.needsUpdate = r.tone.needsUpdate = r.sit.needsUpdate = true; });
+  }
+}
+
+/** Something that the soil lies up against: the line it follows over the ground, and how far out its skin is at a given height there. One point stands for something upright. */
+export interface Rest { line: V3[]; radii: number[]; high: number; wide: number; seed: number }
+/**
+ * Soil that wind, rain and small feet have heaped up against whatever lies or stands on the ground, so that nothing ends in a straight cut. It is made of the
+ * ground's own stuff, which only asks where it is, so no seam shows. Worked out for what is near the eye, and kept.
+ */
+export class Banks {
+  readonly mesh: THREE.Mesh; private cells = new Map<string, Rest[]>(); private kept = new Map<Rest, { at: number[]; out: number[]; idx: number[] }>(); private terrain: Heights; private last = new THREE.Vector3(1e9, 0, 0); private pos: THREE.BufferAttribute; private nor: THREE.BufferAttribute; private index: THREE.BufferAttribute; private static readonly CELL = 30; private static readonly REACH = 62;
+  constructor(terrain: Heights, size: number, rests: Rest[], room = 14000) {
+    this.terrain = terrain; for (const r of rests) { const m = r.line[r.line.length >> 1], k = `${Math.floor(m[0] / Banks.CELL)} ${Math.floor(m[2] / Banks.CELL)}`, l = this.cells.get(k); if (l) l.push(r); else this.cells.set(k, [r]); }
+    const g = new THREE.BufferGeometry(), live = (n: number) => new THREE.BufferAttribute(new Float32Array(room * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.pos = live(3)); g.setAttribute('normal', this.nor = live(3)); g.setAttribute('dug', new THREE.BufferAttribute(new Float32Array(room), 1)); g.setIndex(this.index = new THREE.BufferAttribute(new Uint16Array(room * 6), 1).setUsage(THREE.DynamicDrawUsage)); g.setDrawRange(0, 0);
+    this.mesh = new THREE.Mesh(g, hotGround(size)); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.name = 'banks'; this.mesh.visible = false;
+  }
+  /** One heap: rows of four points each, from inside the plant down to just under the ground. */
+  private heap(r: Rest): { at: number[]; out: number[]; idx: number[] } {
+    const at: number[] = [], out: number[] = [], idx: number[] = [], H = (x: number, z: number) => this.terrain.height(x, z), row = (x: number, z: number, y: number, R: number, ox: number, oz: number, share: number, k: number): void => {
+      const g0 = H(x, z), c = Math.max(0, y - g0), n = noise2(k * 0.37 + r.seed * 90, r.seed * 50), n2 = noise2(k * 0.9 + 40, r.seed * 70 + 9), /* Where the stem lies hollow, the heap fills the gap below it. */ h = share * smooth(R * 2.4, R * 1.6, c) * (r.high * (0.3 + 1.3 * n) + Math.max(0, c - R * 0.9)), w = r.wide * (0.35 + 0.9 * n2) + h * 0.8, foot = Math.sqrt(Math.max(0, R * R - (c - h) ** 2)), ring = (d: number, up: number) => { const px = x + ox * d, pz = z + oz * d; at.push(px, H(px, pz) + up, pz); };
+      ring(Math.max(0, foot - 0.25 * R), h * 1.15 + 0.05); ring(foot + 0.12 * w, h * 0.72); ring(foot + 0.45 * w, h * 0.24); ring(foot + w, -0.12); };
+    if (r.line.length === 1) { const [x, y, z] = r.line[0], n = 13; for (let i = 0; i <= n; i++) { const a = ((i % n) / n) * TAU; row(x, z, y, r.radii[0], Math.cos(a), Math.sin(a), 1, 20 * noise2(Math.cos(a) + 5, Math.sin(a) + 5 + r.seed)); } strip(n, 0); }
+    else for (const s of [1, -1]) { const first = at.length / 3, pts: [V3, number, number, number][] = []; let far = 0; for (let i = 0; i + 1 < r.line.length; i++) { const a = r.line[i], b = r.line[i + 1], d = sub(b, a), l = Math.hypot(...d), q = Math.max(1, Math.round(l / Math.max(1.6, r.radii[i] * 0.5))), f = Math.hypot(d[0], d[2]) || 1; for (let k = 0; k < q + (i + 2 === r.line.length ? 1 : 0); k++) { const t = k / q; pts.push([[a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t], lerp(r.radii[i], r.radii[i + 1], t), Math.atan2(d[2] / f, d[0] / f) + (s * Math.PI) / 2, far + l * t]); } far += l; } for (const [p, R, a, v] of pts) row(p[0], p[2], p[1], R, Math.cos(a), Math.sin(a), smooth(0, R * 1.6, Math.min(v, far - v)), v + s * 500 + 600); strip(pts.length - 1, first); }
+    function strip(n: number, first: number): void { for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const a = first + i * 4 + j, b = a + 1, c = a + 4, d = c + 1; idx.push(a, c, b, b, c, d); } }
+    // Light from the heap's own slope, which runs out into that of the ground.
+    for (let i = 0; i < at.length; i += 3) out.push(0, 0, 0); for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3], u = [at[b] - at[a], at[b + 1] - at[a + 1], at[b + 2] - at[a + 2]], v = [at[c] - at[a], at[c + 1] - at[a + 1], at[c + 2] - at[a + 2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], k = n[1] < 0 ? -1 : 1; if (k < 0) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]]; for (const q of [a, b, c]) for (let j = 0; j < 3; j++) out[q + j] += n[j] * k; }
+    for (let i = 0; i < at.length; i += 3) { const x = at[i], z = at[i + 2], e = 0.5, g = unit([H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)]), n = unit([out[i], out[i + 1], out[i + 2]]), k = [0.1, 0.3, 0.75, 1][(i / 3) % 4]; const f = unit([lerp(n[0], g[0], k), lerp(n[1], g[1], k), lerp(n[2], g[2], k)]); out[i] = f[0]; out[i + 1] = f[1]; out[i + 2] = f[2]; } return { at, out, idx };
+  }
+  update(eye: THREE.Vector3): void {
+    if (Math.hypot(eye.x - this.last.x, eye.z - this.last.z) < 5) return; this.last.copy(eye); const C = Banks.CELL, R = Banks.REACH, P = this.pos.array as Float32Array, N = this.nor.array as Float32Array, I = this.index.array as Uint16Array, near: [number, Rest][] = []; let v = 0, k = 0;
+    for (let j = Math.floor((eye.z - R - 40) / C); j <= (eye.z + R + 40) / C; j++) for (let i = Math.floor((eye.x - R - 40) / C); i <= (eye.x + R + 40) / C; i++) for (const r of this.cells.get(`${i} ${j}`) ?? []) { const d = Math.min(...r.line.map((p) => Math.hypot(p[0] - eye.x, p[2] - eye.z))); if (d < R) near.push([d, r]); }
+    // Further off a heap sinks away into the ground, so none ever comes or goes in view.
+    near.sort((a, b) => a[0] - b[0]); for (const [d, r] of near) { let h = this.kept.get(r); if (!h) this.kept.set(r, h = this.heap(r)); const n = h.at.length / 3; if (v + n > this.pos.count) break; const sink = (1 - smooth(R, R * 0.7, d)) * (r.high * 1.6 + 0.1); for (let i = 0; i < h.at.length; i++) { P[v * 3 + i] = h.at[i] - (i % 3 === 1 ? sink : 0); N[v * 3 + i] = h.out[i]; } for (const q of h.idx) I[k++] = q + v; v += n; }
+    this.mesh.geometry.setDrawRange(0, k); this.mesh.visible = k > 0; for (const [a, n] of [[this.pos, v * 3], [this.nor, v * 3], [this.index, k]] as const) { a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true; }
   }
 }

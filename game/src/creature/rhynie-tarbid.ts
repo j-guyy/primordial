@@ -126,6 +126,8 @@ const build: Build = (k, b, y) => {
     }); }));
 };
 
+/** Which points of the grown model are made up, in the order in which they are drawn, for the last screen. */
+export const palaeocharinusMade = (detail: number): number[] => { const k = new BoneKit(detail); build(k, new Bones(), 0); return k.geometry().userData.made as number[]; };
 const made = (() => { build(new BoneKit(0.05), new Bones(), 0); build(new BoneKit(0.05), new Bones(), 1); return true; })();
 export const palaeocharinusPlan: Plan = { build, limbs, trunk: made ? last : 0, shell: [BONES.shield, ...RINGS.slice(1).map((_, i) => BONES.rear + i)] };
 

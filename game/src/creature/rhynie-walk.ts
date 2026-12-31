@@ -46,7 +46,7 @@ export function limb(k: BoneKit, b: Bones, list: Limb[], o: Omit<Limb, 'base' | 
 export interface Plan { build: Build; limbs: Limb[]; /** The last bone that is not part of a limb. */ trunk: number; /** The bones of its body, which no leg may pass through. */ shell: number[] }
 
 /** How a kind walks. Lengths are shares of its own, and time is in seconds. */
-export interface Gait { /** Share of a round that a foot is in the air. */ swing: number; /** How far it gets in one round: standing about, and at most. */ stride: [number, number]; /** How much its stride grows with its speed. */ grow: number; /** How high a foot is lifted. */ lift: number; /** How far a foot swings out to the side, to pass its own body. */ bow?: number; /** How far a foot may be off its place while the animal stands still. */ slack: number }
+export interface Gait { /** Share of a round that a foot is in the air. */ swing: number; /** How far it gets in one round: standing about, and at most. */ stride: [number, number]; /** How much its stride grows with its speed. */ grow: number; /** How high a foot is lifted. */ lift: number; /** How far a foot swings out to the side, to pass its own body. */ bow?: number; /** How far a foot may be off its place while the animal stands still. */ slack: number; /** For legs far longer than the body: how many times further apart its steps may be than those of the others. */ leggy?: number }
 interface Foot { /** How far off the ground its swing began, after a leap. */ high: V3; /** Where it stands, or where it is while it swings. */ p: V3; from: V3; /** How far along its swing, or -1 while it stands. */ t: number; last: number; /** Where it wants to stand, looked up now and then. */ aim: V3; far: boolean; /** How much it is led by something other than walking. */ w: number; led: V3; home: V3; v: V3; /** Seconds a swing takes that is not part of the gait. */ quick: number; /** Where the body was, so that a led foot goes with it. */ last0?: V3 }
 /** The bend of a limb, and how near its foot can come to its hip. */ interface Bent extends Reach { near: number }
 const reaches = new Map<string, Bent>();
@@ -58,7 +58,7 @@ export abstract class Crawler {
   /** Lengths a second over the surface, how fast it turns, and where it is in its steps. */ speed = 0; turning = 0; gait = Math.random(); /** The same without its jump when it sets off, for whatever sways with the steps. */ protected beat = Math.random(); clock = Math.random() * 20;
   /** Feet that stand still at this moment, for the checks and for footprints. */ get planted(): boolean[] { return this.feet.map((f, i) => f.t < 0 && f.w < 0.01 && !this.plan.limbs[i].arm); }
   protected readonly feet: Foot[]; protected now = { feed: 0, reach: 0, crouch: 0, tuck: 0, jump: 0, grip: 0, groom: 0, swim: 0, search: 0 }; private was: V3 = [0, 0, 0]; private wasAhead: V3 = [0, 0, 1]; private ready = false; private tick = 0; private going = false; /** Share of its feet that have nothing to stand on. */ protected loose = 0;
-  private ground: ((p: V3) => V3) | null = null; private sag: [number, number] = [0, 0];
+  /** The nearest place to stand on, as the level gave it for this step. */ protected ground: ((p: V3) => V3) | null = null; private sag: [number, number] = [0, 0];
   /** For a long body: how far its front and its rear, `z` from the middle, stand off what is under them, so that it can bend over a hump. */
   protected gaps(z: number, dt: number): [number, number] { const L = this.length, u = unit(this.up); if (this.ground) for (const i of [0, 1] as const) { const q = add(add([this.x, this.y, this.z], u, -this.ride * L), this.ahead, (i ? -z : z) * L), d = dot(sub(q, this.ground(q)), u) / L; this.sag[i] = damp(this.sag[i], Math.abs(d) > 0.25 ? 0 : clamp(d, -0.14, 0.14), 9, dt); } return this.sag; }
   /** Height of the middle of its body over what it stands on, in lengths. */ abstract readonly ride: number; protected abstract readonly walk: Gait;
@@ -81,13 +81,14 @@ export abstract class Crawler {
   /** Where something other than walking wants this foot, in the frame of the whole body, and how much. */ protected abstract lead(l: Limb, i: number): { to: P3; w: number } | null;
   /** Where a foot hangs when there is nothing to stand on. */ protected hang(l: Limb, home: P3): P3 { return [home[0] * 0.86, home[1] * 0.75, home[2] * 0.94 - 0.03 * l.row]; }
   /** How far apart it sets its feet: 1 is as usual. */ protected spread(): number { return 1; }
+  /** Where a foot belongs just now, from its place on level ground. */ protected stance(_l: Limb, home: P3): P3 { return home; }
   /** Which way a knee points, instead of up and out. */ protected knee(_l: Limb): { way: P3; w: number } | null { return null; }
 
   private bent(l: Limb): Bent { const y = Math.round(clamp(this.youth) * 40) / 40, key = `${this.id} ${l.base} ${y}`; let r = reaches.get(key); if (!r) { const S = this.pose.shape, long = Array.from({ length: l.joints }, (_, j) => lerp(S.grown[l.first + j + 1][2], S.young[l.first + j + 1][2], y)); r = new Reach(long, l.share, l.most) as Bent; const most = r.solve(1e-4, 0).bend; let a = 0, x = 0, z = 0; long.forEach((q, j) => { a += most * l.share[j]; x += Math.cos(a) * q; z += Math.sin(a) * q; }); r.near = Math.hypot(x, z); reaches.set(key, r); } return r; }
 
   private step(dt: number, foot: (p: V3) => V3, u: V3): void {
-    const L = this.length, P = this.pose, G = this.walk, limbs = this.plan.limbs, D = Math.max(dt, 1e-3), fresh = !this.ready, y = clamp(this.youth), wide = this.spread(); let sum = 0, legs = 0, off = 0;
-    limbs.forEach((l, i) => { const F = this.feet[i], m = mix(l.home[0], l.home[1], y), h = P.out(l.rest, [m[0] * wide, m[1], m[2]]) as V3, v = sub(h, F.home); F.v = fresh || F.w > 0.5 ? [0, 0, 0] : (F.v.map((a, c) => damp(a, clamp(v[c] / D, -14 * L, 14 * L), 16, dt)) as V3); F.home = h; if (!l.arm) { sum += Math.hypot(...F.v) / L; legs++; if (F.far) off++; } });
+    const L = this.length, P = this.pose, G = this.walk, limbs = this.plan.limbs, D = Math.max(dt, 1e-3), fresh = !this.ready, y = clamp(this.youth), wide = this.spread(), big = G.leggy ?? 1; let sum = 0, legs = 0, off = 0;
+    limbs.forEach((l, i) => { const F = this.feet[i], m = mix(l.home[0], l.home[1], y), h = P.out(l.rest, this.stance(l, [m[0] * wide, m[1], m[2]])) as V3, v = sub(h, F.home); F.v = fresh || F.w > 0.5 ? [0, 0, 0] : (F.v.map((a, c) => damp(a, clamp(v[c] / D, -14 * L, 14 * L), 16, dt)) as V3); F.home = h; if (!l.arm) { sum += Math.hypot(...F.v) / L; legs++; if (F.far) off++; } });
     const quick = sum / Math.max(1, legs), moving = quick > 0.09, stride = clamp(G.stride[0] + quick * G.grow, G.stride[0], G.stride[1]), freq = moving ? clamp(quick / stride, 0.9, 16) : 0; if (moving && !this.going) { this.gait = Math.ceil(this.gait * 2) / 2 - 0.03; limbs.forEach((l, i) => { this.feet[i].last = (((this.gait + l.turn) % 1) + 1) % 1; }); } this.going = moving; // it sets off with a step
     this.speed = quick; this.loose = off / Math.max(1, legs); this.gait += dt * freq; this.beat += dt * freq;
     const air = [0, 0], aside = unit(cross(u, this.ahead)); limbs.forEach((l, i) => { if (this.feet[i].t >= 0 && !l.arm) air[l.turn % 1 < 0.5 ? 0 : 1]++; });
@@ -96,14 +97,14 @@ export abstract class Crawler {
       const phase = (((this.gait + l.turn) % 1) + 1) % 1, crossed = phase < F.last && moving; F.last = phase;
       if (!l.arm) {
         // Where it should come down: so far ahead of its place that its place passes over it halfway through its stand.
-        const left = moving ? ((1 - G.swing) * 0.5 + (F.t >= 0 ? (1 - F.t) * G.swing : 0)) / freq : 0, go = Math.hypot(...F.v) * left, cap = go > 0.32 * L ? (0.32 * L) / go : 1;
+        const left = moving ? ((1 - G.swing) * 0.5 + (F.t >= 0 ? (1 - F.t) * G.swing : 0)) / freq : 0, go = Math.hypot(...F.v) * left, cap = go > 0.32 * big * L ? (0.32 * big * L) / go : 1;
         // A swinging foot aims for where its hip will be when it lands, and less far ahead if it could not stand there.
         const want = () => { const then = F.t >= 0 && moving ? add(hip, F.v, cap * (1 - F.t) * (G.swing / freq)) : hip, rest = moving && F.t >= 0 ? (cap * (1 - F.t) * G.swing) / freq : 0, lead = left * cap - rest; for (const k of [1, 0.65, 0.3, 0]) { F.aim = foot(add(F.home, F.v, rest + lead * k)); const d = Math.hypot(...sub(F.aim, then)); F.far = d > most * 1.12; if (d < most * 0.93) return; } };
         if (fresh || F.t >= 0 || F.w > 0.01 || (this.tick + i) % 4 === 0) want();
         if (fresh) { F.p = F.aim; F.t = -1; F.w = F.far ? 1 : 0; F.led = P.out(0, this.hang(l, P.into(0, F.home))) as V3; }
         const mine = l.turn % 1 < 0.5 ? 0 : 1, wrong = Math.hypot(...sub(F.p, F.aim)) / L, soon = Math.hypot(...sub(F.p, add(hip, F.v, dt * 1.2))), d = Math.hypot(...sub(F.p, hip)), far = Math.max(d, soon), near = Math.min(d, soon);
         if (F.t < 0 && F.w < 0.3 && !F.far) {
-          const strained = far > most * 0.955 || near < r.near * L * 1.12 || (moving && wrong > (1 - G.swing) * stride + 0.2), idle = !moving && wrong > G.slack && !air[1 - mine], must = far > most * 0.985 || near < r.near * L * 1.03;
+          const strained = far > most * 0.955 || near < r.near * L * 1.12 || (moving && wrong > (1 - G.swing) * stride + 0.2 * big), idle = !moving && wrong > G.slack && !air[1 - mine], must = far > most * 0.985 || near < r.near * L * 1.03;
           const due = crossed || (moving && phase < G.swing * 0.4 && wrong > (1 - G.swing) * stride * 0.7); if (due || (strained && (moving || wrong > 0.02) && (must || air[1 - mine] < Math.max(2, legs * 0.3))) || idle) { if (strained || idle) want(); F.t = 0; F.from = F.p; F.high = sub(F.p, foot(F.p)); F.quick = strained && !due && moving ? 0.1 : 0.17; air[mine]++; }
         }
         if (F.t >= 0) {
@@ -116,7 +117,7 @@ export abstract class Crawler {
       }
       // Whatever else it is doing: feeling, grabbing, cleaning, or hanging in the air.
       const ask = this.lead(l, i), w = Math.max(ask?.w ?? 0, F.far && !l.arm ? 1 : 0, l.arm ? 1 : 0); F.w = fresh && l.arm ? 1 : damp(F.w, w, w < F.w ? 24 : 16, dt); if (F.w < 0.002) F.w = 0;
-      if (F.w > 0) { const hung = this.hang(l, P.into(0, F.home)), to = P.out(0, ask ? (F.far ? mix(hung, ask.to, ask.w) : ask.to) : hung) as V3, far = Math.hypot(...sub(F.led, to)) > L; const k = fresh || far || F.w < 0.03 ? 1 : 1 - Math.exp(-26 * dt); F.led = mix(add(F.led, sub(q0(this), F.last0 ?? q0(this))), to, k); if (!l.arm && F.w > 0.25) { F.t = -1; F.p = mix(F.p, F.far ? F.led : F.aim, fresh ? 1 : 1 - Math.exp(-14 * dt)); } }
+      if (F.w > 0) { const hung = this.hang(l, P.into(0, F.home)), to = P.out(0, ask ? (F.far ? mix(hung, ask.to, ask.w) : ask.to) : hung) as V3, far = Math.hypot(...sub(F.led, to)) > L * big; const k = fresh || far || F.w < 0.03 ? 1 : 1 - Math.exp(-26 * dt); F.led = mix(add(F.led, sub(q0(this), F.last0 ?? q0(this))), to, k); if (!l.arm && F.w > 0.25) { F.t = -1; F.p = mix(F.p, F.far ? F.led : F.aim, fresh ? 1 : 1 - Math.exp(-14 * dt)); } }
       F.last0 = q0(this); this.bend(l, P.into(l.on, F.w > 0 ? mix(F.p, F.led, F.w) : F.p), r);
     });
   }
