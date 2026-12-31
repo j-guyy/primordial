@@ -244,3 +244,9 @@ test('food survives a reload, and half of it survives a death', () => {
   l.die(); assert.equal(l.kept, 1); assert.equal(new Life(l.save()).food, 1); l.restart(); assert.equal(l.food, 1); assert.equal(l.kept, 1); l.restart(); assert.equal(l.food, 1);
   assert.equal(new Life({ stage: 0, food: 99 }).food, 4); assert.equal(new Life({ stage: 3, food: 5 }).food, 0); assert.equal(new Life({ stage: 1, eaten: 6 }).food, 0);
 });
+
+test('dying again and again at one size buys a longer safe start, until it grows', () => {
+  const l = new Life(), again = () => { l.die(); l.restart(); return l.grace; };
+  assert.equal(again(), 12); assert.equal(again(), 22); for (let i = 0; i < 9; i++) again(); assert.equal(l.grace, 52);
+  while (!l.ready) l.eat(); assert.ok(l.grow()); assert.equal(again(), 12);
+});

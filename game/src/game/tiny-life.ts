@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { Chapter, type Sea } from './chapter.ts';
 import type { Life } from './life.ts';
-import { Stalker } from './stalker.ts';
+import { PEACE, Stalker } from './stalker.ts';
 import { Air, HUNTERS, hunts, mm } from './tiny.ts';
 import { Darter, type Oars, type Pull } from '../creature/darter.ts';
 import type { Flock } from '../creature/kit.ts';
@@ -104,7 +104,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
       }
       if (m.level > level) { level = m.level; angle = Math.atan2(m.x - p.x, m.z - p.z); }
       // One hunt at a time, and a while to feed in between.
-      if (m.escaped > gone) { h.keen = got; if (!got) h.full = 0; for (const o of this.hunters) o.mind.spare(18); } // it swims off, and looks for somebody else
+      if (m.escaped > gone) { h.keen = got; if (!got) h.full = 0; for (const o of this.hunters) o.mind.spare(got ? PEACE.tiny : PEACE.escape); } // it swims off, and looks for somebody else
       if (!playing) continue;
       if (before === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(h.id, 1); hud.tip(h.id === 'shadow' ? 'A long shadow has stopped above you. Get down into the fluff and lie still, or dart aside when it comes.' : `You are being watched by ${NAMES[h.id]}. It darts straight and cannot turn: dart sideways at the last moment, or lie still in the fluff.`, 5); }
       if (m.escaped > gone && !got && life.alive) journal.learn(h.id, 2);
