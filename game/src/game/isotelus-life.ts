@@ -30,6 +30,7 @@ export class IsotelusLife extends OhioLife {
   readonly id = 'isotelus'; readonly buttons = { swim: 'Roll up', dig: 'Plough', action: 'Moult', dash: 'Hurry' }; readonly keys = 'Shift hurry, E plough, Space roll up, F moult';
   readonly player: Walker; readonly life: Life; readonly burrows: Burrows; readonly sheds: THREE.Group[] = [];
   readonly scorpions: Stalker[] = []; readonly hangers: { mind: Hangman; phase: number; act: number; escaped: number; tilt: number; yaw: number }[] = []; private flock: Flock;
+  /** A worm that it has cut off in this very moment. */ private pinned: Burrow | null = null;
   private meal: Burrow | null = null; private bites = 0; private time = 0; private unseen = 0; private hidden = false; private emerge = 0; private finish = 0; private beaten = 0; private followed = 0; private step = 0;
   /** A grown one, which nobody plays. */ override readonly herd: Grazers; protected override readonly lesson = new Lesson('isotelus'); private cut: Burrow | null = null; private gulp = 0;
   private taker: { body?: SeaScorpion; mind?: Hangman } | null = null; private rollers = 0;
@@ -100,13 +101,13 @@ export class IsotelusLife extends OhioLife {
     // Food: follow a burrow to its end.
     const speed = Math.hypot(player.velocity.x, player.velocity.z), me = { x: player.position.x, z: player.position.z, yaw: player.yaw, length: L, digging: playing && player.digging > 0.5, speed }, low = alive && player.rolled < 0.3;
     const pins = life.stage >= DIGS && push < 0.05, { out, chase } = burrows.update(dt, pins ? { ...me, digging: false } : me, this.meal, this.eye); if (chase) this.followed += dt;
-    if (out) { journal.learn('oenonites', 1); if (this.once('worm')) hud.tip('The burrow ends here, so the worm has to come out. Walk onto it to feed.', 5); }
+    if (out) { journal.learn('oenonites', 1); if (this.once('worm')) hud.tip('The burrow ends here, so the worm has to come out. Your legs hold on to it while you eat.', 5); }
     // A grown one that ploughs turns up worms. A bigger player digs straight down on one instead of chasing it.
     const plough = this.herd.grown.body.position; if (this.herd.update(dt, { x: me.x, z: me.z, height: 0, length: L, speed }, this.eye, false) && playing && life.stage >= FURROW) burrows.bare({ x: plough.x, z: plough.z, length: L * 0.5 }, 1);
-    if (pins && me.digging && low && !this.meal) { const w = burrows.comb(dt, me.x + Math.sin(me.yaw) * L * 0.2, me.z + Math.cos(me.yaw) * L * 0.2, L * 0.28); if (w) { this.cut = w; journal.learn('oenonites', 1); sea.sound.step(1.4, 0.3); if (this.once('cut')) hud.tip(`You cut the worm off. Let go of ${key('E', 'Plough')} and eat it.`, 4); } }
+    this.pinned = null; if (pins && me.digging && low && !this.meal) { const w = burrows.comb(dt, me.x + Math.sin(me.yaw) * L * 0.2, me.z + Math.cos(me.yaw) * L * 0.2, L * 0.28); if (w) { this.cut = this.pinned = w; journal.learn('oenonites', 1); sea.sound.step(1.4, 0.3); if (this.once('cut')) hud.tip('You cut the worm off, and your legs hold on to it while you eat.', 4); } }
     this.run(dt, me, low, speed);
-    if (!this.meal && low && !still && player.digging < 0.5) { this.meal = burrows.within(me.x + Math.sin(me.yaw) * L * 0.2, me.z + Math.cos(me.yaw) * L * 0.2, L * 0.36 + 0.4); this.bites = 0; if (this.meal) journal.learn('oenonites', 1); }
-    if (this.meal) { const m = this.meal; if (!low || Math.hypot(m.wx - me.x, m.wz - me.z) > L * 0.75 + 2) this.meal = null; else { m.left -= dt / 1.8; if (1 - m.left > this.bites * 0.34) { this.bites++; sea.sound.cue('eat'); } if (m.left <= 0) { burrows.eaten(m); this.meal = null; const furrow = life.stage === FURROW && Math.hypot(plough.x - me.x, plough.z - me.z) < 75; if (furrow || (life.stage === DIGS && this.cut === m)) this.lesson.used(); this.fed('oenonites', this.cut === m ? 2 : 1); this.cut = null; } } }
+    if (!this.meal && low && !still) { this.meal = out ?? this.pinned ?? burrows.within(me.x + Math.sin(me.yaw) * L * 0.2, me.z + Math.cos(me.yaw) * L * 0.2, L * 0.36 + 0.4); this.bites = 0; if (this.meal) journal.learn('oenonites', 1); }
+    if (this.meal) { const m = this.meal; if (!low || Math.hypot(m.wx - me.x, m.wz - me.z) > L * 0.75 + 2) this.meal = null; else { const hold = L * (0.2 + 0.2 * m.left); m.wx = damp(m.wx, me.x + Math.sin(me.yaw) * hold, 5, dt); m.wz = damp(m.wz, me.z + Math.cos(me.yaw) * hold, 5, dt); /* drawn in under the head */ m.left -= dt / 1.8; if (1 - m.left > this.bites * 0.34) { this.bites++; sea.sound.cue('eat'); } if (m.left <= 0) { burrows.eaten(m); this.meal = null; const furrow = life.stage === FURROW && Math.hypot(plough.x - me.x, plough.z - me.z) < 75; if (furrow || (life.stage === DIGS && this.cut === m)) this.lesson.used(); this.fed('oenonites', this.cut === m ? 2 : 1); this.cut = null; } } }
     player.feeding = damp(player.feeding, this.meal || (this.gulp -= dt) > 0 ? 1 : 0, 8, dt);
 
     // Hiding: in a dent in the mud, close against something solid, or in the murk of a storm.
