@@ -51,6 +51,8 @@ export function layOut(seed = 465): Crater {
   for (let k = 0; k < 4000 && piles.length < 46; k++) { const z = (rand() - 0.5) * 1660, s = lerp(-150, 760, rand() ** 0.9), x = lip(z) + s, size = lerp(20, 40, rand()), wide = size * lerp(2.1, 2.8, rand()); if (Math.hypot(x, z) > CRATER - 70 || WALLS.some((w) => Math.abs(s - w.s) < wide * 0.55 + 12) || piles.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + wide + 62)) continue; pile(x, z, wide, size); }
   // Single blocks on the open slope.
   for (let k = 0, n = 0; k < 7000 && n < 300; k++) { const z = (rand() - 0.5) * 1700, x = lip(z) + lerp(-420, 900, rand()), a = 5 + rand() ** 2 * 24; if (Math.hypot(x, z) > CRATER || piles.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + a + 15) || blocks.some((o) => o.pile < 0 && Math.hypot(o.x - x, o.z - z) < o.a + a + 12) || Math.hypot(x - lip(0) - 5, z + 30) < 34) continue; put(x, z, a, a * lerp(0.6, 0.95, rand()), a * lerp(0.7, 1.5, rand()), -1); n++; }
+  // Rubble that has come off the piles, too large to be walked through.
+  for (const p of piles) for (let k = 0, n = 0; k < 40 && n < 7; k++) { const t = rand() * 6.283, a = 3 + rand() ** 1.6 * 5, q = p.r + a + 4 + rand() ** 1.5 * 34, x = p.x + Math.cos(t) * q, z = p.z + Math.sin(t) * q; if (Math.hypot(x, z) > CRATER || blocks.some((o) => Math.hypot(o.x - x, o.z - z) < Math.max(o.a, o.b) + a + 5)) continue; put(x, z, a, a * lerp(0.65, 0.95, rand()), a * lerp(0.6, 1.1, rand()), -1); n++; }
   return { piles, blocks };
 }
 /** How far inside a pile a place is, in cm, or 0 if it is out in the open or above the rocks. */
