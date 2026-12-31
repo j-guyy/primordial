@@ -64,12 +64,12 @@ export const BERTIE: Creature[] = [
     id: 'mound', name: 'Microbe mounds', full: 'Thrombolites', kind: 'Built by microbes', size: 'Drawn 16 to 48 cm across', lengthCm: 34, ready: true,
     intro: 'Not an animal, and not a stone. Mats of microbes trapped mud, layer over layer, until mounds stood on the floor of the lagoon.', toObserve: LOOK, toUnderstand: 'Watch one close by for a while longer.',
     lived: [{ text: 'Mounds built by microbes are found in these rocks.', evidence: 'fossil', source: SETTING }, { text: 'Where the water is too salty for most animals to graze, microbes can still build such mounds today, as in Shark Bay in Australia.', evidence: 'inferred', source: wiki('Shark_Bay') }],
-    known: [{ text: 'How large and how close together they stood here is made up.', evidence: 'guess' }],
+    known: [{ text: 'Sea scorpions turn up in rocks with such mounds more often than chance would explain.', evidence: 'fossil', source: ['Vrazo and others, 2017', 'https://www.cambridge.org/core/product/identifier/S009483731600052X/type/journal_article'] }, { text: 'How large and how close together they stood here is made up.', evidence: 'guess' }],
   },
   {
     id: 'cooksonia', name: 'Cooksonia', full: 'Cooksonia', kind: 'One of the first land plants', size: 'A few centimetres tall. Drawn larger, so that you can see it', lengthCm: 14, ready: true,
     intro: 'A plant without leaves, flowers or real roots: only thin green stalks that fork, with a small cap of spores on each tip.', toObserve: 'Swim to the edge of the water.', toUnderstand: LOOK,
     lived: [{ text: 'Its stalks forked, and spores ripened in caps at their tips.', evidence: 'fossil', source: wiki('Cooksonia') }, { text: 'It grows here along the wet edge of the lagoon.', evidence: 'inferred', source: wiki('Bertie_Group') }],
-    known: [{ text: 'Its stalks carried water through fine tubes. All large plants that came later do that too.', evidence: 'inferred', source: wiki('Cooksonia') }, { text: 'No animal is known for certain to have lived on land here.', evidence: 'inferred' }],
+    known: [{ text: 'Its stalks carried water through fine tubes. All large plants that came later do that too.', evidence: 'inferred', source: wiki('Cooksonia') }, { text: 'Whether any animal lived among the plants here is not known. Nobody is sure if the scorpion <i>Proscorpius</i> lived in the water or beside it.', evidence: 'inferred', source: wiki('Proscorpius') }],
   },
 ];
