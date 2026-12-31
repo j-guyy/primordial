@@ -29,7 +29,7 @@ export interface Climate {
 }
 /** Deep and dim: the foot of the Burgess Shale escarpment. */
 export const DIM: Climate = {
-  below: [0.006, 0.02, 0.026], level: [0.018, 0.068, 0.082], above: [0.055, 0.2, 0.225], haze: 0.0095, absorb: [1.7, 0.92, 0.86], glow: 0.3, sun: 0x9fd8e0, sunlight: 2.1, sky: 0x6fb6bd, bounce: 0x4a3f30, skylight: 0.55, fill: 0.95,
+  below: [0.006, 0.02, 0.026], level: [0.018, 0.068, 0.082], above: [0.055, 0.2, 0.225], haze: 0.0084, absorb: [1.7, 0.92, 0.86], glow: 0.3, sun: 0x9fd8e0, sunlight: 2.1, sky: 0x6fb6bd, bounce: 0x4a3f30, skylight: 0.55, fill: 0.95,
   mirror: [[0.018, 0.02, 0.018], [0.03, 0.09, 0.105], [0.42, 0.85, 0.9]], exposure: 1.35, ripple: 0, shafts: 0, snow: [0.5, 0.62, 0.58], lamp: 1,
 };
 const below = uniform(new THREE.Vector3(...DIM.below)), level = uniform(new THREE.Vector3(...DIM.level)), above = uniform(new THREE.Vector3(...DIM.above));

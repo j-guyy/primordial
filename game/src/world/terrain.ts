@@ -189,15 +189,18 @@ function mudAndMat(size: number): THREE.MeshStandardNodeMaterial {
   const a = texture(mud, p.div(7.3)), b = texture(mud, p.mul(0.383).add(0.37).div(1.1).yx), c = texture(mud, p.div(31).add(0.2));
   const big = texture(mask, p.div(83)), mid = texture(mask, p.div(29).add(0.31).yx);
   const dug = smoothstep(0.05, 0.5, attribute('dug', 'float'));
-  // Microbial mat: a thin dark sheet with ragged edges and holes, as in Morania.
-  const sheet = smoothstep(0.47, 0.53, big.r.mul(0.7).add(mid.r.mul(0.4)).add(a.a.sub(0.5).mul(0.16)))
-    .mul(smoothstep(0.3, 0.6, mid.b.add(a.a.sub(0.45).mul(1.7)).add(b.a.sub(0.45).mul(0.9)))).mul(float(1).sub(dug));
+  // The painted patterns repeat within a metre. A slow swell that never does shifts how much mat there is and its tone, so that no two places look alike from above.
+  const wide = p.x.mul(0.021).add(p.y.mul(0.013).sin().mul(1.7)).sin().mul(p.y.mul(0.017).add(p.x.mul(0.011).add(2).sin().mul(1.3)).sin()), hue = big.g.mul(0.6).add(mid.g.mul(0.4)).add(wide.mul(0.22));
+  // Microbial mat: a thin dark sheet with ragged edges and holes, as in Morania. Round it and in its holes the mud has a thin green film.
+  const lay = big.r.mul(0.7).add(mid.r.mul(0.4)).add(a.a.sub(0.5).mul(0.16)).add(wide.mul(0.09)), bare = float(1).sub(dug), film = smoothstep(0.26, 0.56, lay.add(b.a.sub(0.5).mul(0.3))).mul(bare);
+  const sheet = smoothstep(0.46, 0.54, lay).mul(smoothstep(0.3, 0.6, mid.b.add(a.a.sub(0.45).mul(1.7)).add(b.a.sub(0.45).mul(0.9)))).mul(bare), lip = sheet.mul(sheet.oneMinus()).mul(4);
   const wet = vec3(0.105, 0.088, 0.066), dry = vec3(0.2, 0.172, 0.132), deep = vec3(0.06, 0.056, 0.05);
   const tone = a.a.mul(0.5).add(b.a.mul(0.3)).add(big.g.mul(0.35));
-  let mudColor = mix(wet, dry, smoothstep(0.3, 0.85, tone)).mul(mid.a.mul(0.35).add(0.82));
-  mudColor = mix(mudColor, deep, dug.mul(0.7));
-  const mat = mix(vec3(0.018, 0.034, 0.03), vec3(0.06, 0.075, 0.042), smoothstep(0.35, 0.8, b.a));
-  m.colorNode = vec4(mix(mudColor, mat, sheet.mul(0.92)).mul(hollow(a.b)).mul(hollow(b.b, 0.7)), 1);
+  let mudColor = mix(wet, dry, smoothstep(0.3, 0.85, tone)).mul(mid.a.mul(0.35).add(0.82)).mul(mix(vec3(0.84, 0.93, 0.96), vec3(1.14, 1.0, 0.82), smoothstep(0.2, 0.75, hue)));
+  mudColor = mix(mix(mudColor, mudColor.mul(vec3(0.6, 0.74, 0.62)), film.mul(0.7)), deep, dug.mul(0.7));
+  const old = mix(vec3(0.016, 0.032, 0.03), vec3(0.03, 0.025, 0.017), smoothstep(0.35, 0.8, hue)), young = mix(vec3(0.05, 0.075, 0.05), vec3(0.088, 0.076, 0.034), smoothstep(0.3, 0.75, hue)), mat = mix(old, young, smoothstep(0.35, 0.8, b.a));
+  // The torn rim of the sheet curls up and shades the mud beside it.
+  m.colorNode = vec4(mix(mudColor, mat, sheet.mul(0.92)).mul(lip.mul(0.38).oneMinus()).mul(hollow(a.b)).mul(hollow(b.b, 0.7)), 1);
   m.roughnessNode = mix(float(0.95), float(0.7), sheet).sub(a.a.mul(0.08));
   const bump = a.xy.sub(0.5).mul(1.15).add(b.xy.sub(0.5).yx.mul(0.9)).add(c.xy.sub(0.5).mul(0.6)).mul(mix(float(1.25), float(0.6), sheet));
   const n = normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize();
