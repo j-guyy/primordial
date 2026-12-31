@@ -18,7 +18,7 @@ export interface Hold { stem: number; along: number; middle: V3; r: number; way:
 
 /** Every stem that can be climbed, sorted into square cells of the ground so that the nearest is found at once. */
 export class Stems {
-  readonly list: Laid[] = []; private cells = new Map<string, number[]>(); private readonly cell: number;
+  readonly list: Laid[] = []; private cells = new Map<string, number[]>(); private twins = new Map<number, number>(); private readonly cell: number;
   constructor(cell = 12) { this.cell = cell; }
   add(s: Stem): number {
     const id = this.list.length, at = [0]; for (let i = 1; i < s.points.length; i++) at.push(at[i - 1] + Math.hypot(...sub(s.points[i], s.points[i - 1])));
@@ -27,6 +27,8 @@ export class Stems {
     const C = this.cell; for (let i = 1; i < s.points.length; i++) { const [a, b] = [s.points[i - 1], s.points[i]], r = Math.max(s.radii[i], s.radii[i - 1]); for (let x = Math.floor((Math.min(a[0], b[0]) - r) / C); x <= Math.floor((Math.max(a[0], b[0]) + r) / C); x++) for (let z = Math.floor((Math.min(a[2], b[2]) - r) / C); z <= Math.floor((Math.max(a[2], b[2]) + r) / C); z++) { const k = `${x} ${z}`, l = this.cells.get(k); if (l) { if (l[l.length - 2] !== id || l[l.length - 1] !== i) l.push(id, i); } else this.cells.set(k, [id, i]); } }
     return id;
   }
+  /** Another stem that ends where this one does, as the two halves of an arch do, or -1. */
+  twin(id: number): number { const known = this.twins.get(id); if (known !== undefined) return known; const s = this.list[id], p = s.points[s.points.length - 1], C = this.cell, l = this.cells.get(`${Math.floor(p[0] / C)} ${Math.floor(p[2] / C)}`) ?? []; let best = -1; for (let k = 0; k < l.length; k += 2) { const o = this.list[l[k]], q = o.points[o.points.length - 1]; if (o.id !== id && Math.hypot(...sub(p, q)) < s.radii[s.radii.length - 1]) { best = o.id; break; } } this.twins.set(id, best); return best; }
   /** The place this far along a stem. */
   hold(stem: number, along: number): Hold { const s = this.list[stem], d = clamp(along, 0, s.long); let i = 1; while (i < s.at.length - 1 && s.at[i] < d) i++; const a = s.points[i - 1], b = s.points[i], t = (d - s.at[i - 1]) / (s.at[i] - s.at[i - 1] || 1); return { stem, along: d, middle: add(a, sub(b, a), t), r: s.radii[i - 1] + (s.radii[i] - s.radii[i - 1]) * t, way: unit(sub(b, a)) }; }
   /** The nearest stem whose skin is within `reach` of a point, and how far off it is. */
@@ -90,7 +92,7 @@ export class Climber {
     let me = S.list[this.stem!];
     if (this.along > me.long) {
       let best = -1, most = -2; for (const id of me.kids) { const c = S.list[id]; if ((c.from ?? me.long) < me.long * 0.98) continue; const h = S.hold(id, Math.min(c.long, 1)), side = dot(h.way, this.out); if (side > most) { most = side; best = id; } }
-      if (best >= 0) { this.along -= me.long; this.stem = best; me = S.list[best]; } else { this.along = me.long; this.vs = Math.min(0, this.vs); }
+      if (best >= 0) { this.along -= me.long; this.stem = best; me = S.list[best]; } else if (S.twin(this.stem!) >= 0 && S.list[S.twin(this.stem!)].kids.length) { this.stem = S.twin(this.stem!); me = S.list[this.stem]; this.along = me.long; } else { this.along = me.long; this.vs = Math.min(0, this.vs); }
     } else if (this.along < 0) {
       if (me.parent !== undefined) { const up = S.list[me.parent]; this.along = clamp((me.from ?? up.long) + this.along, 0, up.long); this.stem = me.parent; me = up; }
       else { this.stem = null; this.v = [this.out[0] * s.speed * 0.4, 0, this.out[2] * s.speed * 0.4]; return; }
