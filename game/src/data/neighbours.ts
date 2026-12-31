@@ -10,6 +10,7 @@ const LOOK = 'Stay close to one and watch it for a few seconds.', AGAIN = 'Watch
 const guess = (text: string): Note => ({ text, evidence: 'guess' });
 
 const OVATION: Source = ['Caron and Aria, 2017', 'https://doi.org/10.1186/s12862-016-0858-y'], ARMS: Source = ['Royal Ontario Museum', 'https://www.rom.on.ca/blogs/three-cheers-burgess-shale-newest-oddball-animal-worm-waving-arms'];
+const BANFF: Source = ['Caron, 2005', 'https://www.cambridge.org/core/journals/earth-and-environmental-science-transactions-of-royal-society-of-edinburgh/article/abs/banffia-constricta-a-putative-vetulicolid-from-the-middle-cambrian-burgess-shale/BE8BE09A5025A6535DBFB1E2A78E4E82'];
 const MOON: [string, string] = ['Moon and others, 2023', 'https://doi.org/10.1098/rspb.2022.2490'];
 export const NEIGHBOURS: Creature[] = [
   {
@@ -106,6 +107,23 @@ export const NEIGHBOURS: Creature[] = [
       { text: 'It has two tiny eyes, and a mouth with dozens of very small teeth.', evidence: 'fossil', source: OVATION },
       { text: 'Family: a relative of Hallucigenia, which has armour where this one has none. Its ancestors probably had armour and lost it.', evidence: 'inferred', source: OVATION },
       { text: 'A cousin from nearby Mount Stephen, Collinsovermis, probably caught food in the same way, but had spines all along its back.', evidence: 'inferred', source: wiki('Collinsovermis') },
+    ],
+  },
+  {
+    id: 'banffia', name: 'Banffia', full: 'Banffia constricta', kind: 'A twisted animal of unknown family', size: 'Up to 10.5 cm long', lengthCm: 10, ready: true, toObserve: `${LOOK} Look for a group lying on the mud.`, toUnderstand: AGAIN,
+    intro: 'A stiff front, a soft ringed back, and the whole body twisted like a screw. Scientists still do not agree on what it was.',
+    lived: [
+      { text: 'It lived on the sea floor. Mud was found in its gut, so it probably swallowed the loose top layer of the mud and lived on the scraps in it.', evidence: 'inferred', source: ROM('banffia-constricta') },
+      { text: 'It probably lived in groups. More than 60 lie together on one slab smaller than a sheet of writing paper.', evidence: 'inferred', source: ROM('banffia-constricta') },
+      { text: 'The back half bent much more easily than the front.', evidence: 'inferred', source: ROM('banffia-constricta') },
+      guess('How far its body turned is our guess, and no fossil shows how it moved. In the game it pushes itself along slowly by waving its back half, and stops when something comes close.'),
+    ],
+    known: [
+      { text: 'The whole body turns in a spiral, clockwise when you look at it from the front.', evidence: 'fossil', source: BANFF },
+      { text: 'The front is covered by two smooth shells that have grown together. The back has 40 to 50 rings.', evidence: 'fossil', source: BANFF },
+      { text: 'Around the mouth is a crown of three rings, and behind it a single feeler.', evidence: 'fossil', source: BANFF },
+      { text: 'It is rare, though more than 300 have been studied. Most come from the upper layers of one place on Fossil Ridge, the Collins Quarry.', evidence: 'fossil', source: ROM('banffia-constricta') },
+      { text: 'Still argued about: its family. It may belong with the vetulicolians, strange two-part animals that are perhaps distant relatives of ours. It lacks the pouches along the sides that most of them have.', evidence: 'inferred', source: ROM('banffia-constricta') },
     ],
   },
   {

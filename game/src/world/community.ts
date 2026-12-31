@@ -12,7 +12,7 @@ import type { Body } from './apart.ts';
 import { cambrian } from './bodies.ts';
 
 /** Sizes are typical adults in cm, kept within the range of the fossils. */
-export const SIZE: Record<string, number> = { marrella: 2, waptia: 5, metaspriggina: 6, opabinia: 6, sanctacaris: 8, hallucigenia: 2.6, ovatiovermis: 2.7, wiwaxia: 3.6, haplophrentis: 3, canadaspis: 5, cambroraster: 22, burgessomedusa: 15, liangshanella: 0.32, elrathina: 2 };
+export const SIZE: Record<string, number> = { marrella: 2, waptia: 5, metaspriggina: 6, opabinia: 6, sanctacaris: 8, hallucigenia: 2.6, ovatiovermis: 2.7, banffia: 7, wiwaxia: 3.6, haplophrentis: 3, canadaspis: 5, cambroraster: 22, burgessomedusa: 15, liangshanella: 0.32, elrathina: 2 };
 /** Thick shell or stiff spines: ruinous for the thin limbs of Anomalocaris. */
 export const ARMOURED = new Set(['hallucigenia', 'wiwaxia', 'haplophrentis', 'cambroraster', 'elrathina']);
 // How many of each there are is a guess, chosen so that the sea feels alive; Metaspriggina was very rare at the main quarry.
@@ -22,16 +22,17 @@ const SWARMS: Record<string, { count: number; groups: number; style: Style }> = 
   metaspriggina: { count: 6, groups: 2, style: { cruise: 5, flee: 13, dart: 22, low: 4, band: 6, spread: 6, full: 6, beat: 1.5, bulk: { front: 0.5, back: 0.5, wide: 0.045, tall: 0.07 }, diet: { lasts: 80, fills: 18, range: 45, wakes: 240, rests: 10 }, mud: false } },
   canadaspis: { count: 18, groups: 2, style: { cruise: 1.7, flee: 7, dart: 14, low: 0.95, band: 0.5, spread: 11, full: 5, beat: 2.2, bulk: { front: 0.55, back: 0.52, wide: 0.1, tall: 0.12 }, diet: { lasts: 60, fills: 14, range: 32, wakes: 200, rests: 18 }, mud: true } }, // herds just off the mud
 };
-const LONERS: Record<string, number> = { opabinia: 2, sanctacaris: 1, hallucigenia: 5, ovatiovermis: 3, wiwaxia: 5, haplophrentis: 6, cambroraster: 1, burgessomedusa: 2, elrathina: 6, liangshanella: 60 };
+const LONERS: Record<string, number> = { opabinia: 2, sanctacaris: 1, hallucigenia: 5, ovatiovermis: 3, banffia: 6, wiwaxia: 5, haplophrentis: 6, cambroraster: 1, burgessomedusa: 2, elrathina: 6, liangshanella: 60 };
 /**
  * How the others live. What is known: Sidneyia had small trilobites like Elrathina in its gut, Waptia and Sanctacaris had limbs for catching soft prey, Cambroraster
- * raked or sieved the mud, Hallucigenia is found beside sponges, and Ovatiovermis had limbs for sieving the water. The rest, and every number, is our guess.
+ * raked or sieved the mud, Hallucigenia is found beside sponges, Ovatiovermis had limbs for sieving the water, and Banffia had mud in its gut. The rest, and every number, is our guess.
  */
 const DIETS: Record<string, Diet> = {
   opabinia: { lasts: 70, fills: 16, range: 30, hunts: ['liangshanella'], sight: 16, chase: 7, wakes: 200, rests: 14 },
   sanctacaris: { lasts: 85, fills: 1, range: 0, hunts: ['marrella', 'waptia'], sight: 34, chase: 9, wakes: 160, rests: 12 },
   hallucigenia: { lasts: 120, fills: 26, range: 40, wakes: 260, rests: 20 },
   ovatiovermis: { lasts: 90, fills: 30, range: 1, wakes: 220, rests: 18 },
+  banffia: { lasts: 100, fills: 32, range: 20, wakes: 240, rests: 18 },
   wiwaxia: { lasts: 130, fills: 34, range: 16, wakes: 300, rests: 16 },
   haplophrentis: { lasts: 60, fills: 30, range: 1, wakes: 90, rests: 14 },
   cambroraster: { lasts: 90, fills: 22, range: 60, wakes: 400, rests: 8 },
@@ -41,6 +42,8 @@ const DIETS: Record<string, Diet> = {
 };
 /** Liangshanella keeps together in patches of this many, this far across. Its empty shells lie scattered over a square with sides of `FIELD` cm that repeats as you move. */
 const PATCH = 10, PATCH_WIDE = 6, SHELLS = 170, FIELD = 130;
+/** Banffia lies in groups: how many keep together, and how far across. */
+const HERD = 6, HERD_WIDE = 13;
 /** Too small for the limbs of Anomalocaris to close on. */
 export const TINY = 1;
 /** How much of a meal an animal is for its length, where that is less than it looks. */
@@ -53,7 +56,7 @@ const MURK = 7, CLOUD = 5;
 /** On the side of a sponge an Ovatiovermis reaches up as well as out: how far it folds even when it is at ease. */
 const LEANS = 0.35;
 /** The shapes of the others, for a length of 1. */
-export const BULK: Record<string, Bulk> = { opabinia: { front: 0.82, back: 0.5, wide: 0.16, tall: 0.08 }, sanctacaris: { front: 0.56, back: 0.5, wide: 0.2, tall: 0.09 }, hallucigenia: { front: 0.45, back: 0.45, wide: 0.09, tall: 0.08 }, ovatiovermis: { front: 0.5, back: 0.3, wide: 0.2, tall: 0.1 }, wiwaxia: { front: 0.45, back: 0.5, wide: 0.3, tall: 0.25 }, haplophrentis: { front: 0.42, back: 0.5, wide: 0.28, tall: 0.1 }, cambroraster: { front: 0.5, back: 0.5, wide: 0.36, tall: 0.09 }, burgessomedusa: { front: 0.18, back: 0.18, wide: 0.18, tall: 0.18 }, elrathina: { front: 0.5, back: 0.5, wide: 0.26, tall: 0.1 } };
+export const BULK: Record<string, Bulk> = { opabinia: { front: 0.82, back: 0.5, wide: 0.16, tall: 0.08 }, sanctacaris: { front: 0.56, back: 0.5, wide: 0.2, tall: 0.09 }, hallucigenia: { front: 0.45, back: 0.45, wide: 0.09, tall: 0.08 }, ovatiovermis: { front: 0.5, back: 0.3, wide: 0.2, tall: 0.1 }, banffia: { front: 0.5, back: 0.5, wide: 0.11, tall: 0.09 }, wiwaxia: { front: 0.45, back: 0.5, wide: 0.3, tall: 0.25 }, haplophrentis: { front: 0.42, back: 0.5, wide: 0.28, tall: 0.1 }, cambroraster: { front: 0.5, back: 0.5, wide: 0.36, tall: 0.09 }, burgessomedusa: { front: 0.18, back: 0.18, wide: 0.18, tall: 0.18 }, elrathina: { front: 0.5, back: 0.5, wide: 0.26, tall: 0.1 } };
 /** Cambroraster as a set of balls, for a length of 1: across, along and radius. */
 const PLATE: [number, number, number][] = [[0, 0.4, 0.07], [0, 0.25, 0.085], [0, 0.1, 0.085], [0, -0.05, 0.07], [0, -0.2, 0.055], [0, -0.35, 0.045], ...[-1, 1].flatMap((s): [number, number, number][] => [[s * 0.14, 0.36, 0.07], [s * 0.13, 0.22, 0.08], [s * 0.13, 0.08, 0.07], [s * 0.25, 0.26, 0.065], [s * 0.25, 0.12, 0.065], [s * 0.25, -0.02, 0.055], [s * 0.3, 0.05, 0.055], [s * 0.29, -0.14, 0.045]])];
 
@@ -105,11 +108,14 @@ export class Community {
     l.gone = 0; l.act = 0; l.mood = 'go'; l.timer = 1 + Math.random() * 6; l.path = []; l.speed = 0;
     const first = l.id === 'liangshanella' && l.i % PATCH ? this.loners.find((o) => o.id === l.id && o.i === l.i - (l.i % PATCH)) : null;
     if (first) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * PATCH_WIDE; l.x = first.x + Math.cos(a) * r; l.z = first.z + Math.sin(a) * r; l.yaw = l.goal = Math.random() * 6.28; l.y = this.terrain.height(l.x, l.z); l.pitch = 0; return; }
+    const herd = l.id === 'banffia' && l.i % HERD ? this.herd(l) : null; if (herd && Math.hypot(herd.x - x, herd.z - z) > near) { for (let k = 0; k < 12; k++) { const a = Math.random() * 6.28, r = (0.4 + 0.6 * Math.random()) * HERD_WIDE; l.x = herd.x + Math.cos(a) * r; l.z = herd.z + Math.sin(a) * r; if (Math.hypot(l.x, l.z) < this.edge && !this.rocks.some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.wide + l.length * 0.6) && !this.loners.some((o) => o !== l && o.id === l.id && o.gone <= 0 && Math.hypot(o.x - l.x, o.z - l.z) < l.length * 0.6)) break; } l.yaw = l.goal = Math.random() * 6.28; this.ground(l, 0.1); return; }
     if (l.id === 'hallucigenia' && l.i % 5 < 2 && this.climb(l, x, z, near, far)) return; // some are on sponges: a few fossils lie beside Vauxia
     if (l.id === 'ovatiovermis' && this.rocks.length) { if (!this.climb(l, x, z, near, far)) l.gone = 2; return; } // it needs something hard to hold on to, and tries again if there is no room
     for (let k = 0; k < 20; k++) { const a = towards(way), r = near + Math.random() * (far - near), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, d = Math.max(1, Math.hypot(X, Z) / this.edge); l.x = X / d; l.z = Z / d; if (!this.rocks.some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.wide + (l.id === 'cambroraster' ? l.length * 0.5 : l.id === 'burgessomedusa' ? 4 : l.length))) break; }
     l.yaw = l.goal = Math.random() * 6.28; l.y = this.terrain.height(l.x, l.z) + (l.id === 'sanctacaris' ? 5 : l.id === 'opabinia' ? 3 : l.id === 'cambroraster' ? 2.2 : l.id === 'burgessomedusa' ? 12 : 0); l.pitch = 0;
   }
+  /** The Banffia that the others of its group keep close to. */
+  private herd(l: Loner): Loner | null { const o = this.loners.find((o) => o.id === l.id && o.i === l.i - (l.i % HERD)); return o && o !== l && o.gone <= 0 && !o.held ? o : null; }
   /** Puts a Hallucigenia or an Ovatiovermis on the side of a sponge and works out a line for it to climb along. Ovatiovermis takes Hazelia, the commonest sponge where it was found, and sits well above the mud. */
   private climb(l: Loner, x: number, z: number, near: number, far: number): boolean {
     const all = this.rocks.filter((o) => { const d = Math.hypot(o.x - x, o.z - z); return d > near && d < far; }), stands = l.id === 'ovatiovermis', thin = all.filter((o) => o.slim !== stands);
@@ -254,16 +260,17 @@ export class Community {
     l.timer -= dt; const N = l.need, runs = l.id === 'elrathina' && (scare || l.mood === 'flee'), going = (l.mood === 'go' && !scare) || runs; if (runs && scare) l.goal = Math.atan2(l.x - scare.x, l.z - scare.z); else if (N.doing === 'seek' && N.goal && l.timer > 0) { if (l.mood === 'stop') l.mood = 'go'; l.goal = Math.atan2(N.goal.x - l.x, N.goal.z - l.z); } else if (N.still && l.mood === 'go') { l.mood = 'stop'; l.timer = 2; }
     if (l.timer <= 0) { l.mood = l.mood === 'go' || N.doing === 'rest' ? 'stop' : 'go'; l.timer = l.mood === 'go' ? 6 + Math.random() * 10 : 2 + Math.random() * 4; if (l.mood === 'go') l.goal = l.yaw + (Math.random() - 0.5) * 1.8; }
     // While it feeds it creeps on slowly, so that it grazes a trail.
-    const pace = (l.id === 'wiwaxia' ? 0.32 : l.id === 'elrathina' ? (runs ? 3 : 0.9) : 0.42) * (N.doing === 'feed' ? 0.6 : N.doing === 'seek' ? 1.25 : 1); l.speed = damp(l.speed, going ? pace : 0, 3, dt); l.phase += dt * l.speed * (l.id === 'wiwaxia' ? 9 : 7);
+    const pace = (l.id === 'wiwaxia' ? 0.32 : l.id === 'elrathina' ? (runs ? 3 : 0.9) : l.id === 'banffia' ? 0.36 : 0.42) * (N.doing === 'feed' ? 0.6 : N.doing === 'seek' ? 1.25 : 1); l.speed = damp(l.speed, going ? pace : 0, 3, dt); l.phase += dt * l.speed * (l.id === 'wiwaxia' ? 9 : 7) + (l.id === 'banffia' ? dt * (N.doing === 'feed' ? 0.7 : 0.25) : 0);
     if (l.path.length) {
       l.along += (l.way * l.speed * dt) / 0.4; const end = l.path.length - 1; if (l.along > end || l.along < 0) { l.along = clamp(l.along, 0, end); l.way *= -1; l.mood = 'stop'; l.timer = 5 + Math.random() * 6; }
       const q = this.perch(l, l.along); l.pitch = damp(l.pitch || 1.57, Math.PI / 2 - q.lean, 3, dt); l.yaw = q.yaw; l.x = q.x; l.y = q.y; l.z = q.z;
       this.art[l.id].set(l.i, l, l.length, l.yaw, l.pitch, l.phase, 0.25 + Math.min(1, l.speed * 1.8)); return;
     }
     if (Math.hypot(l.x - me.x, l.z - me.z) > this.stray) l.goal = Math.atan2(me.x - l.x, me.z - l.z);
+    const herd = l.id === 'banffia' ? this.herd(l) : null; if (herd && Math.hypot(l.x - herd.x, l.z - herd.z) > HERD_WIDE * 1.3) l.goal = Math.atan2(herd.x - l.x, herd.z - l.z);
     l.yaw += clamp(wrapAngle(l.goal - l.yaw), -1, 1) * (runs ? 3 : 0.45) * dt * (l.speed / pace); l.x += Math.sin(l.yaw) * l.speed * dt; l.z += Math.cos(l.yaw) * l.speed * dt;
     const b = BULK[l.id], held = this.solids.brace(l, l.yaw, b.back * l.length, b.wide * l.length, l.y - 0.2 * l.length, l.y + 0.7 * l.length); if (held.hit) { l.yaw = held.yaw; const o = this.stones.reduce((n, q) => (Math.hypot(q.x - l.x, q.z - l.z) < Math.hypot(n.x - l.x, n.z - l.z) ? q : n)); l.goal = Math.atan2(l.x - o.x, l.z - o.z); }
-    this.ground(l, l.id === 'wiwaxia' ? 0 : l.id === 'elrathina' ? 0.07 : 0.215); this.art[l.id].set(l.i, l, l.length, l.yaw, l.pitch, l.phase, l.id === 'wiwaxia' ? 1 : 0.25 + Math.min(1, l.speed * 1.8));
+    this.ground(l, l.id === 'wiwaxia' ? 0 : l.id === 'elrathina' ? 0.07 : l.id === 'banffia' ? 0.1 : 0.215); this.art[l.id].set(l.i, l, l.length, l.yaw, l.pitch - (l.id === 'banffia' && N.doing === 'feed' ? 0.05 + 0.03 * Math.sin(l.phase) : 0), l.phase, l.id === 'wiwaxia' ? 1 : 0.25 + Math.min(1, l.speed * 1.8));
   }
   private sit(l: Loner, dt: number, me: { x: number; y: number; z: number }, scare: Danger | null): void { // shuts its lid when anything comes close, then opens slowly
     const close = scare || Math.hypot(l.x - me.x, l.y - me.y, l.z - me.z) < 3.2; l.act = damp(l.act, close ? 1 : l.need.doing === 'rest' ? 0.9 : 0, close ? 14 : 0.9, dt); l.phase += dt * 2.2; this.ground(l, 0.08); this.art[l.id].set(l.i, l, l.length, l.yaw, l.pitch + 0.13, l.phase, 1, l.act);
