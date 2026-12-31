@@ -1,4 +1,5 @@
 import { RHYNIE_ANIMALS } from '../data/rhynie.ts';
+import { MORE_RHYNIE } from '../data/rhynie-more.ts';
 import { ChertEnding } from '../game/chert-ending.ts';
 import { PalaeocharinusLife } from '../game/palaeocharinus-life.ts';
 import { PALAEOCHARINUS_STAGES, THICKET } from '../game/thicket.ts';
@@ -10,11 +11,11 @@ import { rhynieModels } from './rhynie-models.ts';
 
 /**
  * Rhynie in Scotland, about 407 million years ago: the hot springs that turned one of the oldest communities on land to stone. One unit is a millimetre.
- * This is a first rough piece to try out how it plays: one life from half grown on, one hunter, one kind of prey. It opens only by its address.
+ * This is a first rough piece to try out how it plays: one whole life, to its end in the chert. It opens only by its address until Justin lets it go live.
  */
 export const rhynieLevel: Period = {
   id: 'rhynie', place: 'rhynie', rough: true, where: 'Among the stems beside a hot spring, over what is now Scotland', sea: 'the thicket beside the hot spring', growing: 'Growing the stems',
-  floor: RHYNIE_FLOOR, climate: RHYNIE_AIR, silt: { count: 160, color: 0xb8a684 }, near: { edge: THICKET, current: 0 }, far: { edge: THICKET, current: 0 }, first: 'palaeocharinus', creatures: RHYNIE_ANIMALS, calm: true, size: (l) => `${l} mm`,
+  floor: RHYNIE_FLOOR, climate: RHYNIE_AIR, silt: { count: 160, color: 0xb8a684 }, near: { edge: THICKET, current: 0 }, far: { edge: THICKET, current: 0 }, first: 'palaeocharinus', creatures: [...RHYNIE_ANIMALS, ...MORE_RHYNIE], calm: true, size: (l) => `${l} mm`,
   kinds: { palaeocharinus: { make: PalaeocharinusLife, stages: PALAEOCHARINUS_STAGES, name: 'Palaeocharinus', blurb: 'A cousin of spiders, 4 mm long. A stem is your web: hold on, feel who walks below, and drop on them.', verb: 'walk' } },
   grow: (terrain, _silt, preset) => buildThicket(terrain, preset.density, preset.texture), models: () => rhynieModels(),
   ending: (sea, scene, _water, renderer, quality, _texture, canvas) => new ChertEnding(sea, renderer, quality, canvas, scene),
