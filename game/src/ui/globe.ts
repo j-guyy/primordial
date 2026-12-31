@@ -14,6 +14,8 @@ function noiseTexture(n: number): THREE.DataTexture {
 
 /** Made once, and shared by the title and the way down. */
 let shared: THREE.DataTexture | null = null;
+/** Soft noise that tiles: two fields, and the slope of the first. */
+export const softNoise = (): THREE.DataTexture => shared ??= noiseTexture(512);
 const blank = () => { const t = new THREE.DataTexture(new Uint8Array([100, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; };
 
 /**
@@ -38,7 +40,7 @@ export class Globe {
   private bake: { scene: THREE.Scene; target: THREE.RenderTarget } | null = null; private mesh: THREE.Mesh; private look = new THREE.Vector3(); private shift: [number, number] = [0, 0];
 
   constructor(private renderer: THREE.WebGPURenderer, detail: 'high' | 'low', wide = false) {
-    const map = this.map = texture(blank()), later = this.later = texture(blank()), still = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType), noise = shared ??= noiseTexture(512), R = EARTH, layers = detail === 'high' ? 5 : 3;
+    const map = this.map = texture(blank()), later = this.later = texture(blank()), still = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType), noise = softNoise(), R = EARTH, layers = detail === 'high' ? 5 : 3;
     const { at, high, sun, trace } = this; still.needsUpdate = true; this.drift = texture(still);
     // Where two of these hold the same map while the shader is made, three would make them one for good, and the globe would leap from map to map.
     for (const t of [this.map, this.later, this.drift]) t.mergeable = false;
