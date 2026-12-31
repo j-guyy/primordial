@@ -50,4 +50,4 @@ test('the years run from the first days to today', () => {
   assert.equal(dateText(0), 'The first days'); assert.equal(dateText(0.15), `${AGE} million years ago`); assert.equal(dateText(0.85), '1975'); assert.equal(dateText(1), 'Today'); let last = 1e9; for (let p = 0.1; p < 0.8; p += 0.01) { const n = parseInt(dateText(p)); assert.ok(n <= last); last = n; } assert.equal(epoch(0), EPOCHS[0][1]); assert.equal(epoch(1), EPOCHS.at(-1)![1]);
 });
 
-test('nothing unknown is passed off as a fossil', () => { const s = ORSTEN.find((c) => c.id === 'shadow')!; assert.ok(s.lived.every((n) => n.evidence === 'guess')); assert.equal(ORSTEN.length, 9); });
+test('nothing unknown is passed off as a fossil', () => { const s = ORSTEN.find((c) => c.id === 'shadow')!; assert.ok(s.lived.every((n) => n.evidence === 'guess')); assert.equal(ORSTEN.length, 10); });

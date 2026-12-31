@@ -14,5 +14,5 @@ const corals = (texture: number) => (): Model => { const group = new THREE.Group
 
 export const qujingModels = (texture = 512): Record<string, () => Model> => ({
   entelognathus: turning('entelognathus', { act: gape }),  dunyu: turning('dunyu', { long: 7.4, pitch: 0.02, beat: 5 }), megamastax: turning('megamastax', { act: gape, beat: 3, long: 8.4 }), guiyu: turning('guiyu', { act: gape }), qilinyu: turning('qilinyu'), spinyfish: turning('spinyfish', { beat: 6 }),
-  kuanticrinoid: onShow('kuanticrinoid'), kuantitrilobite: turning('kuantitrilobite', { y: 0.55, mid: 0.8, pitch: 0, long: 6.4, act: (t) => Math.min(1, Math.max(0, Math.sin(t * 0.55) * 4 - 2.8)) }), kuantibrachiopod: turning('kuantibrachiopod', { y: 1.9, mid: 2, long: 4.6, pitch: 0, effort: 0, act: (t) => 0.5 + 0.5 * Math.sin(t * 0.8) }), kuanticoral: corals(texture),
+  kuanticrinoid: onShow('kuanticrinoid'), kuantitrilobite: turning('kuantitrilobite', { y: 0.55, mid: 0.8, pitch: 0, long: 6.4, act: (t) => Math.min(1, Math.max(0, Math.sin(t * 0.55) * 4 - 2.8)) }), kuantibrachiopod: turning('kuantibrachiopod', { y: 1.9, mid: 2, long: 4.6, pitch: 0, effort: 0, act: (t) => 0.5 + 0.5 * Math.sin(t * 0.8) }), kuanticoral: corals(texture), seedshrimp: turning('seedshrimp', { long: 5, beat: 7, mid: 2.5 }),
 });

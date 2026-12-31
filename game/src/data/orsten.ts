@@ -1,3 +1,4 @@
+import { OSCILLATORIOPSIS } from './rooted.ts';
 import type { Creature, Note } from './creatures.ts';
 
 const wiki = (page: string): [string, string] => ['Wikipedia', `https://en.wikipedia.org/wiki/${page}`];
@@ -131,6 +132,7 @@ export const ORSTEN: Creature[] = [
       { text: 'So a gap in the fossils is not the same as an empty sea. We drew a gap here on purpose.', evidence: 'guess' },
     ],
   },
+  OSCILLATORIOPSIS,
 ];
 
 /** What the microscope teaches: the same for every animal, then what is special about each. */
