@@ -54,8 +54,8 @@ function plate(k: Kit, z: number, w: number, long: number, high: number, y: numb
 }
 /** Fuxianhuia: a small eye plate, a wide head shield, seventeen narrowing plates over crowded legs, fourteen legless rings and a tail spine between two flukes. */
 function fuxianhuia(k: Kit): Kit {
-  const dark: P3 = [0.17, 0.09, 0.06], red: P3 = [0.46, 0.23, 0.12], sand: P3 = [0.66, 0.47, 0.28], leg: P3 = [0.62, 0.42, 0.26];
-  const tint = (u: number, v: number): P3 => { const a = Math.abs(v - 0.5) * 2; return mix3(mix3(red, dark, 0.7 * smooth(0.72, 1, u) + 0.3 * smooth(0.25, 0, a)), sand, 0.55 * smooth(0.72, 1, a)); };
+  const dark: P3 = [0.1, 0.05, 0.04], red: P3 = [0.33, 0.14, 0.07], sand: P3 = [0.62, 0.42, 0.2], leg: P3 = [0.62, 0.42, 0.26];
+  const tint = (u: number, v: number): P3 => { const a = Math.abs(v - 0.5) * 2; const band = Math.exp(-(((a - 0.46) / 0.13) ** 2)); return mix3(mix3(red, dark, clamp(0.75 * smooth(0.62, 1, u) + 0.6 * smooth(0.3, 0.05, a) + 0.3 * smooth(0.6, 0.85, a))), sand, clamp(0.42 * band * (1 - 0.8 * smooth(0.6, 0.9, u)) + 0.75 * smooth(0.86, 1, a))); };
   // The head shield: rounded in front, where it curves down to its edge, with corners that point back.
   k.surface(cut(k, 14), cut(k, 30), (u, v) => { const x = (v - 0.5) * 2, a = Math.abs(x), full = Math.sin(Math.min(1, u * 1.5 + 0.02) * Math.PI / 2), long = lerp(0.475, 0.29, u); return [x * lerp(0.075, 0.166, full ** 1.2), 0.004 + 0.074 * full ** 0.75 * Math.sqrt(Math.max(0, 1 - a ** 2.5)) - 0.006 * a, long - lerp(0.05, 0.095, u) * a ** 2.4]; }, { color: tint, thin: 0.12 });
   plate(k, 0.482, 0.052, 0.05, 0.024, 0.006, 0.018, { color: mix3(red, sand, 0.3), thin: 0.15 });
