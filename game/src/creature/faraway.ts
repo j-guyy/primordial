@@ -93,7 +93,7 @@ function promissum(k: Kit): Kit {
   both((s) => { for (let i = 0; i < 5; i++) { const y = -0.003 - i * 0.003; k.tube([[s * 0.009, y, 0.496], [s * 0.004, y - 0.001, 0.504], [s * 0.001, y - 0.001, 0.501]], point(0.0013, 0.2), { color: [0.95, 0.8, 0.5], side: 0.012 }, 4, 4); } }); return k;
 }
 
-const MAKE: Record<string, { build(k: Kit): Kit; habit: Habit }> = { pentecopterus: { build: pentecopterus, habit: { wave: 0, roughness: 0.42, coat: 0.5 } }, farAegirocassis: { build: aegirocassis, habit: { wave: 3, roughness: 0.4, coat: 0.5 } }, astraspis: { build: astraspis, habit: { wave: 5, roughness: 0.5, coat: 0.5 } }, sacabambaspis: { build: sacabambaspis, habit: { wave: 5, roughness: 0.5, coat: 0.5 } }, promissum: { build: promissum, habit: { wave: 11, roughness: 0.25, coat: 0.9 } } };
+const MAKE: Record<string, { build(k: Kit): Kit; habit: Habit }> = { farPentecopterus: { build: pentecopterus, habit: { wave: 0, roughness: 0.42, coat: 0.5 } }, farAegirocassis: { build: aegirocassis, habit: { wave: 3, roughness: 0.4, coat: 0.5 } }, astraspis: { build: astraspis, habit: { wave: 5, roughness: 0.5, coat: 0.5 } }, sacabambaspis: { build: sacabambaspis, habit: { wave: 5, roughness: 0.5, coat: 0.5 } }, promissum: { build: promissum, habit: { wave: 11, roughness: 0.25, coat: 0.9 } } };
 export const FARAWAY_MODELS = Object.keys(MAKE);
 export const buildFaraway = (id: string, detail = 1): Kit => MAKE[id].build(new Kit(detail));
 export const farawayFlock = (id: string, detail = 1): Flock => new Flock(1, buildFaraway(id, detail), MAKE[id].habit);

@@ -30,7 +30,10 @@ export interface Climate {
   /** The lamp throws shadows of its own. For seas so dark that it, or something like it, is the only light; elsewhere the sun throws the only ones. */ lampShadow?: boolean;
   /** In a sea so dark that stirred water shines (see `glow.ts`): how strongly that light falls on things. */ stirred?: number;
   /** A pale world without sight can be drawn over this sea (see `veil`): its colour. */ veil?: RGB;
+  /** Dead, dark water lies below the clear water (see `pit`): its colour, how many times faster things fade in it, and over how many cm the daylight above it falls to a third. */ deep?: { dark: RGB; thick: number; fall: number; /** The thin mist where the two meet. */ mist: RGB };
 }
+/** The dead water of a sea that has some: the height of its top, and how far the player's eyes have got used to the dark, 0 to 1. */
+export const pit = { lid: uniform(-1e5), used: uniform(0) };
 /** Deep and dim: the foot of the Burgess Shale escarpment. */
 export const DIM: Climate = {
   below: [0.006, 0.02, 0.026], level: [0.018, 0.068, 0.082], above: [0.055, 0.2, 0.225], haze: 0.0084, absorb: [1.7, 0.92, 0.86], glow: 0.3, sun: 0x9fd8e0, sunlight: 2.1, sky: 0x6fb6bd, bounce: 0x4a3f30, skylight: 0.55, fill: 0.95,
@@ -65,6 +68,21 @@ export function skylight(renderer: THREE.WebGPURenderer, climate: Climate): THRE
   heaven.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), dome));
   return new THREE.PMREMGenerator(renderer).fromScene(heaven, 0.04).texture;
 }
+
+/**
+ * What is seen along one line of sight where clear water lies on dark water. The line is cut where it passes from one to the other, and each part fades and glows in its own way,
+ * so that light, haze and black can stand in one picture. `lit` is what stands at the end of the line, `far` how far off that is.
+ */
+function layered(C: Climate, haze: any, way: any, far: any, lit: any, extra: any, size: number): any {
+  const D = C.deep!, a = (cameraPosition as any).y, slope = way.y.abs().max(1e-3).mul(way.y.lessThan(0).select(float(-1), float(1))), first = pit.lid.sub(a).div(slope), at = (cameraPosition as any).xz.add(way.xz.mul(first.clamp(0, 2500)));
+  const net = rippleTexture(size), t = time.mul(0.008), wave = (texture(net, at.div(190).add(vec2(t, t.mul(0.6)))) as any).a.min((texture(net, at.yx.div(139).add(vec2(t.mul(-0.8), t))) as any).a), cut = pit.lid.add(wave.sub(0.3).mul(13)).sub(a).div(slope), crosses = cut.greaterThan(0).and(cut.lessThan(far)), near = crosses.select(cut, far), rest = far.sub(near), over = a.greaterThan(pit.lid.add(wave.sub(0.3).mul(13)));
+  const absorb = vec3(...(C.absorb ?? [1.3, 0.92, 1])), U = over.select(near, rest), V = over.select(rest, near), through = (d: any, k: any) => exp(k.mul(d.mul(haze.negate())) as any) as any, tu = through(U, absorb), tv = through(V, mix(absorb, vec3(1), 0.7).mul(D.thick)), day = (y: any) => exp(y.sub(90).div(D.fall).min(0)) as any;
+  const reach = float(0.6).div(haze), high = over.select(a.add(way.y.mul(U.min(reach))), pit.lid.add(way.y.mul(U.min(reach)))), clear = inWater(way, extra).mul(day(high)), black = muddied(vec3(...D.dark), way.y).mul(way.y.mul(0.5).add(1)).mul(pit.used.mul(0.9).add(1));
+  const sheet = crosses.select(float(0.05).div(slope.abs().add(0.045)).min(0.62).mul(wave.mul(1.5).add(0.45)).min(0.85), float(0)).mul(smoothstep(0, 60, near)), mist = vec3(...D.mist).mul(day(pit.lid)).mul(over.select(float(1), float(0.55)));
+  const behind = over.select(mix(black, lit, tv), mix(clear, lit, tu)); return over.select(mix(clear, mix(behind, mist, sheet), tu), mix(black, mix(behind, mist, sheet), tv));
+}
+/** How much light reaches something at this height. */
+const sunk = (D: NonNullable<Climate['deep']>, y: any) => mix(pit.used.mul(0.4).add(0.2), exp(y.sub(90).div(D.fall).min(0)) as any, smoothstep(pit.lid.sub(26), pit.lid.add(10), y));
 
 const RINGS = 8, LINKS = 16, none = (n: number) => Array.from({ length: n }, () => new THREE.Vector4());
 /**
@@ -137,6 +155,7 @@ export class Water {
     const left = exp(mix(vec3(...(climate.absorb ?? [1.3, 0.92, 1])), vec3(1), mud.max(air)).mul(dist.mul(this.haze.negate())) as any) as any;
     const seen = (output as any).rgb.mul(left).add(inWater(away.div(dist)).mul(left.oneMinus()));
     if (climate.veil) { const pale = vec3(...climate.veil), v = veiled(pale); scene.backgroundNode = vec4(mix(inWater(normalWorldGeometry, shimmer).max(0), pale, veil.on), 1); scene.fogNode = vec4(mix(seen, v.colour, veil.on), (output as any).a); } else if (climate.stirred) { scene.backgroundNode = vec4(inWater(normalWorldGeometry).max(0).add(aglow((normalWorldGeometry as any).normalize())), 1); scene.fogNode = vec4(shining(left, inWater(away.div(dist)).mul(left.oneMinus()), climate.stirred), (output as any).a); } else scene.fogNode = vec4(seen, (output as any).a);
+    if (climate.deep) { scene.backgroundNode = vec4(layered(climate, this.haze, normalWorldGeometry, float(1e5), vec3(0), shimmer, texSize).max(0), 1); scene.fogNode = vec4(layered(climate, this.haze, away.div(dist), dist, (output as any).rgb.mul(sunk(climate.deep, (positionWorld as any).y)), float(0), texSize), (output as any).a); }
 
     scene.environment = skylight(renderer, climate); scene.environmentIntensity = 0.62;
 
@@ -161,7 +180,7 @@ export class Water {
     const want = camera.position.clone().addScaledVector(side, d * 0.95 + 3 * scale).add(new THREE.Vector3(0, d * 0.5 + 6 * scale, 0)).addScaledVector(to, 0.25);
     this.lamp.position.lerp(want, this.lamp.position.lengthSq() === 0 ? 1 : 1 - Math.exp(-3 * dt));
     this.lamp.target.position.copy(focus);
-    this.lamp.color.set(LAMP).lerp(MOONLIT, night); this.lamp.intensity = (1 - v) * light * (1 - 0.35 * night) * this.level * 6.2 * W.lamp * Math.pow(Math.max(8 * scale, this.lamp.position.distanceTo(focus)), 1.1);
+    this.lamp.color.set(LAMP).lerp(MOONLIT, night); this.lamp.intensity = (1 + 1.5 * pit.used.value) * (1 - v) * light * (1 - 0.35 * night) * this.level * 6.2 * W.lamp * Math.pow(Math.max(8 * scale, this.lamp.position.distanceTo(focus)), 1.1);
     // Under a moon the shadows go deep and blue, so that whatever its light falls on stands out.
     this.scene.environmentIntensity = lerp(W.fill * light * (1 - 0.45 * night), 0.7, v); this.sky.intensity = lerp(W.skylight * light * (1 - 0.5 * night), 1.25, v); if (night > 0 || this.blue) { this.blue = night > 0; this.sky.color.set(W.sky).lerp(MOONLIT, night * 0.7); this.sky.groundColor.set(W.bounce).lerp(NIGHT_MUD, night); } if (W.veil) { this.sky.color.set(W.sky).lerp(PALE_SKY, v); this.sky.groundColor.set(W.bounce).lerp(PALE_MUD, v); this.sun.color.set(W.sun).lerp(PALE_SUN, v); }
   }

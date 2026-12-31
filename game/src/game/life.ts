@@ -1,6 +1,7 @@
 import { clamp, damp } from '../core/noise.ts';
 import { ACUTIRAMUS_STAGES } from './acutiramus.ts';
 import { EURYPTERUS_STAGES } from './lagoon.ts';
+import { PENTECOPTERUS_STAGES } from './crater.ts';
 import { mode } from './mode.ts';
 
 /** The rules of one life, free of graphics so that they can be tested. Lengths are cm. */
@@ -70,7 +71,7 @@ export class Life {
   /** Seconds a wound takes to heal. */
   get woundTime(): number { return WOUND_TIME * mode.heal; }
   /** Seconds a new shell takes to harden. */
-  get softTime(): number { return this.stages === EURYPTERUS_STAGES ? 19 : this.stages === ACUTIRAMUS_STAGES ? 9 : this.shelled || this.stages === MEGALOGRAPTUS_STAGES ? SOFT_HIDER : SOFT_TIME; }
+  get softTime(): number { return this.stages === PENTECOPTERUS_STAGES ? 12 : this.stages === EURYPTERUS_STAGES ? 19 : this.stages === ACUTIRAMUS_STAGES ? 9 : this.shelled || this.stages === MEGALOGRAPTUS_STAGES ? SOFT_HIDER : SOFT_TIME; }
 
   constructor(saved?: Partial<Saved> | null, stages: Stage[] = STAGES) {
     this.stages = stages; this.length = stages[0].length;

@@ -19,9 +19,11 @@ export interface Leg {
   /** Latitude in the south from which land is under ice, instead of what the time line says. */ ice?: [number, number]; /** How far the sea has fallen, in metres. */ fall?: [number, number]; /** Seconds into this stretch at which the ring of rubble begins to spread. */ ring?: number;
   words: [number, string][];
 }
-/** From the time of a Cambrian place to the last calm before life multiplies. */
-export const rising = (from: number): Leg[] => [{ long: 13, age: [from, 467], over: 'home', words: [[0.6, 'The sea floor you knew is mud now, on its way to becoming rock. Millions of years go by.'], [6.4, 'Laurentia, the heart of today’s North America, lies across the equator. Warm, shallow seas creep over it.']] },
-  { long: 19, age: [467, 464], over: [24, -75], ring: 6, words: [[0.6, 'About 466 million years ago an asteroid breaks up. Pieces of it rain down on the Earth.'], [5.4, 'An idea from 2024: one big piece came too close, was torn apart, and spread into a ring like Saturn’s.'], [11.6, 'Other scientists are not convinced. But the meteorites are real: over 130 were found in a quarry in Sweden.']] },
+/** When the asteroid is about to break up, in millions of years ago. */
+export const RING = 467;
+/** From the time of an older place to the last calm before life multiplies. */
+export const rising = (from: number): Leg[] => [{ long: 13, age: [from, RING], over: 'home', words: [[0.6, 'The sea floor you knew is mud now, on its way to becoming rock. Millions of years go by.'], [6.4, 'Laurentia, the heart of today’s North America, lies across the equator. Warm, shallow seas creep over it.']] },
+  { long: 19, age: [RING, 464], over: [24, -75], ring: 6, words: [[0.6, 'About 466 million years ago an asteroid breaks up. Pieces of it rain down on the Earth.'], [5.4, 'An idea from 2024: one big piece came too close, was torn apart, and spread into a ring like Saturn’s.'], [11.6, 'Other scientists are not convinced. But the meteorites are real: over 130 were found in a quarry in Sweden.']] },
 ];
 /** What is said while the sea floor fills. */
 export const BLOOM = { long: 26, age: [464, 446] as [number, number], words: [[0.6, 'Life multiplies. Moss animals, horn corals, sea lilies and shells of every kind spread over the sea floor.'], [5.6, 'Within tens of millions of years, the number of animal families in the sea about triples.'], [10.2, 'Trilobites already had hard shells in the Cambrian. But now shells pile up: they make up about three times as much of the rock.'], [16.4, 'Soft animals live on too. Most rot away, so they seldom leave a fossil.'], [21, 'Why life grew so rich is still argued about. Slow cooling of the sea may have helped.']] as [number, string][] };
