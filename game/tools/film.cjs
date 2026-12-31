@@ -1,4 +1,4 @@
-// Pictures of the same life a moment apart, to see what comes, goes and jumps. Usage: node tools/film.cjs <outdir> <animal> <stage> [seconds before] [seconds between] [how many] [phone or -] [code to run first]
+// Pictures of one life a moment apart, to see what comes, goes and jumps. Usage: node tools/film.cjs <outdir> <animal> <stage> [seconds before] [seconds between] [how many] [phone or -] [code to run first]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 (async () => {
   const [out, id, stage = '1', before = '6', gap = '0.7', many = '6', phone, extra = ''] = process.argv.slice(2), root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }; fs.mkdirSync(out, { recursive: true });

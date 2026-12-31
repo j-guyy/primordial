@@ -131,7 +131,7 @@ export class Blind {
   }
   private eat(dt: number): void {
     // Many feet in one place stir up more: in a line each finds more than it would alone, and the first finds most.
-    this.eating = false; for (const p of this.patches(this.me)) for (const m of new Set([this.me, ...this.line])) if (apart(m, p) < p.r && m.speed < 4) { const left = this.left.get(p.key) ?? 1, i = this.joined, bite = (m.player ? 0.05 * (i < 0 ? 1 : i === 0 ? Math.min(3, 1.5 + this.line.length * 0.1) : Math.max(1.3, 2 - i * 0.09)) : 0.0012) * left * dt; this.left.set(p.key, left - bite); if (m.player && left > 0.2) { this.food += bite * 30; this.eating = true; } }
+    this.eating = false; for (const p of this.patches(this.me)) for (const m of new Set([this.me, ...this.line])) if (apart(m, p) < p.r && m.speed < 4) { const left = this.left.get(p.key) ?? 1, i = this.joined, bite = (m.player ? 0.05 * (i < 0 ? 1 : i === 0 ? Math.min(3, 1.5 + this.line.length * 0.1) : Math.max(2.1, 3 - i * 0.13)) : 0.0012) * left * dt; this.left.set(p.key, left - bite); if (m.player && left > 0.2) { this.food += bite * 30; this.eating = true; } }
   }
   private hunt(dt: number): void {
     const h = this.hunter, me = this.me, i = this.joined, d = apart(h, me); h.clock -= dt; h.off -= dt;

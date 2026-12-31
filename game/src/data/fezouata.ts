@@ -34,7 +34,7 @@ export const FEZOUATA: Creature[] = [
       { text: 'They walked one behind the other, perhaps feeling each other with their long spines, perhaps following a smell.', evidence: 'inferred', source: LINES },
       { text: 'Why they walked in lines is not settled. Storms, or a journey to a place to breed, are the ideas put forward.', evidence: 'inferred', source: LINES },
       { text: 'What it ate is not known. Scraps in the mud are our guess, and so is stopping dead to escape a hunter.', evidence: 'guess' },
-      { text: 'The pale world with rings and coloured smells is our way of showing touch, tremors and smell. Nobody knows what it felt like.', evidence: 'guess' },
+      { text: 'The dim, clay-like sea floor, the colour round it and the arcs that point to smells and steps are our way of showing touch, smell and tremors. That a line feels more than one alone, and that lone ones join it, are guesses too.', evidence: 'guess' },
     ],
     known: [
       { text: 'Twelve lines were measured, with 3 to 22 animals in each. Nearly all of them face the same way.', evidence: 'fossil', source: LINES },
