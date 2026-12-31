@@ -11,6 +11,7 @@ const NESTS = { met: 'It follows you now. Lead it to the quiet spot.', laid: 'Eg
 const SCHOOL = { joined: 'They are following you. Do not go too fast for them.', ground: 'There is plenty of food here. Your group spreads out to feed.', watched: 'A hunter is taking aim at one of your group. Swim straight at it.', saved: 'You spoiled its aim, and it is leaving.', taken: 'It caught one of your group. Stay closer to them.' };
 const DUEL = { met: 'This place is taken, by one as big as you. It will not leave without a fight.', rear: 'It is about to charge. Move sideways!', dodged: 'It missed you and is out of breath. Go at it now!', struck: 'You struck it, and it backs off. It will be quicker next time.', beaten: 'It knocked you aside. Wait until it rears up, then move sideways.', won: 'It has had enough. The feeding ground is yours.' };
 const STORM = { torn: 'The wave tore at your legs. Shut yourself before the next one gets here.', hollow: 'You reached a quiet hollow. Catch your breath.' };
+const UPSTREAM = { torn: 'The current has caught you!' };
 const MOULTING = { full: 'You are full, and your skin is getting tight. Find shelter.', missed: 'Not yet. Wait for the rings to meet.', free: 'You are out, a little bigger than before.', looks: 'It is looking up. Hold still!', seen: 'It saw you move!', beaten: 'It knocked you back towards your old skin. Go only while it is busy.', away: 'It has lost you, and your new skin is hardening.' };
 const eggs = guess('That a pair buried eggs in several places and guarded them is our guess. The eggs in the game are drawn much too large, or you could not see them.');
 const fight = guess('No fossil shows two of them fighting over a place to feed. This fight is our guess.');
@@ -46,9 +47,9 @@ export const LEGACIES: Record<string, Tale> = {
     title: 'The feeding ground is yours', done: '<p>Your rival has gone, and the best hunting in this part of the sea is yours.</p>', proof: [fight], fossil: 'Before the mud came, you won a feeding ground from a rival.',
   },
   haikouichthys: {
-    button: 'Lead others of your kind', about: 'Small fish are safer together. Gather others of your kind, and lead them to a good place to feed.', news: SCHOOL,
-    title: 'Your shoal is fed', done: '<p>{n} small fish have eaten their fill, and <i>Isoxys</i> has gone to look elsewhere.</p>',
-    proof: [guess('Many of these fish are known from the same rocks. That they swam in shoals, and that you led one, is our guess.')], fossil: 'Before the flood came, you led a shoal of your kind to food.',
+    button: 'Swim up the current', about: 'Your kind is gathering up the current, in greater numbers than you have ever seen. The water runs hard against you, but you have what few animals here have: a back full of muscle. Go to them.', news: UPSTREAM,
+    title: 'You are one of thousands', done: '<p>Behind the last sponges the water is alive with fish. You have fought your way up to all the others of your kind.</p>',
+    proof: [{ text: 'One layer of rock only 5 mm thick is packed with this fish, so great numbers of them were in one place when they died.', evidence: 'fossil', source: ['Fish bed at Jianshan, 2005', 'https://doi.org/10.1007/s11434-005-2151-0'] }, { text: 'It had blocks of muscle along its body, as fish still do.', evidence: 'fossil', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Haikouichthys'] }, guess('That it swam up a current, rested behind sponges and gathered in one place is our guess.')], fossil: 'Before the flood came, you swam up the current to thousands of your kind.',
   },
   amplectobelua: {
     button: 'Win a feeding ground', about: 'The richest swarms out here belong to another <i>Amplectobelua</i>, as big as you. Take them.', news: DUEL,

@@ -1,8 +1,8 @@
 import { clamp, damp, wrapAngle } from '../core/noise.ts';
 
 /**
- * The last chapter of a grown animal, free of graphics so that it can be tested. There are five kinds: bury eggs with a mate and guard
- * them, gather a school and lead it to a feeding ground, win a feeding ground from a rival, moult and slip away from the empty skin, or roll through a storm. None of them can end a life: whatever goes
+ * The last chapter of a grown animal, free of graphics so that it can be tested. There are six kinds: bury eggs with a mate and guard
+ * them, gather a school and lead it to a feeding ground, win a feeding ground from a rival, moult and slip away from the empty skin, roll through a storm, or swim up a strong current. None of them can end a life: whatever goes
  * wrong only takes longer. Distances follow from how long the animal is and how fast it goes, so that each takes about as long.
  */
 export interface Me { x: number; y: number; z: number; yaw: number; length: number; /** Close to the bottom, and holding the key to dig or sink. */ low: boolean; hold: boolean; /** How tightly it is rolled up, 0 to 1. */ shut?: number }
@@ -256,5 +256,44 @@ export class Rolling extends Legacy {
     this.hint = S.stormy && p === 'lull' ? 'The first surge is only the beginning. Wait until it has passed.' : p === 'lull' ? 'Walk on towards the hollow while the water is quiet.' : p === 'swell' ? 'A wave is coming. Hold {shut} and stay shut!' : p === 'wave' ? (shut ? 'Stay shut, and let the wave roll you along.' : 'Too late! Shut before the wave gets here.') : this.dug(me) ? 'Hold on until the water has run back.' : 'The water is about to run back. Open up, and hold {sink} to dig in!';
     // The others do the same, each a little early or late.
     this.kin.forEach((q, i) => { const late = (i % 5) * 0.12, roll = (p === 'swell' && this.timer > 1 + late) || p === 'wave' || (p === 'turn' && this.timer < 0.25 + late), tx = me.x + q.dx, tz = me.z + q.dz, far = Math.hypot(tx - q.x, tz - q.z), v = p === 'wave' ? 2.6 : p === 'lull' || p === 'swell' ? 0.7 : 0, step = roll && p !== 'wave' ? 0 : Math.min(far, this.pace * v * dt); q.act = damp(q.act, roll ? 1 : 0, 9, dt); if (far > 0.01 && step) { const nx = q.x + ((tx - q.x) / far) * step, nz = q.z + ((tz - q.z) / far) * step; if (S.free(nx, nz, q.length * 0.2)) { q.x = nx; q.z = nz; } } if (far > L * 9) { q.x = tx; q.z = tz; } q.speed = step / Math.max(dt, 1e-3); q.yaw += clamp(wrapAngle(this.way - q.yaw), -2 * dt, 2 * dt); q.pitch = roll && p === 'wave' ? q.pitch + q.speed / (q.length * 0.28) * dt : damp(wrapAngle(q.pitch), 0, 6, dt); q.y = S.height(q.x, q.z) + q.length * (0.14 + q.act * 0.1); q.phase += dt * (1 + 3 * (1 - q.act)); });
+  }
+}
+
+export const RESTS = 9, GAP = 4.6, CROWD = 60;
+/**
+ * Swim up a strong current to where the others gather. It comes in pulses, too strong to swim against; behind a clump of sponges it is calm,
+ * and only there does a fish get its breath back. So it goes from clump to clump while the water runs slowly, with a burst when that is not enough.
+ */
+export class Upstream extends Legacy {
+  override readonly solo = true; /** The clumps, from the first to the one where they all gather. */ readonly rests: { x: number; z: number; way: number }[] = []; at = 0; /** In calm water. */ lee = false; strong = false; /** Speed of the water in cm/s, and where it comes from. */ flow = 0; way: number; /** How far the water has run, for what drifts in it. */ readonly run = { x: 0, z: 0 }; private timer = 0; private swept = 0; private push = { x: 0, z: 0 }; private clock = 0;
+  constructor(sea: Sea, pace: number, me: Me, from: number) {
+    super(sea, pace); this.raider = kin(1); this.raider.gone = true; let p: { x: number; z: number; length: number } = me, way = this.spot(me, GAP * RESTS, from, 0.3).way;
+    for (let i = 0; i < RESTS; i++) { const q = this.spot(p, GAP * (i < 3 ? 0.85 : 1), way + (i % 2 ? 0.28 : -0.28), 0.12); this.rests.push({ x: q.x, z: q.z, way: Math.atan2(q.x - p.x, q.z - p.z) }); p = { x: q.x, z: q.z, length: me.length }; if (Math.hypot(q.x, q.z) > sea.edge * 0.75) way = Math.atan2(-q.x, -q.z); } this.way = this.rests[0].way;
+    for (let i = 0; i < CROWD; i++) { const k = kin(me.length * (0.7 + sea.rand() * 0.35), 0, 0, 0, this.way); k.dx = sea.rand() * 6.283; k.dz = 0.5 + sea.rand(); k.dy = sea.rand(); k.gone = i > 9; k.side = i > 9 ? RESTS : Math.floor(i / 4); if (!k.gone) this.put(k, me.length); this.kin.push(k); }
+  }
+  override get tense(): boolean { return true; }
+  /** The calm water behind a clump. */ calm(i: number, L: number): { x: number; z: number; r: number } { const o = this.rests[i], b = i ? this.rests[i].way : o.way; return { x: o.x - Math.sin(b) * L * 3.4, z: o.z - Math.cos(b) * L * 3.4, r: L * 3.4 }; }
+  private put(k: Kin, L: number): void { const c = this.calm(Math.min(k.side, RESTS - 1), L); k.x = c.x + Math.sin(k.dx) * c.r * 0.6; k.z = c.z + Math.cos(k.dx) * c.r * 0.6; k.y = this.sea.height(k.x, k.z) + L * (0.8 + k.dy * 2); }
+  restart(me: Me): void { let best = 0, d = Infinity; this.rests.forEach((r, i) => { const e = flat(r, me); if (e < d) { d = e; best = i; } }); this.at = Math.min(this.at, best); }
+  /** Seconds of slow and of strong water. */ get slack(): number { return 4.6 - this.at * 0.08; } static readonly PULSE = 3;
+
+  update(dt: number, me: Me, _busy: boolean): void {
+    if (this.done) return; const L = me.length, S = this.sea, i = this.at, low = me.y - S.height(me.x, me.z) < L * 4.5; this.clock += dt; this.timer += dt; this.shove = null; this.raider!.gone = true;
+    if (this.timer > (this.strong ? Upstream.PULSE : this.slack)) { this.strong = !this.strong; this.timer = 0; if (this.strong) this.swept = 0; }
+    this.lee = false; let hub = this.calm(0, L); for (let j = Math.max(0, i - 2); j <= i; j++) { const c = this.calm(j, L); if (flat(c, me) < c.r && low) { this.lee = true; hub = c; if (j === i) { this.at++; this.news.push('joined'); if (this.at >= RESTS) { this.carry = null; this.finish(); return; } } break; } }
+    // Blown far back, it aims for the clump before again.
+    if (this.at && flat(this.rests[this.at], me) > this.pace * GAP * 1.9 && !this.lee) this.at--; const to = this.calm(this.at, L), T = this.rests[this.at]; this.way += clamp(wrapAngle(T.way - this.way), -dt, dt);
+    this.flow = damp(this.flow, this.pace * (this.strong ? 2.7 : 0.22), this.strong ? 3 : 4, dt); const s = Math.sin(this.way), c = Math.cos(this.way); this.run.x -= s * this.flow * dt; this.run.z -= c * this.flow * dt; const pull = this.lee ? 0 : this.flow; this.push.x = damp(this.push.x, -s * pull, 7, dt); this.push.z = damp(this.push.z, -c * pull, 7, dt); this.carry = this.push;
+    // The water turns round behind the sponges, and gently keeps the fish there.
+    if (this.lee) { const k = this.strong ? 2.2 : 0.5; this.push.x = damp(this.push.x, (hub.x - me.x) * k, 7, dt); this.push.z = damp(this.push.z, (hub.z - me.z) * k, 7, dt); }
+    if (this.strong && !this.lee) { const was = this.swept; this.swept += dt; if (was < 0.7 && this.swept >= 0.7) this.news.push('torn'); }
+    this.rings = [{ ...to, full: 0 }]; const back = this.at ? this.calm(this.at - 1, L) : null; if (back && this.lee) this.rings.push({ ...back, full: 1 }); this.mark = { x: to.x, z: to.z, label: this.at === RESTS - 1 ? 'Your kind' : 'Calm water' }; this.task = `Up the current: ${this.at} of ${RESTS}`; this.progress = this.at / RESTS;
+    const soon = this.strong ? Upstream.PULSE - this.timer : 0; this.hint = !low ? 'Stay low. The calm water behind the sponges does not reach this high.' : this.lee ? (this.strong ? (soon < 0.7 ? 'Get ready.' : 'Too strong to swim against. Wait here, and get your breath back.') : 'The current is easing. Go now!') : this.strong ? 'It is carrying you back! Get behind some sponges.' : 'Swim up to the next clump of sponges before the current picks up. {dart} for a burst of speed.';
+    // The others go from clump to clump as well. Many more circle where they all gather.
+    this.kin.forEach((k, n) => {
+      if (n > 9) { if (k.gone) { if (this.at < RESTS - 2) return; k.gone = false; const q = this.rests[RESTS - 1]; k.x = q.x + Math.sin(k.dx) * L * 5; k.z = q.z + Math.cos(k.dx) * L * 5; k.y = S.height(q.x, q.z) + L * 2; } const q = this.calm(RESTS - 1, L), a = k.dx + this.clock * (0.5 + k.dz * 0.3), r = L * (2 + k.dz * 2.6); send(k, q.x + Math.sin(a) * r, S.height(k.x, k.z) + L * (0.8 + k.dy * 5), q.z + Math.cos(a) * r, this.pace * 0.9); return; }
+      const goal = Math.min(RESTS - 1, this.at + (n % 4 === 3 ? -1 : n % 4 === 0 ? 1 : 0)); if (!this.strong && this.timer < 1 && this.timer > 0.15 * (n % 5) && k.side < goal) k.side = goal; if (k.side > goal + 1 || k.side < goal - 1) { k.side = Math.max(0, goal); if (flat(k, me) > L * 30) this.put(k, L); } const q = this.calm(Math.max(0, k.side), L), a = k.dx + Math.sin(this.clock * 0.7 + n) * 0.5; send(k, q.x + Math.sin(a) * q.r * 0.6, S.height(k.x, k.z) + L * (0.7 + k.dy * 1.8), q.z + Math.cos(a) * q.r * 0.6, flat(k, q) > q.r ? this.pace * 1.7 : this.pace * 0.35);
+      if (flat(k, q) < q.r) k.yaw += clamp(wrapAngle(this.way - k.yaw), -2 * dt, 2 * dt);
+    });
   }
 }
