@@ -85,7 +85,7 @@ export class Nests {
   snap(m: { x: number; y: number; z: number }, reach: number): boolean { let best = -1, d = reach; this.loose.forEach((b, i) => { if (b.age < 0.3) return; const k = Math.hypot(b.x - m.x, (b.y - m.y) * 0.6, b.z - m.z); if (k < d) { d = k; best = i; } }); if (best < 0) return false; this.loose.splice(best, 1); return true; }
   update(dt: number, me: { x: number; z: number }, far: number, floor: (x: number, z: number) => number, seen: (n: Nest) => boolean = () => false): void {
     for (const [i, n] of this.list.entries()) { if (n.many <= 0) { if ((n.wait -= dt) <= 0) this.settle(n, me, far * 0.4, far * 0.85, i % 3 === 0); continue; } n.stir = Math.max(0, n.stir - dt * 0.15); if (Math.hypot(n.x - me.x, n.z - me.z) > far * 1.25 && !seen(n)) this.settle(n, me, far * 0.75, far * 1.1, i % 3 === 0); }
-    for (const b of this.loose) { b.left -= dt; b.age += dt; const pace = BOLT * smooth(0, 0.6, b.left), turn = b.yaw + 0.7 * Math.sin(b.left * 5 + b.seed); b.x += Math.sin(turn) * pace * dt; b.z += Math.cos(turn) * pace * dt; const f = floor(b.x, b.z); b.y = f + (b.left < 0.5 ? b.left * 5 : 2.6 + 1.2 * Math.sin(b.age * 3 + b.seed)); }
+    for (const b of this.loose) { b.left -= dt; b.age += dt; const pace = BOLT * smooth(0, 0.6, b.left) * smooth(0, 0.12, b.age), turn = b.yaw + 0.7 * Math.sin(b.left * 5 + b.seed); b.x += Math.sin(turn) * pace * dt; b.z += Math.cos(turn) * pace * dt; const f = floor(b.x, b.z); b.y = f + lerp(1, 2.6 + 1.2 * Math.sin(b.age * 3 + b.seed), smooth(0, 0.3, b.age)) * smooth(0, 0.5, b.left); }
     for (let i = this.loose.length - 1; i >= 0; i--) if (this.loose[i].left <= 0) this.loose.splice(i, 1);
   }
 }
@@ -105,10 +105,10 @@ export type Event = 'bite' | 'miss' | 'crash' | 'poke' | 'quit' | null;
  * hardly able to turn. If the target slips in between the corals it waits outside, thrusts its snout in, and after a while gives up.
  */
 export class Prowler {
-  x = 0; y = 0; z = 0; yaw = 0; pitch = 0; speed = 0; turn = 0; jaw = 0; phase = 0; mood: Mood = 'cruise'; timer = 0; tries = 0; /** Where it is heading on its rounds. */ goal = { x: 0, z: 0 }; private aim = 0; private ran = 0; private thrust = 0; private far = 0;
+  x = 0; y = 0; z = 0; yaw = 0; pitch = 0; speed = 0; turn = 0; jaw = 0; phase = 0; mood: Mood = 'cruise'; timer = 0; tries = 0; /** Where it is heading on its rounds. */ goal = { x: 0, z: 0 }; private aim = 0; private ran = 0; private thrust = 0; private far = 0; /** How fast it rises, and how it shifts sideways while it holds itself before the corals. */ private climb = 0; private vx = 0; private vz = 0; /** Whether it has reached its post there, and which way round it went. */ private posted = false; private round = 1;
   readonly how: Build; private rand: () => number;
   constructor(how: Build, rand: () => number = Math.random) { this.how = how; this.rand = rand; }
-  place(x: number, z: number, floor: number): void { this.x = x; this.z = z; this.y = floor + lerp(...this.how.high, 0.6); this.yaw = this.rand() * 6.283; this.speed = this.how.cruise; this.calm(); this.goal = { x, z }; }
+  place(x: number, z: number, floor: number): void { this.x = x; this.z = z; this.y = floor + lerp(...this.how.high, 0.6); this.yaw = this.rand() * 6.283; this.speed = this.how.cruise; this.turn = this.climb = this.vx = this.vz = 0; this.calm(); this.goal = { x, z }; }
   calm(): void { this.mood = 'cruise'; this.timer = 0; this.tries = 0; this.far = 0; }
   /** Eats for a while, and takes no notice of anything else. */
   feed(seconds: number): void { this.mood = 'feed'; this.timer = seconds; }
@@ -122,21 +122,21 @@ export class Prowler {
 
   /** `sight` is the share of its usual sight that is left, as in a cloud of mud. */
   update(dt: number, target: Target | null, bay: Bay, floor: (x: number, z: number) => number, sight = 1): Event {
-    const H = this.how, L = H.length; this.timer -= dt; let want = this.yaw, pace = H.cruise, rate = 0.7, jaw = 0, event: Event = null, rise = 0;
+    const H = this.how, L = H.length; this.timer -= dt; let want = this.yaw, pace = H.cruise, rate = 0.5, jaw = 0, event: Event = null, sx = 0, sz = 0, firm = 4;
     if (!target && this.after) { this.calm(); event = 'quit'; }
     const t = target, m = this.mouth, dx = t ? t.x - this.x : 0, dz = t ? t.z - this.z : 0, d = t ? Math.hypot(dx, dz) : 1e9, way = Math.atan2(dx, dz), near = t ? Math.hypot(t.x - m.x, (t.y - m.y) * 0.8, t.z - m.z) : 1e9, sheltered = !!t && t.cover > 0;
     if (t && this.mood === 'cruise' && d < H.sight * sight) { this.mood = 'stalk'; this.tries = 0; this.far = 0; }
     switch (this.mood) {
-      case 'cruise': { if (Math.hypot(this.goal.x - this.x, this.goal.z - this.z) < L * 1.2) { const a = this.rand() * 6.283, r = L * (3 + this.rand() * 4); this.goal = { x: this.x + Math.cos(a) * r, z: this.z + Math.sin(a) * r }; const e = Math.hypot(this.goal.x, this.goal.z) / (BAY * 0.9); if (e > 1) { this.goal.x /= e; this.goal.z /= e; } } want = Math.atan2(this.goal.x - this.x, this.goal.z - this.z); break; }
+      case 'cruise': { if (Math.hypot(this.goal.x - this.x, this.goal.z - this.z) < L * 1.2) { /* its next way lies ahead, so that it swings wide and never wheels round; only at the edge of the bay does it turn back */ const a = this.yaw + (this.rand() - 0.5) * 2.4, r = L * (3 + this.rand() * 4); this.goal = { x: this.x + Math.sin(a) * r, z: this.z + Math.cos(a) * r }; if (Math.hypot(this.goal.x, this.goal.z) > BAY * 0.9) this.goal = { x: this.goal.x * 0.45, z: this.goal.z * 0.45 }; } want = Math.atan2(this.goal.x - this.x, this.goal.z - this.z); break; }
       case 'stalk': {
         want = way; pace = H.stalk; rate = 1.5; jaw = 0.12; if (d > H.sight * 1.3 * sight) this.far += dt; else this.far = 0; if (this.far > 2.5) { this.calm(); event = 'quit'; break; }
-        if (sheltered && d < L * 0.6 + t!.cover + 6) { this.mood = 'lurk'; this.timer = lerp(...H.lurks, this.rand()); this.thrust = 1.2; break; }
+        if (sheltered && d < L * 0.6 + t!.cover + 6) { this.mood = 'lurk'; this.timer = lerp(...H.lurks, this.rand()); this.thrust = 1.2; this.posted = false; break; }
         if (!sheltered && d < L * 1.25 + 40 && Math.abs(wrapAngle(way - this.yaw)) < 0.4) { this.mood = 'windup'; this.timer = H.wind; } break;
       }
       case 'windup': want = way; pace = H.cruise * 0.25; rate = 2.2; jaw = 0.55; if (this.timer <= 0) { this.mood = 'charge'; this.aim = way; this.ran = 0; } break;
       case 'charge': {
         want = this.aim = this.aim + clamp(wrapAngle(way - this.aim), -0.55 * dt, 0.55 * dt); pace = H.charge; rate = 9; jaw = 1; this.ran += this.speed * dt; if (near < L * 0.06 + 2.5 + t!.length * 0.32 && t!.cover < H.reach) { event = 'bite'; this.mood = 'turn'; this.timer = 1; break; }
-        const c = bay.thickets.find((o) => o.r - Math.hypot(m.x - o.x, m.z - o.z) > H.reach && m.y - floor(m.x, m.z) < o.top); if (c) { event = 'crash'; this.mood = 'dazed'; this.timer = 1.9; this.speed *= 0.12; break; }
+        const c = bay.thickets.find((o) => o.r - Math.hypot(m.x - o.x, m.z - o.z) > H.reach && m.y - floor(m.x, m.z) < o.top); if (c) { event = 'crash'; this.mood = 'dazed'; this.timer = 1.9; break; }
         if (this.ran > L * 0.8 + d * 0.4 + 60 || (this.ran > L * 0.5 && Math.abs(wrapAngle(way - this.yaw)) > 1.5)) { event = 'miss'; this.mood = 'turn'; this.timer = 1.5; this.tries++; } break;
       }
       case 'dazed': pace = 0; rate = 0.2; jaw = 0.25; if (this.timer <= 0) { this.tries++; this.mood = 'turn'; this.timer = 0.6; } break;
@@ -147,18 +147,20 @@ export class Prowler {
         if (t!.buried) { // it has lost it, and swims slowly round and round the spot
           const a = Math.atan2(this.x - t!.x, this.z - t!.z) + 0.5, gx = t!.x + Math.sin(a) * L * 0.5, gz = t!.z + Math.cos(a) * L * 0.5; want = Math.atan2(gx - this.x, gz - this.z); pace = H.cruise * 0.6; rate = 1.6; jaw = 0.1; break;
         }
-        const o = nearest(bay, t!)!, a = Math.atan2(t!.x - o.x, t!.z - o.z), out = o.r + L * 0.5 + 4 - (this.thrust < 0.28 ? H.reach + 8 : 0), gx = o.x + Math.sin(a) * out, gz = o.z + Math.cos(a) * out, off = Math.hypot(gx - this.x, gz - this.z); this.thrust -= dt; const g = 1 - Math.exp(-(this.thrust < 0.28 ? 11 : 1.6) * dt);
-        this.x += clamp((gx - this.x) * g, -H.charge * dt, H.charge * dt); this.z += clamp((gz - this.z) * g, -H.charge * dt, H.charge * dt); want = off > L ? Math.atan2(gx - this.x, gz - this.z) : a + Math.PI; pace = 0; rate = 3; jaw = this.thrust < 0.5 ? 0.9 : 0.2;
+        const o = nearest(bay, t!)!, a = Math.atan2(t!.x - o.x, t!.z - o.z), poke = this.thrust < 0.34, here = Math.atan2(this.x - o.x, this.z - o.z); let turn = wrapAngle(a - here); if (Math.abs(turn) < 2.6) this.round = Math.sign(turn) || 1; else turn = Math.abs(turn) * this.round; this.thrust -= dt;
+        // Far from its post it swims there, round the corals and not through them. Once there it shifts by its fins alone, and a thrust swells and fades.
+        const to = here + clamp(turn, -0.6, 0.6), out = o.r + L * 0.5 + 4 - (poke ? H.reach + 8 : 0), gx = o.x + Math.sin(to) * out - this.x, gz = o.z + Math.cos(to) * out - this.z, off = Math.hypot(gx, gz); if (off > L * 1.1 || Math.abs(turn) > 0.9) this.posted = false; else if (off < L * 0.7) this.posted = true;
+        const most = (poke ? H.charge : H.stalk * 0.6) / Math.max(1e-3, off), k = Math.min(poke ? 11 : 1.6, most); sx = gx * k; sz = gz * k; firm = poke ? 24 : 5; want = this.posted ? a + Math.PI : Math.atan2(gx, gz); pace = this.posted ? 0 : H.stalk * 0.7; if (!this.posted && !poke) { sx *= 0.4; sz *= 0.4; } rate = 1.8; jaw = this.thrust < 0.5 ? 0.9 : 0.2;
         if (this.thrust <= 0) { this.thrust = 1.8 + this.rand() * 1.2; event = near < t!.length * 0.35 + 5 && t!.cover < H.reach ? 'bite' : 'poke'; } break;
       }
       case 'flee': want = this.aim; pace = H.charge * 0.78; rate = 3.4; if (this.timer <= 0) this.calm(); break;
       case 'feed': pace = H.cruise * 0.22; want = this.yaw + 0.5; rate = 0.4; jaw = 0.35 + 0.35 * Math.sin(this.phase * 2.2); if (this.timer <= 0) this.calm(); break;
     }
-    const bend = clamp(wrapAngle(want - this.yaw) * 2.4, -rate, rate); this.turn = damp(this.turn, bend, 5, dt); this.yaw += this.turn * dt; this.speed = damp(this.speed, pace, this.mood === 'charge' ? 4.2 : 1.8, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt;
+    const bend = clamp(wrapAngle(want - this.yaw) * 2.4, -rate, rate); this.turn = damp(this.turn, bend, 5, dt); this.yaw += this.turn * dt; this.speed = damp(this.speed, pace, this.mood === 'charge' ? 4.2 : this.mood === 'dazed' ? 15 /* the corals stop it within a tenth of its length */ : 1.8, dt); this.vx = damp(this.vx, sx, firm, dt); this.vz = damp(this.vz, sz, firm, dt); this.x += (Math.sin(this.yaw) * this.speed + this.vx) * dt; this.z += (Math.cos(this.yaw) * this.speed + this.vz) * dt;
     // It passes over the corals, and comes down to its prey only in the open.
     const ground = Math.max(floor(this.x, this.z), floor(m.x, m.z)); let high = ground + lerp(...H.high, 0.5 + 0.5 * Math.sin(this.phase * 0.07)); if (t && this.after) high = Math.max(ground + L * 0.13, t.y + (this.mood === 'stalk' ? L * 0.12 : 0)); if (this.mood === 'feed') high = ground + H.high[0]; if (this.mood === 'lurk' && t?.buried) high = ground + L * 0.2;
     if (this.mood !== 'lurk' && this.mood !== 'dazed' && this.mood !== 'charge') for (const o of bay.thickets) { const e = Math.hypot(o.x - this.x, o.z - this.z) - o.r; if (e < L * 0.75) high = Math.max(high, lerp(floor(o.x, o.z) + o.top + L * 0.16, ground, smooth(L * 0.3, L * 0.75, e))); }
-    const old = this.y; this.y = Math.max(ground + L * 0.09, damp(this.y, high, this.mood === 'charge' ? 6 : 1.7, dt)); rise = (this.y - old) / Math.max(dt, 1e-3); this.pitch = damp(this.pitch, clamp(Math.atan2(rise, Math.max(this.speed, H.cruise * 0.6)), -0.5, 0.5), 4, dt); this.jaw = damp(this.jaw, jaw, 9, dt); this.phase += dt * (1.6 + (this.speed / H.cruise) * 2.6) * Math.pow(35 / L, 0.4); return event;
+    const old = this.y, hot = this.mood === 'charge'; this.climb = damp(this.climb, (high - old) * (hot ? 6 : 1.7), hot ? 16 : 6, dt); this.y = Math.max(ground + L * 0.09, old + this.climb * dt); this.climb = Math.max(this.climb, Math.min(0, (this.y - old) / Math.max(dt, 1e-3))); this.pitch = damp(this.pitch, clamp(Math.atan2(this.climb, Math.max(this.speed, H.cruise * 0.6)), -0.5, 0.5), 4, dt); this.jaw = damp(this.jaw, jaw, 9, dt); this.phase += dt * (1.6 + (this.speed / H.cruise) * 2.6) * Math.pow(35 / L, 0.4); return event;
   }
 }
 
@@ -166,10 +168,10 @@ export class Prowler {
 export type Habit = 'plain' | 'feint' | 'double';
 /** Another Entelognathus that wants the same thicket. It circles with its armoured head towards you, rears up with its mouth open, and lunges in a straight line; only after that, slow for a moment, can it be rammed. Nobody knows if they fought. */
 export class Rival {
-  x = 0; y = 0; z = 0; yaw = 0; speed = 0; jaw = 0; phase = 0; mood: 'come' | 'circle' | 'rear' | 'lunge' | 'spent' | 'flee' | 'gone' = 'gone'; timer = 0; /** How many more knocks it takes. */ left = 1; length = 18; private aim = 0; private way = 1; private hit = false; private habit: Habit = 'plain'; private trick = false; private rand: () => number;
+  x = 0; y = 0; z = 0; yaw = 0; speed = 0; jaw = 0; phase = 0; mood: 'come' | 'circle' | 'rear' | 'lunge' | 'spent' | 'flee' | 'gone' = 'gone'; timer = 0; /** How many more knocks it takes. */ left = 1; length = 18; private aim = 0; private way = 1; private hit = false; /** How fast it is turning, how far it has reared up, 0 to 1, and how it still slides from a knock. */ turn = 0; rear = 0; private vx = 0; private vz = 0; private habit: Habit = 'plain'; private trick = false; private rand: () => number;
   constructor(rand: () => number = Math.random) { this.rand = rand; }
   get here(): boolean { return this.mood !== 'gone'; }
-  begin(x: number, y: number, z: number, length: number, knocks: number, habit: Habit = 'plain'): void { this.habit = habit; Object.assign(this, { x, y, z, length, left: knocks, mood: 'come', timer: 0, speed: 20, jaw: 0 }); this.way = this.rand() < 0.5 ? -1 : 1; }
+  begin(x: number, y: number, z: number, length: number, knocks: number, habit: Habit = 'plain'): void { this.habit = habit; Object.assign(this, { x, y, z, length, left: knocks, mood: 'come', timer: 0, speed: 20, jaw: 0, turn: 0, rear: 0, vx: 0, vz: 0 }); this.way = this.rand() < 0.5 ? -1 : 1; }
   /** 'struck': it has hit the player. 'knocked': the player has rammed it. 'beaten': that was enough, and it flees. */
   update(dt: number, me: { x: number; y: number; z: number; length: number; ramming: boolean; /** Swimming at a fair speed, which is enough while the rival is slow. */ brisk?: boolean }, den: { x: number; z: number }): 'struck' | 'knocked' | 'beaten' | 'rears' | 'feint' | 'again' | 'dodged' | 'blocked' | null {
     if (!this.here) return null; this.timer -= dt; const dx = me.x - this.x, dz = me.z - this.z, d = Math.hypot(dx, me.y - this.y, dz), way = Math.atan2(dx, dz), home = Math.hypot(den.x - this.x, den.z - this.z) /* it wants the corals, and does not follow anybody far away from them */, touch = (me.length + this.length) * 0.36, bite = Math.hypot(this.x + Math.sin(this.yaw) * this.length * 0.42 - me.x, this.y - me.y, this.z + Math.cos(this.yaw) * this.length * 0.42 - me.z); let want = way, pace = 24, rate = 3, jaw = 0, out: ReturnType<Rival['update']> = null;
@@ -182,7 +184,7 @@ export class Rival {
       case 'flee': want = way + Math.PI; pace = 74; rate = 6; if (d > 190 || this.timer <= 0) this.mood = 'gone'; break;
     }
     if (me.ramming && d < touch && this.mood === 'circle') { this.mood = 'rear'; this.timer = 0.9; out = 'blocked'; }
-    else if ((me.ramming || me.brisk) && d < touch && this.mood === 'spent') { this.left--; this.x -= Math.sin(way) * this.length * 0.35; this.z -= Math.cos(way) * this.length * 0.35; this.speed = 0; if (this.left <= 0) { this.mood = 'flee'; this.timer = 7; out = 'beaten'; } else { this.mood = 'circle'; this.timer = 1.4; out = 'knocked'; } }
-    this.yaw += clamp(wrapAngle(want - this.yaw) * 5, -rate, rate) * dt; this.speed = damp(this.speed, pace, this.mood === 'lunge' ? 14 : 3.5, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; this.y = damp(this.y, me.y + (this.mood === 'rear' ? this.length * 0.18 : 0), 2.5, dt); this.jaw = damp(this.jaw, jaw, 10, dt); this.phase += dt * (3 + this.speed * 0.2); return out;
+    else if ((me.ramming || me.brisk) && d < touch && this.mood === 'spent') { this.left--; this.vx = -Math.sin(way) * this.length * 2.1; this.vz = -Math.cos(way) * this.length * 2.1; /* a knock that carries it a third of its length */ if (this.left <= 0) { this.mood = 'flee'; this.timer = 7; out = 'beaten'; } else { this.mood = 'circle'; this.timer = 1.4; out = 'knocked'; } }
+    this.turn = damp(this.turn, clamp(wrapAngle(want - this.yaw) * 5, -rate, rate), 11, dt); this.yaw += this.turn * dt; this.rear = damp(this.rear, this.mood === 'rear' ? 1 : 0, 6, dt); this.vx = damp(this.vx, 0, 6, dt); this.vz = damp(this.vz, 0, 6, dt); this.x += this.vx * dt; this.z += this.vz * dt; this.speed = damp(this.speed, pace, this.mood === 'lunge' ? 14 : 3.5, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; this.y = damp(this.y, me.y + (this.mood === 'rear' ? this.length * 0.18 : 0), 2.5, dt); this.jaw = damp(this.jaw, jaw, 10, dt); this.phase += dt * (3 + this.speed * 0.2); return out;
   }
 }

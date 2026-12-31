@@ -11,7 +11,9 @@ export interface Held { x: number; y: number; z: number; yaw: number; size: numb
 /** A small disc grown onto an empty shell. */
 export interface Stuck { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; size: number }
 /** A living shell that carries a disc about on its back. */
-export interface Bearer { x: number; z: number; yaw: number; size: number; act: number; hop: number; deep: number }
+export interface Bearer { x: number; z: number; yaw: number; size: number; act: number; hop: number; high: number; deep: number }
+/** How a living shell sits in the middle of a hop: how far it is off the mud, and how far it tips. It leaves the mud and comes back to it without a jolt. */
+export const leap = (s: { hop: number; high: number }): { up: number; tip: number } => { const k = Math.sin(Math.min(1, s.hop) * Math.PI) * s.high; return { up: k * 1.1, tip: k * 0.3 }; };
 interface Swarm { x: number; z: number; high: number; met: boolean; phase: number; list: { x: number; y: number; z: number; vx: number; vz: number; size: number; yaw: number; spin: number }[] }
 export const DISC = 1.4;
 const NEAR = 14, LOOSE = 8, RIDERS = 3;
@@ -72,7 +74,7 @@ export class Settlers {
     for (let i = 0; i < RIDERS; i++) {
       const b = bearers[i]; if (!b) { F.disc.set(i, { x: 0, y: -999, z: 0 }, 0, 0, 0, 0, 0); continue; }
       // On the upper half of the shell, which swings up as the shell opens.
-      const S = b.size, t = 0.75 * b.act + b.hop * 0.35, up = 0.205, on = 0.36, y = Math.cos(t) * up + Math.sin(t) * on, f = Math.cos(t) * on - Math.sin(t) * up - 0.38, yaw = b.yaw + b.hop * 0.6, x = b.x + Math.sin(yaw) * f * S, z = b.z + Math.cos(yaw) * f * S, h = this.floor(b.x, b.z) + (y + 0.02 - b.deep * 0.3) * S + Math.sin(Math.min(1, b.hop) * Math.PI) * 1.1;
+      const S = b.size, air = leap(b), t = 0.75 * b.act + air.tip, up = 0.205, on = 0.36, y = Math.cos(t) * up + Math.sin(t) * on, f = Math.cos(t) * on - Math.sin(t) * up - 0.38, yaw = b.yaw, x = b.x + Math.sin(yaw) * f * S, z = b.z + Math.cos(yaw) * f * S, h = this.floor(b.x, b.z) + (y + 0.02 - b.deep * 0.3) * S + air.up;
       this.mind(dt, b, gap(b.x, b.z).d, me, alive, 0.8); F.disc.set(i, { x, y: h, z }, DISC * 0.85, yaw, t, 0, 0, b.act > 0.3 ? this.state(b).act : 0); if (b.deep < 0.5) { locals.push({ id: 'carneyella', x, y: h, z, length: DISC }); spot(b, x, h, z); }
     }
     this.drift(dt, me, alive, far, sees, locals, tell);

@@ -18,7 +18,7 @@ import { Hunter, type Mood } from './hunter.ts';
 export const EDGE = 1450;
 /** Somebody that a sea scorpion can eat besides the player. */
 interface Dish { x: number; z: number; length: number; bug?: Bug; grazer?: Grazer }
-export interface Stalker { hunger: Appetite<Dish>; body: SeaScorpion; mind: Hunter; order: Input; steps: number }
+export interface Stalker { hunger: Appetite<Dish>; body: SeaScorpion; mind: Hunter; order: Input; steps: number; /** How fast it means to walk just now, as a share of its best. */ go: number }
 /** What a sea scorpion can tell about the player. `altitude` is how far it would have to reach up, in cm. */
 export interface Quarry { x: number; z: number; altitude: number; length: number; speed: number; digging: boolean; hidden: boolean; soft: boolean; wanted: boolean }
 
@@ -34,14 +34,14 @@ export abstract class OhioLife extends Chapter<Neighbours> {
   /** Hears of the weather from now on, instead of the animal played before. */
   protected listen(): void { this.sea.community.storm.onPhase = this.heard; } private heard = (p: Phase): void => { if (this.root.visible && this.sea.controls.enabled && this.life.alive) this.weather(p); };
 
-  protected scorpion(): Stalker { const { terrain, silt, texture } = this.sea, body = new SeaScorpion(terrain, silt.puff, texture); body.nimble = 0.6; this.root.add(body.group); return { body, mind: new Hunter(), order: { x: 0, z: 0, run: false, swim: false, dig: false }, steps: 0, hunger: new Appetite() }; }
+  protected scorpion(): Stalker { const { terrain, silt, texture } = this.sea, body = new SeaScorpion(terrain, silt.puff, texture); body.nimble = 0.6; body.alone = true; this.root.add(body.group); return { body, mind: new Hunter(), order: { x: 0, z: 0, run: false, swim: false, dig: false }, steps: 0, go: 0, hunger: new Appetite() }; }
   /** Puts one of `length` cm down on free ground, about `r` away in roughly the direction `way`. */
   protected post(s: Stalker, length: number, way: number, r: number): void {
     const p = this.player.position, b = s.body, k = length / 13; b.size = k;
     for (let i = 0; i < 20; i++) { const a = way + i * 0.31, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, d = Math.max(1, Math.hypot(x, z) / EDGE); b.place(x / d, z / d, a + Math.PI * 0.7); if (this.sea.clear(b)) break; }
     this.release(s); s.mind.edge = EDGE / k; s.mind.begin(b.position.x / k, b.position.z / k);
   }
-  private release(s: Stalker): void { const t = s.hunger.reset(); if (t?.bug) t.bug.pinned = false; if (t?.grazer) t.grazer.held = false; }
+  private release(s: Stalker): void { s.go = 0; const t = s.hunger.reset(); if (t?.bug) t.bug.pinned = false; if (t?.grazer) t.grazer.held = false; }
   /** The closest animal that one of this length could eat. That it hunted Flexicalymene is our guess; young Isotelus and its own kind are known from droppings of a close relative. */
   private dish(p: { x: number; z: number }, length: number): Dish | null {
     let best: Dish | null = null, d = SCENT * length / 13; const look = (x: number, z: number, l: number, more: Partial<Dish>) => { const k = Math.hypot(x - p.x, z - p.z); if (k < d) { d = k; best = { x, z, length: l, ...more }; } };
@@ -57,7 +57,7 @@ export abstract class OhioLife extends Chapter<Neighbours> {
     }
     const done = H.chew(dt), m = done ?? H.meal; if (!m) return; const r = length * 0.62, x = b.position.x + Math.sin(b.yaw) * r, z = b.position.z + Math.cos(b.yaw) * r;
     if (m.bug) { if (!m.bug.pinned) H.reset(); else if (done) sea.community.small.take(m.bug, { x: q.x, z: q.z, yaw: this.player.yaw, length: q.length, speed: 0, digging: false }); else { m.bug.x = damp(m.bug.x, x, 7, dt); m.bug.z = damp(m.bug.z, z, 7, dt); m.bug.up = damp(m.bug.up, length * 0.07, 5, dt); } }
-    if (m.grazer) { const g = m.grazer, p = g.body.position; if (!g.held) H.reset(); else if (done) { sea.community.small.pasture.drop(p.x, p.z, g.length); this.herd!.settle(g, q.x, q.z, Math.random() * 6.28, 70 + q.length * 4); } else { p.x = damp(p.x, x, 7, dt); p.z = damp(p.z, z, 7, dt); } }
+    if (m.grazer) { const g = m.grazer, p = g.body.position; if (!g.held) H.reset(); else if (done) { sea.community.small.pasture.drop(p.x, p.z, g.length); this.herd!.settle(g, q.x, q.z, Math.random() * 6.28, 70 + q.length * 4); } else { g.tug = damp(g.tug, 7, 6, dt); p.x = damp(p.x, x, g.tug, dt); p.z = damp(p.z, z, g.tug, dt); } }
   }
   private table = new WeakMap<Hangman, { after: Bug | null; meal: Bug | null; eat: number; full: number; keen: boolean }>();
   /** What a hanging one comes down on, and may touch. */
@@ -89,7 +89,7 @@ export abstract class OhioLife extends Chapter<Neighbours> {
     const H = s.hunger, aim = H.aim(dt, s.mind, { x: b.position.x / S, z: b.position.z / S }, prey, () => this.dish(b.position, length), (t) => (t.bug ? !t.bug.pinned : !t.grazer!.held), (t) => { const p = t.bug ?? t.grazer!.body.position; return { x: p.x / S, z: p.z / S, altitude: 0, length: t.length / S, speed: 1, digging: false, hidden: false, soft: false, wanted: true }; }), busy = H.other || !!H.meal, lost = s.mind.escaped;
     const sees = q.wanted && !busy && (before === 'chase' || before === 'notice'), rocks = sea.rocks.filter((o) => Math.abs(o.x - b.position.x) < 30 * S + 30 && Math.abs(o.z - b.position.z) < 30 * S + 30).map((o) => ({ x: o.x / S, z: o.z / S, r: o.r / S, wide: o.wide / S })); if (!sees && alive && q.altitude < length * 0.2) rocks.push({ x: prey.x, z: prey.z, r: prey.length * 0.45, wide: prey.length * 0.45 });
     const o = s.mind.update(dt, { x: b.position.x / S, z: b.position.z / S, yaw: b.yaw, half: megalograptus.half, radius: megalograptus.width }, aim, rocks); if (busy) s.mind.escaped = lost; this.dine(dt, s, o.strike, length, q);
-    b.pace = rush / (megalograptus.run * Math.pow(S, 0.35)); Object.assign(s.order, { x: o.x, z: o.z, run: o.run, back: o.back }); b.nimble = damp(b.nimble, o.run ? 1 : 0.6, 3, dt); b.feeding = 0;
+    b.pace = damp(b.pace, rush / (megalograptus.run * Math.pow(S, 0.35)), 8, dt); const amount = Math.hypot(o.x, o.z); s.go = damp(s.go, o.back ? 0 : amount, o.run ? 12 : 5, dt); const share = amount > 0.01 ? (o.back ? 1 : s.go / amount) : 0; Object.assign(s.order, share ? { x: o.x * share, z: o.z * share, run: o.run, back: o.back } : { x: Math.sin(b.yaw) * s.go, z: Math.cos(b.yaw) * s.go, run: false, back: false }); /* it gathers speed, and walks itself to a stop */ b.nimble = damp(b.nimble, o.run ? 1 : 0.6, 3, dt); b.feeding = 0;
     b.group.visible = b.position.distanceTo(this.eye) < 520; b.update(dt, s.order, sea.near, b.group.visible, { sponges: sea.solids, others: shape });
     const mood = s.mind.mood; b.reach = mood === 'chase' ? (d < length * 0.95 ? 1 : 0.35) : mood === 'notice' ? 0.15 : 0; b.hold = mood === 'eat' ? 1 : 0; if (b.group.visible) b.pose2(dt);
     if (s.steps !== b.steps) { s.steps = b.steps; const far = length * 3; if (d < far && b.steps % 2 === 0) sea.sound.step(1.5 * (1 - d / far), 0.22, Math.sin(sea.controls.yaw + Math.PI - Math.atan2(b.position.x - q.x, b.position.z - q.z))); }
@@ -99,6 +99,10 @@ export abstract class OhioLife extends Chapter<Neighbours> {
   protected upright(f: Flock, i: number, x: number, y: number, z: number, L: number, yaw: number, tilt: number, phase: number, effort: number, act: number): number {
     const arm = L * (0.5 + ARMS), s = Math.sin(tilt) * arm; y += arm * Math.cos(tilt); f.set(i, { x: x - Math.sin(yaw) * s, y, z: z - Math.cos(yaw) * s }, L, yaw, -Math.PI / 2 + tilt, phase, effort, act, 0, Math.PI); return y;
   }
+  /** Draws a Treptoceras that nobody plays, as its mind and its weight hold it. Returns the height of the middle of its shell. */
+  protected drawn(f: Flock, i: number, m: Hangman, y: number, phase: number, effort = 1, share = 1): number { const w = m.sway; return this.upright(f, i, m.x, y, m.z, m.length * share, w.yaw, w.tilt, phase, effort, w.act); }
+  /** Moves one that has been caught, arms up, into the grip of whoever holds it. `h` is the height it is drawn to. */
+  protected gripped(dt: number, m: Hangman, x: number, h: number, z: number): void { m.x = damp(m.x, x, 5, dt); m.z = damp(m.z, z, 5, dt); m.h = damp(m.h, Math.max(0, h), 5, dt); m.vx = m.vz = m.vh = 0; m.sway.update(dt, 0, 0, m.length, 0.6, 0, 0.5); }
   protected fossilDung = '<p class="proof"><b class="fossil">Fossil evidence</b><a href="https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/geology/GF34_Peter_2021.pdf" target="_blank" rel="noopener">Ohio Geological Survey, 2021</a></p>';
 
   /** How high an animal hanging in the water has to stay to clear whatever stands here. */

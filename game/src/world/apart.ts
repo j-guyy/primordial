@@ -16,7 +16,7 @@ export interface Body {
   /** The part of its speed that goes into another animal is lost. */ velocity?: { x: number; z: number };
   /** Those it may touch, such as a hunter its prey; true for everybody. */ touches?: Place[] | true;
 }
-interface Mover extends Body { r: number; h: number; ax: number; ay: number; az: number; nose: number; tail: number; long: number; mass: number; mx: number; my: number; mz: number; still: boolean; reach: number; veer: number; dx: number; dy: number; dz: number; held: boolean; /** How deep it was in somebody at worst. */ worst: number; /** Which way it was pushed. */ hx: number; hz: number; /** How far its ends swung round. */ swung: number; /** How far a firm one has already been moved back in this frame. */ gave: number }
+interface Mover extends Body { r: number; h: number; ax: number; ay: number; az: number; nose: number; tail: number; long: number; mass: number; mx: number; my: number; mz: number; still: boolean; reach: number; veer: number; /** How fast it was being turned until now, and how fast it can be: one that hardly moves does not spin on the spot. */ was: number; most: number; dx: number; dy: number; dz: number; held: boolean; /** How deep it was in somebody at worst. */ worst: number; /** Which way it was pushed. */ hx: number; hz: number; /** How far its ends swung round. */ swung: number; /** How far a firm one has already been moved back in this frame. */ gave: number }
 interface Pair { a: Mover; b: Mover; R: number; k: number; left: number }
 /** How two bodies meet: how far they are inside each other, and which way `a` has to go. */
 interface Meet { deep: number; x: number; y: number; z: number }
@@ -47,14 +47,14 @@ function meet(p: Pair, ground: (x: number, z: number) => number, ox = 0, oy = 0,
 const may = (a: Body, b: Body): boolean => a.touches === true || b.touches === true || !!a.touches?.includes(b.at) || !!b.touches?.includes(a.at) || !!(a.own && b.player) || !!(b.own && a.player) || (!!a.flat && b.front + b.back > (a.front + a.back) * STEP) || (!!b.flat && a.front + a.back > (b.front + b.back) * STEP);
 
 export class Apart {
-  /** Can be switched off, to see what it does. */ on = true; private last = new WeakMap<Place, { x: number; y: number; z: number; /** The last step it took. */ sx: number; sz: number; yaw: number }>();
+  /** Can be switched off, to see what it does. */ on = true; private last = new WeakMap<Place, { x: number; y: number; z: number; /** The last step it took. */ sx: number; sz: number; yaw: number; /** How fast it is being turned, and how fast it moves, in units a second. */ veer: number; pace: number }>();
 
   private movers(list: Iterable<Body>): Mover[] {
     const out: Mover[] = []; for (const q of list) {
       if (!(q.front + q.back > 0) || !Number.isFinite(q.x + q.y + q.z)) continue;
       const cp = Math.cos(q.pitch), r = q.wide * SNUG, long = q.front + q.back, was = this.last.get(q.at), nose = q.front - r, tail = r - q.back; let mx = was ? q.x - was.x : 0, my = was ? q.y - was.y : 0, mz = was ? q.z - was.z : 0;
       const jumped = !was || Math.hypot(mx, my, mz) > long * 1.5 + 4; if (jumped) mx = my = mz = 0;
-      out.push({ ...q, r, h: q.tall * SNUG, ax: Math.sin(q.yaw) * cp, ay: Math.sin(q.pitch), az: Math.cos(q.yaw) * cp, nose: nose > tail ? nose : (q.front - q.back) / 2, tail: nose > tail ? tail : (q.front - q.back) / 2, long, mass: long * q.wide * q.tall, mx: jumped ? NaN : mx, my, mz, still: !!q.player && !jumped && Math.hypot(mx, mz) < long * 1e-3, reach: Math.max(q.front, q.back, q.wide) + Math.hypot(mx, mz), veer: 0, dx: 0, dy: 0, dz: 0, held: false, worst: 0, hx: 0, hz: 0, gave: 0, swung: jumped ? 0 : Math.abs(wrapAngle(q.yaw - was!.yaw)) * long * 0.5 * Math.abs(cp) });
+      out.push({ ...q, r, h: q.tall * SNUG, ax: Math.sin(q.yaw) * cp, ay: Math.sin(q.pitch), az: Math.cos(q.yaw) * cp, nose: nose > tail ? nose : (q.front - q.back) / 2, tail: nose > tail ? tail : (q.front - q.back) / 2, long, mass: long * q.wide * q.tall, was: was?.veer ?? 0, most: Math.min(TURN, 0.2 + (1.8 * (was?.pace ?? 0)) / long), mx: jumped ? NaN : mx, my, mz, still: !!q.player && !jumped && Math.hypot(mx, mz) < long * 1e-3, reach: Math.max(q.front, q.back, q.wide) + Math.hypot(mx, mz), veer: 0, dx: 0, dy: 0, dz: 0, held: false, worst: 0, hx: 0, hz: 0, gave: 0, swung: jumped ? 0 : Math.abs(wrapAngle(q.yaw - was!.yaw)) * long * 0.5 * Math.abs(cp) });
     } return out;
   }
   /** All pairs closer together than their bodies and `more` lengths. */
@@ -76,21 +76,23 @@ export class Apart {
       for (let pass = 0; pass < 6; pass++) for (const p of pairs) this.part(p, ground, pass === 0);
       for (const m of all) {
         // Touching somebody, it turns along them or away, and never swings its length further into them.
-        const push = Math.hypot(m.hx, m.hz); if (push > 0) { const s = Math.sin(m.yaw), c = Math.cos(m.yaw), side = (m.hx * c - m.hz * s) / push; m.veer = (m.hx * s + m.hz * c) / push < 0.2 ? (side < -0.02 ? -1 : 1) * TURN * 0.6 * Math.max(0.3, Math.abs(side)) : 0; }
-        if (m.veer && m.turn) m.turn(clamp(m.veer, -TURN, TURN) * dt); if (!m.dx && !m.dy && !m.dz) continue;
+        const push = Math.hypot(m.hx, m.hz); if (push > 0) { const s = Math.sin(m.yaw), c = Math.cos(m.yaw), side = (m.hx * c - m.hz * s) / push; m.veer = (m.hx * s + m.hz * c) / push < 0.2 ? (Math.abs(side) < 0.25 && m.was ? Math.sign(m.was) : side < 0 ? -1 : 1) * TURN * 0.6 * Math.max(0.3, Math.abs(side)) : 0; }
+        // It swings into such a turn and out of it again, and one that holds fast is not turned at all.
+        m.veer = m.was + (clamp(m.veer, -m.most, m.most) - m.was) * (1 - Math.exp(-7 * dt)); if (Math.abs(m.veer) < 1e-3) m.veer = 0; if (m.veer && m.turn && !m.rooted) m.turn(m.veer * dt); if (!m.dx && !m.dy && !m.dz) continue;
         // Pressed from two sides, or against a rock, it stands still for a moment instead of shivering.
         const was = this.last.get(m.at); if (was && !Number.isNaN(m.mx)) { const x = m.x - was.x, z = m.z - was.z, step = Math.hypot(x, z); if (m.worst < m.r * 0.25 && x * was.sx + z * was.sz < 0 && step < m.long * 0.06 && Math.hypot(was.sx, was.sz) > step * 0.3) { m.dx -= x; m.dz -= z; m.x = was.x; m.z = was.z; was.sx *= 0.85; was.sz *= 0.85; m.held = true; } }
         m.at.x += m.dx; m.at.z += m.dz; if (m.at.y !== undefined) m.at.y += m.dy;
       }
     }
-    for (const m of all) { const was = this.last.get(m.at); if (!was) { this.last.set(m.at, { x: m.x, y: m.y, z: m.z, sx: 0, sz: 0, yaw: m.yaw }); continue; } was.yaw = m.yaw; if (!m.held) { was.sx = Number.isNaN(m.mx) ? 0 : m.x - was.x; was.sz = Number.isNaN(m.mx) ? 0 : m.z - was.z; } was.x = m.x; was.y = m.y; was.z = m.z; }
+    for (const m of all) { const was = this.last.get(m.at); if (!was) { this.last.set(m.at, { x: m.x, y: m.y, z: m.z, sx: 0, sz: 0, yaw: m.yaw, veer: 0, pace: 0 }); continue; } was.yaw = m.yaw; was.veer = m.veer; was.pace += ((Number.isNaN(m.mx) ? 0 : Math.min(m.long * 4, Math.hypot(m.mx, m.mz) / dt)) - was.pace) * (1 - Math.exp(-6 * dt)); if (!m.held) { was.sx = Number.isNaN(m.mx) ? 0 : m.x - was.x; was.sz = Number.isNaN(m.mx) ? 0 : m.z - was.z; } was.x = m.x; was.y = m.y; was.z = m.z; }
   }
 
   /** Curves `a` round `b` if it is about to run into it. Two that meet head-on both keep to the right. */
   private look(dt: number, a: Mover, b: Mover, k: number): void {
     if (!a.turn) return; const ox = b.x - a.x, oz = b.z - a.z, s = Math.sin(a.yaw), c = Math.cos(a.yaw), on = ox * s + oz * c, off = ox * c - oz * s; if (on <= 0) return;
     const l = Math.hypot(ox, oz) || 1, closing = ((a.mx - b.mx) * ox + (a.mz - b.mz) * oz) / l / dt, side = Math.abs(b.ax * c - b.az * s) * b.long * 0.5, r = (a.r + b.r) * 1.15 + side, view = a.front + b.r + Math.abs(b.ax * s + b.az * c) * b.long * 0.5 + Math.max(0, closing) * AHEAD;
-    if (closing <= 0 || on > view || Math.abs(off) > r || Math.abs(a.y - b.y) * k > (a.r + b.r) * 1.3 + Math.abs(b.ay) * b.long * 0.5 * k) return; a.veer += (off > r * 0.08 ? -1 : 1) * TURN * (1.15 - (0.7 * Math.abs(off)) / r) * Math.min(1, 1.5 * (1 - on / view) + 0.15);
+    if (closing <= 0 || on > view || Math.abs(off) > r || Math.abs(a.y - b.y) * k > (a.r + b.r) * 1.3 + Math.abs(b.ay) * b.long * 0.5 * k) return; const aside = Math.abs(off) / r, to = aside < 0.3 && a.was ? Math.sign(a.was) : off > r * 0.08 ? -1 : 1;
+    a.veer += to * TURN * (1.15 - 0.7 * aside) * Math.min(1, (1 - aside) * 3) * Math.min(1, 1.6 * (1 - on / view)); // it fades out towards the edges, so that nobody turns away and back again without end
   }
 
   private part(p: Pair, ground: (x: number, z: number) => number, first: boolean): void {

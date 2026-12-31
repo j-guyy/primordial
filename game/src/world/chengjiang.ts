@@ -3,6 +3,7 @@ import { beds, Garden, needledisc, rooted, shaped, thornbag, threadweed } from '
 import { attribute, cameraPosition, cameraViewMatrix, float, instancedBufferAttribute, mix, mod, mx_fractal_noise_float, normalWorldGeometry, positionWorld, sin, smoothstep, texture, time, uniform, uv, vec3, vec4 } from 'three/tsl';
 import { clamp, damp, fbm, noise2, rng, smooth } from '../core/noise.ts';
 import { deltaFlock, leptomitus } from '../creature/delta.ts';
+import { Follow } from '../core/motion.ts';
 import { Kit, type Flock } from '../creature/kit.ts';
 import type { Company } from '../game/chapter.ts';
 import { Ambush, dimness, Flood, Swept } from '../game/delta.ts';
@@ -60,27 +61,27 @@ class Rain {
 }
 
 type Puff = (x: number, y: number, z: number, strength: number, thick?: number) => void;
-export interface Lurker extends Local { yaw: number; mind: Ambush; /** True for one frame when its mouth has just snapped shut. */ snapped: boolean; breath: number; heave: number; lean: number; mid: number }
+export interface Lurker extends Local { yaw: number; mind: Ambush; /** True for one frame when its mouth has just snapped shut. */ snapped: boolean; breath: number; heave: number; lean: number; mid: number; /** How far out of the mud it is drawn: it follows its mind with the weight of a very large body. */ out: Follow; /** How hard it holds on, 0 to 1, and the phases of its limbs and of its rocking. */ hold: number; phase: number; rock: number }
 /** Omnidens, buried in the dim half. Nothing shows but a dent that puffs now and then, until it heaves itself out of the mud. That it lay in wait like this is our guess. */
 export class Lurkers {
   readonly list: Lurker[] = []; readonly flock: Flock; private terrain: Terrain; private puff: Puff;
   constructor(terrain: Terrain, detail: number, puff: Puff, rand = rng(77)) {
-    this.terrain = terrain; this.puff = puff; for (const [x, z] of [[265, -170], [330, 210], [470, -20], [410, -430], [560, 330], [210, 480], [820, -260], [980, 420], [1300, -700], [1500, 260], [395, 95], [505, -215], [400, 370], [640, 90]]) this.list.push({ id: 'omnidens', x: x + rand() * 30, z: z + rand() * 30, y: 0, length: 95 + rand() * 45, yaw: rand() * 6.28, mind: new Ambush(), snapped: false, breath: rand() * 3, heave: 0, lean: 0, mid: 0 }); this.flock = deltaFlock('omnidens', this.list.length, detail); this.flock.room = 0.1; // seen from close by: hiding it there made it blink in and out
+    this.terrain = terrain; this.puff = puff; for (const [x, z] of [[265, -170], [330, 210], [470, -20], [410, -430], [560, 330], [210, 480], [820, -260], [980, 420], [1300, -700], [1500, 260], [395, 95], [505, -215], [400, 370], [640, 90]]) this.list.push({ id: 'omnidens', x: x + rand() * 30, z: z + rand() * 30, y: 0, length: 95 + rand() * 45, yaw: rand() * 6.28, mind: new Ambush(), snapped: false, breath: rand() * 3, heave: 0, lean: 0, mid: 0, out: new Follow(), hold: 0, phase: rand() * 6, rock: 0 }); this.flock = deltaFlock('omnidens', this.list.length, detail); this.flock.room = 0.1; // seen from close by: hiding it there made it blink in and out
   }
   /** Where the ring of teeth is once it is up. */
   mouth(o: Lurker): { x: number; y: number; z: number } { const h = o.length * 0.42; return { x: o.x + Math.sin(o.yaw) * h, y: this.terrain.height(o.x, o.z) + o.length * 0.075, z: o.z + Math.cos(o.yaw) * h }; }
   update(dt: number, clock: number, me: { x: number; z: number }): void {
     this.list.forEach((o, i) => {
-      const m = o.mind, was = m.up, L = o.length, s = Math.sin(o.yaw), c = Math.cos(o.yaw), h = (a: number, b = 0) => this.terrain.height(o.x + (s * a + c * b) * L, o.z + (c * a - s * b) * L); o.snapped = m.update(dt); o.heave = damp(o.heave, Math.abs(m.up - was) / Math.max(dt, 1e-3), 5, dt);
+      const m = o.mind, was = o.out.at, L = o.length, s = Math.sin(o.yaw), c = Math.cos(o.yaw), h = (a: number, b = 0) => this.terrain.height(o.x + (s * a + c * b) * L, o.z + (c * a - s * b) * L); o.snapped = m.update(dt); const up = clamp(o.out.to(m.up, 8, dt)); o.heave = damp(o.heave, Math.abs(up - was) / Math.max(dt, 1e-3), 5, dt); o.hold = damp(o.hold, m.grip ? 1 : 0, 4, dt); o.phase += dt * (1.3 + 4 * o.hold); o.rock += dt * (3.4 + 2.6 * o.hold);
       const close = Math.hypot(o.x - me.x, o.z - me.z) < 330, at = this.mouth(o);
       if (close) { o.mid = h(0); o.lean = Math.atan2(h(0.42) - h(-0.42), 0.84 * L); } // it lies along the slope
-      if (close && (m.up > 0.02 || m.over)) {
+      if (close && (up > 0.02 || m.over)) {
         // Mud rolls off its back and boils up round the mouth while it moves.
-        const n = (o.heave * 46 + (m.grip ? 5 : 0)) * dt; for (let k = 0; k < Math.floor(n + Math.random()); k++) { const a = 0.5 - Math.random() ** 1.6 * 0.75, b = (Math.random() - 0.5) * 0.27, X = o.x + (s * a + c * b) * L, Z = o.z + (c * a - s * b) * L; this.puff(X, this.terrain.height(X, Z) + L * (0.01 + 0.05 * m.up * Math.random()), Z, L * (0.07 + 0.07 * Math.random()), 2.4); }
-        if (o.heave > 0.3 && m.up > was) this.terrain.dig(at.x, at.z, L * 0.17, dt * 2.2);
+        const n = (o.heave * 46 + (m.grip ? 5 : 0)) * dt; for (let k = 0; k < Math.floor(n + Math.random()); k++) { const a = 0.5 - Math.random() ** 1.6 * 0.75, b = (Math.random() - 0.5) * 0.27, X = o.x + (s * a + c * b) * L, Z = o.z + (c * a - s * b) * L; this.puff(X, this.terrain.height(X, Z) + L * (0.01 + 0.05 * up * Math.random()), Z, L * (0.07 + 0.07 * Math.random()), 2.4); }
+        if (o.heave > 0.3 && up > was) this.terrain.dig(at.x, at.z, L * 0.17, dt * 2.2);
       } else if (close && (o.breath -= dt) < 0) { o.breath = 2 + Math.random() * 2.4; for (let k = 0; k < 2; k++) this.puff(at.x + (Math.random() - 0.5) * 5, h(0.42) + 0.3, at.z + (Math.random() - 0.5) * 5, 2.8, 1.5); if (this.terrain.depth(at.x, at.z) < 0.7) this.terrain.dig(at.x, at.z, L * 0.09, 0.5, 0.8); }
-      const e = m.up * m.up * (3 - 2 * m.up), shake = o.heave * 0.05 + (m.grip ? 0.09 : 0); o.y = o.mid - L * (0.23 - 0.175 * e) + (m.grip ? Math.sin(clock * 11) * L * 0.012 : 0);
-      this.flock.set(i, o, m.up > 0.004 ? L : 0, o.yaw + Math.sin(clock * 9 + i) * shake * 0.6, o.lean * (1 - 0.5 * e) + 0.17 * e + Math.sin(clock * 12) * shake * 0.25, clock * (1.3 + (m.grip ? 5 : 0)) + i, 0.16 + 0.5 * Math.min(1, o.heave + (m.grip ? 1 : 0)), m.gape, 0.12, Math.sin(clock * 7 + i) * shake);
+      const e = up * up * (3 - 2 * up), shake = o.heave * 0.05 + 0.09 * o.hold; o.y = o.mid - L * (0.23 - 0.175 * e) + Math.sin(o.rock * 1.2) * L * 0.012 * o.hold;
+      this.flock.set(i, o, up > 0.004 ? L : 0, o.yaw + Math.sin(o.rock) * shake * 0.6, o.lean * (1 - 0.5 * e) + 0.17 * e + Math.sin(o.rock * 1.3) * shake * 0.25, o.phase, 0.16 + 0.5 * Math.min(1, o.heave + o.hold), m.gape, 0.12, Math.sin(o.rock * 0.8) * shake);
     });
   }
   /** Those that can be seen, for the database. */
