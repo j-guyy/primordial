@@ -17,6 +17,8 @@
  * Qujing: the map for 425 million years ago; another model puts it at about 2 S, so the words say that it is not settled. The coarse map has low land there, so the depth is set by hand, and only
  * colours the water: the study of the rocks says below low tide, and gives no metres.
  *
+ * Shells and soft bodies in the Ordovician: the sources are in tours.ts.
+ *
  * Our guesses: the colours of the land, the clouds, the fine shape of every coast, and the time of day.
  */
 import type { PeriodId } from '../periods/period.ts';
@@ -74,20 +76,20 @@ export const PLACES: Record<string, Place> = {
     map: 'fezouata.png', age: 'About 478 million years ago', name: 'The Fezouata sea', today: 'Today: stony desert near Zagora in southern Morocco', level: 'fezouata', million: 478, scene: 'A cold sea near the South Pole, home to giants and to blind walkers in line, in what is now Morocco.', lat: -74.94, lon: 107.26, depth: 70, side: 1.2, water: ['#5fa3a8', '#0c2f36'],
     lands: [{ name: 'Gondwana', lat: -50, lon: 80 }, { name: 'Laurentia', lat: -12, lon: -55 }, { name: 'Baltica', lat: -45, lon: 0 }, { name: 'Siberia', lat: 2, lon: 5 }],
     words: [
-      [0.5, 'This is the Earth early in the Ordovician. The land is still bare, and life in the sea is about to multiply.'],
+      [0.5, 'This is the Earth early in the Ordovician. Shells are about to fill the seas, but soft animals have not gone.'],
       [4.2, 'The glowing line is the coast of today’s Africa. It lay in the far south, at the edge of a great land, Gondwana.'],
-      [9.2, 'We are going close to the South Pole. How close is not settled: estimates run from 65 to 75 degrees south.'],
-      [12.8, 'It is summer, so the sun does not set. In this cold sea lives one of the largest animals of its time.'],
+      [9.2, 'We are going close to the South Pole. Estimates run from 65 to 75 degrees south. In summer the sun does not set.'],
+      [12.8, 'The mud there keeps even soft bodies. Some are of kinds known from the Cambrian, and one is a giant.'],
     ],
   },
   ohio: {
     map: 'ordovician.png', age: 'About 446 million years ago', name: 'Caesar Creek', today: 'Today: southwest Ohio, USA', level: 'ordovician', million: 446, scene: 'A bright, shallow sea full of shells, over what is now Ohio.', lat: -24.53, lon: -56.37, depth: 23, side: 1.35, water: ['#6fc4b4', '#17544f'],
     lands: [{ name: 'Laurentia', lat: -8, lon: -42 }, { name: 'Siberia', lat: 21, lon: 8 }, { name: 'Baltica', lat: -26, lon: 11 }, { name: 'Gondwana', lat: -62, lon: -105 }],
     words: [
-      [0.5, 'This is the Earth of the late Ordovician. The first small plants may have reached the land, but the sea is still where most life is.'],
+      [0.5, 'This is the Earth of the late Ordovician. Shells and armour now fill the seas, far more than in the Cambrian.'],
       [4.2, 'The glowing line is the coast of today’s North America. The sea stands so high that most of it is under water.'],
-      [9.2, 'We are going to a warm, shallow sea south of the equator, over what is now Ohio.'],
-      [12.8, 'The water here is only about 20 to 25 metres deep, and storms can stir it to the bottom.'],
+      [9.2, 'We are going to a warm sea over what is now Ohio, only about 20 to 25 metres deep. Storms can stir it to the bottom.'],
+      [12.8, 'Soft animals live there too. Most rot away before they can turn to stone, so few of their fossils are found.'],
     ],
   },
   qujing: {
