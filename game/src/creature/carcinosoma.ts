@@ -99,7 +99,7 @@ const pose = (f: (n: number) => Pose): Pose[] => LEGS.map((_, n) => f(n));
 const held = (v: number, most: number, soft = 0.3): number => (v <= most - soft ? v : most - soft * Math.exp((most - soft - v) / soft));
 /** Held loosely forwards while it swims; stretched back along the body at full speed; thrown wide to strike; shut round a catch; and standing on the mud. */
 const CARRY = pose((n) => [[0.42 + n * 0.36, n ? -0.16 : 0.12], [0.18, 0.34], [-0.5, 0.34], [-0.55, 0.22]]), TRAIL = pose((n) => [[n ? 1.86 + n * 0.12 : 0.5, 0.46], [n ? 0.42 : 0, 0.06], [0.22, 0.02], [0.1, 0]]);
-const OPEN = pose((n) => [[0.62 + n * 0.4, n ? -0.72 + n * 0.14 : 0.02], [0.1, 0.1], [-0.34, 0.3], [-0.42, 0.38]]), SHUT = pose((n) => [[0.34 + n * 0.3, 0.24], [-0.3, 0.3], [-0.92, 0.42], [-0.95, 0.35]]);
+const OPEN = pose((n) => [[0.62 + n * 0.4, n ? -0.64 + n * 0.14 : 0.02], [0.1, 0.1], [-0.34, 0.3], [-0.42, 0.38]]), SHUT = pose((n) => [[0.34 + n * 0.3, 0.24], [-0.3, 0.3], [-0.92, 0.42], [-0.95, 0.35]]);
 const STAND = pose((n) => [[0.6 + n * 0.42, n ? -0.32 + n * 0.08 : 0.12], [0.16, 0.34], [0, 0.62], [0, 0.42]]), LIMP = pose((n) => [[0.5 + n * 0.34, 0.3], [-0.3, 0.5], [-0.6, 0.7], [-0.7, 0.6]]);
 
 export interface Moves {

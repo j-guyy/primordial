@@ -122,7 +122,7 @@ export class Dwellers {
 
   private step = 0;
   update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void {
-    const DWELLERS = this.folk.species, DIETS = this.folk.diets, dimness = this.folk.dim; this.edge = edge; this.ticks++; this.clock += dt; this.step = dt; this.pasture.update(dt); const seen = DWELLERS.map(() => 0), lost = DWELLERS.map(() => new Set<number>());
+    const kin = dangers.find((e) => e.kin)?.kin, DWELLERS = this.folk.species, DIETS = this.folk.diets, dimness = this.folk.dim; this.edge = edge; this.ticks++; this.clock += dt; this.step = dt; this.pasture.update(dt); const seen = DWELLERS.map(() => 0), lost = DWELLERS.map(() => new Set<number>());
     this.schools.forEach((G, kind) => G.forEach((g, i) => {
       const s = DWELLERS[kind]; g.timer -= dt; g.fear = Math.max(0, g.fear - dt); if (Math.hypot(g.x - me.x, g.z - me.z) > far * 1.2) { if (this.school(kind, i, me.x, me.z, Math.max(near, far * 0.86), far * 1.08)) lost[kind].add(i); }
       if (g.timer <= 0) { g.timer = 2 + this.rand() * 4; g.goal = g.yaw + (this.rand() - 0.5) * 1.6; g.high = clamp(g.high + (this.rand() - 0.5) * 6, ...s.high); if (s.side < 0 && dimness(g.x) > 0.6) g.goal = -Math.PI / 2; if (Math.hypot(g.x, g.z) > edge * 0.95) g.goal = Math.atan2(-g.x, -g.z); }
@@ -138,7 +138,7 @@ export class Dwellers {
       // Put somewhere else: it must not be drawn sliding there, as a long one would be if it did not go far.
       if (Number.isNaN(t.faced)) flock.set(i, t, 0, 0, 0, 0, 0);
       const share = this.shown(t, d, far), rooted = s.style === 'lie' || s.style === 'stand', walks = s.style === 'walk' || s.style === 'file';
-      for (const e of dangers) { if (e.speed < 1.5 && e.reach < 1) continue; const D = Math.hypot(t.x - e.x, t.y - e.y, t.z - e.z); if (D < e.reach + t.length * 0.4 && t.fear < 0.5) { if (D > (e.reach + t.length * 0.4) * (g ? g.need : t.need).nerve) continue; const flees = t.fear > 0; t.fear = 1.2; if (g) g.fear = 1; if (!rooted) { /* Already on its way, it keeps its course and only bends it. */ t.goal = Math.atan2(t.x - e.x, t.z - e.z) + (this.rand() - 0.5) * (flees ? 0.3 : 0.9); t.timer = Math.min(t.timer, 0.1); } } }
+      for (const e of dangers) { if ((e.speed < 1.5 && (e.reach < 1 || t.id === kin)) || e.kin === t.id) continue; const D = Math.hypot(t.x - e.x, t.y - e.y, t.z - e.z); if (D < e.reach + t.length * 0.4 && t.fear < 0.5) { if (D > (e.reach + t.length * 0.4) * (g ? g.need : t.need).nerve) continue; const flees = t.fear > 0; t.fear = 1.2; if (g) g.fear = 1; if (!rooted) { /* Already on its way, it keeps its course and only bends it. */ t.goal = Math.atan2(t.x - e.x, t.z - e.z) + (this.rand() - 0.5) * (flees ? 0.3 : 0.9); t.timer = Math.min(t.timer, 0.1); } } }
       t.fear = Math.max(0, t.fear - dt); const idle = told(t, dt); t.timer -= dt; const N = t.need, diet = DIETS[t.id]; let after: ReturnType<typeof pursue> = null;
       if (diet && !g) { if (t.fear > 0) { if (N.doing !== 'roam') { const had = N.startle(); if (had) had.held = false; } } else { const ate = N.update(dt, t, diet, s.clump ? { pasture: this.stream } : this.web); if (ate) this.web.take(ate); after = pursue(dt, N, t, this.web, this.rand); } }
       if (s.clump) { // Herpetogaster: spreads its tentacles to feed, half folds them to rest, and pulls its stalk in when something comes close

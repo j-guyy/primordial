@@ -5,7 +5,7 @@ import { mode } from './mode.ts';
 
 /** The rules of the muddy delta at Chengjiang, free of graphics. Lengths are cm. The river lies towards -x and deeper water towards +x. */
 export const HAIKOUICHTHYS_STAGES: Stage[] = [{ name: 'Very young', length: 1, food: 7 }, { name: 'Young', length: 1.5, food: 11 }, { name: 'Nearly grown', length: 2, food: 13 }, { name: 'Adult', length: 2.5, food: 0 }];
-export const FUXIANHUIA_STAGES: Stage[] = [{ name: 'Very young', length: 2, food: 7 }, { name: 'Young', length: 3.5, food: 12 }, { name: 'Nearly grown', length: 5.5, food: 16 }, { name: 'Adult', length: 8, food: 0 }];
+export const FUXIANHUIA_STAGES: Stage[] = [{ name: 'Very young', length: 2, food: 7 }, { name: 'Young', length: 3.5, food: 12 }, { name: 'Nearly grown', length: 5.5, food: 14 }, { name: 'Adult', length: 8, food: 0 }];
 export const AMPLECTOBELUA_STAGES: Stage[] = [{ name: 'Young hunter', length: 10, food: 6 }, { name: 'Growing', length: 22, food: 9 }, { name: 'Nearly grown', length: 45, food: 13 }, { name: 'Adult', length: 90, food: 0 }];
 
 /** How far from the river: 0 in the bright, muddy half and 1 in the calm, dim one. */
@@ -83,9 +83,11 @@ export interface Child { length: number; food: number; state: 'here' | 'raised' 
 /** Four young that follow a grown Fuxianhuia. That it looked after them is our guess. */
 export class Brood {
   readonly young: Child[] = Array.from({ length: YOUNG }, () => ({ length: HATCHLING, food: 0, state: 'here' as const }));
-  static MEALS = 7;
+  static MEALS = 13;
   get here(): Child[] { return this.young.filter((y) => y.state === 'here'); }
   get raised(): number { return this.young.filter((y) => y.state === 'raised').length; }
+  /** How far those still with it have got, 0 to 1. */
+  get fed(): number { const all = this.young.filter((y) => y.state !== 'lost'); return all.length ? all.reduce((a, y) => a + y.food, 0) / (all.length * Brood.MEALS) : 0; }
   get over(): boolean { return this.here.length === 0; }
   /** Feeds one of them. True when it is half grown and goes its own way. */
   feed(y: Child, amount: number): boolean { if (y.state !== 'here') return false; y.food = Math.min(Brood.MEALS, y.food + amount); if (y.food < Brood.MEALS) return false; y.state = 'raised'; return true; }
