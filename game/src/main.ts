@@ -39,7 +39,8 @@ import { Controls } from './core/controls.ts';
 import { Sound } from './core/audio.ts';
 import { isMode, mode, MODES, setMode, type ModeId } from './game/mode.ts';
 
-const params = new URLSearchParams(location.search);
+/** A copy that opens one place by itself says so on the page, where the address can't. */
+const params = new URLSearchParams(location.search || document.documentElement.dataset.open || '');
 const phone = matchMedia('(pointer: coarse)').matches;
 
 function chosenQuality(): Quality {
@@ -79,7 +80,7 @@ const breathe = () => new Promise((r) => setTimeout(r, 0));
 const progress = async (text: string, part: number) => { $('status').textContent = text; $('bar').style.width = `${part * 100}%`; await breathe(); await breathe(); };
 
 /** The level to open: the one asked for in the address, else the one played last. */
-const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? saved; return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
+const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? (saved === 'herefordshire' ? undefined : saved); return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
 
 async function main(): Promise<void> {
   chooseMode(); tendCards();
@@ -178,7 +179,7 @@ async function main(): Promise<void> {
   const lives: Record<string, any> = saved.lives && typeof saved.lives === 'object' ? { ...saved.lives } : saved.life ? { olenoides: saved.life } : {};
   const sea: Sea<any> = { community, terrain, silt, rocks: growth.obstacles, near: within(period.near.edge, period.near.current), far: within(period.far.edge, period.far.current), solids: growth.solids, controls, hud, sound, journal, texture: preset.texture / 2, calm: saved.calm === true,
     clear: (b) => { const A = b.anatomy, S = b.size, p = b.position; for (let i = 0; i < 20; i++) { const r = growth.solids.brace(p, b.yaw, A.half * S, A.width * S, p.y - 0.6 * S, p.y + 1.1 * S); if (r.fits) { b.yaw = r.yaw; b.place(p.x, p.z, b.yaw); return true; } b.yaw = r.yaw; } return false; } };
-  const KINDS = { ...period.kinds, ...period.sandbox }, FREE = Object.keys(period.sandbox ?? {}), made = new Map<string, Chapter<any>>(); let steps = 0;
+  const KNOWN = CREATURES, KINDS = { ...period.kinds, ...period.sandbox }, FREE = Object.keys(period.sandbox ?? {}), made = new Map<string, Chapter<any>>(); let steps = 0;
   /** An animal of the sandbox is only open once it is fully understood. */
   const may = (id: string) => Object.hasOwn(period.kinds, id) || (FREE.includes(id) && journal.of(id) === 3);
   const guide = new Guide(journal, period.creatures, period.faraway); reading = () => guide.open; if (!ready.has(era)) { ready.add(era); studio.add(period.models(preset.texture / 2), scene.environment); }
@@ -203,7 +204,7 @@ async function main(): Promise<void> {
     hud.flag('energy', 'show', false); hud.flag('moult', 'show', false);
     $('help').innerHTML = [`W-A-S-D ${KINDS[id].verb}`, ...c.keys.split(', '), 'C creatures', 'P pause', 'Drag look', 'Scroll zoom', 'H hide this'].map((k) => { const i = k.indexOf(' '); return `<span><b>${k.slice(0, i).replace(/-/g, ' ')}</b> ${k.slice(i + 1)}</span>`; }).join(''); $('menukeys').innerHTML = menuKeys(KINDS[id].verb, c);
     for (const [el, label] of [['swim', c.buttons.swim], ['dig', c.buttons.dig], ['moult', c.buttons.action], ['dash', c.buttons.dash]]) { $(el).textContent = label; $(el).hidden = !label; }
-    canvas.setAttribute('aria-label', `${CREATURES.find((x) => x.id === id)!.name} in ${period.sea}`); describe();
+    canvas.setAttribute('aria-label', `${KNOWN.find((x) => x.id === id)!.name} in ${period.sea}`); describe();
   };
   const first = may(wish) ? wish : animals[era]; choose(Object.hasOwn(KINDS, first ?? '') ? first : period.first); wish = '';
   if (params.has('as')) { const to = new URL(location.href); to.searchParams.delete('as'); history.replaceState(null, '', to); }
@@ -221,7 +222,7 @@ async function main(): Promise<void> {
   const calmly = () => { $('calm').setAttribute('aria-pressed', String(sea.calm)); $('calm').querySelector('span')!.textContent = sea.calm ? 'On. Nothing hunts you, and you never starve.' : 'Off. Hunters will chase you.'; }; calmly();
   $('calm').onclick = () => { sea.calm = !sea.calm; calmly(); store(); };
   let latest = '';
-  journal.onNew = (id, level) => { const c = CREATURES.find((x) => x.id === id)!; latest = id; guide.count(); const opened = level === 3 && FREE.includes(id); if (opened) describe(); sound.cue('find'); hud.toast(`<b>${LEVELS[level]}: <i>${c.name}</i></b> ${opened ? 'You can now play as it. ' : ''}${phone ? 'Tap Creatures to read more.' : 'Press C to read more.'}`); store(); };
+  journal.onNew = (id, level) => { const c = KNOWN.find((x) => x.id === id)!; latest = id; guide.count(); const opened = level === 3 && FREE.includes(id); if (opened) describe(); sound.cue('find'); hud.toast(`<b>${LEVELS[level]}: <i>${c.name}</i></b> ${opened ? 'You can now play as it. ' : ''}${phone ? 'Tap Creatures to read more.' : 'Press C to read more.'}`); store(); };
   guide.onToggle = (open) => { controls.paused = open; if (open) latest = ''; else if (ending?.aside) { ending.aside = false; document.body.classList.remove('aside'); setTimeout(() => $('real').focus()); } };
   const fresh = () => latest || undefined; // open at whatever was just discovered
   $('book').onclick = () => guide.toggle(true, fresh());
@@ -240,7 +241,7 @@ async function main(): Promise<void> {
   $('quality').onclick = () => { const next = quality === 'high' ? 'low' : 'high'; if (!asked) { asked = true; $('quality').textContent = `Reload with ${next === 'high' ? 'high' : 'light'} graphics? Your life is saved.`; return; } store(); try { localStorage.setItem('primordial.quality', next); location.reload(); } catch { location.search = `?quality=${next}`; } };
 
   // The zoom from the ancient Earth down to this sea. It opens a level the first time, then the first new life of each visit, and can be asked for again.
-  const descent = new Descent(renderer, quality); let flown = params.has('straight');
+  const descent = new Descent(renderer, quality); let flown = params.has('straight'); if (period.unlit) { water.lampOn = false; $('lamp').setAttribute('aria-pressed', 'false'); }
   descent.onHeight = (km) => sound.wind(km > 60 ? 0.02 : 0.9 / (1 + km / 9));
   const shrink = new Shrink(renderer, quality, () => scene.environment); let adrift = false;
   const teller = new Teller(); let blooming: Flourish | null = null, bloomed = 0, bloomOver = () => { /* set while it plays */ };
@@ -298,7 +299,7 @@ async function main(): Promise<void> {
   const onward = $('onward'); let telling = false;
   if (era === 'ordovician') { onward.hidden = false; onward.textContent = 'What came next'; onward.onclick = async () => { if (telling) return; telling = true; space(true); try { await earth().tour(AFTER, teller); } finally { space(false); telling = false; } onward.focus({ preventScroll: true }); }; }
   else if (era === 'fezouata') { onward.hidden = false; onward.textContent = 'Go on to Ohio, 32 million years later'; onward.onclick = () => travel('ohio', period.place); }
-  else if (ending && era !== 'qujing' && era !== 'bertie') { onward.hidden = false; onward.textContent = 'Go on to the Ordovician'; onward.onclick = () => travel('ohio', period.place); }
+  else if (ending && PERIODS[era].name === 'Cambrian') { onward.hidden = false; onward.textContent = 'Go on to the Ordovician'; onward.onclick = () => travel('ohio', period.place); }
   // Back out to the whole Earth.
   keep = store; let roamed = !!title;
   $('back').onclick = async () => { if (diving || descent.busy) return; if (title && roamed) { space(true); title.open(''); } else { title = earth(); roamed = true; space(true); await title.begin(period.place, 'look'); } $('when').focus({ preventScroll: true }); };

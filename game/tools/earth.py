@@ -9,7 +9,7 @@ Needs: pip install numpy scipy pillow netCDF4 pygplates. Usage: python3 tools/ea
 tools/timeline.py makes the smaller maps for the timeline on the title page, with the help of this file.
 
 Red: height, 128 at sea level, and 127 steps up or down to 10 km on a square-root scale, so that shallow water keeps its detail.
-Green: distance to the coast of today's North America, or of northern Europe or eastern Asia, moved back in one piece with one old block, 128 on the coast and 127 steps to 640 km; 0 further out.
+Green: distance to the coast of today's North America, or of northern Europe, Britain or eastern Asia, moved back in one piece with one old block, 128 on the coast and 127 steps to 640 km; 0 further out.
 """
 import glob, os, sys
 import netCDF4, numpy as np, pygplates as pg
@@ -19,9 +19,9 @@ from scipy.spatial import cKDTree
 
 SRC, W, H, FAR = sys.argv[1], 2048, 1024, 640
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'earth')
-LEVELS = {'cambrian': (505, 'Burgess Shale', 51.44, -116.48, 'america'), 'ordovician': (445, 'Caesar Creek', 39.49, -84.06, 'america'), 'orsten': (500, 'Kinnekulle', 58.6, 13.4, 'europe'), 'chengjiang': (520, 'Haikou', 24.78, 102.57, 'asia'), 'fezouata': (480, 'Bni Zoli', 30.4, -6.0, 'africa'), 'qujing': (425, 'Qujing', 25.49, 103.8, 'asia'), 'bertie': (420, 'Passage Gulf', 42.95, -75.1, 'america')}
-# The block that each of today's coasts is moved with: the old cores of North America and northern Europe, South China, and north-west Africa.
-BLOCK = {'america': 101, 'europe': 301, 'asia': 611, 'africa': 701}
+LEVELS = {'cambrian': (505, 'Burgess Shale', 51.44, -116.48, 'america'), 'ordovician': (445, 'Caesar Creek', 39.49, -84.06, 'america'), 'orsten': (500, 'Kinnekulle', 58.6, 13.4, 'europe'), 'chengjiang': (520, 'Haikou', 24.78, 102.57, 'asia'), 'fezouata': (480, 'Bni Zoli', 30.4, -6.0, 'africa'), 'qujing': (425, 'Qujing', 25.49, 103.8, 'asia'), 'bertie': (420, 'Passage Gulf', 42.95, -75.1, 'america'), 'herefordshire': (430, 'Herefordshire', 52.2, -2.9, 'britain')}
+# The block that each of today's coasts is moved with: the old cores of North America and northern Europe, South China, north-west Africa, and England with Wales.
+BLOCK = {'america': 101, 'europe': 301, 'asia': 611, 'africa': 701, 'britain': 315}
 rot = pg.RotationModel(f'{SRC}/Rotations/PALEOMAP_PlateModel.rot'); coasts = pg.FeatureCollection(f'{SRC}/Coastlines/PALEOMAP_coastlines.gpmlz')
 parts = pg.PlatePartitioner(glob.glob(f'{SRC}/StaticPolygons/*')[0], rot)
 
@@ -48,7 +48,9 @@ def home(name):
     if name not in HOMES:
         if name == 'america': land, y, x = shape(america)
         else:  # only this stretch of coast is drawn; the land behind it goes on
-            land, y, x = shape(lambda plate, p: np.ptp(p[:, 1]) < 170); south, north, west, east = {'europe': (54, 71.5, 4.5, 31), 'asia': (18, 41.5, 105, 129), 'africa': (12, 37.4, -19, 11)}[name]; k = (y > south) & (y < north) & (x > west) & (x < east); y, x = y[k], x[k]
+            land, y, x = shape(lambda plate, p: np.ptp(p[:, 1]) < 170); south, north, west, east = {'europe': (54, 71.5, 4.5, 31), 'asia': (18, 41.5, 105, 129), 'africa': (12, 37.4, -19, 11), 'britain': (49.9, 58.8, -5.75, 1.78)}[name]; k = (y > south) & (y < north) & ((x > west) | (name == 'britain') & (y > 55.4) & (x > -7.8)) & (x < east); y, x = y[k], x[k]
+            if name == 'britain':  # an island: nothing goes on behind it, and Ireland is left out
+                a, b = np.mgrid[0:land.shape[0], 0:land.shape[1]]; a, b = 90 - (a + 0.5) * 45 / H, -180 + (b + 0.5) * 90 / W; land = land & (a > south) & (a < north) & (b < east) & ((b > west) | (a > 55.4) & (b > -7.8))
         HOMES[name] = land, cKDTree(ball(y, x))
     return HOMES[name]
 

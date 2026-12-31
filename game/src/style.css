@@ -149,6 +149,9 @@ figure { margin: 14px 0 0; } figure svg { width: 100%; max-height: 260px; color:
   #still { left: 0; width: 100%; top: 60px; bottom: auto; height: calc(42vh - 60px); } #still img { width: auto; max-width: 70vw; max-height: 30vh; } #exhibit nav { left: 16px; right: 16px; bottom: auto; top: calc(42vh + 8px); } #before { margin-left: auto; }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) { #record > header { top: 8px; } #record > header h1 { font-size: 26px; } #cases { top: 58px; } #collection { top: 12px; } }
+/* England: the words stand below a picture of the ash. */
+.years.ashen #years { place-content: end center; padding-bottom: max(5vh, 30px); } @media (max-width: 640px) { .years.ashen #years { padding-bottom: 84px; } } .ashen #years p { text-shadow: 0 1px 14px #000, 0 0 3px #000; } .ashen #ago { font-size: clamp(28px, 4.6vw, 54px); margin-bottom: 8px; } .ashen #years::before { content: ""; position: absolute; inset: auto 0 0; height: 46vh; background: linear-gradient(0deg, rgb(6 5 4 / .88), transparent); z-index: -1; }
+
 /* How it all began: the film, the first cells, and the years up to the Cambrian. */
 #origins { position: fixed; inset: 0; pointer-events: none; visibility: hidden; text-shadow: 0 1px 3px #000c, 0 0 14px #000a; } .origins #origins { visibility: visible; } .origins :is(#title, #title::before, #hud, #line, #credit, #names, #collection, #beginning, #mode) { display: none; } .begun canvas { opacity: 1; } .origins canvas { cursor: default; } .ocells canvas { cursor: crosshair; }
 #origins button { pointer-events: auto; } #obuttons { position: absolute; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); display: flex; gap: 10px; } #osound::after { content: ' off'; } #osound[aria-pressed=true]::after { content: ' on'; }
