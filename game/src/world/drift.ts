@@ -16,10 +16,10 @@ export const RICH = 2;
 
 /** Patches of stirred-up organic mud and specks, just above the bottom: the food of Pikaia, and of a very young Olenoides. */
 export class Drift {
-  readonly sprite: THREE.Sprite; readonly list: Cloud[] = []; private at: THREE.InstancedBufferAttribute; private gold: THREE.InstancedBufferAttribute; private seeds: Float32Array; private pulled: Float32Array; private rand = rng(31); /** How many of the clouds float in open water. */ lofty = 0; private look: Look;
+  readonly sprite: THREE.Sprite; readonly list: Cloud[] = []; private at: THREE.InstancedBufferAttribute; private gold: THREE.InstancedBufferAttribute; private seeds: Float32Array; private pulled: Float32Array; private rand = rng(31); /** How many of the clouds float in open water. */ lofty = 0; private look: Look; private terrain: Terrain;
 
-  constructor(private terrain: Terrain, count: number, look = GREEN) {
-    this.look = look;
+  constructor(terrain: Terrain, count: number, look = GREEN) {
+    this.terrain = terrain; this.look = look;
     const total = count * EACH; this.at = new THREE.InstancedBufferAttribute(new Float32Array(total * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute; this.seeds = new Float32Array(total * 4).map(() => this.rand()); this.pulled = new Float32Array(total); this.gold = new THREE.InstancedBufferAttribute(new Float32Array(total), 1).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
     const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false }), a = instancedBufferAttribute(this.at) as any, d = uv().sub(0.5).length();
     m.positionNode = a.xyz; m.scaleNode = float(0.075).add(a.w.mul(0.05)); const rich = instancedBufferAttribute(this.gold) as any; m.colorNode = vec4(mix(mix(vec3(...look.dark), vec3(0.95, 0.62, 0.18), rich), mix(vec3(...look.light), vec3(1, 0.8, 0.4), rich), smoothstep(0.3, 0, d)), 1); m.opacityNode = smoothstep(0.5, 0.05, d).mul(a.w);

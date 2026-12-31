@@ -33,7 +33,7 @@ export class AnomalocarisLife extends Chapter {
     super(sea); this.life = new Life(saved, ANOMALOCARIS_STAGES); this.player = new Swimmer(anomalocarisFins, sea.terrain, sea.solids); this.body = new Radiodont(sea.texture);
     this.shoal = new Shoal(sea.terrain, sea.rocks, sea.solids, 24, 4, 0, EDGE - 20); this.shoal.web = sea.community.web; this.crowd = new Crowd(sea); this.done = this.life.adult;
     for (const [length, soft] of [[7.5, false], [6, false], [7, true]] as const) this.crowd.add(olenoides, length, soft); this.crowd.add(sidneyia, 14);
-    this.elder = new Overhead(sea, 37); this.root.add(this.elder.body.group, this.body.group, this.shoal.art.mesh, this.crowd.root); this.begin(true);
+    this.elder = new Overhead(sea, 37, EDGE - 20); this.root.add(this.elder.body.group, this.body.group, this.shoal.art.mesh, this.crowd.root); this.begin(true);
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow((this.life.length / 7.2) * 0.86, 0.86), steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 40) }; }
   private get prey(): number { return clamp(this.life.length * 0.2, 2.6, 5.5); }
