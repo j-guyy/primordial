@@ -10,6 +10,7 @@ import { $ } from '../ui/hud.ts';
 import type { Body } from '../world/apart.ts';
 import { shaped } from '../world/garden.ts';
 import { log, type PlainCompany } from '../world/greenland.ts';
+import { LastRest } from '../world/last-rest.ts';
 import { TIDE } from '../world/tide.ts';
 import { Chapter, key, touch, type Sea, type Spot } from './chapter.ts';
 import { Eusthenodon, EUSTHENODON_STAGES, FALLS, type Asks, type Tale } from './eusthenodon.ts';
@@ -24,9 +25,9 @@ const GUESS = '<p class="proof"><b class="guess">Our guess</b></p>', ME = '<i>Eu
 export class EusthenodonLife extends Chapter<PlainCompany> {
   readonly id = 'eusthenodon'; readonly buttons = { swim: 'Rise', dig: 'Still', action: 'Strike', dash: 'Dash' }; readonly keys = 'F strike (hold it when young or grown), E keep still, Space rise, Shift dash';
   readonly life: Life; readonly player = { position: new THREE.Vector3(), yaw: 0, altitude: 0 }; override readonly roam = { near: 60, far: 600, edge: PLAIN }; readonly fish: Eusthenodon; get flood() { return this.fish.world; }
-  private herd: Herd; private art: Fish; private elder: Fish; private shoals: { kind: 'oervigia' | 'remigolepis'; herd: Herd; fish: Fish[] }[]; private bank: { herd: Herd; art: Limbed[] }; private trunk: THREE.Mesh; private hoop = new Ring(); private path = [new Ring(), new Ring(), new Ring(), new Ring(), new Ring(), new Ring()]; private pulses: THREE.InstancedMesh; private steps = 0; private jaw = 0; private roll = 0; private wet = 0; private finish = -1; private done = 0; private dug = 0;
+  private herd: Herd; private art: Fish; private elder: Fish; private shoals: { kind: 'oervigia' | 'remigolepis'; herd: Herd; fish: Fish[] }[]; private bank: { herd: Herd; art: Limbed[] }; private trunk: THREE.Mesh; private hoop = new Ring(); private path = [new Ring(), new Ring(), new Ring(), new Ring(), new Ring(), new Ring()]; private pulses: THREE.InstancedMesh; private steps = 0; private jaw = 0; private roll = 0; private wet = 0; private finish = -1; private done = 0; private dug = 0; private rest: LastRest;
   constructor(sea: Sea<PlainCompany>, saved: Partial<Saved> | null) {
-    super(sea); const low = sea.texture <= 512; this.life = new Life(saved, EUSTHENODON_STAGES); this.fish = new Eusthenodon(this.life, (x, z) => sea.terrain.height(x, z)); const hide = new FishHide('eusthenodon', low ? 0.65 : 1.1); this.herd = new Herd(hide, 2, FISH.eusthenodon); this.herd.room = 0.05; this.art = new Fish(hide, 'eusthenodon'); this.elder = new Fish(hide, 'eusthenodon');
+    super(sea); const low = sea.texture <= 512; this.life = new Life(saved, EUSTHENODON_STAGES); this.fish = new Eusthenodon(this.life, (x, z) => sea.terrain.height(x, z)); this.rest = new LastRest('eusthenodon', this.root, low); const hide = new FishHide('eusthenodon', low ? 0.65 : 1.1); this.herd = new Herd(hide, 2, FISH.eusthenodon); this.herd.room = 0.05; this.art = new Fish(hide, 'eusthenodon'); this.elder = new Fish(hide, 'eusthenodon');
     this.shoals = (['oervigia', 'remigolepis'] as const).map((kind) => { const h = new FishHide(kind, low ? 0.35 : 0.6); return { kind, herd: new Herd(h, 9, FISH[kind]), fish: Array.from({ length: 9 }, () => new Fish(h, kind)) }; }); const half = new LimbedHide('ichthyostega', 'half', low ? 0.45 : 0.8); this.bank = { herd: new Herd(half, 3, COAT.ichthyostega), art: [0, 1, 2].map(() => new Limbed(half, 'ichthyostega')) };
     const bark = new THREE.MeshStandardNodeMaterial({ roughness: 0.8, side: THREE.DoubleSide }); bark.colorNode = vec4((attribute('tint', 'vec4') as any).xyz, 1); this.trunk = new THREE.Mesh(shaped(log(new Kit(low ? 0.6 : 1), 4)), bark); this.trunk.castShadow = true; this.trunk.visible = false; this.trunk.frustumCulled = false;
     // What the skin of its sides feels is drawn as rings, which mud cannot hide.
@@ -53,7 +54,7 @@ export class EusthenodonLife extends Chapter<PlainCompany> {
 
   update(dt: number): void {
     const { life, sea, fish: E, player: p } = this, { controls } = sea, on = controls.enabled, i = controls.read(), m = E.me; E.calm = sea.calm; const ask: Asks = { x: i.x, z: i.z, coil: controls.holding('KeyF', 'moult'), still: i.dig, rise: controls.holding('Space', 'swim'), dash: controls.dash };
-    if (document.body.classList.contains('card') && life.alive) return this.draw(dt); E.update(dt, ask, on); this.clear(); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; p.altitude = m.y - sea.terrain.height(m.x, m.z); for (const n of E.news.splice(0)) this.tell(n);
+    if (this.rest.on || (document.body.classList.contains('card') && life.alive)) return this.draw(dt); E.update(dt, ask, on); this.clear(); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; p.altitude = m.y - sea.terrain.height(m.x, m.z); for (const n of E.news.splice(0)) this.tell(n);
     this.goal = FOOD[life.stage]; const w = E.way(); this.aim = w && life.alive ? { way: Math.atan2(w.x - m.x, w.z - m.z), label: 'Deep channel' } : null; this.haven = E.aground ? { way: Math.PI / 2, label: 'River' } : null;
     TIDE.murk.value = damp(TIDE.murk.value, 1 - 0.05 * E.murk, 0.8, dt); TIDE.brown.value = damp(TIDE.brown.value, 0.7 * E.murk, 0.8, dt); this.hunted(on); this.draw(dt); this.show(dt, on); if (this.finish > 0 && (this.finish -= dt) <= 0) this.over();
   }
@@ -86,11 +87,14 @@ export class EusthenodonLife extends Chapter<PlainCompany> {
   private fallen(title: string, html: string): void { this.onSave(); this.after(() => { if (!this.life.alive) this.card(title, html + GUESS, 'Start again from this size'); }, 1.6); }
   /** The end of the last chapter. */
   over(): void {
-    const { life, sea } = this; life.legacy = 1; this.done = 1; sea.journal.learn(this.id, 3); this.onSave(); this.card('The hunter of the river', `<p>The river has gone back to its bed, and you to yours. Skulls like yours lie in the same layer of rock, on the same mountain, as many ${PREY}.</p><p>That one hunted the other, and that it came out of the water to do so, is our guess.</p>${GUESS}`, 'Start a new life'); $('stayon').textContent = 'Stay here'; $('stayon').hidden = false; $('stayon').onclick = () => this.closeCard();
-    $('again').onclick = () => { life.stage = life.food = life.eaten = life.legacy = 0; this.done = 0; this.fish.wins = 0; this.told.clear(); this.begin(true); this.onSave(); };
+    const { life, sea } = this; life.legacy = 1; this.done = 1; sea.journal.learn(this.id, 3); this.onSave(); this.card('The hunter of the river', `<p>The river has gone back to its bed, and you to yours. Skulls like yours lie in the same layer of rock, on the same mountain, as many ${PREY}.</p><p>That one hunted the other, and that it came out of the water to do so, is our guess.</p>${GUESS}<p>When you are ready, let time pass and see what becomes of you.</p>`, 'Let time pass'); $('stayon').textContent = 'Stay here'; $('stayon').hidden = false; $('stayon').onclick = () => this.closeCard();
+    $('again').onclick = () => { this.closeCard(); this.onEnd(); };
   }
+  override lie(part: number): void { const m = this.fish.me; this.rest.lie(part, { x: m.x, z: m.z, yaw: m.yaw, length: this.life.length }, this.sea.community); }
+  override swept(): void { /* the flood takes the body away by itself */ }
 
   private draw(dt: number): void {
+    this.rest.update(dt, this.sea.community); const gone = this.rest.on; for (const o of [this.herd.mesh, this.bank.herd.mesh, ...this.shoals.map((q) => q.herd.mesh)]) o.visible = !gone; if (gone) { this.hoop.hide(); this.path.forEach((r) => r.hide()); this.pulses.visible = this.trunk.visible = false; return; }
     const { fish: E, life, sea } = this, m = E.me, L = life.length, g = (x: number, z: number) => sea.terrain.height(x, z), on = sea.controls.enabled && life.alive, a = this.art, S = life.stage; this.jaw = Math.max(0, this.jaw - dt * 1.7); const s = Math.sin(m.yaw), c = Math.cos(m.yaw), dry = E.aground || (S === 3 && m.depth < L * 0.09);
     // Drawn together for a strike, the body bends and trembles. On the mud it throws itself about.
     const bend = E.aground ? m.turn * 1.4 : E.coil > 0 && S < 3 ? E.coil * (1.5 + 0.12 * Math.sin(E.clock * 40)) : S === 3 && E.coil > 0 ? 0.9 * E.coil : m.turn, lean = dry ? Math.atan2(g(m.x + s * L * 0.3, m.z + c * L * 0.3) - g(m.x - s * L * 0.3, m.z - c * L * 0.3), L * 0.6) : E.pitch || clamp(m.climb, -0.5, 0.5); a.stance.length = L; Object.assign(a, { x: m.x, y: m.y - (this.sunk = damp(this.sunk, E.aground ? L * 0.032 : 0, 8, dt)), z: m.z, yaw: m.yaw - bend * dt, pitch: damp(a.pitch, lean, 14, dt) });

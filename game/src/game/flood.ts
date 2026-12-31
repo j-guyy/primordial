@@ -141,6 +141,7 @@ export class Flood {
    * The same river for a player who is another animal. `me` is then only a mark for where the player is, so that everything here keeps clear of it.
    * The water, the fish, the hunter, the other Ichthyostega and the side arm live on by the same rules. Set `goal` to move the water.
    */
+  /** The hollow that the other Ichthyostega rests in. */ den = 3;
   welcome(level = LOW): void { const { hunter: h } = this; this.life.stage = 2; this.life.length = this.life.now.length; this.begin(); this.level = this.goal = level; h.off = 1e9; h.bold = false; h.reach = 75; this.arm.lurker.off = 12; this.news.length = 0; }
   /** Returns what the Holoptychius of the side arm does about the player. */
   host(dt: number, g: { x: number; y: number; z: number; L: number; yaw: number; speed: number }, arm: Partial<{ seen: boolean; soft: boolean; hidden: boolean; safe: boolean }> = {}): ReturnType<Arm['update']> {
@@ -183,7 +184,7 @@ export class Flood {
 
   /** Another of its kind that lives by its own needs: it hauls from hollow to hollow and takes a fish now and then. */
   private other(dt: number): void {
-    const k = this.kin; this.kinFed -= dt; const p = this.prey.filter((q) => q.gone <= 0 && q.pool >= 2).sort((a, b) => Math.hypot(a.x - k.x, a.z - k.z) - Math.hypot(b.x - k.x, b.z - k.z))[0], rest = this.kinFed > 0, o = p ?? HOLLOWS[3], d = Math.hypot(o.x - k.x, o.z - k.z), wetHere = k.depth > k.tall, still = rest && wetHere, dx = o.x - k.x, dz = o.z - k.z, meD = Math.hypot(this.me.x - k.x, this.me.z - k.z);
+    const k = this.kin; this.kinFed -= dt; const p = this.prey.filter((q) => q.gone <= 0 && q.pool >= 2 && (q.pool === this.den || this.den === 3)).sort((a, b) => Math.hypot(a.x - k.x, a.z - k.z) - Math.hypot(b.x - k.x, b.z - k.z))[0], rest = this.kinFed > 0, o = p ?? HOLLOWS[this.den], d = Math.hypot(o.x - k.x, o.z - k.z), wetHere = k.depth > k.tall, still = rest && wetHere, dx = o.x - k.x, dz = o.z - k.z, meD = Math.hypot(this.me.x - k.x, this.me.z - k.z);
     this.dozing -= dt; const h: Hands = still || d < 6 ? IDLE : { x: dx / d, z: dz / d, push: k.ashore && k.u > 0.42 && k.u < 0.5 && Math.floor(k.beat) % 2 === 0, snap: false, dash: false }; k.update(dt, h, this.level); if (meD < 60 && meD > 0) { k.x -= ((this.me.x - k.x) / meD) * dt * 30; k.z -= ((this.me.z - k.z) / meD) * dt * 30; } this.edge(k);
     if (p && !rest && d < k.L * 0.62 && k.snap <= 0) { k.snap = 0.62; p.gone = 1e9; this.kinFed = 38; if (Math.hypot(k.x - this.me.x, k.z - this.me.z) < 420) this.news.push('kin'); }
   }

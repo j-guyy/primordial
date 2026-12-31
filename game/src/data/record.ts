@@ -23,7 +23,7 @@ export const SHELVES: Shelf[] = [
   { place: 'herefordshire', creatures: REEF_ANIMALS, players: ['pauline'], free: [] },
   { place: 'qujing', creatures: QUJING, players: ['entelognathus', 'dunyu', 'megamastax'], free: [] },
   { place: 'bertie', creatures: BERTIE, players: ['eurypterus', 'acutiramus', 'proscorpius'], free: [] },
-  { place: 'greenland', creatures: PLAIN_ANIMALS, players: ['ichthyostega'], free: [] }, // `acanthostega` and `eusthenodon` join as soon as they have a life in `periods/greenland.ts`
+  { place: 'greenland', creatures: PLAIN_ANIMALS, players: ['ichthyostega', 'acanthostega', 'eusthenodon'], free: [] },
 ];
 /** Animals of other seas that no place here holds. Ohio's own cards also tell of Aegirocassis, which can be met in Morocco. */
 export const FAR = FARAWAY.filter((c) => c.id !== 'farAegirocassis');
