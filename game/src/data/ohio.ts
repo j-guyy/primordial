@@ -106,10 +106,10 @@ export const OHIO: Creature[] = [
   {
     id: 'endocerid', name: 'Endocerid', full: 'Endoceras or Cameroceras', kind: 'Giant nautiloid, a relative of squid and octopus', size: 'About 2 m in the game. How large it grew here is not known', lengthCm: 200, ready: true,
     intro: 'The largest shells of this time belong to the endocerids. They were built like Treptoceras, but could be several times as long.',
-    toObserve: 'Play as Treptoceras. Watch it for a while, or let it come down after you.', toUnderstand: 'Get away from it twice by going down. In a calm sea, stay near it for longer.',
+    toObserve: 'Play as Treptoceras. Watch it for a while, or let it come down after you.', toUnderstand: 'Get away from it twice, by hiding beside something or jetting out from under its arms. In a calm sea, stay near it for longer.',
     lived: [
       { text: 'Like other long, straight shells it probably hung head down in the water.', evidence: 'inferred', source: PETERMAN },
-      { text: 'That it kept to open water and hunted smaller nautiloids is our guess. What it ate is not known.', evidence: 'guess' },
+      { text: 'That it hung in open water, came down on smaller nautiloids and closed its arms over them is our guess. What it ate is not known.', evidence: 'guess' },
       { text: 'Here it also takes the smaller Treptoceras around you. That is our guess.', evidence: 'guess' },
     ],
     known: [
