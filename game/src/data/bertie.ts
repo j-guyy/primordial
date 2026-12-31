@@ -22,13 +22,13 @@ export const BERTIE: Creature[] = [
   },
   {
     id: 'acutiramus', name: 'Acutiramus', full: 'Acutiramus macrophthalmus', kind: 'Giant sea scorpion', size: 'About 1.25 m long', lengthCm: 125, ready: true,
-    intro: 'The giant of the lagoon, with two long arms that ended in toothed claws. Some of its relatives grew longer than a tall person.', toObserve: LOOK, toUnderstand: FLED,
+    intro: 'The giant of the lagoon, with two long arms that ended in toothed claws. Some of its relatives grew longer than a tall person.', toObserve: FED, toUnderstand: 'Grow up as this animal, get away from one, or see it catch something.',
     lived: [
-      { text: 'A nearly complete animal of about 1.25 m comes from Passage Gulf itself.', evidence: 'fossil', source: BIG }, { text: 'Its eyes had fewer, larger lenses than those of <i>Eurypterus</i>. It probably saw less sharply, and may have hunted soft or slow animals in dim light.', evidence: 'inferred', source: EYES },
-      { text: 'It feels under empty skins at night, and charges the crowd.', evidence: 'guess' },
+      { text: 'A complete animal of about 1.25 m comes from Passage Gulf itself.', evidence: 'fossil', source: BIG }, { text: 'Its eyes had fewer, larger lenses than those of <i>Eurypterus</i>. It probably saw less sharply, and may have hunted soft or slow animals in dim light.', evidence: 'inferred', source: EYES },
+      { text: 'In the same kind of animal, larger ones saw less sharply than smaller ones, so the young probably had the best eyes.', evidence: 'inferred', source: EYES }, { text: 'It feels under empty skins at night, charges the crowd, and eats smaller ones of its own kind.', evidence: 'guess' },
     ],
     known: [
-      { text: 'A computer model of the claw of a relative from the Czech Republic suggests that it suited soft prey better than hard shell.', evidence: 'inferred', source: CLAWS }, { text: 'That it ate <i>Eurypterus</i> is likely, but no last meal has been found.', evidence: 'inferred', source: wiki('Acutiramus') }, COLOUR,
+      { text: 'A computer model of the claw of a relative from the Czech Republic suggests that it suited soft prey better than hard shell.', evidence: 'inferred', source: CLAWS }, { text: 'That it ate <i>Eurypterus</i> is likely, but no last meal has been found.', evidence: 'inferred', source: wiki('Acutiramus') }, { text: 'How small it was at first, how fast it swam, and how far it could glide are chosen for play.', evidence: 'guess' }, COLOUR,
     ],
   },
   {

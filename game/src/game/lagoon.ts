@@ -74,7 +74,7 @@ export function past(L: Lagoon, p: Spot, to: Spot, r: number, reach: number, sid
 
 /** A day and a night in the lagoon. It goes as fast as the player does: morning at the start of a size, too much salt at noon, dusk when it is time to moult, night while the new skin is soft. */
 export class Day {
-  /** The hour. It runs from 6 to 30, which is the next morning. */ hour = 7; /** How far the water sinks at noon: 1 on the driest days. */ dry = 1; private idle = 0;
+  /** The hour. It runs from 6 to 30, which is the next morning. */ hour = 7; /** How far the water sinks at noon: 1 on the driest days. */ dry = 1; /** How far it has run off besides, in cm. */ ebb = 0; private idle = 0;
   /** Starts at this hour. */
   set(hour: number): void { this.hour = hour; this.idle = 0; }
   /** `want` is the hour to be at by now. Time never runs backwards, and never so fast that the light jumps. */
@@ -87,7 +87,7 @@ export class Day {
   /** How low and red the sun is. */
   get glow(): number { return Math.max(smooth(16.4, 18.4, this.hour) * smooth(20.4, 19.2, this.hour), smooth(27.8, 28.8, this.hour), smooth(7.4, 6, this.hour)); }
   /** Where the surface is. */
-  get level(): number { return TOP - 30 * this.salt; }
+  get level(): number { return TOP - 30 * this.salt - this.ebb; }
 }
 
 /** An empty skin on the mud: a roof for anybody who is smaller. */
@@ -144,7 +144,7 @@ const ELBOW = 15.5;
 
 /** The grown sea scorpions of the lagoon. By day they rake the mud, at noon they go down to the deep, at dusk they come together to moult. That they came together for it is the leading idea about the crowds of skins. How they went about it is our guess. */
 export class Herd {
-  readonly list: Fellow[] = []; readonly news: Doing[] = []; /** Where the middle of the crowd is, and where it is going. */ readonly at: Spot = { x: 0, z: 110 }; readonly to: Spot = { x: 0, z: 110 }; private timer = 0; private rand: () => number; private L: Lagoon; private was: Mode = 'day'; /** Seconds of holding still because something big is near. */ hush = 0; /** For how long they run after a charge. */ panic = 0; strand: Strandings | null = null;
+  readonly list: Fellow[] = []; readonly news: Doing[] = []; /** Where the middle of the crowd is, and where it is going. */ readonly at: Spot = { x: 0, z: 110 }; readonly to: Spot = { x: 0, z: 110 }; private timer = 0; private rand: () => number; private L: Lagoon; private was: Mode = 'day'; /** Seconds of holding still because something big is near. */ hush = 0; /** For how long they run after a charge. */ panic = 0; /** Seconds until a new skin is hard. */ hardens = 34; strand: Strandings | null = null;
   constructor(L: Lagoon, count: number, guests: number, rand: () => number = Math.random) { this.L = L; this.rand = rand; for (let i = 0; i < count + guests; i++) this.list.push({ x: 0, y: 0, z: 0, up: 0, yaw: rand() * 6.283, length: lerp(15.5, 20, rand()), speed: 0, swim: 0, feed: 0, soft: 0, mood: 'go', t: rand() * 3, gx: 0, gz: 0, seed: rand() * 100, guest: i >= count, gone: i >= count, shed: 0, raid: 0, prize: null, vx: 0, vz: 0, turn: 0, nudged: 0, side: 0, far: false, there: false }); }
   /** Where they come together at dusk. */
   static readonly PLACES: Spot[] = [{ x: 20, z: 118 }, { x: -230, z: 118 }, { x: 226, z: 176 }];
@@ -182,7 +182,7 @@ export class Herd {
   private live(dt: number, f: Fellow, mode: Mode): void {
     f.t -= dt; f.feed = f.mood === 'rake' && !this.hush ? 1 : 0;
     if (f.shed > 0 && (mode === 'dusk' || mode === 'night')) { f.shed -= dt; if (f.shed <= 0) { f.shed = -1; f.soft = 1; f.mood = 'still'; this.news.push({ what: 'shed', who: f }); const a = f.yaw + 0.7; f.gx = f.x + Math.sin(a) * f.length * 0.85; f.gz = f.z + Math.cos(a) * f.length * 0.85; } }
-    if (f.soft > 0) f.soft = Math.max(0, f.soft - dt / 34);
+    if (f.soft > 0) f.soft = Math.max(0, f.soft - dt / this.hardens);
     if (f.mood === 'flee') { if (f.t <= 0) { f.mood = 'go'; this.aim(f, 125); } this.step(dt, f, f.gx, f.gz, 62, 1); return; }
     if (this.hush > 0 || f.mood === 'still') { this.step(dt, f, f.mood === 'still' && !this.hush ? f.gx : f.x, f.mood === 'still' && !this.hush ? f.gz : f.z, 6, 0); return; }
     if (mode === 'salt' && this.strand && f.seed < 14 && !f.guest) { // the boldest ones go back up for what is left in the hollows
@@ -201,7 +201,7 @@ export class Herd {
   private mill(dt: number, me: Spot & { length: number; shove?: boolean }, push: Spot): void {
     const here = this.list.filter((f) => !f.gone); let mx = 0, mz = 0, n = 0; for (const f of here) if (far(f, this.at) < 170) { mx += f.x; mz += f.z; n++; } Object.assign(this.middle, n > 6 ? { x: mx / n, z: mz / n } : this.at);
     for (const f of here) {
-      f.feed = 0; if (f.soft > 0 && f.shed !== -2) f.soft = Math.max(0, f.soft - dt / 34); if (f.mood === 'flee') { f.t -= dt; if (f.t <= 0) f.mood = 'go'; this.step(dt, f, f.gx, f.gz, 78, 1); continue; }
+      f.feed = 0; if (f.soft > 0 && f.shed !== -2) f.soft = Math.max(0, f.soft - dt / this.hardens); if (f.mood === 'flee') { f.t -= dt; if (f.t <= 0) f.mood = 'go'; this.step(dt, f, f.gx, f.gz, 78, 1); continue; }
       const cx = this.at.x - f.x, cz = this.at.z - f.z, d = Math.hypot(cx, cz) || 1; f.far = d > (f.far ? 112 : 130); if (f.far) { this.step(dt, f, this.at.x, this.at.z, 62, 1); continue; }
       // In towards the middle, harder from the rim, and slowly round it.
       const rim = smooth(25, 75, d), pull = 5 + 17 * rim, swirl = 5.5 * Math.sin(f.seed); let ax = (cx / d) * pull + (cz / d) * swirl, az = (cz / d) * pull - (cx / d) * swirl;

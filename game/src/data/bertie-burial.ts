@@ -3,7 +3,7 @@ import type { Truth } from './qujing-burial.ts';
 import { clamp, smooth } from '../core/noise.ts';
 
 /** What the rock at Passage Gulf teaches, and the years between the lagoon and today. No graphics here. */
-const SKINS: [string, string] = ['Vrazo and Braddy, 2011', 'https://webcentral.uc.edu/eprof/media/attachment/eprofmediafile_2500.pdf'], EYES: [string, string] = ['Anderson and others, 2014', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4126633/'], BIG: [string, string] = ['Ruebenstahl and others, 2024', 'https://doi.org/10.1098/rspb.2024.1184'], SETTING: [string, string] = ['Burrow and Rudkin, 2014', 'https://doi.org/10.1371/journal.pone.0104171'];
+const SKINS: [string, string] = ['Vrazo and Braddy, 2011', 'https://webcentral.uc.edu/eprof/media/attachment/eprofmediafile_2500.pdf'], EYES: [string, string] = ['Anderson and others, 2014', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4126633/'], BIG: [string, string] = ['Ruebenstahl and others, 2024', 'https://doi.org/10.1098/rspb.2024.1184'], CLAWS: [string, string] = ['Bicknell and others, 2022', 'https://doi.org/10.7717/peerj.14515'], SETTING: [string, string] = ['Burrow and Rudkin, 2014', 'https://doi.org/10.1371/journal.pone.0104171'];
 export const BERTIE_AGE = 420e6;
 export const BERTIE_EPOCHS: [number, string][] = [
   [0, 'The mud comes to rest. Under it lies your empty skin, in line with hundreds of others.'],
@@ -13,6 +13,7 @@ export const BERTIE_EPOCHS: [number, string][] = [
   [0.72, 'Rivers and ice wear them away again, and the old floor of the lagoon comes back to the light, near Utica in New York.'],
   [0.84, 'A fossil hunter splits a slab along its layers.'],
 ];
+/** The same years over the giant's skin. */ export const giantEpoch = (part: number): string => (part < 0.18 ? 'The mud comes to rest. Under it lies your empty skin, with one claw beside it.' : bertieEpoch(part));
 export const bertieEpoch = (part: number): string => BERTIE_EPOCHS.filter(([at]) => at <= part).pop()![1];
 export const bertieDate = (part: number): string => (part >= 0.84 ? 'Today' : `${Math.max(1, Math.round((BERTIE_AGE * (1 - smooth(0, 0.86, clamp(part)))) / 1e6))} million years ago`);
 
@@ -24,7 +25,8 @@ export const BERTIE_NOTES: Note[] = [
   { text: 'How to tell: empty skins are often split at the front, bent, or lie in rows that a current made. That so many lie together may mean that crowds came here to moult.', evidence: 'inferred', source: SKINS },
   { text: 'That a storm brought the mud that covered yours is our guess.', evidence: 'guess' },
 ];
-export const BERTIE_REMAINS: Record<string, { name: string; note: Note }> = { eurypterus: { name: 'Eurypterus remipes', note: { text: 'Only a thin dark film is left, but it shows every ring of the body, both paddles, and the eyes.', evidence: 'fossil', source: SKINS } } };
+export const BERTIE_REMAINS: Record<string, { name: string; note: Note }> = { eurypterus: { name: 'Eurypterus remipes', note: { text: 'Only a thin dark film is left, but it shows every ring of the body, both paddles, and the eyes.', evidence: 'fossil', source: SKINS } },
+  acutiramus: { name: 'Acutiramus macrophthalmus', note: { text: 'A complete one of about 1.25 m was found at Passage Gulf. Every ring of it can be counted.', evidence: 'fossil', source: BIG } } };
 export const BERTIE_PLACE = 'The rock is a fine grey dolomite from Passage Gulf, near Utica in New York. <i>Eurypterus</i> is so common in rocks like this that it became the state fossil.';
 export const BERTIE_TRUTH: Truth[] = [
   { text: 'Your shape: twelve rings, a tail spike, spiny legs, and two broad paddles behind them. Whole animals are known by the hundred.', evidence: 'fossil', source: SKINS, about: 'eurypterus' },
@@ -35,4 +37,20 @@ export const BERTIE_TRUTH: Truth[] = [
   { text: '<i>Acutiramus</i> really lived here, about 1.25 m long. That it lifted skins at night and charged the crowd is made up.', evidence: 'inferred', source: BIG, about: 'acutiramus' },
   { text: 'That you followed grown ones for crumbs, hid under skins, and hunted what lived there. No meal of yours has been found here.', evidence: 'guess' },
   { text: 'Your colours, your speed, how small you were at first, and how many times you moulted.', evidence: 'guess' },
+];
+
+/** The giant’s own words for the same rock. */
+export const GIANT_SHED: [number, string][] = [[0, 'In the deep your skin splits at the front, and you climb out of it for the last time.'], [0.2, 'You row off into the dark. This is not the end of you. But we stay here, with what you left behind.'], [0.46, 'The skin of a giant is thin too. A claw comes loose, and the current takes it.'], [0.8, 'It does not get far.']];
+export const GIANT_NOTES: Note[] = [
+  { text: 'We buried your last skin, and not you. Nearly all sea scorpion fossils from this lagoon are empty skins. Whether the big one from Passage Gulf is a skin or a body, we could not find out.', evidence: 'fossil', source: SKINS },
+  { text: 'That your claw came loose, and that a storm brought the mud, is our guess. But pieces are common: sea scorpions longer than two metres are known from nothing else.', evidence: 'guess', source: BIG },
+];
+export const GIANT_TRUTH: Truth[] = [
+  { text: 'Your shape: a slender body, thin legs, paddles, a broad flat tail, and two long arms with toothed claws. A complete one of about 1.25 m comes from this very place.', evidence: 'fossil', source: BIG, about: 'acutiramus' },
+  { text: 'That you saw best when you were young. In a close relative from Ontario, larger animals had less sharp eyes. It had about 1,400 lenses in each eye, and <i>Eurypterus</i> about 4,700.', evidence: 'inferred', source: EYES },
+  { text: 'That you needed soft prey. A model of a Czech relative’s claw suited soft or thin-shelled animals, and that includes other sea scorpions.', evidence: 'inferred', source: CLAWS },
+  { text: 'That <i>Eurypterus</i> came together in crowds to shed. It is the leading idea, but it is still argued about. That it happened at dusk is made up.', evidence: 'inferred', source: SKINS, about: 'eurypterus' },
+  { text: 'Cracks from drying mud show that the lagoon did fall dry at times. That the water ran off within minutes, and could strand you, is made up.', evidence: 'inferred', source: SETTING },
+  { text: 'The shrimps that raise their heads to look, the young ones that change skins in the dark, and the grown one that hunted you.', evidence: 'guess', about: 'ceratiocaris' },
+  { text: 'Your gliding, your speed, how small you were at first, how many times you shed, and your colours.', evidence: 'guess' },
 ];
