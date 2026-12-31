@@ -41,7 +41,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
   protected get start(): number { return 26 + this.life.length * 0.4; }
 
   begin(first = false): void {
-    const { life, player, sea } = this; sea.community.small.friend = this.id; life.restart(); this.air.level = 1; this.closed = 0; this.finish = -1; let x = -4, z = 6, yaw = 0.8;
+    const { life, player, sea } = this; sea.community.small.friend = this.id; sea.community.small.bite = this.bite; life.restart(); this.air.level = 1; this.closed = 0; this.finish = -1; let x = -4, z = 6, yaw = 0.8;
     if (!first) for (let k = 0; k < 60; k++) { const a = Math.random() * 6.28, r = 40 + Math.random() * 900; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + life.length)) break; }
     player.size = life.length / this.full; sea.terrain.follow(x, z); player.place(x, z, yaw, this.start); this.last.copy(player.position); sea.controls.reset(yaw); this.far(); const floor = (a: number, b: number) => sea.terrain.height(a, b);
     for (const h of this.hunters) { this.drop(h); h.mind.begin(x, z, this.roam.far * 0.85, floor); } sea.community.storm.end(); sea.community.stale.clear(); sea.community.gather(x, z, this.roam.near, this.roam.far); this.settle(x, z); this.face(); this.closeCard();
@@ -49,6 +49,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
   protected abstract settle(x: number, z: number): void;
   private far(): void { const s = this.view.scale; this.roam.far = 105 + s * 62; this.roam.near = 6 + this.life.length * 0.9; }
 
+  /** The longest that it can catch, if it hunts. */ protected get bite(): number { return 0; }
   /** How deep it has its head in the mud, where there is no oxygen. */ protected digs = 0;
   /** What the keys ask of the body. */ protected abstract steer(dt: number, playing: boolean): Pull;
   /** Feeding, and the picture of the animal. */ protected abstract act(dt: number, playing: boolean): void;
@@ -58,7 +59,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
     const { life, player, sea } = this, { controls, hud, community: C } = sea, playing = controls.enabled, alive = life.alive, S = C.storm, was = S.phase; if (playing) life.update(dt); this.far(); player.size = life.length / this.full;
     S.update(dt, playing && alive && (life.eaten > 2 || life.stage > 0)); if (S.phase !== was) this.surge(S.phase);
     // A surge drags everything along, the small ones most.
-    const flow = C.flow, light = 1 / (1 + life.length / 70), low = player.altitude < 48 + life.length * 0.3, tumble = S.push > 0.25 && low && this.closed < 0.5 && alive;
+    C.small.bite = this.bite; const flow = C.flow, light = 1 / (1 + life.length / 70), low = player.altitude < 48 + life.length * 0.3, tumble = S.push > 0.25 && low && this.closed < 0.5 && alive;
     if (alive) { const want = this.steer(dt, playing); player.update(dt, { ...want, flow: { x: flow.x * light, z: flow.z * light } }, sea.near); if (tumble) { player.yaw += Math.sin(S.clock * 2.7) * 3.2 * S.push * light * dt; player.pitch += Math.sin(S.clock * 3.9) * 1.6 * dt; } } else { player.position.y = Math.max(player.position.y - dt * 4, sea.terrain.height(player.position.x, player.position.z) + life.length * 0.1); player.velocity.set(0, 0, 0); }
     const p = player.position, floor = sea.terrain.height(p.x, p.z), stale = C.stale.at3(p), buried = clamp((floor - (p.y - life.length * 0.1)) / (2 + life.length * 0.06)); this.inFluff = p.y - floor < FLUFF + life.length * 0.05; const cover = C.covered(p, floor) && life.length < 30, still = player.speed + player.burst < player.oars.cruise * Math.sqrt(player.size) * 0.62;
     this.hidden = alive && still && ((this.inFluff && life.length < 34) || cover);

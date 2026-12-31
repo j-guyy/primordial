@@ -34,11 +34,13 @@ const DIETS: Record<string, Diet> = {
 /** Kinds that keep to the water above the fluff when they feed. */
 const UP = new Set(['rehbachiella', 'oelandocaris']);
 export interface Tiny { need: Need; /** In somebody's grasp, who says where it is. */ held: boolean; id: string; kind: number; x: number; y: number; z: number; length: number; yaw: number; goal: number; speed: number; high: number; phase: number; timer: number; act: number; /** Seconds of fright left. */ fear: number; /** Seconds until one that was eaten turns up again somewhere else. */ gone: number; pitch: number }
+/** How many Agnostus there are around a much smaller player, and how long they get. More or bigger ones would fill the whole view. */
+const GIANTS = 2, GIANT = 48;
 const BULK: Bulk = { front: 0.5, back: 0.5, wide: 0.2, tall: 0.16 };
 
 /** The small animals around the player. The ones left behind turn up again ahead, out in the haze. */
 export class Tinies {
-  readonly root = new THREE.Group(); readonly list: Tiny[] = []; private flocks: Flock[]; private rand: () => number; private ticks = 0; private far = 200; private ground: Ground; private solids: Solids; private edge: number; /** The kind that the player is. These do not take fright at it, unless it hunts. */ friend = '';
+  readonly root = new THREE.Group(); readonly list: Tiny[] = []; private flocks: Flock[]; private rand: () => number; private ticks = 0; private far = 200; private ground: Ground; private solids: Solids; private edge: number; /** The kind that the player is. These do not take fright at it, unless it hunts. */ friend = ''; /** The longest that the player can catch, or 0 if it does not hunt. More of these are about then, or it would search for minutes. */ bite = 0;
   /** The fluff, and what there is to eat in it. */ readonly pasture = new Pasture(9, 58, 60);
   constructor(ground: Ground, solids: Solids, edge: number, detail: number, share = 1, rand = rng(77)) {
     this.ground = ground; this.solids = solids; this.edge = edge; this.rand = rand;
@@ -46,10 +48,10 @@ export class Tinies {
     this.flocks = SPECIES.map((s, kind) => tinyFlock(s.model, this.list.filter((t) => t.kind === kind).length, detail)); for (const f of this.flocks) this.root.add(f.mesh);
   }
   /** When the player is very small, fewer of them share its small surroundings. */
-  crowded(i: number, kind: number): boolean { return i > 1 && i >= SPECIES[kind].count * clamp((this.far / 240) ** 1.5, 0.3, 1); }
+  crowded(i: number, kind: number): boolean { const s = SPECIES[kind]; if (s.id === 'agnostus' && this.friend !== s.id) return i >= GIANTS; if (this.bite > s.length[0]) return i >= s.count; return i > 1 && i >= SPECIES[kind].count * clamp((this.far / 240) ** 1.5, 0.3, 1); }
   private put(t: Tiny, x: number, z: number, near: number, far: number): void {
     for (let k = 0; k < 12; k++) { const a = this.rand() * 6.283, r = lerp(near, far, Math.sqrt(this.rand())); t.x = x + Math.cos(a) * r; t.z = z + Math.sin(a) * r; if (Math.hypot(t.x, t.z) < this.edge) break; }
-    const s = SPECIES[t.kind]; t.high = lerp(s.high[0], s.high[1], this.rand()) + t.length * 0.14; t.y = this.ground.height(t.x, t.z) + t.high; t.yaw = t.goal = this.rand() * 6.283; t.speed = t.fear = t.act = t.gone = 0; t.held = false; t.need.reset();
+    const s = SPECIES[t.kind], most = s.id === 'agnostus' && this.friend !== s.id ? GIANT : s.length[1]; t.length = lerp(s.length[0], this.bite > s.length[0] && this.rand() < 0.65 ? Math.min(most, this.bite) : most, this.rand() ** 1.3); t.high = lerp(s.high[0], s.high[1], this.rand()) + t.length * 0.14; t.y = this.ground.height(t.x, t.z) + t.high; t.yaw = t.goal = this.rand() * 6.283; t.speed = t.fear = t.act = t.gone = 0; t.held = false; t.need.reset();
   }
   gather(x: number, z: number, near: number, far: number): void { this.far = far; for (const t of this.list) this.put(t, x, z, near + t.length, far); }
   /** Eaten: it comes back later as another one. */

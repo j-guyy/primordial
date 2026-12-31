@@ -31,9 +31,11 @@ export class Air {
   }
 }
 
-/** Holding still to look: the picture sharpens while the animal is still, and is lost as soon as it moves. */
+/** Holding still to look: the picture sharpens while the animal is still, fades slowly while it creeps, and is lost at once when it darts. */
+/** Below this speed it still sees what it was looking at. */
+export const CREEP = 45;
 export class Stare {
   sharp = 0;
   /** `dim` is how dark it is here, 0 to 1. Returns how far it can judge distances now, as a share of the best. */
-  update(dt: number, speed: number, dim: number): number { this.sharp = clamp(this.sharp + (speed < 3 ? dt / (0.9 + dim * 1.4) : -dt * 3.5)); return this.sharp * (1 - 0.55 * dim); }
+  update(dt: number, speed: number, dim: number): number { this.sharp = clamp(this.sharp + (speed < 3 ? dt / (0.7 + dim * 1.1) : -dt * (speed < CREEP ? 0.4 : 3.5))); return this.sharp * (1 - 0.55 * dim); }
 }

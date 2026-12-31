@@ -30,6 +30,7 @@ export class HenningsmoenicarisLife extends TinyLife {
   private fits(t: Tiny): boolean { return t.length <= this.life.length * BITE || (t.id === 'hesslandona' && this.life.stage >= SHELLS && t.length <= this.life.length * 1.35); }
   private open(t: Tiny): boolean { return t.id !== 'hesslandona' || t.act < 0.35 || t === this.target; }
   /** Seconds that its eyes stay fixed after a catch. */ private keen = 0;
+  protected override get bite(): number { return this.life.length * BITE; }
   protected settle(): void {
     // For a first catch, something small hangs in the water not far ahead.
     const p = this.player, q = p.position, a = p.yaw - LEAN, r = this.reach * 1.1, t = this.sea.community.small.list.find((t) => t.id === 'rehbachiella' && t.length <= this.life.length * BITE); if (t) { t.x = q.x + Math.sin(a) * r; t.z = q.z + Math.cos(a) * r; t.high = Math.max(24, p.altitude); t.y = q.y - p.altitude + t.high; t.gone = 0; t.timer = 3; }
@@ -51,14 +52,14 @@ export class HenningsmoenicarisLife extends TinyLife {
     const { life, player, sea } = this, p = player.position, C = sea.community, floor = sea.terrain.height(p.x, p.z), dim = smooth(34, 6, p.y - floor) * 0.9, sees = this.stare.update(dt, player.speed + player.burst + Math.abs(player.velocity.y), Math.max(dim, C.storm.dark)), range = this.reach * 1.9 * (this.keen > 0 ? 1 : sees); if (this.keen > 0) { this.keen -= dt; this.stare.sharp = 1; } this.rest = Math.max(0, this.rest - dt); this.hit2 = Math.max(0, this.hit2 - dt);
     // The nearest thing small enough, roughly ahead: its eyes looked over almost everything but what was behind.
     let best: Tiny | null = null, near = range; if (life.alive && playing && this.grab <= 0 && this.rest <= 0) for (const t of C.small.list) { if (t.gone > 0 || !this.fits(t) || !this.open(t)) continue; const d = Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z); if (d < near && Math.abs(wrapAngle(Math.atan2(t.x - p.x, t.z - p.z) - player.yaw)) < 2.6) { near = d; best = t; } }
-    if (this.grab <= 0) this.prey = this.stare.sharp > 0.55 ? best : null; this.inReach = !!this.prey && near < this.reach;
+    if (this.grab <= 0) this.prey = this.stare.sharp > (this.prey ? 0.3 : 0.5) ? best : null; this.inReach = !!this.prey && near < this.reach;
     if (this.prey && playing && !this.sea.controls.paused) { const q = this.prey, far = clamp(near / this.reach, 0.3, 2.2); this.ring.visible = true; this.ring.position.set(q.x, q.y, q.z); this.ring.lookAt(this.eye); this.ring.scale.setScalar(q.length * (0.5 + 0.55 * Math.max(0, far - 0.75)) + life.length * 0.12); this.paint.color.set(this.inReach ? 0x9cf0b0 : 0xffc46b); this.paint.opacity = 0.75 * clamp((this.stare.sharp - 0.5) * 2.4); sea.journal.learn(q.id, 1); } else this.ring.visible = false;
     if (this.grab > 0) {
-      this.grab -= dt; const mouth = new THREE.Vector3(Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), Math.cos(player.yaw) * Math.cos(player.pitch)).multiplyScalar(life.length * 0.38).add(p); const got = C.small.list.find((t) => t.gone <= 0 && this.fits(t) && this.open(t) && Math.hypot(t.x - mouth.x, t.y - mouth.y, t.z - mouth.z) < life.length * 0.34 + t.length * 0.5);
-      if (this.target && this.target.gone <= 0) { const t = this.target, k = 1 - Math.exp(-6 * dt); player.yaw += wrapAngle(Math.atan2(t.x - p.x, t.z - p.z) - player.yaw) * k * 0.5; }
+      this.grab -= dt; const mouth = new THREE.Vector3(Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), Math.cos(player.yaw) * Math.cos(player.pitch)).multiplyScalar(life.length * 0.38).add(p); const got = C.small.list.find((t) => t.gone <= 0 && this.fits(t) && this.open(t) && Math.hypot(t.x - mouth.x, t.y - mouth.y, t.z - mouth.z) < life.length * (t === this.target ? 0.75 : 0.4) + t.length * 0.5);
+      if (this.target && this.target.gone <= 0) { const t = this.target, k = 1 - Math.exp(-9 * dt), flat = Math.hypot(t.x - p.x, t.z - p.z); player.yaw += wrapAngle(Math.atan2(t.x - p.x, t.z - p.z) - player.yaw) * k; player.pitch += (clamp(Math.atan2(t.y - p.y, flat), -0.9, 0.9) - player.pitch) * k; p.y += clamp(t.y - p.y, -20 * dt, 20 * dt); }
       if (got) { C.small.take(got); this.grab = 0; player.burst *= 0.2; this.hit2 = 1.1; sea.sound.cue('eat'); if (got.id !== this.id) { sea.journal.learn(got.id, 1); sea.journal.learn(got.id, 2); } const again = this.keen > 0, shelled = got.id === 'hesslandona' && got.length > life.length * BITE; if (life.stage === TWICE ? again : shelled) this.lesson.used(); if (again && life.stage < 3) sea.hud.toast('<b>Two in a row</b> The second one counts double.', 3);
         const quick = life.stage >= TWICE; this.fed(again || shelled ? 2 : 1); this.state = 'Eating'; this.keen = quick && !again ? KEEN : 0; this.rest = quick && !again ? 0.2 : 0.7; }
-      else if (this.grab <= 0) { this.rest = 1.6; this.keen = 0; C.small.scare(p, this.reach * 1.1); if (playing && this.once('miss')) sea.hud.tip('Missed, and now everything close by is alarmed. Rest for a moment, then hold still again.', 5); }
+      else if (this.grab <= 0) { this.rest = 1; this.keen = 0; C.small.scare(p, this.reach * 1.1); if (playing && this.once('miss')) sea.hud.tip('Missed, and now everything close by is alarmed. Rest for a moment, then hold still again.', 5); }
     }
     this.state = this.hit2 > 0 ? 'Eating' : this.rest > 0 ? 'Catching its breath' : this.prey ? (this.inReach ? 'Close enough to grab' : `Too far: ${mm(near)} away`) : this.stare.sharp > 0.3 && this.stare.sharp < 0.6 ? 'Looking' : '';
     this.effort = damp(this.effort, player.darting ? 1.3 : 0.25 + clamp(player.speed / 25) * 0.7, 8, dt); this.art.set(0, p, life.length, player.yaw, player.pitch, player.phase, life.alive ? this.effort : 0.03, this.grab > 0 || this.hit2 > 0.5 ? 1 : this.stare.sharp * 0.45, clamp(player.turn * 0.05, -0.2, 0.2));
@@ -66,8 +67,8 @@ export class HenningsmoenicarisLife extends TinyLife {
   private effort = 0.4;
   protected advice(threat: number): string {
     const l = this.life; if (threat > 0.3) return ''; if (l.eaten > 0 && l.stage > 0) return '';
-    if (this.inReach) return `The ring is green: grab it with ${key('F', 'Grab')}.`; if (this.prey) return 'Your two eyes have measured the distance. The ring is still orange, so creep closer and hold still again.';
-    if (this.player.altitude < 22) return 'It is too dark to see well so close to the mud. Rise a little.'; return this.stare.sharp > 0.55 ? 'Nothing small enough in sight. Swim on, then hold still and look again.' : 'Let go of every key and hold still. Your eyes only work out distances while you do not move.';
+    if (this.inReach) return `The ring is green: grab it with ${key('F', 'Grab')}.`; if (this.prey) return 'Your two eyes have measured the distance. The ring is orange, so swim slowly towards it until it turns green.';
+    if (this.player.altitude < 22) return 'It is too dark to see well so close to the mud. Rise a little.'; return this.stare.sharp > 0.55 ? 'Nothing small enough in sight. Swim on, then hold still and look again.' : 'Let go of every key and hold still. Your eyes need a moment to work out how far away things are.';
   }
   protected override news(): string { return ' Bigger prey is within your power now.'; }
   protected adult(): void {
