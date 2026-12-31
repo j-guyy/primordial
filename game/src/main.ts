@@ -21,7 +21,10 @@ import { Timeline } from './ui/timeline.ts';
 import { PLACES } from './data/places.ts';
 import { SHELVES } from './data/record.ts';
 import { FOSSIL, FossilRecord } from './ui/record.ts';
-import { AFTER, BLOOM, rising } from './data/tours.ts';
+import { BLOOM, rising } from './data/tours.ts';
+import { passageTo } from './data/passages.ts';
+import { after, CHAPTERS, periodOf, Progress } from './game/progress.ts';
+import { Passage } from './ui/passage.ts';
 import { Teller } from './ui/teller.ts';
 import type { Origins } from './ui/origins.ts';
 import type { Flourish } from './ui/flourish.ts';
@@ -79,34 +82,51 @@ async function main(): Promise<void> {
 
   const journal = new Journal(saved.journal);
   const fossils: Record<string, { id: string; length: number; scar: number; young?: number }> = saved.fossils && typeof saved.fossils === 'object' ? Object.fromEntries(Object.entries(saved.fossils as Record<string, any>).filter(([, v]) => v?.length > 0).map(([k, v]) => [k, { id: k, length: Number(v.length), scar: k === 'olenoides' ? Number(v.scar) || 0 : 0, young: Number(v.young) || 0 }])) : {};
+  /** Which periods are open. The switch for it stands on the title page while the game is being built. */
+  let vault: Storage | undefined; try { vault = localStorage; } catch { /* storage can be blocked */ } const chart = new Progress((id) => !!fossils[id], vault);
   // Every animal of every place, from the title. Only the levels whose animals are looked at are loaded.
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; let reading = () => false; const ready = new Set<string>();
   const studio = new Studio(renderer, quality, canvas, () => record.staged || reading());
   const record = new FossilRecord(journal, (id) => !!fossils[id], async (id, level) => { if (!ready.has(level)) { const p = await PERIODS[level as PeriodId].load(); if (!ready.has(level)) { ready.add(level); studio.add(p.models(preset.texture / 2), skylight(renderer, p.climate)); } } await breathe(); await breathe(); studio.show(id); await texturesReady(); });
   /** The animal asked for along with a place. Once its sea is there it is chosen at once. */
   let wish = params.get('as') ?? '', take = (animal: string) => { wish = animal; };
+  const nameOf = (id: string) => SHELVES.flatMap((s) => s.creatures).find((c) => c.id === id)!.name;
+  /** What the title says about a period that is still shut. */
+  const shut = (name: string): string => {
+    if (!CHAPTERS.includes(name) || chart.open(name)) return ''; const { left, of } = chart.missing(name), places = [...new Set(left.map((x) => x.place))], first = places[0], more = left.filter((x) => !places.slice(0, 2).includes(x.place)).length;
+    return `<p class="shut">The ${name} is still shut. Finish every earlier life to open it: ${of - left.length} of ${of} done.</p>${places.slice(0, 2).map((p) => `<p class="todo"><b>${PLACES[p].name}</b> ${left.filter((x) => x.place === p).map((x) => `<i>${nameOf(x.id)}</i>`).join(', ')}</p>`).join('')}${more ? `<p class="todo">and ${more} more ${more === 1 ? 'life' : 'lives'} in other places</p>` : ''}<div><button data-at="${PLACES[first].million}">Go to ${PLACES[first].name}</button></div>`;
+  };
+  let lead = () => { /* set once there is a sea */ };
+  const gates = () => { const b = $('allopen'); b.setAttribute('aria-pressed', String(chart.everything)); b.querySelector('b')!.textContent = `All periods open: ${chart.everything ? 'on' : 'off'}`; b.querySelector('span')!.textContent = chart.everything ? 'For testing. Switch it off to open periods one by one.' : 'Finish every life of a period to open the next.'; title?.lock(shut); };
+  $('allopen').onclick = () => { chart.everything = !chart.everything; gates(); lead(); }; record.visitable = (place) => chart.visitable(place);
   const marks = () => title?.mark(Object.fromEntries(SHELVES.map((s) => [s.place, s.players.filter((id) => fossils[id]).length])));
-  record.onToggle = (open) => { if (title) title.covered = open; }; record.onVisit = (place, animal) => { record.toggle(false); take(animal); title!.visit(place); };
+  record.onToggle = (open) => { if (title) title.covered = open; }; record.onVisit = (place, animal) => { record.toggle(false); if (chart.visitable(place)) take(animal); title!.visit(place); };
 
   // How it all began: a film, the first cells and the way to the Cambrian. It comes before the title on the first visit, and can be asked for again there.
-  const sound = new Sound(), PLAIN = ['title', 'period', 'straight', 'place', 'from', 'as'].every((k) => !params.has(k)); let origins: Origins | null = null;
+  const sound = new Sound(), PLAIN = ['title', 'period', 'straight', 'place', 'from', 'as', 'film'].every((k) => !params.has(k)); let origins: Origins | null = null;
   if (params.has('beginning') || (PLAIN && !manual && !begun())) {
     const { Origins } = await import('./ui/origins.ts'), o = origins = new Origins(renderer, quality, canvas, sound); (window as any).primordial = { origins, renderer }; space(true);
     let then = performance.now(); if (!manual) renderer.setAnimationLoop((now: number) => { const real = now - then; then = now; o.update(Math.min(0.05, real / 1000)); o.render(); ease(real); });
     try { await o.play(); } catch (e) { console.warn('The opening could not be shown.', e); o.finish(); } renderer.setAnimationLoop(null); try { localStorage.setItem(BEGUN, '1'); } catch { /* it plays when asked for */ } o.dispose(); space(false);
     if (params.has('beginning')) { params.delete('beginning'); const to = new URL(location.href); to.searchParams.delete('beginning'); history.replaceState(null, '', to); }
   }
-  $('beginning').onclick = () => { keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from', 'as', 'place']) to.searchParams.delete(k); to.searchParams.set('beginning', ''); location.href = to.href; };
+  $('beginning').onclick = () => { keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from', 'as', 'place', 'film']) to.searchParams.delete(k); to.searchParams.set('beginning', ''); location.href = to.href; };
 
   // The title is the Earth through time, and the sea is only built once a place is chosen. An address that names a period goes straight to its sea.
-  let title: Timeline | null = null, era = chosenPeriod(saved.period); const home = () => Object.entries(PLACES).find(([, p]) => p.level === era)![0];
+  let title: Timeline | null = null, era = chosenPeriod(saved.period); const lately = () => Object.entries(PLACES).find(([, p]) => p.level === era)![0], home = () => (chart.visitable(lately()) ? lately() : SHELVES.filter((s) => chart.visitable(s.place)).at(-1)!.place);
   /** Another place is another sea, so the page starts afresh and only ever holds one of them. */
-  let keep = () => { /* nothing to save yet */ }; const travel = (id: string, from = '') => { if (PLACES[id].level === era) return; keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from', 'as']) to.searchParams.delete(k); to.searchParams.set('place', id); if (wish) to.searchParams.set('as', wish); if (from) to.searchParams.set('from', from); location.href = to.href; };
-  if (params.has('title') || !(params.has('period') || params.has('straight') || manual)) {
-    const t = title = new Timeline(renderer, quality, canvas), named = params.get('place') ?? '', pick = Object.hasOwn(PLACES, named); (window as any).primordial = { title, record, studio }; space(true); marks();
-    const picked = new Promise<string>((r) => { t.onChoose = r; }); await t.begin(pick ? named : home(), pick ? 'pick' : origins ? 'look' : 'sweep');
-    let then = performance.now(); if (!manual) renderer.setAnimationLoop((now: number) => { const real = now - then; then = now; const dt = Math.min(0.05, real / 1000); if (!record.open) { t.update(dt); t.render(); } else if (record.staged && !t.hold) studio.render(dt); ease(real); });
-    era = PLACES[pick ? named : await picked].level; t.onChoose = (id) => travel(id);
+  let keep = () => { /* nothing to save yet */ }; const travel = (id: string, from = '') => { if (PLACES[id].level === era) return; keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from', 'as', 'film']) to.searchParams.delete(k); to.searchParams.set('place', id); if (wish) to.searchParams.set('as', wish); if (from) to.searchParams.set('from', from); location.href = to.href; };
+  /** The film before a period, on a page of its own, because it needs the graphics card to itself. It ends on the title, at that period. */
+  const show = (name: string) => { keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from', 'as', 'place']) to.searchParams.delete(k); to.searchParams.set('film', name); location.href = to.href; };
+  const wanted = params.get('film') ?? '', film = chart.open(wanted) ? passageTo(wanted) : undefined, teller = new Teller();
+  if (params.has('title') || film || !(params.has('period') || params.has('straight') || manual)) {
+    const t = title = new Timeline(renderer, quality, canvas), named = params.get('place') ?? '', pick = !film && Object.hasOwn(PLACES, named) && chart.visitable(named), passage = new Passage(renderer, quality, t, teller, sound); (window as any).primordial = { title, record, studio, passage }; space(true); marks(); gates(); t.onFilm = show;
+    const picked = new Promise<string>((r) => { t.onChoose = r; }); if (film) document.body.classList.add('passage'); await t.begin(film ? SHELVES.find((s) => periodOf(s.place) === film.opens)!.place : pick ? named : home(), pick ? 'pick' : origins || film ? 'look' : 'sweep');
+    let then = performance.now(); if (!manual) renderer.setAnimationLoop((now: number) => { const real = now - then; then = now; const dt = Math.min(0.05, real / 1000); if (passage.running) { passage.update(dt); passage.render(); } else if (!record.open) { t.update(dt); t.render(); } else if (record.staged && !t.hold) studio.render(dt); ease(real); });
+    if (film) { await passage.play(film); chart.watch(film.opens); const to = new URL(location.href); to.searchParams.delete('film'); history.replaceState(null, '', to); $('when').focus({ preventScroll: true }); }
+    // The first way into a period leads through its film. From one place to another in the same period there is another one.
+    const goal = pick ? named : await picked, before = passageTo(periodOf(goal)); if (before && !params.has('from') && !manual && !chart.watched(before.opens)) { if (navigator.userActivation?.hasBeenActive) sound.start(); await passage.play(before); chart.watch(before.opens); }
+    era = PLACES[goal].level; t.onChoose = (id) => travel(id);
   }
   const period = await PERIODS[era].load(); $('where').textContent = `${period.where}, about ${PERIODS[era].ago}`; $('calm').hidden = !period.calm;
   $('choose').innerHTML = Object.entries(period.kinds).map(([id, k]) => `<button data-id="${id}"><b><i>${k.name}</i><i class="laid" role="img" aria-label="Life finished" title="You have finished this life" hidden>${FOSSIL}</i></b><span>${k.blurb}</span><small></small></button>`).join('') + `<div id="free" hidden><span>Play freely as</span>${Object.entries(period.sandbox ?? {}).map(([id, k]) => `<button data-id="${id}" title="${k.blurb}"><i>${k.name}</i></button>`).join('')}</div>`;
@@ -180,7 +200,7 @@ async function main(): Promise<void> {
   $('choose').onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && b.dataset.id !== play.id) choose(b.dataset.id!); };
   const ending = period.ending?.(sea, scene, water, renderer, quality, preset.texture / 2, canvas);
   if (ending) {
-  ending.onFound = (r) => { fossils[r.id] = r; marks(); store(); };
+  ending.onFound = (r) => { fossils[r.id] = r; opened = chart.check() ?? opened; marks(); gates(); lead(); store(); };
   ending.onBack = () => { if (guide.open) { $('closebook').focus(); return; } play.begin(); canvas.focus(); };
   ending.onOver = () => { const l = play.life; l.stage = l.eaten = l.deaths = l.scar = l.legacy = 0; play.leave(); lives[play.id] = null; made.get(play.id)?.root.removeFromParent(); made.delete(play.id); controls.enabled = false; document.body.classList.remove('playing', 'card'); choose(play.id); store(); $('start').focus(); };
   ending.knows = (id) => journal.of(id) > 0; ending.onCard = (id) => { ending.aside = true; document.body.classList.add('aside'); guide.toggle(true, id); };
@@ -198,7 +218,7 @@ async function main(): Promise<void> {
   guide.onPlay = (id) => { if (!may(id) || ending?.running) return; store(); guide.toggle(false); choose(id); if (document.body.classList.contains('playing')) enter(); };
   guide.onShow = (id) => studio.show(id);
   if (journal.met > 0) $('fresh').hidden = false;
-  let sure = false; $('fresh').onclick = () => { if (!sure) { sure = true; $('fresh').textContent = 'Erase every life and the database?'; return; } try { localStorage.removeItem(SAVE); localStorage.removeItem(BEGUN); } catch { /* nothing was stored */ } location.reload(); };
+  let sure = false; $('fresh').onclick = () => { if (!sure) { sure = true; $('fresh').textContent = 'Erase every life and the database?'; return; } try { localStorage.removeItem(SAVE); localStorage.removeItem(BEGUN); Progress.forget(localStorage); } catch { /* nothing was stored */ } location.reload(); };
 
   $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
   // Coming back to the page finds the sea as it was left, and closing it loses nothing.
@@ -212,9 +232,9 @@ async function main(): Promise<void> {
   const descent = new Descent(renderer, quality); let flown = params.has('straight');
   descent.onHeight = (km) => sound.wind(km > 60 ? 0.02 : 0.9 / (1 + km / 9));
   const shrink = new Shrink(renderer, quality, () => scene.environment); let adrift = false;
-  const teller = new Teller(); let blooming: Flourish | null = null, bloomed = 0, bloomOver = () => { /* set while it plays */ };
+  let blooming: Flourish | null = null, bloomed = 0, bloomOver = () => { /* set while it plays */ };
   /** The globe of the title, made when it is first needed. */
-  const earth = () => { if (!title) { title = new Timeline(renderer, quality, canvas); title.onChoose = (id) => travel(id); marks(); } return title; };
+  const earth = () => { if (!title) { title = new Timeline(renderer, quality, canvas); title.onChoose = (id) => travel(id); title.onFilm = show; marks(); gates(); } return title; };
   const tick = (dt: number) => {
     if (record.open) return;
     if (descent.running) { descent.update(dt); return; }
@@ -260,11 +280,14 @@ async function main(): Promise<void> {
     if (whole && f) { bloomed = 0; await new Promise<void>((r) => { bloomOver = r; teller.begin(r); blooming = f; }); teller.end(); }
     await descent.prepare(period.place).catch(() => { /* the way down says so */ }); blooming = null; from = ''; const to = new URL(location.href); to.searchParams.delete('from'); history.replaceState(null, '', to); describe(); diving = false;
   };
-  // What a fossil leads on to: the next period, or what became of this one.
-  const onward = $('onward'); let telling = false;
-  if (era === 'ordovician') { onward.hidden = false; onward.textContent = 'What came next'; onward.onclick = async () => { if (telling) return; telling = true; space(true); try { await earth().tour(AFTER, teller); } finally { space(false); telling = false; } onward.focus({ preventScroll: true }); }; }
-  else if (era === 'fezouata') { onward.hidden = false; onward.textContent = 'Go on to Ohio, 32 million years later'; onward.onclick = () => travel('ohio', period.place); }
-  else if (ending && era !== 'qujing' && era !== 'bertie') { onward.hidden = false; onward.textContent = 'Go on to the Ordovician'; onward.onclick = () => travel('ohio', period.place); }
+  // What a fossil leads on to: the next period once it is open, and from Morocco also the way to Ohio. While the next one is shut, it says what is left to do.
+  let opened: string | null = null;
+  lead = () => {
+    const onward = $('onward'), gate = $('gate'), to = ending && after(periodOf(period.place)), way = (text: string, go: () => void) => { onward.hidden = false; onward.textContent = text; onward.onclick = go; }; onward.hidden = gate.hidden = true; if (!to) return;
+    const { left, of } = chart.missing(to), won = chart.won(to), todo = [...left].sort((a, b) => Number(b.place === period.place) - Number(a.place === period.place)).slice(0, 3).map((x) => `<i>${nameOf(x.id)}</i> in ${PLACES[x.place].name}`);
+    if (won) { gate.hidden = opened !== to; gate.textContent = `You have finished every life so far. The ${to} is open.`; } else { gate.hidden = false; gate.innerHTML = `${of - left.length} of ${of} lives finished on the way to the ${to}. Still to come: ${todo.join(', ')}${left.length > 3 ? ` and ${left.length - 3} more` : ''}.`; }
+    if (era === 'fezouata' && !won) way('Go on to Ohio, 32 million years later', () => travel('ohio', period.place)); else if (chart.open(to)) way(opened === to ? `See how the ${to} begins` : `Go on to the ${to}`, () => show(to));
+  }; lead();
   // Back out to the whole Earth.
   keep = store; let roamed = !!title;
   $('back').onclick = async () => { if (diving || descent.busy) return; if (title && roamed) { space(true); title.open(''); } else { title = earth(); roamed = true; space(true); await title.begin(period.place, 'look'); } $('when').focus({ preventScroll: true }); };
