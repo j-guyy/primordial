@@ -13,6 +13,7 @@ import { wrapAngle } from './core/noise.ts';
 import { FoodArrow } from './game/food-arrow.ts';
 import { texturesReady } from './world/textures.ts';
 import { marineSnow, Silt, skylight, Water } from './world/water.ts';
+import { Air, isOpen } from './world/air.ts';
 import { Flock } from './creature/kit.ts';
 import { watch } from './core/watch.ts';
 import { Descent } from './ui/descent.ts';
@@ -117,7 +118,7 @@ async function main(): Promise<void> {
   const snow = marineSnow(preset.snow, period.climate.snow); scene.add(snow.mesh);
   await progress(period.growing, 0.45); const growth = period.grow(terrain, silt, preset, quality), community = growth.company; scene.add(growth.group, community.root);
   await progress('Building the animals', 0.65);
-  const water = new Water(scene, renderer, preset.shadow, period.climate, preset.texture / 2);
+  const water = isOpen(period.climate) ? (new Air(scene, renderer, preset.shadow, period.climate, preset.texture / 2) as unknown as Water) : new Water(scene, renderer, preset.shadow, period.climate, preset.texture / 2); // on land, the sky does what the water does elsewhere
   const view = new View(renderer, scene, camera, quality);
 
   resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = (w < h ? 50 : 36) * (play?.sweep ?? 1); camera.updateProjectionMatrix(); };
