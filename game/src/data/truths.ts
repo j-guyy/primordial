@@ -10,7 +10,7 @@ const wiki = (page: string): Source => ['Wikipedia', `https://en.wikipedia.org/w
 const BITES: Source = ['Bicknell and Smith, 2023', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10613439'], HEAD: Source = ['Hou and Hopkins, 2024', 'https://doi.org/10.1111/pala.12723'], CLASP: Source = ['Losso and Ortega-Hernández, 2022', 'https://doi.org/10.1130/G49872.1'], SOFTFOOD: Source = ['Bicknell and others, 2021', 'https://doi.org/10.1098/rspb.2020.2075'];
 const PIKAIA: Source = ['Conway Morris and Caron, 2012', 'https://doi.org/10.1111/j.1469-185X.2012.00220.x'], TURNED: Source = ['Mussini and others, 2024', 'https://doi.org/10.1016/j.cub.2024.05.026'];
 const LIMBS: Source = ['Bicknell and others, 2023', 'https://doi.org/10.1098/rspb.2023.0638'], SIGHT: Source = ['Paterson and others, 2020', 'https://doi.org/10.1126/sciadv.abc6721'];
-const FISH_BED: Source = ['Fish bed at Jianshan, 2005', 'https://doi.org/10.1007/s11434-005-2151-0'], CARE: Source = ['Fu and others, 2018', 'https://doi.org/10.1186/s12862-018-1262-6'], DOUBT: Source = ['A 2026 study in PeerJ', 'https://doi.org/10.7717/peerj.20483'], FEEDING: Source = ['A 2026 study in Royal Society Open Science', 'https://doi.org/10.1098/rsos.260892'];
+const FISH_BED: Source = ['Han and others, 2006', 'https://doi.org/10.1007/s11434-005-2151-0'], DOUBT: Source = ['A 2026 study in PeerJ', 'https://doi.org/10.7717/peerj.20483'], GUT: Source = ['Zhu and others, 2004', 'https://doi.org/10.1098/rsbl.2004.0194'], BRAIN: Source = ['Liu and others, 2018', 'https://doi.org/10.1098/rspb.2018.0051'];
 const CLAWS: Source = ['Wu and others, 2023', 'https://doi.org/10.1093/nsr/nwad284'], MOUTH: Source = ['Cong and others, 2017', 'https://doi.org/10.1186/s12862-017-1049-1'];
 const EYES: Source = ['Schoenemann and others, 2012', 'https://doi.org/10.1098/rspb.2011.1888'], REHB: Source = ['Walossek, 1993', 'https://foreninger.uio.no/ngf/FOS/pdfs/F&S_32.pdf'], AGN: Source = ['Eriksson and Horn, 2017', 'https://doi.org/10.1016/j.earscirev.2017.08.004'];
 const AEGIR: Source = ['Van Roy and others, 2015', 'https://doi.org/10.1038/nature14256'], NETS: Source = ['Potin and others, 2023', 'https://doi.org/10.3389/fevo.2023.1214109'], LINES: Source = ['Vannier and others, 2019', 'https://doi.org/10.1038/s41598-019-51012-3'], SCORPION: Source = ['Van Roy and others, 2025', 'https://doi.org/10.1098/rspb.2025.2061'];
@@ -27,11 +27,11 @@ export const TRUTHS: Record<string, Known> = {
     fossil('Some shells have gaps shaped like bites that had begun to heal, so animals like you were attacked and got away.', BITES),
     guess('That <i>Sidneyia</i> did the biting. It is a good suspect, but no fossil proves it.', 'sidneyia'),
     likely('That you ate soft food. The spines on your legs were too thin to crush shell. Which animals you ate, and at what size, is made up.', SOFTFOOD),
-    fossil('Males had two pairs of short, bent limbs that probably held on to a female. We did not draw them.', CLASP),
+    likely('One fossil has two pairs of short limbs that probably held on to a female, so it was probably a male. We did not draw them.', CLASP),
     guess('That you buried eggs and guarded the nests, how fast you were, and your colours.'),
   ] },
   pikaia: { fades: ALL, lines: [
-    fossil('Your flat body with about 100 blocks of muscle, your two feelers, and the small growths behind your head. They were counted in 114 fossils.', PIKAIA, 'pikaia'),
+    fossil('Your flat body with about 100 blocks of muscle, your two feelers, and the small growths behind your head. This comes from a study of 114 fossils.', PIKAIA, 'pikaia'),
     fossil('That you had no eyes. Nobody has found any trace of them.', PIKAIA),
     likely('Which way up you swam. For years you were drawn upside down. We follow the study that turned you over.', TURNED),
     likely('That you ate bits of food from the mud. There is mud in the gut of some fossils.', ROM('pikaia-gracilens')),
@@ -40,7 +40,7 @@ export const TRUTHS: Record<string, Known> = {
     guess('Your colours, and how fast you grew.'),
   ] },
   anomalocaris: { fades: ALL, lines: [
-    fossil('Your side flaps, tail fan, stalked eyes, round mouth and two spiny limbs. About ten whole bodies are known. Loose limbs are far more common.', ROM('anomalocaris-canadensis'), 'anomalocaris'),
+    fossil('Your side flaps, tail fan, stalked eyes, round mouth and two spiny limbs. About ten whole bodies come from one quarry. Loose limbs are far more common.', ROM('anomalocaris-canadensis'), 'anomalocaris'),
     likely('How sharp your eyes were. The 24,000 or more lenses were estimated in a close relative from Australia.', SIGHT),
     likely('That you chased soft swimmers in open water. In a computer model your limbs were fast, but too weak for hard shell.', LIMBS),
     likely('That trilobites were too hard for you. Many people used to think they were your main food, and it is still argued about.', LIMBS, 'olenoides'),
@@ -58,11 +58,12 @@ export const TRUTHS: Record<string, Known> = {
     guess('That <i>Amplectobelua</i> hunted you, that you stole its scraps, and your colours.', 'amplectobelua'),
   ] },
   fuxianhuia: { fades: ALL, lines: [
-    fossil('Your plates, the crowd of legs under them, and the limbs under your head. Some fossils even show the brain.', wiki('Fuxianhuia'), 'fuxianhuia'),
-    fossil('That one of you had swallowed a tiny trilobite. It is still in its gut.', wiki('Fuxianhuia')),
-    likely('That you shovelled mud into your mouth. A study of 2026 says that how you fed is still an open question.', FEEDING),
-    likely('That grown ones cared for their young. It rests on one slab with a grown animal and four small ones.', CARE),
-    likely('A later study says that some fossils taken for your young belong to another animal. So we kept your young in the game, but only as a guess.', DOUBT),
+    fossil('Your plates, the crowd of legs under them, and the limbs under your head.', wiki('Fuxianhuia'), 'fuxianhuia'),
+    likely('Your brain. Dark stains in some heads may be what is left of it, or only traces of microbes.', BRAIN),
+    likely('That you may have eaten small animals too. A younger relative from another place in China has bits of tiny trilobites in its gut.', GUT),
+    guess('That you shovelled mud into your mouth. Many once thought so. A 2018 study of close relatives points to hunters or scavengers instead.'),
+    guess('That grown ones cared for their young. The idea rests on one slab with a grown animal and four small ones.'),
+    likely('A 2026 study thinks that small ones taken for your young belong to another animal. So we kept your young in the game, but only as a guess.', DOUBT),
     guess('That you dug for worms at one size and ran down small animals at the next.'),
     guess('Your colours, and that a cloud of stirred-up mud gave you away to hunters.'),
   ] },
@@ -103,12 +104,12 @@ export const TRUTHS: Record<string, Known> = {
     guess('Your colours. The red and yellow of the fossils is only rust.'),
   ] },
   isotelus: { fades: PART, lines: [
-    fossil('Your shell. The largest whole one from Ohio is 37 cm long, and yours has the same outline.', wiki('Isotelus'), 'isotelus'),
+    fossil('Your shell. A famous whole one from Ohio is 37 cm long, and yours has the same outline.', wiki('Isotelus'), 'isotelus'),
     fossil('Your legs, but only just. One fossil from Ohio shows at least 26 pairs, and they are poorly kept.', wiki('Isotelus')),
     likely('Your feelers, which other trilobites had. No good fossil shows them on yours.', wiki('Isotelus')),
-    likely('Your gills. One scientist thought he saw traces of them, and another looked again and found none.', RAYMOND),
+    likely('Your gills. Two scientists thought they saw traces of them, and a third looked again and found none.', RAYMOND),
     fossil('That you could roll up. Young ones have been found that way in Ohio.', ROLLED),
-    fossil('That you hunted worms. A digging trace of the right size and shape cuts off the burrow of one.', wiki('Isotelus')),
+    likely('That you hunted worms. In one digging trace of the right size and shape, a worm’s burrow stops just under the head.', wiki('Isotelus')),
     likely('The two dark strips along your back. Some shells have marks that may be left over from the real pattern. The colours are ours.', wiki('Isotelus')),
     guess('That rolling up made a nautiloid let go, and what you did at each size.', 'treptoceras'),
   ] },
@@ -116,7 +117,7 @@ export const TRUTHS: Record<string, Known> = {
     fossil('Your shell, straight and up to 46 cm long, with a row of closed chambers behind you. One layer of rock in Ohio is full of them.', ATLAS, 'treptoceras'),
     fossil('The dark lines along your shell. Some fossils still show them. What colour they were is not known.', ATLAS),
     guess('Your whole soft body. No arm, eye or scrap of skin has ever been found. Ten plain arms are our guess, after your living relatives.'),
-    likely('That you hung head down, moved easily up and down, and only slowly sideways. Models of long shells do the same in water.', FLOAT),
+    likely('That you hung head down, and moved more easily up and down than sideways. Models of a similar shell did. But yours had mineral weights in its rear chambers, which may have tipped you more level.', FLOAT),
     likely('That you really lived here, close to the sea floor. Your shells did not just drift in.', FREY),
     guess('What you ate, and what hunted you.', 'megalograptus'),
     guess('Your eggs, and that you guarded them.'),
@@ -125,15 +126,16 @@ export const TRUTHS: Record<string, Known> = {
     fossil('A tail blade, bits of the back and bits of the limbs. That is all that is known of your species.', wiki('Megalograptus'), 'megalograptus'),
     likely('The rest of your shape. It follows <i>Megalograptus ohioensis</i>, a relative known from much better fossils in slightly younger rock.', wiki('Megalograptus')),
     likely('That you caught food with the great spiny limbs. A computer model of a close relative fits this.', RAKE),
-    fossil('That a relative ate <i>Isotelus</i>, and its own kind. Pieces of both are in its droppings.', DROPPINGS, 'isotelus'),
-    guess('Your childhood. No young one has been found.'),
+    likely('That a relative ate <i>Isotelus</i>, and even its own kind. Droppings found with it hold pieces of both, and they are probably its own.', DROPPINGS, 'isotelus'),
+    guess('Your childhood. No young one of your species has been found.'),
     guess('That you fought a rival for a feeding ground, and hunted <i>Treptoceras</i> and starfish.', 'treptoceras'),
-    guess('How fast you were, how often you moulted, and your colours.'),
+    likely('Your colours, in part. Bits of your back show black scales on light brown skin. We made you darker than that.', wiki('Megalograptus')),
+    guess('How fast you were, and how often you moulted.'),
   ] },
   henningsmoenicaris: { fades: PART, lines: [
-    fossil('Your bowl of a shield, your limbs and the five spines on your tail. Whole ones are known, but none is much over half a millimetre long.', wiki('Henningsmoenicaris'), 'henningsmoenicaris'),
+    fossil('Your bowl of a shield, your limbs and the five spines on your tail. Whole ones are known, but none is more than about 1 mm long.', EYES, 'henningsmoenicaris'),
     likely('Your eyes on their stalks. They were found loose, and they fit this animal best.', EYES),
-    likely('How big you grew. A broken piece of a shield suggests 2.5 mm. What a grown one looked like is not known, so we drew a larger young one.', EYES),
+    likely('How big you grew. A broken piece of a body suggests at least 2.5 mm. What a grown one looked like is not known, so we drew a larger young one.', EYES),
     likely('That you could judge distance. Both eyes looked at the same spot from two sides.', EYES),
     guess('What you hunted, and that you had to hold still to see well.'),
     guess('The dance with another of your kind.'),
@@ -152,7 +154,8 @@ export const TRUTHS: Record<string, Known> = {
     fossil('Your two shields with the narrow rings between them. They fill whole layers of rock in Sweden.', AGN, 'agnostus'),
     likely('Your limbs, at this size. Only young ones up to about 2 mm long kept theirs, nine pairs of them. We gave a grown one the same.', AGN),
     fossil('That you could shut yourself up like a clam, with everything soft inside.', AGN),
-    fossil('That you had no eyes on your back. How you found your way is not known.', AGN),
+    fossil('That you had no eyes on your back.', AGN),
+    likely('That you could tell light from dark. Small organs on your underside probably sensed it.', AGN),
     likely('That you lived close to the soft top of the mud and ate crumbs of dead things.', AGN),
     guess('How long you could go without oxygen, and how you rode out the storms.'),
     guess('Your colours.'),
