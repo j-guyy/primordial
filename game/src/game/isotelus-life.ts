@@ -13,7 +13,7 @@ import { closest, key, type Sea } from './chapter.ts';
 import { LEAN } from '../core/controls.ts';
 import { Hangman } from './hangman.ts';
 import { EDGE, OhioLife, type Quarry, type Stalker } from './ohio-life.ts';
-import { Life, SOFT_TIME, WOUND_TIME, type Saved, ISOTELUS_STAGES } from './life.ts';
+import { BUILDUP, MEND, Life, WOUND_TIME, type Saved, ISOTELUS_STAGES } from './life.ts';
 import type { Body } from '../world/apart.ts';
 import { Grazers } from './grazers.ts';
 import { Tracking } from './legacy.ts';
@@ -106,6 +106,7 @@ export class IsotelusLife extends OhioLife {
     const pins = life.stage >= DIGS && push < 0.05, { out, chase } = burrows.update(dt, pins ? { ...me, digging: false } : me, this.meal, this.eye); if (chase) this.followed += dt;
     if (out) { journal.learn('oenonites', 1); if (this.once('worm')) hud.tip('The burrow ends here, so the worm has to come out. Your legs hold on to it while you eat.', 5); }
     // A grown one that ploughs turns up worms. A bigger player digs straight down on one instead of chasing it.
+    if (life.stage === FURROW) { const N = this.herd.grown.need; N.full = Math.min(N.full, 0.45); N.fresh = Math.max(N.fresh, 0.5); } // while the player lives off its furrow, it keeps ploughing
     const plough = this.herd.grown.body.position; if (this.herd.update(dt, { x: me.x, z: me.z, height: 0, length: L, speed }, this.eye, false) && playing && life.stage >= FURROW) burrows.bare({ x: plough.x, z: plough.z, length: L * 0.5 }, 1);
     this.pinned = null; if (pins && me.digging && low && !this.meal) { const w = burrows.comb(dt, me.x + Math.sin(me.yaw) * L * 0.2, me.z + Math.cos(me.yaw) * L * 0.2, L * 0.28); if (w) { this.cut = this.pinned = w; journal.learn('oenonites', 1); sea.sound.step(1.4, 0.3); if (this.once('cut')) hud.tip('You cut the worm off, and your legs hold on to it while you eat.', 4); } }
     this.run(dt, me, low, speed);
@@ -182,14 +183,14 @@ export class IsotelusLife extends OhioLife {
   }
 
   private fed(what: 'oenonites' | 'flexicalymene', worth: number): void {
-    const { life } = this, { journal, hud, sound } = this.sea; life.eat(worth); journal.learn(what, 1); if (what === 'oenonites') journal.learn('oenonites', 2); journal.learn(this.id, 2); if (life.eaten >= 5) journal.learn('oenonites', 3);
+    const { life } = this, { journal, hud, sound } = this.sea; if (life.soft > 0 && this.once('buildup')) hud.tip(BUILDUP, 6); else if (life.wound > 0.2 && this.once('mend')) hud.tip(MEND, 5); life.eat(worth); journal.learn(what, 1); if (what === 'oenonites') journal.learn('oenonites', 2); journal.learn(this.id, 2); if (life.eaten >= 5) journal.learn('oenonites', 3);
     if (life.ready) { sound.cue('find'); hud.tip(`You have outgrown your shell. ${this.sea.calm ? 'Hold' : 'Find shelter, then hold'} ${key('F', 'Moult')} to shed it.`, 9); } this.onSave();
   }
   private moulted(size: number, scarred: boolean): void {
     const { player, life, sea } = this; player.size = size; sea.sound.cue('crack'); const s = player.shed(this.husk); s.userData.age = 0; this.root.add(s); this.sheds.push(s); this.emerge = 1.3;
     const shell = sea.community.shells.some((q) => Math.hypot(q.x - player.position.x, q.z - player.position.z) < 30 + life.length);
     sea.hud.toast(`<b>Moulted</b> You are now ${life.now.length} cm long.${scarred ? life.scar > 0 ? ' The bite in your shell is smaller now.' : ' The bite in your shell has grown back.' : ''}`);
-    sea.hud.tip(shell ? 'You moulted beside an empty nautiloid shell. Real ones may have done the same, for shelter. Your new shell is soft, so stay close to it.' : `Your new shell is soft. ${sea.calm ? 'It will harden in a while.' : 'One bite would kill you, so hide until it hardens.'}`, 8); this.onSave();
+    sea.hud.tip(shell ? 'You moulted beside an empty nautiloid shell. Real ones may have done the same, for shelter. Your new shell is soft, so stay close to it.' : `Your new shell is soft. ${sea.calm ? 'It will harden in a while.' : 'One bite would kill you. Stay low and plough for worms: every meal hardens it sooner.'}`, 8); this.onSave();
   }
 
   /** Bitten by the sea scorpion. */
@@ -222,7 +223,7 @@ export class IsotelusLife extends OhioLife {
   private show(threat: number, angle: number): void {
     const { life, player, sea } = this, { hud, controls } = sea, storm = sea.community.storm;
     hud.text('stage', `${life.now.name}, ${life.length < 10 ? life.length.toFixed(1) : Math.round(life.length)} cm`); hud.bar('growth', life.moulting > 0 ? life.moulting : life.full); hud.flag('growbar', 'ready', life.ready);
-    hud.text('state', life.moulting > 0 ? 'Shedding your shell' : player.rolled > 0.6 ? 'Rolled up' : life.soft > 0 ? `${this.hidden ? 'Hidden, soft' : 'Soft'} shell: ${Math.ceil(life.soft * SOFT_TIME)} s` : life.wound > 0 ? `${this.hidden ? 'Hidden, wounded' : 'Wounded'}: ${Math.ceil(life.wound * WOUND_TIME)} s` : storm.push > 0.3 ? player.digging > 0.5 ? this.hidden ? 'Dug in and hidden' : 'Dug in' : 'Dragged by the surge' : this.hidden ? 'Hidden' : life.ready ? 'Ready to moult' : player.digging > 0.5 ? 'Ploughing' : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`);
+    hud.text('state', life.moulting > 0 ? 'Shedding your shell' : player.rolled > 0.6 ? 'Rolled up' : life.soft > 0 ? `${this.hidden ? 'Hidden, soft' : 'Soft'} shell: ${Math.ceil(life.soft * life.softTime)} s` : life.wound > 0 ? `${this.hidden ? 'Hidden, wounded' : 'Wounded'}: ${Math.ceil(life.wound * WOUND_TIME)} s` : storm.push > 0.3 ? player.digging > 0.5 ? this.hidden ? 'Dug in and hidden' : 'Dug in' : 'Dragged by the surge' : this.hidden ? 'Hidden' : life.ready ? 'Ready to moult' : player.digging > 0.5 ? 'Ploughing' : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`);
     hud.flag('state', 'bad', !this.hidden && (life.soft > 0 || life.wound > 0)); hud.flag('state', 'good', this.hidden || player.rolled > 0.6); hud.flag('moult', 'show', life.ready); this.compass(angle, life.alive ? threat : 0);
     if (!controls.enabled) return;
     if (life.ready) hud.tip(`${sea.calm ? 'Hold' : 'Find shelter, then hold'} ${key('F', 'Moult')} to shed your shell.`);

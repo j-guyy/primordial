@@ -27,7 +27,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
         if (G.hangers.some((h) => ['notice', 'drop', 'grope'].includes(h.mind.mood) && d(h.mind) < h.mind.length + len)) return press(['Space']);
         const s = G.scorpions.find((s) => ['notice', 'chase', 'search'].includes(s.mind.mood) && L.hunted);
         if (s) { const b = s.body.position; if (s.mind.mood === 'chase' && !G.hidden) { P.controls.yaw = Math.atan2(b.x - p.x, b.z - p.z); return press(['KeyW', 'ShiftLeft']); } return press(['KeyE']); }
-        if (S.phase === 'surge' || (S.phase === 'warning' && S.clock > 5) || L.soft > 0.15 || L.wound > 0) return press(['KeyE']);
+        if (S.phase === 'surge' || (S.phase === 'warning' && S.clock > 5) || L.wound > 0) return press(['KeyE']);
       }
       if (L.ready) return press(['KeyF']);
       if (G.meal) return press([]);

@@ -14,7 +14,7 @@ import { LEAN } from '../core/controls.ts';
 import { Claws, inClaws, inLunge, worth, type Claw } from './claws.ts';
 import { Grazers, type Grazer } from './grazers.ts';
 import { Hangman } from './hangman.ts';
-import { Life, MEGALOGRAPTUS_STAGES, SOFT_TIME, WOUND_TIME, type Saved } from './life.ts';
+import { Life, MEGALOGRAPTUS_STAGES, WOUND_TIME, type Saved } from './life.ts';
 import { EDGE, OhioLife, type Quarry, type Stalker } from './ohio-life.ts';
 import { Ring } from './ring.ts';
 import { Lesson } from './sizes.ts';
@@ -172,7 +172,7 @@ export class MegalograptusLife extends OhioLife {
     const v = worth(m.kind, m.length, life.now.length), me = { x: player.position.x, z: player.position.z, yaw: player.yaw, length: life.length, speed: 0, digging: false }, id = m.name === 'Megalograptus' ? this.id : m.name.toLowerCase();
     if (m.bug) sea.community.small.take(m.bug, me); if (m.worm) this.burrows.eaten(m.worm); if (m.eel) sea.community.eels.take(m.eel); if (m.star) sea.community.small.pick(m.star, me); if (m.hanger) this.join(Math.random() * 6.28);
     if (m.kind === (['', 'soft', 'kin', 'shell'][life.stage] ?? '')) this.lesson.used();
-    if (m.grazer) { const g = m.grazer; if (g.kind !== 'soft') this.leaveShell(g, 0, 0); g.held = false; const way = Math.random() * 6.28; if (g.kind === 'soft') this.moulter(g, way, 90 + life.length * 4.5); else this.herd.settle(g, me.x, me.z, way, 60 + life.length * 3.5); }
+    if (m.grazer) { const g = m.grazer; if (g.kind !== 'soft') this.leaveShell(g, 0, 0); g.held = false; const way = Math.random() * 6.28; if (g.kind === 'soft') this.moulter(g, way, 60 + life.length * 3.2); else this.herd.settle(g, me.x, me.z, way, 45 + life.length * 2.8); }
     this.meal = null; for (let i = 0; i < Math.max(1, Math.floor(v)); i++) if (v >= 1) life.catch(); else { life.snack(v); if (this.once('snack' + life.stage) && !life.ready) sea.hud.tip('A small mouthful. It holds off hunger, but you need bigger prey to grow.', 5); }
     journal.learn(id, 1); journal.learn(id, 2); journal.learn(this.id, 2); if (m.kind === 'soft') journal.learn('isotelus', 3); if (m.worm && life.eaten >= 5) journal.learn('oenonites', 3);
     if (life.ready && this.once('ready' + life.stage)) { sea.sound.cue('find'); sea.hud.tip(`You have outgrown your skin. ${sea.calm ? 'Hold' : 'Get close beside something solid, then hold'} ${key('F', 'Seize')} to shed it.`, 8); } this.onSave();
@@ -241,7 +241,7 @@ export class MegalograptusLife extends OhioLife {
   private show(threat: number, angle: number): void {
     const { life, player, sea, target: seen } = this, { hud, controls } = sea, storm = sea.community.storm;
     hud.text('stage', `${life.now.name}, ${Math.round(life.length)} cm`); hud.bar('growth', life.moulting > 0 ? life.moulting : life.full); hud.flag('growbar', 'ready', life.ready); hud.flag('moult', 'show', true); hud.flag('energy', 'show', !sea.calm); hud.bar('fuel', life.energy); hud.flag('energy', 'low', life.energy < 0.3);
-    hud.text('state', life.moulting > 0 ? 'Shedding your skin' : this.meal ? 'Feeding' : life.soft > 0 ? `${this.hidden ? 'Hidden, soft' : 'Soft'} skin: ${Math.ceil(life.soft * SOFT_TIME)} s` : life.wound > 0 ? `${this.hidden ? 'Hidden, wounded' : 'Wounded'}: ${Math.ceil(life.wound * WOUND_TIME)} s` : storm.push > 0.3 ? player.digging > 0.5 ? 'Holding on' : 'Dragged by the surge' : life.energy < 0.3 ? 'Starving' : life.wear > 0.05 ? 'Spines bent' : life.ready ? 'Ready to moult' : this.hidden && life.hunted ? 'Hidden' : life.adult ? life.task : `Catches ${life.food} of ${life.now.food}`);
+    hud.text('state', life.moulting > 0 ? 'Shedding your skin' : this.meal ? 'Feeding' : life.soft > 0 ? `${this.hidden ? 'Hidden, soft' : 'Soft'} skin: ${Math.ceil(life.soft * life.softTime)} s` : life.wound > 0 ? `${this.hidden ? 'Hidden, wounded' : 'Wounded'}: ${Math.ceil(life.wound * WOUND_TIME)} s` : storm.push > 0.3 ? player.digging > 0.5 ? 'Holding on' : 'Dragged by the surge' : life.energy < 0.3 ? 'Starving' : life.wear > 0.05 ? 'Spines bent' : life.ready ? 'Ready to moult' : this.hidden && life.hunted ? 'Hidden' : life.adult ? life.task : `Catches ${life.food} of ${life.now.food}`);
     hud.flag('state', 'bad', !this.hidden && !this.meal && (life.soft > 0 || life.wound > 0 || life.energy < 0.3)); hud.flag('state', 'good', !!this.meal || (this.hidden && life.hunted)); hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98); this.compass(angle, life.alive ? threat : 0);
     if (!controls.enabled) return;
     if (life.ready) hud.tip(`${sea.calm ? 'Hold' : 'Get close beside something solid, then hold'} ${key('F', 'Seize')} to shed your skin.`);

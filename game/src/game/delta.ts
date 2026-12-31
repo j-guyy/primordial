@@ -37,7 +37,7 @@ export class Ambush {
 }
 
 export type Wave = 'calm' | 'ceiling' | 'rain' | 'clearing';
-export const CEILING = 13, RAIN = 21, CLEARING = 11;
+export const CEILING = 10, RAIN = 13, CLEARING = 9;
 /** How much of the river's water gets this far, 0 to 1, and how much of it does no harm. */
 const reach = (x: number): number => 1 - smooth(-60, 210, x); export const BEARABLE = 0.1;
 /** A flood of the river. First fresh brown water spreads out overhead, then its mud rains down, and then the water clears. */
@@ -60,7 +60,7 @@ export class Flood {
 }
 
 /** Seconds that a body can stand fully fresh water and water without oxygen, and how fast it recovers. */
-export const STANDS = { fresh: 17, stale: 34 }, RECOVER = 7;
+export const STANDS = { fresh: 11, stale: 34 }, RECOVER = 7;
 export class Breath {
   level = 1; falling = false;
   /** `spared` is the share of the harm that is kept off, by being dug in. True at the moment it runs out. */
