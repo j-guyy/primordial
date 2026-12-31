@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Fn, abs, asin, atan, cross, dot, exp, float, floor, fract, hash, length, max, min, mix, normalize, pow, rand, reflect, screenUV, select, smoothstep, sqrt, texture, time, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, asin, atan, cos, cross, dot, exp, float, floor, fract, hash, length, max, min, mix, normalize, pow, rand, reflect, screenUV, select, sin, smoothstep, sqrt, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { CLOUDS, EARTH, type Vec } from '../core/flight.ts';
 import { fbm } from '../core/noise.ts';
 
@@ -27,6 +27,7 @@ const blank = () => { const t = new THREE.DataTexture(new Uint8Array([100, 0, 0,
  * the coast of today's North America, carried back with its old plate. Blue says how much grows on the land.
  *
  * A `wide` globe is the one on the title. It is only seen from space, but from every side, and it can stand between two maps.
+ * There, every point is looked up where its block of the Earth lay on either map, so that the lands slide instead of fading.
  */
 export class Globe {
   readonly scene = new THREE.Scene(); private lens = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -34,13 +35,25 @@ export class Globe {
   private east = uniform(new THREE.Vector3()); private zenith = uniform(new THREE.Vector3()); private south = uniform(new THREE.Vector3());
   readonly sun = uniform(new THREE.Vector3(0.5, 0.7, 0.4).normalize()); /** How strongly today's coastline is drawn, 0 to 1. */ readonly trace = uniform(0); /** Depth of the water around the spot, in metres, or 0 to follow the map. */ readonly depth = uniform(0);
   /** The poleward latitude, in degrees, from which land is under ice in the south and in the north; 95 for none. */ readonly ice = uniform(new THREE.Vector2(95, 95)); /** How much of the cloud is drawn, 0 to 1. */ readonly cover = uniform(1); /** How many metres the sea has fallen below the map. */ readonly fall = uniform(0); /** How far `depth` is trusted, 0 to 1. */ readonly sure = uniform(1);
-  readonly map: any; /** For a wide globe, the next map in time, and how far towards it we are. */ readonly later: any; readonly blend = uniform(0); private mesh: THREE.Mesh; private look = new THREE.Vector3(); private shift: [number, number] = [0, 0];
+  readonly map: any; /** For a wide globe, the next map in time, and how far towards it we are. */ readonly later: any; readonly blend = uniform(0); /** For a wide globe, the turn of every block from the first map to the next, and how far the fine shape of the ground is the one that the way down has, 0 to 1. */ readonly drift: any; readonly near = uniform(0);
+  private bake: { scene: THREE.Scene; target: THREE.RenderTarget } | null = null; private mesh: THREE.Mesh; private look = new THREE.Vector3(); private shift: [number, number] = [0, 0];
 
   constructor(private renderer: THREE.WebGPURenderer, detail: 'high' | 'low', wide = false) {
-    const map = this.map = texture(blank()), later = this.later = texture(blank()), noise = softNoise(), R = EARTH, layers = detail === 'high' ? 5 : 3;
-    const { at, high, sun, trace } = this;
+    const map = this.map = texture(blank()), later = this.later = texture(blank()), still = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType), noise = softNoise(), R = EARTH, layers = detail === 'high' ? 5 : 3;
+    const { at, high, sun, trace } = this; still.needsUpdate = true; this.drift = texture(still);
+    // Where two of these hold the same map while the shader is made, three would make them one for good, and the globe would leap from map to map.
+    for (const t of [this.map, this.later, this.drift]) t.mergeable = false;
     const n2 = (p: any) => texture(noise, p);
     const metres = (v: any) => { const s = v.sub(0.50196).mul(2); return s.mul(abs(s)).mul(10000); };
+
+    // Flat coordinates in km, spreading out from the spot, exact close to it.
+    const flat = (v: any) => { const l = length(v.xz).max(1e-6); return v.xz.div(l).mul(atan(l, v.y.add(R))).mul(R); };
+    // Those coordinates tear on the far side of the Earth, so a wide globe has a second set there, and fades between the two.
+    const behind = (v: any) => { const l = length(v.xz).max(1e-6); return v.xz.div(l).mul(atan(l, v.y.add(R).negate())).mul(R).add(5300); };
+    const both = (v: any, f: (c: any) => any): any => wide ? mix(f(flat(v)), f(behind(v)), smoothstep(0.12, -0.3, v.y.add(R).div(length(v.add(vec3(0, R, 0)))))) : f(flat(v));
+    // The detail that the maps lack: how rough the coasts are, how the colour of the soil varies, and the slopes of small hills.
+    const grain = (g: any) => vec4(n2(g.div(1500)).r.sub(0.5).add(n2(g.div(330)).g.sub(0.5).mul(0.6)).add(n2(g.div(70)).r.sub(0.5).mul(0.35)).add(wide ? float(0) : n2(g.div(13)).g.sub(0.5).mul(0.2)), n2(g.div(2600)).g.mul(0.6).add(n2(g.div(520)).r.mul(0.28)).add(n2(g.div(90)).g.mul(0.12)), n2(g.div(330)).ba.sub(0.5).add(n2(g.div(70)).ba.sub(0.5)));
+    const sheets = wide ? this.prepare(grain, (n) => both(n.mul(R).sub(vec3(0, R, 0)), grain)) : null;
 
     const shade = Fn(() => {
       const q = screenUV.mul(2).sub(1), d = normalize(this.ahead.add(this.right.mul(q.x)).sub(this.up.mul(q.y))).toVar();
@@ -49,23 +62,23 @@ export class Globe {
       const shell = (k: any) => { const h = high.sub(k), c = h.mul(float(2 * R).add(high).add(k)), w = b.mul(b).sub(c); return select(w.greaterThan(0).and(b.lessThan(0)), c.div(b.negate().add(sqrt(max(w, 0)))), float(-1)); };
       const t = shell(float(0)).toVar(), hit = t.greaterThan(0);
       const reach = max(t, 0), p = at.add(d.mul(reach)).toVar(), n = normalize(p.add(vec3(0, R, 0))).toVar();
-      // Flat coordinates in km, spreading out from the spot, exact close to it.
-      const flat = (v: any) => { const l = length(v.xz).max(1e-6); return v.xz.div(l).mul(atan(l, v.y.add(R))).mul(R); };
       const g = flat(p).toVar(), pixel = reach.mul(0.0008);
-      // Those coordinates tear on the far side of the Earth, so a wide globe has a second set there, and fades between the two.
-      const behind = (v: any) => { const l = length(v.xz).max(1e-6); return v.xz.div(l).mul(atan(l, v.y.add(R).negate())).mul(R).add(5300); };
-      const both = (v: any, f: (c: any) => any): any => wide ? mix(f(flat(v)), f(behind(v)), smoothstep(0.12, -0.3, v.y.add(R).div(length(v.add(vec3(0, R, 0)))))) : f(flat(v));
 
       // --- the ground
       const w = normalize(this.east.mul(n.x).add(this.zenith.mul(n.y)).add(this.south.mul(n.z))), lat = asin(w.y.clamp(-1, 1)).toVar(), lon = atan(w.x, w.z);
-      const st: any = vec2(lon.div(Math.PI * 2).add(0.5), lat.div(Math.PI).add(0.5)).toVar();
-      const read = (q: any): any => wide ? mix(map.sample(q).level(float(0)), later.sample(q).level(float(0)), this.blend) : map.sample(q).level(float(0));
-      const seen = read(st).toVar();
-      const rough = both(p, (g) => { const r = n2(g.div(1500)).r.sub(0.5).add(n2(g.div(330)).g.sub(0.5).mul(0.6)).add(n2(g.div(70)).r.sub(0.5).mul(0.35)); return wide ? r : r.add(n2(g.div(13)).g.sub(0.5).mul(0.2)); }).toVar();
-      const calm = smoothstep(40, 420, length(g)), known = smoothstep(1000, 80, length(g).add(n2(g.div(1300)).g.sub(0.5).mul(900))).mul(this.depth.greaterThan(0).select(this.sure, float(0))), base = mix(metres(seen.r), this.depth.negate(), known).toVar();
+      const place = (v: any) => vec2(atan(v.x, v.z).div(Math.PI * 2).add(0.5), asin(v.y.clamp(-1, 1)).div(Math.PI).add(0.5)), st: any = vec2(lon.div(Math.PI * 2).add(0.5), lat.div(Math.PI).add(0.5)).toVar();
+      // Where this ground lay when the first map was drawn, and where it will lie on the next.
+      const move = this.drift.sample(st).level(float(0)).xyz.toVar(), pace = length(move).max(1e-6).toVar(), axis = move.div(pace), turned = (k: any) => { const a = pace.mul(k); return w.mul(cos(a)).add(cross(axis, w).mul(sin(a))).add(axis.mul(dot(axis, w)).mul(float(1).sub(cos(a)))); };
+      const was = wide ? place(turned(this.blend.negate())).toVar() : st, willBe = wide ? place(turned(float(1).sub(this.blend))).toVar() : st;
+      const read = (o: any): any => wide ? mix(map.sample(was.add(o)).level(float(0)), later.sample(willBe.add(o)).level(float(0)), this.blend) : map.sample(st.add(o)).level(float(0));
+      const seen = read(vec2(0, 0)).toVar();
+      // Seen from everywhere, the detail is drawn once for the whole Earth and then moves with the ground. It dims where two copies mix, so it is raised a little there.
+      const mixed = (this.blend as any).mul(this.blend).add(float(1).sub(this.blend).mul(float(1).sub(this.blend))), lift = mix(float(1), float(1).div(sqrt(mixed)), smoothstep(0.004, 0.03, pace)), spread = (v: any) => v.sub(vec4(0, 0.5, 0, 0)).mul(lift).add(vec4(0, 0.5, 0, 0));
+      const detailed: any = (sheets ? mix(spread(mix(sheets.all.sample(was).level(float(0)), sheets.all.sample(willBe).level(float(0)), this.blend)), sheets.here.sample(st).level(float(0)), this.near) : grain(g)).toVar(), rough = detailed.x;
+      const calm = wide ? mix(float(1), smoothstep(40, 420, length(g)), this.near) : smoothstep(40, 420, length(g)), known = smoothstep(1000, 80, length(g).add(n2(g.div(1300)).g.sub(0.5).mul(900))).mul(this.depth.greaterThan(0).select(this.sure, float(0))), base = mix(metres(seen.r), this.depth.negate(), known).toVar();
       const h = base.add(rough.mul(min(abs(base).mul(0.75).add(60), 900)).mul(calm)).add(this.fall).toVar();
-      const dx = vec2(1 / 2048, 0), dy = vec2(0, 1 / 1024), slope = vec2(read(st.add(dx)).r.sub(read(st.sub(dx)).r), read(st.add(dy)).r.sub(read(st.sub(dy)).r));
-      const fine = both(p, (g) => n2(g.div(330)).ba.sub(0.5).add(n2(g.div(70)).ba.sub(0.5))).toVar();
+      const dx = vec2(1 / 2048, 0), dy = vec2(0, 1 / 1024), slope = vec2(read(dx).r.sub(read(dx.negate()).r), read(dy).r.sub(read(dy.negate()).r));
+      const fine = detailed.zw;
       const land = smoothstep(-4, 6, h).toVar();
       const tilt = vec2(slope.x.negate().mul(9).sub(fine.x.mul(0.5)), slope.y.mul(9).sub(fine.y.mul(0.5)));
       // Near the spot, east and south are x and z. Seen from every side, they have to be worked out for each place.
@@ -75,7 +88,7 @@ export class Globe {
       const light = vec3(1, 0.96, 0.9).mul(exp(vec3(0.0058, 0.0135, 0.0331).mul(-6).div(max(day, 0).add(0.06)))).mul(smoothstep(-0.08, 0.1, day)).toVar();
 
       // Bare ground: sand near the sea, darker rock inland, pale heights. Before there were plants, that was all.
-      const dirt = both(p, (g) => n2(g.div(2600)).g.mul(0.6).add(n2(g.div(520)).r.mul(0.28)).add(n2(g.div(90)).g.mul(0.12))).toVar(), ground = mix(mix(vec3(0.36, 0.21, 0.115), vec3(0.17, 0.1, 0.07), smoothstep(0.42, 0.66, dirt)), vec3(0.46, 0.34, 0.22), smoothstep(0.5, 0.32, dirt).mul(smoothstep(900, 100, h)));
+      const dirt = detailed.y, ground = mix(mix(vec3(0.36, 0.21, 0.115), vec3(0.17, 0.1, 0.07), smoothstep(0.42, 0.66, dirt)), vec3(0.46, 0.34, 0.22), smoothstep(0.5, 0.32, dirt).mul(smoothstep(900, 100, h)));
       const rock = mix(mix(vec3(0.4, 0.33, 0.24), ground, smoothstep(0, 130, h)), vec3(0.3, 0.27, 0.25), smoothstep(1200, 3500, h));
       const grown = smoothstep(0.05, 0.36, seen.b.add(dirt.sub(0.5).mul(0.35)).mul(smoothstep(0, 0.12, seen.b))), leaf = mix(vec3(0.17, 0.17, 0.06), vec3(0.028, 0.075, 0.022), smoothstep(0.25, 0.75, seen.b.add(dirt.sub(0.5).mul(0.3))));
       const cold = abs(lat).mul(180 / Math.PI).add(max(h, 0).div(125)).add(rough.mul(7)), frozen = select(lat.lessThan(0), smoothstep(this.ice.x, this.ice.x.add(3), cold), smoothstep(this.ice.y, this.ice.y.add(3), cold)).toVar();
@@ -93,7 +106,7 @@ export class Globe {
       // Today's coast, as a fine glowing line of the same width at any height.
       const broad = max(pixel.mul(1.6), 9), drawn = (v: any) => { const line = abs(v.sub(0.50196)).mul(2 * 640); return smoothstep(broad.mul(1.7), broad.mul(0.5), line).mul(0.85).add(smoothstep(broad.mul(9), 0, line).mul(0.13)).mul(select(v.greaterThan(0.004), float(1), float(0))); };
       // Between two maps the lines themselves are faded: the mean of two distances would draw a coast where there is none.
-      const coastline = wide ? mix(drawn(map.sample(st).level(float(0)).g), drawn(later.sample(st).level(float(0)).g), this.blend) : drawn(seen.g);
+      const coastline = wide ? mix(drawn(map.sample(was).level(float(0)).g), drawn(later.sample(willBe).level(float(0)).g), this.blend) : drawn(seen.g);
       colour.addAssign(vec3(1, 0.72, 0.32).mul(coastline).mul(trace));
 
       // --- clouds, as a few thin sheets one above the other
@@ -142,10 +155,27 @@ export class Globe {
     this.scene.add(this.mesh);
   }
 
+  /** Draws the detail of the ground on two sheets: one for the whole Earth, without any seam, and one that settle() draws around a spot. */
+  private prepare(grain: (g: any) => any, around: (n: any) => any): { all: any; here: any } {
+    const at = () => { const a = uv().y.sub(0.5).mul(Math.PI), o = uv().x.sub(0.5).mul(Math.PI * 2); return vec3(cos(a).mul(sin(o)), sin(a), cos(a).mul(cos(o))); };
+    const sheet = (shade: () => any) => {
+      const m = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false }); m.fragmentNode = Fn(shade)(); const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), scene = new THREE.Scene(); mesh.frustumCulled = false; mesh.position.z = -0.5; scene.add(mesh);
+      const target = new THREE.RenderTarget(2048, 1024, { type: THREE.HalfFloatType, depthBuffer: false }); target.texture.wrapS = THREE.RepeatWrapping; return { scene, target };
+    };
+    // Looked at from three sides and mixed, so that nothing is stretched anywhere.
+    const all = sheet(() => { const w = at().toVar(), k = pow(abs(w), vec3(5)).toVar(), q = w.mul(EARTH); return grain(q.yz.add(900)).mul(k.x).add(grain(q.xz.add(4100)).mul(k.y)).add(grain(q.xy.add(7700)).mul(k.z)).div(k.x.add(k.y).add(k.z)); });
+    const here = this.bake = sheet(() => { const w = at(); return around(vec3(dot(w, this.east), dot(w, this.zenith), dot(w, this.south))); });
+    const kept = this.renderer.getRenderTarget(); this.renderer.setRenderTarget(all.target); this.renderer.render(all.scene, this.lens); this.renderer.setRenderTarget(kept);
+    return { all: texture(all.target.texture), here: texture(here.target.texture) };
+  }
+  /** Draws the fine shape of the ground around the present spot, as the way down will have it. */
+  settle(): void { if (!this.bake) return; const { scene, target } = this.bake, kept = this.renderer.getRenderTarget(); this.renderer.setRenderTarget(target); this.renderer.render(scene, this.lens); this.renderer.setRenderTarget(kept); }
+
   /** Points the camera. `half` is the tangent of half the vertical angle of view, `aside` moves the picture right and up in half-screens, to leave room for the words. */
+  face(frame: { east: number[]; up: number[]; south: number[] }): void { this.east.value.fromArray(frame.east); this.zenith.value.fromArray(frame.up); this.south.value.fromArray(frame.south); }
   aim(frame: { east: number[]; up: number[]; south: number[] }, at: number[], height: number, ahead: THREE.Vector3, up: THREE.Vector3, half: number, aspect: number, aside: [number, number]): void {
     // The frame's vectors are given in globe coordinates.
-    this.east.value.fromArray(frame.east); this.zenith.value.fromArray(frame.up); this.south.value.fromArray(frame.south);
+    this.face(frame);
     this.at.value.fromArray(at); this.high.value = height; const right = new THREE.Vector3().crossVectors(ahead, up).normalize();
     this.right.value.copy(right).multiplyScalar(half * aspect); this.up.value.crossVectors(right, ahead).normalize().multiplyScalar(half);
     this.look.copy(ahead); this.shift = aside; this.ahead.value.copy(ahead).addScaledVector(this.right.value, -aside[0]).addScaledVector(this.up.value, -aside[1]);

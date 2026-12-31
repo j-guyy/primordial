@@ -38,7 +38,7 @@ export const LEGACIES: Record<string, Tale> = {
   megalograptus: {
     button: 'Win a feeding ground', about: 'The best feeding ground near here belongs to another <i>Megalograptus</i>, as big as you. Take it.', news: DUEL,
     title: 'The feeding ground is yours', done: '<p>Your rival has gone, and nothing on this stretch of the sea floor will stand up to you.</p>',
-    proof: [{ text: 'Droppings of a close relative hold broken pieces of its own kind, so they did turn on each other.', evidence: 'fossil', source: ['Ohio Geological Survey, 2021', 'https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/geology/GF34_Peter_2021.pdf'] }, fight], fossil: 'Before the storm came, you won a feeding ground from a rival.',
+    proof: [{ text: 'Droppings found with a close relative hold broken pieces of its own kind, so they probably turned on each other.', evidence: 'inferred', source: ['Ohio Geological Survey, 2021', 'https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/geology/GF34_Peter_2021.pdf'] }, fight], fossil: 'Before the storm came, you won a feeding ground from a rival.',
   },
   pikaia: {
     button: 'Lead others of your kind', about: 'You are not the only one. Gather others of your kind, and lead them to a good place to feed.', news: SCHOOL,
@@ -52,7 +52,7 @@ export const LEGACIES: Record<string, Tale> = {
   haikouichthys: {
     button: 'Swim up the current', about: 'Your kind is gathering up the current, in greater numbers than you have ever seen. The water runs hard against you, but you have what few animals here have: a back full of muscle. Go to them.', news: UPSTREAM,
     title: 'You are one of thousands', done: '<p>Behind the last sponges the water is alive with fish. You have fought your way up to all the others of your kind.</p>',
-    proof: [{ text: 'One layer of rock only 5 mm thick is packed with this fish, so great numbers of them were in one place when they died.', evidence: 'fossil', source: ['Fish bed at Jianshan, 2005', 'https://doi.org/10.1007/s11434-005-2151-0'] }, { text: 'It had blocks of muscle along its body, as fish still do.', evidence: 'fossil', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Haikouichthys'] }, guess('That it swam up a current, rested behind sponges and gathered in one place is our guess.')], fossil: 'Before the flood came, you swam up the current to thousands of your kind.',
+    proof: [{ text: 'One layer of rock only 5 mm thick is packed with this fish, so great numbers of them were in one place when they died.', evidence: 'fossil', source: ['Han and others, 2006', 'https://doi.org/10.1007/s11434-005-2151-0'] }, { text: 'It had blocks of muscle along its body, as fish still do.', evidence: 'fossil', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Haikouichthys'] }, guess('That it swam up a current, rested behind sponges and gathered in one place is our guess.')], fossil: 'Before the flood came, you swam up the current to thousands of your kind.',
   },
   amplectobelua: {
     button: 'Hunt a whole shoal', about: 'You are the biggest hunter here, and small catches no longer fill you. A great shoal of <i>Isoxys</i> is passing. Drive it together, and take it with both claws.', news: SHOALS,
