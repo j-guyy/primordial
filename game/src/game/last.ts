@@ -141,7 +141,7 @@ export class Last {
     if (this.game instanceof Upstream) { this.stream = new Stream(this.game, me.length, (x, z) => T.height(x, z)); this.root.add(this.stream.root); }
     if (this.game instanceof Tracking) { this.stream = new Stream(this.game, me.length * 0.35, (x, z) => T.height(x, z), P.pace * 3); this.ridge = new Ridge(); this.root.add(this.stream.root, this.ridge.root); }
     if (this.game instanceof Nesting) { this.eggs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshPhysicalNodeMaterial({ color: 0xf0dcae, roughness: 0.25, clearcoat: 0.8, emissive: 0x3a2c12 }), NESTS * 26); this.eggs.frustumCulled = false; this.eggs.castShadow = true; this.eggs.count = 0; this.root.add(this.eggs); }
-    if (P.feed) { const L = me.length; this.food = new Motes(T, { count: 6, each: 110, wide: [L * 0.7, L * 1.2], high: this.game instanceof Moulting ? [L, L * 1.6] : [L * 0.25, L * 0.8], flat: 0.45, speck: L * 0.03, tint: P.feed, near: 0, far: 1e6 }, 1e7); this.food.sprite.visible = false; this.root.add(this.food.sprite); }
+    if (P.feed) { const L = me.length; this.food = new Motes(T, { count: 6, each: 110, wide: [L * 0.7, L * 1.2], high: this.game instanceof Moulting ? [L, L * 1.6] : [L * 0.25, L * 0.8], flat: 0.45, speck: L * 0.03, tint: P.feed, near: 0, far: 1e6, core: this.game instanceof Moulting ? [0.85, 0.72, 0.24] : undefined }, 1e7); this.food.sprite.visible = false; this.root.add(this.food.sprite); }
   }
   /** `move` pushes the player, after a blow. */
   update(dt: number, me: Me, busy: boolean, move: { x: number; z: number }): void {

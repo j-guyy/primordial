@@ -94,7 +94,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
   /** Somebody else than the player ends up in its limbs, and is eaten there. */
   private caught(h: Hunter, t: Tiny): void {
     const { sea, player } = this, m = h.mind; h.meal = t; h.after = null; t.held = true; h.eat = EAT; h.grab = { x: t.x - m.x, y: t.y - m.y, z: t.z - m.z, yaw: t.yaw, pitch: t.pitch }; if (!this.life.alive || !sea.controls.enabled || Math.hypot(m.x - player.position.x, m.z - player.position.z) > this.roam.far * 0.6 || !this.onScreen(new THREE.Vector3(m.x, m.y, m.z))) return;
-    sea.journal.learn(h.id, 1); sea.sound.cue('eat'); if (this.once('feast' + h.id)) { const name = NAMES[h.id].replace(/^a larger/, 'A larger').replace(/^the/, 'The'); sea.hud.tip(`${name} has caught <i>${CREATURES.find((c) => c.id === t.id)!.name}</i>. While it eats, it leaves you alone.`, 5); }
+    sea.journal.learn(h.id, 1); sea.sound.cue('eat'); if (!this.lastly && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam') && this.once('feast' + h.id)) { const name = NAMES[h.id].replace(/^a larger/, 'A larger').replace(/^the/, 'The'); sea.hud.tip(`${name} has caught <i>${CREATURES.find((c) => c.id === t.id)!.name}</i>. While it eats, it leaves you alone.`, 5); }
   }
   private chew(dt: number, h: Hunter): void {
     const t = h.meal!, m = h.mind, c = Math.cos(m.pitch), r = h.local.length * 0.48 + t.length * 0.35; h.eat -= dt; if (!t.held) { h.meal = null; return; }
