@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraViewMatrix, float, instanceIndex, int, ivec2, mix, positionGeometry, normalGeometry, positionViewDirection, sin, smoothstep, texture, textureLoad, varying, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraViewMatrix, float, int, ivec2, mix, positionGeometry, normalGeometry, positionViewDirection, sin, smoothstep, texture, textureLoad, varying, vec3, vec4 } from 'three/tsl';
 import { clamp, lerp } from '../core/noise.ts';
 import { cuticleTexture } from '../world/textures.ts';
 import { EYE, HIDE, hollow } from '../world/wet.ts';
+import { Shares, sight } from '../core/thrift.ts';
 import { watch } from '../core/watch.ts';
 import { Flock, Kit, type P3, type Part } from './kit.ts';
 
@@ -97,8 +98,8 @@ export class Troupe {
   constructor(shape: Shape, count: number, look: Look = {}) {
     this.shape = shape; this.count = count; const n = shape.bones, W = this.wide = n * 3 + 1; this.data = new Float32Array(W * count * 4);
     const map = this.map = new THREE.DataTexture(this.data, W, count, THREE.RGBAFormat, THREE.FloatType); map.minFilter = map.magFilter = THREE.NearestFilter; map.generateMipmaps = false; map.needsUpdate = true;
-    const g = shape.geometry.clone() as THREE.InstancedBufferGeometry; g.instanceCount = count;
-    const a = (name: string, t: string) => attribute(name, t as 'vec4') as any, row = int(instanceIndex as any), at = (x: any) => textureLoad(map, (ivec2 as any)(x, row)) as any;
+    const g = shape.geometry.clone() as THREE.InstancedBufferGeometry; g.instanceCount = count; const dress = (to: THREE.InstancedBufferGeometry, n: number) => { const b = new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => i), 1); b.setUsage(THREE.DynamicDrawUsage); to.setAttribute('iRow', b); return b; }, rows = dress(g, count);
+    const a0 = (name: string, t: string) => attribute(name, t as 'vec4') as any, a = a0, row = int(a0('iRow', 'float').add(0.5)), at = (x: any) => textureLoad(map, (ivec2 as any)(x, row)) as any;
     const bone = int(a('aBone', 'float').add(0.5)).mul(3), R0 = at(bone), R1 = at(bone.add(1)), R2 = at(bone.add(2)), state = varying(at(int(n * 3))) as any, now = at(int(n * 3));
     const p = (positionGeometry as any).add(a('aYoung', 'vec3').mul(now.y)), q = (vec4 as any)(p, 1), N = normalGeometry as any;
     const m = new THREE.MeshPhysicalNodeMaterial({ roughness: look.roughness ?? 0.45, side: THREE.DoubleSide }); m.positionNode = (vec3 as any)(R0.dot(q), R1.dot(q), R2.dot(q));
@@ -120,6 +121,8 @@ export class Troupe {
     }
     if (look.clear) { m.transparent = true; m.opacityNode = mix(float(0.95), rim.mul(0.62).add(0.16), paint.w); }
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = !look.clear; this.mesh.receiveShadow = !look.clear; this.mesh.frustumCulled = false; if (look.husk || look.clear) this.mesh.renderOrder = 1;
+    let shares: Shares | null = null; const D = this.data, step = W * 4, one = [0];
+    sight.add({ mesh: this.mesh, thin: () => { const s = shares ??= new Shares(this.mesh, rows, 1, dress), far = s.far * 1.5; s.begin(); for (let i = 0; i < count; i++) { const o = i * step, k = sight.judge(D[o + 3], D[o + 7], D[o + 11], Math.hypot(D[o], D[o + 4], D[o + 8]), far); one[0] = i; if (k >= 0) s.put(k, one, 0); } s.end(); } });
   }
   /** Shows one animal as it is held now. `soft` is 1 just after a moult. */
   show(i: number, pose: Pose, soft = 0): void {

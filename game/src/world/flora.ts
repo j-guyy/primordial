@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attribute, float, hash, instanceIndex, mix, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, texture, time, uv, vec3, vec4, cameraViewMatrix, smoothstep, vertexColor } from 'three/tsl';
 import { lerp, rng, smooth } from '../core/noise.ts';
+import { cluster } from '../core/thrift.ts';
 import { Kit } from '../creature/kit.ts';
 import type { Model } from '../ui/studio.ts';
 import type { Spot } from './orsten.ts';
@@ -190,7 +191,7 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
     for (const list of cells.values()) {
       const mesh = new THREE.InstancedMesh(shape, material, list.length);
       list.forEach((m, i) => mesh.setMatrixAt(i, m)); mesh.computeBoundingSphere(); mesh.matrixAutoUpdate = false;
-      mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); parts.push({ mesh, range });
+      mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); parts.push({ mesh, range }); if (material !== thread) cluster(mesh);
     }
   };
 
