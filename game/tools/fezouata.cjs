@@ -31,6 +31,13 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
           else if (l.stage === 2 && aim && f.fuel > 0.3 && !careless) { go(p.x + Math.sin(aim.way) * 99, p.z + Math.cos(aim.way) * 99); net(false); level(C.clouds.level(1), 40); }
           else if (l.stage === 1 && !careless && !h && f.open && f.clog < 0.6 && f.rate + 0.0 > 0.25) go(p.x + Math.sin(f.yaw + 1.2) * 99, p.z + Math.cos(f.yaw + 1.2) * 99);
           else if (best) { go(best.x, best.z); if (S.phase !== 'surge') level(best.y, 4 * C.clouds.S); if (f.clog > 0.6 && !careless) net(false); else if (!f.open) net(far < l.length * 3 + 60 || f.fuel < 0.1); else if (far > 260 * C.clouds.S && !careless) net(false); } else go(p.x + Math.sin(f.yaw) * 99, p.z + Math.cos(f.yaw) * 99);
+          // Swarms: come close with the net shut, then open it and surge.
+          const s = play.swarm, sd = s.here ? Math.hypot(s.x - f.mouth.x, s.y - f.mouth.y, s.z - f.mouth.z) / C.clouds.S : 1e9;
+          if (!careless && sd < 420 && f.fuel > 0.2 && f.breath > 0.6 && f.shaking <= 0 && S.phase === 'calm' && !(play.quest === 1 && sd > 160 && aim) && (l.stage || l.food >= 3)) window.after = true; else if (sd > 480 || f.breath <= 0.02) window.after = false;
+          if (window.after && s.here) { want.length = 0; go(s.x + Math.sin(s.yaw) * s.speed * 0.4, s.z + Math.cos(s.yaw) * s.speed * 0.4); level(s.y, 4 * C.clouds.S); if (sd < 75) { want.push('ShiftLeft'); net(true); } else net(false); }
+          else if (h && !play.hidden && !careless) want.push('ShiftLeft');
+          if (play.quest === 1 && aim && play.flowing && !(window.after && s.here) && S.phase !== 'surge') { const r = play.flowing.at(p); if (r.part < 0.94) { want.splice(0, want.length, ...want.filter((k) => k !== 'Space' && k !== 'KeyE')); level(r.middle.y, 20); } }
+          near.ride = (near.ride ?? 0) + (play.carried > 0.5 ? DT : 0); near.swarms = play.caught; near.row = Math.max(near.row ?? 0, play.row);
           near.hid = (near.hid ?? 0) + (play.hidden ? DT : 0); last.low = Math.min(last.low, f.fuel); near.whirl = (near.whirl ?? 0) + (play.whirl > 0.5 ? DT : 0); near.bloom = (near.bloom ?? 0) + (l.stage === 2 && play.treat.left > 0 && !aim ? DT : 0);
         } else if (id === 'ampyx') {
           const s = play.sim, m = s.me, w = (q, speed) => { const x = q.x - m.x, z = q.z - m.z; go(p.x + x * 10, p.z + z * 10); }; near.line = (near.line ?? 0) + (s.joined >= 0 ? DT : 0); near.lead = (near.lead ?? 0) + (s.joined === 0 ? DT : 0); last.low = Math.min(last.low, s.breath);

@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { closest, type Sea } from './chapter.ts';
 import { DeltaLife } from './delta-life.ts';
 import { dimness, HAIKOUICHTHYS_STAGES } from './delta.ts';
+import { Upstream } from './legacy.ts';
 import { Life, type Saved } from './life.ts';
 import type { Fins, Steer } from '../creature/swimmer.ts';
 import type { DeltaCompany } from '../world/chengjiang.ts';
@@ -16,7 +17,7 @@ const SHOALS = 1, SCRAPS = 2;
 /** One life as Haikouichthys: a fish the length of a paper clip that feeds in the haze off the river and is safest in its shoal. */
 export class HaikouichthysLife extends DeltaLife {
   readonly id = 'haikouichthys'; readonly buttons = { swim: 'Rise', dig: 'Sink', action: '', dash: 'Dart' }; readonly keys = 'Shift dart, Space rise, E sink'; readonly life: Life; readonly food: Motes; /** What sinks from a hunter's claws. */ readonly scraps: Motes; override readonly sweep = 1.22; protected override readonly wary = 1.9;
-  private mouth = new THREE.Vector3(); private nibble = 0; private eating = 0; private tried = 0; private size = 0; /** How many of its kind swim close by. */ company = 0;
+  private breathed = 1; private mouth = new THREE.Vector3(); private nibble = 0; private eating = 0; private tried = 0; private size = 0; /** How many of its kind swim close by. */ company = 0;
   constructor(sea: Sea<DeltaCompany>, saved: Partial<Saved> | null) {
     super(sea, 'haikouichthys', 2.5, FINS, 2.2); this.life = new Life(saved, HAIKOUICHTHYS_STAGES); this.done = this.life.adult; this.hide = 'Slip into a shoal or down among stems, and it will lose you. Or dart aside when it comes.';
     this.after_ = 'The flood is over. It has left thick clouds of food in the water near the river.';
@@ -42,6 +43,8 @@ export class HaikouichthysLife extends DeltaLife {
   protected steer(): Steer { const c = this.sea.controls, i = c.read(); return { x: i.x, z: i.z, up: (i.swim ? 1 : 0) - (i.dig ? 1 : 0), dash: c.dash }; }
 
   protected live(dt: number, playing: boolean): void {
+    // It gets its breath back only in calm water, and only once it stops straining.
+    const G = this.life.legacy ? null : this.epilogue?.game; if (G instanceof Upstream) { if (!G.lee || this.sea.controls.dash) this.player.stamina = Math.min(this.player.stamina, this.breathed); else this.player.stamina = Math.min(1, this.player.stamina + dt * 0.25); } this.breathed = this.player.stamina;
     const { life, player, sea } = this, p = player.position, C = sea.community, able = playing && life.alive; this.mouth.set(Math.sin(player.yaw), 0, Math.cos(player.yaw)).multiplyScalar(life.length * 0.45).add(p);
     // Out in the clear, dim half the clouds are thin.
     const moving = player.speed > FINS.cruise * Math.sqrt(player.size) * 0.3 && !player.dashing, got = this.food.update(dt, this.mouth, able && moving ? 0.36 * (1 - 0.72 * dimness(p.x)) * (life.stage >= SHOALS && this.company >= 3 ? 2 : 1) : 0, 1.1 + life.length * 0.5), red = this.scraps.update(dt, this.mouth, able && moving ? 0.4 : 0, 1.3 + life.length * 0.5) * 3; this.stirred(dt); for (const c of this.scraps.list) if (c.left > 0) { c.high = Math.max(1.5, c.high - dt * 0.55); if (!c.young && c.high < 1.6) c.left = Math.max(0, c.left - dt * 0.05); }

@@ -3,6 +3,9 @@ import { BAY, ENTELOGNATHUS_STAGES } from '../game/bay.ts';
 import { EntelognathusLife } from '../game/entelognathus-life.ts';
 import { BAY_FLOOR, BAY_WATER, buildQujing } from '../world/qujing.ts';
 import { qujingModels } from './qujing-models.ts';
+import { Ending } from '../game/ending.ts';
+import { KUANTI, QUJING_STORY } from '../game/qujing-story.ts';
+import { FossilScene } from '../ui/fossil.ts';
 import type { Period } from './period.ts';
 
 /** Qujing in China, about 423 million years ago: a warm, green bay where corals stand in thickets on the mud and fish have grown jaws. */
@@ -13,4 +16,5 @@ export const qujing: Period = {
     entelognathus: { make: EntelognathusLife, stages: ENTELOGNATHUS_STAGES, name: 'Entelognathus', blurb: 'One of the first fish with a face like ours. Hide between corals, bite trilobites open, steal from a giant, and win a home.', verb: 'swim' },
   },
   grow: (terrain, _silt, preset) => buildQujing(terrain, preset.density, preset.texture), models: qujingModels,
+  ending: (sea, scene, water, renderer, quality, texture, canvas) => { const ending: Ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, texture, scene.environment, canvas, () => ending.inRock && !ending.aside, KUANTI), QUJING_STORY); return ending; },
 };

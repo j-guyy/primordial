@@ -71,9 +71,10 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
 
   update(dt: number): void {
     const { life, player, sea } = this, { controls, community: C } = sea, F = C.flood, playing = controls.enabled, was = F.phase; if (playing) life.update(dt); this.far(); player.size = life.length / this.full;
+    const solo = !life.legacy && !!this.epilogue?.game.solo; if (solo && F.phase === 'calm') F.wait = Math.max(F.wait, 14); // one trouble at a time
     F.update(dt, playing && life.alive && (life.eaten > 3 || life.stage > 0)); if (F.phase !== was) this.flooded(F.phase);
     const p = player.position; if (life.alive) { let want = this.steer(dt, playing); if (this.seized) want = { x: 0, z: 0, up: 0, dash: false }; player.update(dt, want, this.shore); if (this.seized) this.struggle(dt, playing); p.x += F.murk * (1 - dimness(p.x)) * 1.6 * dt; } else p.y = Math.max(p.y - dt * 3, sea.terrain.height(p.x, p.z) + life.length * 0.06);
-    const floor = sea.terrain.height(p.x, p.z), above = p.y - floor, fresh = F.at(p.x, above), stale = staleness(p.x, above);
+    const floor = sea.terrain.height(p.x, p.z), above = p.y - floor, fresh = solo ? 0 : F.at(p.x, above), stale = solo ? 0 : staleness(p.x, above);
     if (playing && life.alive && this.frail && !sea.calm && this.breath.update(dt, fresh, stale, this.sheltered)) this.choke(fresh > stale); if (sea.calm) this.breath.level = 1;
     if (playing && life.alive && this.frail) { if (this.breath.level < 0.5 && this.breath.falling && this.once('weak')) sea.sound.cue('danger'); if (this.breath.level > 0.95) this.told.delete('weak'); }
     this.flee(playing && life.alive && !sea.calm, stale); this.live(dt, playing); this.hunt(dt, playing); this.last.copy(p); this.draw(); this.show(dt, playing, fresh, stale, above);
@@ -129,7 +130,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
       const m = h.mind, L = h.local.length, seen = this.present(h.id), before = m.mood, gone = m.escaped; h.full -= dt; h.peace -= dt; h.wary -= dt; h.beat += dt * (h.id === 'isoxys' ? 11 : 3) * (0.5 + m.speed / 14 + (h.grip ? 3 : 0));
       if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.6 && !flood) { this.drop(h); h.grip = null; m.begin(p.x, p.z, this.roam.far * 1.1, ground); }
       if (h.grip) { this.wrestle(dt, h, h.grip); this.pose(h, seen, 1); continue; }
-      const wanted = open && prowls(h.id, life.length) && C.flood.murk < 0.5 && h.peace <= 0 && h.full <= 0 && !h.meal.length && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam');
+      const wanted = open && !(this.epilogue?.game.solo && !life.legacy) && prowls(h.id, life.length) && C.flood.murk < 0.5 && h.peace <= 0 && h.full <= 0 && !h.meal.length && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam');
       if (flood) this.driven(h); else if (h.meal.length) { this.chew(dt, h); m.lead(m.yaw + 0.15, 0.5); }
       // The player comes first, and somebody else once the player has hidden or got away.
       if (m.mood === 'roam') { h.after = null; if (seen && m.ready && h.full <= (h.keen && wanted && !this.hidden ? -PATIENCE : 0) && !h.meal.length && !flood) { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (!h.keen || !wanted || this.hidden || d > m.how.sight) h.after = C.small.quarry(MENU[h.id], m, m.how.sight * 0.85); } }
