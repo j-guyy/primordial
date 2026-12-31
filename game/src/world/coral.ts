@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, bool, cameraPosition, float, mix, positionGeometry, positionWorld, screenCoordinate, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
+import { attribute, bool, cameraPosition, cameraViewMatrix, float, mix, normalView, positionGeometry, positionWorld, screenCoordinate, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { clamp, lerp, rng, smooth } from '../core/noise.ts';
 import { Kit, type P3 } from '../creature/kit.ts';
 import type { Colony, Form } from '../game/bay.ts';
@@ -44,8 +44,10 @@ export const seen = { at: uniform(new THREE.Vector3(0, -1e4, 0)), wide: uniform(
 export function coralSkin(size: number, own = true): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.82, side: THREE.DoubleSide }), base = (attribute('tint', 'vec4') as any).xyz, h = (positionGeometry as any).y.clamp(0, 1);
   const t = own ? (attribute('hue', 'float') as any) : float(0.2), warm = mix(vec3(0.82, 0.5, 0.3), vec3(0.75, 0.68, 0.34), smoothstep(0, 0.34, t)), cool = mix(vec3(0.48, 0.6, 0.38), vec3(0.72, 0.42, 0.5), smoothstep(0.62, 0.95, t)), hue = mix(warm, cool, smoothstep(0.42, 0.56, t));
-  const p = positionWorld as any, grain = texture(mudTexture(size), p.xz.add(p.y.mul(0.8)).div(5.3)) as any, paint = base.mul(mix(vec3(0.62, 0.62, 0.6), hue.mul(1.12), smoothstep(0.12, 0.75, h))).mul(grain.a.mul(0.75).add(0.55)).mul(hollow(grain.b, 0.8)).mul(mix(float(0.42), float(1), smoothstep(0, 0.7, h)));
+  const p = positionWorld as any, grain = texture(mudTexture(size), p.xz.add(vec2(p.y.mul(0.8), p.y.mul(0.55))).div(3.1)) as any, paint = base.mul(mix(vec3(0.62, 0.62, 0.6), hue.mul(1.12), smoothstep(0.12, 0.75, h))).mul(grain.a.mul(0.95).add(0.45)).mul(hollow(grain.b, 1)).mul(mix(float(0.42), float(1), smoothstep(0, 0.7, h)));
   const c = settled(paint, [0.15, 0.17, 0.11], 0.5, 37, smoothstep(0.1, -0.02, h)); m.colorNode = vec4(c, 1); m.emissiveNode = c.mul(0.05);
+  // Small pits and lumps, as the cups of the animals that built it.
+  const dent = grain.xy.sub(0.5).mul(1.15); m.normalNode = normalView.add(cameraViewMatrix.mul(vec4(dent.x, dent.y.mul(0.6), dent.y, 0)).xyz).normalize();
   if (own) {
     const eye = cameraPosition as any, to = (seen.at as any).sub(eye), far = to.dot(to).max(1e-3), along = p.sub(eye).dot(to).div(far), off = p.sub(eye.add(to.mul(along.clamp(0, 1)))).length(), W = seen.wide as any;
     // Wide at the player and narrower at the lens. Nothing right in front of the lens is drawn at all.

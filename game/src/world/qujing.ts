@@ -37,10 +37,10 @@ export const BAY_WATER: Climate = {
 function mud(size: number): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial(), grain = mudTexture(size), mask = maskTexture(size), p = positionWorld.xz, a = texture(grain, p.div(8.7)), b = texture(grain, p.yx.div(29).add(0.37)), big = texture(mask, p.div(460)), mid = texture(mask, p.yx.div(66).add(0.31)), bits = texture(hashTexture(size), p.div(17));
   const dug = smoothstep(0.06, 0.6, attribute('dug', 'float')), slope = smoothstep(0.985, 0.93, (normalWorldGeometry as any).y), ragged = a.a.sub(0.5).mul(0.3).add(b.a.sub(0.5).mul(0.35));
-  const film = smoothstep(0.5, 0.58, mid.r.mul(0.62).add(big.r.mul(0.45)).add(ragged)).mul(float(1).sub(dug)), swept = smoothstep(0.55, 0.78, big.g.mul(0.55).add(mid.b.mul(0.5)).add(ragged.mul(0.5)));
+  const film = smoothstep(0.5, 0.6, mid.r.mul(0.36).add(big.r.mul(0.7)).add(ragged.mul(1.5))).mul(float(1).sub(dug)), swept = smoothstep(0.55, 0.78, big.g.mul(0.55).add(mid.b.mul(0.5)).add(ragged.mul(0.5)));
   const shell = smoothstep(float(0.85), float(0.95), bits.a.mul(0.72).add(swept.mul(0.5))).mul(smoothstep(0.12, 0.24, bits.a)).mul(float(1).sub(dug)).mul(film.mul(0.75).oneMinus());
   const tone = a.a.mul(0.42).add(b.a.mul(0.36)).add(big.g.mul(0.38)), soft = mix(vec3(0.085, 0.085, 0.056), vec3(0.27, 0.245, 0.16), smoothstep(0.3, 0.9, tone)), lime = mix(vec3(0.2, 0.19, 0.15), vec3(0.56, 0.53, 0.42), a.a.mul(0.7).add(b.a.mul(0.3)));
-  const ground = mix(mix(mix(soft, mix(vec3(0.034, 0.05, 0.026), vec3(0.115, 0.13, 0.055), smoothstep(0.35, 0.8, a.a)), film.mul(0.78)), lime, slope.mul(0.75)), vec3(0.085, 0.085, 0.06).mul(a.a.mul(0.8).add(0.6)), dug.mul(0.8)).mul(hollow(a.b, 0.9)).mul(hollow(b.b, 0.8));
+  const ground = mix(mix(mix(soft, mix(vec3(0.034, 0.05, 0.026), vec3(0.115, 0.13, 0.055), smoothstep(0.35, 0.8, a.a)), film.mul(0.78)), lime, slope.mul(smoothstep(0.3, 0.62, b.a.mul(0.65).add(a.a.mul(0.35)))).mul(0.38)), vec3(0.085, 0.085, 0.06).mul(a.a.mul(0.8).add(0.6)), dug.mul(0.8)).mul(hollow(a.b, 0.9)).mul(hollow(b.b, 0.8));
   const bone = mix(vec3(0.4, 0.35, 0.25), vec3(0.2, 0.155, 0.11), smoothstep(0.35, 0.65, b.a)).mul(smoothstep(0.1, 0.9, bits.a).mul(0.8).add(0.45)).mul(hollow(bits.b, 0.8));
   m.colorNode = vec4(mix(ground, bone, shell), 1); m.roughnessNode = mix(mix(float(0.95), float(0.78), film.max(dug)), float(0.66), shell); m.metalness = 0;
   const rough = a.xy.sub(0.5).mul(1.1).add(b.xy.sub(0.5).yx.mul(0.95)).mul(mix(float(1.15), float(0.7), film)), bump = mix(rough, bits.xy.sub(0.5).mul(1.8), shell); m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
@@ -195,7 +195,7 @@ export class BayCompany implements Company {
     for (const t of this.small.list) {
       if (t.gone > 0 || t.held) continue;
       // Frightened fish make for the corals, the small ones into the tight thickets.
-      if (t.fear > 0.2 && t.id !== 'kuantitrilobite' && t.id !== 'kuantibrachiopod') { const c = nearest(this.bay, t, (o) => o.ways !== 'tight' || t.length < 9); const d = c ? Math.hypot(c.x - t.x, c.z - t.z) : 0; if (c && d > c.r * 0.6 /* once well inside it swims on, and does not spin about the middle */ && d < c.r + 170) t.goal = Math.atan2(c.x - t.x, c.z - t.z); }
+      if (t.fear > 0.2 && t.id !== 'kuantitrilobite' && t.id !== 'kuantibrachiopod') { const c = nearest(this.bay, t, (o) => o.ways !== 'tight' || t.length < 9); const d = c ? Math.hypot(c.x - t.x, c.z - t.z) : 0; if (c && d > c.r * 0.6 /* once well inside it swims on, and does not spin about the middle */ && d < c.r + 170) t.goal += wrapAngle(Math.atan2(c.x - t.x, c.z - t.z) - t.goal) * (1 - Math.exp(-5 * dt)); /* round to them in a bow, not from one frame to the next */ }
       if (t.id === 'kuantitrilobite' && t.act > 0) { t.act = t.fear > 0 || t.ox > 0 ? Math.min(1, t.act + dt * 3) : Math.max(0, t.act - dt * 0.8); t.ox = Math.max(0, t.ox - dt); t.speed = Math.max(0, t.speed - 45 * dt); t.timer = 1; }
     }
     for (const h of this.hunters) this.hunt(dt, h);
