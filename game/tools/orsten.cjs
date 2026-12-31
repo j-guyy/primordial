@@ -33,6 +33,8 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
           if (!q.still) { const w = t ? Math.atan2(t.x - p.x, t.z - p.z) + q.off : q.off; go(p.x + Math.sin(w) * 9, p.z + Math.cos(w) * 9); if (t) level(t.y + q.up, 6); }
           q.seen = play.prey ? q.seen + DT : 0; if (q.seen > 0.45 && (play.inReach || Math.random() < 0.01) && play.grab <= 0 && play.rest <= 0) { want.push('KeyF'); got.tries = (got.tries ?? 0) + (down.has('KeyF') ? 0 : 1); q.seen = 0; }
         }
+        // Agnostus: sees a hunter or low oxygen late, steers past its food, and forgets to let go.
+        if (mode === 'clumsy' && id === 'agnostus') { const q = window.slow ??= { was: [], off: 0, left: 0 }; if ((q.left -= DT) <= 0) { q.left = 0.7 + Math.random(); q.off = (Math.random() - 0.5) * 1.6; } q.was.push([...want]); P.controls.yaw += q.off; want.length = 0; want.push(...(q.was.length > 18 ? q.was.shift() : [])); }
         keys(want); P.step(DT, 1); T += DT;
         if (id !== 'agnostus' && T % 0.5 < DT) { got.looks = (got.looks ?? 0) + 1; const e = P.camera.position, big = C.small.list.filter((t) => t.id === 'agnostus' && t.y > -900 && t.gone <= 0 && t.length / Math.hypot(t.x - e.x, t.y - e.y, t.z - e.z) > 0.3 && (t.x - e.x) * (p.x - e.x) + (t.z - e.z) * (p.z - e.z) > 0).length; got.big = (got.big ?? 0) + big; got.bigs = Math.max(got.bigs ?? 0, big); }
         if (l.stage !== last.stage) { log.push(`${T.toFixed(0)}s ${l.now.name}`); last.stage = l.stage; } if (l.deaths !== last.deaths) { log.push(`${T.toFixed(0)}s died: ${play.air.level <= 0 ? 'no oxygen' : 'caught'}`); last.deaths = l.deaths; } if (l.wound > last.wound) log.push(`${T.toFixed(0)}s wounded`); last.wound = l.wound; last.low = Math.min(last.low, play.air.level);
