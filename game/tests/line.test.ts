@@ -27,3 +27,12 @@ test('a patch that is eaten feeds at an even pace, and then it is gone', () => {
   let was = 0; for (let s = 0; s < 40; s++) { for (let i = 0; i < 60; i++) w.update(1 / 60, still); assert.ok(w.food >= was, 'food never falls'); was = w.food; if (s === 10) assert.ok(w.eating); }
   assert.ok(!w.eating && told.includes('finished') && Math.abs(w.food - 24) < 0.5, `${w.food} ${told}`); assert.equal(w.patches(w.me).find((q) => q.key === p.key)!.left, 0);
 });
+
+test('a follower that leans out gets more than one that does not, and stays in the line', () => {
+  const run = (seed: number, leans: boolean) => {
+    const w = new Blind(seed); w.calm = true; w.line.push(w.me); const t = w.line[w.line.length - 2]; w.me.x = t.x - Math.sin(t.yaw) * GAP; w.me.z = t.z - Math.cos(t.yaw) * GAP; w.me.yaw = t.yaw; let left = 0, got = 0; w.onTell = (k) => { if (k === 'left') left++; if (k === 'crumb') got++; };
+    for (let s = 0; s < 90; s += 1 / 30) { const m = w.me, c = w.crumbs.filter((c) => (c.x - m.x) * Math.sin(m.yaw) + (c.z - m.z) * Math.cos(m.yaw) > -0.3 && Math.hypot(c.x - m.x, c.z - m.z) < 4.5)[0], side = c ? Math.sign((c.x - m.x) * Math.cos(m.yaw) - (c.z - m.z) * Math.sin(m.yaw)) : 0; w.update(1 / 30, leans && side ? { x: Math.cos(m.yaw) * side, z: -Math.sin(m.yaw) * side, hurry: false, still: false } : none); }
+    return { food: w.food, left, got };
+  };
+  let lean = 0, idle = 0; for (const seed of [1, 2, 3, 4]) { const a = run(seed, true), b = run(seed, false); if (process.env.SHOW) console.log(JSON.stringify({ a, b })); assert.equal(a.left, 0); assert.ok(a.got >= 12, `picked up ${a.got}`); lean += a.food; idle += b.food; } assert.ok(lean > idle * 1.4, `${lean} against ${idle}`);
+});

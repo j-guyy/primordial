@@ -14,7 +14,7 @@ export function scour(x: number, z: number): number {
   return smooth(0.05, 0.012, Math.abs(fbm(X / 3300, Z / 3300, 2, 71) - 0.5 + bend)) * smooth(QUIET, QUIET + 500, out);
 }
 export function zone(x: number, z: number): Zone {
-  const X = x + OFF, Z = z + OFF, out = 0.35 + 0.65 * smooth(QUIET * 0.4, QUIET * 1.5, Math.hypot(x, z)), low = scour(x, z), torn = (noise2(X / 170, Z / 170, 62) - 0.5) * 0.12;
+  const X = x + OFF, Z = z + OFF, out = 0.8 + 0.2 * smooth(QUIET * 0.4, QUIET * 1.5, Math.hypot(x, z)), low = scour(x, z), torn = (noise2(X / 170, Z / 170, 62) - 0.5) * 0.12;
   const sand = smooth(0.5, 0.6, fbm(X / 1500, Z / 1500, 2, 61) + torn) * (1 - low * 0.8) * out;
   const shells = clamp(smooth(0.57, 0.68, fbm(X / 560, Z / 760, 2, 81) + torn) + 0.8 * smooth(0.05, 0.3, low) * smooth(0.85, 0.5, low)) * out;
   return { sand, shells, scour: low, meadow: smooth(0.53, 0.63, fbm(X / 820, Z / 820, 2, 91) - torn) * (1 - sand * 0.85) * (1 - low) };

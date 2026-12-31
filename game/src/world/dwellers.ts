@@ -13,7 +13,7 @@ import { agile, climb, fresh, look, press, settleDown, steer, told, type Steered
 
 /** How each kind gets about. All of it is our guess, from the shape of its body. */
 type Style = 'shoal' | 'zip' | 'walk' | 'hop' | 'lie' | 'stand' | /** One behind the other, each following the one ahead. */ 'file';
-export interface Species { id: string; style: Style; length: [number, number]; count: number; /** Heights above the mud. */ high: [number, number]; /** How fast it goes without a push, how hard it pushes, and how many seconds lie between two pushes. */ pace: number; kick: number; beat: number; /** Which half it lives in: -1 near the river, 1 far from it, 0 both. */ side: -1 | 0 | 1; groups?: number; /** How high its middle is above the mud, in lengths, for one that walks or stands. */ lift?: number; /** How many of a kind that stays in one place stand together. */ clump?: number }
+export interface Species { id: string; style: Style; length: [number, number]; count: number; /** Heights above the mud. */ high: [number, number]; /** How fast it goes without a push, how hard it pushes, and how many seconds lie between two pushes. */ pace: number; kick: number; beat: number; /** Which half it lives in: -1 near the river, 1 far from it, 0 both. */ side: -1 | 0 | 1; groups?: number; /** How high its middle is above the mud, in lengths, for one that walks or stands. */ lift?: number; /** How many of a kind that stays in one place stand together. */ clump?: number; /** How fast one of about 4 units can turn after its prey, in radians per second. */ hunts?: number; /** How far off its course it may turn when it changes its mind, in radians both ways together. */ strays?: number }
 /** Everybody small in one place: who they are, how they live, what they look like, and how a place suits those that live in one half of it. */
 export interface Folk { species: Species[]; diets: Record<string, Diet>; flock(id: string, count: number, detail: number): Flock; dim(x: number): number }
 export const DWELLERS: Species[] = [
@@ -111,6 +111,8 @@ export class Dwellers {
   /** Draws one that is held in a claw. */
   hold(t: Dweller, at: { x: number; y: number; z: number }, share: number, yaw: number): void { t.held = true; Object.assign(t, { x: at.x, y: at.y, z: at.z, yaw }); t.phase += 21 * this.step; const i = this.list.filter((o) => o.kind === t.kind).indexOf(t); this.flocks[t.kind].set(i, t, t.length * share, yaw, 0.3, t.phase, 1.5); }
 
+  /** How large one is drawn this far from the player, as a share of its size: a place whose haze does not hide its rim can let them grow into view. */
+  protected shown(_t: Dweller, _d: number, _far: number): number { return 1; }
   /** One with roots does not turn, whoever brushes past it. */
   private root_(t: Dweller): void { if (Number.isNaN(t.faced)) t.faced = t.yaw; t.yaw = t.goal = t.faced; }
   /** Steers one for its place in a school, and returns how fast it has to go: `least` at its place, less when it is too far ahead, and `more` for each unit that it is behind or aside. */
@@ -135,22 +137,22 @@ export class Dwellers {
       if (t.gone > 0) { flock.set(i, t, 0, 0, 0, 0, 0); return; }
       // Put somewhere else: it must not be drawn sliding there, as a long one would be if it did not go far.
       if (Number.isNaN(t.faced)) flock.set(i, t, 0, 0, 0, 0, 0);
-      const rooted = s.style === 'lie' || s.style === 'stand', walks = s.style === 'walk' || s.style === 'file';
+      const share = this.shown(t, d, far), rooted = s.style === 'lie' || s.style === 'stand', walks = s.style === 'walk' || s.style === 'file';
       for (const e of dangers) { if (e.speed < 1.5 && e.reach < 1) continue; const D = Math.hypot(t.x - e.x, t.y - e.y, t.z - e.z); if (D < e.reach + t.length * 0.4 && t.fear < 0.5) { if (D > (e.reach + t.length * 0.4) * (g ? g.need : t.need).nerve) continue; const flees = t.fear > 0; t.fear = 1.2; if (g) g.fear = 1; if (!rooted) { /* Already on its way, it keeps its course and only bends it. */ t.goal = Math.atan2(t.x - e.x, t.z - e.z) + (this.rand() - 0.5) * (flees ? 0.3 : 0.9); t.timer = Math.min(t.timer, 0.1); } } }
       t.fear = Math.max(0, t.fear - dt); const idle = told(t, dt); t.timer -= dt; const N = t.need, diet = DIETS[t.id]; let after: ReturnType<typeof pursue> = null;
       if (diet && !g) { if (t.fear > 0) { if (N.doing !== 'roam') { const had = N.startle(); if (had) had.held = false; } } else { const ate = N.update(dt, t, diet, s.clump ? { pasture: this.stream } : this.web); if (ate) this.web.take(ate); after = pursue(dt, N, t, this.web, this.rand); } }
       if (s.clump) { // Herpetogaster: spreads its tentacles to feed, half folds them to rest, and pulls its stalk in when something comes close
         const down = t.fear > 0 ? 1 : N.doing === 'rest' ? 0.55 : N.doing === 'feed' ? 0 : 0.2; t.act = damp(t.act, down, t.fear > 0 ? 11 : 0.9, dt); t.phase += dt * (N.doing === 'feed' ? 1.7 : 0.9) * (1 - 0.7 * t.act); t.y = damp(t.y, this.stands(t), 12, dt); this.root_(t);
-        flock.set(i, t, t.length, t.yaw, 0.1 * Math.sin(t.phase * 0.27 + n) * (1 - t.act), t.phase, 1 - 0.85 * t.act, t.act, 0, 0.12 * Math.sin(t.phase * 0.35 + t.yaw) * (1 - t.act)); return;
+        flock.set(i, t, t.length * share, t.yaw, 0.1 * Math.sin(t.phase * 0.27 + n) * (1 - t.act), t.phase, 1 - 0.85 * t.act, t.act, 0, 0.12 * Math.sin(t.phase * 0.35 + t.yaw) * (1 - t.act)); return;
       }
       if (rooted) {
         t.y = damp(t.y, this.stands(t), 6, dt); this.root_(t); const open = s.style === 'stand' ? (t.fear > 0 ? 0 : 0.75 + 0.2 * Math.sin(t.phase * 0.2)) : 0; t.act = damp(t.act, open, t.fear > 0 ? 14 : 1.2, dt); t.phase += dt * (t.fear > 0 ? 6 : 1.4);
-        flock.set(i, t, t.length, t.yaw, 0, t.phase, s.style === 'lie' ? (t.fear > 0 ? 0.6 : 0.42) : 0, t.act, s.style === 'lie' ? 0.35 : 0, s.style === 'stand' ? 0.12 * Math.sin(t.phase * 0.35 + t.yaw) : 0); return;
+        flock.set(i, t, t.length * share, t.yaw, 0, t.phase, s.style === 'lie' ? (t.fear > 0 ? 0.6 : 0.42) : 0, t.act, s.style === 'lie' ? 0.35 : 0, s.style === 'stand' ? 0.12 * Math.sin(t.phase * 0.35 + t.yaw) : 0); return;
       }
       if (after) { t.goal = Math.atan2(after.x, after.z); t.high = Math.max(walks ? 0 : t.length * 0.4, t.y + after.y - this.ground.height(t.x, t.z)); } else if (N.doing === 'seek' && N.goal && t.fear <= 0 && !g) t.goal = Math.atan2(N.goal.x - t.x, N.goal.z - t.z); const flees = t.fear > 0, calm = !g && !after && !flees && N.still;
       if (calm && !walks && N.doing === 'feed') t.high = damp(t.high, t.length * 0.55, 1, dt);
       // A change of course is kept for a few pushes, or it would only waver.
-      if (t.timer <= 0) { t.timer = s.beat * (0.5 + this.rand()) * (walks ? 1 : 2.2); if (!flees && !g && !after && !(calm && !walks) && N.doing !== 'seek') { t.goal = t.yaw + (this.rand() - 0.5) * (s.style === 'zip' ? 2.8 : 1.5); if (this.rand() < 0.5) t.high = lerp(...s.high, this.rand()); if (s.side < 0 && dimness(t.x) > 0.7) t.goal = -Math.PI / 2; } }
+      if (t.timer <= 0) { t.timer = s.beat * (0.5 + this.rand()) * (walks ? 1 : 2.2); if (!flees && !g && !after && !(calm && !walks) && N.doing !== 'seek') { t.goal = t.yaw + (this.rand() - 0.5) * (s.strays ?? (s.style === 'zip' ? 2.8 : 1.5)); if (this.rand() < 0.5) t.high = lerp(...s.high, this.rand()); if (s.side < 0 && dimness(t.x) > 0.7) t.goal = -Math.PI / 2; } }
       const own = s.pace * Math.sqrt(t.length / s.length[1]); let pace = own * (after ? 1.7 : calm ? (N.doing === 'feed' && walks ? 0.4 : 0.12) : 1) + (after ? rush(s) : g || calm || idle ? 0 : cruise(s));
       // One behind the other: each makes for the tail of the one ahead and keeps its distance to it.
       if (g && s.style === 'file' && !flees) { const a = this.ahead.get(t), x = a ? a.x - t.x : 0, z = a ? a.z - t.z : 0, D = Math.hypot(x, z); if (a && a.gone <= 0 && D < t.length * 12) { t.goal = Math.atan2(x - Math.sin(a.yaw) * t.length * 0.4, z - Math.cos(a.yaw) * t.length * 0.4); pace = clamp(a.speed + (D - t.length * 1.4) * 1.2, 0, s.pace * 1.8); } else pace = this.join_(t, g, g.yaw, 0, 0, pace * 0.4, pace * 1.4, pace * 0.3); }
@@ -160,7 +162,7 @@ export class Dwellers {
         pace = this.join_(t, g, way, t.ox + g.mill * r * Math.cos(a), t.oz + g.mill * r * Math.sin(a), pace * (0.65 + 0.3 * g.mill), pace * 2.4, pace * 0.12); t.high = damp(t.high, g.high + t.oz * 0.4, 0.8, dt); }
       if (Math.hypot(t.x, t.z) > edge * 0.98) t.goal = Math.atan2(-t.x, -t.z);
       // The faster it goes, the sooner it can come round; one that hardly moves does not spin on the spot.
-      const L = t.length, most = Math.min(flees ? (walks ? 3 : 9) : after ? 5 : s.style === 'file' ? 2.4 : walks ? 0.8 : 2.4, 0.25 + t.speed / L * (walks ? 1.4 : 2.5)) * agile(L), solid = d < far * 0.6 && s.style !== 'hop'; if (solid) { if ((this.ticks + n) % 5 === 0) look(this.solids, t); } else t.dodge = 0;
+      const L = t.length, most = Math.min(flees ? (walks ? 3 : 9) : after ? s.hunts ?? 5 : s.style === 'file' ? 2.4 : walks ? 0.8 : 2.4, 0.25 + t.speed / L * (walks ? 1.4 : 2.5)) * agile(L), solid = d < far * 0.6 && s.style !== 'hop'; if (solid) { if ((this.ticks + n) % 5 === 0) look(this.solids, t); } else t.dodge = 0;
       const off = steer(t, t.goal, most, dt, flees ? 6.5 : walks ? 4 : 5, g && !flees && !walks ? 0.2 : 0.6 /* mates in a school swim side by side, and need not turn from each other */), dip = (g ? g.need : N).doing === 'feed' && !flees ? (walks ? -0.07 : -0.34) * (0.7 + 0.3 * Math.sin(t.phase * 0.4)) : 0;
       if (flees) pace = walks ? pace * 2.4 : (own + flight(s)) * (0.8 + 0.33 * Math.min(1.2, t.fear)); else if (!g) pace *= 0.5 + 0.5 * Math.max(0, Math.cos(off)); t.stroke += dt * 6.283 / s.beat * (flees ? 2.5 : after ? 2 : 1); const pulse = Math.sin(t.stroke) * PULSE[s.style];
       t.speed = press(t.speed, pace * (1 + pulse), flees ? (walks ? 5 : 14) : after ? 5 : 3.2, walks ? 3.2 : 2.4, dt); t.x += Math.sin(t.yaw) * t.speed * dt; t.z += Math.cos(t.yaw) * t.speed * dt; const floor = this.ground.height(t.x, t.z); t.nod = damp(t.nod, dip, 2.5, dt);
@@ -168,7 +170,7 @@ export class Dwellers {
       else { const jump = s.style === 'hop' ? Math.min(2.4, t.speed * 0.35) : 0; t.pitch = damp(t.pitch, climb(t, Math.min(floor + t.high + jump, Math.max(floor + 1, this.top - 2 - L)), floor + L * 0.45, jump ? 5 : 2.6, dt), 6, dt); }
       if (solid) this.solids.push(t, t.yaw, 0, L, BULK);
       t.phase += dt * (walks ? t.speed / L * 11 : 5 + 5 * Math.min(2, t.speed / (own + 1)) / Math.sqrt(Math.max(0.5, L / 3))); t.due = t.timer;
-      flock.set(i, t, L, t.yaw, t.pitch + t.nod, t.phase, walks ? clamp(t.speed / 2) : 0.55 + Math.min(0.8, t.speed / 40) + pulse * 0.4, t.act, clamp((t.spin + t.veer) * 0.05, -0.12, 0.12));
+      flock.set(i, t, L * share, t.yaw, t.pitch + t.nod, t.phase, walks ? clamp(t.speed / 2) : 0.55 + Math.min(0.8, t.speed / 40) + pulse * 0.4, t.act, clamp((t.spin + t.veer) * 0.05, -0.12, 0.12));
     });
   }
 }
