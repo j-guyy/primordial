@@ -4,6 +4,8 @@ import { crater } from '../src/creature/iowa.ts';
 import { Kit, type P3 } from '../src/creature/kit.ts';
 import { pentecopterusAnimal, type PentecopterusBody as Living } from '../src/creature/pentecopterus.ts';
 
+/** Animals start at a random moment of their stroke. Here that moment is always the same, so that a check passes or fails every time: `SEED=2` tries another. */
+let seed = Number(process.env.SEED ?? 1); Math.random = () => { seed = (seed * 16807 + 11) % 2147483647; return seed / 2147483647; };
 /** Where every corner of an animal is, in the frame of its own body and in shares of its length. */
 function corners(a: Living): { p: Float32Array; bone: Float32Array } {
   const g = a.pose.shape.geometry, p = g.attributes.position.array, d = g.attributes.aYoung.array, bone = g.attributes.aBone.array as Float32Array, W = a.pose.world, out = new Float32Array(p.length), y = a.youth;
