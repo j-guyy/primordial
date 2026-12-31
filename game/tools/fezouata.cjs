@@ -62,7 +62,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
           if (!h) { q.know = 0; q.blunder = undefined; }
           if (l.ready) { if (T % 1 > 0.1) want.push('KeyF'); }
           else if (play.grip && !play.grip.end && (!h || careless || q.blunder)) { q.wait = play.grip.now ? q.wait + DT : clumsy && Math.random() < 0.008 ? 1 : 0; if (q.wait > late) want.push('KeyF'); }
-          else if (F && play.quest === 1 && ((play.caught >= 7 && F.gap(p) < 90 + q.off * 60) || F.gap(p) < 6)) { want.push('Space', 'KeyW'); P.controls.yaw = F.angle + Math.PI; near.gap = Math.round(F.gap(p)); }
+          else if (F && play.quest === 1 && ((play.caught >= play.need && F.gap(p) < 90 + q.off * 60) || F.gap(p) < 6)) { want.push('Space', 'KeyW'); P.controls.yaw = F.angle + Math.PI; near.gap = Math.round(F.gap(p)); }
           else if (!careless && h && !(F && play.quest === 1) && !(q.blunder ??= clumsy && Math.random() < 0.3 ? 1 : 0)) {
             // It lets go of its catch, digs in if there is time, and otherwise swims sideways and turns back when the hunter shoots.
             const id_ = play.hunters.find((o) => o.mind === h).id, far = Math.hypot(h.x - p.x, h.z - p.z); q.know = (q.know ?? 0) + DT;
