@@ -83,9 +83,11 @@ export interface Child { length: number; food: number; state: 'here' | 'raised' 
 /** Four young that follow a grown Fuxianhuia. That it looked after them is our guess. */
 export class Brood {
   readonly young: Child[] = Array.from({ length: YOUNG }, () => ({ length: HATCHLING, food: 0, state: 'here' as const }));
-  static MEALS = 7;
+  static MEALS = 13;
   get here(): Child[] { return this.young.filter((y) => y.state === 'here'); }
   get raised(): number { return this.young.filter((y) => y.state === 'raised').length; }
+  /** How far those still with it have got, 0 to 1. */
+  get fed(): number { const all = this.young.filter((y) => y.state !== 'lost'); return all.length ? all.reduce((a, y) => a + y.food, 0) / (all.length * Brood.MEALS) : 0; }
   get over(): boolean { return this.here.length === 0; }
   /** Feeds one of them. True when it is half grown and goes its own way. */
   feed(y: Child, amount: number): boolean { if (y.state !== 'here') return false; y.food = Math.min(Brood.MEALS, y.food + amount); if (y.food < Brood.MEALS) return false; y.state = 'raised'; return true; }
