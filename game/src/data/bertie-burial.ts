@@ -3,7 +3,7 @@ import type { Truth } from './qujing-burial.ts';
 import { clamp, smooth } from '../core/noise.ts';
 
 /** What the rock at Passage Gulf teaches, and the years between the lagoon and today. No graphics here. */
-const SKINS: [string, string] = ['Vrazo and Braddy, 2011', 'https://webcentral.uc.edu/eprof/media/attachment/eprofmediafile_2500.pdf'], EYES: [string, string] = ['Anderson and others, 2014', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4126633/'], BIG: [string, string] = ['Ruebenstahl and others, 2024', 'https://doi.org/10.1098/rspb.2024.1184'], CLAWS: [string, string] = ['Bicknell and others, 2022', 'https://doi.org/10.7717/peerj.14515'], SETTING: [string, string] = ['Burrow and Rudkin, 2014', 'https://doi.org/10.1371/journal.pone.0104171'];
+const SKINS: [string, string] = ['Vrazo and Braddy, 2011', 'https://webcentral.uc.edu/eprof/media/attachment/eprofmediafile_2500.pdf'], EYES: [string, string] = ['Anderson and others, 2014', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4126633/'], BIG: [string, string] = ['Ruebenstahl and others, 2024', 'https://doi.org/10.1098/rspb.2024.1184'], SMALL: [string, string] = ['Dunlop and others, 2008', 'https://doi.org/10.1111/j.1475-4983.2007.00749.x'], FEET: [string, string] = ['Waddington and others, 2015', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4321148'], CLAWS: [string, string] = ['Bicknell and others, 2022', 'https://doi.org/10.7717/peerj.14515'], SETTING: [string, string] = ['Burrow and Rudkin, 2014', 'https://doi.org/10.1371/journal.pone.0104171'];
 export const BERTIE_AGE = 420e6;
 export const BERTIE_EPOCHS: [number, string][] = [
   [0, 'The mud comes to rest. Under it lies your empty skin, in line with hundreds of others.'],
@@ -26,7 +26,8 @@ export const BERTIE_NOTES: Note[] = [
   { text: 'That a storm brought the mud that covered yours is our guess.', evidence: 'guess' },
 ];
 export const BERTIE_REMAINS: Record<string, { name: string; note: Note }> = { eurypterus: { name: 'Eurypterus remipes', note: { text: 'Only a thin dark film is left, but it shows every ring of the body, both paddles, and the eyes.', evidence: 'fossil', source: SKINS } },
-  acutiramus: { name: 'Acutiramus macrophthalmus', note: { text: 'A complete one of about 1.25 m was found at Passage Gulf. Every ring of it can be counted.', evidence: 'fossil', source: BIG } } };
+  acutiramus: { name: 'Acutiramus macrophthalmus', note: { text: 'A complete one of about 1.25 m was found at Passage Gulf. Every ring of it can be counted.', evidence: 'fossil', source: BIG } },
+  proscorpius: { name: 'Proscorpius osborni', note: { text: 'All 32 known specimens come from a small area near Utica, and 17 of them from Passage Gulf. The eyes, the claws, the feet and the tip of the sting can be made out.', evidence: 'fossil', source: SMALL } } };
 export const BERTIE_PLACE = 'The rock is a fine grey dolomite from Passage Gulf, near Utica in New York. <i>Eurypterus</i> is so common in rocks like this that it became the state fossil.';
 export const BERTIE_TRUTH: Truth[] = [
   { text: 'Your shape: twelve rings, a tail spike, spiny legs, and two broad paddles behind them. Whole animals are known by the hundred.', evidence: 'fossil', source: SKINS, about: 'eurypterus' },
@@ -53,4 +54,23 @@ export const GIANT_TRUTH: Truth[] = [
   { text: 'Cracks from drying mud show that the lagoon did fall dry at times. That the water ran off within minutes, and could strand you, is made up.', evidence: 'inferred', source: SETTING },
   { text: 'The shrimps that raise their heads to look, the young ones that change skins in the dark, and the grown one that hunted you.', evidence: 'guess', about: 'ceratiocaris' },
   { text: 'Your gliding, your speed, how small you were at first, how many times you shed, and your colours.', evidence: 'guess' },
+];
+
+/** The scorpion’s own words for the same rock. */
+export const pondEpoch = (part: number): string => (part < 0.18 ? 'The mud comes to rest. Under it you lie, whole, no longer than a finger is wide.' : bertieEpoch(part));
+export const POND: [number, string][] = [[0, 'You stay at the last pool, among the green stalks. One day you do not move on.'], [0.42, 'Week after week the pool gets smaller.'], [0.78, 'Then the lagoon comes back, all at once, and it is thick with mud.']];
+export const POND_NOTES: Note[] = [
+  { text: 'We buried a body. Whether the real ones are bodies or empty skins, the studies we read do not say.', evidence: 'guess', source: SMALL },
+  { text: 'Something this small only lasts where the mud is very fine and hardly anything digs in it.', evidence: 'inferred', source: SKINS },
+  { text: 'That a flood brought the mud is our guess.', evidence: 'guess' },
+];
+export const POND_TRUTH: Truth[] = [
+  { text: 'Your shape: large eyes at the front corners of your head, slim claws, eight legs that get longer towards the back, and a tail with a curved sting.', evidence: 'fossil', source: SMALL, about: 'proscorpius' },
+  { text: 'Your size. The eight that could be measured are 1.3 to 4.1 cm long.', evidence: 'fossil', source: SMALL },
+  { text: 'That you walked out of the water. No gills and no lungs have been found, so nobody can say what you breathed. You probably stood on the tips of your toes, and some take that as a sign of life in water.', evidence: 'guess', source: FEET },
+  { text: 'That your sting held venom. The tip of the sting is preserved, but venom leaves no trace.', evidence: 'guess', source: SMALL },
+  { text: 'That the flat fell dry. Cracks from drying mud are found in these rocks. Pools that vanish within one noon are made up.', evidence: 'inferred', source: SETTING },
+  { text: '<i>Leperditia</i> is known from these rocks, and its kind did live in the shallowest water. That it gapes on dry land is made up.', evidence: 'inferred', source: ['Vannier and others, 2001', 'https://doi.org/10.1666/0022-3360(2001)075%3C0075:LAOLDF%3E2.0.CO;2'], about: 'leperditia' },
+  { text: '<i>Cooksonia</i> has been found in rocks of this lagoon, but rarely. That it stood round this pool, and as tall as we drew it, is made up.', evidence: 'inferred', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Bertie_Group'], about: 'cooksonia' },
+  { text: 'What you ate, how fast you dried, the long walk with your own kind, and your colours.', evidence: 'guess' },
 ];

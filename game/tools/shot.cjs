@@ -16,6 +16,7 @@ const scenes = {
   // New York: the slab as it opens, the fossil, and what of the animal is known.
   ...Object.fromEntries([['a', 0.6], ['b', 3.8], ['c', 12], ['d', 12, true]].map(([n, t, real]) => ['bfos' + n, { fossil: { id: 'eurypterus', length: 20 }, at: t, real }])),
   ...Object.fromEntries([['a', 0.6], ['c', 12], ['d', 12, true]].map(([n, t, real]) => ['afos' + n, { fossil: { id: 'acutiramus', length: 125 }, at: t, real }])),
+  ...Object.fromEntries([['a', 0.6], ['c', 12], ['d', 12, true]].map(([n, t, real]) => ['pfos' + n, { fossil: { id: 'proscorpius', length: 4.1 }, at: t, real }])),
   // The others at their own business: Sidneyia with an Elrathina, a sea scorpion with a Flexicalymene, a hunter in Sweden with its catch, a swarm that feeds.
   needsid: { js: "P.choose('olenoides');" + UNTIL + "const h=until(()=>P.play.hunters.find(h=>h.table.hunger.meal&&h.table.hunger.eat>3&&h.table.hunger.eat<4)),b=h.body;look(h.table.hunger.meal.loner??b.position,15,6,b.yaw+.8)", cam: [2.5, 0.3, 14], quick: 1, look: 'LOOK()' },
   needscorp: { js: "P.choose('isotelus');" + LIFE(1) + UNTIL + "const h=until(()=>P.play.scorpions.find(s=>s.hunger.meal&&s.hunger.eat>2.5&&s.hunger.eat<4)),b=h.body;look({x:(h.hunger.meal.bug??b.position).x,z:(h.hunger.meal.bug??b.position).z,y:b.position.y+b.size},b.size*12,b.size*6,b.yaw+.8)", cam: [2.5, 0.3, 14], quick: 1, look: 'LOOK()' },

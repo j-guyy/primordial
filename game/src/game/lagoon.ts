@@ -1,6 +1,7 @@
 import { Follow, swing } from '../core/motion.ts';
 import { clamp, damp, fbm, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import type { Stage } from './life.ts';
+import { flat } from './flats.ts';
 import { locked, mode } from './mode.ts';
 
 /**
@@ -24,7 +25,9 @@ export const POOLS: Pool[] = [{ x: -70, z: 35, r: 30 }, { x: 78, z: 62, r: 34 },
 /** Smooth lime mud, nearly flat, with the hollows, the deep middle and the beach. */
 export function bed(x: number, z: number): number {
   const X = x + 20000, Z = z + 20000; let h = (fbm(X / 420, Z / 420, 2, 5) - 0.5) * 15 + (fbm(X / 70, Z / 70, 2, 15) - 0.5) * 3.4 + (fbm(X / 13, Z / 13, 2, 25) - 0.5) * 0.9 + (fbm(X / 3.1, Z / 3.1, 2, 35) - 0.5) * 0.24 - 118 * basin(x, z) + 122 * smooth(-330, 80, inland(x, z));
-  for (const p of POOLS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r * 1.5) h += -11 * smooth(p.r, p.r * 0.35, d) + 1.6 * smooth(p.r * 1.45, p.r * 1.1, d) * smooth(p.r * 0.8, p.r * 1.05, d); } return h;
+  for (const p of POOLS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r * 1.5) h += -11 * smooth(p.r, p.r * 0.35, d) + 1.6 * smooth(p.r * 1.45, p.r * 1.1, d) * smooth(p.r * 0.8, p.r * 1.05, d); }
+  // Beyond the edge of the water lies a wide, wet flat.
+  const dry = smooth(-170, -60, inland(x, z)); return dry > 0 ? lerp(h, TOP + flat(x, z), dry) : h;
 }
 
 export interface Mound extends Spot { r: number; h: number; yaw: number; group: number }

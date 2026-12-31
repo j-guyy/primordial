@@ -79,7 +79,7 @@ export class Moulters {
 }
 
 /** A young, soft Eurypterus that creeps from one empty skin to another when it thinks that nobody is there. */
-export interface Youngster extends Spot { /** In somebody's claws. */ held?: boolean; up?: number; yaw: number; length: number; at: Husk; to: Husk | null; hops: number; /** Out in the open now. */ out: boolean; wait: number; gone: boolean; speed: number }
+export interface Youngster extends Spot { /** In somebody's claws. */ held?: boolean; up?: number; soft?: number; yaw: number; length: number; at: Husk; to: Husk | null; hops: number; /** Out in the open now. */ out: boolean; wait: number; gone: boolean; speed: number }
 /** The night: something is under some of the skins, and only what moves can be made out. Hold still, and they come out and change places. Then remember where they went. */
 export class Hideout {
   readonly list: Youngster[] = []; round = 0; /** Seconds that it has been still. */ still = 0; private rand: () => number; private skins: Husk[] = []; /** Whether they have finished changing places since they were last disturbed. */ settled = false; last: Husk[] = [];

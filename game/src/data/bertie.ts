@@ -3,7 +3,7 @@ import type { Creature, Note } from './creatures.ts';
 
 type Source = [string, string];
 const doi = (who: string, id: string): Source => [who, `https://doi.org/${id}`], wiki = (page: string): Source => ['Wikipedia', `https://en.wikipedia.org/wiki/${page}`];
-const SKINS: Source = ['Vrazo and Braddy, 2011', 'https://webcentral.uc.edu/eprof/media/attachment/eprofmediafile_2500.pdf'], EYES: Source = ['Anderson and others, 2014', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4126633/'], BIG = doi('Ruebenstahl and others, 2024', '10.1098/rspb.2024.1184'), CLAWS = doi('Bicknell and others, 2022', '10.7717/peerj.14515'), SETTING = doi('Burrow and Rudkin, 2014', '10.1371/journal.pone.0104171'), PADDLES: Source = ['Plotnick, 1985', 'https://www.cambridge.org/core/product/89954954F4CB25CD197F5BC4BB1F55D6'];
+const SKINS: Source = ['Vrazo and Braddy, 2011', 'https://webcentral.uc.edu/eprof/media/attachment/eprofmediafile_2500.pdf'], EYES: Source = ['Anderson and others, 2014', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4126633/'], BIG = doi('Ruebenstahl and others, 2024', '10.1098/rspb.2024.1184'), CLAWS = doi('Bicknell and others, 2022', '10.7717/peerj.14515'), PODS: Source = ['Vannier and others, 2001', 'https://doi.org/10.1666/0022-3360(2001)075%3C0075:LAOLDF%3E2.0.CO;2'], SETTING = doi('Burrow and Rudkin, 2014', '10.1371/journal.pone.0104171'), PADDLES: Source = ['Plotnick, 1985', 'https://www.cambridge.org/core/product/89954954F4CB25CD197F5BC4BB1F55D6'];
 const LOOK = 'Watch one close by for a while.', FED = 'Have your first meal as this animal, or watch one close by for a while.', GREW = 'Grow up as this animal.', FLED = 'Get away from one, or see it catch something.', CAUGHT = 'Catch one, or watch one close by for a while.', COLOUR: Note = { text: 'The living colours are not known.', evidence: 'guess' };
 
 /** The creature database for the lagoon at Passage Gulf in New York, about 420 million years ago. */
@@ -45,9 +45,15 @@ export const BERTIE: Creature[] = [
   },
   {
     id: 'proscorpius', name: 'Proscorpius', full: 'Proscorpius osborni', kind: 'Early scorpion', size: '1.3 to 4.1 cm long', lengthCm: 2.8, ready: true,
-    intro: 'One of the oldest scorpions that are well known, with large eyes at the front corners of its head.', toObserve: 'Catch one that bolts from under a skin.', toUnderstand: LOOK,
-    lived: [{ text: 'It had claws, a tail with a sting, and eyes made of many lenses, as insects have.', evidence: 'fossil', source: ['Dunlop and others, 2008', 'https://doi.org/10.1111/j.1475-4983.2007.00749.x'] }, { text: 'It hides under empty skins.', evidence: 'guess' }],
-    known: [{ text: 'Whether it lived in the water, or at its edge, is not settled.', evidence: 'inferred', source: wiki('Proscorpius') }, COLOUR],
+    intro: 'One of the oldest scorpions that are well known, with large eyes at the front corners of its head.', toObserve: 'Have your first meal as this animal, or catch one that bolts from under a skin.', toUnderstand: 'Grow up as this animal, or watch one close by for a while.',
+    lived: [{ text: 'It had claws, a tail with a sting, and eyes made of many lenses, as insects have.', evidence: 'fossil', source: ['Dunlop and others, 2008', 'https://doi.org/10.1111/j.1475-4983.2007.00749.x'] }, { text: 'It hides under empty skins, stings what is larger than itself, and leaves the water for a while.', evidence: 'guess' }],
+    known: [{ text: 'Whether it lived in the water, or at its edge, is not settled. No gills or lungs have been found.', evidence: 'inferred', source: ['Dunlop and others, 2008', 'https://doi.org/10.1111/j.1475-4983.2007.00749.x'] }, { text: 'It probably stood on the tips of its toes.', evidence: 'inferred', source: ['Waddington and others, 2015', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4321148'] }, COLOUR],
+  },
+  {
+    id: 'leperditia', name: 'Leperditia', full: 'Leperditia', kind: 'Large relative of seed shrimps', size: 'Relatives grew 0.5 to 5 cm long. Drawn 0.4 to 0.9 cm', lengthCm: 0.8, ready: true,
+    intro: 'It lived between two shells like a bean in its pod, with a straight hinge along the back.', toObserve: CAUGHT, toUnderstand: LOOK,
+    lived: [{ text: 'Its kind stayed in very shallow water near the shore, where salt and heat changed all the time. It could probably stand drying out for a while.', evidence: 'inferred', source: PODS }, { text: 'Its strong jaws may have scraped food from mats of microbes and algae.', evidence: 'inferred', source: PODS }],
+    known: [{ text: 'Two species are listed from the Fiddlers Green rocks, to which Passage Gulf belongs.', evidence: 'fossil', source: wiki('Bertie_Group') }, { text: 'That it gapes after a while out of the water, and that scorpions made use of that, is made up.', evidence: 'guess' }, COLOUR],
   },
   {
     id: 'diploaspis', name: 'Diploaspis', full: 'Diploaspis', kind: 'Small relative of sea scorpions', size: 'Under 3 cm long', lengthCm: 2.6, ready: true,
