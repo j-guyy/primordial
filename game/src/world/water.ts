@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, color, exp, float, Fn, If, Loop, output, uniformArray, instancedBufferAttribute, mix, normalWorldGeometry, positionLocal, positionWorld, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4, sin, mod } from 'three/tsl';
 import { damp, lerp, rng } from '../core/noise.ts';
 import { rippleTexture } from './textures.ts';
+import { aglow, shining } from './glow.ts';
 import type { Ground } from '../creature/walker.ts';
 
 type RGB = [number, number, number];
@@ -23,6 +24,7 @@ export interface Climate {
   ripple: number; shafts: number; snow: RGB;
   /** Strength of the film crew's lamp. */
   lamp: number;
+  /** In a sea so dark that stirred water shines (see `glow.ts`): how strongly that light falls on things. */ stirred?: number;
   /** A pale world without sight can be drawn over this sea (see `veil`): its colour. */ veil?: RGB;
 }
 /** Deep and dim: the foot of the Burgess Shale escarpment. */
@@ -122,7 +124,7 @@ export class Water {
     // Every colour fades at its own pace, so that far things lose their red before their shape. Mud in the water takes all colours alike.
     const left = exp(mix(vec3(...(climate.absorb ?? [1.3, 0.92, 1])), vec3(1), mud).mul(dist.mul(this.haze.negate())) as any) as any;
     const seen = (output as any).rgb.mul(left).add(inWater(away.div(dist)).mul(left.oneMinus()));
-    if (climate.veil) { const pale = vec3(...climate.veil), v = veiled(pale); scene.backgroundNode = vec4(mix(inWater(normalWorldGeometry, shimmer).max(0), pale, veil.on), 1); scene.fogNode = vec4(mix(seen, v.colour, veil.on), (output as any).a); } else scene.fogNode = vec4(seen, (output as any).a);
+    if (climate.veil) { const pale = vec3(...climate.veil), v = veiled(pale); scene.backgroundNode = vec4(mix(inWater(normalWorldGeometry, shimmer).max(0), pale, veil.on), 1); scene.fogNode = vec4(mix(seen, v.colour, veil.on), (output as any).a); } else if (climate.stirred) { scene.backgroundNode = vec4(inWater(normalWorldGeometry).max(0).add(aglow((normalWorldGeometry as any).normalize())), 1); scene.fogNode = vec4(shining(left, inWater(away.div(dist)).mul(left.oneMinus()), climate.stirred), (output as any).a); } else scene.fogNode = vec4(seen, (output as any).a);
 
     scene.environment = skylight(renderer, climate); scene.environmentIntensity = 0.62;
 
