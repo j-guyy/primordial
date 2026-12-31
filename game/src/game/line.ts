@@ -11,17 +11,18 @@ export interface Member extends Place { yaw: number; speed: number; phase: numbe
 export interface Patch extends Place { r: number; key: string; left: number }
 export interface Ring extends Place { born: number; power: number; danger: boolean }
 export type Mood = 'roam' | 'chase' | 'search' | 'leave' | 'eat';
-export type Told = 'joined' | 'lead' | 'left' | 'broke' | 'chased' | 'gone' | 'caught' | 'snatched' | 'ask' | 'foul' | 'choked' | 'rake' | 'raked' | 'passed' | 'newline' | 'torn';
+export type Told = 'joined' | 'lead' | 'left' | 'broke' | 'chased' | 'gone' | 'caught' | 'snatched' | 'ask' | 'foul' | 'choked' | 'rake' | 'raked' | 'passed' | 'newline' | 'torn' | 'stray';
 export const BODY = 2, GAP = 2.75, WALK = 3, HURRY = 5.6, CURRENT = { x: 0.9, z: 0.35 };
 /** A giant's rake coming down a straight lane. `clock` runs up to 0, when it is here, and a little beyond. */
 export interface Rake extends Place { yaw: number; wide: number; clock: number }
-export const RAKE_WARNING = 9, RAKE_PACE = 42;
+export const RAKE_WARNING = 9, RAKE_PACE = 16, /** The longest line found holds 22. */ LONGEST = 22, STRAYS = 4;
 const apart = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.z - b.z), CELL = 46;
 
 export class Blind {
   readonly me: Member = { x: 0, z: 0, yaw: 0, speed: 0, phase: 0, player: true };
   /** Whoever walks in the line, first to last. The player is among them once joined. */
   line: Member[] = [];
+  /** Others of its kind that walk about alone. Whoever leads can gather them. */ strays: (Member & { way: number; clock: number })[] = []; gathering = false;
   hunter = { x: 0, z: 0, yaw: 0, speed: 0, phase: 0, mood: 'roam' as Mood, clock: 0, target: null as Member | null, off: 14, last: { x: 0, z: 0 } };
   rings: Ring[] = []; food = 0; caught = 0; inLine = 0; time = 0; eating = false; private left = new Map<string, number>(); private r: () => number; private step = 0; private soft = 0; private touch = 0; private away = 0; private twist = 0; private felt = 0; private asked = -25; private alone = 0;
   private goal: Patch | null = null; private been: string[] = []; private roam: Place = { x: 0, z: 0 };
@@ -65,7 +66,7 @@ export class Blind {
 
   /** `still` is the button that stops the animal dead, even in the line. */
   update(dt: number, want: { x: number; z: number; hurry: boolean; still: boolean }): void {
-    this.time += dt; this.rings = this.rings.filter((r) => this.time - r.born < 6); this.me_(dt, want); this.others(dt); this.hunt(dt); this.eat(dt); this.air(dt); this.giant(dt);
+    this.time += dt; this.rings = this.rings.filter((r) => this.time - r.born < 6); this.me_(dt, want); this.others(dt); this.loose(dt); this.hunt(dt); this.eat(dt); this.air(dt); this.giant(dt);
     if (this.lines && this.line.filter((m) => !m.player).length < 2) { if ((this.bare += dt) > 9 && this.joined < 0) { this.bare = 0; this.gatherLine(5 + Math.floor(this.r() * 5), 42); this.onTell('newline'); } } else this.bare = 0;
     if (this.joined >= 0) { this.inLine += dt; this.alone = 0; } else this.alone += dt;
     // Many feet at once: the line can be felt too, but softly.
@@ -83,8 +84,8 @@ export class Blind {
     // It can be felt long before it is here: a deep, slow beat that comes from one side.
     if (k.clock < 2 && (this.step2 -= dt) < 0) { this.step2 = lerp(0.42, 1.1, clamp(-k.clock / RAKE_WARNING)); const near = Math.max(-1, k.clock * 0.25), s = RAKE_PACE * near; this.ring({ x: k.x + Math.sin(k.yaw) * s, z: k.z + Math.cos(k.yaw) * s }, 1.6, true); }
     const hit = (m: Place) => { const a = (m.x - k.x) * Math.sin(k.yaw) + (m.z - k.z) * Math.cos(k.yaw); return this.lane(m) < k.wide / 2 && a > RAKE_PACE * was - 1 && a <= RAKE_PACE * k.clock + 1; };
-    if (k.clock > -1.5) { if (hit(me)) { this.caught++; this.drop('left'); this.onTell('raked'); } const n = this.line.length; this.line = this.line.filter((m) => m.player || !hit(m)); if (this.line.length < n) this.goal = null; if (apart(at, this.hunter) < 30) this.hunter.off = Math.max(this.hunter.off, 14); }
-    if (k.clock > 3) { this.fresh = [-34, -19, -5, 8, 22, 37].map((s, i) => ({ x: k.x + Math.sin(k.yaw) * s, z: k.z + Math.cos(k.yaw) * s, r: 4.4, key: `fresh ${Math.round(this.time)} ${i}`, left: 1 })); this.rake = null; this.nextRake = 75 + this.r() * 45; this.onTell('passed'); }
+    if (k.clock > -1.5) { if (hit(me)) { this.caught++; this.drop('left'); this.onTell('raked'); } const n = this.line.length; this.line = this.line.filter((m) => m.player || !hit(m)); if (this.line.length < n) this.goal = null; this.strays = this.strays.filter((m) => !hit(m)); if (apart(at, this.hunter) < 30) this.hunter.off = Math.max(this.hunter.off, 14); }
+    if (k.clock > 9) { this.fresh = [-34, -19, -5, 8, 22, 37].map((s, i) => ({ x: k.x + Math.sin(k.yaw) * s, z: k.z + Math.cos(k.yaw) * s, r: 4.4, key: `fresh ${Math.round(this.time)} ${i}`, left: 1 })); this.rake = null; this.nextRake = 75 + this.r() * 45; this.onTell('passed'); }
   }
   private step2 = 0;
   /** Asks for the giant to come by soon, or not for a while. */ callRake(seconds: number): void { this.nextRake = seconds; if (seconds > 20) this.rake = null; }
@@ -97,11 +98,22 @@ export class Blind {
       this.follow(me, ahead, dt); if (apart(me, ahead) > GAP * 2.6) this.drop('left'); return;
     }
     this.walk(me, dt, amount > 0.05 ? way : me.yaw, amount > 0.05 ? amount * (want.hurry ? HURRY : WALK) : 0, 3.6);
-    if (i === 0 && this.line.length > 1) { if (this.twist > 1.35) { this.twist = 0; this.line.splice(0, 1); this.touch = -2.5; this.goal = null; this.onTell('broke'); } return; }
+    if (i === 0 && this.line.length > 1) { if (this.twist > 1.35) { this.twist = 0; const n = Math.max(1, Math.round((this.line.length - 1) / 3)); this.free(this.line.splice(this.line.length - n), 3); this.onTell('broke'); } return; }
     // Loose: whoever touches a tail falls in behind it, and whoever is touched from behind leads.
     let near = -1; for (let k = 0; k < this.line.length; k++) { const m = this.line[k], tail = { x: m.x - Math.sin(m.yaw) * GAP * 0.8, z: m.z - Math.cos(m.yaw) * GAP * 0.8 }; if (apart(me, tail) < 1.7 && Math.cos(me.yaw - m.yaw) > 0.1) near = k + 1; }
     const first = this.line[0]; if (first && near < 0) { const nose = { x: first.x + Math.sin(first.yaw) * GAP * 0.9, z: first.z + Math.cos(first.yaw) * GAP * 0.9 }; if (apart(me, nose) < 1.7 && Math.cos(me.yaw - first.yaw) > 0.1) near = 0; }
     this.touch = near >= 0 ? this.touch + dt : Math.min(0, this.touch + dt); if (near >= 0 && this.touch > 0.3) { this.line.splice(near, 0, me); this.touch = 0; this.away = 0; this.twist = 0; this.onTell(near ? 'joined' : 'lead'); }
+  }
+  private free(list: Member[], wait: number): void { for (const m of list) this.strays.push({ ...m, player: false, way: m.yaw, clock: wait + this.r() }); }
+  /** The lone ones wander from meal to meal. When a line passes that the player leads, they fall in at its end. */
+  private loose(dt: number): void {
+    if (!this.gathering) { this.strays.length = 0; return; } const me = this.me, S = this.strays; this.strays = S.filter((m) => apart(m, me) < 74); const lead = this.joined === 0 || (this.joined < 0 && (!this.line.length || apart(this.line[0], me) > 45));
+    if (this.strays.length < STRAYS) { const a = me.yaw + (this.r() - 0.5) * (me.speed > 1 ? 2.4 : 6.28), d = 52 + this.r() * 12, p = { x: me.x + Math.sin(a) * d, z: me.z + Math.cos(a) * d }; if (this.foul(p) < 0.1) this.strays.push({ ...p, yaw: this.r() * 6.28, speed: 0, phase: this.r() * 6, player: false, way: this.r() * 6.28, clock: 0 }); }
+    for (const m of [...this.strays]) {
+      m.clock -= dt; const team = this.joined === 0 ? this.line : [me], tail = team[team.length - 1], close = lead && m.clock <= 0 && team.length < LONGEST && team.some((q) => apart(q, m) < 6.5);
+      if (close) { const to = { x: tail.x - Math.sin(tail.yaw) * GAP, z: tail.z - Math.cos(tail.yaw) * GAP }; this.walk(m, dt, Math.atan2(to.x - m.x, to.z - m.z), HURRY, 5); if (apart(m, to) < 2.2 || apart(m, tail) < GAP * 1.1) { this.strays.splice(this.strays.indexOf(m), 1); if (this.joined < 0) { this.line = [me]; this.twist = 0; } this.line.push({ x: m.x, z: m.z, yaw: m.yaw, speed: m.speed, phase: m.phase, player: false }); this.onTell('stray'); } continue; }
+      if (this.r() < dt * 0.25) m.way = m.yaw + (this.r() - 0.5) * 1.6; for (const b of this.bad(m)) if (apart(m, b) < b.r + 6) m.way = Math.atan2(m.x - b.x, m.z - b.z); this.walk(m, dt, m.way, Math.sin(this.time * 0.3 + m.phase * 0.02) > -0.2 ? 1.1 : 0, 1);
+    }
   }
   private follow(m: Member, ahead: Member, dt: number): void { const d = apart(m, ahead), t = { x: ahead.x - Math.sin(ahead.yaw) * 0.7, z: ahead.z - Math.cos(ahead.yaw) * 0.7 }; this.walk(m, dt, Math.atan2(t.x - m.x, t.z - m.z), d < GAP * 0.94 ? 0 : clamp(ahead.speed + (d - GAP) * 3, 0, HURRY), 5); }
   private others(dt: number): void {
@@ -111,7 +123,7 @@ export class Blind {
     for (let i = 0; i < L.length; i++) {
       const m = L[i]; if (m.player) continue; if (near) { m.speed = damp(m.speed, 0, 12, dt); continue; } if (i) { this.follow(m, L[i - 1], dt); continue; }
       if (!this.goal || apart(m, this.goal) < 1.5) { if (this.goal) this.been.push(this.goal.key); if (this.been.length > 7) this.been.shift(); const from = apart(m, this.me) > 60 ? this.me : m; this.goal = this.patches(from).filter((p) => !this.been.includes(p.key) && p.left > 0.4).sort((a, b) => apart(a, m) - apart(b, m))[0] ?? null; }
-      const on = this.patches(m).some((p) => p.left > 0.4 && L.some((q) => apart(q, p) < p.r)); let way = this.goal ? Math.atan2(this.goal.x - m.x, this.goal.z - m.z) + 0.35 * Math.sin(this.time * 0.5) : m.yaw; const K = this.rake; if (K && K.clock < 0.5) { const side = (m.x - K.x) * Math.cos(K.yaw) - (m.z - K.z) * Math.sin(K.yaw) >= 0 ? 1 : -1; way = this.lane(m) < K.wide * 0.5 + 24 ? Math.atan2(Math.cos(K.yaw) * side, -Math.sin(K.yaw) * side) : m.yaw; }
+      const on = this.patches(m).some((p) => p.left > 0.4 && L.some((q) => apart(q, p) < p.r)); let way = this.goal ? Math.atan2(this.goal.x - m.x, this.goal.z - m.z) + 0.14 * Math.sin(this.time * 0.35) : m.yaw; const K = this.rake; if (K && K.clock < 0.5) { const side = (m.x - K.x) * Math.cos(K.yaw) - (m.z - K.z) * Math.sin(K.yaw) >= 0 ? 1 : -1; way = this.lane(m) < K.wide * 0.5 + 24 ? Math.atan2(Math.cos(K.yaw) * side, -Math.sin(K.yaw) * side) : m.yaw; }
       // It smells black mud ahead and leads the others round it.
       for (const b of this.bad(m)) { const d = apart(m, b), w = Math.atan2(b.x - m.x, b.z - m.z), off = wrapAngle(way - w); if (d < b.r + 9 && Math.abs(off) < 1.4) way = w + (off >= 0 ? 1.45 : -1.45); }
       this.walk(m, dt, way, on && !this.rake ? 1.4 : this.rake ? HURRY * 0.7 : 3, this.rake ? 2.4 : 1.1);
@@ -119,7 +131,7 @@ export class Blind {
   }
   private eat(dt: number): void {
     // Many feet in one place stir up more: in a line each finds more than it would alone, and the first finds most.
-    this.eating = false; for (const p of this.patches(this.me)) for (const m of new Set([this.me, ...this.line])) if (apart(m, p) < p.r && m.speed < 4) { const left = this.left.get(p.key) ?? 1, i = this.joined, bite = (m.player ? 0.05 * (i < 0 ? 1 : i === 0 ? 2.2 : Math.max(1.3, 2 - i * 0.09)) : 0.0012) * left * dt; this.left.set(p.key, left - bite); if (m.player && left > 0.2) { this.food += bite * 30; this.eating = true; } }
+    this.eating = false; for (const p of this.patches(this.me)) for (const m of new Set([this.me, ...this.line])) if (apart(m, p) < p.r && m.speed < 4) { const left = this.left.get(p.key) ?? 1, i = this.joined, bite = (m.player ? 0.05 * (i < 0 ? 1 : i === 0 ? Math.min(3, 1.5 + this.line.length * 0.1) : Math.max(1.3, 2 - i * 0.09)) : 0.0012) * left * dt; this.left.set(p.key, left - bite); if (m.player && left > 0.2) { this.food += bite * 30; this.eating = true; } }
   }
   private hunt(dt: number): void {
     const h = this.hunter, me = this.me, i = this.joined, d = apart(h, me); h.clock -= dt; h.off -= dt;
@@ -131,7 +143,7 @@ export class Blind {
       if (h.off < 0 && !this.calm) { const ends = [this.line[0], this.line[this.line.length - 1]].filter(Boolean), ok = (m: Member) => m.speed > 0.5 && apart(h, m) < 9 + 13 * Math.min(1, m.speed / HURRY); const heard = [...(i < 0 ? [me] : []), ...ends].filter(ok).sort((a, b) => apart(h, a) - apart(h, b))[0]; if (heard) { h.target = heard; h.mood = 'chase'; h.clock = 14; if (heard === me) this.onTell('chased'); } }
     } else if (h.mood === 'chase') {
       const t = h.target!; if (t.speed > 0.35) h.last = { x: t.x, z: t.z }; go(h.last, 6.7, 3); const gone = t.speed < 0.35 && (t === me || this.seed % 2 === 0);
-      if (apart(h, t) < 2.9 && (!gone || t !== me)) { if (t === me) { this.caught++; this.drop('left'); this.onTell('caught'); leave(34); } else { this.line.splice(this.line.indexOf(t), 1); this.goal = null; h.mood = 'eat'; h.clock = 7; this.onTell('snatched'); } }
+      /* Whoever is felt from right beside it still gets a moment to stop. */ if (apart(h, t) < 2.9 && (!gone || t !== me) && (t !== me || h.clock < 13.3)) { if (t === me) { this.caught++; this.drop('left'); this.onTell('caught'); leave(34); } else { this.line.splice(this.line.indexOf(t), 1); this.goal = null; h.mood = 'eat'; h.clock = 7; this.onTell('snatched'); } }
       else if (gone && apart(h, h.last) < 3.4) { h.mood = 'search'; h.clock = 3.4; } else if (h.clock < 0) { if (t === me) this.onTell('gone'); leave(16); }
     } else if (h.mood === 'search') {
       // It has lost the feeling of feet, and gropes round the last place. Any step gives the hider away.
