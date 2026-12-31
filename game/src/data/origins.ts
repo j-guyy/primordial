@@ -11,6 +11,7 @@
  * Bubbles full of RNA swell and take fat from empty ones: Chen, Roberts and Szostak 2004, authors.library.caltech.edu/51686.
  * The last common ancestor of all life: about 4.2 billion years ago, lived without oxygen on hydrogen and carbon dioxide, among other living things, with an early defence against viruses: Moody and others 2024, PMC11383801. The paper leaves open where it lived, and the genes that let a cell remember a virus were not found in it.
  * Mats of microbes 3.48 billion years ago, oxygen in the air from about 2.4, cells with a nucleus by 1.85, ice over nearly all of the Earth twice between 720 and 635 million years ago and perhaps once long before (snowballearth.org/events.html), large soft bodies from about 580: en.wikipedia.org/wiki/Timeline_of_life.
+ * Domes built by mats: Allwood and others 2006 on the Pilbara reef, 3.43 billion years old. Dickinsonia, up to 1.4 metres long, was an animal: Bobrovskiy and others 2018 (doi.org/10.1126/science.aat7228). Leaf-shaped fronds on a round foot stood beside it.
  * Green seas are a hypothesis: Matsuo and others 2025 (eurekalert.org/news-releases/1078185).
  *
  * Our guesses: every colour, the look of both worlds, the light in the vent (it was dark down there), that the three steps happened in one chimney, all speeds, the shape of the viruses, and that a cell this early could remember one.
@@ -44,10 +45,12 @@ export const YEARS_WORDS: [at: number, text: string][] = [
   [19.7, 'After the ice, soft bodies appear, some of them longer than your arm.'],
   [24.2, 'Then animals begin to dig, to hunt and to grow shells. The Cambrian has begun.'],
 ];
+/** The parts of the years that are seen from close by and not from space: from when to when, and what. */
+export const LOOKS: [from: number, to: number, what: 'mats' | 'pair' | 'garden'][] = [[1.6, 5.4, 'mats'], [11, 15.4, 'pair'], [19.8, 24.1, 'garden']];
 /** Who appears with the last line: one that digs, one that hunts, one in armour. When, and which picture. */
 export const FIRST: [at: number, id: string][] = [[24.6, 'ottoia'], [25.5, 'anomalocaris'], [26.4, 'olenoides']];
 /** What year it is at each moment: long stretches go by quickly, and the end takes its time. */
-const COUNT: [number, number][] = [[0, 4200], [5, 3400], [10.4, 2000], [15, 760], [16.2, 717], [19.2, 635], [21.5, 580], [25.4, 539], [YEARS, 539]];
+const COUNT: [number, number][] = [[0, 4200], [5, 3400], [10.4, 2000], [15.1, 1600], [15.6, 760], [16.2, 717], [19.2, 635], [21.5, 580], [25.4, 539], [YEARS, 539]];
 export const yearAt = (t: number): number => { let i = 1; while (i < COUNT.length - 1 && COUNT[i][0] < t) i++; const [a, x] = COUNT[i - 1], [b, y] = COUNT[i]; return x + (y - x) * Math.max(0, Math.min(1, (t - a) / (b - a))); };
 export const said = (million: number): string => million >= 1000 ? `${(million / 1000).toFixed(1)} billion years ago` : `${Math.round(million)} million years ago`;
 

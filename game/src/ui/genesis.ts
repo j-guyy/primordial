@@ -8,7 +8,7 @@ import { softNoise } from './globe.ts';
 const STEADY = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** One unit is the radius of the Earth. The two worlds touch here, 45 degrees off the line they move on. */
 const THEIA = 0.53, SPEED = 1, MOON = 0.27, HIT = new THREE.Vector3(Math.SQRT1_2, Math.SQRT1_2, 0), MEET = HIT.clone().multiplyScalar(1 + THEIA * 0.94);
-const SUN = new THREE.Vector3(-0.55, 0.42, 0.72).normalize(), BLOBS = 6;
+const SUN = new THREE.Vector3(-0.82, 0.42, 0.42).normalize(), BLOBS = 6;
 /** Time of the impact itself, which runs slowly at the moment they touch. */
 const beat = (t: number) => { const s = t - TOUCH; return s < 0 ? s : s < 2 ? s * 0.45 : 0.9 + (s - 2) * 0.85; };
 
@@ -67,6 +67,9 @@ export class Genesis {
     const map = (p: any) => soft(length(p).sub(1), rest(p), melt);
     // Noise from three sides, so that a ball has no seams.
     const tri = (p: any, n: any, f: number, shift = 0): any => { const w0 = (pow as any)(abs(n), 4), w = w0.div(w0.x.add(w0.y).add(w0.z)), q = p.mul(f).add(shift); return texture(noise, q.yz).mul(w.x).add(texture(noise, q.zx).mul(w.y)).add(texture(noise, q.xy).mul(w.z)); };
+    // Craters of one size: at most one in each cell of a grid, a bowl with a raised rim. Gives how the ground leans, and how light it is.
+    const craters = (q0: any, f: number) => { const q = q0.mul(f), id: any = floor(q).add(300), h1 = hash(floor(hash(id.x.add(id.y.mul(601))).mul(30000)).add(id.z.mul(601))), h2 = hash(h1.mul(9000).add(7)), h3 = hash(h1.mul(9000).add(31)), away = fract(q).sub(vec3(h2.mul(0.3).add(0.35), h3.mul(0.3).add(0.35), h1.mul(0.3).add(0.35))), l = length(away).add(1e-4), x = l.div(h2.mul(0.17).add(0.16)), there = smoothstep(0.35, 0.4, h3);
+      const wall = smoothstep(0.35, 0.8, x).mul(smoothstep(1.02, 0.86, x)), apron = smoothstep(0.98, 1.08, x).mul(smoothstep(1.5, 1.08, x)); return { lean: away.div(l).mul(wall.negate().add(apron.mul(0.55))).mul(there), tone: smoothstep(0.9, 0.5, x).mul(-0.22).add(apron.mul(0.22)).mul(there) }; };
     const fire = (h: any) => vec3(pow(h, 1.7).mul(0.72), pow(h, 3.6).mul(0.15), pow(h, 7).mul(0.018));
     const shade = Fn(() => {
       const q = screenUV.mul(2).sub(1), d = normalize(this.ahead.add(this.right.mul(q.x)).sub(this.up.mul(q.y))).toVar(), ro = this.at, t = float(0).toVar(), gone = float(0).toVar(), near = float(9).toVar();
@@ -83,26 +86,26 @@ export class Genesis {
         const main = balls.element(BLOBS - 1), ground = mix(turn(p), p.sub(main.xyz).mul(1.6).add(3.7), step2(other)).toVar(), m = mix(turn(n), n, step2(other)).toVar(), swim = mix(spin.mul(0), time.mul(0.004), smoothstep(0.6, 1, E.heat));
         const wide = tri(ground.add(swim), m, 0.16).toVar(), bend = wide.rg.sub(0.5).mul(0.5), g2 = ground.add(vec3(bend.x, bend.y, bend.x.negate())).toVar(), mid = tri(g2, m, 0.55, 0.3).toVar(), fine = tri(g2, m, 1.9, 0.7).toVar(), tiny = tri(g2, m, 6.3, 0.1).toVar();
         const rough = mid.r.mul(0.5).add(fine.g.mul(0.32)).add(tiny.r.mul(0.18)).toVar(), bump = fine.ba.sub(0.5).mul(0.55).add(tiny.ba.sub(0.5).mul(0.5)).add(mid.ba.sub(0.5).mul(0.35));
-        const across = normalize(vec3(n.z, 0, n.x.negate()).add(vec3(0.001, 0, 0))), upward = across.cross(n), solid = E.sea.mul(other.oneMinus()).oneMinus(), nn = normalize(n.sub(across.mul(bump.x).add(upward.mul(bump.y)).mul(mix(float(0.12), float(0.75), solid)))).toVar();
+        const across = normalize(vec3(n.z, 0, n.x.negate()).add(vec3(0.001, 0, 0))), upward = across.cross(n), solid = E.sea.mul(other.oneMinus()).oneMinus(), nn = normalize(n.sub(across.mul(bump.x).add(upward.mul(bump.y)).mul(mix(float(0.12), float(0.75), solid)))).toVar(), cold = smoothstep(0.55, 0.22, moonHeat).mul(other), pits = [craters(ground, 5.2), craters(ground.add(4.4), 11), craters(ground.add(9.1), 23)], lean = pits[0].lean.add(pits[1].lean.mul(0.85)).add(pits[2].lean.mul(0.6)), pale = pits[0].tone.add(pits[1].tone).add(pits[2].tone); nn.assign(normalize(nn.add(lean.mul(cold).mul(0.95))));
         const day = max(dot(nn, sun), 0).toVar(), dayside = smoothstep(-0.12, 0.3, dot(n, sun)).toVar();
         // Heat: what the whole body has, and what the impact brings, which runs round the Earth from where they touched.
         const angle = dot(normalize(p), hit).clamp(-1, 1).acos(), lead = front.sub(angle), wave = smoothstep(-0.12, 0.35, lead), rim = exp(pow(lead.sub(0.05).div(0.13), 2).negate()).mul(smoothstep(0, 0.4, front)).mul(smoothstep(3.6, 1.6, front));
         const own = mix(float(0.42), E.heat, wave).add(rim.mul(1.05)), torn = moonHeat.mul(mix(float(1), float(1.2).sub(smoothstep(0.1, 2.3, a).mul(0.5)).sub(rough.sub(0.5).mul(0.5)), glowing)).add(exp(max(a, 0).mul(-3)).mul(glowing).mul(0.35)), warm = mix(own, torn, other).add(exp(max(a, b).mul(-16)).mul(glowing).mul(0.5)).toVar();
         // Dark crust floats on it: a skin with glowing cracks when it is cool, a few rafts when it is hot.
         const ridge = pow(float(1).sub(abs(mid.g.sub(0.5).mul(2).add(fine.r.sub(0.5).mul(0.5)))), 13), hair = pow(float(1).sub(abs(fine.g.sub(0.5).mul(2).add(tiny.g.sub(0.5).mul(0.5)))), 11), open = smoothstep(rough.sub(0.05), rough.add(0.09), warm.mul(0.54)).toVar();
-        const lava = fire(warm.mul(rough.mul(0.65).add(0.62)).clamp(0, 1.7)).mul(open).add(fire(warm.mul(1.6).clamp(0, 1.05)).mul(ridge.mul(0.85).add(hair.mul(0.4))).mul(smoothstep(0.06, 0.4, warm)));
-        const basalt = mix(vec3(0.05, 0.043, 0.04), vec3(0.2, 0.165, 0.14), smoothstep(0.3, 0.7, rough)), grey = mix(vec3(0.075, 0.072, 0.07), vec3(0.3, 0.285, 0.265), smoothstep(0.32, 0.62, wide.r.mul(0.5).add(rough.mul(0.5))));
-        const stone = mix(basalt, mix(vec3(0.2, 0.125, 0.085).mul(rough.mul(1.7).add(0.15)), grey, smoothstep(0.75, 0.2, moonHeat)), other).toVar(); const bare = stone.mul(day.mul(0.8).add(0.006)).mul(open.oneMinus()).add(lava).toVar();
+        const lava = fire(warm.mul(rough.mul(1.75).add(0.1)).clamp(0, 1.7)).mul(open).add(fire(warm.mul(1.6).clamp(0, 1.05)).mul(ridge.mul(0.85).add(hair.mul(0.4))).mul(smoothstep(0.06, 0.4, warm)));
+        const basalt = mix(vec3(0.022, 0.018, 0.016), vec3(0.1, 0.08, 0.068), smoothstep(0.3, 0.7, rough)), grey = mix(vec3(0.075, 0.072, 0.07), vec3(0.3, 0.285, 0.265), smoothstep(0.32, 0.62, wide.r.mul(0.5).add(rough.mul(0.5))));
+        const stone = mix(basalt, mix(vec3(0.2, 0.125, 0.085).mul(rough.mul(1.7).add(0.15)), grey, smoothstep(0.75, 0.2, moonHeat)).mul(pale.mul(cold).add(1)), other).toVar(); const bare = stone.mul(day.mul(1.35).add(0.005)).mul(open.oneMinus()).add(lava).toVar();
         // The sea, land and ice of the later Earth.
         const relief = wide.r.mul(0.62).add(mid.r.mul(0.26)).add(fine.r.mul(0.12)), dry = smoothstep(-0.008, 0.012, relief.sub(float(0.68).sub(E.land.mul(0.44)))).toVar(), shelf = smoothstep(-0.1, 0, relief.sub(float(0.68).sub(E.land.mul(0.44))));
         const lat = abs(m.y).add(rough.sub(0.5).mul(0.22)), frozen = smoothstep(0, 0.05, lat.sub(mix(float(1.12), float(-0.2), E.ice))).toVar();
         const deep = mix(vec3(0.007, 0.03, 0.075), vec3(0.012, 0.075, 0.058), E.green), shoal = mix(vec3(0.03, 0.15, 0.2), vec3(0.06, 0.19, 0.1), E.green), rust = mix(vec3(0.09, 0.052, 0.038), vec3(0.31, 0.215, 0.14), smoothstep(0.32, 0.68, rough)), white = mix(vec3(0.27, 0.36, 0.42), vec3(0.55, 0.6, 0.64), smoothstep(0.3, 0.55, rough)).sub(hair.mul(0.22));
-        const glint = pow(max(dot(reflect(d, normalize(n.add(vec3(tiny.b.sub(0.5), tiny.a.sub(0.5), 0).mul(0.03)))), sun), 0), 22).mul(0.13).mul(dry.oneMinus()).mul(frozen.oneMinus()), sea = mix(mix(deep, shoal, shelf.mul(0.6)), rust, dry), top = mix(sea, white, frozen).mul(max(dot(mix(n, nn, max(dry, frozen).mul(0.8)), sun), 0).mul(1.7).add(0.006)).add(vec3(1, 0.86, 0.66).mul(glint));
+        const glint = pow(max(dot(reflect(d, normalize(n.add(vec3(tiny.b.sub(0.5), tiny.a.sub(0.5), 0).mul(0.03)))), sun), 0), 26).mul(0.5).mul(dry.oneMinus()).mul(frozen.oneMinus()), sea = mix(mix(deep, shoal, shelf.mul(0.6)), rust, dry), top = mix(sea, white, frozen).mul(max(dot(mix(n, nn, max(dry, frozen).mul(0.8)), sun), 0).mul(2.3).add(0.005)).add(vec3(1, 0.86, 0.66).mul(glint));
         const vents = fire(float(1.0)).mul(smoothstep(0.7, 0.78, rough)).mul(dry).mul(E.heat.mul(10).min(1)), sheet = tri(ground.add(vec3(time.mul(0.0025), 0, 0)), m, 0.42, 0.5), curl = tri(ground.add(sheet.xyz.mul(0.22)), m, 1.5, 0.2);
         const wet = mix(bare, mix(top, top.add(vents), frozen.oneMinus()).toVar(), E.sea.mul(other.oneMinus())).toVar();
         const over = sheet.r.mul(0.6).add(curl.g.mul(0.4)), clouds = smoothstep(0.49, 0.7, over).mul(E.cloud).mul(0.92), lid = smoothstep(float(0.72).sub(E.steam.mul(0.6)), float(0.95).sub(E.steam.mul(0.6)), over).mul(E.steam.min(1)), under = fire(E.heat.mul(1.25)).mul(0.3).mul(lid);
         const cover = max(clouds, lid).mul(other.oneMinus()), tone = mix(vec3(0.8, 0.84, 0.88), mix(vec3(0.2, 0.115, 0.07), vec3(0.6, 0.45, 0.32), smoothstep(0.36, 0.66, sheet.g.mul(0.55).add(curl.r.mul(0.45)))), E.steam.min(1)), billow = max(dot(normalize(n.sub(across.mul(curl.b.sub(0.5)).add(upward.mul(curl.a.sub(0.5))).mul(1.1))), sun), 0);
-        wet.assign(mix(wet, tone.mul(billow.mul(1.05).add(0.006)).add(under), cover.mul(mix(float(0.96), smoothstep(0.3, 0.44, curl.g).mul(0.22).add(0.76), E.steam.min(1)))));
+        wet.assign(mix(wet, tone.mul(billow.mul(1.75).add(0.005)).add(under), cover.mul(mix(float(0.96), smoothstep(0.3, 0.44, curl.g).mul(0.22).add(0.76), E.steam.min(1)))));
         const edge = pow(float(1).sub(max(dot(n, d.negate()), 0)), 3.2), air = mix(vec3(0.26, 0.5, 1.05), vec3(1.0, 0.5, 0.2), E.haze.min(1));
         wet.addAssign(air.mul(edge.mul(0.5).add(E.haze.mul(0.03))).mul(dayside).mul(E.sea.mul(0.75).add(E.haze.mul(0.35)).min(1)).mul(other.oneMinus()));
         colour.assign(wet.add(fire(warm.min(1.1)).mul(edge).mul(0.25)));

@@ -2,10 +2,11 @@ import type * as THREE from 'three/webgpu';
 import type { Sound } from '../core/audio.ts';
 import type { Quality } from '../core/view.ts';
 import { smooth } from '../core/noise.ts';
-import { FILM, FILM_WORDS, FIRST, REAL, said, STEPS, yearAt, YEARS, YEARS_WORDS } from '../data/origins.ts';
+import { FILM, FILM_WORDS, FIRST, LOOKS, REAL, said, STEPS, yearAt, YEARS, YEARS_WORDS } from '../data/origins.ts';
 import { FirstCells, type Happening } from '../game/first-cells.ts';
 import { CellView } from './cells.ts';
 import { Genesis } from './genesis.ts';
+import { Glimpse } from './glimpse.ts';
 import { $ } from './hud.ts';
 
 type Act = 'film' | 'cells' | 'years' | 'real' | 'over';
@@ -16,7 +17,7 @@ const TOLD: Partial<Record<Happening, string>> = {
 
 /** The opening of the game: the Earth and the Moon are born, you play as the first cells, and the years run on to the Cambrian. Every part can be skipped. */
 export class Origins {
-  private genesis: Genesis; private cells: CellView | null = null; private ready: Promise<void> = Promise.resolve(); readonly game = new FirstCells(); act: Act = 'film'; private time = 0; private said = ''; private keys = new Set<string>(); private hand: [number, number] | null = null; private pressing = false; private wait = 0; private next = -1; private done: () => void = () => {}; private off = new AbortController(); private told = 0; private split = false;
+  private genesis: Genesis; private cells: CellView | null = null; private glimpse: Glimpse | null = null; /** What the years show from close by now, if anything. */ private look: 'mats' | 'pair' | 'garden' | null = null; private ready: Promise<void> = Promise.resolve(); readonly game = new FirstCells(); act: Act = 'film'; private time = 0; private said = ''; private keys = new Set<string>(); private hand: [number, number] | null = null; private pressing = false; private wait = 0; private next = -1; private done: () => void = () => {}; private off = new AbortController(); private told = 0; private split = false;
   constructor(private renderer: THREE.WebGPURenderer, private quality: Quality, private canvas: HTMLElement, private sound: Sound) { this.genesis = new Genesis(renderer, quality); }
 
   /** Makes everything ready, then plays, and resolves when the title page may come. */
@@ -25,7 +26,9 @@ export class Origins {
     const end = new Promise<void>((r) => { this.done = r; }); this.go('film'); this.ready = this.build().catch((e) => { console.warn('The first cells could not be shown.', e); this.finish(); }); await end;
   }
   /** The level is made while the film runs. */
-  private async build(): Promise<void> { const c = await CellView.make(this.renderer, this.quality); if (this.act === 'over') { c.dispose(); return; } await c.warm(this.game); this.cells = c; }
+  private async build(): Promise<void> { const c = await CellView.make(this.renderer, this.quality); if (this.act === 'over') { c.dispose(); return; } await c.warm(this.game); this.cells = c; void this.later(); }
+  /** The looks from close by come much later, so they are made while the level is played. Without them the years are seen from space. */
+  private async later(): Promise<void> { try { while (this.act === 'film') await new Promise((r) => setTimeout(r, 200)); if (this.act === 'over') return; const g = await Glimpse.make(this.renderer, this.quality); if ((this.act as Act) === 'over') g.dispose(); else this.glimpse = g; } catch (e) { console.warn('The looks from close by could not be made.', e); } }
   private listen(): void {
     const o = { signal: this.off.signal }; $('oskip').onclick = () => this.skip(); $('oall').onclick = () => this.finish(); $('onext').onclick = () => this.finish(); $('osound').onclick = () => { if (this.heard) this.sound.toggle(); this.hear(); $('osound').setAttribute('aria-pressed', String(!this.sound.muted)); if (this.act === 'cells') this.canvas.focus(); };
     addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; const button = (e.target as HTMLElement).tagName === 'BUTTON'; this.hear(); if (e.code === 'KeyM') { $('osound').click(); return; } if (e.code === 'Escape' && !e.repeat) { if (this.act !== 'cells') this.skip(); return; } if (this.act !== 'cells') return; if (MOVE[e.code]) { e.preventDefault(); this.keys.add(e.code); this.hand = null; } if (e.code === 'Space' && !button) { e.preventDefault(); this.keys.add('Space'); } }, o);
@@ -44,7 +47,7 @@ export class Origins {
   /** On to the next part. */
   skip(): void { if (this.act === 'film') { this.veil(1, 0); this.go('cells'); } else if (this.act === 'cells') this.finish(); else if (this.act === 'years') this.go('real'); else this.finish(); }
   finish(): void { if (this.act === 'over') return; this.act = 'over'; this.off.abort(); this.sound.rumble(0); this.sound.wind(0); $('oskip').hidden = false; document.body.classList.remove('origins', 'begun', 'ofilm', 'ocells', 'oyears', 'oreal'); this.done(); }
-  dispose(): void { this.genesis.dispose(); this.cells?.dispose(); }
+  dispose(): void { this.genesis.dispose(); this.cells?.dispose(); this.glimpse?.dispose(); }
 
   private say(when: string, text: string): void { if (text === this.said && $('owhen').textContent === when) return; $('owhen').textContent = when; if (text === this.said) return; this.said = text; const e = $('owords'); e.classList.remove('on'); void e.offsetWidth; e.textContent = text; e.classList.toggle('on', !!text); }
   private veil(to: number, seconds: number): void { const s = $('oveil').style; s.transition = seconds ? `opacity ${seconds}s` : 'none'; s.opacity = String(to); void $('oveil').offsetWidth; }
@@ -61,7 +64,7 @@ export class Origins {
     if (this.act === 'film') {
       this.genesis.set('film', t); const w = FILM_WORDS.filter(([at]) => at <= t).pop(); this.say(w?.[1] ?? '', w?.[2] ?? ''); this.sound.rumble(this.genesis.roar); if (t < FILM - 1.4) this.veil(0, 0); else this.veil(smooth(FILM - 1.4, FILM - 0.1, t), 0); if (t >= FILM) this.go('cells');
     } else if (this.act === 'years') {
-      this.genesis.set('years', t); const w = YEARS_WORDS.filter(([at]) => at <= t).pop(); this.say(said(yearAt(t)), w?.[1] ?? ''); [...$('ofirst').children].forEach((e, i) => e.classList.toggle('on', t >= FIRST[i][0])); if (t >= YEARS) this.go('real');
+      this.genesis.set('years', t); this.closeup(t, dt); const w = YEARS_WORDS.filter(([at]) => at <= t).pop(); this.say(said(yearAt(t)), w?.[1] ?? ''); [...$('ofirst').children].forEach((e, i) => e.classList.toggle('on', t >= FIRST[i][0])); if (t >= YEARS) this.go('real');
     } else if (this.act === 'real') this.genesis.set('years', YEARS + t);
     else if (this.act === 'cells') this.live(dt);
     this.sound.update(dt, { digging: 0, swimming: this.act === 'cells' ? Math.min(0.6, Math.hypot(this.game.me.vx, this.game.me.vy) / 20) : 0, threat: 0, size: 1 });
@@ -79,5 +82,11 @@ export class Origins {
     if (this.told > 0 && (this.told -= dt) <= 0) this.tip('', 0);
     const k = g.task; $('otask').textContent = k.text; $('ocount').textContent = k.count; $('opart').style.transform = `scaleX(${k.part})`; $('olevel').classList.toggle('ready', k.ready); const ask = g.step === 2 && k.ready; if (ask !== this.split) { this.split = ask; $('osplit').hidden = !ask; } this.cells.update(dt, g, s);
   }
-  render(): void { if (this.act === 'cells') this.cells?.render(); else this.genesis.render(); }
+  /** Goes down to the sea floor, or into the water, and back out to space. A short dark moment lies between. */
+  private closeup(t: number, dt: number): void {
+    const l = LOOKS.find(([from, to]) => t >= from && t < to), what = l && (l[2] === 'pair' ? this.cells : this.glimpse) ? l[2] : null; this.look = what;
+    if (t > 1.6) { const near = Math.min(...LOOKS.filter(([, , w]) => w === 'pair' ? this.cells : this.glimpse).flatMap(([a, b]) => [Math.abs(t - a), Math.abs(t - b)]), 9); this.veil(1 - smooth(0.05, 0.45, near), 0); }
+    if (what === 'pair') this.cells!.pair(t - l![0], dt); else if (what) this.glimpse!.set(what, t - l![0], dt);
+  }
+  render(): void { if (this.act === 'cells') this.cells?.render(); else if (this.act === 'years' && this.look) { if (this.look === 'pair') this.cells!.render(); else this.glimpse!.render(); } else this.genesis.render(); }
 }
