@@ -137,6 +137,17 @@ export class Flood {
     for (const p of this.prey) this.swim(p, dt); this.other(dt); this.arm.update(dt, this.level, { x: me.x, y: me.y, z: me.z, L: me.L, speed: me.speed, seen: false, hidden: true, safe: true });
     const told = hunter.update(dt, { x: me.x, z: me.z, L: me.L, seen: life.alive && life.grace <= 0 && !this.calm && playing, speed: me.speed }, this.prey, this.bed, this.level); if (told === 'bite') { const b = life.bite(); if (b !== 'safe') { this.news.push(b); const a = hunter.yaw + 0.9; me.x += Math.sin(a) * 24; me.z += Math.cos(a) * 24; if (life.alive && this.size === 0) { life.die(); this.news.push('dead'); } } } else if (told) this.news.push(told);
   }
+  /**
+   * The same river for a player who is another animal. `me` is then only a mark for where the player is, so that everything here keeps clear of it.
+   * The water, the fish, the hunter, the other Ichthyostega and the side arm live on by the same rules. Set `goal` to move the water.
+   */
+  welcome(level = LOW): void { const { hunter: h } = this; this.life.stage = 2; this.life.length = this.life.now.length; this.begin(); this.level = this.goal = level; h.off = 1e9; h.bold = false; h.reach = 75; this.arm.lurker.off = 12; this.news.length = 0; }
+  /** Returns what the Holoptychius of the side arm does about the player. */
+  host(dt: number, g: { x: number; y: number; z: number; L: number; yaw: number; speed: number }, arm: Partial<{ seen: boolean; soft: boolean; hidden: boolean; safe: boolean }> = {}): ReturnType<Arm['update']> {
+    const { me, hunter } = this; this.clock += dt; this.level += clamp(this.goal - this.level, -dt * (this.level > 8 ? 2.1 : 0.9), dt * 5); Object.assign(me, { x: g.x, y: g.y, z: g.z, yaw: g.yaw, L: g.L, speed: g.speed, depth: this.depth(g.x, g.z), ashore: false, land: 0 });
+    for (const p of this.prey) this.swim(p, dt); this.other(dt); hunter.update(dt, { x: g.x, z: g.z, L: g.L, seen: false, speed: g.speed }, this.prey, this.bed, this.level); this.news.length = 0;
+    return this.arm.update(dt, this.level, { x: g.x, y: g.y, z: g.z, L: g.L, speed: g.speed, seen: false, soft: false, hidden: true, safe: true, ...arm });
+  }
   /** The first weeks: among the weed of the side arm, too small and too soft for the land. It creeps up on young fish, and keeps out of sight of the hunter there. */
   private nursery(dt: number, h: Hands): void {
     const { me, life, small: s, arm } = this; s.L = life.length; const creep = h.sink === true; s.pace = 1.5; s.update(dt, { ...h, rise: h.rise, dash: h.dash && !creep }, this.level, creep ? 0.55 : 1); s.z = clamp(s.z, armZ(clamp(s.x, -470, 470)) - 190, armZ(clamp(s.x, -470, 470)) + 190); s.x = Math.min(s.x, brink(s.z) + 60);
