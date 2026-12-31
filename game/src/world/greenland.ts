@@ -84,7 +84,7 @@ function tree(k: Kit, seed: number): Kit {
   return k;
 }
 /** A trunk that the flood brought down, with stubs of its branches. */
-function log(k: Kit, seed: number): Kit {
+export function log(k: Kit, seed: number): Kit {
   const r = rng(seed * 11 + 5), ridge = (u: number, v: number) => Math.sin(v * TAU * 11 + 2.2 * Math.sin(u * 19 + v * 6)) * 0.5 + 0.5, bark = (u: number, v: number): P3 => mix3([0.03, 0.021, 0.014], [0.17, 0.12, 0.08], ridge(u, v) ** 1.4 * (0.65 + 0.35 * Math.sin(u * 13 + v * 9))), wide = (t: number, v: number) => 0.044 * (1 - 0.45 * t) * (1 + 0.5 * Math.exp(-t * 13)) * (1 + 0.075 * (ridge(t, v) - 0.5)) * (1 + 0.05 * Math.sin(t * 17));
   // Lying half sunk, slightly bent, with one end torn to splinters and the other a broken stump of roots.
   const mid = (t: number): P3 => [0.03 * Math.sin(t * 3.4 + seed), 0.018 + 0.014 * t, t - 0.5]; k.surface(34, 44, (u, v) => { const c = mid(u), a = v * TAU, w = wide(u, v), torn = u > 0.94 ? 0.05 * (0.5 + 0.5 * Math.sin(v * TAU * 5 + seed)) * ((u - 0.94) / 0.06) : u < 0.04 ? -0.03 * (0.5 + 0.5 * Math.sin(v * TAU * 4)) * (1 - u / 0.04) : 0; return [c[0] + Math.cos(a) * w, c[1] + Math.sin(a) * w, c[2] + torn]; }, { color: bark });
