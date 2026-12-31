@@ -13,6 +13,7 @@ import { lean, Lying, plain, threads, tuft, type Spot } from './orsten.ts';
 import type { Danger } from './shoal.ts';
 import { Solids } from './solid.ts';
 import { maskTexture, mudTexture } from './textures.ts';
+import { hollow, settled } from './wet.ts';
 import type { Floor, Terrain } from './terrain.ts';
 
 /** Ripples that waves left in the mud near the river, and none farther out. */
@@ -30,7 +31,7 @@ function silt(size: number): THREE.MeshStandardNodeMaterial {
   const far = smoothstep(-130, 150, positionWorld.x.add(big.r.sub(0.5).mul(150))), dug = smoothstep(0.12, 0.9, attribute('dug', 'float')), crest = attribute('cover', 'float'), tone = a.a.mul(0.45).add(b.a.mul(0.3)).add(big.g.mul(0.4));
   const gold = mix(vec3(0.115, 0.082, 0.042), vec3(0.36, 0.265, 0.145), smoothstep(0.3, 0.9, tone)).mul(crest.mul(0.62).add(0.62)), algae = smoothstep(0.52, 0.76, mid.r.add(a.a.sub(0.5).mul(0.4))).mul(0.5), near = mix(gold, gold.mul(vec3(0.62, 0.82, 0.4)), algae);
   const grey = mix(vec3(0.05, 0.056, 0.046), vec3(0.185, 0.19, 0.15), smoothstep(0.3, 0.9, tone)), film = smoothstep(0.4, 0.66, mid.g.add(b.a.sub(0.5).mul(0.35))), deep = mix(grey, grey.mul(vec3(0.42, 0.4, 0.42)), film.mul(0.7)), under = mix(mix(vec3(0.06, 0.052, 0.04), vec3(0.13, 0.11, 0.08), a.a), vec3(0.03, 0.032, 0.034), far);
-  m.colorNode = vec4(mix(mix(near, deep, far), under, dug), 1); m.roughnessNode = mix(float(0.94), float(0.8), dug); m.metalness = 0;
+  m.colorNode = vec4(mix(mix(near, deep, far), under, dug).mul(hollow(a.b)).mul(hollow(b.b, 0.7)), 1); m.roughnessNode = mix(float(0.94), float(0.8), dug); m.metalness = 0;
   const bump = a.xy.sub(0.5).mul(0.95).add(b.xy.sub(0.5).yx.mul(0.85)).add(c.xy.sub(0.5).mul(0.6)).mul(dug.mul(0.6).add(0.85)); m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
 }
 export const DELTA_FLOOR: Floor = { size: 480, cells: 560, deep: 1.6, heap: 0.9, height, material: silt, cover: (x, z) => clamp(0.5 + ripples(x, z) * 0.9), span: 5400, coarse: 16 };
@@ -103,7 +104,7 @@ export function buildChengjiang(terrain: Terrain, density: number, _tex: number,
   const strew = (count: number, side: -1 | 1, size: () => number, tilt: number, sink: number, bunch = 0): Spot[] => { const list: Spot[] = []; let cx = 0, cz = 0; for (let i = 0; i < count * 4 && list.length < count; i++) { if (!bunch || i % bunch === 0) { const a = rand() * 6.283, r = Math.sqrt(rand()) * (rand() < 0.55 ? 820 : 2300); cx = Math.cos(a) * r; cz = Math.sin(a) * r; if (rand() > (side < 0 ? 1 - dimness(cx) : dimness(cx))) { if (bunch) i += bunch - 1; continue; } } const s = size(), q = bunch ? 5 + rand() * 13 : 0, b = rand() * 6.283, x = cx + Math.cos(b) * q, z = cz + Math.sin(b) * q; list.push({ x, z, size: s, yaw: rand() * 6.283, tilt: (rand() - 0.5) * tilt, sink: s * sink }); } return list; };
   // Sponges, only in the calm half, in loose stands.
   const stems = strew(1150, 1, () => 4 + rand() * 7, 0.22, 0.02, 7); for (const s of stems) { const y = terrain.height(s.x, s.z), r = s.size * 0.06; obstacles.push({ x: s.x, z: s.z, r, wide: r, h: s.size, top: y + s.size, slim: true }); solids.add(s.x, s.z, [0.1, 0.35, 0.6, 0.85].flatMap((t) => [s.x, y + s.size * t, s.z, r])); }
-  const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.62, side: THREE.DoubleSide }), tint = (attribute('tint', 'vec4') as any).xyz, glow = float(1); skin.colorNode = vec4(tint.mul(glow), 1); skin.emissiveNode = tint.mul(0.055);
+  const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.62, side: THREE.DoubleSide }), tint = (attribute('tint', 'vec4') as any).xyz; skin.colorNode = vec4(settled(tint, [0.2, 0.17, 0.11], 0.6, 7), 1); skin.emissiveNode = tint.mul(0.03);
   const things: Lying[] = [-0.05, 0.05, 0.14].map((bend, i) => new Lying(terrain, plain(leptomitus(new Kit(low ? 0.6 : 0.9), bend)), skin, many(150), stems.filter((_, n) => n % 3 === i)));
   // Threads of algae near the river.
   const weeds = strew(900, -1, () => 3 + rand() ** 2 * 8, 0.1, 0, 5); for (const i of [0, 1]) things.push(new Lying(terrain, tuft(31 + i, low ? 14 : 26), threads(), many(170), weeds.filter((_, n) => n % 2 === i), !low));

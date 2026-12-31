@@ -16,6 +16,7 @@ import type { Local } from './community.ts';
 import type { Ground } from '../creature/walker.ts';
 import type { Terrain } from './terrain.ts';
 import { cuticleTexture, spongeTexture } from './textures.ts';
+import { HIDE, hollow, settled } from './wet.ts';
 
 /** The empty nautiloid shells that lie about, for whoever comes near. */
 export interface Lying { x: number; z: number }
@@ -54,16 +55,22 @@ export const plump = () => mergeGeometries([1, -1].map((side) => { const g = ski
   const a = v * Math.PI, c = Math.cos(a), s = Math.sin(a), R = 1 / Math.pow(Math.pow(Math.abs(c) / 0.5, 3) + Math.pow(Math.abs(s) / 0.72, 3), 1 / 3), r = R * u, fold = Math.exp(-((c * r / 0.13) ** 2)) * u * u * 0.11, rib = 0.02 * Math.cos(a * 26) * u;
   return [c * r, side * 0.31 * Math.sqrt(Math.max(0, 1 - u ** 2.4)) * (0.75 + 0.25 * s) + fold + rib + 0.12, s * r - 0.34];
 }); if (side < 0) { g.index!.array.reverse(); g.computeVertexNormals(); } return g; }));
-/** A broken twig of a moss animal. */
-export const scrap = (seed: number) => { const rand = rng(seed), g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.5, 0, 0], [-0.1, 0.05 * rand(), 0.09], [0.3, 0.03, -0.03], [0.52, 0.08, 0.1]].map((p) => new THREE.Vector3(...p as [number, number, number]))), 7, 0.075, 6); g.translate(0, 0.05, 0); return g; };
+/** A broken twig of a moss animal: knobbly, a little thicker at one end, and closed where it snapped. */
+export const scrap = (seed: number) => {
+  const rand = rng(seed), way = new THREE.CatmullRomCurve3([[-0.5, 0, 0], [-0.1, 0.05 * rand(), 0.09], [0.3, 0.03, -0.03], [0.52, 0.08, 0.1]].map((p) => new THREE.Vector3(...p as [number, number, number]))), n = 10, sides = 7, g = new THREE.TubeGeometry(way, n, 0.075, sides), p = g.attributes.position as THREE.BufferAttribute, c = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let i = 0; i <= n; i++) { way.getPointAt(i / n, c); for (let k = 0; k <= sides; k++) { const j = i * (sides + 1) + k, a = (k % sides) * 2.4 + i * 1.7 + seed; v.fromBufferAttribute(p, j).sub(c).multiplyScalar(i === 0 || i === n ? 0.05 : (1.18 - 0.4 * (i / n)) * (1 + 0.2 * Math.sin(a) + 0.13 * Math.sin(a * 2.7)) * (i === 1 || i === n - 1 ? 0.9 : 1)).add(c); p.setXYZ(j, v.x, v.y, v.z); } }
+  g.computeVertexNormals(); g.translate(0, 0.05, 0); return g;
+};
 /** The stem of a sea lily falls apart into rings like these. */
 export const ring = () => new THREE.CylinderGeometry(0.5, 0.5, 0.42, 12, 1).translate(0, 0.2, 0);
 
+/** What settles on things in Ohio: pale lime mud. */
+const MUD: Paint = [0.27, 0.245, 0.185];
 /** Fine ribs that spread from the hinge, growth lines across them, and bone, grey and rust from shell to shell. */
 export function shellMaterial(ribs: number): THREE.Material {
-  const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, clearcoat: 0.35, clearcoatRoughness: 0.4 }), h = hash(instanceIndex), k = hash(instanceIndex.add(91)), at = uv();
-  const rib = sin(at.y.mul(3.1416 * ribs)), grow = sin(at.x.mul(at.x).mul(47)).mul(0.5).add(0.5), bone = mix(mix(vec3(0.62, 0.54, 0.4), vec3(0.27, 0.25, 0.22), smoothstep(0.35, 0.75, h)), vec3(0.42, 0.24, 0.13), smoothstep(0.8, 0.95, h)).mul(k.mul(0.5).add(0.65));
-  const fine = smoothstep(0.05, 0.3, at.x); m.colorNode = vec4(bone.mul(rib.mul(0.14).mul(fine).add(0.9)).mul(grow.mul(0.18).add(0.86)), 1); m.roughnessNode = k.mul(0.25).add(0.45);
+  const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, ior: HIDE }), h = hash(instanceIndex), k = hash(instanceIndex.add(91)), at = uv();
+  const rib = sin(at.y.mul(3.1416 * ribs)), grow = smoothstep(0.55, 1, sin(at.x.mul(at.x).mul(31).add(sin(at.x.mul(17).add(k.mul(40))).mul(1.3)))).oneMinus(), bone = mix(mix(vec3(0.62, 0.54, 0.4), vec3(0.27, 0.25, 0.22), smoothstep(0.35, 0.75, h)), vec3(0.34, 0.22, 0.135), smoothstep(0.8, 0.95, h)).mul(k.mul(0.5).add(0.65));
+  const fine = smoothstep(0.05, 0.3, at.x); m.colorNode = vec4(settled(bone.mul(rib.mul(0.2).mul(fine).add(0.88)).mul(grow.mul(0.22).add(0.82)), MUD, 0.72, 5), 1); m.roughnessNode = k.mul(0.25).add(0.45);
   m.normalNode = normalView.add(cameraViewMatrix.mul(vec4(cos(at.y.mul(3.1416 * ribs)).mul(0.28).mul(fine), 0, 0, 0)).xyz).normalize(); return m;
 }
 
@@ -241,10 +248,10 @@ function swaying(): THREE.Material {
 /** Moss animals: stony twigs covered in pinprick holes, each the home of one tiny animal. Their colours are guesses. */
 export function mossy(size: number, one: Paint, two: Paint): THREE.Material {
   const m = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.75 }), t = texture(spongeTexture(size), uv().mul(1.6)), root = attribute('root', 'vec4') as any, tip = attribute('tip', 'float') as any, base = mix(vec3(...one), vec3(...two), root.w), rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(2);
-  const c = mix(base.mul(mix(float(0.45), float(1.05), smoothstep(0.2, 0.75, t.a))), vec3(0.78, 0.66, 0.5), smoothstep(0.35, 1, tip).mul(0.75)); m.colorNode = vec4(c, 1); m.emissiveNode = c.mul(rim).mul(0.14);
+  const c = mix(base.mul(mix(float(0.45), float(1.05), smoothstep(0.2, 0.75, t.a))), vec3(0.78, 0.66, 0.5), smoothstep(0.35, 1, tip).mul(0.75)); m.colorNode = vec4(settled(c.mul(hollow(t.b)), MUD, 0.45, 9), 1); m.emissiveNode = c.mul(rim).mul(0.08);
   m.normalNode = normalView.add(cameraViewMatrix.mul(vec4(t.x.sub(0.5), 0, t.y.sub(0.5), 0)).xyz.mul(0.8)).normalize(); return m;
 }
-const stony = (size: number, scale: number) => { const m = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.6, clearcoat: 0.2, side: THREE.DoubleSide }), t = texture(cuticleTexture(size), uv().mul(vec2(scale, 3))); m.colorNode = vec4((attribute('color', 'vec3') as any).mul(t.a.mul(0.7).add(0.62)), 1); m.vertexColors = false; m.normalNode = normalView.add(cameraViewMatrix.mul(vec4(t.x.sub(0.5), 0, t.y.sub(0.5), 0)).xyz.mul(0.6)).normalize(); return m; };
+const stony = (size: number, scale: number) => { const m = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.6, ior: HIDE, side: THREE.DoubleSide }), t = texture(cuticleTexture(size), uv().mul(vec2(scale, 3))); m.colorNode = vec4(settled((attribute('color', 'vec3') as any).mul(t.a.mul(0.7).add(0.62)).mul(hollow(t.b, 0.7)), MUD, 0.7, 11), 1); m.vertexColors = false; m.normalNode = normalView.add(cameraViewMatrix.mul(vec4(t.x.sub(0.5), 0, t.y.sub(0.5), 0)).xyz.mul(0.6)).normalize(); return m; };
 
 interface Mound { x: number; z: number; wide: number; y: number; top: number; lumps: Float32Array }
 /** How high an animal steps for its `scale`, in cm: about 7.6 for a grown Isotelus of 37 cm (scale 3.7) and 1.3 for a young one of 4 cm. Lower corals, small domes and empty shells are walked over. */
@@ -298,7 +305,7 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
     for (let i = 0; i < 4; i++) { const [x, z] = beside(g, 95), k = 0.75 + rand() * 0.8; if (free(x, z, 3 * k)) put(corals[Math.floor(rand() * 2)], x, z, k, 0.1, 0.5); }
   }
 
-  const rib = shellMaterial(62), coarse = shellMaterial(17), twig = mossless(), many = (n: number) => Math.round(n * (0.35 + 0.65 * density));
+  const rib = shellMaterial(62), coarse = shellMaterial(17), twig = mossless(tex), many = (n: number) => Math.round(n * (0.35 + 0.65 * density));
   const litter = new Litter(terrain, [
     { shape: valve(), material: rib, many: many(210), size: (r) => 1.7 + r() ** 1.5 * 2.7, tilt: 0.5, sink: 0.04, range: 330, even: 0.05 },
     { shape: valve(0.45), material: rib, many: many(260), size: (r) => 1.3 + r() * 2.6, tilt: 0.7, sink: 0.05, range: 210, even: 0.07 },
@@ -315,5 +322,8 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
   } };
 }
 const mergeScraps = () => mergeGeometries([scrap(3), scrap(5).rotateY(0.9).scale(0.5, 0.9, 0.5).translate(0.12, 0, 0.16)]);
-/** Dead twigs and stem rings: bleached, or stained by the mud. */
-function mossless(): THREE.Material { const m = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.colorNode = vec4(mix(vec3(0.5, 0.44, 0.33), vec3(0.24, 0.2, 0.155), hash(instanceIndex.add(17))), 1); return m; }
+/** Dead twigs and stem rings, full of the pinholes where their animals lived: bleached, or stained by the mud, and half silted up. */
+function mossless(size: number): THREE.Material {
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, side: THREE.DoubleSide }), t = texture(spongeTexture(size), uv().mul(vec2(1.4, 0.5))), bone = mix(vec3(0.42, 0.36, 0.26), vec3(0.2, 0.165, 0.125), hash(instanceIndex.add(17)));
+  m.colorNode = vec4(settled(bone.mul(hollow(t.b, 1.5)).mul(t.a.mul(0.8).add(0.55)), MUD, 0.8, 4), 1); m.normalNode = normalView.add(cameraViewMatrix.mul(vec4(t.x.sub(0.5), 0, t.y.sub(0.5), 0)).xyz.mul(0.9)).normalize(); return m;
+}
