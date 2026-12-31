@@ -17,6 +17,9 @@ import { Descent } from './ui/descent.ts';
 import { Shrink } from './ui/shrink.ts';
 import { Timeline } from './ui/timeline.ts';
 import { PLACES } from './data/places.ts';
+import { AFTER, BLOOM, rising } from './data/tours.ts';
+import { Teller } from './ui/teller.ts';
+import type { Flourish } from './ui/flourish.ts';
 import { Apart } from './world/apart.ts';
 import { Naturalist } from './game/naturalist.ts';
 import { PRESETS, View, type Quality } from './core/view.ts';
@@ -56,12 +59,12 @@ async function main(): Promise<void> {
   // The title is the Earth through time, and the sea is only built once a place is chosen. An address that names a period goes straight to its sea.
   let title: Timeline | null = null, era = chosenPeriod(saved.period); const home = () => Object.entries(PLACES).find(([, p]) => p.level === era)![0];
   /** Another place is another sea, so the page starts afresh and only ever holds one of them. */
-  let keep = () => { /* nothing to save yet */ }; const travel = (id: string) => { if (PLACES[id].level === era) return; keep(); const to = new URL(location.href); for (const k of ['period', 'straight']) to.searchParams.delete(k); to.searchParams.set('place', id); location.href = to.href; };
+  let keep = () => { /* nothing to save yet */ }; const travel = (id: string, from = '') => { if (PLACES[id].level === era) return; keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from']) to.searchParams.delete(k); to.searchParams.set('place', id); if (from) to.searchParams.set('from', from); location.href = to.href; };
   if (params.has('title') || !(params.has('period') || params.has('straight') || manual)) {
     const t = title = new Timeline(renderer, quality, canvas), named = params.get('place') ?? '', pick = Object.hasOwn(PLACES, named); (window as any).primordial = { title }; space(true);
     const picked = new Promise<string>((r) => { t.onChoose = r; }); await t.begin(pick ? named : home(), pick ? 'pick' : 'sweep');
     let then = performance.now(); if (!manual) renderer.setAnimationLoop((now: number) => { const real = now - then; then = now; t.update(Math.min(0.05, real / 1000)); t.render(); ease(real); });
-    era = PLACES[pick ? named : await picked].level; t.onChoose = travel;
+    era = PLACES[pick ? named : await picked].level; t.onChoose = (id) => travel(id);
   }
   const period = await PERIODS[era].load(); $('where').textContent = `${period.where}, about ${PERIODS[era].ago}`; $('calm').hidden = !period.calm;
   $('choose').innerHTML = Object.entries(period.kinds).map(([id, k]) => `<button data-id="${id}"><b><i>${k.name}</i></b><span>${k.blurb}</span><small></small></button>`).join('');
@@ -161,9 +164,13 @@ async function main(): Promise<void> {
   const descent = new Descent(renderer, quality); let flown = params.has('straight');
   descent.onHeight = (km) => sound.wind(km > 60 ? 0.02 : 0.9 / (1 + km / 9));
   const shrink = new Shrink(renderer, quality, () => scene.environment); let adrift = false;
+  const teller = new Teller(); let blooming: Flourish | null = null, bloomed = 0, bloomOver = () => { /* set while it plays */ };
+  /** The globe of the title, made when it is first needed. */
+  const earth = () => { if (!title) { title = new Timeline(renderer, quality, canvas); title.onChoose = (id) => travel(id); } return title; };
   const tick = (dt: number) => {
     if (descent.running) { descent.update(dt); return; }
     if (shrink.running) { shrink.update(dt); return; }
+    if (blooming) { bloomed += dt; const { long, age, words } = BLOOM, part = Math.min(1, bloomed / long); blooming.set(part); teller.tell(age[0] + (age[1] - age[0]) * part, words, bloomed); if (part >= 1) bloomOver(); return; }
     if (title?.showing) { title.update(dt); return; }
     if (halted) { sound.update(dt, { digging: 0, swimming: 0, threat: 0, size: 1 }); return; }
     step = dt;
@@ -173,7 +180,7 @@ async function main(): Promise<void> {
     const at = play.view, scale = at.scale; Object.assign(Flock.eye, { x: camera.position.x, y: camera.position.y, z: camera.position.z }); community.update(dt, at.position, [...play.dangers, ...(ending?.danger ?? []), { ...Flock.eye, speed: 0, reach: 3 + scale * 3 }], play.roam.near, play.roam.far, play.roam.edge); if (!ending?.running) apart.update(dt, bodies(), height); if (controls.enabled && play.life.alive && !ending?.running) naturalist.update(dt, at.position, scale, play.id); controls.scale = view.scale.value = snow.scale.value = scale;
     const edge = (play.roam.edge > period.near.edge ? period.far : period.near).edge, out = Math.hypot(at.position.x, at.position.z) / edge; if (out < 1 - REACH) adrift = false; else if (!adrift && out > 1 - REACH * 0.6 && controls.enabled && !ending?.running) { adrift = true; hud.tip('The current is strong out here, and carries you back. Turn round to find more life.', 5); }
     terrain.follow(at.position.x, at.position.z); controls.update(dt, camera, at.position, at.yaw, Math.hypot(input.x, input.z) > 0.05, terrain, growth.obstacles);
-    const sky = growth.weather?.(); if (sky) { water.cloud(sky.murk, sky.dark, sky.warm); snow.flow.value.y -= (sky.fall ?? 0) * dt; sound.rumble(sky.roar); silt.wind.x = sky.x; silt.wind.z = sky.z; snow.flow.value.x += sky.x * dt; snow.flow.value.z += sky.z * dt; }
+    const sky = growth.weather?.(); if (sky) { if (!ending?.running) water.cloud(sky.murk, sky.dark, sky.warm); snow.flow.value.y -= (sky.fall ?? 0) * dt; sound.rumble(sky.roar); silt.wind.x = sky.x; silt.wind.z = sky.z; snow.flow.value.x += sky.x * dt; snow.flow.value.z += sky.z * dt; }
     water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); growth.update(camera.position, at);
     ending?.update(dt, camera); hud.flag('end', 'show', !!ending && play.life.adult && play.life.alive && !ending.running);
     // The way to food, until it has eaten twice, and the way to the river. Straight ahead of the camera is 0.
@@ -191,15 +198,27 @@ async function main(): Promise<void> {
   await progress('', 1); document.body.classList.add('ready');
   let diving = false; const dive = async () => { diving = true; sound.start(); await descent.prepare(period.place).catch(() => { /* play says so */ }); space(true); await descent.play(period.place); if (period.tiny) { const l = play.life; await shrink.prepare(period.tiny(play.id, l.stage), l.now.length / 10, PLACES[period.place].water); await shrink.play(); } title?.close(); space(false); flown = true; seen.add(period.place); store(); sound.wind(0); controls.sink = 1; diving = false; };
   const enter = () => { document.body.classList.add('playing'); controls.enabled = true; const m = play.life.eaten < 2 ? play.forage() : null, p = play.player.position; if (m) controls.turnTo(Math.atan2(m.x - p.x, m.z - p.z)); journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };
-  $('start').onclick = async () => { if (diving || descent.busy) return; const l = play.life; if (!flown && (!seen.has(period.place) || !(l.stage > 0 || l.eaten > 0))) { await dive(); l.grace = Math.max(l.grace, 8); } else if (title?.showing) { diving = true; await descent.wash(period.place); title.close(); space(false); diving = false; } enter(); }; // nothing bites while the camera sinks
+  $('start').onclick = async () => { if (diving || descent.busy) return; const l = play.life; if (from) { sound.start(); await cross(); flown = false; seen.delete(period.place); l.grace = Math.max(l.grace, 8); await dive(); document.body.classList.remove('crossing'); } else if (!flown && (!seen.has(period.place) || !(l.stage > 0 || l.eaten > 0))) { await dive(); l.grace = Math.max(l.grace, 8); } else if (title?.showing) { diving = true; await descent.wash(period.place); title.close(); space(false); diving = false; } enter(); }; // nothing bites while the camera sinks
   $('journey').onclick = async () => { if (!diving && !descent.busy) { await dive(); $('journey').focus(); } };
+  /** The way here from the Cambrian: the Earth through time, then a sea floor that fills with life. It leads into the way down. */
+  let from = era === 'ordovician' ? params.get('from') ?? '' : ''; if (!Object.hasOwn(PLACES, from) || PLACES[from].million <= PLACES[period.place].million) from = '';
+  const cross = async () => {
+    diving = true; $('start').textContent = 'One moment'; await breathe(); const body = document.body.classList, f = period.flourish?.(renderer, quality, () => scene.environment); await f?.prepare();
+    space(true); const whole = await earth().tour(rising(PLACES[from].million), teller); body.add('crossing'); space(false);
+    if (whole && f) { bloomed = 0; await new Promise<void>((r) => { bloomOver = r; teller.begin(r); blooming = f; }); teller.end(); }
+    await descent.prepare(period.place).catch(() => { /* the way down says so */ }); blooming = null; from = ''; const to = new URL(location.href); to.searchParams.delete('from'); history.replaceState(null, '', to); describe(); diving = false;
+  };
+  // What a fossil leads on to: the next period, or what became of this one.
+  const onward = $('onward'); let telling = false;
+  if (era === 'ordovician') { onward.hidden = false; onward.textContent = 'What came next'; onward.onclick = async () => { if (telling) return; telling = true; space(true); try { await earth().tour(AFTER, teller); } finally { space(false); telling = false; } onward.focus({ preventScroll: true }); }; }
+  else if (ending) { onward.hidden = false; onward.textContent = 'Go on to the Ordovician'; onward.onclick = () => travel('ohio', period.place); }
   // Back out to the whole Earth.
-  keep = store;
-  $('back').onclick = async () => { if (diving || descent.busy) return; if (title) { space(true); title.open(''); } else { title = new Timeline(renderer, quality, canvas); title.onChoose = travel; space(true); await title.begin(period.place, 'look'); } $('when').focus({ preventScroll: true }); };
+  keep = store; let roamed = !!title;
+  $('back').onclick = async () => { if (diving || descent.busy) return; if (title && roamed) { space(true); title.open(''); } else { title = earth(); roamed = true; space(true); await title.begin(period.place, 'look'); } $('when').focus({ preventScroll: true }); };
   void descent.prepare(period.place).catch(() => { /* Start tries again */ });
   $('change').onclick = () => { pause(false); store(); play.leave(); controls.enabled = false; document.body.classList.remove('playing', 'card'); if (!play.life.alive) play.begin(); $('fresh').hidden = false; describe(); $('start').focus(); };
 
-  const draw = (dt: number) => { if (descent.running) descent.render(); else if (shrink.running) shrink.render(); else if (title?.showing) title.render(); else if (ending?.inRock) ending.render(dt); else if (ending?.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };
+  const draw = (dt: number) => { if (descent.running) descent.render(); else if (shrink.running) shrink.render(); else if (blooming) blooming.render(); else if (title?.showing) title.render(); else if (ending?.inRock) ending.render(dt); else if (ending?.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };
   let last = performance.now();
   const frame = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000), real = now - last; last = now; tick(dt); draw(dt);

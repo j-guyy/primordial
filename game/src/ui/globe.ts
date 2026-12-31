@@ -31,7 +31,7 @@ export class Globe {
   private at = uniform(new THREE.Vector3()); private high = uniform(20000); private right = uniform(new THREE.Vector3()); private up = uniform(new THREE.Vector3()); private ahead = uniform(new THREE.Vector3());
   private east = uniform(new THREE.Vector3()); private zenith = uniform(new THREE.Vector3()); private south = uniform(new THREE.Vector3());
   readonly sun = uniform(new THREE.Vector3(0.5, 0.7, 0.4).normalize()); /** How strongly today's coastline is drawn, 0 to 1. */ readonly trace = uniform(0); /** Depth of the water around the spot, in metres, or 0 to follow the map. */ readonly depth = uniform(0);
-  /** The poleward latitude, in degrees, from which land is under ice in the south and in the north; 95 for none. */ readonly ice = uniform(new THREE.Vector2(95, 95)); /** How much of the cloud is drawn, 0 to 1. */ readonly cover = uniform(1); /** How far `depth` is trusted, 0 to 1. */ readonly sure = uniform(1);
+  /** The poleward latitude, in degrees, from which land is under ice in the south and in the north; 95 for none. */ readonly ice = uniform(new THREE.Vector2(95, 95)); /** How much of the cloud is drawn, 0 to 1. */ readonly cover = uniform(1); /** How many metres the sea has fallen below the map. */ readonly fall = uniform(0); /** How far `depth` is trusted, 0 to 1. */ readonly sure = uniform(1);
   readonly map: any; /** For a wide globe, the next map in time, and how far towards it we are. */ readonly later: any; readonly blend = uniform(0); private mesh: THREE.Mesh; private look = new THREE.Vector3(); private shift: [number, number] = [0, 0];
 
   constructor(private renderer: THREE.WebGPURenderer, detail: 'high' | 'low', wide = false) {
@@ -61,7 +61,7 @@ export class Globe {
       const seen = read(st).toVar();
       const rough = both(p, (g) => { const r = n2(g.div(1500)).r.sub(0.5).add(n2(g.div(330)).g.sub(0.5).mul(0.6)).add(n2(g.div(70)).r.sub(0.5).mul(0.35)); return wide ? r : r.add(n2(g.div(13)).g.sub(0.5).mul(0.2)); }).toVar();
       const calm = smoothstep(40, 420, length(g)), known = smoothstep(1000, 80, length(g).add(n2(g.div(1300)).g.sub(0.5).mul(900))).mul(this.depth.greaterThan(0).select(this.sure, float(0))), base = mix(metres(seen.r), this.depth.negate(), known).toVar();
-      const h = base.add(rough.mul(min(abs(base).mul(0.75).add(60), 900)).mul(calm)).toVar();
+      const h = base.add(rough.mul(min(abs(base).mul(0.75).add(60), 900)).mul(calm)).add(this.fall).toVar();
       const dx = vec2(1 / 2048, 0), dy = vec2(0, 1 / 1024), slope = vec2(read(st.add(dx)).r.sub(read(st.sub(dx)).r), read(st.add(dy)).r.sub(read(st.sub(dy)).r));
       const fine = both(p, (g) => n2(g.div(330)).ba.sub(0.5).add(n2(g.div(70)).ba.sub(0.5))).toVar();
       const land = smoothstep(-4, 6, h).toVar();

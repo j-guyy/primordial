@@ -4,19 +4,22 @@ import type { Chapter, Sea } from './chapter.ts';
 import type { Danger } from '../world/shoal.ts';
 import type { Water } from '../world/water.ts';
 import { Mudflow } from '../world/mudflow.ts';
+import { Blanket } from '../world/blanket.ts';
 import { FossilScene, type Remains } from '../ui/fossil.ts';
 import { $ } from '../ui/hud.ts';
 import { BURIAL_NOTES, PLACE, PLACE_SOURCE, REMAINS } from '../data/burial.ts';
 import type { Note } from '../data/creatures.ts';
 import type { Life } from './life.ts';
 import { note } from '../ui/guide.ts';
+import type { Storm } from '../world/storm.ts';
 import { clamp } from '../core/noise.ts';
 
 type Fossil = Remains;
 /** What is said and shown at the end of a life, which differs from place to place. */
 export interface Story {
   /** The way down the slope. */ heading: number; first: string; flow: string; epoch(part: number): string; dateText(part: number): string;
-  remains: Record<string, { name: string; note: Note }>; notes: Note[]; place: string; source: [string, string]; fine: string; told(r: Fossil, life: Life): string;
+  remains: Record<string, { name: string; note: Note }>; notes: Note[]; place: string; source: [string, string]; fine: string; /** Said while mud settles over the animal. */ under?: string;
+  /** The mud comes out of a storm: it darkens the sea and then settles from above, instead of flowing down a slope. */ storm?: boolean; told(r: Fossil, life: Life): string;
 }
 const many = (count: number, one: string, more: string) => `${count} ${count === 1 ? one : more}`;
 /** From the foot of the escarpment towards the open basin. */
@@ -25,11 +28,12 @@ const BURGESS_STORY: Story = {
   fine: 'Most animals left no fossil at all. Yours is made from the animal you played, so its place in the rock is our invention.',
   told: (r, life) => `${r.id === 'olenoides' ? `You ate ${many(life.eaten, 'worm', 'worms')}` : r.id === 'pikaia' ? `You took ${many(life.eaten, 'mouthful', 'mouthfuls')} of food` : `You made ${many(life.eaten, 'catch', 'catches')}`} and died ${many(life.deaths, 'time', 'times')} on the way here.${r.id === 'olenoides' && r.scar > 0 ? ' The gap in your shell is still there, where <i>Sidneyia</i> bit you.' : ''}`,
 };
+/** How long the last storm gathers before the mud comes down, and how long the mud takes to cover the animal. */ const GATHER = 8.5, SETTLE = 5;
 const STEADY = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Runs the end of a life: the mudflow in the sea, the years in the dark, and the fossil in the rock. */
 export class Ending {
-  readonly burial = new Burial(); private flow: Mudflow | null = null; private fossil: FossilScene | null = null; private ready = false; private from = new THREE.Vector3(); private album = false; private chapter: Chapter<any> | null = null; private clock = 0; private said = ''; private cracked = false;
+  readonly burial = new Burial(); private flow: Mudflow | null = null; private blanket: Blanket | null = null; private fossil: FossilScene | null = null; private ready = false; private from = new THREE.Vector3(); private album = false; private chapter: Chapter<any> | null = null; private clock = 0; private said = ''; private cracked = false; private heading = 0;
   /** `over`: the player wants a new life. `back`: they go on with this one. */
   onOver: () => void = () => {}; onBack: () => void = () => {}; onFound: (r: Remains) => void = () => {};
 
@@ -43,8 +47,8 @@ export class Ending {
   get inDark(): boolean { return this.burial.act === 'years'; }
 
   begin(chapter: Chapter<any>): void {
-    if (this.running) return; this.chapter = chapter; this.album = false; this.ready = false; this.burial.begin(chapter.view.scale); this.from.copy(chapter.view.position); this.clock = 0; this.said = ''; this.cracked = false;
-    if (!this.flow) { this.flow = new Mudflow(this.detail); this.scene.add(this.flow.group); }
+    if (this.running) return; this.chapter = chapter; this.album = false; this.ready = false; const s = this.story.storm ? (this.sea.community.storm as Storm) : null; if (s) { s.end(); s.start(); s.clock = 4; } this.heading = s ? s.angle : this.story.heading; this.burial.begin(chapter.view.scale, s ? GATHER : undefined, s ? SETTLE : 0); this.from.copy(chapter.view.position); this.clock = 0; this.said = ''; this.cracked = false;
+    if (s) { if (!this.blanket) { this.blanket = new Blanket(this.detail, this.sea.terrain); this.scene.add(this.blanket.group); } } else if (!this.flow) { this.flow = new Mudflow(this.detail); this.scene.add(this.flow.group); }
     this.sea.hud.clear(); this.sea.hud.quiet = true; this.sea.hud.say(this.story.first, 5); this.sea.sound.rumble(0.3); document.body.classList.add('ending');
   }
   /** Looks at a fossil again from the database. */
@@ -62,35 +66,38 @@ export class Ending {
   }
 
   /** The front, as something for every small animal to flee from. */
-  get danger(): Danger[] { const b = this.burial; if (b.act !== 'rumble' && b.act !== 'flow') return []; const p = this.chapter!.view.position; return [{ x: p.x - Math.sin(this.story.heading) * b.gap, y: p.y, z: p.z - Math.cos(this.story.heading) * b.gap, speed: 50, reach: 90 * b.scale }]; }
+  get danger(): Danger[] { const b = this.burial; if (this.story.storm || b.act !== 'rumble' && b.act !== 'flow') return []; const p = this.chapter!.view.position; return [{ x: p.x - Math.sin(this.heading) * b.gap, y: p.y, z: p.z - Math.cos(this.heading) * b.gap, speed: 50, reach: 90 * b.scale }]; }
 
   update(dt: number, camera: THREE.PerspectiveCamera): void {
     const b = this.burial, before = b.act; if (!this.running) return; b.update(dt, this.ready); this.clock += dt; const c = this.chapter, body = document.body.classList, hud = this.sea.hud;
     if (b.act !== before) {
       if (b.act === 'flow') hud.say(this.story.flow, 5);
-      if (b.act === 'under') { this.sea.controls.paused = true; hud.clear(); }
+      if (b.act === 'under') { this.sea.controls.paused = true; hud.clear(); if (this.story.under) hud.say(this.story.under, 5); }
       if (b.act === 'years') { const l = c!.life, r = { id: c!.id, length: l.now.length, scar: l.scar, ...(c!.young ? { young: c!.young } : {}) }; this.onFound(r); this.build(r); }
-      if (b.act === 'reveal') { this.sea.sound.rumble(0); this.sea.sound.wind(1); this.flow && (this.flow.group.visible = false); setTimeout(() => $('foundtext').querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }), 50); }
+      if (b.act === 'reveal') { this.sea.sound.rumble(0); this.sea.sound.wind(1); this.clear(); setTimeout(() => $('foundtext').querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }), 50); }
     }
-    body.toggle('buried', b.act === 'under' && b.time > 0.6 || b.act === 'years'); body.toggle('years', b.act === 'years' && !this.album); body.toggle('found', b.act === 'reveal'); body.toggle('told', b.act === 'reveal' && this.fossilTime > (this.album ? 0 : 6.5));
+    body.toggle('held', b.act === 'under'); body.toggle('buried', b.act === 'under' && b.time > 0.6 + b.linger || b.act === 'years'); body.toggle('years', b.act === 'years' && !this.album); body.toggle('found', b.act === 'reveal'); body.toggle('told', b.act === 'reveal' && this.fossilTime > (this.album ? 0 : 6.5));
     $('veil').style.opacity = b.act === 'reveal' ? String(1 - clamp(b.time / 1.4)) : b.act === 'years' ? '1' : String(b.dark);
     if (b.act === 'years' && !this.album) { const part = clamp(b.time / YEARS), text = this.story.epoch(part); if (text !== this.said) { this.said = text; $('epoch').textContent = text; } $('ago').textContent = this.story.dateText(part); }
     if (b.act === 'reveal') { this.fossilTime += dt; if (!this.cracked && this.fossilTime > 1.7) { this.cracked = true; this.sea.sound.cue('split'); } return; }
     this.fossilTime = 0; if (!c || b.act === 'years') return;
 
-    // In the sea: move the wall, thicken the water, shake the ground, and carry the animal off.
-    const p = c.view.position, sx = Math.sin(this.story.heading), cz = Math.cos(this.story.heading), back = (camera.position.x - p.x) * sx + (camera.position.z - p.z) * cz, passed = b.act === 'under' ? -b.time * 46 * b.scale : b.gap;
+    // In the sea: move the wall, or let the mud of a storm come down, thicken the water, shake the ground, and carry the animal off.
+    const p = c.view.position, sx = Math.sin(this.heading), cz = Math.cos(this.heading), back = (camera.position.x - p.x) * sx + (camera.position.z - p.z) * cz, passed = b.act === 'under' ? -b.time * 46 * b.scale : b.gap;
     if (b.act !== 'under') this.from.copy(p); const floor = this.sea.terrain.height(this.from.x, this.from.z);
-    this.flow!.set(dt, this.from.x - sx * passed, floor - 3 * b.scale, this.from.z - cz * passed, this.story.heading, 52 * b.scale); this.water.cloud(b.murk(back), b.dark);
+    const storm = this.story.storm ? (this.sea.community.storm as Storm) : null; if (storm) { this.blanket!.set(dt, p, camera.position, b.scale, b.cover, clamp(b.stirred / 0.6), storm.x * storm.push, storm.z * storm.push); this.water.cloud(Math.max(b.stirred, storm.murk), Math.max(b.dark, storm.dark), 0.75 * clamp(b.stirred / 0.6), b.act === 'rumble' ? clamp(b.time / 6) : 1); }
+    else { this.flow!.set(dt, this.from.x - sx * passed, floor - 3 * b.scale, this.from.z - cz * passed, this.heading, 52 * b.scale); this.water.cloud(b.murk(back), b.dark); }
     this.sea.sound.rumble(0.25 + 0.75 * b.shake * (b.act === 'under' ? 0.6 + 0.4 * (1 - b.dark) : 1));
     if (b.act !== 'under') for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28, r = (4 + Math.random() * 26) * b.scale, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (Math.random() < b.shake * 0.7) this.sea.silt.puff(x, this.sea.terrain.height(x, z) + 0.1, z, 0.3 + b.shake * 0.6); }
-    else c.swept(dt, sx, cz, 30 * b.scale * Math.max(0, 1 - b.time / 3), b.time);
+    else c.swept(dt, sx, cz, (storm ? 5 : 30) * b.scale * Math.max(0, 1 - b.time / 3), b.time);
     c.life.grace = Math.max(c.life.grace, 5); c.life.energy = Math.max(c.life.energy, 0.5);
-    if (!STEADY) { const s = b.shake * 0.14 * b.scale, t = this.clock; camera.position.x += Math.sin(t * 41) * s; camera.position.y += Math.sin(t * 53 + 1) * s; camera.position.z += Math.sin(t * 47 + 2) * s; camera.rotateZ(Math.sin(t * 37) * b.shake * 0.006); }
+    if (storm) camera.position.y = Math.max(camera.position.y, this.blanket!.top(camera.position.x, camera.position.z) + 1.6 * b.scale); // never under the mud itself
+    if (!STEADY) { const s = b.shake * (storm ? 0.05 : 0.14) * b.scale, t = this.clock; camera.position.x += Math.sin(t * 41) * s; camera.position.y += Math.sin(t * 53 + 1) * s; camera.position.z += Math.sin(t * 47 + 2) * s; camera.rotateZ(Math.sin(t * 37) * b.shake * 0.006); }
   }
   private fossilTime = 0;
   render(dt: number): void { this.fossil?.render(dt); }
 
+  private clear(): void { for (const x of [this.flow, this.blanket]) if (x) x.group.visible = false; }
   /** Everything back as it was. */
-  close(): void { this.burial.stop(); this.water.cloud(0, 0); if (this.flow) this.flow.group.visible = false; this.sea.sound.rumble(0); this.sea.sound.wind(0); this.sea.controls.paused = false; document.body.classList.remove('ending', 'buried', 'years', 'found', 'told'); $('veil').style.opacity = '0'; this.sea.hud.quiet = false; this.sea.hud.clear(); }
+  close(): void { if (this.story.storm) (this.sea.community.storm as Storm).end(); this.burial.stop(); this.water.cloud(0, 0); this.clear(); this.sea.sound.rumble(0); this.sea.sound.wind(0); this.sea.controls.paused = false; document.body.classList.remove('ending', 'held', 'buried', 'years', 'found', 'told'); $('veil').style.opacity = '0'; this.sea.hud.quiet = false; this.sea.hud.clear(); }
 }
