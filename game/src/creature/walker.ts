@@ -10,6 +10,8 @@ import type { Lumps, Solids } from '../world/solid.ts';
 import { jointed, wholeOf } from '../core/thrift.ts';
 
 const SWING = 0.36, WAVE = 0.13;
+/** Room to work in, used again for every leg, so that a crowd leaves nothing to clear up. */
+const vec = () => new THREE.Vector3(), B = vec(), HIP = vec(), AIM = vec(), V1 = vec(), V2 = vec(), V3 = vec(), V4 = vec(), V5 = vec(), V6 = vec(), V7 = vec(), V8 = vec(), M = new THREE.Matrix4(), INVERSE = new THREE.Matrix4();
 
 /** Everything that makes one many-legged animal differ from another. Lengths are cm at full model size. */
 export interface Anatomy {
@@ -63,6 +65,8 @@ export class Walker {
   private gait = 0; private step = 1; private time = 0; private rise = 0; private turn = 0; private bendYaw = 0; private bendPitch = 0;
   private up = new THREE.Vector3(0, 1, 0);
   private joints = new Float32Array(16);
+  /** Whether it was in the last picture. Out of view it walks on, but its limbs are only worked out again when it comes back into view: `behind` is the last step they missed. */
+  private view = { seen: true }; private behind = 0; private striding = false;
 
   constructor(readonly anatomy: Anatomy, private ground: Ground, private puff: Puff, texSize: number) {
     const A = anatomy;
@@ -100,7 +104,7 @@ export class Walker {
       this.feelers.push(new Feeler(soft, new THREE.Vector3(s * f.root[0], f.root[1], f.root[2]), new THREE.Vector3(s * f.dir[0], f.dir[1], f.dir[2]), f.length, f.radius, s, f.rings));
     }
     for (const f of this.feelers) this.group.add(f.mesh);
-    jointed(this.group, this.body, Math.max(2 * A.half, A.half + Math.max(0, ...A.feelers.map((f) => f.length))), A.half);
+    this.view = jointed(this.group, this.body, Math.max(2 * A.half, A.half + Math.max(0, ...A.feelers.map((f) => f.length))), A.half, () => { if (this.behind) { this.drawLegs(); this.updateFeelers(this.behind); this.behind = 0; } });
   }
 
   /** The head plate and the last one, for whatever is fastened to them. */
@@ -142,7 +146,7 @@ export class Walker {
 
   /** Where a foot wants to stand, in world space, allowing for how far the body moves during the stance. */
   private target(l: Leg, lead: number, out: THREE.Vector3): THREE.Vector3 {
-    out.copy(l.rest); this.bend(out, l.z); this.body.localToWorld(out);
+    out.copy(l.rest); this.bend(out, l.z); out.applyMatrix4(this.body.matrixWorld);
     out.x += this.velocity.x * lead; out.z += this.velocity.z * lead;
     out.y = this.ground.height(out.x, out.z) + 0.03 * this.size;
     return out;
@@ -261,7 +265,7 @@ export class Walker {
     }
     watch.see?.(this, 0, { x: this.position.x, y: this.position.y, z: this.position.z, length: show ? A.half * 2 * S : 0, yaw: this.yaw, pitch: 0, phase: this.gait * 6.283, effort: this.swimming, act: this.rolled, bend: this.bendYaw * 5, roll: 0 });
     if (!show) return;
-    this.updateLegs(dt); this.updatePlates(); this.updateFeelers(dt, firm);
+    this.updateLegs(dt); this.updatePlates(); if (this.view.seen) { this.drawLegs(); this.updateFeelers(dt, firm); this.behind = 0; } else { this.behind = dt; for (const f of this.feelers) f.reset(); }
   }
 
   /** The empty shell this animal leaves behind when it moults, as a still object. */
@@ -301,10 +305,7 @@ export class Walker {
     let freq = this.swimming > 0.5 ? 2.6 : shovel ? 2.4 : clamp(speed / A.stride, 0.9, 5.5);
     this.step = damp(this.step, freq, 5, dt); if (this.alone) freq = this.step; this.gait += dt * freq;
     const swingTime = SWING / freq, lead = active ? ((1 - SWING) / freq) * 0.5 : 0;
-    const a = new THREE.Vector3(), b = new THREE.Vector3(), hip = new THREE.Vector3(), aim = new THREE.Vector3();
-    const out = new THREE.Vector3(), upv = new THREE.Vector3(), side = new THREE.Vector3(), m = new THREE.Matrix4();
-
-    const back = new THREE.Vector3(0, 0, -1).applyQuaternion(this.body.quaternion);
+    const b = B, hip = HIP, aim = AIM, world = this.body.matrixWorld, inverse = INVERSE.copy(world).invert(); this.striding = active;
     this.legs.forEach((l, n) => {
       const phase = (((this.gait - l.phase) % 1) + 1) % 1, crossed = phase < l.last; l.last = phase;
       this.target(l, lead, aim);
@@ -312,7 +313,7 @@ export class Walker {
         // Paddle: power stroke back, recovery forwards, passing along the body as a wave.
         const s = phase * Math.PI * 2;
         aim.copy(l.rest); aim.x *= 0.92; aim.z += Math.cos(s) * 0.62 - 0.35; aim.y = -0.5 + Math.sin(s) * 0.24;
-        this.bend(aim, l.z); this.body.localToWorld(aim);
+        this.bend(aim, l.z); aim.applyMatrix4(world);
         l.foot.lerp(aim, 1 - Math.exp(-18 * dt)); l.t = -1;
       } else if ((shovel || (this.feeding > 0.4 && l.z > 0)) && Math.abs(l.z) < A.half * 0.72) {
         const s = phase * Math.PI * 2;
@@ -333,12 +334,25 @@ export class Walker {
         } else l.foot.y = this.ground.height(l.foot.x, l.foot.z) + 0.03 * S;
       }
 
-      a.copy(l.hip); this.bend(a, l.z); hip.copy(a); this.body.localToWorld(hip);
+      hip.copy(l.hip); this.bend(hip, l.z); hip.applyMatrix4(world);
       const length = A.legLength * l.size * S;
       // Never let a planted foot stretch the leg: slide it back within reach.
       // On heaped-up mud, fold the leg under the shell instead of through it.
-      b.copy(l.foot); this.body.worldToLocal(b); if (b.y > -0.16) { b.y = -0.16; this.body.localToWorld(b); } else b.copy(l.foot);
-      b.sub(hip); if (b.length() > length * 0.985) { b.setLength(length * 0.985); l.foot.copy(hip).add(b); }
+      this.planted(l, hip, inverse, b); if (b.length() > length * 0.985) { b.setLength(length * 0.985); l.foot.copy(hip).add(b); }
+    });
+  }
+
+  /** The way from the hip of a leg to its foot. */
+  private planted(l: Leg, hip: THREE.Vector3, inverse: THREE.Matrix4, b: THREE.Vector3): void { b.copy(l.foot).applyMatrix4(inverse); if (b.y > -0.16) { b.y = -0.16; b.applyMatrix4(this.body.matrixWorld); } else b.copy(l.foot); b.sub(hip); }
+
+  /** Bends every leg between its hip and its foot, and lays its gill over it. */
+  private drawLegs(): void {
+    const S = this.size, A = this.anatomy, active = this.striding, world = this.body.matrixWorld, inverse = INVERSE.copy(world).invert(), a = V1, b = B, hip = HIP, out = V2, upv = V3, side = V4, m = M, dir = V5, nrm = V6, thick = V7;
+    const back = V8.set(0, 0, -1).applyQuaternion(this.body.quaternion), J = this.joints;
+    // Under a broad flat back the joints stay below its rim, and rise only once they are out from under it.
+    const at = (l: Leg, i: number, v: THREE.Vector3) => { v.copy(hip).addScaledVector(out, J[i * 2]).addScaledVector(upv, J[i * 2 + 1]); if (A.lid) { v.applyMatrix4(inverse); v.y = Math.min(v.y, A.lid.y - A.legWidth * l.size * 0.6 - this.swimming * 0.1 - (this.bendPitch * v.z * v.z) / 2 /* the back bends */ + Math.max(0, Math.abs(v.x) - A.lid.wide) * 0.45 * (1 - this.swimming)); v.applyMatrix4(world); } return v; };
+    this.legs.forEach((l, n) => {
+      const phase = l.last, length = A.legLength * l.size * S; hip.copy(l.hip); this.bend(hip, l.z); hip.applyMatrix4(world); this.planted(l, hip, inverse, b); if (b.length() > length * 0.985) b.setLength(length * 0.985);
       // The leg bends in a plane that leans further back the more it is folded, so the knees stay under the shell.
       const reach = Math.max(b.length(), length * 0.35), lean = lerp(1.5, 0.75, smooth(0.6, 0.97, reach / length));
       out.copy(b).normalize();
@@ -346,20 +360,19 @@ export class Walker {
       upv.addScaledVector(out, -upv.dot(out)).normalize();
       side.crossVectors(out, upv).normalize();
       solveLeg(reach, 0, length, this.joints);
-      // Under a broad flat back the joints stay below its rim, and rise only once they are out from under it.
-      const J = this.joints, at = (i: number, v: THREE.Vector3) => { v.copy(hip).addScaledVector(out, J[i * 2]).addScaledVector(upv, J[i * 2 + 1]); if (A.lid) { this.body.worldToLocal(v); v.y = Math.min(v.y, A.lid.y - A.legWidth * l.size * 0.6 - this.swimming * 0.1 - (this.bendPitch * v.z * v.z) / 2 /* the back bends */ + Math.max(0, Math.abs(v.x) - A.lid.wide) * 0.45 * (1 - this.swimming)); this.body.localToWorld(v); } return v; };
+      at(l, 0, a);
       for (let i = 0; i < LEG_SEGMENTS.length; i++) {
-        at(i, a); at(i + 1, b);
-        const dir = b.clone().sub(a), len = dir.length(); dir.divideScalar(len);
-        const nrm = new THREE.Vector3().crossVectors(side, dir), w = A.legWidth * S * l.size * lerp(1, 0.32, i / 6);
-        m.makeBasis(dir.multiplyScalar(len * 1.04), nrm.multiplyScalar(w * 1.25), side.clone().multiplyScalar(w)).setPosition(a);
-        this.podomeres[i].setMatrixAt(n, m);
+        at(l, i + 1, b);
+        const len = dir.copy(b).sub(a).length(); dir.divideScalar(len);
+        nrm.crossVectors(side, dir); const w = A.legWidth * S * l.size * lerp(1, 0.32, i / 6);
+        m.makeBasis(dir.multiplyScalar(len * 1.04), nrm.multiplyScalar(w * 1.25), thick.copy(side).multiplyScalar(w)).setPosition(a);
+        this.podomeres[i].setMatrixAt(n, m); a.copy(b);
       }
       // Gill branch: hinged on the first leg joint, lying back over the leg and beating with it.
-      at(1, a);
+      at(l, 1, a);
       const beat = Math.sin((phase - 0.15) * Math.PI * 2) * (0.1 + 0.3 * this.swimming + (active ? 0.08 : 0)) + Math.sin(this.time * 1.7 - n * 0.35) * 0.05;
-      const g = new THREE.Vector3(l.side * 0.94, -0.02 + Math.max(-0.1, beat) * 0.35, -0.75 + beat).normalize().applyQuaternion(this.body.quaternion);
-      const gn = new THREE.Vector3(0, 1, 0.1).applyQuaternion(this.body.quaternion), gs = new THREE.Vector3().crossVectors(g, gn).normalize(); gn.crossVectors(gs, g);
+      const g = V5.set(l.side * 0.94, -0.02 + Math.max(-0.1, beat) * 0.35, -0.75 + beat).normalize().applyQuaternion(this.body.quaternion);
+      const gn = V6.set(0, 1, 0.1).applyQuaternion(this.body.quaternion), gs = V7.crossVectors(g, gn).normalize(); gn.crossVectors(gs, g);
       if (l.side < 0) gs.negate();
       const gl = l.gill ? A.gillLength * l.size * S : 0;
       m.makeBasis(g.multiplyScalar(gl), gn.multiplyScalar(gl), gs.multiplyScalar(gl)).setPosition(a);
@@ -377,12 +390,13 @@ export class Walker {
   }
 }
 
+const SIDES = 7, ROUND = Float64Array.from({ length: (SIDES + 1) * 2 }, (_, i) => (i % 2 ? Math.sin : Math.cos)(((i >> 1) / SIDES) * Math.PI * 2));
 /** An antenna or tail feeler: a springy chain of many short rings. */
 class Feeler {
   readonly mesh: THREE.Mesh;
   private pts: THREE.Vector3[] = []; private old: THREE.Vector3[] = [];
   private pos: THREE.BufferAttribute; private nor: THREE.BufferAttribute;
-  private readonly links = 24; private readonly sides = 7;
+  private readonly links = 24; private readonly sides = SIDES;
   private ready = false;
 
   constructor(material: THREE.Material, private root: THREE.Vector3, private dir: THREE.Vector3, private length: number, private radius: number, private side: number, private rings: number) {
@@ -401,11 +415,11 @@ class Feeler {
   reset(): void { this.ready = false; }
 
   update(dt: number, time: number, body: THREE.Object3D, ground: Ground, trail: number, speed: number, size: number, bend: (p: THREE.Vector3, z: number) => void, touch: number[]): void {
-    const n = this.links, step = (this.length * size) / n, front = this.dir.z > 0, goal = new THREE.Vector3(), root = this.root.clone(), v = new THREE.Vector3();
-    bend(root, root.z); body.localToWorld(root);
+    const n = this.links, step = (this.length * size) / n, front = this.dir.z > 0, goal = V1, root = V2.copy(this.root), v = V3, loose = Math.pow(0.02, dt);
+    bend(root, root.z); root.applyMatrix4(body.matrixWorld);
     const sweep = Math.sin(time * 0.9 + this.side * 1.3) * 0.22 + Math.sin(time * 2.3 + this.side) * 0.07;
     // The rest shape: arching out and forwards, or streaming back along the body when swimming.
-    const shape = root.clone(), d = new THREE.Vector3();
+    const shape = V4.copy(root), d = V5;
     for (let i = 0; i <= n; i++) {
       const t = i / n, spread = this.side * ((front ? 0.42 : 0.28) + sweep + t * (front ? 0.75 : 0.25)) * (1 - trail * 0.35);
       const back = front ? trail * smooth(0, 0.6, t) * 2.0 : 0;
@@ -416,7 +430,7 @@ class Feeler {
       const p = this.pts[i], o = this.old[i];
       if (!this.ready) { p.copy(goal); o.copy(goal); continue; }
       if (i === 0) { p.copy(root); continue; }
-      v.copy(p).sub(o).multiplyScalar(Math.pow(0.02, dt)); o.copy(p); p.add(v);
+      v.copy(p).sub(o).multiplyScalar(loose); o.copy(p); p.add(v);
       p.lerp(goal, 1 - Math.exp(-lerp(26, 6 + speed * 0.3, t) * dt));
       const floor = ground.height(p.x, p.z) + 0.08 * size; if (p.y < floor) p.y = floor;
       for (let k = 0; k < touch.length; k += 4) { v.set(p.x - touch[k], p.y - touch[k + 1], p.z - touch[k + 2]); const l = v.length(), r = touch[k + 3] + 0.05; if (l < r && l > 1e-4) p.addScaledVector(v, (r - l) / l); }
@@ -428,19 +442,18 @@ class Feeler {
 
   private skin(size: number): void {
     const P = this.pos.array as Float32Array, Nn = this.nor.array as Float32Array;
-    const p = new THREE.Vector3(), t = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    const p = V1, t = V2, a = V3, b = V4, up = V5.set(0, 1, 0), ring = ROUND;
     for (let i = 0; i <= this.rings; i++) {
       const u = i / this.rings, f = Math.min(this.links - 1e-6, u * this.links), k0 = Math.floor(f), w = f - k0, W = this.pts;
-      const p0 = W[Math.max(0, k0 - 1)], p1 = W[k0], p2 = W[k0 + 1], p3 = W[Math.min(this.links, k0 + 2)];
-      for (let e = 0; e < 3; e++) { // Catmull-Rom point and slope
-        const A = p0.getComponent(e), B = p1.getComponent(e), C = p2.getComponent(e), D = p3.getComponent(e), c1 = (C - A) / 2, c2 = A - 2.5 * B + 2 * C - D / 2, c3 = (D - A) / 2 + 1.5 * (B - C);
-        p.setComponent(e, B + w * (c1 + w * (c2 + w * c3))); t.setComponent(e, c1 + w * (2 * c2 + 3 * w * c3));
-      }
+      // The point and the slope of a Catmull-Rom curve, as shares of the four links around it.
+      const p0 = W[Math.max(0, k0 - 1)], p1 = W[k0], p2 = W[k0 + 1], p3 = W[Math.min(this.links, k0 + 2)], w2 = w * w, w3 = w2 * w;
+      const q0 = -w / 2 + w2 - w3 / 2, q1 = 1 - 2.5 * w2 + 1.5 * w3, q2 = w / 2 + 2 * w2 - 1.5 * w3, q3 = (w3 - w2) / 2, s0 = -0.5 + 2 * w - 1.5 * w2, s1 = -5 * w + 4.5 * w2, s2 = 0.5 + 4 * w - 4.5 * w2, s3 = 1.5 * w2 - w;
+      p.set(p0.x * q0 + p1.x * q1 + p2.x * q2 + p3.x * q3, p0.y * q0 + p1.y * q1 + p2.y * q2 + p3.y * q3, p0.z * q0 + p1.z * q1 + p2.z * q2 + p3.z * q3); t.set(p0.x * s0 + p1.x * s1 + p2.x * s2 + p3.x * s3, p0.y * s0 + p1.y * s1 + p2.y * s2 + p3.y * s3, p0.z * s0 + p1.z * s1 + p2.z * s2 + p3.z * s3);
       a.crossVectors(up, t).normalize(); b.crossVectors(t, a);
       const r = this.radius * size * lerp(1, 0.16, u) * (i % 2 ? 1 : 0.8);
       for (let k = 0; k <= this.sides; k++) {
-        const q = (k / this.sides) * Math.PI * 2, x = Math.cos(q), y = Math.sin(q), o = (i * (this.sides + 1) + k) * 3;
-        for (let e = 0; e < 3; e++) { const w = a.getComponent(e) * x + b.getComponent(e) * y; Nn[o + e] = w; P[o + e] = p.getComponent(e) + w * r; }
+        const x = ring[k * 2], y = ring[k * 2 + 1], o = (i * (this.sides + 1) + k) * 3, nx = a.x * x + b.x * y, ny = a.y * x + b.y * y, nz = a.z * x + b.z * y;
+        Nn[o] = nx; Nn[o + 1] = ny; Nn[o + 2] = nz; P[o] = p.x + nx * r; P[o + 1] = p.y + ny * r; P[o + 2] = p.z + nz * r;
       }
     }
     this.pos.needsUpdate = this.nor.needsUpdate = true;

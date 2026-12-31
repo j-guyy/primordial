@@ -100,17 +100,17 @@ export function bed(mesh: THREE.InstancedMesh, /** Lists that go along with the 
 
 const wholes = new WeakMap<object, THREE.BufferGeometry>();
 /** The shape of a mesh before it was made simpler. */ export const wholeOf = (m: THREE.Mesh): THREE.BufferGeometry => wholes.get(m) ?? m.geometry;
-/** One jointed animal made of many meshes: none is drawn while it is out of view, and each is as fine as it needs to be. `reach` is how far it stretches from `at`, feelers and all, `half` how far its body does. Shapes that are written anew all the time are left whole. */
-export function jointed(group: THREE.Object3D, at: THREE.Object3D, reach: number, half: number): void {
-  const parts: { mesh: THREE.Mesh; shapes: THREE.BufferGeometry[]; far: number; still: boolean }[] = []; let first: THREE.Mesh | null = null;
-  group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !first) first = o as THREE.Mesh; }); if (!first) return;
+/** One jointed animal made of many meshes: none is drawn while it is out of view, and each is as fine as it needs to be. `reach` is how far it stretches from `at`, feelers and all, `half` how far its body does. Shapes that are written anew all the time are left whole. What comes back says whether it was in view in the last picture, so that its owner need not work out limbs that nobody sees; `late` is called just before it is drawn, to catch up. */
+export function jointed(group: THREE.Object3D, at: THREE.Object3D, reach: number, half: number, late?: () => void): { seen: boolean } {
+  const parts: { mesh: THREE.Mesh; shapes: THREE.BufferGeometry[]; far: number; still: boolean }[] = []; const state = { seen: true }; let first: THREE.Mesh | null = null;
+  group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !first) first = o as THREE.Mesh; }); if (!first) return state;
   sight.add({ mesh: first, thin() {
     if (!parts.length) group.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const g = mesh.geometry; wholes.set(mesh, g); const still = (g.attributes.position as THREE.BufferAttribute).usage === THREE.StaticDrawUsage; parts.push({ mesh, shapes: [g], far: still ? extent(g) : 0, still }); });
-    const p = at.position, size = at.scale.x, seen = sight.judge(p.x, p.y, p.z, size, reach) >= 0, d = Math.max(0, p.distanceTo(sight.eye) - size * half);
+    const p = at.position, size = at.scale.x, seen = sight.judge(p.x, p.y, p.z, size, reach) >= 0, d = Math.max(0, p.distanceTo(sight.eye) - size * half); state.seen = seen; if (seen) late?.();
     for (const q of parts) {
       q.mesh.layers.mask = seen ? 1 : 0; if (!seen || !q.still) continue; let big = size; const crowd = q.mesh as THREE.InstancedMesh;
       if (crowd.isInstancedMesh) { const a = crowd.instanceMatrix.array; big = 0; for (let i = 0; i < crowd.count * 16; i += 16) big = Math.max(big, Math.hypot(a[i], a[i + 1], a[i + 2]), Math.hypot(a[i + 4], a[i + 5], a[i + 6]), Math.hypot(a[i + 8], a[i + 9], a[i + 10])); if (!(big > 0)) continue; }
       const k = sight.fine(d, big * q.far); q.mesh.geometry = q.shapes[k] ??= simpler(q.shapes[0], k);
     }
-  } });
+  } }); return state;
 }
