@@ -1,3 +1,4 @@
+import { SINOCYLINDRA } from './rooted.ts';
 import type { Creature, Note } from './creatures.ts';
 
 type Source = [string, string];
@@ -133,6 +134,7 @@ export const CHENGJIANG: Creature[] = [
     lived: [{ text: 'It stood in the mud and pumped water through its walls to take out its food.', evidence: 'inferred', source: wiki('Sponge') }, { text: 'Sponges are easily choked by mud, so we let them grow only far from the river. That is our guess.', evidence: 'guess' }],
     known: [{ text: 'The size comes from fossils found on Maotianshan, the hill where the first soft-bodied animals of Chengjiang were discovered.', evidence: 'fossil', source: ['The Fossil Forum', 'https://www.thefossilforum.com/collections-database/sponges/leptomitus-teretiusculus-chen-et-al-1989-r2018/'] }, { text: 'Its colour, and the loose fringe around its opening, are our guess.', evidence: 'guess' }],
   },
+  SINOCYLINDRA,
 ];
 
 /** What the open rock teaches here. */

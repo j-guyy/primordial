@@ -11,6 +11,8 @@ const LIFE = (n) => `const l=P.play.life;l.stage=${n};l.length=l.now.length;P.pl
 const ORS = (id, n) => `P.choose('${id}');` + LIFE(n);
 const MEG = "P.choose('megalograptus');", PREY = (i, d) => `const g=P.play.herd.list[${i}],a=P.animal;g.body.place(a.position.x+Math.sin(a.yaw)*l.length*${d},a.position.z+Math.cos(a.yaw)*l.length*${d},a.yaw+1.2);`;
 const scenes = {
+  // What grows here, one kind after another, from close by.
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ['grow' + n, { cam: [0.4, 0.3, 12], look: `const G=P.garden,L=G.rows[${n}].row,a=P.animal.position,o=[...L.spots].sort((u,v)=>Math.hypot(u.x-a.x,u.z-a.z)-Math.hypot(v.x-a.x,v.z-a.z))[2],c=P.camera,y=P.terrain.height(o.x,o.z),s=Math.max(3,o.size),h=Math.atan2(a.x-o.x,a.z-o.z)+.5;P.terrain.follow(o.x,o.z);c.position.set(o.x+Math.sin(h)*s*2.6,Math.max(y+s*1.1,P.terrain.height(o.x+Math.sin(h)*s*2.6,o.z+Math.cos(h)*s*2.6)+s*.4),o.z+Math.cos(h)*s*2.6);c.lookAt(o.x,y+o.size*.4,o.z);c.updateMatrixWorld();G.update(c.position,{position:a,scale:P.play.view.scale},200);P.water.update(.1,a.clone().set(o.x,y,o.z),c,1)` }])),
   // New York: the slab as it opens, the fossil, and what of the animal is known.
   ...Object.fromEntries([['a', 0.6], ['b', 3.8], ['c', 12], ['d', 12, true]].map(([n, t, real]) => ['bfos' + n, { fossil: { id: 'eurypterus', length: 20 }, at: t, real }])),
   // The others at their own business: Sidneyia with an Elrathina, a sea scorpion with a Flexicalymene, a hunter in Sweden with its catch, a swarm that feeds.

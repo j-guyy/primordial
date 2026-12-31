@@ -22,6 +22,7 @@ import { TreptocerasLife } from '../game/treptoceras-life.ts';
 import { standing } from '../ui/studio.ts';
 import { buildOhio } from '../world/ohio.ts';
 import { OHIO_FLOOR } from '../world/ohio-floor.ts';
+import { onShow } from '../world/garden.ts';
 import type { Climate } from '../world/water.ts';
 import type { Period } from './period.ts';
 import * as THREE from 'three/webgpu';
@@ -45,6 +46,7 @@ export const ordovician: Period = {
   flourish: (renderer, quality, environment) => new Flourish(renderer, quality, environment),
   ending: (sea, scene, water, renderer, quality, texture, canvas) => { const ending: Ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, texture, scene.environment, canvas, () => ending.inRock, CAESAR_CREEK), OHIO_STORY); return ending; },
   models: (texture) => { const flat = { height: () => 0, dig: () => {} }; return {
+    cyclocrinites: onShow('cyclocrinites'),
     isotelus: () => standing(new Walker(isotelus, flat, () => {}, texture)),
     megalograptus: () => { const w = new SeaScorpion(flat, () => {}, texture), m = standing(w); let t = 0; return { ...m, size: 7.6, live: (dt) => { t += dt; w.reach = Math.max(0, Math.sin(t * 0.55)) ** 6; w.pose2(dt); } }; },
     treptoceras: () => { const f = treptocerasFlock(1, 1.4), group = new THREE.Group(); let t = 0; group.add(f.mesh); return { group, size: 7, mid: 7.4, live: (dt) => { t += dt; f.set(0, { x: 0, y: 8.6 + 0.25 * Math.sin(t * 0.8), z: 0 }, 11, 0.4, -Math.PI / 2 + 0.05 * Math.sin(t * 0.6), t * 1.6, 1, 0.5 * Math.max(0, Math.sin(t * 0.5)) ** 4); } }; },

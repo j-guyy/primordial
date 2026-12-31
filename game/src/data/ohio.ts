@@ -1,3 +1,4 @@
+import { CYCLOCRINITES } from './rooted.ts';
 import type { Creature } from './creatures.ts';
 
 const WIKI: [string, string] = ['Wikipedia', 'https://en.wikipedia.org/wiki/Isotelus'];
@@ -263,4 +264,5 @@ export const OHIO: Creature[] = [
       { text: 'Its length and its colours are our guess.', evidence: 'guess' },
     ],
   },
+  CYCLOCRINITES,
 ];

@@ -16,7 +16,9 @@ export const ROOT = 'life';
 export const BRANCHES: Record<string, Branch> = {
   life: { from: '', name: 'All life', plain: 'Everything that lives' },
   bacteria: { from: 'life', name: 'Bacteria', plain: 'The smallest living things, each a single cell' },
-  plants: { from: 'life', name: 'Embryophyta', plain: 'Plants that live on land' },
+  greens: { from: 'life', name: 'Viridiplantae', plain: 'Green seaweeds and the plants on land' },
+  reds: { from: 'life', name: 'Rhodophyta', plain: 'Red seaweeds' },
+  plants: { from: 'greens', name: 'Embryophyta', plain: 'Plants that live on land' },
   animals: { from: 'life', name: 'Animalia', plain: 'All animals' },
   sponges: { from: 'animals', name: 'Porifera', plain: 'Sponges' },
   jellyfish: { from: 'animals', name: 'Medusozoa', plain: 'Jellyfish and their kin' },
@@ -62,6 +64,9 @@ const BRADORIID = 'A 2010 study put the bradoriids beside the crustaceans. Few o
 
 /** The branch each animal grows from, including the ones that lived far away. */
 export const KIN: Record<string, Placed> = {
+  // Seaweeds, and one animal that looks like a plant
+  sinocylindra: { from: 'greens', unsure: 'It is only a bare thread, so there is little to tell which seaweeds it belongs with.' }, dictyophycus: { from: 'reds', unsure: 'Its net-like lobes suggest a red seaweed. Nothing finer is preserved that could prove it.' },
+  cyclocrinites: { from: 'greens' }, medusaegraptus: { from: 'greens' }, kuanticrinoid: { from: 'echinoderms' },
   // Burgess Shale
   olenoides: { from: 'trilobites' }, elrathina: { from: 'trilobites' }, sidneyia: { from: 'trilobitelike' },
   ottoia: { from: 'mudworms' }, pikaia: { from: 'chordates', unsure: 'It is a side branch near the start of the chordates. Exactly where it splits off is still argued about.', source: ['Mussini and others, 2024', 'https://doi.org/10.1016/j.cub.2024.05.026'] },

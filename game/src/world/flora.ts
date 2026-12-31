@@ -2,6 +2,8 @@ import * as THREE from 'three/webgpu';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attribute, float, hash, instanceIndex, mix, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, texture, time, uv, vec3, vec4, cameraViewMatrix, smoothstep, vertexColor } from 'three/tsl';
 import { lerp, rng, smooth } from '../core/noise.ts';
+import { Kit } from '../creature/kit.ts';
+import { beds, finsponge, Garden, netweed, rooted, shaped, thornbag } from './garden.ts';
 import { spongeTexture } from './textures.ts';
 import { HIDE, hollow, settled } from './wet.ts';
 import { Solids } from './solid.ts';
@@ -121,7 +123,7 @@ function tuft(seed: number): THREE.BufferGeometry {
   return g;
 }
 
-export function buildFlora(terrain: Terrain, density: number, texSize: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; stem: Stem; update(eye: THREE.Vector3): void } {
+export function buildFlora(terrain: Terrain, density: number, texSize: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; stem: Stem; garden: Garden; update(eye: THREE.Vector3, me: { position: THREE.Vector3; scale: number }): void } {
   const solids = new Solids(), spot3 = new THREE.Vector3(), walls = new Map<Obstacle, THREE.Mesh>(), group = new THREE.Group(), obstacles: Obstacle[] = [], parts: { mesh: THREE.InstancedMesh; range: number }[] = [], rand = rng(2024);
   const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   // Living things gather in patches, so scatter around a set of centres.
@@ -201,11 +203,15 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   scatter(plateChip, chip, Math.round(6500 * density), 60, 1.5, () => 0.35 + rand() * 0.8, -0.05, 0.9, 90);
   scatter(cone, chip, Math.round(1100 * density), 60, 3, () => 0.5 + rand() * 0.8, -0.12, 0.4, 100);
   scatter(paint(lump, 0.17, 0.15, 0.125), chip, Math.round(15000 * density), 70, 1.5, () => 0.15 + Math.pow(rand(), 3) * 1.3, 0, 0.5, 90);
-  const update = (eye: THREE.Vector3) => {
+  // Smaller things between them, all of them soft: the fin-bladed sponge Takakkawia, which was common; the net-like seaweed Dictyophycus; and now and then a tall Chancelloria.
+  const small = new Garden(terrain), mud: [number, number, number] = [0.15, 0.128, 0.096], lush = 0.5 + density / 2, low = density < 1, built = low ? 0.6 : 1, near = (r: () => number): [number, number] => { const c = patches[Math.floor(r() * patches.length)], a = r() * 6.2832, d = r() ** 0.7 * 15; return [c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d]; }, open = (x: number, z: number) => Math.hypot(x, z) > 5 && Math.hypot(x, z) < INNER;
+  const fins = beds(5051, { clumps: Math.round(250 * lush), each: [2, 7], apart: 4.5, size: [2.2, 4.4], at: near, ok: open }), nets = beds(5052, { clumps: Math.round(210 * lush), each: [2, 6], apart: 4, size: [1.6, 4.6], mostly: 2, tilt: 0.4, at: near, ok: open }), tall = beds(5053, { clumps: 46, each: [1, 2], apart: 6, size: [7, 18], mostly: 2, at: near, ok: open });
+  small.add([1, 2].map((s) => shaped(finsponge(new Kit(built), s))), rooted(mud, 0.55, 2), Math.round(190 * lush), fins, { shadow: !low }).add([3, 4, 5].map((s) => shaped(netweed(new Kit(built), s))), rooted(mud, 1, 2, true), Math.round(190 * lush), nets, { id: 'dictyophycus', shadow: !low }).add([shaped(thornbag(new Kit(built), 7, 0.1, 0.075))], rooted(mud, 0.3), 26, tall); group.add(small.group);
+  const update = (eye: THREE.Vector3, me: { position: THREE.Vector3; scale: number }) => { small.update(eye, me, 150);
     for (const { mesh, range } of parts) { const b = mesh.boundingSphere!; mesh.visible = b.center.distanceTo(eye) - b.radius < range; }
   };
   // Each sponge is felt for by itself, as a mesh that is never drawn: trying all of them held up the picture.
   const ray = new THREE.Raycaster(), from = new THREE.Vector3(), along = new THREE.Vector3();
   const stem: Stem = (o, a, y) => { ray.set(from.set(o.x + Math.sin(a) * 6, y, o.z + Math.cos(a) * 6), along.set(-Math.sin(a), 0, -Math.cos(a))); ray.far = 7; const hit = ray.intersectObject(walls.get(o)!, false)[0]; return hit ? hit.point.clone() : null; };
-  return { group, obstacles, solids, stem, update };
+  return { group, obstacles, solids, stem, garden: small, update };
 }

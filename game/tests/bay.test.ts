@@ -33,7 +33,7 @@ test('a rival can only be rammed after its lunge', () => {
   assert.equal(early, 1); assert.ok(won); assert.ok(struck <= 1);
 });
 test('every animal of the bay is drawn whole and says how sure we are', () => {
-  for (const c of QUJING) { if (c.id !== 'kuanticoral') { const g = qujingFlock(c.id, 1, 1).mesh.geometry, p = g.attributes.position.array, n = g.attributes.normal; assert.ok([...p].every(Number.isFinite), c.id); let bad = 0; for (let i = 0; i < n.count; i++) if (!(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) > 0.5)) bad++; assert.equal(bad, 0, c.id); } for (const x of [...c.lived, ...c.known]) assert.ok(x.evidence, x.text); }
+  for (const c of QUJING) { if (c.id !== 'kuanticoral' && c.id !== 'kuanticrinoid') { const g = qujingFlock(c.id, 1, 1).mesh.geometry, p = g.attributes.position.array, n = g.attributes.normal; assert.ok([...p].every(Number.isFinite), c.id); let bad = 0; for (let i = 0; i < n.count; i++) if (!(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) > 0.5)) bad++; assert.equal(bad, 0, c.id); } for (const x of [...c.lived, ...c.known]) assert.ok(x.evidence, x.text); }
 });
 
 test('digging out a mound feeds nobody by itself: the animals bolt, and only steering after them catches any', () => {

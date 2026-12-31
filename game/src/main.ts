@@ -132,7 +132,7 @@ async function main(): Promise<void> {
   // Once everybody has moved, those that would overlap are eased apart.
   const apart = new Apart(), height = (x: number, z: number) => terrain.height(x, z), bodies = function* () { const held = new Set<unknown>(play.clasped); for (const b of community.outlines(height)) if (!held.has(b.at)) yield b; for (const b of play.outlines()) if (!held.has(b.at)) yield b; if (play.epilogue) yield* play.epilogue.bodies(); };
   const pointer = new FoodArrow(), inView = (p: { x: number; y: number; z: number }) => onScreen(probe2.set(p.x, p.y, p.z));
-  const naturalist = new Naturalist(journal, community, onScreen);
+  const naturalist = new Naturalist(journal, community, onScreen, growth.garden);
   const measure = period.size ?? ((l: number) => `${l} cm`), describe = () => { for (const b of document.querySelectorAll<HTMLButtonElement>('#choose button')) { const id = b.dataset.id!; b.setAttribute('aria-pressed', String(id === play.id)); if (FREE.includes(id)) { b.hidden = !may(id); continue; } b.querySelector<HTMLElement>('.laid')!.hidden = !fossils[id]; const l = lives[id], n = KINDS[id].stages, at = n[l?.stage] ? l.stage : 0; b.querySelector('small')!.textContent = at === n.length - 1 ? 'Fully grown' : l && (at > 0 || l.eaten > 0) ? `${n[at].name}, ${measure(n[at].length)}` : 'New life'; } $('free').hidden = !FREE.some(may); $('start').textContent = lives[play.id]?.stage > 0 || lives[play.id]?.eaten > 0 ? 'Continue' : 'Start'; };
 
   /** Puts one animal in the water and hides the others. Each is built the first time it is chosen. */
@@ -250,7 +250,7 @@ async function main(): Promise<void> {
     ease(real);
   };
   if (!manual) renderer.setAnimationLoop(frame);
-  (window as any).primordial = { apart, bodies, get title() { return title; }, get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, descent, shrink, community, guide, record, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
+  (window as any).primordial = { apart, bodies, get title() { return title; }, get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, descent, shrink, community, garden: growth.garden, guide, record, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
 }
 
 main().catch((e) => { console.error(e); document.body.classList.add('failed'); $('status').textContent = 'This browser could not start the 3D view. Try the latest Chrome, Edge or Safari.'; });
