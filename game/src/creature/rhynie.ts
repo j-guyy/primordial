@@ -3,6 +3,7 @@ import { attribute, cameraViewMatrix, float, mix, smoothstep, texture, varying, 
 import type { V3 } from '../world/footing.ts';
 import { Shape, Troupe, type Look, type Pose } from './rig.ts';
 import { palaeocharinusPlan, Palaeocharinus } from './rhynie-tarbid.ts';
+import { Crussolum, crussolumPlan } from './rhynie-centipede.ts';
 import { Crawler, dice, type Plan } from './rhynie-walk.ts';
 
 /**
@@ -10,14 +11,15 @@ import { Crawler, dice, type Plan } from './rhynie-walk.ts';
  * euthycarcinoid of the pools. What fossils show and what we chose is said beside each. All of them can stand on any surface: see rhynie-walk.ts.
  */
 export type RhynieId = 'palaeocharinus' | 'crussolum' | 'rhyniella' | 'heterocrania';
-export interface RhynieAnimal { readonly pose: Pose; length: number; /** 1 for the youngest, 0 when grown. */ youth: number; x: number; y: number; z: number; ahead: V3; up: V3; feed: number; reach: number; crouch: number; tuck: number; jump: number; grip: number; groom: number; swim: number; search: number; readonly speed: number; readonly ride: number; readonly planted: boolean[]; place(p: V3, ahead?: V3, up?: V3): void; update(dt: number, foot?: (p: V3) => V3): void }
+export interface RhynieAnimal { readonly pose: Pose; length: number; /** 1 for the youngest, 0 when grown. */ youth: number; x: number; y: number; z: number; ahead: V3; up: V3; feed: number; reach: number; crouch: number; tuck: number; jump: number; grip: number; groom: number; swim: number; search: number; readonly speed: number; readonly ride: number; readonly planted: boolean[]; /** Its limbs and the bones of its body, for the checks. */ readonly plan: Plan; place(p: V3, ahead?: V3, up?: V3): void; update(dt: number, foot?: (p: V3) => V3): void }
 export interface RhynieKind { troupe: Troupe; animal(): RhynieAnimal }
 
 interface Entry { plan: Plan; look: Look & { /** How strongly the small scales of the skin show, and how many there are along one tile of the grain. */ scale: number; tiles: number }; make(shape: Shape): Crawler }
 const KINDS: Record<RhynieId, Entry> = {
-  palaeocharinus: { plan: palaeocharinusPlan, look: { grain: 0.4, roughness: 0.46, scale: 0.5, tiles: 3 }, make: (s: Shape) => new Palaeocharinus('palaeocharinus', s, palaeocharinusPlan) },
+  palaeocharinus: { plan: palaeocharinusPlan, look: { grain: 0.4, roughness: 0.46, scale: 0.4, tiles: 5 }, make: (s: Shape) => new Palaeocharinus('palaeocharinus', s, palaeocharinusPlan) },
+  crussolum: { plan: crussolumPlan, look: { grain: 0.35, roughness: 0.44, scale: 0.22, tiles: 6 }, make: (s: Shape) => new Crussolum('crussolum', s, crussolumPlan) },
 } as any;
-export const rhynieIds: RhynieId[] = ['palaeocharinus', 'crussolum', 'rhyniella', 'heterocrania'];
+export const rhynieIds = Object.keys(KINDS) as RhynieId[];
 
 /** A tile of many-sided scales: the slope of each in red and green, and how near the seam between them a point is in blue. */
 let scales: THREE.DataTexture | null = null;
