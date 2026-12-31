@@ -76,7 +76,7 @@ export class FuxianhuiaLife extends DeltaLife {
       if (this.chewing <= 0) { this.worm = null; C.small.take(t); sea.sound.cue('eat'); if (life.stage === WORMS) this.lesson.used(); this.swallowed(t.id, 2); } return;
     }
     if (life.stage >= WORMS && this.sweeping > 0.5) { const t = C.small.quarry(['cricocosmia'], { x, y: terrain.height(x, z), z }, 0.8 + L * 0.2); if (t) { this.worm = t; this.chewing = 1.5; terrain.dig(t.x, t.z, 1.4, 0.5, 0.5); silt.puff(t.x, t.y + 0.3, t.z, 0.6); return; } }
-    if (life.stage >= SMALL && player.dashing) { const t = C.small.quarry(['kunmingella'], { x, y: p.y + 0.4, z }, 0.9 + L * 0.16); if (t) { C.small.take(t); sea.sound.step(1.2, 2); silt.puff(x, p.y + 0.3, z, 0.3); this.scooped++; this.part += 0.5; if (this.scooped > 2 && life.stage === SMALL) this.lesson.used(); if (this.part >= 1) { this.part -= 1; this.swallowed(t.id, 1); } } }
+    if (life.stage >= SMALL && player.dashing) { const t = C.small.quarry(['kunmingella'], { x, y: p.y + 0.4, z }, 1.4 + L * 0.18); if (t) { C.small.take(t); sea.sound.step(1.2, 2); silt.puff(x, p.y + 0.3, z, 0.3); this.scooped++; this.part += 0.5; if (this.scooped > 2 && life.stage === SMALL) this.lesson.used(); if (this.part >= 1) { this.part -= 1; this.swallowed(t.id, 1); } } }
   }
   private scooped = 0;
   private swallowed(id: string, worth: number): void { const { sea, life } = this; sea.journal.learn(id, 1); sea.journal.learn(id, 2); this.fed(worth); if (life.ready) { sea.sound.cue('find'); sea.hud.tip(this.ripe(), 7); } }
