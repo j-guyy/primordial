@@ -99,6 +99,37 @@ function qilinyu(k: Kit): Kit {
   };
   trunk(k, s); eyes(k, s.wide(0.1) * 0.82, 0.03, zOf(0.1), 0.016, [0.5, 0.42, 0.24]); both((q) => k.ball([q * 0.03, -0.03, zOf(0.05)], [0.007, 0.006, 0.01], { color: [0.14, 0.08, 0.06] }, 5, 7)); sail(k, s, 0.66, 0.82, 0.07, 0.8, 1, [0.4, 0.31, 0.2], 0.006); tail(k, s, 0.15, 0.08, [0.4, 0.31, 0.2]); pair(k, s, 0.46, 0.12, 0.1, [0.46, 0.36, 0.23], 0.006, -0.7); return k;
 }
+/**
+ * Dunyu: no jaws, and a flat shield of bone drawn out into a horn at each rear corner. The shield follows the measurements of Dunyu longiforus
+ * (doi.org/10.7717/peerj.18760): 8.5 cm long, 7.8 cm wide, eyes 1 cm long that look up, and a long slit between them that led water to the gills.
+ * Everything behind the shield is borrowed from Tujiaaspis (doi.org/10.1038/s41586-022-04897-6): long fins along both sides, three on the back.
+ */
+function dunyu(k: Kit): Kit {
+  const top: P3 = [0.24, 0.215, 0.15], pale: P3 = [0.6, 0.53, 0.37], rim: P3 = [0.44, 0.39, 0.27], belly: P3 = [0.78, 0.71, 0.55], FRONT = 0.5, SHIELD = 0.33, EYEZ = FRONT - 0.14, EYEX = 0.088;
+  const half = (z: number) => { const t = clamp((FRONT - z) / 0.27); return 0.195 * Math.pow(Math.max(0, 1 - (1 - t) ** 2.15), 0.56); }, rise = (z: number) => 0.088 * Math.pow(clamp((FRONT - z) / SHIELD), 0.62), roof = (x: number, z: number) => { const m = clamp(Math.abs(x) / (half(z) + 1e-4)); return -0.022 + rise(z) * (1 - m ** 2.3) + 0.012 * Math.exp(-(((Math.abs(x) - EYEX) / 0.034) ** 2) - ((z - EYEZ) / 0.05) ** 2); };
+  const slit = (x: number, z: number) => Math.exp(-((x / 0.0062) ** 4)) * smooth(FRONT - 0.028, FRONT - 0.036, z) * smooth(FRONT - 0.19, FRONT - 0.182, z), lip = (x: number, z: number) => Math.exp(-(((Math.abs(x) - 0.012) / 0.005) ** 2)) * smooth(FRONT - 0.02, FRONT - 0.036, z) * smooth(FRONT - 0.2, FRONT - 0.182, z);
+  // Lines that feel the water run back beside the eyes, with side branches, and meet in a U behind them.
+  const lines = (x: number, z: number) => { const a = Math.abs(x), b = FRONT - z; return Math.max(Math.exp(-(((a - 0.125 - 0.02 * Math.sin(b * 16)) / 0.0035) ** 2)) * smooth(0.09, 0.12, b), Math.exp(-(((a - 0.045) / 0.0035) ** 2)) * smooth(0.19, 0.21, b), ...[0.2, 0.245, 0.29].map((q) => Math.exp(-(((b - q - (a - 0.12) * 0.25) / 0.0035) ** 2)) * smooth(0.12, 0.13, a)), Math.exp(-(((b - 0.255) / 0.0035) ** 2)) * smooth(0.13, 0.12, a) * smooth(0.04, 0.05, a)); };
+  const studs = (x: number, z: number) => Math.pow(Math.abs(Math.sin(x * 210 + 2 * Math.sin(z * 90)) * Math.sin(z * 200 + 2 * Math.sin(x * 95))), 0.6);
+  const paint = (x: number, z: number): P3 => { const m = clamp(Math.abs(x) / (half(z) + 1e-4)), blot = Math.sin(x * 47 + Math.sin(z * 31) * 1.6) * Math.sin(z * 53 + Math.sin(x * 37) * 1.8); let c = mix3(mix3(top, pale, 0.75 * smooth(0.2, 0.75, blot)), rim, 0.6 * smooth(0.75, 1, m)); c = mix3(c, [c[0] * 0.6, c[1] * 0.6, c[2] * 0.58], 0.55 * (1 - studs(x, z))); c = mix3(c, [0.09, 0.08, 0.055], 0.65 * lines(x, z)); c = mix3(c, [0.66, 0.6, 0.45], 0.7 * lip(x, z)); return mix3(c, [0.05, 0.035, 0.03], slit(x, z)); };
+  const zAt = (u: number) => FRONT - 0.0004 - (SHIELD + 0.012) * u ** 1.6;
+  k.surface(cut(k, 74), cut(k, 78), (u, v) => { const z = zAt(u), x = (Math.sin((v - 0.5) * 2.9) / Math.sin(1.45)) * half(z); return [x, roof(x, z) - 0.014 * slit(x, z) + 0.004 * lip(x, z), z]; }, { color: (u, v) => { const z = zAt(u); return paint((Math.sin((v - 0.5) * 2.9) / Math.sin(1.45)) * half(z), z); }, thin: 0.02 });
+  // Underneath: a flat rim, the mouth far forward, and two rows of openings for the gills.
+  k.surface(cut(k, 40), cut(k, 40), (u, v) => { const z = zAt(u), x = (v - 0.5) * 2 * half(z); return [x, -0.022 - 0.01 * Math.sqrt(clamp(1 - (x / (half(z) + 1e-4)) ** 2)) * smooth(0, 0.3, u), z]; }, { color: (u, v) => { const z = zAt(u), x = Math.abs(v - 0.5) * 2 * half(z), b = FRONT - z, gill = Math.pow(Math.abs(Math.cos((b - 0.13) * Math.PI / 0.03)), 14) * smooth(0.012, 0.004, Math.abs(x - 0.1 + (b - 0.13) * 0.12)) * smooth(0.12, 0.13, b) * smooth(0.31, 0.3, b), mouth = Math.exp(-(((b - 0.07 - x * 0.5) / 0.011) ** 4)) * smooth(0.055, 0.045, x); return mix3(belly, MOUTH, clamp(gill + mouth)); }, thin: 0.05 });
+  both((q) => {
+    k.tube([[q * 0.155, -0.006, FRONT - SHIELD + 0.1], [q * 0.172, -0.007, FRONT - SHIELD + 0.03], [q * 0.183, -0.01, FRONT - SHIELD - 0.04], [q * 0.178, -0.013, FRONT - 0.43]], (t) => 0.03 * (1 - t) ** 0.7 + 0.0012, { color: (t, v) => mix3(mix3(paint(q * 0.17, FRONT - 0.23 - t * 0.12 + 0.02 * Math.sin(v * TAU)), rim, 0.5), [0.72, 0.66, 0.5], smooth(0.5, 1, t)) }, 18, 9, 0.6);
+    const y = roof(EYEX, EYEZ); k.ball([q * EYEX, y - 0.001, EYEZ], [0.016, 0.0125, 0.023], { color: EYE }, 10, 14); k.surface(5, cut(k, 26), (u, v) => { const a = v * TAU, r = lerp(0.95, 1.5, u), x = q * EYEX + Math.cos(a) * 0.0165 * r, z = EYEZ + Math.sin(a) * 0.0235 * r; return [x, Math.max(roof(x, z), y - 0.006) + 0.006 * (1 - u ** 2), z]; }, { color: (u) => mix3([0.7, 0.6, 0.36], rim, u) });
+  });
+  // The body: flat below, narrowing to the tail, in rows of small scales.
+  const START = FRONT - SHIELD + 0.08, END = -0.36, s: Shape = { tall: (t) => lerp(0.056, 0.016, t ** 0.8), wide: (t) => lerp(0.142, 0.009, smooth(-0.05, 1, t ** 0.85)), mid: (t) => lerp(0.012, 0.008, t), sway: (t) => 0.115 * t ** 1.5, paint: () => top }, zed = (t: number) => lerp(START, END, t);
+  k.surface(cut(k, 60), cut(k, 32), (u, v) => { const a = v * TAU, c = Math.cos(a); return [Math.sin(a) * s.wide(u), s.mid(u) + (c > 0 ? c : c * 0.62) * s.tall(u), zed(u)]; }, { color: (u, v) => { const up = Math.cos(v * TAU), bar = smooth(0.2, 0.8, Math.sin(u * 24 + Math.sin(v * 12) * 0.8)); return mix3(mix3(mix3(belly, rim, smooth(-0.6, 0, up)), mix3(top, pale, 0.55 * bar), smooth(0, 0.5, up)), [0.1, 0.09, 0.06], 0.5 * scales(u, v, 40, 9)); }, thin: 0.24, side: (u) => s.sway(u) });
+  const fin: P3 = [0.46, 0.4, 0.27], rays = (u: number, v: number, n: number): P3 => mix3(mix3(fin, [0.2, 0.17, 0.11], 0.7 * Math.pow(Math.abs(Math.cos(u * n)), 5)), [0.7, 0.62, 0.44], 0.45 * v), web = (_: number, v: number) => 0.4 + 0.4 * v;
+  // Long fins low along both sides: they ride the water like the edge of a wing.
+  both((q) => k.surface(cut(k, 44), cut(k, 6), (u, v) => { const t = lerp(0.1, 0.9, u), out = 0.062 * Math.pow(Math.sin(Math.PI * clamp(0.1 + u * 0.88)), 0.7) * v; return [q * (s.wide(t) * 0.94 + out), s.mid(t) - s.tall(t) * 0.34 - out * 0.3, zed(t) - out * 0.55]; }, { color: (u, v) => rays(u, v, 74), thin: web, side: (u) => s.sway(lerp(0.1, 0.9, u)), lift: (_, v) => 0.012 * v }));
+  for (const [a, b, high] of [[0.13, 0.35, 0.052], [0.29, 0.5, 0.058], [0.62, 0.84, 0.045]]) k.surface(cut(k, 20), cut(k, 5), (u, v) => { const t = lerp(a, b, u), h = high * Math.min(1, u * 3.2) * (1 - 0.75 * smooth(0.3, 1, u)) * v; return [0, s.mid(t) + s.tall(t) * 0.9 + h, zed(t) - h * 1.1]; }, { color: (u, v) => rays(u, v, 34), thin: web, side: (u, v) => s.sway(lerp(a, b, u) + v * 0.04) });
+  k.surface(cut(k, 30), cut(k, 7), (u, v) => { const a = lerp(0.8, -0.95, u), L = lerp(0.12, 0.145, u) * (1 - 0.3 * Math.exp(-(((u - 0.45) / 0.2) ** 2))); return [0, s.mid(1) + (0.5 - u) * 0.03 * (1 - v) + Math.sin(a) * L * v, END + 0.012 - Math.cos(a) * L * v]; }, { color: (u, v) => rays(u, v, 26), thin: web, side: (_, v) => s.sway(1 + 0.14 * v) });
+  return k;
+}
 /** A small spiny fish. Those of Qujing have not been described, so this one follows the group. */
 function spinyfish(k: Kit): Kit {
   const s: Shape = {
@@ -130,6 +161,6 @@ function mite(k: Kit): Kit {
 
 const MAKE: Record<string, { build: (k: Kit) => Kit; habit: Habit }> = {
   entelognathus: { build: entelognathus, habit: { wave: 4.4, roughness: 0.4, coat: 0.6 } }, megamastax: { build: megamastax, habit: { wave: 4.8, roughness: 0.4, coat: 0.65 } }, guiyu: { build: guiyu, habit: { wave: 4.6, roughness: 0.34, coat: 0.8 } }, qilinyu: { build: qilinyu, habit: { wave: 4, roughness: 0.48, coat: 0.4 } },
-  spinyfish: { build: spinyfish, habit: { wave: 5, roughness: 0.26, coat: 0.9 } }, kuantitrilobite: { build: trilobite, habit: { gait: 'walk', roughness: 0.45, coat: 0.5, curl: { hinge: 0.02, turn: 5.3, back: 0.12 } } }, kuantibrachiopod: { build: brachiopod, habit: { roughness: 0.6, coat: 0.3 } }, mite: { build: mite, habit: { roughness: 0.3, coat: 0.8 } },
+  dunyu: { build: dunyu, habit: { wave: 5.4, roughness: 0.5, coat: 0.4 } }, spinyfish: { build: spinyfish, habit: { wave: 5, roughness: 0.26, coat: 0.9 } }, kuantitrilobite: { build: trilobite, habit: { gait: 'walk', roughness: 0.45, coat: 0.5, curl: { hinge: 0.02, turn: 5.3, back: 0.12 } } }, kuantibrachiopod: { build: brachiopod, habit: { roughness: 0.6, coat: 0.3 } }, mite: { build: mite, habit: { roughness: 0.3, coat: 0.8 } },
 };
 export function qujingFlock(id: string, count: number, detail = 1): Flock { const m = MAKE[id]; return new Flock(count, m.build(new Kit(detail)), m.habit); }

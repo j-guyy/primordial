@@ -83,6 +83,11 @@ const NEWS: Record<string, (() => string)[]> = {
     () => `You are too wide now for the gaps you were born in, but strong enough to dig. Find a mound in the mud, hold ${key('E', 'Sink')} on it, and snap up what bolts.`,
     () => '',
   ],
+  dunyu: [
+    () => '',
+    () => 'The richest ribbons lie out on the open mud now, long and winding. Swim up high first: a dive gives you the speed to glide the whole way.',
+    () => '',
+  ],
 };
 /** Seconds that the news stays up, unless the player tries it sooner. */
 const TELL = 40;

@@ -103,6 +103,7 @@ export const KIN: Record<string, Placed> = {
   amorphognathus: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' },
   // The bay at Qujing
   entelognathus: { from: 'jawedfish', unsure: 'It has the jaw bones of a bony fish and the armour of a placoderm. Most place it just before the bony fish and the sharks went separate ways.', source: ['Zhu and others, 2013', 'https://doi.org/10.1038/nature12617'] }, qilinyu: { from: 'jawedfish', unsure: 'It stands close to Entelognathus, just before the bony fish and the sharks went separate ways. The exact order is still argued about.' },
+  dunyu: { from: 'vertebrates', unsure: 'It is one of the galeaspids, armoured fish without jaws from China and Vietnam. They stand closer to the fish with jaws than lampreys do.' },
   megamastax: { from: 'bonyfish', unsure: 'It was first seen as a relative of lungfish. A study of 2026 places it before all the bony fish alive today split up.', source: ['Nature, 2026', 'https://doi.org/10.1038/s41586-025-10008-y'] }, guiyu: { from: 'bonyfish', unsure: 'It was first seen as a relative of lungfish. Some newer studies place it before the bony fish of today split up.' },
   spinyfish: { from: 'jawedfish', unsure: 'Most now count the spiny fish among the first relatives of the sharks, but those of this bay are known only from scraps.' }, kuantitrilobite: { from: 'trilobites' }, kuantibrachiopod: { from: 'lampshells' }, kuanticoral: { from: 'corals' },
 };
