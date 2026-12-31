@@ -69,8 +69,8 @@ const NEWS: Record<string, (() => string)[]> = {
   ],
   carcinosoma: [
     () => '',
-    () => `You can lie in ambush now. Hold ${key('E', 'Dive')} on the mud to stir up a cloud, stay in it, and pounce on whatever comes near. A catch from ambush counts double.`,
-    () => 'You are fast enough for the open water now. Look up: small swimmers with straight shells hang there, and each one counts double.',
+    () => `You can lie in ambush now. Hold ${key('E', 'Dive')} on open mud until only your eyes show. The food in the fresh mud draws others in. A catch from ambush counts double.`,
+    () => 'You are fast enough for the open water now. Small swimmers with straight shells hang up there. Come from behind, where they do not look: each one counts double.',
   ],
   agnostus: [
     () => '',

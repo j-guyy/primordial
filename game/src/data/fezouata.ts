@@ -34,7 +34,7 @@ export const FEZOUATA: Creature[] = [
       { text: 'They walked one behind the other, perhaps feeling each other with their long spines, perhaps following a smell.', evidence: 'inferred', source: LINES },
       { text: 'Why they walked in lines is not settled. Storms, or a journey to a place to breed, are the ideas put forward.', evidence: 'inferred', source: LINES },
       { text: 'What it ate is not known. Scraps in the mud are our guess, and so is stopping dead to escape a hunter.', evidence: 'guess' },
-      { text: 'The pale world with rings and coloured smells is our way of showing touch, tremors and smell. Nobody knows what it felt like.', evidence: 'guess' },
+      { text: 'The dim, clay-like sea floor, the colour round it and the arcs that point to smells and steps are our way of showing touch, smell and tremors. That a line feels more than one alone, and that lone ones join it, are guesses too.', evidence: 'guess' },
     ],
     known: [
       { text: 'Twelve lines were measured, with 3 to 22 animals in each. Nearly all of them face the same way.', evidence: 'fossil', source: LINES },
@@ -48,7 +48,9 @@ export const FEZOUATA: Creature[] = [
     lived: [
       { text: 'Its limbs carried long spines, and the base of one had teeth for chewing. It was a hunter.', evidence: 'inferred', source: SCORPION },
       { text: 'That it could swim is worked out from its family. No paddle has been found.', evidence: 'inferred', source: SCORPION },
-      { text: 'Pouncing from above, lying in wait in stirred-up mud, taking small nautiloids in open water, and hunting lines of <i>Ampyx</i> are our guess.', evidence: 'guess' },
+      { text: 'Later relatives had long curved spines on limbs that point forwards. They may have closed like a trap.', evidence: 'inferred', source: wiki('Carcinosoma') },
+      { text: 'Paddles of sea scorpions may have worked like wings, pushing on the way forwards as well as on the way back.', evidence: 'inferred', source: ['Plotnick, 1985', 'https://www.cambridge.org/core/product/89954954F4CB25CD197F5BC4BB1F55D6'] },
+      { text: 'Striking from above, digging into the mud, taking small nautiloids in open water, and hunting in front of a storm are our guess. So is the tail raised before a strike.', evidence: 'guess' },
     ],
     known: [
       { text: 'Found so far: spiny walking limbs, the toothed base of one limb, and pieces of four plates from its back.', evidence: 'fossil', source: SCORPION },
