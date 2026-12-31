@@ -190,7 +190,7 @@ function sponge(k: Kit, kind: number): Kit {
 }
 
 export function buildReef(terrain: Terrain, density: number, texture: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: ReefCompany; garden: Garden; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void } {
-  const group = new THREE.Group(), low = density < 1, reef = layOut(), solids = new Solids(), obstacles: Obstacle[] = [], rand = rng(78), corals = new Corals(terrain, reef.colonies, texture, low, true); group.add(corals.group);
+  const group = new THREE.Group(), low = density < 1, reef = layOut(), solids = new Solids(), obstacles: Obstacle[] = [], rand = rng(78), corals = new Corals(terrain, reef.colonies, texture, low, true); corals.most = low ? 250 : 420; group.add(corals.group);
   for (const c of reef.colonies) {
     const y = bed(c.x, c.z), lumps: number[] = []; if (c.form === 'dome') lumps.push(c.x, y + c.h * 0.2, c.z, Math.min(c.r, c.h) * 0.98); else for (let h = c.r * 0.5; ; h += c.r * 0.72) { const top = Math.min(h, c.h - c.r * 0.7); lumps.push(c.x, y + top, c.z, c.r * (top < h ? 0.88 : 0.95)); if (top < h) break; } if (c.form === 'dome') for (let k = 0; k < 6; k++) lumps.push(c.x + Math.cos(k * 1.047) * c.r * 0.55, y + c.h * 0.12, c.z + Math.sin(k * 1.047) * c.r * 0.55, c.r * 0.4); solids.add(c.x, c.z, lumps);
     obstacles.push({ x: c.x, z: c.z, r: c.r, wide: c.r, h: c.h, top: y + c.h, slim: false });
@@ -199,10 +199,10 @@ export function buildReef(terrain: Terrain, density: number, texture: number): {
   // Sponges crowd in their patches, mostly the little thistle that was found most often.
   const grown: { x: number; z: number; size: number }[] = [];
   const inside = (seed: number, each: [number, number], size: [number, number], most = 1.2) => { const r = rng(seed), list: Spot[] = []; for (const p of reef.patches) { const n = Math.round(lerp(...each, r()) * (p.r / 14) ** 2); for (let i = 0; i < n; i++) { const a = r() * TAU, d = Math.sqrt(r()) * p.r, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; const big = lerp(...size, r() ** most); if (clear(x, z, 0.6) && !(p === reef.patches[0] && seed === 2 && z > p.z) && grown.every((o) => Math.hypot(o.x - x, o.z - z) > (o.size + big) * 0.3)) { grown.push({ x, z, size: big }); list.push({ x, z, size: big, yaw: r() * TAU, tilt: (r() - 0.5) * 0.24, sink: 0 }); } } } return list; };
-  garden.add([shaped(herefordshireKit('carduispongia', low ? 0.22 : 1.1))], lookThrough(rooted(MUD, 0.55, 9)), low ? 60 : 170, inside(1, [10, 15], [7, 11.5]), { id: 'carduispongia', shadow: !low });
-  garden.add([0, 1, 2].map((s) => shaped(sponge(new Kit(low ? 0.7 : 1), s))), lookThrough(rooted(MUD, 0.4, 9)), low ? 60 : 150, inside(2, [7, 11], [5, 13], 1.6), { shadow: !low });
+  garden.add([shaped(herefordshireKit('carduispongia', low ? 0.22 : 1.1))], lookThrough(rooted(MUD, 0.55, 9)), low ? 44 : 170, inside(1, [10, 15], [7, 11.5]), { id: 'carduispongia', shadow: !low });
+  garden.add([0, 1, 2].map((s) => shaped(sponge(new Kit(low ? 0.7 : 1), s))), lookThrough(rooted(MUD, 0.4, 9)), low ? 42 : 150, inside(2, [7, 11], [5, 13], 1.6), { shadow: !low });
   // Sea lilies on hard ground along the gap and round the mound, where the current is strong.
-  garden.add([1, 2].map((s) => shaped(stalklily(new Kit(low ? 0.6 : 1), s))), lookThrough(rooted(MUD, 1, 26)), low ? 26 : 46, beds(4301, { clumps: 46, each: [2, 5], apart: 14, size: [38, 78], mostly: 1.2, tilt: 0.2, at: (r) => { const a = r() * TAU, d = Math.sqrt(r()) * 215; return [Math.cos(a) * d, Math.sin(a) * d]; }, ok: (x, z) => clear(x, z, 1.5) && Math.hypot(x - START.x, z - START.z) > 20 }), { far: 1.2, shadow: !low });
+  garden.add([1, 2].map((s) => shaped(stalklily(new Kit(low ? 0.6 : 1), s))), lookThrough(rooted(MUD, 1, 26)), low ? 20 : 46, beds(4301, { clumps: 46, each: [2, 5], apart: 14, size: [38, 78], mostly: 1.2, tilt: 0.2, at: (r) => { const a = r() * TAU, d = Math.sqrt(r()) * 215; return [Math.cos(a) * d, Math.sin(a) * d]; }, ok: (x, z) => clear(x, z, 1.5) && Math.hypot(x - START.x, z - START.z) > 20 }), { far: 1.2, shadow: !low });
   group.add(garden.group);
   // Broken branches, loose valves, and the winding trails of worms on the mud.
   const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, side: THREE.DoubleSide }); skin.colorNode = vec4((attribute('tint', 'vec4') as any).xyz, 1);
@@ -214,5 +214,5 @@ export function buildReef(terrain: Terrain, density: number, texture: number): {
   const things = [new Lying(terrain, plain(twig), skin, low ? 170 : 330, strew(5200, () => 1.6 + rand() ** 2 * 9, 0.4, 0, 0.6), !low), new Lying(terrain, plain(valve), skin, low ? 110 : 210, strew(3600, () => 0.9 + rand() ** 2 * 3.4, 0.7, 0.01, 0.3), false), new Lying(terrain, plain(wind(1)), skin, low ? 26 : 44, strew(620, () => 26 + rand() * 34, 0, -0.002, 0), false)]; for (const t of things) { t.every = 16; group.add(t.mesh); }
   const company = new ReefCompany(terrain, solids, reef, low);
   return { group, obstacles, solids, company, garden,
-    update(eye, me) { company.scale = me.scale; company.lens.copy(eye); garden.update(eye, me, 130 + 55 * me.scale); seen.at.value.copy(me.position); seen.wide.value = 2 * me.scale + 1.9; corals.update(eye, me.scale); for (const t of things) t.update(eye, 100 + 55 * me.scale); } };
+    update(eye, me) { company.scale = me.scale; company.lens.copy(eye); garden.update(eye, me, 130 + (low ? 24 : 55) * me.scale); seen.at.value.copy(me.position); seen.wide.value = 2 * me.scale + 1.9; corals.update(eye, me.scale); for (const t of things) t.update(eye, 100 + 55 * me.scale); } };
 }
