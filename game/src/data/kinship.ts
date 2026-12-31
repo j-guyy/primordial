@@ -64,6 +64,8 @@ export const KIN: Record<string, Placed> = {
   metaspriggina: { from: 'vertebrates' }, hallucigenia: { from: 'velvetworms', source: ['Smith and Caron, 2015', 'https://doi.org/10.1038/nature14573'] },
   wiwaxia: { from: 'spiralians', unsure: 'It has features of the molluscs and of the bristle worms, and may be close to the ancestor of both.', source: ['Zhang and others, 2015', 'https://doi.org/10.1038/srep14810'] },
   haplophrentis: { from: 'spiralians', unsure: 'A 2017 study found it close to the lamp shells. Others see hyoliths as relatives of the molluscs.', source: ['Moysiuk and others, 2017', 'https://doi.org/10.1038/nature20804'] },
+  ovatiovermis: { from: 'velvetworms', unsure: 'It is a relative of Hallucigenia. Whether the two belong right beside the velvet worms, or lower down among the first animals with legs, is not certain.' },
+  banffia: { from: 'deuterostomes', unsure: 'It may belong with the vetulicolians, which are perhaps distant relatives of ours. Scientists still do not agree on what it was.', source: ['Royal Ontario Museum', 'https://burgess-shale.rom.on.ca/fossils/banffia-constricta/'] },
   burgessomedusa: { from: 'jellyfish' }, liangshanella: { from: 'crustaceans', unsure: BRADORIID, source: BRADORIIDS },
   // Chengjiang
   haikouichthys: { from: 'vertebrates' }, yunnanozoon: { from: 'vertebrates', unsure: 'It has been placed in several very different groups. A 2022 study calls it one of the oldest relatives of the animals with a backbone.' },
@@ -72,6 +74,7 @@ export const KIN: Record<string, Placed> = {
   leanchoilia: { from: 'spiderkin', unsure: 'Its great front limbs may be the forerunners of the fangs of spiders. Others place it before the spiders split off.', source: ['Liu and others, 2020', 'https://doi.org/10.1016/j.cub.2020.05.085'] },
   eoredlichia: { from: 'trilobites' }, kunmingella: { from: 'crustaceans', unsure: BRADORIID, source: BRADORIIDS },
   cricocosmia: { from: 'mudworms', unsure: 'Its group is placed near the burrowing worms, or near the start of all animals that shed their skin.' },
+  herpetogaster: { from: 'deuterostomes', unsure: 'It is an early relative of the starfish and the acorn worms. Which of the two it is closer to is not certain.' },
   diandongia: { from: 'lampshells' }, omnidens: { from: 'legged', unsure: 'Only its mouth and front limbs are known. They hint at a relative of the first arthropods.' }, leptomitus: { from: 'sponges' },
   // Kinnekulle. The unknown hunter is made up, so it has no place here.
   henningsmoenicaris: { from: 'crustaceans', unsure: EARLY, source: STEMS }, cambropachycope: { from: 'crustaceans', unsure: EARLY, source: STEMS }, oelandocaris: { from: 'crustaceans', unsure: EARLY, source: STEMS }, martinssonia: { from: 'crustaceans', unsure: EARLY, source: STEMS },

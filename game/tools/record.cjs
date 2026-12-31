@@ -15,7 +15,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     await page.goto(`${base}?${q}`); await page.waitForSelector('body.exploring'); await page.waitForFunction(() => document.getElementById('span').textContent === 'Cambrian', null, { timeout: 60000 });
     if (has('check')) {
       const is = (what, ok) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) process.exitCode = 1; }, text = (s) => page.textContent(s);
-      is(`the title offers it: ${await text('#collection')}`, /14 of 51/.test(await text('#collection'))); is('each finished life lies on the line', (await page.locator('#strip u .stone').count()) === 4);
+      is(`the title offers it: ${await text('#collection')}`, /14 of 54/.test(await text('#collection'))); is('each finished life lies on the line', (await page.locator('#strip u .stone').count()) === 4);
       await page.click('#collection'); is('it shows every animal', (await page.locator('.cards button').count()) === 57); is('and the ones not met as outlines', (await page.locator('.cards .unmet').count()) === 37);
       await page.click('[data-animal=ottoia]'); await living(); is('a page opens with the living animal, from a level that is not loaded', /Ottoia prolifica/.test(await text('#plate')) && (await page.evaluate(() => !window.primordial.play)));
       await page.click('#after'); is('the next one', !/Ottoia/.test(await text('#plate h2'))); await page.click('#allanimals'); await page.click('[data-animal=hallucigenia]'); await page.waitForTimeout(400); is('one nobody met stays an outline', !(await on('staged')) && /not met/.test(await text('#plate')) && !/dream/.test(await text('#plate')));
