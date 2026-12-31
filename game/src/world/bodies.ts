@@ -3,6 +3,8 @@ import type { Swimmer } from '../creature/swimmer.ts';
 import type { Darter } from '../creature/darter.ts';
 import type { Stalker } from '../game/stalker.ts';
 import type { Grazers } from '../game/grazers.ts';
+import type { Appetite } from '../game/hunting.ts';
+import type { Need } from '../game/needs.ts';
 import type { Hunter } from '../game/hunter.ts';
 import type { Overhead } from '../game/overhead.ts';
 import type { Body, Place } from './apart.ts';
@@ -18,8 +20,12 @@ import { SPECIES, type Tinies } from './tinies.ts';
 type Height = (x: number, z: number) => number;
 type More = Partial<Body>;
 const shape = (b: Bulk, size: number) => ({ front: b.front * size, back: b.back * size, wide: b.wide * size, tall: b.tall * size });
+/** Prey that an animal is after because it is hungry. It may touch that one, or it could never eat. */
+const after = (t: { need?: Need<any> | null }): More => (t.need?.doing === 'hunt' && t.need.prey ? { touches: [t.need.prey] } : {});
+/** Whom a walking hunter is after, if that is not the player. Every catch is known by what moves it about. */
+const dish = (h: Appetite<Partial<{ bug: Place; grazer: { body: Walker }; loner: Place; walker: { body: Walker } }> & { x: number; z: number; length: number }> | undefined): Place | null => { const t = h?.after; return t ? t.bug ?? t.loner ?? (t.grazer ?? t.walker)?.body.position ?? null : null; };
 /** One of the small animals of a place, which wanders towards a `goal`. */
-const wanderer = (t: { x: number; y: number; z: number; yaw: number; pitch: number; length: number; goal: number }, b: Bulk, more: More = {}): Body => ({ at: t, x: t.x, y: t.y, z: t.z, yaw: t.yaw, pitch: t.pitch, ...shape(b, t.length), turn: (by) => { t.yaw += by; t.goal += by; }, ...more });
+const wanderer = (t: { x: number; y: number; z: number; yaw: number; pitch: number; length: number; goal: number; need?: Need<any> }, b: Bulk, more: More = {}): Body => ({ at: t, x: t.x, y: t.y, z: t.z, yaw: t.yaw, pitch: t.pitch, ...shape(b, t.length), turn: (by) => { t.yaw += by; t.goal += by; }, ...after(t), ...more });
 const away = (t: { gone?: number; alive?: boolean; held?: boolean }) => (t.gone ?? 0) > 0 || t.alive === false || t.held === true;
 
 export function walker(w: Walker, more: More = {}): Body {
@@ -40,12 +46,15 @@ export function stalker(id: string, m: Stalker, length: number, prey: Place | nu
 /** A straight shell that hangs head down. `y` is where the tips of its arms are, and the arms themselves may touch anything. */
 export function hanging(m: Place & { length: number; h?: number; mood?: string }, y: number, more: More = {}): Body { const L = m.length; return { at: m, x: m.x, y: y + L * 0.72, z: m.z, yaw: 0, pitch: Math.PI / 2, front: L * 0.5, back: L * 0.5, wide: L * 0.07, tall: L * 0.07, ...more }; }
 /** Hunters on the bottom may touch the player only once they are after it, and eat at close quarters. */
-export const scorpion = (s: { body: Walker; mind: Hunter }, player: Place): Body => walker(s.body, { touches: s.mind.mood === 'eat' || (s.mind.mood === 'chase' && ahead({ x: s.body.position.x, z: s.body.position.z, yaw: s.body.yaw }, player, s.body.anatomy.half * 2 * s.body.size)) ? [player] : [] });
+export function scorpion(s: { body: Walker; mind: Hunter; hunger?: Parameters<typeof dish>[0]; table?: { hunger: Parameters<typeof dish>[0] } | null }, player: Place | null): Body {
+  const H = s.hunger ?? s.table?.hunger, other = dish(H), prey = other ?? (H?.other || H?.meal ? null : player), b = s.body, near = s.mind.mood === 'eat' || (s.mind.mood === 'chase' && !!prey && ahead({ x: b.position.x, z: b.position.z, yaw: b.yaw }, prey, b.anatomy.half * 2 * b.size));
+  return walker(b, { touches: prey && near ? [prey] : [] });
+}
 export function overhead(o: Overhead, player: Place): Body {
   const a = o.after ?? o.meal, prey = a ? a.fish ?? a.loner ?? a : player, m = o.move, low = o.mind.mood === 'stoop' || o.mind.mood === 'strike';
   return swimmer(m, { touches: low && ahead({ x: m.position.x, z: m.position.z, yaw: m.yaw }, prey, 40 * m.size) ? [prey] : [] });
 }
-export function* shoal(s: Shoal): Generator<Body> { for (const f of s.list) if (!away(f)) yield { at: f, x: f.x, y: f.y, z: f.z, yaw: f.yaw, pitch: f.pitch, ...shape(s.style.bulk, f.length), turn: (by) => { f.yaw += by; } }; }
+export function* shoal(s: Shoal): Generator<Body> { for (const f of s.list) if (!away(f)) yield { at: f, x: f.x, y: f.y, z: f.z, yaw: f.yaw, pitch: f.pitch, ...shape(s.style.bulk, f.length), turn: (by) => { f.yaw += by; }, ...after(f) }; }
 export function* grazers(g: Grazers): Generator<Body> { for (const q of g.list) if (q.body.group.visible && !q.held) yield walker(q.body, { turn: (by) => { q.goal += by; } }); }
 
 /** Burgess Shale. */

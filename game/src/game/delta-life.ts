@@ -1,3 +1,4 @@
+import { PATIENCE } from './hunting.ts';
 import * as THREE from 'three/webgpu';
 import { Chapter, key, type Sea } from './chapter.ts';
 import { Ambush, Breath, dimness, handful, MENU, prowls, PROWLERS, staleness, type Wave } from './delta.ts';
@@ -25,7 +26,7 @@ const CAUGHT: Record<string, [string, string]> = {
   omnidens: ['Swallowed by Omnidens', `<p>What looked like a ring in the mud was a mouth.</p><p>Only the teeth and front limbs of this giant have ever been found. That it lay buried and waited is our guess.</p>${GUESS}`],
   dragged: ['Dragged down by Omnidens', `<p>You were too big to swallow, so it simply did not let go.</p><p>Both of these giants lived in this sea. Whether they ever fought is not known, so this end is our guess.</p>${GUESS}`],
 };
-interface Hunter { id: string; mind: Stalker; flock: Flock; local: { id: string; x: number; y: number; z: number; length: number }; beat: number; /** The other animal it is after. */ after: Dweller | null; /** What it has caught and is eating. */ meal: Dweller[]; eat: number; /** Seconds until it is hungry again, and until it bothers with the player again. */ full: number; peace: number; /** Whether it would rather have the player, if both are in sight. */ keen: boolean; /** The Omnidens that holds it, for how long, and how long it stays clear of them. */ grip: Lurker | null; held: number; wary: number }
+interface Hunter { id: string; mind: Stalker; flock: Flock; local: { id: string; x: number; y: number; z: number; length: number }; beat: number; /** The other animal it is after. */ after: Dweller | null; /** What it has caught and is eating. */ meal: Dweller[]; eat: number; /** Seconds until it is hungry again, and until it bothers with the player again. */ full: number; peace: number; /** Whether its mind is on the player. Not after the player has got away, until it has eaten somebody else. */ keen: boolean; /** The Omnidens that holds it, for how long, and how long it stays clear of them. */ grip: Lurker | null; held: number; wary: number }
 const nameOf = (id: string) => CREATURES.find((c) => c.id === id)!.name;
 
 /** What the three animals of Chengjiang share: the river's floods, water that is too fresh or has no oxygen, and the hunters. */
@@ -37,7 +38,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
 
   constructor(sea: Sea<DeltaCompany>, id: string, full: number, fins: Fins, detail = 1.7) {
     super(sea); this.full = full; this.player = new Swimmer(fins, sea.terrain, sea.solids); this.art = deltaFlock(id, 1, detail); this.root.add(this.art.mesh);
-    this.hunters = Object.keys(PROWLERS).map((h) => { const flock = deltaFlock(h, 1, 1.2); this.root.add(flock.mesh); return { id: h, mind: new Stalker(PROWLERS[h]), flock, local: { id: h, x: 0, y: 0, z: 0, length: PROWLERS[h].length }, beat: 0, after: null, meal: [], eat: 0, full: 0, peace: 0, keen: Math.random() < 0.5, grip: null, held: 0, wary: 0 }; }); for (const h of this.hunters) h.flock.room = 0.4;
+    this.hunters = Object.keys(PROWLERS).map((h) => { const flock = deltaFlock(h, 1, 1.2); this.root.add(flock.mesh); return { id: h, mind: new Stalker(PROWLERS[h]), flock, local: { id: h, x: 0, y: 0, z: 0, length: PROWLERS[h].length }, beat: 0, after: null, meal: [], eat: 0, full: 0, peace: 0, keen: true, grip: null, held: 0, wary: 0 }; }); for (const h of this.hunters) h.flock.room = 0.4;
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow((this.life.length / 7.2) * 0.86, 0.86), steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 40) }; }
   *outlines(): Generator<Body> {
@@ -79,7 +80,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
   protected refuge = 'The river water is too fresh for you. Swim away from the river, to the dim side, or stay right down on the mud.';
   /** Told at each step of a flood. */
   private flooded(phase: Wave): void {
-    const { hud, sound, community: C, controls, terrain } = this.sea; if (phase === 'clearing') { C.swept.clear(); terrain.bury(0.15); this.renewed(); } if (!controls.enabled || !this.life.alive) return;
+    const { hud, sound, community: C, controls, terrain } = this.sea; if (phase === 'clearing') { C.swept.clear(); C.small.pasture.renew(); terrain.bury(0.15); this.renewed(); } if (!controls.enabled || !this.life.alive) return;
     if (phase === 'ceiling') { sound.cue('danger'); hud.tip(this.warning, 8); } if (phase === 'rain') hud.tip(this.raining, 6); if (phase === 'clearing') hud.tip(this.after_, 7);
   }
   protected warning = 'The light is turning brown. The river is in flood, and its water is spreading overhead. It will be too fresh for you near the river.';
@@ -93,7 +94,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
   private chew(dt: number, h: Hunter): void {
     const m = h.mind, L = h.local.length, s = Math.sin(m.yaw), c = Math.cos(m.yaw), k = clamp(h.eat / 0.9, 0.05, 1); h.eat -= dt;
     h.meal.forEach((t, i) => { const side = (i - (h.meal.length - 1) / 2) * t.length * 0.4, on = lerp(0.52, 0.74, k); this.sea.community.small.hold(t, { x: m.x + s * L * on + c * side, y: m.y - L * 0.08 + Math.sin(h.beat * 2 + i) * t.length * 0.15, z: m.z + c * L * on - s * side }, k, m.yaw + 1.4 + i * 0.5); });
-    if (h.eat <= 0) { for (const t of h.meal) this.sea.community.small.take(t); h.meal.length = 0; h.full = 10 + Math.random() * 8; h.keen = Math.random() < 0.6; }
+    if (h.eat <= 0) { for (const t of h.meal) this.sea.community.small.take(t); h.meal.length = 0; h.full = 10 + Math.random() * 8; h.keen = true; }
   }
   /** Something else than the player ends up in its claws. */
   private caught(h: Hunter, first: Dweller): void {
@@ -111,20 +112,20 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
       if (h.grip) { this.wrestle(dt, h, h.grip); this.pose(h, seen, 1); continue; }
       const wanted = open && prowls(h.id, life.length) && C.flood.murk < 0.5 && h.peace <= 0 && h.full <= 0 && !h.meal.length && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam');
       if (flood) this.driven(h); else if (h.meal.length) { this.chew(dt, h); m.lead(m.yaw + 0.15, 0.5); }
-      // It takes whatever is closest. With both in sight it goes now for the player and now for somebody else.
-      if (m.mood === 'roam') { h.after = null; if (seen && m.ready && h.full <= 0 && !h.meal.length && !flood) { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (!h.keen || !wanted || this.hidden || d > m.how.sight) h.after = C.small.quarry(MENU[h.id], m, m.how.sight * 0.85); } }
+      // The player comes first, and somebody else once the player has hidden or got away.
+      if (m.mood === 'roam') { h.after = null; if (seen && m.ready && h.full <= (h.keen && wanted && !this.hidden ? -PATIENCE : 0) && !h.meal.length && !flood) { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (!h.keen || !wanted || this.hidden || d > m.how.sight) h.after = C.small.quarry(MENU[h.id], m, m.how.sight * 0.85); } }
       const t = h.after, prey = t ? { x: t.x, y: t.y, z: t.z, vx: Math.sin(t.yaw) * t.speed, vz: Math.cos(t.yaw) * t.speed, length: t.length, speed: 14, hidden: false, wanted: t.gone <= 0 && !t.held } : { x: p.x, y: p.y, z: p.z, vx: V.x, vz: V.z, length: life.length, speed: player.speed, hidden: this.hidden, wanted };
       let got = m.update(dt, prey, ground, Math.min(this.roam.far * 0.7, m.how.sight * 1.7)); m.y = Math.min(m.y, Math.max(ground(m.x, m.z) + L * 0.1, C.top - L * 0.13));
       if (t) {
         if (m.mood === 'notice') m.timer = Math.min(m.timer, 0.8); if (m.mood === 'dart' && !got) { const c = Math.cos(m.pitch), at = { x: m.x + Math.sin(m.yaw) * c * L * 0.45, y: m.y + Math.sin(m.pitch) * L * 0.45, z: m.z + Math.cos(m.yaw) * c * L * 0.45 }, other = C.small.quarry(MENU[h.id], at, m.how.grasp * 1.5 + 1); if (other) { h.after = other; got = true; } }
-        if (got) this.caught(h, h.after!); else if (m.escaped > gone) { m.leave = Math.min(m.leave, 3 + Math.random() * 4); h.keen = Math.random() < 0.6; h.after = null; }
+        if (got) this.caught(h, h.after!); else if (m.escaped > gone) { m.leave = Math.min(m.leave, 3 + Math.random() * 4); h.keen ||= Math.random() < 0.5; h.after = null; }
         this.pose(h, seen); continue;
       }
       if (h.id === 'amplectobelua' && m.mood === 'roam' && seen && !flood && h.wary <= 0) this.tempt(h);
       this.pose(h, seen);
       if (m.level > level) { level = m.level; angle = Math.atan2(m.x - p.x, m.z - p.z); }
       if (wanted && this.wary && m.mood === 'roam') { const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z), k = 0.3 * clamp((h.mind.how.sight * this.wary - d) / (h.mind.how.sight * 0.4)); if (k > level) { level = k; angle = Math.atan2(m.x - p.x, m.z - p.z); } }
-      if (m.escaped > gone) { h.keen = Math.random() < 0.4; for (const o of this.hunters) o.peace = Math.max(o.peace, got ? 45 : 26); } if (!playing) continue;
+      if (m.escaped > gone) { h.keen = got; if (!got) h.full = Math.min(h.full, 0); for (const o of this.hunters) o.peace = Math.max(o.peace, got ? 45 : 26); } if (!playing) continue;
       if (before === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(h.id, 1); hud.tip(`You are being watched by ${NAMES[h.id]}. ${this.hide}`, 5); } if (m.escaped > gone && !got && life.alive && !flood) journal.learn(h.id, 2);
       if (got && life.alive) { journal.learn(h.id, 1); journal.learn(h.id, 2); this.bitten(h.id); }
     }

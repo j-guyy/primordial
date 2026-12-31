@@ -212,7 +212,7 @@ test('Liangshanella keeps to the mud and to its patches, and Elrathina walks', (
   const flat = { height: () => 0, dig: () => {} } as any, sea = new Community(flat, [], new Solids(), undefined as any, () => {}, 0.55, 0.7), me = { x: 0, y: 1, z: 0 }; sea.gather(0, 0, 9, 50, 98);
   const tiny = sea.loners.filter((l) => l.id === 'liangshanella'), walkers = sea.loners.filter((l) => l.id === 'elrathina'), from = walkers.map((l) => ({ x: l.x, z: l.z })); assert.ok(tiny.length >= 40 && walkers.length > 2);
   for (const l of tiny) assert.ok(l.length > 0.066 && l.length < 0.425, `${l.length} cm`); for (const l of walkers) assert.ok(l.length > 1 && l.length <= 2.8);
-  for (let i = 0; i < 60 * 60; i++) { sea.update(1 / 60, me, i > 1800 && i < 1900 ? [{ x: tiny[0].x + 1, y: 0, z: tiny[0].z, speed: 0, reach: 6 }] : [], 9, 50, 98); for (const l of tiny) assert.ok(l.y >= 0 && l.y < 0.3 && Number.isFinite(l.x + l.z + l.yaw)); }
+  for (let i = 0; i < 60 * 60; i++) { sea.update(1 / 60, me, i > 1800 && i < 1900 ? [{ x: tiny[0].x + 1, y: 0, z: tiny[0].z, speed: 0, reach: 6 }] : [], 9, 50, 98); for (const l of tiny) assert.ok(l.held || l.gone > 0 || (l.y >= 0 && l.y < 0.3), `${l.y}`); for (const l of tiny) assert.ok(Number.isFinite(l.x + l.z + l.yaw)); } // one in somebody's mouth is off the mud, and so is where it was eaten
   for (const l of tiny) { const first = tiny[l.i - (l.i % 10)]; assert.ok(Math.hypot(l.x - first.x, l.z - first.z) < 26); }
   assert.ok(walkers.some((l, i) => Math.hypot(l.x - from[i].x, l.z - from[i].z) > 5)); assert.ok(ARMOURED.has('elrathina'));
 });

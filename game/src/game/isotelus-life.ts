@@ -41,7 +41,7 @@ export class IsotelusLife extends OhioLife {
   /** How fast it walks at this size, in cm/s, unhurt and with a hard shell. */
   *outlines(): Generator<Body> {
     const p = this.player, at = p.position; if (this.life.alive) yield walker(p, { player: true }); for (const s of this.scorpions) yield scorpion(s, at);
-    for (const { mind: m } of this.hangers) yield hanging(m, this.sea.terrain.height(m.x, m.z) + m.h, { touches: m.mood === 'drop' || m.mood === 'grope' || m.mood === 'eat' ? [at] : [] });
+    for (const { mind: m } of this.hangers) yield hanging(m, this.sea.terrain.height(m.x, m.z) + m.h, { touches: this.under(m, at) });
   }
   private get walk(): number { return isotelus.walk * Math.pow(this.player.size, 0.35); }
 
@@ -126,9 +126,9 @@ export class IsotelusLife extends OhioLife {
       warn(mood === 'chase' ? 1 : mood === 'notice' ? 0.75 : mood === 'search' ? 0.35 : 0, b.position.x, b.position.z);
     }
     this.hangers.forEach((h, i) => {
-      const m = h.mind, before = m.mood, d = Math.hypot(m.x - me.x, m.z - me.z), len = HANGER[life.stage];
+      const m = h.mind, was = m.mood, d = Math.hypot(m.x - me.x, m.z - me.z), len = HANGER[life.stage];
       if (alive && (d > len * 7.5 + 30 || (m.length !== len && d > len * 3.5 && m.mood === 'drift'))) this.hang(h, (speed > 1 ? me.yaw : Math.random() * 6.28) + (Math.random() - 0.5) * 1.4, 5 + Math.random() * 1.5);
-      const grab = m.update(dt, { x: me.x, z: me.z, length: L, walk: this.walk, hidden: this.hidden, rolled, wanted, visit: sea.calm ? 1.8 : 2.4 }, (x, z) => this.above(x, z, m.length)), mood = m.mood;
+      const { grab, own } = this.angle(dt, m, { x: me.x, z: me.z, length: L, walk: this.walk, hidden: this.hidden, rolled, wanted, visit: sea.calm ? 1.8 : 2.4 }, (x, z) => this.above(x, z, m.length)), mood = m.mood, before = own ? mood : was; // what it does to others is no news
       h.act = damp(h.act, mood === 'drop' ? 0.95 : mood === 'grope' ? 0.35 : mood === 'eat' ? -0.35 : 0, 6, dt); h.phase += dt * (mood === 'grope' ? 5 : 1.6); const floor = sea.terrain.height(m.x, m.z);
       // The shell trails a little behind whenever it moves sideways.
       const lean = clamp(Math.hypot(m.vx, m.vz) / (m.length * 2.2), 0, 0.3), way = Math.atan2(m.vx, m.vz); h.tilt = damp(h.tilt, lean, 2, dt); h.yaw += clamp(Math.atan2(Math.sin(way - h.yaw), Math.cos(way - h.yaw)), -0.5, 0.5) * dt; const y = floor + m.h + m.length * (0.5 + ARMS) * Math.cos(h.tilt);
@@ -139,8 +139,9 @@ export class IsotelusLife extends OhioLife {
         if (mood === 'grope') { sea.silt.puff(m.x, floor + 0.3, m.z, 0.9); if (playing && d < len * 2) sea.sound.step(1.6, 0.35); }
         const got = m.foiled + m.missed; if (got !== h.escaped) { h.escaped = got; if (playing && alive && wanted) { journal.learn('treptoceras', 2); if (d < len) hud.tip(rolled ? 'It found no way into your shell and let go.' : 'It missed you.', 4); if (rolled || ++this.rollers >= 2) journal.learn('treptoceras', 3); } }
       }
+      if (own && was !== mood && mood === 'grope') sea.silt.puff(m.x, floor + 0.3, m.z, 0.9);
       if (grab && alive && wanted) this.grabbed(h);
-      warn(mood === 'drop' || mood === 'grope' && d < len * 0.4 ? 1 : mood === 'notice' ? 0.75 : 0, m.x, m.z);
+      if (!own) warn(mood === 'drop' || mood === 'grope' && d < len * 0.4 ? 1 : mood === 'notice' ? 0.75 : 0, m.x, m.z);
     });
     community.near = near; const small = community.small; small.puff = sea.silt.puff; small.update(dt, { x: me.x, z: me.z, yaw: me.yaw, length: L, speed, digging: me.digging }, near.filter((n) => n.id === 'megalograptus'), alive, (x, y, z) => playing && this.onScreen(this.probe.set(x, y, z))); if (playing) this.met(small.news);
     if (sea.calm && playing) this.linger(dt, near, me.x, me.z);

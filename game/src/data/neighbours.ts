@@ -19,6 +19,7 @@ export const NEIGHBOURS: Creature[] = [
       { text: 'Spines on the inner side of its rear limbs formed a net, which probably caught bits of food from the water and the mud.', evidence: 'inferred', source: ROM('marrella-splendens') },
       { text: 'It grew by moulting. One fossil was buried halfway out of its old skin.', evidence: 'fossil', source: ['García-Bellido and Collins, 2004', 'https://doi.org/10.1038/429040a'] },
       guess('Moving in swarms, and scattering when something big comes near, is chosen for the game.'),
+      guess('In the game a hungry swarm looks for a good patch, feeds there, and rests. The patches, and how long a meal lasts, are our guess.'),
     ],
     known: [
       { text: 'More than 25,000 fossils have been collected, so it is one of the best known animals of its time.', evidence: 'fossil', source: ROM('marrella-splendens') },
@@ -33,6 +34,7 @@ export const NEIGHBOURS: Creature[] = [
       { text: 'It swam near the bottom, found its way by sight and touch, and ate small, soft animals.', evidence: 'inferred', source: WAPTIA },
       { text: 'It looked after its young. Some fossils still carry eggs about 2 mm across under the shield, up to 24 of them.', evidence: 'fossil', source: EGGS },
       guess('The sudden flick of the tail that shoots it away is borrowed from living shrimps.'),
+      guess('Here it hunts Liangshanella and small Marrella when it is hungry. That it hunted soft prey is read from its limbs; which prey is our guess.'),
     ],
     known: [
       { text: 'It is common: nearly 1,900 specimens were available for a study in 2018.', evidence: 'fossil', source: WAPTIA },
@@ -62,6 +64,7 @@ export const NEIGHBOURS: Creature[] = [
       { text: 'Its trunk could bend back to the mouth, which was under the head and faced backwards. It probably picked up food with the claw and passed it back.', evidence: 'inferred', source: wiki('Opabinia') },
       { text: 'It swam with rows of overlapping flaps along its sides, and steered with a tail like a small fan.', evidence: 'inferred', source: wiki('Opabinia') },
       guess('Feeling through the mud for its food, as it does here, is one idea about how it lived.'),
+      guess('In the game it picks Liangshanella off the mud when it is hungry. What it really ate is not known.'),
     ],
     known: [
       { text: 'Only 42 specimens are known. You are very lucky to meet one.', evidence: 'fossil', source: ROM('opabinia-regalis') },
@@ -151,6 +154,7 @@ export const NEIGHBOURS: Creature[] = [
       { text: 'Still argued about: another study says that its rakes were for filtering food out of the water.', evidence: 'inferred', source: ['De Vivo and others, 2021', 'https://doi.org/10.1098/rspb.2021.1176'] },
       guess('The worms, the food and the cloud of mud it leaves behind are guesses about what raking would do. So is hiding in that cloud.'),
       guess('Most of its fossils come from rocks about 40 km away. It shares this sea so that you can meet it.'),
+      guess('It moves on when a patch of mud has been raked over, and rests now and then. That is our guess.'),
     ],
     known: [
       { text: 'More than 100 specimens are known, most of them from Marble Canyon and Tokumm Creek. Pieces were also found on Mount Stephen and Mount Field, near this site.', evidence: 'fossil', source: ROM('cambroraster-falcatus') },
@@ -167,6 +171,7 @@ export const NEIGHBOURS: Creature[] = [
       { text: 'One bell has the remains of a trilobite and another arthropod inside it. It may have caught them, but they could also have been buried together.', evidence: 'inferred', source: MOON },
       guess('Its living relatives sting, so it probably did too. How strong the sting was is our guess, and so is Anomalocaris getting a numb limb from it.'),
       guess('Its fossils come from other beds than most of the animals here. It shares this sea so that you can meet it.'),
+      guess('In the game it eats small swimmers that drift under its bell. That is a guess from its living relatives.'),
     ],
     known: [
       { text: 'It was described in 2023 from 182 fossils. Some keep the stomach and what are probably the egg or sperm organs.', evidence: 'fossil', source: MOON },
@@ -181,6 +186,7 @@ export const NEIGHBOURS: Creature[] = [
       { text: 'It probably lived on the sea floor and fed on scraps or tiny prey.', evidence: 'inferred', source: ROM('liangshanella-burgessensis') },
       { text: 'It was probably food for larger animals.', evidence: 'inferred', source: ROM('liangshanella-burgessensis') },
       guess('Living in patches, darting off when touched, and how many empty shells lie on the mud are chosen for the game.'),
+      guess('Each patch of them wanders to where there is food on the mud. That is chosen for the game, and so is who eats them.'),
     ],
     known: [
       { text: 'Thousands have been found. At the main quarry it makes up nearly 12 of every 100 animals counted, more than any other kind.', evidence: 'fossil', source: ROM('liangshanella-burgessensis') },
@@ -197,6 +203,7 @@ export const NEIGHBOURS: Creature[] = [
       { text: 'It was probably able to live where the water held very little oxygen.', evidence: 'inferred', source: ROM('elrathina-cordillerae') },
       { text: 'Trilobites of its general type, small ptychopariids, are the main food found inside Sidneyia. Which species they were is harder to say.', evidence: 'fossil', source: ['Zacaï and others, 2016', 'https://doi.org/10.1016/j.asd.2015.09.003'] },
       guess('Its walking speed, and stopping still when something big comes near, are chosen for the game.'),
+      guess("In the game it feeds where the mud is rich, and Sidneyia hunts it. Small trilobites of a kind like it were found in Sidneyia's gut."),
     ],
     known: [
       { text: 'About a quarter of the trilobites collected at the main quarry are this one.', evidence: 'fossil', source: ROM('elrathina-cordillerae') },

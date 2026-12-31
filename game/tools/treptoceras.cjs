@@ -42,7 +42,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
         P.step(1 / 30, 3); t += 0.1; if (L.wound > 0 !== hurt) { hurt = L.wound > 0; if (hurt) out.bites.push([Math.round(t), G.giant.mood === 'leave' ? 'giant' : G.sea.community.storm.push > 0.3 ? 'surge' : 'scorpion', Math.round(G.diver.height)]); } if (out.stages.length < L.stage) out.stages.push(Math.round(t));
         if (!!G.meal !== chewing) { chewing = !!G.meal; if (chewing) { const k = Object.keys(G.meal)[0]; out.meals[k] = (out.meals[k] ?? 0) + 1; } }
         const s = G.sea.community.storm; if (s.phase !== was) { was = s.phase; if (was === 'surge') out.storms++; }
-        for (const m of [G.giant.mood, G.scorpions[0].mind.mood]) out.seen[m] = (out.seen[m] ?? 0) + 1; if (![G.diver.x, G.diver.y, P.camera.position.y].every(Number.isFinite)) { out.broke = t; break; }
+        for (const m of [G.aimed || G.prize ? 'busy' : G.giant.mood, G.scorpions[0].hunger.other || G.scorpions[0].hunger.meal ? 'busy' : G.scorpions[0].mind.mood]) out.seen[m] = (out.seen[m] ?? 0) + 1; if (![G.diver.x, G.diver.y, P.camera.position.y].every(Number.isFinite)) { out.broke = t; break; }
       }
       press([]); P.step(1 / 30, 900); Object.assign(out, { time: Math.round(t), real: Math.round((performance.now() - t0) / 1000), stage: L.stage, eaten: L.eaten, deaths: L.deaths, hunted: L.hunted, card: document.querySelector('#card')?.textContent.slice(0, 40) });
       out.known = Object.fromEntries(G.sea.journal.entries?.map?.((e) => [e.id, G.sea.journal.of(e.id)]) ?? ['treptoceras', 'endocerid', 'megalograptus', 'isotelus', 'oenonites', 'flexicalymene'].map((k) => [k, G.sea.journal.of(k)])); return out;
