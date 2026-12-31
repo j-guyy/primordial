@@ -14,10 +14,10 @@ export function standing(walker: Walker): Model { walker.place(0, 0, 0); return 
 /** The turntable behind the creature database: one animal at a time, alive and breathing, drawn to the main canvas. */
 export class Studio {
   private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200); private view: View | null = null;
-  private models = new Map<string, Model>(); private shown = ''; private yaw = 0.7; private pitch = 0.38; private zoom = 1; private idle = 9;
+  private models = new Map<string, Model>(); private make: Record<string, () => Model> = {}; private light = new Map<string, THREE.Texture | null>(); private shown = ''; private yaw = 0.7; private pitch = 0.38; private zoom = 1; private idle = 9;
 
-  constructor(private renderer: THREE.WebGPURenderer, private quality: Quality, private make: Record<string, () => Model>, environment: THREE.Texture | null, canvas: HTMLElement, private active: () => boolean) {
-    const s = this.scene; s.environment = environment; s.environmentIntensity = 0.9;
+  constructor(private renderer: THREE.WebGPURenderer, private quality: Quality, canvas: HTMLElement, private active: () => boolean) {
+    const s = this.scene; s.environmentIntensity = 0.9;
     s.backgroundNode = vec4(mix(vec3(0.004, 0.011, 0.013), vec3(0.02, 0.06, 0.068), smoothstep(0.95, 0.1, screenUV.sub(0.5).length())), 1);
     const key = new THREE.DirectionalLight(0xffe6c8, 3.4), rim = new THREE.DirectionalLight(0x8fd8e6, 2.6);
     key.position.set(9, 14, 8); rim.position.set(-10, 7, -11); key.castShadow = true; key.shadow.mapSize.setScalar(1024); key.shadow.normalBias = 0.04; key.shadow.radius = 5;
@@ -33,10 +33,12 @@ export class Studio {
     canvas.addEventListener('wheel', (e) => { if (this.active()) this.zoom = clamp(this.zoom * Math.exp(e.deltaY * 0.001), 0.45, 1.6); }, { passive: true });
   }
 
+  /** Adds the animals of a level, and the light of its water that they are shown in. */
+  add(models: Record<string, () => Model>, light: THREE.Texture | null): void { Object.assign(this.make, models); for (const id of Object.keys(models)) this.light.set(id, light); }
   show(id: string): void {
     if (id === this.shown) return;
     if (!this.models.has(id)) { const m = this.make[id]?.(); if (!m) return; this.models.set(id, m); this.scene.add(m.group); }
-    for (const [k, m] of this.models) m.group.visible = k === id; this.shown = id; this.zoom = 1; this.yaw = 0.7; this.pitch = 0.38;
+    for (const [k, m] of this.models) m.group.visible = k === id; this.shown = id; this.scene.environment = this.light.get(id) ?? null; this.zoom = 1; this.yaw = 0.7; this.pitch = 0.38;
   }
 
   render(dt: number): void {

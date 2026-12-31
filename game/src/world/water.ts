@@ -46,6 +46,15 @@ const SUN = new THREE.Vector3(14, 52, -9), toSun = vec3(...SUN.clone().normalize
 /** The light the water itself sends towards the eye from one direction, brighter around the sun. */
 const inWater = (way: any, extra: any = float(0)) => { const near = way.dot(toSun).max(0), y = way.y; return muddied(clearWater(y).add(above.mul(near.pow(5).mul(0.55).add(near.pow(28).mul(0.9)).mul(glow).mul(dull.oneMinus()))).add(extra), y); };
 
+/** The light that comes from all sides in this water, for whatever stands in it. */
+export function skylight(renderer: THREE.WebGPURenderer, climate: Climate): THREE.Texture {
+  const heaven = new THREE.Scene(), dome = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide });
+  const up = normalWorldGeometry.y.negate();
+  dome.colorNode = vec4(mix(vec3(...climate.mirror[0]), vec3(...climate.mirror[1]), smoothstep(-0.2, 0.2, up)).add(vec3(...climate.mirror[2]).mul(smoothstep(0.35, 1, up).pow(2))), 1);
+  heaven.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), dome));
+  return new THREE.PMREMGenerator(renderer).fromScene(heaven, 0.04).texture;
+}
+
 const RINGS = 12, none = () => Array.from({ length: RINGS }, () => new THREE.Vector4());
 /**
  * What an animal without eyes knows of the world: only what it can touch is drawn, and everything beyond is a pale nothing through which
@@ -92,11 +101,7 @@ export class Water {
     const seen = (output as any).rgb.mul(left).add(inWater(away.div(dist)).mul(left.oneMinus()));
     if (climate.veil) { const pale = vec3(...climate.veil), v = veiled(pale); scene.backgroundNode = vec4(mix(inWater(normalWorldGeometry, shimmer).max(0), pale, veil.on), 1); scene.fogNode = vec4(mix(seen, mix((output as any).rgb, v.colour, v.beyond), veil.on), (output as any).a); } else scene.fogNode = vec4(seen, (output as any).a);
 
-    const heaven = new THREE.Scene(), dome = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide });
-    const up = normalWorldGeometry.y.negate();
-    dome.colorNode = vec4(mix(vec3(...climate.mirror[0]), vec3(...climate.mirror[1]), smoothstep(-0.2, 0.2, up)).add(vec3(...climate.mirror[2]).mul(smoothstep(0.35, 1, up).pow(2))), 1);
-    heaven.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), dome));
-    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(heaven, 0.04).texture; scene.environmentIntensity = 0.62;
+    scene.environment = skylight(renderer, climate); scene.environmentIntensity = 0.62;
 
     const { sun, lamp } = this;
     sun.castShadow = true; sun.shadow.mapSize.setScalar(shadowSize); sun.shadow.radius = 5; sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0006;

@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { Globe } from './globe.ts';
 import { $ } from './hud.ts';
+import { FOSSIL } from './record.ts';
 import { AGES, NAMED, HOME, OLDEST, ageAt, along, between, iceAt, nearest, placesIn, spoken, type Land } from '../data/ages.ts';
 import { PLACES } from '../data/places.ts';
 import { legAt, type Leg } from '../data/tours.ts';
@@ -16,7 +17,7 @@ export const MORNING = new THREE.Vector3(0.75, 0.75, 0.35).normalize();
 
 /** The title page: the Earth through time. Drag the line to a moment, then choose where to go. */
 export class Timeline {
-  showing = false; /** Set while something else needs the graphics card to itself. */ hold = false;
+  showing = false; /** Set while something else needs the graphics card to itself. */ hold = false; /** Set while the Fossil Record lies over it. */ covered = false;
   /** Millions of years ago: what is shown, and what it is on its way to. */ private age = 0; private want = 0;
   private chosen = ''; private globe: Globe; private bar = $<HTMLInputElement>('when'); private pictures = new Map<number, HTMLImageElement>(); private asked = new Set<number>(); private sheets = new Map<number, THREE.Texture>();
   private axes = frame(0, 0); private anchor = ''; private turn = new THREE.Quaternion(); private lat = 0; private lon = 0; private follow = true; private sun = MORNING.clone(); private cover = 1; private opening = false; private wait = 0; private told = ''; private busy = 0;
@@ -26,7 +27,7 @@ export class Timeline {
   constructor(renderer: THREE.WebGPURenderer, detail: 'high' | 'low', canvas: HTMLElement) {
     this.globe = new Globe(renderer, detail, true); this.globe.trace.value = 0.8; this.globe.sure.value = 0;
     const share = (t: number) => (1 - Math.min(t, OLDEST) / OLDEST) * 100;
-    $('strip').innerHTML = AGES.map((a) => `<i style="left:${share(a.from)}%;width:${share(a.to) - share(a.from)}%;--c:${a.color}"><span>${a.name}</span></i>`).join('') + Object.values(PLACES).map((p) => `<u style="left:${share(p.million)}%"></u>`).join('');
+    $('strip').innerHTML = AGES.map((a) => `<i style="left:${share(a.from)}%;width:${share(a.to) - share(a.from)}%;--c:${a.color}"><span>${a.name}</span></i>`).join('') + Object.entries(PLACES).map(([id, p]) => `<u data-id="${id}" style="left:${share(p.million)}%"></u>`).join('');
     this.bar.max = String(OLDEST);
     this.bar.oninput = () => { this.opening = false; this.want = OLDEST - Number(this.bar.value); this.follow = true; this.tell(this.want); };
     // Only a hand on the line is pulled to a place. With the arrow keys every year can be reached.
@@ -37,7 +38,7 @@ export class Timeline {
     this.pins = Object.entries(PLACES).map(([id, p]) => { const el = document.createElement('button'); el.className = 'pin'; el.innerHTML = `<i></i><b>${p.name}</b>`; el.onclick = () => this.choose(id); $('names').append(el); return { el, id, at: onGlobe(p.lat, p.lon) }; });
     // The globe turns under the hand.
     let hand: [number, number, number] | null = null;
-    canvas.addEventListener('pointerdown', (e) => { if (this.showing && !this.chosen) hand = [e.pointerId, e.clientX, e.clientY]; });
+    canvas.addEventListener('pointerdown', (e) => { if (this.showing && !this.chosen && !this.covered) hand = [e.pointerId, e.clientX, e.clientY]; });
     canvas.addEventListener('pointermove', (e) => { if (!hand || hand[0] !== e.pointerId || !this.showing || this.chosen) return; const k = 75 / (0.4 * Math.min(innerWidth, innerHeight)); this.follow = false; this.lon -= (e.clientX - hand[1]) * k; this.lat = clamp(this.lat + (e.clientY - hand[2]) * k, -80, 80); hand = [e.pointerId, e.clientX, e.clientY]; });
     for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { hand = null; });
   }
@@ -72,6 +73,11 @@ export class Timeline {
     this.turn.slerp(this.aim(), STEADY ? 1 : 1 - Math.exp(-3 * dt)); this.cover = damp(this.cover, 0.35, 1, dt); this.globe.sure.value = 0; this.globe.fall.value = l.fall ? mix(l.fall) : 0; for (const x of this.needed(this.age)) void this.fetch(x);
     this.set(); if (l.ice) this.globe.ice.value.setX(mix(l.ice));
   }
+  private stones: Record<string, number> = {};
+  /** Lays a fossil on the line, above its place, for every life finished there. */
+  mark(stones: Record<string, number>): void { this.stones = stones; for (const u of $('strip').querySelectorAll('u')) u.innerHTML = FOSSIL.repeat(stones[u.dataset.id!] ?? 0); this.told = ''; this.tell(this.want); }
+  /** Goes to a place, as if it had been picked here. */
+  visit(id: string): void { this.choose(id); }
   close(): void { this.showing = false; document.body.classList.remove('globe', 'exploring'); }
   private choose(id: string): void { this.go(PLACES[id].million); this.open(id); this.onChoose(id); }
   private go(t: number): void { this.opening = false; this.want = t; this.follow = true; this.tell(t); }
@@ -81,7 +87,7 @@ export class Timeline {
     const a = ageAt(t), words = spoken(t); this.bar.value = String(Math.round(OLDEST - t)); this.bar.setAttribute('aria-valuetext', `${words}, ${a.name}`); this.bar.style.setProperty('--at', String(1 - t / OLDEST));
     $('now').innerHTML = Math.round(t) === 0 ? '<b>Today</b>' : `<b>${Math.round(t)}</b> million years ago`; if (this.told === a.name) return; this.told = a.name;
     $('span').textContent = a.name; $('tale').textContent = a.tale; const here = placesIn(a);
-    $('spots').innerHTML = here.length ? `<p>Choose where to go</p>${here.map(([id, p]) => `<button data-id="${id}"><b>${p.name}<em>${/what is now ([^.]+)/.exec(p.scene)?.[1] ?? ''}</em></b><span>${p.scene}</span></button>`).join('')}`
+    $('spots').innerHTML = here.length ? `<p>Choose where to go</p>${here.map(([id, p]) => `<button data-id="${id}"><b>${p.name}<em>${/what is now ([^.]+)/.exec(p.scene)?.[1] ?? ''}</em>${this.stones[id] ? `<i class="laid" title="Lives finished here: ${this.stones[id]}">${FOSSIL.repeat(this.stones[id])}</i>` : ''}</b><span>${p.scene}</span></button>`).join('')}`
       : `<p>There is nowhere to land here yet. You can visit:</p><div>${[...new Map(Object.values(PLACES).map((p): [string, number] => [ageAt(p.million).name, p.million]).reverse())].reverse().map(([name, at]) => `<button data-at="${at}">${name}</button>`).join('')}</div>`;
   }
 
