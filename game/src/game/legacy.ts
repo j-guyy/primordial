@@ -1,15 +1,15 @@
 import { clamp, damp, wrapAngle } from '../core/noise.ts';
 
 /**
- * The last chapter of a grown animal, free of graphics so that it can be tested. There are three kinds: bury eggs with a mate and guard
- * them, gather a school and lead it to a feeding ground, or win a feeding ground from a rival. None of them can end a life: whatever goes
+ * The last chapter of a grown animal, free of graphics so that it can be tested. There are six kinds: bury eggs with a mate and guard
+ * them, gather a school and lead it to a feeding ground, win a feeding ground from a rival, moult and slip away from the empty skin, roll through a storm, or swim up a strong current. None of them can end a life: whatever goes
  * wrong only takes longer. Distances follow from how long the animal is and how fast it goes, so that each takes about as long.
  */
-export interface Me { x: number; y: number; z: number; yaw: number; length: number; /** Close to the bottom, and holding the key to dig or sink. */ low: boolean; hold: boolean }
-export interface Sea { height(x: number, z: number): number; /** Whether nothing solid stands within `r`. */ free(x: number, z: number, r: number): boolean; /** How far out its animals go. */ edge: number; /** Nobody attacks anybody. */ calm: boolean; rand: () => number }
+export interface Me { x: number; y: number; z: number; yaw: number; length: number; /** Close to the bottom, and holding the key to dig or sink. */ low: boolean; hold: boolean; /** How tightly it is rolled up, 0 to 1. */ shut?: number }
+export interface Sea { height(x: number, z: number): number; /** Whether nothing solid stands within `r`. */ free(x: number, z: number, r: number): boolean; /** How far out its animals go. */ edge: number; /** Nobody attacks anybody. */ calm: boolean; /** A storm is on its way or passing. */ stormy?: boolean; /** The nearest hiding place about this far from a point, where there are any. */ shelter?(x: number, z: number, far: number): { x: number; z: number } | null; rand: () => number }
 /** Another animal of this chapter, on its way to a goal. */
 export interface Kin { x: number; y: number; z: number; yaw: number; pitch: number; length: number; phase: number; speed: number; /** Where it goes, and how fast at most, in cm/s. */ gx: number; gy: number; gz: number; pace: number; /** 0 to 1: how far it spreads or closes its limbs. */ act: number; /** Not in the picture. */ gone: boolean; /** Its place in the school. */ dx: number; dy: number; dz: number; joined: boolean; /** Which way round it goes, past something solid, and for how much longer. */ side: number; round: number }
-export type News = 'met' | 'laid' | 'coming' | 'chased' | 'robbed' | 'joined' | 'ground' | 'watched' | 'saved' | 'taken' | 'rear' | 'dodged' | 'struck' | 'beaten' | 'won' | 'done';
+export type News = 'met' | 'laid' | 'coming' | 'chased' | 'robbed' | 'joined' | 'ground' | 'watched' | 'saved' | 'taken' | 'rear' | 'dodged' | 'struck' | 'beaten' | 'won' | 'full' | 'split' | 'missed' | 'pulled' | 'free' | 'looks' | 'seen' | 'away' | 'wave' | 'back' | 'torn' | 'hollow' | 'done';
 export interface Mark { x: number; z: number; label: string }
 
 const kin = (length: number, x = 0, y = 0, z = 0, yaw = 0): Kin => ({ x, y, z, yaw, pitch: 0, length, phase: x + z, speed: 0, gx: x, gy: y, gz: z, pace: 0, act: 0, gone: false, dx: 0, dy: 0, dz: 0, joined: false, side: 1, round: 0 });
@@ -35,7 +35,7 @@ export function glide(k: Kin, dt: number, sea: Sea): void {
 
 export abstract class Legacy {
   /** Its own kind, and the one that causes trouble. */ readonly kin: Kin[] = []; raider: Kin | null = null; readonly news: News[] = [];
-  /** 0 to 1, for the bar. */ progress = 0; /** A few words on where it stands. */ task = ''; /** What to do now. */ hint = ''; mark: Mark | null = null; done = false; /** Danger to the others, 0 to 1. */ alarm = 0; /** Rings on the mud. */ rings: { x: number; z: number; r: number; full: number }[] = []; /** A shove for the player, for one frame. */ shove: { x: number; z: number } | null = null;
+  /** 0 to 1, for the bar. */ progress = 0; /** A few words on where it stands. */ task = ''; /** What to do now. */ hint = ''; mark: Mark | null = null; done = false; /** Danger to the others, 0 to 1. */ alarm = 0; /** Rings on the mud. */ /** Lying on the mud, or at height `y`. */ rings: { x: number; z: number; r: number; full: number; y?: number }[] = []; /** Where there is food and how much of it is left; without a word on it, food lies in the first ring. */ feast?: { x: number; z: number; left: number } | null; /** No hunter of the open sea joins in. */ readonly solo: boolean = false; /** Not a good moment for a storm. */ get tense(): boolean { return !!this.raider && !this.raider.gone; } /** What the water does to the player, in cm/s. */ carry: { x: number; z: number } | null = null; /** A shove for the player, for one frame. */ shove: { x: number; z: number } | null = null;
   protected sea: Sea; /** Speed of the player at a cruise, in cm/s. */ protected pace: number;
   constructor(sea: Sea, pace: number) { this.sea = sea; this.pace = pace; }
   /** `busy`: a hunter is after the player, who has enough to do. */
@@ -166,5 +166,134 @@ export class Duel extends Legacy {
     if (this.mood === 'spent') { this.hint = 'Now! It is out of breath. Go into it before it recovers.'; r.pace = 0; r.act = 0.15; if (d < L * 0.95) { this.hits++; this.news.push(this.hits >= HITS ? 'won' : 'struck'); this.to(this.hits >= HITS ? 'leaves' : 'reels'); } else if (this.timer > this.rest) { this.turn = -this.turn; this.to('circles'); } return; }
     if (this.mood === 'reels') { this.hint = 'It backs off. It will try again.'; send(r, r.x + (r.x - me.x), me.y, r.z + (r.z - me.z), this.pace * 1.5); if (d > this.ring || this.timer > 2.6) this.to('circles'); return; }
     this.hint = ''; this.mark = null; if (this.away(me, this.ring * 2.2) || this.timer > 6) { r.gone = true; this.finish(); }
+  }
+}
+
+export const MOULTS = 3, PULLS = 4, HELPING = 8;
+/**
+ * Moult three more times. Each time it eats its fill from a cloud that drifts, finds shelter, and pulls itself out of its old skin with the
+ * beat of a closing ring. Then a hunter with one huge eye comes for the empty skin: the soft animal gets away while that eye is busy, and
+ * keeps still while it looks round.
+ */
+export class Moulting extends Legacy {
+  override readonly solo = true; moults = 0; pulls = 0; phase: 'feed' | 'shelter' | 'shed' | 'slip' = 'feed'; mood: 'none' | 'comes' | 'picks' | 'turns' | 'looks' | 'darts' | 'leaves' = 'none';
+  private cloud: { x: number; z: number; way: number }; private home: { x: number; z: number } = { x: 0, z: 0 }; private full = 0; private still = 0; private timer = 0; private beat = 0; private tried = false; private held = true; private was: { x: number; y: number; z: number } | null = null; /** How fast the player goes, in cm/s. */ private swim = 0; private hunter: number; private moved = 0; private clock = 0;
+  constructor(sea: Sea, pace: number, me: Me, hunter: number) { super(sea, pace); this.hunter = hunter; this.cloud = this.spot(me, 8, me.yaw, 1); this.raider = kin(hunter); this.raider.gone = true; const skin = kin(me.length); skin.gone = true; this.kin.push(skin); }
+  /** While it is out of its skin or about to be, a storm would only be one trouble too many. */ override get tense(): boolean { return this.phase !== 'feed' || !this.raider!.gone; }
+  restart(me: Me): void { this.raider!.gone = true; this.mood = 'none'; this.phase = 'feed'; this.full = 0; this.was = null; this.cloud = this.spot(me, 7); }
+  /** Seconds that the ring takes to close. */ get period(): number { return 2.1 - this.moults * 0.25; }
+  /** How far the ring has closed, 0 to 1, and whether this is the moment to pull. */ get closing(): number { return this.beat / this.period; } get now(): boolean { return Math.abs(this.closing - 0.72) < 0.17 + Math.min(4, this.misses) * 0.03; } /** Tries that failed in a row; each makes the next one a little easier. */ private misses = 0; /** Share of its speed it has while its skin is soft. */ get drag(): number { return this.phase === 'slip' && this.mood !== 'leaves' ? 0.55 : 1; }
+  private begin(me: Me): void { this.phase = 'feed'; this.full = 0; this.cloud = this.spot(me, 9, this.raider!.gone ? undefined : Math.atan2(me.x - this.raider!.x, me.z - this.raider!.z), 0.8); }
+
+  update(dt: number, me: Me, _busy: boolean): void {
+    if (this.done) return; this.step = dt; this.clock += dt; const L = me.length, S = this.sea, c = this.cloud, skin = this.kin[0], floor = S.height(me.x, me.z), w = this.was, v = w ? Math.hypot(me.x - w.x, me.y - w.y, me.z - w.z) / Math.max(dt, 1e-3) : 0; this.was = { x: me.x, y: me.y, z: me.z }; if (v < this.pace * 12) this.swim = damp(this.swim, v, 10, dt); const slow = this.swim < this.pace * 0.5;
+    this.rings = []; this.shove = null; this.alarm = 0; this.mark = null; this.feast = null; if (!skin.gone && this.phase !== 'shed') { skin.y = Math.max(skin.y - dt * L * 0.12, S.height(skin.x, skin.z) + L * 0.12); if (this.mood === 'none' && flat(skin, me) > L * 12) skin.gone = true; }
+    if (this.phase === 'feed') {
+      const R = L * 2.2, d = flat(c, me), high = me.y - floor > L * 2.6, inside = d < R && !high; this.feast = { x: c.x, z: c.z, left: 1 - this.full * 0.75 }; this.rings.push({ x: c.x, z: c.z, r: R, full: this.full }); this.mark = d > R * 0.8 ? { x: c.x, z: c.z, label: 'Food' } : null; this.task = `Moults: ${this.moults} of ${MOULTS}`;
+      // The first cloud hangs still. The next ones drift, faster each time, once the player is in them.
+      if (d < R * 1.6 && this.moults) { const go = this.pace * (0.08 + this.moults * 0.07) * dt; c.way += Math.sin(this.clock * 0.35) * 0.4 * dt; const x = c.x + Math.sin(c.way) * go, z = c.z + Math.cos(c.way) * go; if (S.free(x, z, L * 0.5) && Math.hypot(x, z) < S.edge * 0.85) { c.x = x; c.z = z; } else c.way += 2.2 * dt; }
+      if (inside && slow) this.full = Math.min(S.stormy ? 0.97 : 1, this.full + dt / HELPING); this.progress = (this.moults + this.full * 0.4) / MOULTS;
+      this.hint = S.stormy ? 'A surge is coming through. Rise away from the mud until it has passed.' : high && d < R * 1.5 ? 'Sink down into the cloud of food.' : !inside ? 'You need a full stomach before you can moult. Follow the arrow to a thick cloud.' : this.moults ? 'This cloud is drifting. Hang still to sieve, and follow it with a short stroke now and then.' : 'Hold still in the cloud and let your legs sieve.';
+      if (this.full >= 1) { const far = this.pace * 7, a = S.shelter?.(me.x, me.z, far) ?? this.spot(me, 7); this.home = { x: a.x, z: a.z }; this.phase = 'shelter'; this.still = 0; this.news.push('full'); }
+    } else if (this.phase === 'shelter') {
+      const h = this.home, R = L * 1.4, on = flat(h, me) < R; this.rings.push({ ...h, r: R, full: clamp(this.still / 0.7) }); this.mark = on ? null : { ...h, label: 'Shelter' }; this.hint = on ? 'Good. Now hold still.' : 'Your skin is getting tight. Hide among the threads before you shed it.'; this.still = on && slow ? this.still + dt : 0; this.task = 'Find shelter';
+      if (this.still > 0.7) { this.phase = 'shed'; this.pulls = 0; this.beat = 0; this.tried = false; this.held = true; Object.assign(skin, kin(L * (1 + 0.07 * this.moults), me.x, me.y, me.z, me.yaw)); this.news.push('split'); }
+    } else if (this.phase === 'shed') this.shed(dt, me, skin); else this.slip(dt, me, skin);
+  }
+  private shed(dt: number, me: Me, skin: Kin): void {
+    const L = me.length; if (!this.pulls) Object.assign(skin, { x: me.x, y: me.y, z: me.z, yaw: me.yaw }); this.task = `Pulled free: ${this.pulls} of ${PULLS}`; this.hint = 'pull'; this.progress = (this.moults + 0.4 + (this.pulls / PULLS) * 0.3) / MOULTS;
+    this.rings.push({ x: me.x, y: me.y, z: me.z, r: L * 0.85, full: this.now && !this.tried ? 1 : 0 }, { x: me.x, y: me.y, z: me.z, r: L * (2.3 - 2.0 * this.closing), full: this.now && !this.tried ? 1 : 0.2 });
+    const press = me.hold && !this.held; this.held = me.hold; // one try for each time it closes, so that hammering the key does not help
+    if (press && !this.tried) { this.tried = true; if (this.now) { this.pulls++; this.misses = 0; this.news.push('pulled'); this.shove = { x: Math.sin(me.yaw) * L * 0.9, z: Math.cos(me.yaw) * L * 0.9 }; } else { this.misses++; this.news.push('missed'); } }
+    if ((this.beat += dt) >= this.period) { this.beat = 0; this.tried = false; if (this.pulls >= PULLS) this.free(me, skin); }
+  }
+  private free(me: Me, skin: Kin): void {
+    this.moults++; this.news.push('free'); if (this.moults === 1 || this.sea.calm) { if (this.moults >= MOULTS) this.finish(); else this.begin(me); return; }
+    const at = this.spot(skin, 5, Math.atan2(skin.x - me.x, skin.z - me.z), 0.6); Object.assign(this.raider!, kin(this.hunter, at.x, skin.y + this.hunter * 1.5, at.z, at.way + Math.PI)); this.phase = 'slip'; this.to('comes'); this.moved = 0;
+  }
+  private to(m: Moulting['mood']): void { this.mood = m; this.timer = 0; }
+  /** How far away from the skin it is safe. */ get clear(): number { return this.pace * 5; }
+  private slip(dt: number, me: Me, skin: Kin): void {
+    const r = this.raider!, S = this.sea, L = me.length, way = Math.atan2(me.x - r.x, me.z - r.z), out = flat(me, skin), look = (rate: number, to = way) => { send(r, r.x + Math.sin(to) * 99, r.y, r.z + Math.cos(to) * 99, 0); r.yaw += clamp(wrapAngle(to - r.yaw), -rate * dt, rate * dt); }; this.timer += dt; this.task = 'Slip away, soft and slow'; this.progress = (this.moults - 0.3 + clamp(out / this.clear) * 0.3) / MOULTS; r.act = 0;
+    if (this.mood !== 'leaves' && this.mood !== 'darts') { this.mark = { x: me.x * 2 - skin.x + 0.01, z: me.z * 2 - skin.z, label: 'Away' }; if (out < L * 0.6) this.mark = null; this.rings.push({ x: skin.x, z: skin.z, r: this.clear, full: 0 }); if (out > this.clear && this.mood !== 'looks') { this.news.push('away'); this.to('leaves'); return; } }
+    if (this.mood === 'comes') { this.alarm = 0.35; this.hint = 'You are soft and cannot defend yourself. Something is coming for your empty skin. Get away from it.'; send(r, skin.x, skin.y + r.length * 0.25, skin.z, this.pace * 2.2); if (flat(r, skin) < r.length * 0.7 || this.timer > 6) this.to('picks'); return; }
+    if (this.mood === 'picks') { this.alarm = 0.3; r.act = 1; look(4, Math.atan2(skin.x - r.x, skin.z - r.z)); this.hint = 'It is busy with your old skin. Go now!'; if (this.timer > (this.moults > 2 ? 2 : 2.5)) { this.to('turns'); this.news.push('looks'); } return; }
+    if (this.mood === 'turns') { this.alarm = 0.65; r.act = 0.3; look(3.5); this.hint = 'It is looking up. Hold still!'; if (this.timer > 1.1) { this.to('looks'); this.moved = 0; } return; }
+    if (this.mood === 'looks') { this.alarm = 0.85; r.act = 0.3; look(5); this.hint = 'Hold still. Its one eye sees whatever moves.'; this.moved = this.swim > this.pace * 0.3 ? this.moved + dt : Math.max(0, this.moved - dt); if (this.moved > 0.3) { this.to('darts'); this.news.push('seen'); } else if (this.timer > (this.moults > 2 ? 2 : 1.6)) this.to('picks'); return; }
+    if (this.mood === 'darts') {
+      this.alarm = 1; r.act = 1; this.hint = 'It saw you move!'; send(r, me.x, me.y, me.z, this.pace * 4.5); if (Math.hypot(r.x - me.x, r.y - me.y, r.z - me.z) < L * 0.5 + r.length * 0.4) { const d = Math.max(1, out), k = L * 7; this.shove = { x: ((skin.x - me.x) / d) * k, z: ((skin.z - me.z) / d) * k }; this.news.push('beaten'); this.to('comes'); } else if (this.timer > 1.6) this.to('comes'); return;
+    }
+    this.hint = 'You got away.'; if (!this.away(me, this.pace * 8)) return; this.to('none'); skin.gone = true; if (this.moults >= MOULTS) this.finish(); else this.begin(me); void S;
+  }
+}
+
+export const HOLLOWS = 3, LEG = 22;
+/**
+ * Roll through a great storm. Waves run along the bottom towards the next hollow and back again. Rolled up in time, it is carried along;
+ * then it has to open and dig in, or the water takes it back just as far. In between it breathes and walks on.
+ */
+export class Rolling extends Legacy {
+  override readonly solo = true; reached = 0; phase: 'lull' | 'swell' | 'wave' | 'turn' | 'back' = 'lull'; hollow: { x: number; z: number; way: number }; /** Which way the waves run. */ way: number; /** -1 to 1: how hard the water runs, and which way. */ force = 0; /** How far it has turned over while rolling. */ spin = 0; /** Share of its own speed it has: none while the water has hold of it. */ get drag(): number { return this.phase === 'wave' || this.phase === 'back' ? 0 : 1; } private timer = 0; private from = 1; private torn = false; private speed = { x: 0, z: 0 };
+  constructor(sea: Sea, pace: number, me: Me, size: [number, number]) { super(sea, pace); this.hollow = this.spot(me, LEG); this.way = this.hollow.way; this.from = flat(this.hollow, me); this.raider = kin(1); this.raider.gone = true; for (let i = 0; i < 10; i++) { const a = sea.rand() * 6.283, r = me.length * (1.2 + sea.rand() * 2.6), k = kin(me.length * (size[0] + (size[1] - size[0]) * sea.rand()), me.x + Math.sin(a) * r, me.y, me.z + Math.cos(a) * r, this.way); k.dx = Math.sin(a) * r; k.dz = Math.cos(a) * r; this.kin.push(k); } }
+  override get tense(): boolean { return true; }
+  restart(me: Me): void { this.hollow = this.spot(me, LEG * 0.7); this.from = flat(this.hollow, me); this.to('lull'); this.force = 0; for (const k of this.kin) { k.x = me.x + k.dx; k.z = me.z + k.dz; } }
+  private to(p: Rolling['phase']): void { this.phase = p; this.timer = 0; }
+  /** Seconds that each part of a wave takes; the warning gets shorter. */ get lasts(): Record<Rolling['phase'], number> { return { lull: 3.6, swell: 2.5 - this.reached * 0.25, wave: 2.4 + this.reached * 0.4, turn: 1.2, back: 2.6 }; }
+  /** Holding on to the bottom. */ private dug(me: Me): boolean { return me.hold && (me.shut ?? 0) < 0.4 && me.y - this.sea.height(me.x, me.z) < me.length * 0.35; }
+
+  update(dt: number, me: Me, _busy: boolean): void {
+    if (this.done) return; const L = me.length, S = this.sea, h = this.hollow, shut = (me.shut ?? 0) > 0.6, d = flat(h, me); this.timer += dt; this.shove = null;
+    if (d < L * 1.5) { this.reached++; this.news.push('hollow'); if (this.reached >= HOLLOWS) { this.carry = null; this.force = 0; this.finish(); return; } this.hollow = this.spot(me, LEG, this.way, 1.2); this.from = flat(this.hollow, me); this.to('lull'); }
+    this.rings = [{ x: this.hollow.x, z: this.hollow.z, r: L * 1.5, full: 0 }]; this.mark = { x: this.hollow.x, z: this.hollow.z, label: 'Hollow' }; this.task = `Hollows reached: ${this.reached} of ${HOLLOWS}`; this.progress = clamp((this.reached + clamp(1 - d / this.from) * 0.9) / HOLLOWS);
+    if (this.timer > this.lasts[this.phase] && !(this.phase === 'lull' && S.stormy)) {
+      if (this.phase === 'lull') { this.way = Math.atan2(this.hollow.x - me.x, this.hollow.z - me.z); this.to('swell'); this.news.push('wave'); } else if (this.phase === 'swell') { this.torn = false; this.to('wave'); } else if (this.phase === 'wave') { this.to('turn'); this.news.push('back'); } else this.to(this.phase === 'turn' ? 'back' : 'lull');
+    }
+    const p = this.phase; this.force = damp(this.force, p === 'wave' ? 1 : p === 'back' ? -0.9 : p === 'swell' ? 0.12 : 0, 5, dt); let go = 0, turn = 0;
+    if (p === 'wave') { if (shut) { go = 2.4; turn = clamp(wrapAngle(me.yaw - this.way), -0.7, 0.7) * 0.6; } else { go = 0.3; if (!this.torn && this.timer > 0.35) { this.torn = true; this.news.push('torn'); } } }
+    // A ball rolls back as easily as it came. Legs in the mud hold.
+    if (p === 'back') go = this.dug(me) ? 0 : shut ? -2.4 : -3.6;
+    const k = this.pace * go, x = Math.sin(this.way + turn) * k, z = Math.cos(this.way + turn) * k; this.speed.x = damp(this.speed.x, x, go ? 5 : 9, dt); this.speed.z = damp(this.speed.z, z, go ? 5 : 9, dt); this.carry = this.speed; if (shut) this.spin += ((Math.hypot(this.speed.x, this.speed.z) * Math.sign(go || 1) * Math.cos(me.yaw - this.way)) / (L * 0.28)) * dt; else this.spin = damp(wrapAngle(this.spin), 0, 6, dt);
+    this.hint = S.stormy && p === 'lull' ? 'The first surge is only the beginning. Wait until it has passed.' : p === 'lull' ? 'Walk on towards the hollow while the water is quiet.' : p === 'swell' ? 'A wave is coming. Hold {shut} and stay shut!' : p === 'wave' ? (shut ? 'Stay shut, and let the wave roll you along.' : 'Too late! Shut before the wave gets here.') : this.dug(me) ? 'Hold on until the water has run back.' : 'The water is about to run back. Open up, and hold {sink} to dig in!';
+    // The others do the same, each a little early or late.
+    this.kin.forEach((q, i) => { const late = (i % 5) * 0.12, roll = (p === 'swell' && this.timer > 1 + late) || p === 'wave' || (p === 'turn' && this.timer < 0.25 + late), tx = me.x + q.dx, tz = me.z + q.dz, far = Math.hypot(tx - q.x, tz - q.z), v = p === 'wave' ? 2.6 : p === 'lull' || p === 'swell' ? 0.7 : 0, step = roll && p !== 'wave' ? 0 : Math.min(far, this.pace * v * dt); q.act = damp(q.act, roll ? 1 : 0, 9, dt); if (far > 0.01 && step) { const nx = q.x + ((tx - q.x) / far) * step, nz = q.z + ((tz - q.z) / far) * step; if (S.free(nx, nz, q.length * 0.2)) { q.x = nx; q.z = nz; } } if (far > L * 9) { q.x = tx; q.z = tz; } q.speed = step / Math.max(dt, 1e-3); q.yaw += clamp(wrapAngle(this.way - q.yaw), -2 * dt, 2 * dt); q.pitch = roll && p === 'wave' ? q.pitch + q.speed / (q.length * 0.28) * dt : damp(wrapAngle(q.pitch), 0, 6, dt); q.y = S.height(q.x, q.z) + q.length * (0.14 + q.act * 0.1); q.phase += dt * (1 + 3 * (1 - q.act)); });
+  }
+}
+
+export const RESTS = 9, GAP = 4.6, CROWD = 60;
+/**
+ * Swim up a strong current to where the others gather. It comes in pulses, too strong to swim against; behind a clump of sponges it is calm,
+ * and only there does a fish get its breath back. So it goes from clump to clump while the water runs slowly, with a burst when that is not enough.
+ */
+export class Upstream extends Legacy {
+  override readonly solo = true; /** The clumps, from the first to the one where they all gather. */ readonly rests: { x: number; z: number; way: number }[] = []; at = 0; /** In calm water. */ lee = false; strong = false; /** Speed of the water in cm/s, and where it comes from. */ flow = 0; way: number; /** How far the water has run, for what drifts in it. */ readonly run = { x: 0, z: 0 }; private timer = 0; private swept = 0; private push = { x: 0, z: 0 }; private clock = 0;
+  constructor(sea: Sea, pace: number, me: Me, from: number) {
+    super(sea, pace); this.raider = kin(1); this.raider.gone = true; let p: { x: number; z: number; length: number } = me, way = this.spot(me, GAP * RESTS, from, 0.3).way;
+    for (let i = 0; i < RESTS; i++) { const q = this.spot(p, GAP * (i < 3 ? 0.85 : 1), way + (i % 2 ? 0.28 : -0.28), 0.12); this.rests.push({ x: q.x, z: q.z, way: Math.atan2(q.x - p.x, q.z - p.z) }); p = { x: q.x, z: q.z, length: me.length }; if (Math.hypot(q.x, q.z) > sea.edge * 0.75) way = Math.atan2(-q.x, -q.z); } this.way = this.rests[0].way;
+    for (let i = 0; i < CROWD; i++) { const k = kin(me.length * (0.7 + sea.rand() * 0.35), 0, 0, 0, this.way); k.dx = sea.rand() * 6.283; k.dz = 0.5 + sea.rand(); k.dy = sea.rand(); k.gone = i > 9; k.side = i > 9 ? RESTS : Math.floor(i / 4); if (!k.gone) this.put(k, me.length); this.kin.push(k); }
+  }
+  override get tense(): boolean { return true; }
+  /** The calm water behind a clump. */ calm(i: number, L: number): { x: number; z: number; r: number } { const o = this.rests[i], b = i ? this.rests[i].way : o.way; return { x: o.x - Math.sin(b) * L * 3.4, z: o.z - Math.cos(b) * L * 3.4, r: L * 3.4 }; }
+  private put(k: Kin, L: number): void { const c = this.calm(Math.min(k.side, RESTS - 1), L); k.x = c.x + Math.sin(k.dx) * c.r * 0.6; k.z = c.z + Math.cos(k.dx) * c.r * 0.6; k.y = this.sea.height(k.x, k.z) + L * (0.8 + k.dy * 2); }
+  restart(me: Me): void { let best = 0, d = Infinity; this.rests.forEach((r, i) => { const e = flat(r, me); if (e < d) { d = e; best = i; } }); this.at = Math.min(this.at, best); }
+  /** Seconds of slow and of strong water. */ get slack(): number { return 4.6 - this.at * 0.08; } static readonly PULSE = 3;
+
+  update(dt: number, me: Me, _busy: boolean): void {
+    if (this.done) return; const L = me.length, S = this.sea, i = this.at, low = me.y - S.height(me.x, me.z) < L * 4.5; this.clock += dt; this.timer += dt; this.shove = null; this.raider!.gone = true;
+    if (this.timer > (this.strong ? Upstream.PULSE : this.slack)) { this.strong = !this.strong; this.timer = 0; if (this.strong) this.swept = 0; }
+    this.lee = false; let hub = this.calm(0, L); for (let j = Math.max(0, i - 2); j <= i; j++) { const c = this.calm(j, L); if (flat(c, me) < c.r && low) { this.lee = true; hub = c; if (j === i) { this.at++; this.news.push('joined'); if (this.at >= RESTS) { this.carry = null; this.finish(); return; } } break; } }
+    // Blown far back, it aims for the clump before again.
+    if (this.at && flat(this.rests[this.at], me) > this.pace * GAP * 1.9 && !this.lee) this.at--; const to = this.calm(this.at, L), T = this.rests[this.at]; this.way += clamp(wrapAngle(T.way - this.way), -dt, dt);
+    this.flow = damp(this.flow, this.pace * (this.strong ? 2.7 : 0.22), this.strong ? 3 : 4, dt); const s = Math.sin(this.way), c = Math.cos(this.way); this.run.x -= s * this.flow * dt; this.run.z -= c * this.flow * dt; const pull = this.lee ? 0 : this.flow; this.push.x = damp(this.push.x, -s * pull, 7, dt); this.push.z = damp(this.push.z, -c * pull, 7, dt); this.carry = this.push;
+    // The water turns round behind the sponges, and gently keeps the fish there.
+    if (this.lee) { const k = this.strong ? 2.2 : 0.5; this.push.x = damp(this.push.x, (hub.x - me.x) * k, 7, dt); this.push.z = damp(this.push.z, (hub.z - me.z) * k, 7, dt); }
+    if (this.strong && !this.lee) { const was = this.swept; this.swept += dt; if (was < 0.7 && this.swept >= 0.7) this.news.push('torn'); }
+    this.rings = [{ ...to, full: 0 }]; const back = this.at ? this.calm(this.at - 1, L) : null; if (back && this.lee) this.rings.push({ ...back, full: 1 }); this.mark = { x: to.x, z: to.z, label: this.at === RESTS - 1 ? 'Your kind' : 'Calm water' }; this.task = `Up the current: ${this.at} of ${RESTS}`; this.progress = this.at / RESTS;
+    const soon = this.strong ? Upstream.PULSE - this.timer : 0; this.hint = !low ? 'Stay low. The calm water behind the sponges does not reach this high.' : this.lee ? (this.strong ? (soon < 0.7 ? 'Get ready.' : 'Too strong to swim against. Wait here, and get your breath back.') : 'The current is easing. Go now!') : this.strong ? 'It is carrying you back! Get behind some sponges.' : 'Swim up to the next clump of sponges before the current picks up. {dart} for a burst of speed.';
+    // The others go from clump to clump as well. Many more circle where they all gather.
+    this.kin.forEach((k, n) => {
+      if (n > 9) { if (k.gone) { if (this.at < RESTS - 2) return; k.gone = false; const q = this.rests[RESTS - 1]; k.x = q.x + Math.sin(k.dx) * L * 5; k.z = q.z + Math.cos(k.dx) * L * 5; k.y = S.height(q.x, q.z) + L * 2; } const q = this.calm(RESTS - 1, L), a = k.dx + this.clock * (0.5 + k.dz * 0.3), r = L * (2 + k.dz * 2.6); send(k, q.x + Math.sin(a) * r, S.height(k.x, k.z) + L * (0.8 + k.dy * 5), q.z + Math.cos(a) * r, this.pace * 0.9); return; }
+      const goal = Math.min(RESTS - 1, this.at + (n % 4 === 3 ? -1 : n % 4 === 0 ? 1 : 0)); if (!this.strong && this.timer < 1 && this.timer > 0.15 * (n % 5) && k.side < goal) k.side = goal; if (k.side > goal + 1 || k.side < goal - 1) { k.side = Math.max(0, goal); if (flat(k, me) > L * 30) this.put(k, L); } const q = this.calm(Math.max(0, k.side), L), a = k.dx + Math.sin(this.clock * 0.7 + n) * 0.5; send(k, q.x + Math.sin(a) * q.r * 0.6, S.height(k.x, k.z) + L * (0.7 + k.dy * 1.8), q.z + Math.cos(a) * q.r * 0.6, flat(k, q) > q.r ? this.pace * 1.7 : this.pace * 0.35);
+      if (flat(k, q) < q.r) k.yaw += clamp(wrapAngle(this.way - k.yaw), -2 * dt, 2 * dt);
+    });
   }
 }
