@@ -1,5 +1,6 @@
 import { clamp, damp, lerp } from '../core/noise.ts';
 import type { Stage } from './life.ts';
+import { mode } from './mode.ts';
 
 /**
  * How Megamastax hunts: a short rush in a straight line, a grip with long fangs, and then a fight with whatever hangs on them. Its fangs
@@ -34,7 +35,7 @@ class Rhythm {
   /** Tells what has just begun, if anything. */
   update(dt: number): Phase | null {
     if ((this.timer -= dt) > 0) return null; const r = this.rand, q = this.temper === 'quick' ? 0.62 : 1;
-    if (this.phase === 'rest') { this.phase = 'tell'; this.timer = 0.36; } else if (this.phase === 'tell' && !(this.temper === 'false' && r() < 0.35)) { this.phase = 'surge'; this.timer = lerp(0.75, 1.25, r()) * (this.temper === 'quick' ? 0.8 : 1); } else { this.phase = 'rest'; this.timer = lerp(1.1, 1.9, r()) * q; } return this.phase;
+    if (this.phase === 'rest') { this.phase = 'tell'; this.timer = 0.36 * mode.warn; } else if (this.phase === 'tell' && !(this.temper === 'false' && r() < 0.35)) { this.phase = 'surge'; this.timer = lerp(0.75, 1.25, r()) * (this.temper === 'quick' ? 0.8 : 1); } else { this.phase = 'rest'; this.timer = lerp(1.1, 1.9, r()) * q; } return this.phase;
   }
 }
 /** Holding on to prey: give way while it pulls, and work it down while it rests. Pulling against it tears it loose. */
@@ -43,13 +44,13 @@ export class Hold {
   /** `share`: the length of the prey as a share of the fish's own. */
   constructor(share: number, temper: Temper = 'steady', rand: () => number = Math.random) { this.weight = clamp(share, 0.1, 1); this.rhythm = new Rhythm(temper, rand); }
   update(dt: number, pull: boolean, teeth: number): Phase | 'swallowed' | 'lost' | null {
-    this.time += dt; const news = this.rhythm.update(dt); if (this.rhythm.phase === 'surge') { if (pull) this.grip -= dt * lerp(1.9, 1.35, teeth); } else if (pull && this.rhythm.phase === 'rest') this.down += dt / (1 + 4.6 * this.weight); else if (!pull) this.grip = Math.min(1, this.grip + dt * 0.18);
+    this.time += dt; const news = this.rhythm.update(dt); if (this.rhythm.phase === 'surge') { if (pull) this.grip -= dt * lerp(1.9, 1.35, teeth) / mode.warn; } else if (pull && this.rhythm.phase === 'rest') this.down += dt / (1 + 4.6 * this.weight); else if (!pull) this.grip = Math.min(1, this.grip + dt * 0.18);
     if (this.grip <= 0) return 'lost'; if (this.down >= 1) return 'swallowed'; return news;
   }
 }
 /** Two of them with their jaws locked. `share` runs from -1, where the other one has won, to 1. */
 export class Lock {
-  share = 0; time = 0; readonly rhythm: Rhythm; private force: number; constructor(temper: Temper, force: number, start: number, rand: () => number = Math.random) { this.rhythm = new Rhythm(temper, rand); this.force = force; this.share = start; }
+  share = 0; time = 0; readonly rhythm: Rhythm; private force: number; constructor(temper: Temper, force: number, start: number, rand: () => number = Math.random) { this.rhythm = new Rhythm(temper, rand); this.force = force / mode.warn; this.share = start; }
   update(dt: number, pull: boolean): Phase | 'won' | 'lost' | null {
     this.time += dt; const news = this.rhythm.update(dt), surge = this.rhythm.phase === 'surge', force = this.force * clamp(1 - (this.time - 14) / 40, 0.2, 1) /* a long fight wears it out */; this.share += dt * (surge ? (pull ? -1.1 * force : -0.12 * force) : pull && this.rhythm.phase === 'rest' ? 0.3 : -0.07); if (this.share >= 1) return 'won'; if (this.share <= -1) return 'lost'; return news;
   }

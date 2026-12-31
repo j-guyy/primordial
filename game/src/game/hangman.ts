@@ -1,5 +1,6 @@
 import { swing } from '../core/motion.ts';
 import { clamp, damp, smooth, wrapAngle } from '../core/noise.ts';
+import { mode } from './mode.ts';
 
 /** A nautiloid pushes itself along with one soft squirt of water after another. Each builds up quickly and fades slowly. `u` counts squirts, and the average is 1, so the speed over any longer way stays the same. */
 export const squirt = (u: number): number => { const t = u - Math.floor(u); return 0.5 + (t < 0.3 ? smooth(0, 0.3, t) : 1 - smooth(0.3, 1, t)); };
@@ -40,7 +41,7 @@ export class Hangman {
 
   begin(x: number, z: number, length: number): void { Object.assign(this, { x, z, length, h: length * 0.95, vx: 0, vz: 0, vh: 0, mood: 'drift', timer: 0, sated: 6 }); this.way = this.rand() * 6.28; this.kick.left = 0; this.beat = this.rand(); this.sway.begin(this.way); }
   get reach(): number { return this.length * 0.15; }
-  leave(eating = false): void { this.mood = eating ? 'eat' : 'rise'; this.timer = eating ? 6 : 2.6; this.sated = 18; this.way = this.rand() * 6.28; this.jet(0, 0, this.length * 1.2); }
+  leave(eating = false): void { this.mood = eating ? 'eat' : 'rise'; this.timer = eating ? 6 : 2.6; this.sated = 18 * mode.peace; this.way = this.rand() * 6.28; this.jet(0, 0, this.length * 1.2); }
   /** One hard squirt, which adds this much speed. It takes a moment to build up, as the water has to be pressed out. */
   jet(x: number, z: number, h: number): void { this.kick = { x, z, h, left: KICK }; }
 
@@ -50,7 +51,7 @@ export class Hangman {
     // It hangs low where it can be seen from afar, and rises as it comes over its prey.
     let goal = L * (d < L * 1.6 ? 0.85 : 0.35), speed = p.walk * 0.22, gx = Math.sin(this.way), gz = Math.cos(this.way), quick = 0.9;
     if (this.mood === 'drift') {
-      if (after && this.sated <= 0 && d < L * 9) { gx = dx / (d || 1); gz = dz / (d || 1); speed = p.walk * 0.62; if (d < L * 0.3 + p.length * 0.5) { this.mood = 'notice'; this.timer = 1.7; } this.way = Math.atan2(gx, gz); }
+      if (after && this.sated <= 0 && d < L * 9) { gx = dx / (d || 1); gz = dz / (d || 1); speed = p.walk * 0.62; if (d < L * 0.3 + p.length * 0.5) { this.mood = 'notice'; this.timer = 1.7 * mode.warn; } this.way = Math.atan2(gx, gz); }
       else if (p.visit && d > L * p.visit && d < L * 14) { gx = dx / d; gz = dz / d; speed = p.walk * 0.6; this.way = Math.atan2(gx, gz); /* and on past it, instead of turning back at once */ }
       else if (Math.hypot(this.x, this.z) > this.edge) this.way = Math.atan2(-this.x, -this.z); else this.way += (this.rand() - 0.5) * dt;
     } else if (this.mood === 'notice') {

@@ -1,5 +1,6 @@
 import { clamp, damp, lerp, smooth, wrapAngle } from '../core/noise.ts';
 import { HOME } from '../world/bounds.ts';
+import { mode } from './mode.ts';
 
 /** How an Anomalocaris hunts from open water: cruise, notice, stoop, strike, climb away. No graphics, so it can be tested. */
 export interface Target { x: number; y: number; z: number; speed: number; hidden: boolean; sheltered: boolean; wanted: boolean; /** Small fry that it snatches without much ado, and not the player. */ quick?: boolean }
@@ -20,7 +21,7 @@ export function inGrasp(b: Body, x: number, y: number, z: number, ease = 1): boo
   return along > L * 0.32 && along < L * (0.72 + 0.13 * ease) + 1.2 && side < L * 0.1 * ease + 0.6 && Math.abs(dy + L * 0.05) < L * 0.14 * ease + 1.4;
 }
 
-export function sightRange(t: Target): number { return !t.wanted || t.hidden ? 0 : t.sheltered ? 0 : t.speed > 6 ? 55 : t.speed > 0.8 ? 40 : 22; }
+export function sightRange(t: Target): number { return !t.wanted || t.hidden ? 0 : t.sheltered ? 0 : (t.speed > 6 ? 55 : t.speed > 0.8 ? 40 : 22) * (t.quick ? 1 : mode.sight); }
 
 export class Raptor {
   mood: Phase = 'cruise'; escaped = 0; /** How far from the middle of the level it flies, in cm. */ edge = HOME;
@@ -45,10 +46,10 @@ export class Raptor {
     const dx = t.x - b.x, dy = t.y - b.y, dz = t.z - b.z, flat = Math.hypot(dx, dz), sight = sightRange(t); this.timer -= dt; let grab = false;
     const vx = (t.x - this.was.x) / Math.max(dt, 1e-3), vz = (t.z - this.was.z) / Math.max(dt, 1e-3), known = Math.hypot(vx, vz) < 60; this.was = { x: t.x, z: t.z }; this.goes = { x: known ? damp(this.goes.x, vx, 5, dt) : 0, z: known ? damp(this.goes.z, vz, 5, dt) : 0 };
     // Prey that has slipped out of sight is given up, so that it can leave its hiding place again.
-    const blind = t.wanted && sight === 0, there = Math.hypot(this.goal.x - b.x, this.goal.z - b.z) < 26; this.shy = Math.max(this.shy - dt, this.shy > 0 && blind ? WARY : 0);
+    const blind = t.wanted && sight === 0, there = Math.hypot(this.goal.x - b.x, this.goal.z - b.z) < 26; this.shy = Math.max(this.shy - dt, this.shy > 0 && blind ? WARY * mode.peace : 0);
     const level = (h: number) => clamp((b.floor + h - b.y) / 8, -1, 1);
     if (this.mood === 'cruise') {
-      if (flat < sight && (flat < 12 || dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw) > 0)) { this.mood = 'notice'; this.timer = t.quick ? 0.9 : 2.2; }
+      if (flat < sight && (flat < 12 || dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw) > 0)) { this.mood = 'notice'; this.timer = t.quick ? 0.9 : 2.2 * mode.warn; }
       else if (this.timer <= 0 || there) {
         if (blind || (t.wanted && this.shy > 0)) { this.depart(b, t); this.timer = 14; } else {
         // Wide passes that keep crossing the water above the player.
@@ -60,7 +61,7 @@ export class Raptor {
       this.goal = { x: t.x, z: t.z };
     } else if (this.mood === 'stoop') {
       if (sight === 0 || t.sheltered || this.timer <= 0) this.lose();
-      else { const ahead = dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw); this.goal = { x: t.x, z: t.z }; if (flat < b.length * (t.quick ? 0.93 : 0.98) && ahead > b.length * (t.quick ? 0.39 : 0.35) && Math.abs(dx * Math.cos(b.yaw) - dz * Math.sin(b.yaw)) < b.length * (t.quick ? 0.15 : 0.45) && Math.abs(dy + b.length * 0.05) < b.length * 0.12) { this.mood = 'strike'; this.timer = t.quick ? 0.16 : TELEGRAPH; this.aim = { x: t.x + this.goes.x * LEAD, y: t.y, z: t.z + this.goes.z * LEAD }; } }
+      else { const ahead = dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw); this.goal = { x: t.x, z: t.z }; if (flat < b.length * (t.quick ? 0.93 : 0.98) && ahead > b.length * (t.quick ? 0.39 : 0.35) && Math.abs(dx * Math.cos(b.yaw) - dz * Math.sin(b.yaw)) < b.length * (t.quick ? 0.15 : 0.45) && Math.abs(dy + b.length * 0.05) < b.length * 0.12) { this.mood = 'strike'; this.timer = t.quick ? 0.16 : TELEGRAPH * mode.warn; this.aim = { x: t.x + this.goes.x * LEAD, y: t.y, z: t.z + this.goes.z * LEAD }; } }
     } else if (this.mood === 'strike') {
       // Committed: it goes for where the prey seemed to be going, so a sharp turn at the right moment saves you.
       this.goal = { x: this.aim.x, z: this.aim.z }; if (this.timer <= 0) { grab = true; this.lose(); }
@@ -73,5 +74,5 @@ export class Raptor {
     const pace = looks ? 0.4 : this.mood === 'strike' ? lerp(0.12, 0.7, smooth(0.36, 0.8, far)) : this.mood === 'cruise' ? 0.65 : this.mood === 'stoop' && !under ? lerp(0.12, 0.8, smooth(0.45, 1.5, far)) : 0.8;
     return { x: Math.sin(way) * pace, z: Math.cos(way) * pace, up: low ? clamp((dy + L * 0.05) / 5, -1, 1) : level(looks ? 9 : HEIGHT), dash: this.mood === 'stoop' && flat > L * 1.3, grab, bank: low || looks ? 1 : 0.7 };
   }
-  private lose(): void { if (this.mood !== 'cruise') this.escaped++; this.mood = 'climb'; this.timer = 18; this.shy = SHY; this.goal = { x: NaN, z: NaN }; }
+  private lose(): void { if (this.mood !== 'cruise') this.escaped++; this.mood = 'climb'; this.timer = 18; this.shy = SHY * mode.peace; this.goal = { x: NaN, z: NaN }; }
 }

@@ -29,6 +29,7 @@ import { Naturalist } from './game/naturalist.ts';
 import { PRESETS, View, type Quality } from './core/view.ts';
 import { Controls } from './core/controls.ts';
 import { Sound } from './core/audio.ts';
+import { isMode, mode, MODES, setMode, type ModeId } from './game/mode.ts';
 
 const params = new URLSearchParams(location.search);
 const phone = matchMedia('(pointer: coarse)').matches;
@@ -37,6 +38,18 @@ function chosenQuality(): Quality {
   let saved: string | null = null;
   try { saved = localStorage.getItem('primordial.quality'); } catch { /* storage can be blocked */ }
   const q = params.get('quality') ?? saved; return q === 'high' || q === 'low' ? q : phone ? 'low' : 'high';
+}
+
+/** Kept apart from the life, so that it can be picked before any sea is built and outlasts a fresh start. */
+const HARD = 'primordial.mode';
+function chooseMode(): void {
+  let saved: string | null = null; try { saved = localStorage.getItem(HARD); } catch { /* storage can be blocked */ }
+  const asked = params.get('mode'), box = $('mode'), ids = Object.keys(MODES) as ModeId[]; box.querySelector('div')!.innerHTML = ids.map((id) => `<button data-id="${id}">${MODES[id].name}</button>`).join('');
+  const pick = (id: ModeId) => { setMode(id); for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.id === id)); box.querySelector('p')!.textContent = MODES[id].blurb; $('harder').textContent = `Difficulty: ${MODES[id].name.toLowerCase()}`; };
+  const change = (id: ModeId) => { pick(id); try { localStorage.setItem(HARD, id); } catch { /* it still holds for this visit */ } };
+  pick(isMode(asked) ? asked : isMode(saved) ? saved : 'medium');
+  box.onclick = (e) => { const id = (e.target as HTMLElement).closest('button')?.dataset.id; if (isMode(id)) change(id); };
+  $('harder').onclick = () => change(ids[(ids.indexOf(mode.id) + 1) % ids.length]);
 }
 
 const SAVE = 'primordial.life';
@@ -49,6 +62,7 @@ const progress = async (text: string, part: number) => { $('status').textContent
 const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? saved; return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
 
 async function main(): Promise<void> {
+  chooseMode();
   const saved = load(), quality = chosenQuality(), preset = PRESETS[quality], canvas = $<HTMLCanvasElement>('view'), manual = params.has('manual');
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
   await renderer.init();

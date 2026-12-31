@@ -148,3 +148,8 @@ figure { margin: 14px 0 0; } figure svg { width: 100%; max-height: 260px; color:
   #still { left: 0; width: 100%; top: 60px; bottom: auto; height: calc(42vh - 60px); } #still img { width: auto; max-width: 70vw; max-height: 30vh; } #exhibit nav { left: 16px; right: 16px; bottom: auto; top: calc(42vh + 8px); } #before { margin-left: auto; }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) { #record > header { top: 8px; } #record > header h1 { font-size: 26px; } #cases { top: 58px; } #collection { top: 12px; } }
+/* How hard the seas are: at the top right of the title, whether a time or an animal is being chosen. */
+#mode { position: fixed; right: clamp(16px, 4vw, 56px); top: 84px; width: 19rem; } body:not(.globe) #mode { top: 24px; } #mode > span { display: block; margin-bottom: 6px; font-size: 15px; color: #c5d3d0; } #mode div { display: grid; grid-template-columns: repeat(3, 1fr); } #mode button { padding: 0 8px; border-radius: 0; } #mode button + button { border-left: 0; } #mode button:first-child { border-radius: 4px 0 0 4px; } #mode button:last-child { border-radius: 0 4px 4px 0; } #mode button:focus-visible { position: relative; } #mode [aria-pressed=true] { background: var(--amber); color: #1a1206; font-weight: 600; } #mode p { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: #dfe5de; }
+.globe:not(.exploring) #mode { top: 24px; }
+@media (max-aspect-ratio: 1/1) { #mode, .globe:not(.exploring) #mode, body:not(.globe) #mode { left: 20px; right: 20px; top: 66px; width: auto; } #mode > span { display: none; } #mode p { font-size: 13px; } }
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) { #mode { width: 15rem; top: 66px; } #mode > span, #mode p { display: none; } }
