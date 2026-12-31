@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { closest, key, type Sea } from './chapter.ts';
 import { CARCINOSOMA_STAGES, worth } from './fezouata.ts';
 import { FezouataLife, GUESS } from './fezouata-life.ts';
+import type { Hunting } from './stalker.ts';
 import { Life, type Saved } from './life.ts';
 import { bucks, DRAW, Front, Grip, pay, reach, swift, unseen } from './pounce.ts';
 import { Lesson } from './sizes.ts';
@@ -21,22 +22,26 @@ const PREY = ['setapedites', 'marrellid', 'ampyx', 'plumulites', 'selkirkia', 'a
 const LURKS = 1, OPEN = 2;
 /** How many catches the storm asks for, how many seconds the smell of fresh mud draws others in, and how long it takes to dig in. */
 const NEED = 7, SMELL = 26, DIG = 0.7;
+/** Its hunters come back sooner than those of the others here, and aim ahead of whoever swims straight on. */
+const FIERCE: Record<string, Partial<Hunting>> = { elder: { stare: 1.15, tries: 4, lead: 0.8, leap: 80 }, falciscaris: { stare: 1.5, lead: 0.5 }, scorpion: { length: 85, sight: 190, pace: 44, leap: 215, grasp: 13, stare: 1.25, high: [50, 105], tries: 3, lead: 0.7 } };
+/** Below this height the floor hunter rules, and above it the one of the open water. */
+const HALFWAY = 48;
 const GOLD = new THREE.Color(1, 0.8, 0.36), RED = new THREE.Color(1, 0.32, 0.2), WHITE = new THREE.Color(1, 1, 0.92);
 
 interface Lunge { left: number; x: number; y: number; z: number; prey: Dweller | null; speed: number; unseen: boolean; steep: boolean }
 /** One life as a young sea scorpion. It opens its limbs, strikes, and shuts them round the catch. Very small it drops from above, half grown it lies in the mud, nearly grown it stalks swimmers from behind, and full grown it hunts in front of a storm. */
 export class CarcinosomaLife extends FezouataLife {
-  readonly id = 'carcinosoma'; readonly buttons = { swim: 'Rise', dig: 'Dive', action: 'Strike', dash: 'Dash' }; readonly keys = 'Hold F and let go to strike, Space rise, E dive, Shift dash'; readonly life: Life; readonly player: Swimmer; protected override readonly lesson = new Lesson('carcinosoma');
-  private art: CarcinosomaBody; private rival: CarcinosomaBody; private husk: CarcinosomaBody | null = null; private wall: SiltWall; private ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+  readonly id = 'carcinosoma'; readonly buttons = { swim: 'Rise', dig: 'Dive', action: 'Strike', dash: 'Dash' }; readonly keys = 'Hold F and let go to strike, Space rise, E dive, Shift dash'; readonly life: Life; readonly player: Swimmer; protected override readonly lesson = new Lesson('carcinosoma'); protected override readonly truce = { miss: 9, bite: 14 };
+  private art: CarcinosomaBody; private rivals: Record<string, CarcinosomaBody>; private husk: CarcinosomaBody | null = null; private wall: SiltWall; private ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   held: Dweller | null = null; /** How the catch in its limbs is fighting. */ grip: Grip | null = null; private fought = 0; private eatTime = 0; private was = false; private cool = 0;
   /** How far the limbs are open, 0 to 1, while the key is held; -1 while it is not. */ drawn = -1; /** What a strike would go for. */ mark: Dweller | null = null; lunge: Lunge | null = null;
-  /** Dug into the mud, and for how long the smell of it still draws others in. */ dug = false; private digging = 0; private smell = 0; private spent = 0; private sly = false; private stroke = 0; private step = 1 / 60; private miss = 0;
+  private hurry = false; /** A hunter watched it dig in, so the mud does not hide it. */ private watched = false; /** Dug into the mud, and for how long the smell of it still draws others in. */ dug = false; private digging = 0; private smell = 0; private spent = 0; private sly = false; private stroke = 0; private step = 1 / 60; private miss = 0;
   /** Where the camera looks: a little ahead of a fast swimmer, and towards what it is about to strike. */ private gaze = new THREE.Vector3(); private ahead = new THREE.Vector3(); private want = new THREE.Vector3(); private moved = new THREE.Vector3(); private before = new THREE.Vector3();
   /** The storm of the last chapter. */ front: Front | null = null; caught = 0;
 
   constructor(sea: Sea<FezouataCompany>, saved: Partial<Saved> | null) {
-    super(sea, ['elder', 'falciscaris']); this.life = new Life(saved, CARCINOSOMA_STAGES); this.player = new Swimmer({ ...FINS }, sea.terrain, sea.solids); this.art = new CarcinosomaBody(sea.texture); this.rival = new CarcinosomaBody(sea.texture); this.wall = new SiltWall(sea.texture < 1024);
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.955, 1, 64), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide })); this.ring.renderOrder = 50; this.ring.visible = false; this.root.add(this.art.root, this.rival.root, this.wall.mesh, this.ring); this.begin(true);
+    super(sea, ['elder', 'falciscaris', 'scorpion']); for (const h of this.hunters) { Object.assign(h.mind.how, FIERCE[h.id]); h.local.length = h.mind.how.length; } this.life = new Life(saved, CARCINOSOMA_STAGES); this.player = new Swimmer({ ...FINS }, sea.terrain, sea.solids); this.art = new CarcinosomaBody(sea.texture); this.rivals = { elder: new CarcinosomaBody(sea.texture), scorpion: new CarcinosomaBody(sea.texture) }; this.wall = new SiltWall(sea.texture < 1024);
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.955, 1, 64), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide })); this.ring.renderOrder = 50; this.ring.visible = false; this.root.add(this.art.root, ...Object.values(this.rivals).map((r) => r.root), this.wall.mesh, this.ring); this.begin(true);
   }
   get view() { const p = this.player; return { position: this.gaze.copy(p.position).add(this.ahead), yaw: p.yaw, scale: Math.pow((this.life.length / 7.2) * 0.9, 0.86), steps: 0, weight: 0, digging: this.digging > 0 ? 1 : 0, swimming: clamp((p.speed / 40) * (0.55 + 0.8 * this.art.thrust) + (this.lunge ? 0.6 : 0)) }; }
   protected body(): Body { return swimmer(this.player, { player: true, touches: this.lunge?.prey ? [this.lunge.prey] : this.held ? [this.held] : [] }); }
@@ -46,6 +51,15 @@ export class CarcinosomaLife extends FezouataLife {
   /** Seen from the side it is noticed from far off, and from above hardly at all. */
   protected override get alarm(): number { const L = this.life.length; return (this.dug ? 0.12 : this.hidden && this.life.stage >= LURKS ? 0.2 : 1) * (0.5 + L * lerp(1.7, 0.35, clamp(this.player.altitude / (L * 1.3 + 1.5)))); }
   private release(): void { if (this.held) { this.held.held = false; this.held.fear = 2; } this.held = this.grip = null; }
+  protected override fits(id: string): boolean { const L = this.life.length; return id === 'scorpion' ? L > 10 : super.fits(id); }
+  /** Opens its limbs and swims off. Whoever was after it takes the catch instead. */
+  private letGo(): void {
+    const t = this.held; if (!t) return; this.release(); this.cool = 0.6; let taken = false; for (const h of this.hunters) if (h.mind.mood !== 'roam' && !h.after) { h.after = t; t.fear = 0; t.speed = 0; t.timer = 4; taken = true; } if (taken) this.sea.hud.tip('It goes for your catch instead of you.', 4);
+  }
+  /** Prey that fights can be felt from far off. */
+  private alert(): void {
+    const p = this.player.position; if (this.life.grace > 0 || this.front) return; for (const h of this.hunters) { if (!this.fits(h.id) || !this.reach(h.id) || h.meal || h.mind.mood !== 'roam') continue; h.keen = true; h.full = Math.min(h.full, 0); h.peace = Math.min(h.peace, 2); h.mind.leave = Math.min(h.mind.leave, 2); h.mind.lead(Math.atan2(p.x - h.mind.x, p.z - h.mind.z), 5); h.mind.rush = 1.2; }
+  }
   private suits(t: Dweller): boolean { return PREY.includes(t.id) && t.gone <= 0 && !t.held && worth(t.length, this.life.length) && t.length > this.life.length * 0.1; }
   private get open(): boolean { return this.life.stage >= OPEN; }
   override forage() { return this.held ? null : closest(this.player.position, this.sea.community.small.list.filter((t) => this.suits(t))); }
@@ -63,15 +77,15 @@ export class CarcinosomaLife extends FezouataLife {
     const { life, player: b, sea } = this, C = sea.community, c = sea.controls, i = c.read(), p = b.position, able = playing && life.alive && !this.dying, L = life.length, S = C.storm; this.step = dt; b.size = L / FULL; this.cool -= dt; this.smell -= dt; this.miss -= dt;
     if (!life.alive) { this.release(); this.lunge = this.mark = null; this.drawn = -1; this.dug = false; p.y = Math.max(p.y - dt * 4, this.ground(p.x, p.z) + L * 0.06); this.runStorm(dt, false); return; }
     if (able) { if (sea.calm || life.stage === 0) life.energy = Math.min(1, life.energy + dt * 0.05); else if (life.hunger(dt * (this.front ? 0.3 : 0.75))) { life.alive = true; life.deaths--; this.kill('Starved', `<p>A bigger hunter needs bigger prey, and more of it.</p><p>How long it could go without food is not known, so this end is our guess.</p>${GUESS}`); return; } }
-    const press = able && c.holding('KeyF', 'moult'), down = press && !this.was, shed = life.ready && press && !this.held && !this.lunge && this.drawn < 0; if (life.moult(dt, shed)) this.moulted(); else if (this.held) this.eat(dt, down); else this.aimAt(dt, press && !life.ready && life.soft < 0.45, down);
-    this.was = press; if (this.lunge) this.fall(dt); else this.swim(dt, i, able, shed);
+    const dash = able && c.dash, press = able && c.holding('KeyF', 'moult'), down = press && !this.was, shed = life.ready && press && !this.held && !this.lunge && this.drawn < 0; if (life.moult(dt, shed)) this.moulted(); else if (this.held && dash && !this.hurry) this.letGo(); else if (this.held) this.eat(dt, down); else this.aimAt(dt, press && !life.ready && life.soft < 0.45, down);
+    this.was = press; this.hurry = dash; if (this.lunge) this.fall(dt); else this.swim(dt, i, able, shed);
     // A storm drags whoever is down in the silt.
     const deep = C.buried(p.y), push = S.push * (0.3 + deep) * 20 * Math.sqrt(b.size) * (this.dug ? 0 : 1); p.x += S.x * push * dt; p.z += S.z * push * dt; if (able && deep > 0.6 && S.push > 0.55 && !this.dug && this.quest !== 1 && life.batter()) { this.hit(); sea.hud.tip('The surge rolled you over the floor. Swim up above the silt when a storm comes, or dig in.', 6); }
-    this.hidden = this.dug || C.clouded(p) > 0.45; this.state = this.dug ? 'Dug into the mud' : this.hidden ? 'Hidden in the mud cloud' : this.grip && !this.grip.end ? 'It is fighting back' : this.held ? 'Eating' : life.soft > 0.15 || life.wound > 0 ? '' : life.energy < 0.25 ? 'Starving' : '';
+    if (!this.dug) this.watched = false; this.hidden = (this.dug && !this.watched) || C.clouded(p) > 0.45; this.state = this.watched ? 'It saw you dig in' : this.dug ? 'Dug into the mud' : this.hidden ? 'Hidden in the mud cloud' : this.grip && !this.grip.end ? 'It is fighting back' : this.held ? 'Eating' : life.soft > 0.15 || life.wound > 0 ? '' : life.energy < 0.25 ? 'Starving' : '';
     if (this.smell > 0 && this.dug) this.draw_in(dt); this.runStorm(dt, able);
   }
   private moulted(): void {
-    const { life, sea, player: { position: p } } = this; this.was = true; life.soft = 0.8; life.grace = Math.max(life.grace, 7); this.part = 0; sea.sound.cue('crack'); if (this.husk) this.root.remove(this.husk.root); this.husk = this.art.shed(); this.root.add(this.husk.root); this.player.speed += 14; sea.silt.puff(p.x, p.y, p.z, life.length * 0.2, 0.6);
+    const { life, sea, player: { position: p } } = this; this.was = true; life.soft = 0.8; life.grace = Math.max(life.grace, 7); for (const h of this.hunters) h.peace = Math.max(h.peace, 14); this.part = 0; sea.sound.cue('crack'); if (this.husk) this.root.remove(this.husk.root); this.husk = this.art.shed(); this.root.add(this.husk.root); this.player.speed += 14; sea.silt.puff(p.x, p.y, p.z, life.length * 0.2, 0.6);
     this.bigger('You have climbed out of your old skin', ['', ' You are soft for a while. Dig into the mud, or keep out of sight.', ' Swimmers up in the open water are worth a chase now.', ''][life.stage]);
   }
 
@@ -87,7 +101,7 @@ export class CarcinosomaLife extends FezouataLife {
   /** Very small, it only beats up the mud and hides in the cloud. Later it digs itself in, and the food in the fresh mud draws others near. */
   muddy(): void {
     const { sea, life, player: { position: p } } = this, L = life.length, y = this.ground(p.x, p.z), lurks = life.stage >= LURKS; sea.sound.cue('eat'); if (!lurks) { this.cloud(p.x, y + L * 0.3, p.z, 4 + L, 9); sea.community.small.scare(p, L * 2); if (this.once('stir')) sea.hud.tip('You have stirred up the mud. Hunters cannot see you in it, but you see no prey either.', 6); return; }
-    this.dug = true; this.smell = SMELL; sea.community.small.pasture.drop(p.x, p.z, L * 0.7 + 2); if (this.once('dug')) sea.hud.tip(`Only your eyes show now. The food in the fresh mud draws others in. Hold ${key('F', 'Strike')} when one is near, and let go. Swim off to leave.`, 8);
+    this.dug = true; this.watched = this.hunters.some((h) => h.mind.mood !== 'roam' && !h.after && !h.meal && Math.hypot(h.mind.x - p.x, h.mind.z - p.z) < h.mind.how.sight * 0.4); this.smell = SMELL; sea.community.small.pasture.drop(p.x, p.z, L * 0.7 + 2); if (this.once('dug')) sea.hud.tip(`Only your eyes show now. The food in the fresh mud draws others in. Hold ${key('F', 'Strike')} when one is near, and let go. Swim off to leave.`, 8);
   }
   /** Whoever feeds on mud comes to have a look. */
   private draw_in(dt: number): void { const p = this.player.position, C = this.sea.community, L = this.life.length; C.small.lure(p, 150, dt); for (const t of C.small.list) { if (!this.suits(t) || t.fear > 0 || SWIMMERS.includes(t.id)) continue; const x = p.x - t.x, z = p.z - t.z, d = Math.hypot(x, z); if (d > 95 || d < L * 0.6) continue; t.goal = Math.atan2(x, z) + Math.sin(t.phase * 0.3) * 0.35; t.speed = Math.max(t.speed, 4 + L * 0.25); if (t.high > 3) t.high = damp(t.high, 1.5, 1, dt); } }
@@ -111,10 +125,10 @@ export class CarcinosomaLife extends FezouataLife {
     const near = (q: Dweller, r: number) => this.suits(q) && Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < L * r + q.length * 0.5, t = U.prey, got = t && near(t, 0.5); if (!got && U.left > 0) return; this.lunge = null;
     const low = hit || p.y - this.ground(p.x, p.z) < L * 0.5 + 1, neat = U.steep || U.unseen; if (low && !neat) { this.cloud(p.x, p.y, p.z, 3 + L * 0.7, 5); C.small.scare(p, L * 4); } else if (low) this.sea.silt.puff(p.x, p.y, p.z, L * 0.3, 0.8);
     if (!got || !t) { this.miss = 0.5; if (t && !U.unseen && this.once('seen')) this.sea.hud.tip(this.open && SWIMMERS.includes(t.id) ? 'It saw you coming and shot away. Get behind it: the ring turns gold.' : 'It saw you coming and jumped aside. Come from steeply above: the ring turns gold.', 7); return; }
-    this.held = t; t.held = true; const n = bucks(t.length, L, !U.unseen); this.fought = n; this.grip = new Grip(n, this.told.has('gripped') ? 0 : 1.4); this.eatTime = lerp(0.55, 1.3, clamp(t.length / L)); this.sea.sound.cue('eat');
+    this.held = t; t.held = true; const n = bucks(t.length, L, !U.unseen); this.fought = n; if (n) this.alert(); this.grip = new Grip(n, this.told.has('gripped') ? 0 : 1.4); this.eatTime = lerp(0.55, 1.3, clamp(t.length / L)); this.sea.sound.cue('eat');
     // A very small one can sweep up whatever else sits right there.
     if (this.life.stage === 0 && neat) for (const q of C.small.list.filter((q) => q !== t && q.length < L * 0.3 && near(q, 0.75)).slice(0, 2)) { C.small.take(q); this.score(q, 0, false); }
-    if (n && this.once('gripped')) this.sea.hud.tip(`It is strong, and bucks. Press ${key('F', 'Strike')} when the ring has closed, to tighten your grip.`, 6);
+    if (n && this.once('gripped')) this.sea.hud.tip(`It is strong, and bucks. Press ${key('F', 'Strike')} when the ring has closed, to tighten your grip. Its struggle draws hunters.`, 7);
   }
   private eat(dt: number, down: boolean): void {
     const t = this.held!, g = this.grip!, { player: b, sea, life } = this, L = life.length, s = Math.sin(b.yaw), c = Math.cos(b.yaw), p = b.position, had = g.left; g.update(dt, down); this.mark = null; this.drawn = -1;
@@ -145,19 +159,20 @@ export class CarcinosomaLife extends FezouataLife {
       if (d < -14) { const a = here + this.roam.far * (0.92 + 0.1 * Math.random()), q = base + (Math.random() - 0.5) * 170; t.x = a * s + q * c; t.z = a * c - q * s; t.y = this.ground(t.x, t.z) + Math.max(t.length * 0.45, t.high); t.fear = 0; t.speed = 0; return; }
       if (d < 210) { t.fear = Math.max(t.fear, 0.3); if (t.fear < 0.5) t.goal = F.angle + Math.sin(i * 1.7 + F.clock * 0.6) * 0.5; if (!SWIMMERS.includes(t.id)) t.speed = Math.max(t.speed, 11 + (i % 5) * 1.6); }
     });
-    if (g < 0 && high < F.top) { p.x += s * 26 * dt; p.z += c * 26 * dt; if (Math.random() < dt * 20) sea.silt.puff(p.x + (Math.random() - 0.5) * 40, p.y + (Math.random() - 0.5) * 16, p.z + (Math.random() - 0.5) * 40, 12, 2); if (F.inside > 2.4 && !sea.calm && this.quest === 1) { this.front = null; this.kill('Buried by the storm', `<p>${this.caught >= NEED ? 'One more catch was one too many. ' : ''}The silt closed over you.</p><p>This is how the fossils of this place were laid down: storms far above moved the mud, and it settled on whatever lay below.</p>`); return; } }
+    if (g < 0 && high < F.top) { p.x += s * 26 * dt; p.z += c * 26 * dt; if (Math.random() < dt * 20) sea.silt.puff(p.x + (Math.random() - 0.5) * 40, p.y + (Math.random() - 0.5) * 16, p.z + (Math.random() - 0.5) * 40, 12, 2); if (F.inside > 1.7 && !sea.calm && this.quest === 1) { this.front = null; this.kill('Buried by the storm', `<p>${this.caught >= NEED ? 'One more catch was one too many. ' : ''}The silt closed over you.</p><p>This is how the fossils of this place were laid down: storms far above moved the mud, and it settled on whatever lay below.</p>`); return; } }
     if (this.quest !== 1) { if (g < -260) this.front = null; return; }
     if (this.caught === NEED && this.once('enough' + life.deaths)) { sea.sound.cue('find'); sea.hud.tip(`${NEED} is enough to last through the storm. Climb above the silt and let it pass, or risk one more.`, 7); }
     if (F.above > 2.2) { const n = this.caught; if (n >= NEED) { this.aim = null; sea.sound.rumble(0); this.complete(`<p>You made <b>${n} catches</b> in front of the storm and rose above it${n > NEED ? `, with ${n - NEED} more than you needed` : ''}.</p><p>That storms drove animals ahead of them, and hunters after those, is our guess. That storms buried what is found here is not.</p>`, 'Stay above the silt'); } else { sea.hud.toast(`<b>The storm has passed below you.</b> You have ${n} of ${NEED}. Another one is coming.`, 6); this.front = null; this.embark(); this.caught = n; this.front!.at -= 60; } }
   }
   protected stormy(phase: Phase): void { const { hud, sound } = this.sea; if (phase === 'warning' && this.quest !== 1) { sound.cue('danger'); hud.tip('The light is going. A storm will stir up the mud: be above it when it comes, or dig in.', 7); } if (phase === 'surge') hud.tip('Silt is rolling over the floor. It has a top: climb out of it.', 6); if (phase === 'clearing' && this.quest !== 1) hud.tip('The silt settles. It has buried some, and uncovered food for others.', 5); }
-  protected escape(id: string): string { return id === 'elder' ? (this.life.stage >= LURKS ? 'Dig into the mud, or dodge when it shoots forward.' : 'Stir up the mud, or dodge when it shoots forward.') : 'It rakes along the floor. Climb out of its way.'; }
-  protected override reach(id: string): boolean { return !this.front && (id !== 'falciscaris' || this.player.altitude < 60); }
+  protected escape(id: string): string { return id === 'elder' ? (this.life.stage >= LURKS ? 'Dig into the mud before it is close, or turn aside when it shoots forward.' : 'Stir up the mud, or turn aside when it shoots forward.') : id === 'scorpion' ? 'It hunts in the open water. Get down to the floor, or turn aside when it shoots forward.' : 'It rakes along the floor. Climb out of its way.'; }
+  protected override reach(id: string): boolean { return !this.front && (id === 'falciscaris' ? this.player.altitude < HALFWAY + 14 : id !== 'scorpion' || this.player.altitude > HALFWAY - 14); }
   protected override menace(): [number, number] { const F = this.front; if (!F || this.quest !== 1) return [0, 0]; return [clamp(1 - F.gap(this.player.position) / 150) * 0.95, F.angle + Math.PI]; }
 
   protected advice(threat: number): string {
     const { life, player: b } = this, C = this.sea.community, F = key('F', 'Strike'), t = this.mark, lurks = life.stage >= LURKS;
     if (this.quest === 1 && this.front) { const g = this.front.gap(b.position); return g < 0 && b.altitude < this.front.top ? `The silt has you. Hold ${key('Space', 'Rise')}!` : this.caught >= NEED ? `${this.caught} caught. Hold ${key('Space', 'Rise')} and climb above the silt, or risk one more.` : `Caught ${this.caught} of ${NEED}. Keep ahead of the silt.`; }
+    if (threat > 0.1 && this.held) return `Let go of your catch with ${key('Shift', 'Dash')}, and it takes that instead of you.`; if (this.watched) return 'It saw you dig in. Swim off to the side!';
     if (this.grip && !this.grip.end) return this.grip.now ? `${F} now!` : 'Hold on. Wait for the ring to close.';
     if (threat > 0.3) return this.hidden ? 'It cannot see you here. Keep still.' : b.altitude < life.length * 2 + 4 ? `Hold ${key('E', 'Dive')} on the mud to ${lurks ? 'dig in' : 'stir it up, and hide in it'}, or dodge sideways when it shoots forward.` : 'Dodge sideways when it shoots forward.'; if (C.buried(b.position.y) > 0.4 && !this.dug) return `Climb out of the silt. Hold ${key('Space', 'Rise')}.`; if (life.ready) return `You have outgrown your skin. Hold ${F} to climb out of it.`; if (life.soft > 0.3) return 'Your new skin is soft. You cannot catch anything until it hardens.'; if (life.adult) return 'You are full grown.'; if (life.energy < 0.3) return 'You are starving. Catch something soon.';
     if (this.dug) return this.smell > 0 ? (t ? `Something is coming. Hold ${F}, then let go.` : 'Keep still. The smell of the mud draws others in.') : 'Nothing new will come here. Swim off and dig in somewhere else.';
@@ -171,7 +186,7 @@ export class CarcinosomaLife extends FezouataLife {
     this.watch(this.step);
     const { player: b, life, step: dt } = this, p = b.position, L = life.length, calm = b.speed / (FINS.cruise * Math.sqrt(b.size)), stand = !this.lunge && this.drawn < 0 && b.altitude < L * 0.16 + 0.5 ? 1 : 0;
     const m = { x: p.x, y: p.y, z: p.z, length: L, yaw: b.yaw, pitch: b.pitch, roll: life.alive ? -clamp(b.turn * 0.17, -0.55, 0.55) : 0.7, speed: this.lunge ? 0.2 : Math.max(calm, Math.abs(b.velocity.y) / 40), turn: clamp(b.turn / 2.4, -1, 1), dash: b.dashing, open: this.lunge ? 1 : this.drawn >= 0 ? 0.35 + 0.65 * this.drawn : 0, grip: this.held ? 1 : this.miss > 0.15 ? 0.8 : 0, stand, dug: this.dug ? 1 : this.digging > 0 ? 0.4 : 0, soft: clamp(life.soft * 1.2 + (life.moulting > 0 ? life.moulting * 0.3 : 0)), alive: life.alive }; this.art.place(m); this.art.update(dt, m);
-    const h = this.hunters?.find((o) => o.id === 'elder'); if (h) { h.flock.mesh.visible = false; const k = h.mind, on = h.local.y > -800, dart = k.mood === 'dart'; this.rival.root.visible = on; if (on) { const r = { x: k.x, y: k.y, z: k.z, length: h.local.length, yaw: k.yaw, pitch: k.pitch, speed: clamp(k.speed / 14, 0.25, 1.2), dash: dart, open: k.mood === 'notice' ? 0.8 : dart && !h.meal ? 1 : 0, grip: h.meal ? 1 : 0 }; this.rival.place(r); this.rival.update(dt, r); } }
+    for (const h of this.hunters ?? []) { const body = this.rivals[h.id]; if (!body) continue; h.flock.mesh.visible = false; const k = h.mind, on = h.local.y > -800, dart = k.mood === 'dart'; body.root.visible = on; if (on) { const r = { x: k.x, y: k.y, z: k.z, length: h.local.length, yaw: k.yaw, pitch: k.pitch, speed: clamp(k.speed / (h.mind.how.pace * 1.2), 0.25, 1.2), dash: dart, open: k.mood === 'notice' ? 0.8 : dart && !h.meal ? 1 : 0, grip: h.meal ? 1 : 0 }; body.place(r); body.update(dt, r); } }
     if (this.husk) { const o = this.husk.root, y = this.ground(o.position.x, o.position.z) + o.scale.x * 0.8; o.position.y = Math.max(y, o.position.y - dt * 5); if (o.position.y > y) { o.rotation.z += dt * 0.12; } else o.rotation.x = damp(o.rotation.x, 0, 2, dt); if (Math.hypot(o.position.x - p.x, o.position.z - p.z) > this.roam.far) { this.root.remove(o); this.husk = null; } }
     // The ring round what it would strike: gold if that does not see it, red if it does, and closing while a catch bucks.
     const R = this.ring, M = R.material, g = this.grip, t = this.held ?? this.mark, buck = !!(this.held && g && !g.end); R.visible = !!t && life.alive && document.body.classList.contains('playing') && (buck || (!this.held && !this.lunge && !!this.mark)); if (!R.visible || !t) return;

@@ -5,7 +5,7 @@ export const PEACE = { /** In China, where hunters see less far and take longer 
 
 export type Mood = 'roam' | 'notice' | 'dart' | 'rest';
 /** What sort of hunter it is. Lengths and distances in units, speeds in units per second. */
-export interface Hunting { length: number; /** How far it sees prey that moves. */ sight: number; pace: number; leap: number; /** How close the prey has to be to its mouth. */ grasp: number; /** Seconds it stares before it darts. */ stare: number; high: [number, number]; /** Darts before it gives up. */ tries: number }
+export interface Hunting { length: number; /** How far it sees prey that moves. */ sight: number; pace: number; leap: number; /** How close the prey has to be to its mouth. */ grasp: number; /** Seconds it stares before it darts. */ stare: number; high: [number, number]; /** Darts before it gives up. */ tries: number; /** How well it aims ahead of prey that swims straight on, 0 to 1. */ lead?: number }
 export interface Quarry { x: number; y: number; z: number; vx: number; vz: number; length: number; speed: number; hidden: boolean; wanted: boolean }
 
 /** A hunter a millimetre or so long: it wanders, stops dead to stare, and then shoots at one spot. It cannot turn once it is off. No graphics here. */
@@ -36,7 +36,7 @@ export class Stalker {
       if (!easy) { if (this.timer < h.stare * 0.75 || !prey.wanted) this.give(); } else if (d > h.sight * 1.5) this.give();
       else if (this.timer <= 0) {
         // It aims a little ahead of where the prey is now, and is then committed.
-        const T = d / h.leap * 0.35, ax = dx + prey.vx * T, az = dz + prey.vz * T, l = Math.hypot(ax, dy, az) || 1; this.aim = { x: ax / l, y: dy / l, z: az / l }; this.yaw = Math.atan2(ax, az); this.left = Math.min(d * 1.35, h.sight * 1.25); this.mood = 'dart'; this.tries++;
+        const T = d / h.leap * (h.lead ?? 0.35), ax = dx + prey.vx * T, az = dz + prey.vz * T, l = Math.hypot(ax, dy, az) || 1; this.aim = { x: ax / l, y: dy / l, z: az / l }; this.yaw = Math.atan2(ax, az); this.left = Math.min(d * 1.35, h.sight * 1.25); this.mood = 'dart'; this.tries++;
       }
     } else if (this.mood === 'dart') {
       const go = Math.min(this.left, h.leap * dt * clamp(this.left / (h.sight * 0.25), 0.35, 1)); this.x += this.aim.x * go; this.y += this.aim.y * go; this.z += this.aim.z * go; this.left -= go; this.speed = 0; this.level = 1;
