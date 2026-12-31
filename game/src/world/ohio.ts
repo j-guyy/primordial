@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { turban, turbanPaint } from '../creature/residents.ts';
 import { Residents, type Perch } from './residents.ts';
+import { Eels } from './eels.ts';
+import type { Danger } from './shoal.ts';
 import { DISC, type Held, type Stuck } from './settlers.ts';
 import { CLAM } from '../creature/settlers.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -27,11 +29,12 @@ export class Neighbours implements Company {
   readonly root = new THREE.Group(); readonly storm = new Storm(); readonly shells: Lying[]; /** What the player can walk over at its size. */ readonly low = new Set<ArrayLike<number>>(); readonly tall: Tall[]; readonly ground: Ground;
   /** The hunters of whoever is being played, so that they can be watched and learned about. */
   near: Local[] = [];
-  constructor(shells: Lying[], tall: Tall[], ground: Ground, small: (s: Storm) => Residents) { this.small = small(this.storm); this.root.add(this.small.root); this.shells = shells; this.tall = tall; this.ground = ground; }
+  constructor(shells: Lying[], tall: Tall[], ground: Ground, small: (s: Storm) => Residents, /** The conodonts, the only ones here that swim about in open water. */ readonly eels: Eels) { this.small = small(this.storm); this.root.add(this.small.root, eels.root); this.shells = shells; this.tall = tall; this.ground = ground; }
   /** The small ones that nobody plays: trilobites, shells, starfish, snails, clams, discs and drifting colonies. */
   readonly small: Residents;
-  *all() { yield* this.near; yield* this.small.locals; } gather() {} update() {} stinging() { return null; }
-  outlines(height: (x: number, z: number) => number) { return ohio(this.small, height); }
+  *all() { yield* this.near; yield* this.small.locals; yield* this.eels.locals(); } gather() {}
+  update(dt: number, me: THREE.Vector3, dangers: Danger[]) { if (this.small.last) this.eels.swim(dt, me, dangers, this.small.last); } stinging() { return null; }
+  *outlines(height: (x: number, z: number) => number) { yield* ohio(this.small, height); yield* this.eels.outlines(); }
 }
 
 type Paint = [number, number, number];
@@ -314,7 +317,7 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
     { shape: ring(), material: twig, many: many(60), size: (r) => 0.35 + r() * 0.4, tilt: 1.2, sink: 0.05, range: 110, even: 0.15 },
   ]);
   group.add(litter.group); terrain.onDig = (x, z, r) => litter.shove(x, z, r); let calls = 0;
-  const ground: Ground = { height: (x, z) => { let y = terrain.height(x, z); if (litter.treads.length) y = Math.max(y, litter.over(x, z)); return under.length ? rise(under, x, z, y) : y; }, dig: (...a) => terrain.dig(...a) }, company = new Neighbours(shells, tall, ground, (s) => new Residents({ height: (x, z) => terrain.height(x, z), dig: (...a) => terrain.dig(...a) }, obstacles, perches, s, edge, density, Math.random, held, stuck)), storm = company.storm; let strong = 1;
+  const ground: Ground = { height: (x, z) => { let y = terrain.height(x, z); if (litter.treads.length) y = Math.max(y, litter.over(x, z)); return under.length ? rise(under, x, z, y) : y; }, dig: (...a) => terrain.dig(...a) }, company = new Neighbours(shells, tall, ground, (s) => new Residents({ height: (x, z) => terrain.height(x, z), dig: (...a) => terrain.dig(...a) }, obstacles, perches, s, edge, density, Math.random, held, stuck), new Eels({ height: (x, z) => terrain.height(x, z), dig: () => {} }, solids, density, edge)), storm = company.storm; let strong = 1;
   return { group, solids, obstacles, company, weather: () => { const v = storm.push * strong * 20; return { murk: storm.murk, dark: storm.dark, roar: storm.roar, x: storm.x * v, z: storm.z * v }; }, update: (eye: THREE.Vector3, player: Seen) => {
     const p = player.position, foot = player.foot ?? player.scale, k = foot ** 1.25; body.value.set(p.x, p.z, player.yaw, 0); middle.value.copy(p); shape.value.set(3.6 * k, 2.5 * k);
     if (calls % 6 === 0) { const step = foot * STEP, R = foot * 6.5 + 10; under = mounds.filter((m) => Math.abs(m.x - p.x) < R + m.wide && Math.abs(m.z - p.z) < R + m.wide && m.top - m.y < step); company.low.clear(); for (const m of under) company.low.add(m.lumps); }
