@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionLocal, positionWorld, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { clamp, fbm, lerp, noise2, smooth } from '../core/noise.ts';
 import { maskTexture, mudTexture } from './textures.ts';
+import { hollow } from './wet.ts';
 
 const WORLD = 240; // cm across the detailed patch
 
@@ -190,13 +191,13 @@ function mudAndMat(size: number): THREE.MeshStandardNodeMaterial {
   const dug = smoothstep(0.05, 0.5, attribute('dug', 'float'));
   // Microbial mat: a thin dark sheet with ragged edges and holes, as in Morania.
   const sheet = smoothstep(0.47, 0.53, big.r.mul(0.7).add(mid.r.mul(0.4)).add(a.a.sub(0.5).mul(0.16)))
-    .mul(smoothstep(0.1, 0.85, mid.b.add(a.a.sub(0.5).mul(1.5)).add(c.a.sub(0.5)))).mul(float(1).sub(dug));
+    .mul(smoothstep(0.3, 0.6, mid.b.add(a.a.sub(0.45).mul(1.7)).add(b.a.sub(0.45).mul(0.9)))).mul(float(1).sub(dug));
   const wet = vec3(0.105, 0.088, 0.066), dry = vec3(0.2, 0.172, 0.132), deep = vec3(0.06, 0.056, 0.05);
   const tone = a.a.mul(0.5).add(b.a.mul(0.3)).add(big.g.mul(0.35));
   let mudColor = mix(wet, dry, smoothstep(0.3, 0.85, tone)).mul(mid.a.mul(0.35).add(0.82));
   mudColor = mix(mudColor, deep, dug.mul(0.7));
   const mat = mix(vec3(0.018, 0.034, 0.03), vec3(0.06, 0.075, 0.042), smoothstep(0.35, 0.8, b.a));
-  m.colorNode = vec4(mix(mudColor, mat, sheet.mul(0.92)), 1);
+  m.colorNode = vec4(mix(mudColor, mat, sheet.mul(0.92)).mul(hollow(a.b)).mul(hollow(b.b, 0.7)), 1);
   m.roughnessNode = mix(float(0.95), float(0.7), sheet).sub(a.a.mul(0.08));
   const bump = a.xy.sub(0.5).mul(1.15).add(b.xy.sub(0.5).yx.mul(0.9)).add(c.xy.sub(0.5).mul(0.6)).mul(mix(float(1.25), float(0.6), sheet));
   const n = normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize();

@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { float, mix, normalView, positionViewDirection, sin, smoothstep, texture, uniform, uv, vec3, vec4, vertexColor } from 'three/tsl';
 import { clamp, damp, fbm, lerp, smooth } from '../core/noise.ts';
 import { cuticleTexture } from '../world/textures.ts';
+import { EYE, hollow, SOFT } from '../world/wet.ts';
 import { ANOMALOCARIS } from '../data/swimmers.ts';
 import type { Fins } from './swimmer.ts';
 
@@ -107,7 +108,7 @@ export class Radiodont {
   private readonly nu = 9; private readonly nv = 6;
 
   constructor(texSize: number) {
-    const S = build(), hide = this.material(texSize, 0.5), shine = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.06 });
+    const S = build(), hide = this.material(texSize, 0.5), shine = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.1, ior: EYE });
     const add = (g: THREE.BufferGeometry, z: number, m: THREE.Material = hide) => { const node = new THREE.Group(), mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = true; node.add(mesh); this.group.add(node); this.parts.push({ node, z }); return node; };
     const front = add(S.head, NECK), eyes = new THREE.Mesh(S.eyes, shine); eyes.castShadow = true; front.add(eyes);
     S.rings.forEach((g, i) => add(g, NECK - (i + 0.5) * SEG)); add(S.tail, REAR, this.material(texSize, 0.5, THREE.DoubleSide));
@@ -121,7 +122,7 @@ export class Radiodont {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(total * each * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(total * each * 3), 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); g.setIndex(idx);
-    const web = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4, side: THREE.DoubleSide });
+    const web = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.5, ior: SOFT, side: THREE.DoubleSide });
     const ray = smoothstep(0.55, 1, sin(uv().y.mul(58)).abs()).mul(smoothstep(0.98, 0.5, uv().x)), rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(1.6);
     const tone = mix(vertexColor().rgb.mul(mix(float(1), float(0.55), ray)), vec3(0.62, 0.52, 0.42), this.soft.mul(0.7));
     web.colorNode = vec4(tone, 1); web.emissiveNode = tone.mul(uv().x.mul(0.22).add(0.04)).add(tone.mul(rim).mul(0.25)); // thin flaps glow a little against the light
@@ -129,8 +130,8 @@ export class Radiodont {
   }
 
   private material(size: number, rough: number, side: THREE.Side = THREE.FrontSide): THREE.Material {
-    const m = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, side, clearcoat: 0.45, clearcoatRoughness: 0.35 }), t = texture(cuticleTexture(size), uv().mul(2)), rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(3);
-    const tone = mix(vertexColor().rgb.mul(t.a.mul(0.7).add(0.65)), vec3(0.62, 0.52, 0.42), this.soft.mul(0.7));
+    const m = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, side, ior: SOFT }), t = texture(cuticleTexture(size), uv().mul(2)), rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(3);
+    const tone = mix(vertexColor().rgb.mul(t.a.mul(0.7).add(0.65)).mul(hollow(t.b, 0.7)), vec3(0.62, 0.52, 0.42), this.soft.mul(0.7));
     m.roughnessNode = t.a.mul(-0.2).add(rough + 0.12); m.colorNode = vec4(tone, 1); m.emissiveNode = tone.mul(rim).mul(0.3); return m;
   }
 

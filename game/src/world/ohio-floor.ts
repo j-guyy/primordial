@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, vec3, vec4 } from 'three/tsl';
 import { clamp, fbm, noise2, smooth } from '../core/noise.ts';
 import { hashTexture, maskTexture, mudTexture } from './textures.ts';
+import { hollow } from './wet.ts';
 import type { Floor } from './terrain.ts';
 
 /** A level sea floor that storms have worked over: long low swells, with small lumps on top. */
@@ -27,8 +28,8 @@ function marl(size: number): THREE.MeshStandardNodeMaterial {
   const shell = smoothstep(float(0.98), float(1.04), pile.mul(0.75).add(cover.mul(0.95)).add(a.a.sub(0.5).mul(0.22))).mul(smoothstep(0.1, 0.2, pile)).mul(float(1).sub(dug));
   const tone = a.a.mul(0.45).add(b.a.mul(0.3)).add(big.g.mul(0.4)), soft = mix(vec3(0.15, 0.135, 0.1), vec3(0.34, 0.31, 0.235), smoothstep(0.3, 0.9, tone)).mul(mid.a.mul(0.3).add(0.85)), blue = mix(vec3(0.075, 0.085, 0.085), vec3(0.15, 0.16, 0.15), a.a);
   const film = smoothstep(0.45, 0.75, mid.r.add(a.a.sub(0.5).mul(0.5))).mul(0.4), ground = mix(mix(soft, soft.mul(vec3(0.7, 0.78, 0.5)), film), blue, dug);
-  const kind = texture(mask, p.div(51)).r, bone = mix(mix(vec3(0.4, 0.35, 0.26), vec3(0.19, 0.175, 0.15), smoothstep(0.35, 0.6, kind)), vec3(0.33, 0.2, 0.115), smoothstep(0.62, 0.8, kind)).mul(mix(float(0.45), float(1.25), smoothstep(0.2, 0.85, pile)));
-  m.colorNode = vec4(mix(ground, bone, shell), 1); m.roughnessNode = mix(float(0.95), float(0.62), shell); m.metalness = 0;
+  const kind = texture(mask, p.div(51)).r, bone = mix(mix(vec3(0.4, 0.35, 0.26), vec3(0.19, 0.175, 0.15), smoothstep(0.35, 0.6, kind)), vec3(0.27, 0.19, 0.125), smoothstep(0.62, 0.8, kind)).mul(mix(float(0.45), float(1.25), smoothstep(0.2, 0.85, pile)));
+  m.colorNode = vec4(mix(ground.mul(hollow(a.b)).mul(hollow(b.b, 0.7)), bone.mul(hollow(mix(two.b, one.b, top), 0.8)), shell), 1); m.roughnessNode = mix(float(0.95), float(0.62), shell); m.metalness = 0;
   const relief = mix(two.xy, one.xy, top).sub(0.5).mul(1.9), rough = a.xy.sub(0.5).mul(0.9).add(b.xy.sub(0.5).yx.mul(0.8)).add(c.xy.sub(0.5).mul(0.7)).mul(dug.mul(0.7).add(0.8)), bump = mix(rough, relief, shell);
   m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
 }

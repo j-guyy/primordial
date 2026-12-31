@@ -147,7 +147,7 @@ export function spike(points: THREE.Vector3[], radius: number, rings = 14, sides
   const p = g.attributes.position as THREE.BufferAttribute, col = new Float32Array(p.count * 3);
   const c = new THREE.Color(), centre = new THREE.Vector3(), v = new THREE.Vector3();
   for (let i = 0; i <= rings; i++) {
-    const t = i / rings, r = lerp(1, tip, Math.pow(t, 0.85));
+    const t = i / rings, r = i ? lerp(1, tip, Math.pow(t, 0.85)) : 0.04; // the root is closed too, for whoever looks at it from the front
     curve.getPointAt(t, centre);
     c.copy(from).lerp(to, smooth(0.05, 0.6, t));
     for (let k = 0; k <= sides; k++) {

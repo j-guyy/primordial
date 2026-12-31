@@ -29,12 +29,14 @@ export class View {
       const colour = shot.getTextureNode('output'), depth = shot.getTextureNode('depth'), normal = shot.getTextureNode('normal');
       const shade = ao(depth, normal as any, camera);
       shade.radius = this.scale.mul(1.1) as any; shade.resolutionScale = 0.5;
-      const lit = colour.mul(vec4(vec3(mix(float(1), shade.getTextureNode().r, 0.85)), 1));
+      // Far off, the water between hides the shade in corners as it hides everything else.
+      const near = shot.getViewZNode().div(this.scale.max(1).pow(0.65)).mul(0.014).exp(), lit = colour.mul(vec4(vec3(mix(float(1), shade.getTextureNode().r, near.mul(0.95))), 1));
       image = dof(lit as any, shot.getViewZNode(), this.focus, this.scale.mul(11), 1.7);
     } else image = shot.getTextureNode('output');
     image = image.add(bloom(image, 0.22, 0.65, 0.75));
     const grey = dot(image.rgb, vec3(0.2126, 0.7152, 0.0722));
-    let c: any = mix(vec3(grey), image.rgb, 1.12);
+    // The film curve that follows is soft, so the picture is given its depth here: darker darks around an unchanged middle.
+    let c: any = mix(vec3(grey), image.rgb, 1.14).max(0).div(0.2).pow(1.12).mul(0.2);
     c = c.mul(mix(vec3(0.9, 1.02, 1.08), vec3(1.05, 1, 0.95), smoothstep(0.02, 0.5, grey)));
     c = c.mul(float(1).sub(smoothstep(0.32, 0.95, screenUV.sub(0.5).length()).mul(0.62)));
     let final: any = renderOutput(vec4(c, 1));
