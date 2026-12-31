@@ -41,6 +41,7 @@ export const BURGESS_SHALE: Creature[] = [
       { text: 'Some specimens carry bite-shaped gaps that had begun to heal, with new spines growing. Those animals were probably attacked, got away and moulted again.', evidence: 'fossil', source: HURT },
       { text: 'Still argued about: how many legs it had under its head. A 2024 study argues for four pairs, not three, and the model here follows it.', evidence: 'inferred', source: ['Hou and Hopkins, 2024', 'https://doi.org/10.1111/pala.12723'] },
       { text: 'Still argued about: who did the biting. Your scar in the game comes from Sidneyia, but no fossil proves it.', evidence: 'guess' },
+      { text: 'What it ate at each size is our guess: scraps when very young, then worms, then small swimmers such as Marrella. No gut contents show its food.', evidence: 'guess' },
       { text: 'Family: an arthropod, like insects, crabs and spiders. Trilobites lasted more than 250 million years and left no living descendants.', source: wiki('Trilobite') },
     ],
   },
@@ -85,7 +86,7 @@ export const BURGESS_SHALE: Creature[] = [
       { text: 'It swam by bending its body from side to side, using rows of muscle blocks. Its muscles seem to have been the slow kind, so it was no sprinter.', evidence: 'inferred', source: ['Lacalli, 2012', 'https://doi.org/10.1186/2041-9139-3-12'] },
       { text: 'Mud in its gut suggests that it fed on bits of food in the mud. It could swim freely but probably spent time on the bottom too.', evidence: 'inferred', source: ROM('pikaia-gracilens') },
       { text: 'It was rare. It makes up only about 3 in every 10,000 animals collected from its rock layer.', evidence: 'fossil', source: ROM('pikaia-gracilens') },
-      { text: 'Living in small groups, hiding among sponges and being hunted by Anomalocaris are choices for the game. No fossil shows any of them.', evidence: 'guess' },
+      { text: 'Living in small groups, hiding among sponges, rooting in the mud, feeding high in the water, and being hunted by Waptia when small and by Anomalocaris when larger are choices for the game. No fossil shows any of them.', evidence: 'guess' },
     ],
     known: [
       { text: 'A study of 114 specimens counted about 100 muscle blocks, a head with two lobes and two feelers, and at least nine pairs of small growths behind the head. It found no eyes.', evidence: 'fossil', source: ['Conway Morris and Caron, 2012', 'https://doi.org/10.1111/j.1469-185X.2012.00220.x'] },
@@ -101,7 +102,7 @@ export const BURGESS_SHALE: Creature[] = [
       { text: 'Its front limbs were built for speed and soft prey. In a computer model they could snap out quickly, but hard shell would have damaged them.', evidence: 'inferred', source: PREY },
       { text: 'It probably chased soft swimmers in bright, open water, with the limbs stretched out in front to slip through the water.', evidence: 'inferred', source: PREY },
       { text: 'Tests on a model suggest that its fan-shaped tail helped it to turn quickly.', evidence: 'inferred', source: ['Sheppard and others, 2018', 'https://doi.org/10.1093/icb/icy014'] },
-      { text: 'Its speed, how long it lasts without food, its taste for Pikaia and fresh-moulted trilobites, and which other soft animals it goes after are chosen for the game.', evidence: 'guess' },
+      { text: 'Its speed, how long it lasts without food, its taste for Pikaia and fresh-moulted trilobites, and which other soft animals it goes after are chosen for the game. So is the idea that grown ones hunted the young.', evidence: 'guess' },
     ],
     known: [
       { text: 'Its name means strange shrimp. The first fossils found were loose front limbs, and they were taken for the bodies of shrimps.', evidence: 'fossil', source: wiki('Anomalocaris') },
