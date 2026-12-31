@@ -6,13 +6,13 @@ export interface Stage { name: string; length: number; food: number }
 export const STAGES: Stage[] = [
   { name: 'Juvenile', length: 2.5, food: 4 },
   { name: 'Young', length: 3.8, food: 5 },
-  { name: 'Nearly grown', length: 5.6, food: 6 },
+  { name: 'Nearly grown', length: 5.6, food: 8 },
   { name: 'Adult', length: 8, food: 0 },
 ];
 export const PIKAIA_STAGES: Stage[] = [
   { name: 'Young', length: 1.8, food: 4 },
-  { name: 'Growing', length: 2.8, food: 6 },
-  { name: 'Nearly grown', length: 4, food: 8 },
+  { name: 'Growing', length: 2.8, food: 8 },
+  { name: 'Nearly grown', length: 4, food: 12 },
   { name: 'Adult', length: 5.5, food: 0 },
 ];
 export const ANOMALOCARIS_STAGES: Stage[] = [
@@ -76,7 +76,8 @@ export class Life {
   get ready(): boolean { return this.alive && !this.adult && this.food >= this.now.food; }
   get hunted(): boolean { return this.alive && (this.now.length < this.safe || this.soft > 0.15); }
 
-  eat(): void { this.eaten++; if (!this.adult) this.food = Math.min(this.now.food, this.food + 1); }
+  /** `worth` is how many ordinary meals it counts for. */
+  eat(worth = 1): void { this.eaten++; if (!this.adult) this.food = Math.min(this.now.food, this.food + worth); }
 
   /** Growth without a moult, for an animal with no shell to shed. */
   grow(): boolean { if (!this.ready) return false; this.stage++; this.food = this.falls = 0; return true; }

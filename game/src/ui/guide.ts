@@ -6,6 +6,17 @@ import { $ } from './hud.ts';
 
 export const note = (n: Note) => `<li>${n.text}<span class="proof">${n.evidence ? `<b class="${n.evidence}">${EVIDENCE[n.evidence]}</b>` : ''}${n.source ? `<a href="${n.source[1]}" target="_blank" rel="noopener">${n.source[0]}</a>` : ''}</span></li>`;
 
+/** What is written about an animal, as far as it is known. `extra` goes under the introduction. */
+export const page = (c: Creature, level: number, extra = '') => `<h2 tabindex="-1"><i>${c.full}</i></h2><p class="when">${c.kind}. ${c.size}.</p><p>${c.intro}</p>${extra}
+      <figure>${sizePicture(c.id, c.lengthCm)}<figcaption>${c.lengthCm < 0.35 ? 'Beside a grain of sand half a millimetre wide' : 'Full size, beside an adult hand'}</figcaption></figure>
+      <h3>How it lived</h3>${level >= 2 ? `<ul>${c.lived.map(note).join('')}</ul>` : `<p class="locked">To open this: ${c.toObserve}</p>`}
+      <h3>How we know</h3>${level >= 3 ? `<ul>${c.known.map(note).join('')}</ul>` : `<p class="locked">To open this: ${c.toUnderstand}</p>`}
+      <p class="fine">Colours in the game are guesses for every animal. Several of the papers were found through PubMed.</p>`;
+/** The same for an animal that lived elsewhere. */
+export const farPage = (c: FarCard, first: string) => `<p class="when">${first}</p><h2 tabindex="-1"><i>${c.full}</i></h2><p class="when">${c.kind}. ${c.size}.</p><p>${c.intro}</p>
+      <dl><dt>Where</dt><dd>${c.where}</dd><dt>When</dt><dd>${c.when}</dd></dl><figure>${sizePicture(c.id, c.lengthCm)}<figcaption>Full size, beside an adult hand</figcaption></figure>
+      <h3>What is known</h3><ul>${c.facts.map(note).join('')}</ul><p class="fine">Colours in the game are guesses for every animal. Several of the papers were found through PubMed.</p>`;
+
 /** The creature database. The picture behind it is drawn by the studio. */
 export class Guide {
   open = false; private at: string;
@@ -32,12 +43,7 @@ export class Guide {
   select(id: string): void {
     const c = this.creatures.find((x) => x.id === id)!, level = this.journal.of(id); this.at = id; this.onShow(id);
     $('shelf').innerHTML = this.creatures.map((x) => { const l = this.journal.of(x.id); return `<button data-id="${x.id}" ${l ? '' : 'disabled'} ${x.id === id ? 'aria-current="true"' : ''}>${l ? `<i>${x.name}</i><small>${LEVELS[l]}</small>` : `Unknown<small>${x.ready ? 'Not met yet' : 'In a later build'}</small>`}</button>`; }).join('') + (this.faraway.length ? `<button class="far" data-away="1">Meanwhile, far away<small>${this.faraway.length} animals from other seas</small></button>` : ''); this.centre();
-    $('entry').innerHTML = `<h2><i>${c.full}</i></h2><p class="when">${c.kind}. ${c.size}.</p><p>${c.intro}</p>${this.hasFossil(id) ? `<button data-fossil="${id}">See your fossil</button>` : ''}
-      <figure>${sizePicture(c.id, c.lengthCm)}<figcaption>${c.lengthCm < 0.35 ? 'Beside a grain of sand half a millimetre wide' : 'Full size, beside an adult hand'}</figcaption></figure>
-      <h3>How it lived</h3>${level >= 2 ? `<ul>${c.lived.map(note).join('')}</ul>` : `<p class="locked">To open this: ${c.toObserve}</p>`}
-      <h3>How we know</h3>${level >= 3 ? `<ul>${c.known.map(note).join('')}</ul>` : `<p class="locked">To open this: ${c.toUnderstand}</p>`}
-      <p class="fine">Colours in the game are guesses for every animal. Several of the papers were found through PubMed.</p>`;
-    $('entry').scrollTop = 0; $('entry').querySelector('h2')!.setAttribute('tabindex', '-1');
+    $('entry').innerHTML = page(c, level, this.hasFossil(id) ? `<button data-fossil="${id}">See your fossil</button>` : ''); $('entry').scrollTop = 0;
   }
   private centre(): void { const now = $('shelf').querySelector<HTMLElement>('[aria-current]'); if (!now) return; const s = $('shelf'); s.scrollLeft = now.offsetLeft - (s.clientWidth - now.offsetWidth) / 2; s.scrollTop = now.offsetTop - (s.clientHeight - now.offsetHeight) / 2; }
 
@@ -45,8 +51,6 @@ export class Guide {
   away(id: string): void {
     const c = this.faraway.find((x) => x.id === id)!; this.onShow(id);
     $('shelf').innerHTML = `<button class="far">Back to this sea<small>The animals you can meet</small></button>` + this.faraway.map((x) => `<button data-id="${x.id}" ${x.id === id ? 'aria-current="true"' : ''}><i>${x.name}</i><small>${x.where}</small></button>`).join(''); this.centre();
-    $('entry').innerHTML = `<p class="when">Meanwhile, far away. You will not meet this one here.</p><h2 tabindex="-1"><i>${c.full}</i></h2><p class="when">${c.kind}. ${c.size}.</p><p>${c.intro}</p>
-      <dl><dt>Where</dt><dd>${c.where}</dd><dt>When</dt><dd>${c.when}</dd></dl><figure>${sizePicture(c.id, c.lengthCm)}<figcaption>Full size, beside an adult hand</figcaption></figure>
-      <h3>What is known</h3><ul>${c.facts.map(note).join('')}</ul><p class="fine">Colours in the game are guesses for every animal. Several of the papers were found through PubMed.</p>`; $('entry').scrollTop = 0;
+    $('entry').innerHTML = farPage(c, 'Meanwhile, far away. You will not meet this one here.'); $('entry').scrollTop = 0;
   }
 }
