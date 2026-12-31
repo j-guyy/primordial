@@ -165,7 +165,7 @@ export class EntelognathusLife extends Chapter<BayCompany> {
       head.set(0, { x: p.x, y: p.y - L * 0.012 * loose, z: p.z }, L, yaw + 0.1 * loose, slant, 0, 0, 0.35 + 0.5 * loose, 0, over); tail.set(0, { x, y: this.ground(x, z) + L * lerp(0.085, 0.045, loose), z }, L, yaw - 0.34 * loose, 0, 0, 0, 0, 0.35 * loose, over + 0.1 * loose); return;
     }
     const { life, player: q, rival: r } = this, live = life.alive, effort = q.dashing ? 1.2 : 0.35 + clamp(q.speed / (FINS.cruise * Math.sqrt(q.size))) * 0.55; this.art.set(0, q.position, life.length, q.yaw, q.pitch + this.digging * 0.42 + (live ? 0 : 0.1), q.phase, live ? effort : 0.03, this.jaw, clamp(q.turn * 0.11, -0.45, 0.45), -clamp(q.turn * 0.07, -0.35, 0.35) + (live ? 0 : 1.2));
-    this.rivalArt.set(0, r, r.here ? r.length : 0, r.yaw, r.mood === 'rear' ? 0.45 : 0, r.phase, r.mood === 'lunge' || r.mood === 'flee' ? 1.2 : 0.6, r.jaw, 0, 0);
+    this.rivalArt.set(0, r, r.here ? r.length : 0, r.yaw, 0.45 * r.rear, r.phase, 0.5 + 0.7 * clamp(r.speed / 90), r.jaw, clamp(r.turn * 0.1, -0.35, 0.35), -clamp(r.turn * 0.12, -0.4, 0.4));
   }
   private advice(): string {
     const { life: l, sea, player: q } = this, C = sea.community; if (!l.alive || sea.hud.danger > 0.3) return ''; if (l.stage === 0) { if (l.eaten < 1) return 'Swim in between the corals and pick the tiny orange animals off them.'; if (l.eaten < 5) return 'In here you are safe from anything bigger than you. Outside, <i>Guiyu</i> is waiting.'; return ''; }
