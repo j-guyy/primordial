@@ -33,8 +33,8 @@ export class HenningsmoenicarisLife extends TinyLife {
   /** Seconds that its eyes stay fixed after a catch. */ private keen = 0;
   protected override get bite(): number { return this.life.length * this.gape; }
   protected settle(): void {
-    // For a first catch, something small hangs in the water not far ahead, and the youngest finds two more a little farther on.
-    const p = this.player, q = p.position, a = p.yaw - LEAN, easy = this.sea.community.small.list.filter((t) => t.id === 'rehbachiella' && t.y > -900 && t.length <= this.life.length * this.gape).slice(0, this.life.stage ? 1 : 3); easy.forEach((t, i) => { const r = this.reach * (1.1 + i * 0.7), w = a + [0, 0.35, -0.4][i]; t.x = q.x + Math.sin(w) * r; t.z = q.z + Math.cos(w) * r; t.high = Math.max(24, p.altitude + i * 3); t.y = this.sea.terrain.height(t.x, t.z) + t.high; t.gone = 0; t.timer = 3; });
+    // For a first catch, something small hangs in the water not far ahead, a little to one side and higher, where its own shield does not hide it, and the youngest finds two more a little farther on.
+    const p = this.player, q = p.position, a = p.yaw - LEAN, easy = this.sea.community.small.list.filter((t) => t.id === 'rehbachiella' && t.y > -900 && t.length <= this.life.length * this.gape).slice(0, this.life.stage ? 1 : 3); easy.forEach((t, i) => { const r = this.reach * (1.1 + i * 0.7), w = a + [0.25, -0.3, 0.4][i]; t.x = q.x + Math.sin(w) * r; t.z = q.z + Math.cos(w) * r; t.high = Math.max(24, p.altitude + r * 0.12); t.y = this.sea.terrain.height(t.x, t.z) + t.high; t.gone = 0; t.timer = 3; });
     this.stare.sharp = this.keen = 0; this.prey = this.target = this.mark = null; this.grab = this.rest = this.dry = 0;
   }
   /** How far one dart carries, and so how far a prey may be. */
