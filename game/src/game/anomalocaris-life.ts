@@ -91,7 +91,7 @@ export class AnomalocarisLife extends Chapter {
 
   /** The grown one passes by, and goes after a small one of its own kind. */
   private flee(dt: number, playing: boolean): { level: number; angle: number } {
-    const { life, player, sea } = this, p = player.position, young = this.prized, fresh = life.soft > 0.15, covered = this.elder.covered(p); this.hidden = young && life.alive && (covered || sea.community.murky(p));
+    const { life, player, sea } = this, p = player.position, young = this.prized, fresh = life.soft > 0.15, L = life.length, covered = sea.rocks.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < o.r + 2.5 + L * 0.32 && p.y < o.top + L * 0.05); /* its nose against the stem is enough, as its body cannot get any closer */ this.hidden = young && life.alive && (covered || sea.community.murky(p));
     const a = this.elder.update(dt, { x: p.x, y: p.y, z: p.z, speed: player.speed, hidden: sea.community.murky(p), sheltered: covered, wanted: playing && young && !sea.calm && life.alive && life.grace <= 0 }, this.eye);
     if (a.noticed && young) { sea.sound.cue('danger'); if (fresh) sea.hud.tip('A grown <i>Anomalocaris</i> has seen how soft you are. Get in among the sponges!', 4); else if (this.once('elder')) sea.hud.tip('A grown <i>Anomalocaris</i>. You are small enough for it to eat. Get in among the sponges, where it cannot reach.', 6); else sea.hud.tip('A grown <i>Anomalocaris</i> has seen you. Get in among the sponges!', 4); }
     if (a.level === 1 && this.once('dodge')) sea.hud.tip(`It is coming. Turn sharply and dash with ${key('Shift', 'Dash')} at the last moment.`, 3);
@@ -154,11 +154,11 @@ export class AnomalocarisLife extends Chapter {
   }
 
   private moulted(): void {
-    const { life, sea } = this; this.was = true; sea.sound.cue('crack'); sea.hud.toast(`<b>Moulted</b> You are now ${life.now.length} cm long.`); sea.hud.tip(life.adult || sea.calm ? 'Your new limbs are soft. You cannot grab until they harden.' : 'Your new skin and limbs are soft. You cannot grab, and a grown one could eat you. Hide among the sponges until you harden.', 6); life.soft = 0.75; if (!life.adult && !sea.calm) this.lure(); this.onSave();
+    const { life, sea } = this; this.was = true; sea.sound.cue('crack'); sea.hud.toast(`<b>Moulted</b> You are now ${life.now.length} cm long.`); sea.hud.tip(life.adult || sea.calm ? 'Your new limbs are soft. You cannot grab until they harden.' : 'Your new skin and limbs are soft. You cannot grab, and a grown one could eat you. Hide among the sponges until you harden.', 6); life.soft = 0.75; if (!life.adult && !sea.calm) { life.grace = Math.max(life.grace, 4); this.lure(); } this.onSave();
     if (life.adult && !this.done) { this.done = true; this.after(() => { if (life.alive) this.grown(`<p>You are ${life.now.length} cm long without your front limbs and tail fan, one of the largest animals of the Cambrian. You made ${life.eaten} catches on the way.</p><p>For a long time this animal was thought to crush trilobites. Models of its limbs now suggest a fast hunter of soft prey in open water.</p><p class="proof"><b class="inferred">Inferred</b><a href="https://doi.org/10.1098/rspb.2023.0638" target="_blank" rel="noopener">Bicknell and others, 2023</a></p>`, 'Keep hunting'); }, 3); }
   }
   /** A grown one comes by soon after a moult, from where the player is not looking. */
-  private lure(): void { const e = this.elder, p = this.player.position; if (!e.body.group.visible) for (let k = 0; k < 12; k++) { e.begin(p.x, p.z, 95); if (!this.onScreen(e.move.position)) break; } e.mind.again(1); e.after = null; e.bent = true; }
+  private lure(): void { const e = this.elder, p = this.player.position; if (!e.body.group.visible) for (let k = 0; k < 12; k++) { e.begin(p.x, p.z, 95); if (!this.onScreen(e.move.position)) break; } e.mind.again(4); e.after = null; e.bent = true; }
   private starved(): void { const { life } = this; this.drop(); this.onSave(); this.after(() => { if (!life.alive) this.card('You starved', '<p>A large, fast hunter needs to eat often. Chasing prey into the sponges, or grabbing hard shells, costs more than it brings in.</p><p>How long <i>Anomalocaris</i> could really go without food is not known.</p><p class="proof"><b class="guess">Our guess</b></p>', life.stage ? 'Start again from your last moult' : 'Start again'); }, 1.8); }
 
   private show(dt: number, target: { id: string } | null, danger: { level: number; angle: number }): void {
