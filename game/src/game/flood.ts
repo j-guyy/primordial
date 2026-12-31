@@ -111,7 +111,7 @@ export class Flood {
   get armZ(): number { return armZ(Math.max(-470, Math.min(470, this.me.x))); }
   depth(x: number, z: number): number { return this.level - this.bed(x, z); }
   begin(): void {
-    const { life, me, hunter: h, kin } = this, S = this.size; life.restart(); this.skin = 1; this.parched = 0; this.lean = 0; this.rain = 0; this.low = false; this.news.length = 0; const start = S < 0 ? { x: WEED[5].x, z: WEED[5].z, yaw: 1.2 } : S === 0 ? { x: brink(0) + 40, z: 40, yaw: -1.62 } : S === 1 ? { x: 120, z: 10, yaw: 1.5 } : { x: 100, z: 20, yaw: 1.57 };
+    const { life, me, hunter: h, kin } = this, S = this.size; life.restart(); this.skin = 1; this.parched = 0; this.lean = 0; this.rain = 0; this.low = false; this.news.length = 0; const start = S < 0 ? { x: WEED[5].x + 46, z: WEED[5].z + (armZ(WEED[5].x) > WEED[5].z ? 34 : -34), yaw: 1.2 } : S === 0 ? { x: brink(0) + 40, z: 40, yaw: -1.62 } : S === 1 ? { x: 120, z: 10, yaw: 1.5 } : { x: 100, z: 20, yaw: 1.57 };
     me.put(start.x, start.z, start.yaw, life.now.length); kin.put(-560, 560, 2.2, 88); this.level = S === 2 ? 4 : FULL - 5; this.goal = LOW; Object.assign(h, { x: brink(-600) + LEDGE + 180, z: S === 2 ? -340 : -600, yaw: 0.2, mood: 'cruise', timer: 6, off: S === 0 ? 14 : S === 1 ? 8 : 3, prey: null, tries: S === 2 ? h.tries : 0, bold: S === 2, reach: S === 2 ? REACH[Math.min(h.tries, TRIES - 1)] : S === 0 ? 55 : 75, length: S === 0 ? 200 : 235, mark: null, thrash: 0, jaw: 0 }); if (S < 0) { this.small.put(start.x, start.z, start.yaw, life.now.length, LOW); this.level = LOW; this.arm.lurker.place(1); this.arm.lurker.off = 14; h.off = 1e9; } this.stock();
   }
   /** Fish that the flood has left behind, for this size. */

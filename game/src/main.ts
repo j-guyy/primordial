@@ -120,7 +120,7 @@ async function main(): Promise<void> {
   await progress(period.growing, 0.45); const growth = period.grow(terrain, silt, preset, quality), community = growth.company; scene.add(growth.group, community.root);
   await progress('Building the animals', 0.65);
   const water = isOpen(period.climate) ? (new Air(scene, renderer, preset.shadow, period.climate, preset.texture / 2) as unknown as Water) : new Water(scene, renderer, preset.shadow, period.climate, preset.texture / 2); // on land, the sky does what the water does elsewhere
-  const view = new View(renderer, scene, camera, quality);
+  const view = new View(renderer, scene, camera, quality); if ((period.climate as { air?: { water?: unknown } }).air?.water) view.keen.value = 30;
 
   resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = (w < h ? 50 : 36) * (play?.sweep ?? 1); camera.updateProjectionMatrix(); };
   let play!: Chapter<any>; resize();

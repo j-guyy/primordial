@@ -16,7 +16,7 @@ export const PRESETS: Record<Quality, Preset> = {
 export class View {
   readonly focus = uniform(14);
   /** 1 for a full-grown trilobite. Smaller animals need a shallower focus and finer contact shading. */
-  readonly scale = uniform(1);
+  readonly scale = uniform(1); /** How deep the sharp part of the picture is, in units of `scale`. */ readonly keen = uniform(11);
   private pipeline: THREE.RenderPipeline;
 
   constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, quality: Quality) {
@@ -31,7 +31,7 @@ export class View {
       shade.radius = this.scale.mul(1.1) as any; shade.resolutionScale = 0.5;
       // Far off, the water between hides the shade in corners as it hides everything else.
       const near = shot.getViewZNode().div(this.scale.max(1).pow(0.65)).mul(0.014).exp(), lit = colour.mul(vec4(vec3(mix(float(1), shade.getTextureNode().r, near.mul(0.95))), 1));
-      image = dof(lit as any, shot.getViewZNode(), this.focus, this.scale.mul(11), 1.7);
+      image = dof(lit as any, shot.getViewZNode(), this.focus, this.scale.mul(this.keen), 1.7);
     } else image = shot.getTextureNode('output');
     image = image.add(bloom(image, 0.22, 0.65, 0.75));
     const grey = dot(image.rgb, vec3(0.2126, 0.7152, 0.0722));
