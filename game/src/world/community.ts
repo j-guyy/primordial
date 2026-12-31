@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { BELL, GRIP, makeFlock, makeShells } from '../creature/fauna.ts';
 import { Flock } from '../creature/kit.ts';
 import { clamp, damp, noise2, wrapAngle } from '../core/noise.ts';
-import { Shoal, sheltered, towards, type Art, type Danger, type Fish, type Style } from './shoal.ts';
+import { Shoal, sheltered, towards, type Danger, type Fish, type Style } from './shoal.ts';
 import type { Terrain } from './terrain.ts';
 import { HOME } from './bounds.ts';
 import type { Obstacle } from './flora.ts';
@@ -71,7 +71,7 @@ const LENS = 13, LEAST = 0.36;
 /** A swarm that turns up out of the picture, and whose animals curve and lean into their turns. */
 class Herd extends Shoal {
   /** Whether something this long would be seen turning up at a place. */ seen: (x: number, z: number, length: number) => boolean = () => false;
-  static leaning(art: Flock): Art { return { mesh: art.mesh, set: (i, p, length, yaw, pitch, phase, effort, act = 0) => { const turn = (p as Partial<Fish>).helm?.turn ?? 0; art.set(i, p, length, yaw, pitch, phase, effort, act, clamp(turn * 0.09, -0.22, 0.22), clamp(-turn * 0.14, -0.42, 0.42)); } }; }
+  static leaning(art: Flock): Flock { const set = art.set.bind(art); art.set = (i, p, length, yaw, pitch, phase, effort, act = 0) => { const turn = (p as Partial<Fish>).helm?.turn ?? 0; set(i, p, length, yaw, pitch, phase, effort, act, clamp(turn * 0.09, -0.22, 0.22), clamp(-turn * 0.14, -0.42, 0.42)); }; return art; }
   override settle(g: number, x: number, z: number, near: number, far: number, length: number, way = NaN): void {
     for (const f of this.list) if (f.group === g && f.alive && this.seen(f.x, f.z, length) && Math.hypot(f.x - x, f.z - z) < far) return; // some of them are still in view
     for (let k = 0; k < 24; k++) { const a = towards(way), r = near + Math.random() * (far - near), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (Math.hypot(X, Z) < this.range && !this.seen(X, Z, length)) { super.settle(g, X, Z, 0, 0, length); return; } }
@@ -127,7 +127,7 @@ export class Community {
     const had = l.need.reset(); if (had) had.held = false; l.held = false; l.helm.rest(); l.snag = l.drift.x = l.drift.z = 0; l.homing = false; l.bend = 0;
     if (l.id === 'cambroraster' || l.id === 'burgessomedusa') { near += 16; far += 16; } // big, or best kept clear of at first
     l.gone = 0; l.act = 0; l.mood = 'go'; l.timer = 1 + Math.random() * 6; l.path = []; l.speed = 0;
-    const first = l.id === 'liangshanella' && l.i % PATCH ? this.loners.find((o) => o.id === l.id && o.i === l.i - (l.i % PATCH) && o.gone <= 0) : null;
+    const base = l.i - (l.i % PATCH), first = l.id === 'liangshanella' && l.i % PATCH ? this.loners.find((o) => o !== l && o.id === l.id && o.i >= base && o.i < base + PATCH && o.gone <= 0 && Math.hypot(o.x - x, o.z - z) < far * 1.3) : null; // the first of its patch, or whoever is left of it
     if (first) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * PATCH_WIDE; l.x = first.x + Math.cos(a) * r; l.z = first.z + Math.sin(a) * r; l.yaw = l.goal = Math.random() * 6.28; l.y = this.terrain.height(l.x, l.z); l.pitch = 0; return; }
     const herd = l.id === 'banffia' && l.i % HERD ? this.herd(l) : null; if (herd && Math.hypot(herd.x - x, herd.z - z) > near) { for (let k = 0; k < 12; k++) { const a = Math.random() * 6.28, r = (0.4 + 0.6 * Math.random()) * HERD_WIDE; l.x = herd.x + Math.cos(a) * r; l.z = herd.z + Math.sin(a) * r; if (Math.hypot(l.x, l.z) < this.edge && !this.rocks.some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.wide + l.length * 0.6) && !this.loners.some((o) => o !== l && o.id === l.id && o.gone <= 0 && Math.hypot(o.x - l.x, o.z - l.z) < l.length * 0.6)) break; } l.yaw = l.goal = Math.random() * 6.28; this.ground(l, 0.1); return; }
     if (l.id === 'hallucigenia' && l.i % 5 < 2 && this.climb(l, x, z, near, far)) return; // some are on sponges: a few fossils lie beside Vauxia
