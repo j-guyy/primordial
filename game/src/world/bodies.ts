@@ -8,6 +8,7 @@ import type { Need } from '../game/needs.ts';
 import type { Hunter } from '../game/hunter.ts';
 import type { Overhead } from '../game/overhead.ts';
 import type { Body, Place } from './apart.ts';
+import { GRIP } from '../creature/fauna.ts';
 import { BULK, type Community } from './community.ts';
 import { DWELLERS, type Dwellers } from './dwellers.ts';
 import type { Lurkers } from './chengjiang.ts';
@@ -63,7 +64,7 @@ export function* cambrian(c: Community): Generator<Body> {
   for (const { shoal: s } of c.swarms) yield* shoal(s);
   for (const l of c.loners) {
     if (away(l)) continue; if (l.id === 'burgessomedusa') { yield wanderer(l, BELLS, { own: true, turn: undefined }); continue; }
-    yield wanderer(l, BULK[l.id] ?? SHRIMP, { floor: WALKS.has(l.id), rooted: l.path.length > 0 || l.id === 'haplophrentis', ...(l.path.length ? { pitch: Math.PI / 2 } : {}) });
+    yield wanderer(l, BULK[l.id] ?? SHRIMP, { floor: WALKS.has(l.id), rooted: l.path.length > 0 || l.id === 'haplophrentis' || l.id === 'ovatiovermis', ...(l.id === 'ovatiovermis' ? { pitch: l.pitch + GRIP.rise } : l.path.length ? { pitch: Math.PI / 2 } : {}) });
   }
 }
 
