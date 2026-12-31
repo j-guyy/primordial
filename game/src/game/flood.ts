@@ -1,35 +1,15 @@
-import { clamp, damp, fbm, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
+import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import type { Life, Stage } from './life.ts';
 import { locked, mode } from './mode.ts';
+import { armZ, brink, FULL, HOLLOWS, LEDGE, LOW, plain, type Bed } from './river-plain.ts';
+import { Arm, Swimmer, weedAt, WEED } from './shallows.ts';
 
 /**
  * The rules of a river plain that floods and dries: how the water stands, how a limbed animal hauls itself over mud, how fish are cut off in hollows, and how a
  * big fish strikes at the water's edge. Lengths are cm and times are seconds. No graphics here, so that whole lives can be played in tests.
  */
-export const PLAIN = 1700;
-export const ICHTHYOSTEGA_STAGES: Stage[] = [{ name: 'Half grown', length: 45, food: 6 }, { name: 'Nearly grown', length: 75, food: 5 }, { name: 'Grown', length: 100, food: 0 }];
-/** Water over the whole flat, and the river back in its bed. */ export const FULL = 25, LOW = 0;
-
-/** A hollow in the flat. It shelves gently on the side that `way` points to, and is steep and deep on the other. */
-export interface Hollow { x: number; z: number; r: number; low: number; way: number }
-export const HOLLOWS: Hollow[] = [
-  { x: 95, z: 10, r: 140, low: -27, way: 3.4 }, { x: -215, z: -300, r: 165, low: -30, way: 0.6 }, { x: -255, z: 290, r: 170, low: -31, way: 2.2 },
-  { x: -590, z: -20, r: 215, low: -36, way: 4.4 }, { x: -540, z: -610, r: 190, low: -34, way: 5.4 }, { x: -620, z: 600, r: 205, low: -34, way: 1.2 },
-];
-/** Where the flat ends and the bed of the river begins. */
-export const brink = (z: number): number => 380 + 60 * Math.sin(z / 420) + 25 * Math.sin(z / 170 + 1);
-/** How far out in the river the bed falls away. */ export const LEDGE = 200;
-/** The plain as the last flood left it. The river runs along z, and the land rises slowly towards -x. */
-export function plain(x: number, z: number): number {
-  const X = x + 9000, Z = z + 9000, out = x - brink(z), wide = 1260, far = wide - out;
-  let h = out > 0 ? 1.5 - 33 * smooth(0, 190, out) * smooth(0, 60, far) - 150 * smooth(170, 420, out) * smooth(90, 460, far) : 1.5 + 27 * smooth(0, 1500, -out) + 4 * Math.exp(-(((out + 70) / 60) ** 2)) + 95 * smooth(1150, 2000, -out);
-  if (far < 0) h = 4 + 60 * smooth(0, 700, -far); h += (fbm(X / 210, Z / 210, 2, 7) - 0.5) * 7 + (fbm(X / 46, Z / 46, 2, 17) - 0.5) * 2.4;
-  for (const p of HOLLOWS) {
-    const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) / p.r; if (d > 1.25) continue; const a = Math.atan2(dx, dz), lobe = d * (1 + 0.09 * Math.sin(a * 3 + p.x) + 0.05 * Math.sin(a * 5 + p.z)), side = d > 0 ? Math.cos(a - p.way) : 0;
-    const share = (1 - smooth(0.32 - 0.24 * side, 1.02, lobe)); h = lerp(h, Math.min(h, p.low), clamp(share));
-  } return h;
-}
-export type Bed = (x: number, z: number) => number;
+export { ARM_END, armAt, armZ, brink, FULL, HOLLOWS, LEDGE, LOW, PLAIN, plain, type Bed, type Hollow } from './river-plain.ts';
+export const ICHTHYOSTEGA_STAGES: Stage[] = [{ name: 'Young', length: 15, food: 7 }, { name: 'Half grown', length: 45, food: 6 }, { name: 'Nearly grown', length: 75, food: 5 }, { name: 'Grown', length: 100, food: 0 }];
 
 /** What the player asks for in one moment. `push` and `snap` are true only when the key goes down. */
 export interface Hands { x: number; z: number; push: boolean; snap: boolean; dash: boolean; rise?: boolean; sink?: boolean }
@@ -121,41 +101,54 @@ export class Striker {
 }
 /** How far up the bank each strike of the last chapter carries it, and how many it takes until it cannot get back. */ export const REACH = [105, 150, 195], TRIES = 3;
 
-export type News = Felt | 'caught' | 'nothing' | 'grown' | 'dry' | 'dried' | 'wet' | 'flood' | 'ebb' | 'parted' | 'hurt' | 'dead' | 'seen' | 'aims' | 'lunges' | 'miss' | 'left' | 'ate' | 'stuck' | 'aground' | 'splash' | 'kin';
+export type News = 'spotted' | 'opens' | 'bites' | 'lost' | 'dodged' | Felt | 'caught' | 'nothing' | 'grown' | 'dry' | 'dried' | 'wet' | 'flood' | 'ebb' | 'parted' | 'hurt' | 'dead' | 'seen' | 'aims' | 'lunges' | 'miss' | 'left' | 'ate' | 'stuck' | 'aground' | 'splash' | 'kin';
 /** Everything on the plain that the rules are about. `life` keeps the sizes, the meals and the wounds. */
 export class Flood {
-  readonly me: Hauler; readonly kin: Hauler; readonly hunter = new Striker(); prey: Prey[] = []; readonly news: News[] = []; level = FULL; goal = FULL; /** 1 for a wet skin, 0 for one that has dried out. */ skin = 1; parched = 0; calm = false; clock = 0; private rain = 0; private readonly life: Life; readonly bed: Bed; private rand: () => number; private dozing = 6; private aims = 0; private kinFed = 14; /** Seconds since the last meal or flood. */ private lean = 0; private low = false;
-  constructor(life: Life, bed: Bed = plain, seed = 360) { this.life = life; this.bed = bed; this.me = new Hauler(bed); this.kin = new Hauler(bed); this.rand = rng(seed); }
+  readonly me: Hauler; readonly kin: Hauler; readonly hunter = new Striker(); /** The side arm and all that lives there. */ readonly arm: Arm; /** How the youngest swims there. */ readonly small: Swimmer; hidden = false; prey: Prey[] = []; readonly news: News[] = []; level = FULL; goal = FULL; /** 1 for a wet skin, 0 for one that has dried out. */ skin = 1; parched = 0; calm = false; clock = 0; private rain = 0; private readonly life: Life; readonly bed: Bed; private rand: () => number; private dozing = 6; private aims = 0; private kinFed = 14; /** Seconds since the last meal or flood. */ private lean = 0; private low = false;
+  constructor(life: Life, bed: Bed = plain, seed = 360) { this.life = life; this.bed = bed; this.me = new Hauler(bed); this.kin = new Hauler(bed); this.arm = new Arm(bed, seed); this.small = new Swimmer(bed); this.rand = rng(seed); }
   /** Where the river begins, at this place along it. */ shore(z: number): number { return brink(z); }
+  /** 0, 1 and 2 for the sizes that haul themselves over land, and -1 for the youngest. */ private get size(): number { return this.life.stage - 1; }
+  get armZ(): number { return armZ(Math.max(-470, Math.min(470, this.me.x))); }
   depth(x: number, z: number): number { return this.level - this.bed(x, z); }
   begin(): void {
-    const { life, me, hunter: h, kin } = this, S = life.stage; life.restart(); this.skin = 1; this.parched = 0; this.lean = 0; this.rain = 0; this.low = false; this.news.length = 0; const start = S === 0 ? { x: brink(0) + 40, z: 40, yaw: -1.62 } : S === 1 ? { x: 120, z: 10, yaw: 1.5 } : { x: 100, z: 20, yaw: 1.57 };
-    me.put(start.x, start.z, start.yaw, life.now.length); kin.put(-560, 560, 2.2, 88); this.level = S === 2 ? 4 : FULL - 5; this.goal = LOW; Object.assign(h, { x: brink(-600) + LEDGE + 180, z: S === 2 ? -340 : -600, yaw: 0.2, mood: 'cruise', timer: 6, off: S === 0 ? 14 : S === 1 ? 8 : 3, prey: null, tries: S === 2 ? h.tries : 0, bold: S === 2, reach: S === 2 ? REACH[Math.min(h.tries, TRIES - 1)] : S === 0 ? 55 : 75, length: S === 0 ? 200 : 235, mark: null, thrash: 0, jaw: 0 }); this.stock();
+    const { life, me, hunter: h, kin } = this, S = this.size; life.restart(); this.skin = 1; this.parched = 0; this.lean = 0; this.rain = 0; this.low = false; this.news.length = 0; const start = S < 0 ? { x: WEED[5].x, z: WEED[5].z, yaw: 1.2 } : S === 0 ? { x: brink(0) + 40, z: 40, yaw: -1.62 } : S === 1 ? { x: 120, z: 10, yaw: 1.5 } : { x: 100, z: 20, yaw: 1.57 };
+    me.put(start.x, start.z, start.yaw, life.now.length); kin.put(-560, 560, 2.2, 88); this.level = S === 2 ? 4 : FULL - 5; this.goal = LOW; Object.assign(h, { x: brink(-600) + LEDGE + 180, z: S === 2 ? -340 : -600, yaw: 0.2, mood: 'cruise', timer: 6, off: S === 0 ? 14 : S === 1 ? 8 : 3, prey: null, tries: S === 2 ? h.tries : 0, bold: S === 2, reach: S === 2 ? REACH[Math.min(h.tries, TRIES - 1)] : S === 0 ? 55 : 75, length: S === 0 ? 200 : 235, mark: null, thrash: 0, jaw: 0 }); if (S < 0) { this.small.put(start.x, start.z, start.yaw, life.now.length, LOW); this.level = LOW; this.arm.lurker.place(1); this.arm.lurker.off = 14; h.off = 1e9; } this.stock();
   }
   /** Fish that the flood has left behind, for this size. */
   private stock(): void {
-    this.prey = []; const S = this.life.stage, add = (kind: PreyKind, pool: number, length: number) => { const p: Prey = { kind, pool, x: 0, y: 0, z: 0, yaw: this.rand() * 6.28, length, speed: 0, turn: 0, aground: 0, gone: 0, goal: { x: 0, z: 0 }, wait: 0, fear: 0, walk: 0 }; this.settle(p); this.prey.push(p); };
+    this.prey = []; const S = Math.max(0, this.size), add = (kind: PreyKind, pool: number, length: number) => { const p: Prey = { kind, pool, x: 0, y: 0, z: 0, yaw: this.rand() * 6.28, length, speed: 0, turn: 0, aground: 0, gone: 0, goal: { x: 0, z: 0 }, wait: 0, fear: 0, walk: 0 }; this.settle(p); this.prey.push(p); };
     HOLLOWS.forEach((_, i) => { const n = S === 0 ? [2, 3, 3, 4, 3, 3][i] : S === 1 ? [0, 0, 0, 1, 1, 1][i] : 0; for (let k = 0; k < n; k++) add(k % 3 === 2 || S ? 'oervigia' : 'remigolepis', i, S ? 27 + this.rand() * 8 : 13 + this.rand() * 5); }); for (let k = 0; k < (S === 2 ? 3 : 5); k++) add('oervigia', -1, S ? 36 + this.rand() * 9 : 30);
   }
   private spot(p: Prey): { x: number; z: number } { for (let k = 0; k < 30; k++) { let x: number, z: number; if (p.pool < 0) { z = (this.rand() - 0.5) * 1500; x = brink(z) + 55 + this.rand() * 130; } else { const o = HOLLOWS[p.pool], a = this.rand() * 6.283, d = Math.sqrt(this.rand()) * o.r * 0.8; x = o.x + Math.sin(a) * d; z = o.z + Math.cos(a) * d; } if (LOW - 2 - this.bed(x, z) > floats(p) * 1.15) return { x, z }; } const o = HOLLOWS[Math.max(0, p.pool)]; return { x: o.x, z: o.z }; }
   private settle(p: Prey): void { const s = this.spot(p); p.x = s.x; p.z = s.z; p.goal = this.spot(p); p.y = this.bed(p.x, p.z) + p.length * 0.2; }
   /** Food for the player: the nearest fish, and for a half-grown one only those cut off from the river. */
-  food(): Prey | null { let best: Prey | null = null, d = 1e9; const { me, life } = this; for (const p of this.prey) { if (p.gone > 0 || (life.stage === 0 && p.pool < 0)) continue; const k = Math.hypot(p.x - me.x, p.z - me.z) - (p.aground > 0 ? 40 : 0); if (k < d) { d = k; best = p; } } return best; }
+  food(): Prey | null { let best: Prey | null = null, d = 1e9; const { me } = this; for (const p of this.prey) { if (p.gone > 0 || (this.size <= 0 && p.pool < 0)) continue; const k = Math.hypot(p.x - me.x, p.z - me.z) - (p.aground > 0 ? 40 : 0); if (k < d) { d = k; best = p; } } return best; }
   /** The nearest water that is deep enough to lie in, leaving out the river. */
-  water(): { x: number; z: number } | null { const { me } = this; let best: { x: number; z: number } | null = null, d = 1e9; for (const o of HOLLOWS) { const k = Math.hypot(o.x - me.x, o.z - me.z) - o.r * 0.6; if (this.depth(o.x, o.z) > me.tall && k < d) { d = k; best = o; } } const e = brink(me.z) + 50; if (this.life.stage < 2 || !best || d > 260) if (Math.abs(e - me.x) < d * (this.life.stage ? 0.8 : 0.55)) best = { x: e, z: me.z }; return best; }
+  water(): { x: number; z: number } | null { const { me } = this; let best: { x: number; z: number } | null = null, d = 1e9; for (const o of HOLLOWS) { const k = Math.hypot(o.x - me.x, o.z - me.z) - o.r * 0.6; if (this.depth(o.x, o.z) > me.tall && k < d) { d = k; best = o; } } const e = brink(me.z) + 50; if (this.size < 2 || !best || d > 260) if (Math.abs(e - me.x) < d * (this.size ? 0.8 : 0.55)) best = { x: e, z: me.z }; return best; }
 
   update(dt: number, h: Hands, playing = true): void {
     const { me, life, hunter } = this; this.clock += dt; me.L = life.length; const alive = life.alive; if (playing) life.update(dt);
+    if (alive && playing && this.size < 0) { this.nursery(dt, h); return; }
     if (this.rain > 0 && (this.rain -= dt) <= 0) { this.goal = LOW; this.news.push('ebb'); } const was = this.level; this.level += clamp(this.goal - this.level, -dt * (this.level > 8 ? 2.1 : 0.9), dt * 5); if (was > 6 && this.level <= 6 && !this.low) { this.low = true; this.news.push('parted'); } if (this.level > 10) this.low = false;
     const swam = me.ashore, felt = me.update(dt, alive && playing ? h : IDLE, this.level); if (felt) this.news.push(felt); if (swam && !me.ashore) this.news.push('splash'); this.edge(me);
-    if (alive && playing) { this.dry(dt); if (h.snap && me.snap > 0.6) this.aims = 0.3; if (this.aims > 0) { this.aims -= dt; if (this.bite()) this.aims = 0; else if (this.aims <= 0) this.news.push('nothing'); } if (life.stage === 0 || life.stage === 1) if (life.grow()) { this.news.push('grown', 'flood'); this.goal = life.adult ? 5 : FULL; this.rain = 7; if (life.adult) this.goal = 6; hunter.off = 12; hunter.length = 235; hunter.reach = 75; if (life.adult) { hunter.bold = true; hunter.reach = REACH[0]; hunter.tries = 0; } this.stock(); } }
+    if (alive && playing) { this.dry(dt); if (h.snap && me.snap > 0.6) this.aims = 0.3; if (this.aims > 0) { this.aims -= dt; if (this.bite()) this.aims = 0; else if (this.aims <= 0) this.news.push('nothing'); } if (this.size >= 0 && !life.adult && life.grow()) { this.news.push('grown', 'flood'); this.goal = life.adult ? 5 : FULL; this.rain = 7; if (life.adult) this.goal = 6; hunter.off = 12; hunter.length = 235; hunter.reach = 75; if (life.adult) { hunter.bold = true; hunter.reach = REACH[0]; hunter.tries = 0; } this.stock(); } }
     // When the hollows are nearly fished out, or the player has gone hungry for long, the river comes over the plain again and leaves new fish behind.
-    if (alive && playing && !life.adult && this.goal === LOW && this.low) { this.lean += dt; const few = life.stage === 0 && this.prey.filter((p) => p.pool >= 0 && p.gone <= 0).length < 4; if ((few && this.lean > 6) || this.lean > 100) { this.lean = 0; this.goal = FULL; this.rain = 9; this.news.push('flood'); for (const p of this.prey) if (p.gone > 0) p.gone = 5; } }
-    for (const p of this.prey) this.swim(p, dt); this.other(dt);
-    const told = hunter.update(dt, { x: me.x, z: me.z, L: me.L, seen: life.alive && life.grace <= 0 && !this.calm && playing, speed: me.speed }, this.prey, this.bed, this.level); if (told === 'bite') { const b = life.bite(); if (b !== 'safe') { this.news.push(b); const a = hunter.yaw + 0.9; me.x += Math.sin(a) * 24; me.z += Math.cos(a) * 24; if (life.alive && life.stage === 0) { life.die(); this.news.push('dead'); } } } else if (told) this.news.push(told);
+    if (alive && playing && !life.adult && this.goal === LOW && this.low) { this.lean += dt; const few = this.size === 0 && this.prey.filter((p) => p.pool >= 0 && p.gone <= 0).length < 4; if ((few && this.lean > 6) || this.lean > 100) { this.lean = 0; this.goal = FULL; this.rain = 9; this.news.push('flood'); for (const p of this.prey) if (p.gone > 0) p.gone = 5; } }
+    for (const p of this.prey) this.swim(p, dt); this.other(dt); this.arm.update(dt, this.level, { x: me.x, y: me.y, z: me.z, L: me.L, speed: me.speed, seen: false, hidden: true, safe: true });
+    const told = hunter.update(dt, { x: me.x, z: me.z, L: me.L, seen: life.alive && life.grace <= 0 && !this.calm && playing, speed: me.speed }, this.prey, this.bed, this.level); if (told === 'bite') { const b = life.bite(); if (b !== 'safe') { this.news.push(b); const a = hunter.yaw + 0.9; me.x += Math.sin(a) * 24; me.z += Math.cos(a) * 24; if (life.alive && this.size === 0) { life.die(); this.news.push('dead'); } } } else if (told) this.news.push(told);
+  }
+  /** The first weeks: among the weed of the side arm, too small and too soft for the land. It creeps up on young fish, and keeps out of sight of the hunter there. */
+  private nursery(dt: number, h: Hands): void {
+    const { me, life, small: s, arm } = this; s.L = life.length; const creep = h.sink === true; s.pace = 1.5; s.update(dt, { ...h, rise: h.rise, dash: h.dash && !creep }, this.level, creep ? 0.55 : 1); s.z = clamp(s.z, armZ(clamp(s.x, -470, 470)) - 190, armZ(clamp(s.x, -470, 470)) + 190); s.x = Math.min(s.x, brink(s.z) + 60);
+    this.hidden = !!weedAt(s.x, s.z) && s.speed < s.L * 0.75 && s.y < this.bed(s.x, s.z) + 26; Object.assign(me, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, L: s.L, speed: s.speed, turn: s.turn, climb: s.climb, snap: s.snap, ashore: false, land: 0, depth: s.depth, stamina: s.stamina, dashing: s.dashing }); this.skin = 1;
+    if (h.snap && s.snap > 0.58) this.aims = 0.24; if (this.aims > 0) { this.aims -= dt; const m = s.mouth; if (arm.fry.take(m, s.L * 0.27)) { this.aims = 0; life.eat(); this.news.push('caught'); } else if (this.aims <= 0) this.news.push('nothing'); }
+    const told = arm.update(dt, this.level, { x: s.x, y: s.y, z: s.z, L: s.L, speed: s.speed, seen: life.grace <= 0 && !this.calm, soft: creep || this.hidden, hidden: this.hidden, safe: false });
+    if (told === 'bite') { const b = life.bite(); if (b !== 'safe') { this.news.push(b === 'dead' ? 'bites' : 'hurt'); s.rush = s.L * 6; s.yaw = arm.lurker.yaw + 1.5; } } else if (told) this.news.push(told === 'seen' ? 'spotted' : told === 'aims' ? 'opens' : told === 'miss' ? 'dodged' : 'lost');
+    if (life.grow()) { this.news.push('grown', 'flood'); this.goal = FULL; this.rain = 15; this.lean = 0; Object.assign(this.hunter, { off: 14, reach: 55, length: 200 }); this.stock(); me.put(s.x, s.z, s.yaw, life.length); me.y = s.y; }
+    for (const p of this.prey) this.swim(p, dt); this.other(dt); const f = this.hunter; f.update(dt, { x: me.x, z: me.z, L: me.L, seen: false, speed: 0 }, this.prey, this.bed, this.level);
   }
   /** Nobody leaves the plain, and nobody gets under the big fish. */
-  private edge(o: Hauler): void { o.x = clamp(o.x, -1350, brink(o.z) + 560); o.z = clamp(o.z, -1150, 1150); const h = this.hunter, s = Math.sin(h.yaw), c = Math.cos(h.yaw), a = clamp((o.x - h.x) * s + (o.z - h.z) * c, -h.length * 0.45, h.length * 0.45), dx = o.x - h.x - s * a, dz = o.z - h.z - c * a, d = Math.hypot(dx, dz) || 1, room = h.length * 0.1 + o.L * 0.12; if (d < room) { o.x += (dx / d) * (room - d); o.z += (dz / d) * (room - d); } }
+  private edge(o: Hauler): void { o.x = clamp(o.x, -1350, brink(o.z) + 560); o.z = clamp(o.z, -1150, 1310); const h = this.hunter, s = Math.sin(h.yaw), c = Math.cos(h.yaw), a = clamp((o.x - h.x) * s + (o.z - h.z) * c, -h.length * 0.45, h.length * 0.45), dx = o.x - h.x - s * a, dz = o.z - h.z - c * a, d = Math.hypot(dx, dz) || 1, room = h.length * 0.1 + o.L * 0.12; if (d < room) { o.x += (dx / d) * (room - d); o.z += (dz / d) * (room - d); } }
   private dry(dt: number): void {
     const { me, life } = this, D = me.depth; if (D > me.tall * 0.5) { if (this.skin < 0.5 && this.skin + dt / 2.6 >= 0.5) this.news.push('wet'); this.skin = Math.min(1, this.skin + dt / 2.6); this.parched = 0; return; }
     if (this.calm) return; const was = this.skin; this.skin = Math.max(0, this.skin - (dt * mode.air * (D > -1.5 ? 0.35 : 1) * (life.adult ? 0.5 : 1)) / drying(life.length)); if (was >= 0.35 && this.skin < 0.35) this.news.push('dry'); if (this.skin <= 0 && (this.parched += dt) > 5) { life.die(); this.news.push('dried'); }

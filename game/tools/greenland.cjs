@@ -6,6 +6,12 @@ const root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html',
 const KEYS = () => { window.down = new Set(); window.keys = (want) => { for (const k of down) if (!want.includes(k)) { dispatchEvent(new KeyboardEvent('keyup', { code: k })); down.delete(k); } for (const k of want) if (!down.has(k)) { dispatchEvent(new KeyboardEvent('keydown', { code: k })); down.add(k); } }; };
 /** Moments to look at. Each sets the scene and may return where the camera goes: a point, how far off, how high, and from which side. */
 const MOMENTS = {
+  arm: "P.step(DT, 60);",
+  weed: "keys(['KeyW']); P.step(DT, 40); keys(['KeyE']); P.step(DT, 30);",
+  fry: "const s = F.small, f = F.arm.fry.near(s); s.put(f.x - 22, f.z - 14, Math.atan2(22, 14), 15); P.controls.reset(s.yaw); P.controls.pitch = 0.14; keys(['KeyE']); P.step(DT, 12);",
+  holo: "l.grace = 0; const s = F.small, h = F.arm.lurker; s.put(80, F.armZ, 1.4, 15); Object.assign(h, { x: 200, z: F.armZ + 6, y: -30, yaw: -1.6, off: 0, mood: 'stalk', timer: 9 }); for (let i = 0; i < 200 && h.mood !== 'aim'; i++) P.step(DT, 1); P.step(DT, 12); P.controls.reset(1.4); P.step(DT, 2);",
+  school: "const m0 = F.arm.school; P.step(DT, 30); return [{ x: m0.x, y: -30, z: m0.z }, 120, 14, 1.2];",
+  bank: "P.step(DT, 10); return [{ x: 60, y: -10, z: 1010 }, 420, 200, 0.4];",
   start: 'P.step(DT, 20);',
   swim: "keys(['KeyW']); P.step(DT, 80);",
   haul: "F.level = F.goal = 0; put(270, 30, -1.6); keys(['KeyW']); P.step(DT, 58); while (m.u < 0.42) P.step(DT, 1);",
@@ -15,8 +21,8 @@ const MOMENTS = {
   under: "F.level = F.goal = 0; put(95, 20, 1.2); P.step(DT, 10); return [{ x: 95, y: -14, z: 20 }, 60, 6, 0.6];",
   river: "F.level = F.goal = 0; put(330, 0, 1.6); P.step(DT, 10); return [{ x: 900, y: 190, z: 0 }, 760, 20, -1.7];",
   plain: "F.level = F.goal = 0; put(100, 200, -1.6); P.step(DT, 10); return [{ x: -200, y: 10, z: 0 }, 900, 340, 1.3];",
-  strike: "F.level = F.goal = 0; l.stage = 2; l.length = 100; P.play.begin(); l.grace = 0; put(330, 0, 1.57); const h = F.hunter; Object.assign(h, { x: 640, z: 10, yaw: -1.57, off: 0, mood: 'stalk' }); for (let i = 0; i < 400 && h.mood !== 'lunge'; i++) P.step(DT, 1); P.step(DT, 6); return [{ x: 390, y: 8, z: 0 }, 330, 110, 0.35];",
-  stuck: "F.level = F.goal = 0; l.stage = 2; l.length = 100; P.play.begin(); l.grace = 0; put(150, 20, 1.57); const h = F.hunter; Object.assign(h, { x: 300, z: 10, yaw: -1.5, mood: 'stuck', tries: 3 }); P.step(DT, 40); return [{ x: 270, y: 10, z: 10 }, 300, 90, 0.5];",
+  strike: "F.level = F.goal = 0; l.stage = 3; l.length = 100; P.play.begin(); l.grace = 0; put(330, 0, 1.57); const h = F.hunter; Object.assign(h, { x: 640, z: 10, yaw: -1.57, off: 0, mood: 'stalk' }); for (let i = 0; i < 400 && h.mood !== 'lunge'; i++) P.step(DT, 1); P.step(DT, 6); return [{ x: 390, y: 8, z: 0 }, 330, 110, 0.35];",
+  stuck: "F.level = F.goal = 0; l.stage = 3; l.length = 100; P.play.begin(); l.grace = 0; put(150, 20, 1.57); const h = F.hunter; Object.assign(h, { x: 300, z: 10, yaw: -1.5, mood: 'stuck', tries: 3 }); P.step(DT, 40); return [{ x: 270, y: 10, z: 10 }, 300, 90, 0.5];",
 };
 (async () => {
   const [what = 'look', ...rest] = process.argv.slice(2), stage = Number(rest.find((x) => /^\d$/.test(x)) ?? 0), srv = http.createServer((q, r) => fs.readFile(path.join(root, path.normalize(q.url.split('?')[0]).replace(/^\/$/, '/index.html')), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(q.url.split('?')[0]) || '.html'] || 'application/octet-stream' }); r.end(d); })); await new Promise((r) => srv.listen(0, '127.0.0.1', r));
