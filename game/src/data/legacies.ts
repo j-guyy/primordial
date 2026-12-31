@@ -12,6 +12,9 @@ const SCHOOL = { joined: 'They are following you. Do not go too fast for them.',
 const DUEL = { met: 'This place is taken, by one as big as you. It will not leave without a fight.', rear: 'It is about to charge. Move sideways!', dodged: 'It missed you and is out of breath. Go at it now!', struck: 'You struck it, and it backs off. It will be quicker next time.', beaten: 'It knocked you aside. Wait until it rears up, then move sideways.', won: 'It has had enough. The feeding ground is yours.' };
 const STORM = { torn: 'The wave tore at your legs. Shut yourself before the next one gets here.', hollow: 'You reached a quiet hollow. Catch your breath.' };
 const UPSTREAM = { torn: 'The current has caught you!' };
+const TRACKS = { caught: 'You cut its burrow off, and the worm is yours.', wave: 'The water is getting rough. A surge is coming, full of sand.', torn: 'The surge has torn you loose!', missed: 'The surge washed your mark away. Dig in again, there is another one coming.', laid: 'Your shape is pressed into the mud, with sand on top. It will stay there.' };
+const DANCE = { met: 'It has seen you, and starts to go round. Stay beside it.', joined: 'You move as one now. It leads you on.', stops: 'It stops!', ready: 'Get ready.' };
+const SHOALS = { ground: 'They shy away from you. Swim round them, along the ring.', tight: 'They are packed tight!', burst: 'You went in too early, and they scattered. Swim round them until they are packed tight.', struck: 'Both claws are full. The rest of the shoal is getting away.' };
 const MOULTING = { full: 'You are full, and your skin is getting tight. Find shelter.', missed: 'Not yet. Wait for the rings to meet.', free: 'You are out, a little bigger than before.', looks: 'It is looking up. Hold still!', seen: 'It saw you move!', beaten: 'It knocked you back towards your old skin. Go only while it is busy.', away: 'It has lost you, and your new skin is hardening.' };
 const eggs = guess('That a pair buried eggs in several places and guarded them is our guess. The eggs in the game are drawn much too large, or you could not see them.');
 const fight = guess('No fossil shows two of them fighting over a place to feed. This fight is our guess.');
@@ -23,9 +26,9 @@ export const LEGACIES: Record<string, Tale> = {
     proof: [{ text: 'One grown male has two pairs of short, bent limbs that probably held on to the female, much as horseshoe crabs do today.', evidence: 'fossil', source: ['Losso and Ortega-Hernández, 2022', 'https://doi.org/10.1130/G49872.1'] }, eggs], fossil: 'Before the mud came, you left three nests of eggs.',
   },
   isotelus: {
-    button: 'Find a mate and bury your eggs', about: 'There is one thing left to do. Find another of your kind, and bury your eggs where they are safe.', news: NESTS,
-    title: 'Three nests are safe', done: '<p>The eggs of three nests lie deep in the mud, and the young sea scorpion has given up.</p>',
-    proof: [{ text: 'Trilobite eggs are known from another kind, <i>Triarthrus</i>. They were about 0.2 mm across and lay under the edge of the head.', evidence: 'fossil', source: ['Hegna and others, 2017', 'https://www.earthmagazine.org/article/first-trilobite-eggs-found-fools-gold/'] }, { text: 'Several kinds of trilobite came together in crowds of one size, probably to moult and to mate.', evidence: 'inferred', source: ['University of Cincinnati, 2011', 'https://uc.edu/news/articles/legacy/enews/2011/03/e13304.html'] }, eggs], fossil: 'Before the storm came, you left three nests of eggs.',
+    button: 'Leave your mark', about: 'Nothing here is bigger than you, and nothing digs like you. Hunt the biggest worms, and leave your own shape in the mud, where the storms will cover it with sand.', news: TRACKS,
+    title: 'Your marks will last', done: '<p>Three times the sand has covered the hollow you dug. The mud under it will turn to stone, and so will the sand, with your shape between them.</p>',
+    proof: [{ text: 'A trace from the rocks of southwestern Ohio shows a hollow that was probably dug by <i>Isotelus</i>, and it cuts off the burrow of a worm.', evidence: 'fossil', source: ['Brandt and others, 1995', 'https://acnpsearch.tweb-dev.unibo.it/singlejournalindex/12985745'] }, { text: 'Hollows like these, called <i>Rusophycus</i>, can be up to 31 cm long.', evidence: 'fossil', source: ['Ordovician Atlas', 'https://www.ordovicianatlas.org/atlas/ichnofossils/rusophycus/'] }, guess('That it chased worms along their burrows, and lay in its hollow while a storm covered it, is our guess.')], fossil: 'Before the storm came, you left your shape in the mud three times.',
   },
   treptoceras: {
     button: 'Find a mate and leave your eggs', about: 'There is one thing left to do. Find another of your kind, and leave your eggs in quiet places on the sea floor.', news: { ...NESTS, laid: 'Eggs are stuck to the bottom here.', robbed: 'A cluster was torn loose and eaten. Lay another one.', coming: 'A young sea scorpion is after the eggs. Get close to it, and it will leave.' },
@@ -52,8 +55,8 @@ export const LEGACIES: Record<string, Tale> = {
     proof: [{ text: 'One layer of rock only 5 mm thick is packed with this fish, so great numbers of them were in one place when they died.', evidence: 'fossil', source: ['Fish bed at Jianshan, 2005', 'https://doi.org/10.1007/s11434-005-2151-0'] }, { text: 'It had blocks of muscle along its body, as fish still do.', evidence: 'fossil', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Haikouichthys'] }, guess('That it swam up a current, rested behind sponges and gathered in one place is our guess.')], fossil: 'Before the flood came, you swam up the current to thousands of your kind.',
   },
   amplectobelua: {
-    button: 'Win a feeding ground', about: 'The richest swarms out here belong to another <i>Amplectobelua</i>, as big as you. Take them.', news: DUEL,
-    title: 'The feeding ground is yours', done: '<p>Your rival has gone, and the swarms of the deeper water are yours.</p>', proof: [fight], fossil: 'Before the flood came, you won a feeding ground from a rival.',
+    button: 'Hunt a whole shoal', about: 'You are the biggest hunter here, and small catches no longer fill you. A great shoal of <i>Isoxys</i> is passing. Drive it together, and take it with both claws.', news: SHOALS,
+    title: 'The great hunt', done: '<p>Three times you drove the shoal together, and three times you came out with full claws. No other hunter in this sea can do that.</p>', proof: [{ text: 'Each claw had one long spine that closed against the tip like a pincer, good for grasping prey.', evidence: 'fossil', source: ['Cong and others, 2017', 'https://doi.org/10.1186/s12862-017-1049-1'] }, guess('That <i>Isoxys</i> swam in such big shoals, and that a hunter drove them together by swimming round them, is our guess. Some hunters do it today.')], fossil: 'Before the flood came, you hunted a whole shoal.',
   },
   agnostus: {
     button: 'Ride out the great storm', about: 'The biggest storm of your life is on its way, and the mud here is going bad. You are the one animal here that can shut itself up like a ball. Let the waves roll you to clean ground.', news: STORM,
@@ -66,8 +69,8 @@ export const LEGACIES: Record<string, Tale> = {
     proof: [{ text: 'It grew in more than thirty steps, and even the largest one found still had unfinished limbs.', evidence: 'fossil', source: ['Walossek, 1993', 'https://foreninger.uio.no/ngf/FOS/pdfs/F&S_32.pdf'] }, guess('The grown animal is not known. How big it got, where it moulted, and that a hunter came for its empty skin is our guess.')], fossil: 'Before the mud came, you outgrew every other one ever found.',
   },
   henningsmoenicaris: {
-    button: 'Win a hunting ground', about: 'The best place to hunt belongs to another of your kind, as big as you. Take it.', news: DUEL,
-    title: 'The hunting ground is yours', done: '<p>Your rival has gone, and the clear water here is yours to watch over.</p>', proof: [fight], fossil: 'Before the mud came, you won a hunting ground from a rival.',
+    button: 'Dance up to the light', about: 'Your big eyes were made for the light, and for finding others of your kind in it. One is waiting in the clear water. Dance with it.', news: DANCE,
+    title: 'A dance in the light', done: '<p>Round and round you have danced, up into the bright water, and other pairs have joined in. There will be young ones here soon.</p>', proof: [{ text: 'Its eyes sat on stalks and were made for bright light.', evidence: 'inferred', source: ['Schoenemann and others, 2012', 'https://doi.org/10.1098/rspb.2011.1888'] }, guess('How it found a partner is not known. This dance is our guess. In some small crustaceans of today, one follows the other along a winding path before they mate.')], fossil: 'Before the mud came, you danced up into the light with another of your kind.',
   },
 };
 /** The line about the last chapter that goes with a fossil, if it was finished. */

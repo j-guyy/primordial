@@ -1,7 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { Radiodont } from '../creature/anomalocaris.ts';
 import { deltaFlock } from '../creature/delta.ts';
-import { isotelus } from '../creature/isotelus.ts';
 import { SeaScorpion } from '../creature/megalograptus.ts';
 import { olenoides } from '../creature/olenoides.ts';
 import { tinyFlock } from '../creature/orsten.ts';
@@ -18,7 +17,7 @@ import { Motes } from '../world/motes.ts';
 import type { Obstacle } from '../world/flora.ts';
 import type { Bulk } from '../world/solid.ts';
 import type { Sea as Place } from './chapter.ts';
-import { Duel, glide, Moulting, Rolling, stroke, Upstream, CROWD, RESTS, Nesting, NESTS, Schooling, type Kin, type Legacy, type Me, type Sea } from './legacy.ts';
+import { Dancing, Duel, glide, Herding, Moulting, Rolling, stroke, Upstream, CROWD, RESTS, Nesting, NESTS, Schooling, SHOAL, Tracking, type Kin, type Legacy, type Me, type Sea } from './legacy.ts';
 import { Ring } from './ring.ts';
 
 type Any = Place<any>;
@@ -39,15 +38,26 @@ class Husk implements Cast {
   step(_dt: number, list: Kin[]): void { list.forEach((k, i) => this.flock.set(i, k, k.gone ? 0 : k.length, k.yaw, k.pitch, 0, 0)); }
   *bodies(): Generator<Body> { /* nothing that could push anybody */ }
 }
+/** The low ridge that a worm pushes up as it digs along just under the mud. */
+class Ridge {
+  readonly root: THREE.InstancedMesh; private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private up = new THREE.Vector3(0, 1, 0); private at = new THREE.Vector3(); private size = new THREE.Vector3();
+  constructor() { this.root = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7), new THREE.MeshStandardNodeMaterial({ color: 0x5f5644, roughness: 1 }), 72); this.root.frustumCulled = false; this.root.receiveShadow = this.root.castShadow = true; }
+  step(G: Tracking, L: number, height: (x: number, z: number) => number, puff: (x: number, y: number, z: number, s: number) => void, dt: number): void {
+    const show = !G.done && (G.phase === 'seek' || G.phase === 'plough'), T = G.trail; let n = 0; this.root.visible = show; if (!show) return;
+    for (let i = Math.max(1, G.fresh); i < T.length; i++) { const a = T[i - 1], b = T[i], w = L * (0.055 + 0.012 * Math.sin(i * 2.3)); this.q.setFromAxisAngle(this.up, Math.atan2(b.x - a.x, b.z - a.z)); this.at.set(b.x, height(b.x, b.z), b.z); this.root.setMatrixAt(n++, this.m.compose(this.at, this.q, this.size.set(w, w * 0.75, L * 0.085))); } this.root.count = n; this.root.instanceMatrix.needsUpdate = true;
+    if (Math.random() < dt * 9) puff(G.worm.x, height(G.worm.x, G.worm.z) + L * 0.02, G.worm.z, 0.7);
+  }
+}
 /** What shows a current: threads of mud that drift with it past the player, and clumps of sponges that stand in its way. */
 class Stream {
-  readonly root = new THREE.Group(); private streaks: THREE.InstancedMesh; private seeds = new Float32Array(150 * 4).map(() => Math.random()); private sponges = deltaFlock('leptomitus', RESTS * 6, 0.7); private glow = new THREE.MeshBasicMaterial({ color: 0xd8c08a, transparent: true, opacity: 0.2, depthWrite: false }); private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private up = new THREE.Vector3(0, 1, 0); private at = new THREE.Vector3(); private size = new THREE.Vector3();
-  constructor(G: Upstream, L: number, height: (x: number, z: number) => number) {
-    this.streaks = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 5, 4), this.glow, 150); this.streaks.frustumCulled = false; this.root.add(this.streaks, this.sponges.mesh); this.sponges.room = 0.2;
-    G.rests.forEach((r, i) => { for (let k = 0; k < 6; k++) { const a = k * 2.4 + i, d = k ? L * (0.35 + (k % 3) * 0.22) : 0, x = r.x + Math.sin(a) * d, z = r.z + Math.cos(a) * d, h = L * (2.6 + ((k * 7 + i * 3) % 5) * 0.45); this.sponges.set(i * 6 + k, { x, y: height(x, z) - h * 0.03, z }, h, a, Math.sin(a * 3) * 0.08, 0, 0); } });
+  readonly root = new THREE.Group(); private streaks: THREE.InstancedMesh; private full: number; private seeds = new Float32Array(150 * 4).map(() => Math.random()); private glow = new THREE.MeshBasicMaterial({ color: 0xd8c08a, transparent: true, opacity: 0.2, depthWrite: false }); private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private up = new THREE.Vector3(0, 1, 0); private at = new THREE.Vector3(); private size = new THREE.Vector3();
+  constructor(G: Upstream | Tracking, L: number, height: (x: number, z: number) => number, full = L * 18) {
+    this.full = full;
+    this.streaks = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 5, 4), this.glow, 150); this.streaks.frustumCulled = false; this.root.add(this.streaks); if (!(G instanceof Upstream)) return; const sponges = deltaFlock('leptomitus', RESTS * 6, 0.7); this.root.add(sponges.mesh); sponges.room = 0.2;
+    G.rests.forEach((r, i) => { for (let k = 0; k < 6; k++) { const a = k * 2.4 + i, d = k ? L * (0.35 + (k % 3) * 0.22) : 0, x = r.x + Math.sin(a) * d, z = r.z + Math.cos(a) * d, h = L * (2.6 + ((k * 7 + i * 3) % 5) * 0.45); sponges.set(i * 6 + k, { x, y: height(x, z) - h * 0.03, z }, h, a, Math.sin(a * 3) * 0.08, 0, 0); } });
   }
-  step(G: Upstream, me: Me, height: (x: number, z: number) => number): void {
-    const L = me.length, W = L * 26, s = this.seeds, fast = G.flow / (L * 18); this.root.visible = true; this.q.setFromAxisAngle(this.up, G.way); this.glow.opacity = 0.1 + clamp(fast) * 0.22; const wrap = (v: number, c: number) => ((((v - c) % W) + W * 1.5) % W) - W / 2 + c;
+  step(G: Upstream | Tracking, me: Me, height: (x: number, z: number) => number): void {
+    const L = me.length, W = L * 26, s = this.seeds, fast = G.flow / this.full; this.streaks.visible = fast > 0.03; this.q.setFromAxisAngle(this.up, G.way); this.glow.opacity = 0.1 + clamp(fast) * 0.22; const wrap = (v: number, c: number) => ((((v - c) % W) + W * 1.5) % W) - W / 2 + c;
     for (let i = 0; i < 150; i++) { const x = wrap(s[i * 4] * W + G.run.x * (0.8 + s[i * 4 + 3] * 0.4), me.x), z = wrap(s[i * 4 + 1] * W + G.run.z * (0.8 + s[i * 4 + 3] * 0.4), me.z), fade = clamp(3 - (Math.hypot(x - me.x, z - me.z) / W) * 6), w = L * (0.02 + s[i * 4 + 3] * 0.035) * fade; this.at.set(x, height(x, z) + L * (0.2 + s[i * 4 + 2] ** 1.5 * 9), z); this.streaks.setMatrixAt(i, this.m.compose(this.at, this.q, this.size.set(w, w, w + L * clamp(fast, 0.02, 1.4) * 1.5 * fade))); } this.streaks.instanceMatrix.needsUpdate = true;
   }
   fade(): void { this.streaks.visible = false; }
@@ -95,18 +105,19 @@ const foot = (s: Any, a: typeof olenoides) => new Afoot(s, () => new Walker(a, s
 /** Which of the three each animal gets, how fast it goes at a cruise in cm/s, how long the troublemaker is, and who plays the parts. */
 interface Plan { pace: number; make(water: Sea, pace: number, me: Me): Legacy; kin?(s: Any): Cast; raider(s: Any): Cast; feed?: [number, number, number] }
 const nests = (robber: number) => (w: Sea, pace: number, me: Me) => new Nesting(w, pace, me, robber), school = (hunter: number, size: [number, number], high: number) => (w: Sea, pace: number, me: Me) => new Schooling(w, pace, me, hunter, size, high), duel = (w: Sea, pace: number, me: Me) => new Duel(w, pace, me), moults = (hunter: number) => (w: Sea, pace: number, me: Me) => new Moulting(w, pace, me, hunter);
+/** For a chapter in which nobody makes trouble. */ const nobody = (): Cast => ({ root: new THREE.Group(), step() { /* nobody */ }, *bodies() { /* nobody */ } });
 const PLANS: Record<string, Plan> = {
   olenoides: { pace: 4.2, make: nests(12), kin: (s) => foot(s, olenoides), raider: (s) => foot(s, sidneyia) },
-  isotelus: { pace: 10, make: nests(28), kin: (s) => foot(s, isotelus), raider: claws },
+  isotelus: { pace: 10, make: (w, pace, me) => new Tracking(w, pace, me), raider: nobody },
   treptoceras: { pace: 7.6, make: nests(28), kin: (s) => new Hangers(fine(s)), raider: claws },
   megalograptus: { pace: 10, make: duel, raider: claws, feed: [0.6, 0.5, 0.2] },
   pikaia: { pace: 4.4, make: school(12, [0.6, 0.95], 2.4), kin: () => new Swarm(new Pikaias(COUNT), slim, 1.5), raider: (s) => new Giant(s.texture), feed: [0.36, 0.55, 0.22] },
   anomalocaris: { pace: 24, make: duel, raider: (s) => new Giant(s.texture), feed: [0.36, 0.55, 0.3] },
   haikouichthys: { pace: 17, make: (w, pace, me) => new Upstream(w, pace, me, -Math.PI / 2), kin: () => new Swarm(deltaFlock('haikouichthys', CROWD, 1), slim, 1.6), raider: () => new Swarm(deltaFlock('isoxys', 1, 0.5), slim, 1.5) },
-  amplectobelua: { pace: 44, make: duel, raider: () => new Swarm(deltaFlock('amplectobelua', 1, 1.8), broad, 0.6), feed: [0.62, 0.52, 0.2] },
+  amplectobelua: { pace: 44, make: (w, pace, me) => new Herding(w, pace, me, 5.5), kin: () => new Swarm(deltaFlock('isoxys', SHOAL, 0.8), slim, 1.5), raider: nobody },
   agnostus: { pace: 42, make: (w, pace, me) => new Rolling(w, pace, me, [0.3, 0.85]), kin: () => new Balls(10), raider: () => new Husk('agnostus') },
   rehbachiella: { pace: 28, make: moults(15), kin: () => new Husk('rehbachiella5'), raider: () => new Swarm(tinyFlock('cambropachycope', 1, 1.2), broad, 1.6), feed: [0.5, 0.5, 0.2] },
-  henningsmoenicaris: { pace: 32, make: duel, raider: () => new Swarm(tinyFlock('henningsmoenicaris', 1, 1.5), broad, 1.5), feed: [0.5, 0.5, 0.2] },
+  henningsmoenicaris: { pace: 32, make: (w, pace, me) => new Dancing(w, pace, me, 16), kin: () => new Swarm(tinyFlock('henningsmoenicaris', 17, 1), broad, 1.5), raider: nobody },
 };
 export const hasLast = (id: string): boolean => id in PLANS;
 
@@ -119,7 +130,7 @@ function near(rocks: Obstacle[], x: number, z: number, r: number): boolean {
 
 /** The last chapter of one animal in its sea: the rules, the animals that play in it, the nests and the feeding ground. */
 export class Last {
-  readonly root = new THREE.Group(); readonly tale: Tale; readonly game: Legacy; private water: Sea; private kin: Cast | null; private raider: Cast; private rings: Ring[] = []; private eggs: THREE.InstancedMesh | null = null; private food: Motes | null = null; private fed: { x: number; z: number } | null = null; private shove = { x: 0, z: 0, left: 0 }; private was = { x: 0, z: 0 }; private place: Any; private stream: Stream | null = null;
+  readonly root = new THREE.Group(); readonly tale: Tale; readonly game: Legacy; private water: Sea; private kin: Cast | null; private raider: Cast; private rings: Ring[] = []; private eggs: THREE.InstancedMesh | null = null; private food: Motes | null = null; private fed: { x: number; z: number } | null = null; private shove = { x: 0, z: 0, left: 0 }; private was = { x: 0, z: 0 }; private place: Any; private stream: Stream | null = null; private ridge: Ridge | null = null;
 
   constructor(place: Any, id: string, me: Me, edge: number, west = -Infinity) {
     const P = PLANS[id], T = place.terrain; this.place = place; this.tale = LEGACIES[id]; this.was = { x: me.x, z: me.z };
@@ -127,6 +138,7 @@ export class Last {
     this.game = P.make(this.water, P.pace, me); this.kin = P.kin?.(place) ?? null; this.raider = P.raider(place); if (this.kin) this.root.add(this.kin.root); this.root.add(this.raider.root);
     for (let i = 0; i < 2; i++) { const r = new Ring(); r.hide(); this.rings.push(r); this.root.add(r.mesh); }
     if (this.game instanceof Upstream) { this.stream = new Stream(this.game, me.length, (x, z) => T.height(x, z)); this.root.add(this.stream.root); }
+    if (this.game instanceof Tracking) { this.stream = new Stream(this.game, me.length * 0.35, (x, z) => T.height(x, z), P.pace * 3); this.ridge = new Ridge(); this.root.add(this.stream.root, this.ridge.root); }
     if (this.game instanceof Nesting) { this.eggs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshPhysicalNodeMaterial({ color: 0xf0dcae, roughness: 0.25, clearcoat: 0.8, emissive: 0x3a2c12 }), NESTS * 26); this.eggs.frustumCulled = false; this.eggs.castShadow = true; this.eggs.count = 0; this.root.add(this.eggs); }
     if (P.feed) { const L = me.length; this.food = new Motes(T, { count: 6, each: 110, wide: [L * 0.7, L * 1.2], high: this.game instanceof Moulting ? [L, L * 1.6] : [L * 0.25, L * 0.8], flat: 0.45, speck: L * 0.03, tint: P.feed, near: 0, far: 1e6 }, 1e7); this.food.sprite.visible = false; this.root.add(this.food.sprite); }
   }
@@ -139,6 +151,7 @@ export class Last {
     this.kin?.step(dt, G.kin, this.water); this.raider.step(dt, [G.raider!], this.water);
     this.rings.forEach((r, i) => { const at = G.rings[i]; if (at) r.lay(at.y === undefined ? this.place.terrain : { height: () => at.y! }, at.x, at.z, at.r, 0.1 + me.length * 0.012, at.full > 0 ? 0xffb347 : 0x9fe8d0, 0.3 + at.full * 0.6, 0.965); else r.hide(); });
     if (G instanceof Upstream) { if (G.done) this.stream!.fade(); else this.stream!.step(G, me, this.water.height); }
+    if (G instanceof Tracking) { this.ridge!.step(G, me.length, this.water.height, this.place.silt.puff, dt); if (G.done) this.stream!.fade(); else this.stream!.step(G, { ...me, length: me.length * 0.35 }, this.water.height); if (G.phase === 'surge' && !G.done) for (let i = 0; i < 2; i++) if (Math.random() < dt * 14) { const a = Math.random() * 6.28, r = me.length * Math.random() * 0.7; this.place.silt.puff(me.x + Math.sin(a) * r, me.y + me.length * 0.1, me.z + Math.cos(a) * r, 1.4); } }
     if (G instanceof Nesting) this.clutch(G, me.length);
     if (this.food) { const R = G.rings[0], at = G.feast === undefined ? R : G.feast && { ...G.feast, r: R.r }; if (G.feast !== undefined) this.food.sprite.visible = !!at; if (at && (!this.fed || G.feast || Math.hypot(this.fed.x - at.x, this.fed.z - at.z) > 1)) { this.fed = { x: at.x, z: at.z }; this.food.sprite.visible = true; this.food.list.forEach((c, i) => { const a = i * 1.05, r = i ? at.r * 0.7 : 0; c.x = at.x + Math.cos(a) * r; c.z = at.z + Math.sin(a) * r; if (G.feast) c.left = G.feast.left; }); } if (this.fed) this.food.update(dt, G.feast ? this.mouth.set(me.x, me.y, me.z) : this.mouth.set(this.fed.x, -1e4, this.fed.z), G.feast ? 1e-6 : 0, me.length * 1.5); }
   }

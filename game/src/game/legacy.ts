@@ -1,15 +1,15 @@
 import { clamp, damp, wrapAngle } from '../core/noise.ts';
 
 /**
- * The last chapter of a grown animal, free of graphics so that it can be tested. There are six kinds: bury eggs with a mate and guard
- * them, gather a school and lead it to a feeding ground, win a feeding ground from a rival, moult and slip away from the empty skin, roll through a storm, or swim up a strong current. None of them can end a life: whatever goes
+ * The last chapter of a grown animal, free of graphics so that it can be tested. There are nine kinds: bury eggs with a mate and guard
+ * them, gather a school and lead it to a feeding ground, win a feeding ground from a rival, moult and slip away from the empty skin, roll through a storm, swim up a strong current, leave marks under the storm sand, dance up into the light, or herd a shoal. None of them can end a life: whatever goes
  * wrong only takes longer. Distances follow from how long the animal is and how fast it goes, so that each takes about as long.
  */
 export interface Me { x: number; y: number; z: number; yaw: number; length: number; /** Close to the bottom, and holding the key to dig or sink. */ low: boolean; hold: boolean; /** How tightly it is rolled up, 0 to 1. */ shut?: number }
 export interface Sea { height(x: number, z: number): number; /** Whether nothing solid stands within `r`. */ free(x: number, z: number, r: number): boolean; /** How far out its animals go. */ edge: number; /** Nobody attacks anybody. */ calm: boolean; /** A storm is on its way or passing. */ stormy?: boolean; /** The nearest hiding place about this far from a point, where there are any. */ shelter?(x: number, z: number, far: number): { x: number; z: number } | null; rand: () => number }
 /** Another animal of this chapter, on its way to a goal. */
 export interface Kin { x: number; y: number; z: number; yaw: number; pitch: number; length: number; phase: number; speed: number; /** Where it goes, and how fast at most, in cm/s. */ gx: number; gy: number; gz: number; pace: number; /** 0 to 1: how far it spreads or closes its limbs. */ act: number; /** Not in the picture. */ gone: boolean; /** Its place in the school. */ dx: number; dy: number; dz: number; joined: boolean; /** Which way round it goes, past something solid, and for how much longer. */ side: number; round: number }
-export type News = 'met' | 'laid' | 'coming' | 'chased' | 'robbed' | 'joined' | 'ground' | 'watched' | 'saved' | 'taken' | 'rear' | 'dodged' | 'struck' | 'beaten' | 'won' | 'full' | 'split' | 'missed' | 'pulled' | 'free' | 'looks' | 'seen' | 'away' | 'wave' | 'back' | 'torn' | 'hollow' | 'done';
+export type News = 'met' | 'laid' | 'coming' | 'chased' | 'robbed' | 'joined' | 'ground' | 'watched' | 'saved' | 'taken' | 'rear' | 'dodged' | 'struck' | 'beaten' | 'won' | 'full' | 'split' | 'missed' | 'pulled' | 'free' | 'looks' | 'seen' | 'away' | 'wave' | 'back' | 'torn' | 'hollow' | 'caught' | 'ready' | 'stops' | 'tight' | 'burst' | 'done';
 export interface Mark { x: number; z: number; label: string }
 
 const kin = (length: number, x = 0, y = 0, z = 0, yaw = 0): Kin => ({ x, y, z, yaw, pitch: 0, length, phase: x + z, speed: 0, gx: x, gy: y, gz: z, pace: 0, act: 0, gone: false, dx: 0, dy: 0, dz: 0, joined: false, side: 1, round: 0 });
@@ -296,4 +296,114 @@ export class Upstream extends Legacy {
       if (flat(k, q) < q.r) k.yaw += clamp(wrapAngle(this.way - k.yaw), -2 * dt, 2 * dt);
     });
   }
+}
+
+export const TRACES = 3, CHASE = 9, SETTLED = 1.1;
+/**
+ * Leave three marks in the mud. A worm flees along a winding line, and only an animal that ploughs right behind it tires it out. Then a surge
+ * comes with a load of sand: dug in and still, the big animal leaves its own shape under that sand; on the move, it is swept off and has to try again.
+ */
+export class Tracking extends Legacy {
+  override readonly solo = true; traces = 0; phase: 'seek' | 'plough' | 'warning' | 'surge' = 'seek'; /** Where the worm has been, oldest first. */ readonly trail: { x: number; z: number }[] = []; /** From here on nobody has ploughed the line up yet. */ fresh = 0; readonly worm: { x: number; z: number; yaw: number }; tired = 0; /** On the line and ploughing. */ on = false;
+  /** Speed of the water in cm/s, where it comes from, and how far it has run. */ flow = 0; way: number; readonly run = { x: 0, z: 0 }; settled = 0; private timer = 0; private clock = 0; private was: { x: number; z: number } | null = null; private swim = 0; private swing: number; private held = true; private lost = 0; private push = { x: 0, z: 0 };
+  constructor(sea: Sea, pace: number, me: Me) { super(sea, pace); const at = this.spot(me, 9); this.worm = { x: at.x, z: at.z, yaw: at.way }; this.way = at.way + 1.8; this.swing = sea.rand() * 6; this.raider = kin(1); this.raider.gone = true; this.lay(me.length); }
+  override get tense(): boolean { return true; }
+  restart(me: Me): void { if (this.phase === 'seek' || this.phase === 'plough') this.next(me, 7); }
+  private lay(L: number): void { const w = this.worm; this.trail.length = 0; this.fresh = 0; for (let i = 14; i >= 0; i--) this.trail.push({ x: w.x - Math.sin(w.yaw) * i * L * 0.1, z: w.z - Math.cos(w.yaw) * i * L * 0.1 }); }
+  private next(me: Me, far: number): void { const at = this.spot(me, far, me.yaw, 1.4); Object.assign(this.worm, { x: at.x, z: at.z, yaw: at.way }); this.tired = 0; this.lay(me.length); this.to('seek'); }
+  private to(p: Tracking['phase']): void { this.phase = p; this.timer = 0; }
+
+  update(dt: number, me: Me, _busy: boolean): void {
+    if (this.done) return; const L = me.length, w = this.worm, S = this.sea, was = this.was, v = was ? Math.hypot(me.x - was.x, me.z - was.z) / Math.max(dt, 1e-3) : 0; this.was = { x: me.x, z: me.z }; if (v < this.pace * 12) this.swim = damp(this.swim, v, 10, dt); this.clock += dt; this.timer += dt; this.shove = null; this.alarm = 0; this.rings = []; this.mark = null; this.task = `Marks left: ${this.traces} of ${TRACES}`;
+    const s = Math.sin(me.yaw), c = Math.cos(me.yaw), head = { x: me.x + s * L * 0.3, z: me.z + c * L * 0.3 }, surge = this.phase === 'surge'; this.flow = damp(this.flow, surge ? this.pace * 3 : this.phase === 'warning' ? this.pace * 0.5 : 0, surge ? 4 : 1.6, dt); this.run.x -= Math.sin(this.way) * this.flow * dt; this.run.z -= Math.cos(this.way) * this.flow * dt; this.carry = null;
+    if (this.phase === 'seek') {
+      this.mark = { x: w.x, z: w.z, label: 'Worm' }; this.rings.push({ x: w.x, z: w.z, r: L * 0.3, full: 0 }); this.hint = 'A big worm is digging along just under the mud. Follow the arrow to its line.'; if (flat(w, me) < L * 0.8) { this.to('plough'); this.lost = 0; } else if (this.timer > 30) this.next(me, 6); /* cannot get there */ this.progress = this.traces / TRACES; return;
+    }
+    if (this.phase === 'plough') {
+      let best = Infinity, at = 0; for (let i = 0; i < this.trail.length; i++) { const d = flat(this.trail[i], head); if (d < best) { best = d; at = i; } } const d = flat(w, head); this.on = me.low && me.hold && best < L * 0.24 && this.swim > this.pace * 0.15; if (this.on) this.fresh = Math.max(this.fresh, at);
+      // It winds from side to side, wider and quicker with every worm, and keeps just ahead of whoever is behind it.
+      const n = this.traces, turn = Math.sin(this.clock * (0.7 + n * 0.12) + this.swing) * (0.5 + n * 0.12) + Math.sin(this.clock * 0.31 + this.swing * 2) * 0.25, go = this.pace * clamp(1.15 - (d / L) * 0.62, 0.06, 0.95) * (1 - this.tired * 0.3); w.yaw += turn * clamp(go / this.pace * 2) * dt;
+      let x = w.x + Math.sin(w.yaw) * go * dt, z = w.z + Math.cos(w.yaw) * go * dt; const ahead = L * 0.5; if (!S.free(w.x + Math.sin(w.yaw) * ahead, w.z + Math.cos(w.yaw) * ahead, L * 0.22) || Math.hypot(x, z) > S.edge * 0.85) { const side = [0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3].find((a) => S.free(w.x + Math.sin(w.yaw + a) * ahead, w.z + Math.cos(w.yaw + a) * ahead, L * 0.22) && Math.hypot(w.x + Math.sin(w.yaw + a) * ahead, w.z + Math.cos(w.yaw + a) * ahead) < S.edge * 0.85) ?? 3; w.yaw += side * 3 * dt; x = w.x + Math.sin(w.yaw) * go * dt; z = w.z + Math.cos(w.yaw) * go * dt; }
+      w.x = x; w.z = z; const last = this.trail[this.trail.length - 1]; if (flat(last, w) > L * 0.1) { this.trail.push({ x, z }); if (this.trail.length > 70) { this.trail.shift(); this.fresh = Math.max(0, this.fresh - 1); } }
+      this.tired = clamp(this.tired + (this.on ? dt / CHASE : -dt * 0.03)); this.rings.push({ x, z, r: L * 0.2, full: Math.max(0.05, this.tired) }); this.mark = d > L * 1.4 ? { x, z, label: 'Worm' } : null; this.progress = (this.traces + this.tired * 0.6) / TRACES;
+      this.hint = this.on ? 'You are right behind it. Keep steering along its line until it tires.' : !me.hold || !me.low ? 'plough' : best > L * 0.24 ? 'You have lost the line. Steer back onto it.' : 'Keep going.'; this.lost = d > L * 5 ? this.lost + dt : 0; if (this.lost > 4) { this.next(me, 6); return; }
+      if (this.tired >= 1 && d < L * 0.9) { this.news.push('caught'); this.to('warning'); this.settled = 0; this.held = true; this.way += (S.rand() - 0.5) * 1.6; } return;
+    }
+    // Dug in: on the bottom, holding on, and not going anywhere.
+    const lies = me.low && me.hold && this.swim < this.pace * 0.15; this.settled = lies ? Math.min(SETTLED, this.settled + dt) : 0; const safe = this.settled >= SETTLED; this.rings.push({ x: me.x, z: me.z, r: L * 0.62, full: clamp(this.settled / SETTLED) }); this.progress = (this.traces + 0.6 + (surge && this.held ? this.timer / 3 : 0) * 0.4) / TRACES;
+    if (this.phase === 'warning') { this.alarm = 0; this.hint = safe ? 'You are dug in. Keep holding, and keep still.' : 'settle'; if (this.timer < 0.1) this.news.push('wave'); if (this.timer > 4.4 - this.traces * 0.5) { this.to('surge'); this.held = true; } return; }
+    if (!safe) { if (this.held) { this.held = false; this.news.push('torn'); } } this.push.x = -Math.sin(this.way) * this.flow * 0.6; this.push.z = -Math.cos(this.way) * this.flow * 0.6; if (!safe) this.carry = this.push; this.hint = this.held ? 'Sand is pouring over you. Hold on!' : 'The surge has got hold of you.';
+    if (this.timer < 3) return; if (!this.held) { this.news.push('missed'); this.to('warning'); this.timer = -2; this.settled = 0; return; }
+    this.traces++; this.flow *= 0.5; if (this.traces >= TRACES) { this.carry = null; this.finish(); return; } this.news.push('laid'); this.next(me, 7);
+  }
+}
+
+export const FIGURES = 3, STEPS = 9;
+/**
+ * A dance, up into the light. The partner swims a figure, and the player has to stay in the ring beside it: round and round, then with stops
+ * and turns and higher, and at last with leaps. The partner waits for one that falls behind.
+ */
+export class Dancing extends Legacy {
+  override readonly solo = true; figure = 0; phase: 'meet' | 'dance' = 'meet'; /** How far this figure has got, 0 to 1. */ full = 0; /** In the ring. */ close = false; /** About to leap, or leaping. */ leap: 'none' | 'crouch' | 'leaps' = 'none'; still = false; private a = 0; private turn = 1; private hub = { x: 0, z: 0 }; private timer = 0; private clock = 0; private out = 0; private base = 0; private mid: number;
+  constructor(sea: Sea, pace: number, me: Me, others: number) {
+    super(sea, pace); this.mid = me.length * 1.6; const at = this.spot(me, 9), p = kin(me.length * 0.95, at.x, sea.height(at.x, at.z) + this.mid, at.z, at.way + 2); this.kin.push(p); this.hub = { x: at.x, z: at.z }; this.raider = kin(1); this.raider.gone = true;
+    for (let i = 0; i < others; i++) { const k = kin(me.length * (0.8 + sea.rand() * 0.2)); k.gone = true; k.dx = (Math.floor(i / 2) / (others / 2)) * 6.283; k.dz = 5 + (Math.floor(i / 2) % 3) * 1.8; k.dy = sea.rand(); k.side = i % 2 ? 1 : -1; this.kin.push(k); }
+  }
+  override get tense(): boolean { return true; }
+  restart(me: Me): void { const at = this.spot(me, 7), p = this.kin[0]; Object.assign(p, { x: at.x, y: this.sea.height(at.x, at.z) + this.mid, z: at.z }); this.hub = { x: at.x, z: at.z }; this.phase = 'meet'; this.leap = 'none'; }
+  /** How wide the ring round the partner is. */ get room(): number { return this.kin[0].length * (2.5 - this.figure * 0.15); }
+  /** How high the partner swims now, above the mud. */ get high(): number { return this.mid + this.kin[0].length * 1.5 * (this.base + (this.phase === 'dance' && this.figure ? this.full : 0)); }
+
+  update(dt: number, me: Me, _busy: boolean): void {
+    if (this.done) return; this.step = dt; const p = this.kin[0], L = me.length, S = this.sea, d = Math.hypot(p.x - me.x, (p.y - me.y) * 0.8, p.z - me.z), R = this.room; this.clock += dt; this.timer += dt; this.shove = null; this.rings = [{ x: p.x, y: p.y, z: p.z, r: R, full: this.phase === 'dance' ? Math.max(0.02, this.close ? 0.3 + this.full * 0.7 : 0) : 0 }]; this.mark = { x: p.x, z: p.z, label: 'Your kind' }; this.crowd(dt, L); const floor = S.height(p.x, p.z);
+    if (this.phase === 'meet') { this.task = 'Find your kind'; this.hint = 'Another of your kind hangs in the clear water. Swim up to it.'; send(p, this.hub.x + Math.sin(this.clock * 0.4) * L * 0.6, floor + this.mid, this.hub.z + Math.cos(this.clock * 0.4) * L * 0.6, this.pace * 0.25); this.progress = 0; if (d < R) { this.phase = 'dance'; this.timer = 0; this.full = 0; this.a = Math.atan2(p.x - this.hub.x, p.z - this.hub.z); this.news.push('met'); } return; }
+    this.close = d < R; this.out = this.close ? 0 : this.out + dt; if (this.close) this.full += dt / (STEPS + this.figure * 2); else this.full = Math.max(0, this.full - dt * 0.03); if (d < R * 1.4) this.mark = null; const f = this.figure, wide = L * (2.6 + f * 0.5), lag = clamp(2 - d / (R * 1.5), 0.25, 1);
+    this.task = `Dance: ${f + 1} of ${FIGURES}`; this.progress = (f + Math.min(1, this.full)) / FIGURES;
+    // It goes round, now and then the other way. From the second figure on it also stops short, and in the third it leaps.
+    const beat = [5.5, 4.2, 4.4][f]; if (this.leap === 'leaps') { if (flat(p, { x: p.gx, z: p.gz }) < L * 0.7 || this.timer > 1.6) { this.leap = 'none'; this.timer = 0; this.hub = { x: p.x - Math.sin(this.a) * wide, z: p.z - Math.cos(this.a) * wide }; } p.act = 1; }
+    else if (this.leap === 'crouch') { send(p, p.x, floor + this.high, p.z, this.pace * 0.1); p.act = 0.6; if (this.timer > 1) { const far = L * 5; let way = this.a + this.turn * 1.4; for (let i = 0; i < 8 && !(S.free(p.x + Math.sin(way) * far, p.z + Math.cos(way) * far, L) && Math.hypot(p.x + Math.sin(way) * far, p.z + Math.cos(way) * far) < S.edge * 0.85); i++) way += 0.8; this.a = way; send(p, p.x + Math.sin(way) * far, floor + this.high, p.z + Math.cos(way) * far, this.pace * 2.6); this.leap = 'leaps'; this.timer = 0; } }
+    else {
+      p.act = 0; if (this.timer > beat) { this.timer = 0; if (f === 2 && this.close) { this.leap = 'crouch'; this.news.push('ready'); } else if (f === 1 && !this.still) { this.still = true; this.news.push('stops'); } else { this.turn = -this.turn; this.still = false; } } if (this.still && this.timer > 1.7) { this.still = false; this.turn = -this.turn; this.timer = 0; }
+      const go = this.still ? 0 : this.pace * (0.62 + f * 0.06) * lag; this.a += (this.turn * go * dt) / wide; send(p, this.hub.x + Math.sin(this.a + this.turn * 0.35) * wide, floor + this.high, this.hub.z + Math.cos(this.a + this.turn * 0.35) * wide, this.still ? 0 : go * 1.25);
+    }
+    this.hint = this.leap === 'crouch' ? 'It is drawing in its legs. Get ready to leap with it.' : this.leap === 'leaps' ? 'leap' : !this.close ? (Math.abs(p.y - me.y) > R * 0.7 ? (p.y > me.y ? 'It is above you. Rise to it.' : 'It is below you. Sink to it.') : 'Stay close to it. The ring shows how close.') : this.still ? 'It has stopped. Stop beside it.' : f ? 'Stay in its ring. It is leading you higher, towards the light.' : 'Stay in its ring as it goes round.';
+    if (this.full >= 1 && this.leap === 'none') { this.figure++; if (f) this.base++; this.full = 0; this.still = false; this.timer = 0; if (this.figure >= FIGURES) { this.figure = FIGURES - 1; this.finish(); } else this.news.push('joined'); }
+  }
+  /** Other pairs come to dance as well, once the light is near. */
+  private crowd(_dt: number, L: number): void {
+    const p = this.kin[0], S = this.sea; for (let i = 1; i < this.kin.length; i++) { const k = this.kin[i]; if (k.gone) { if (this.figure < 1 || (i > this.kin.length / 2 && this.figure < 2)) continue; k.gone = false; k.x = p.x + Math.sin(k.dx) * L * (k.dz + 9); k.z = p.z + Math.cos(k.dx) * L * (k.dz + 9); k.y = S.height(k.x, k.z) + this.high; }
+      const cx = this.hub.x + Math.sin(k.dx) * L * k.dz * 1.3, cz = this.hub.z + Math.cos(k.dx) * L * k.dz * 1.3, a = this.clock * (0.8 + k.dy * 0.3) + (k.side > 0 ? Math.PI : 0) + k.dx; send(k, cx + Math.sin(a) * L * 1.1, S.height(k.x, k.z) + this.high + L * (k.dy * 2 - 0.6), cz + Math.cos(a) * L * 1.1, this.pace * 0.55); }
+  }
+}
+
+export const PASSES = 3, SHOAL = 44;
+/**
+ * Herd a shoal. It shies away from the player, so only swimming round it draws it together. Once it is packed tight, a dash straight through
+ * the middle fills the claws. A dash that comes too early only scatters it.
+ */
+export class Herding extends Legacy {
+  override readonly solo = true; passes = 0; caught = 0; /** How closely the shoal is packed, 0 to 1. */ tight = 0; phase: 'find' | 'herd' | 'flees' = 'find'; hub: { x: number; z: number }; private y = 0; private timer = 0; private clock = 0; private was: { x: number; z: number } | null = null; private swim = 0; private round = 0; private ripe = false; private through = false; private got = 0; private drift = { x: 0, z: 0 };
+  constructor(sea: Sea, pace: number, me: Me, size: number) { super(sea, pace); const at = this.spot(me, 8); this.hub = { x: at.x, z: at.z }; this.y = me.length * 0.42; this.raider = kin(1); this.raider.gone = true; for (let i = 0; i < SHOAL; i++) { const a = i * 2.4, r = Math.sqrt((i + 0.5) / SHOAL), k = kin(size * (0.8 + sea.rand() * 0.4), at.x, sea.height(at.x, at.z) + this.y, at.z, a); k.dx = Math.sin(a) * r; k.dz = Math.cos(a) * r; k.dy = sea.rand() * 2 - 1; k.x += k.dx * this.wide(me.length); k.z += k.dz * this.wide(me.length); k.y += k.dy * me.length * 0.15; this.kin.push(k); } }
+  override get tense(): boolean { return true; }
+  restart(me: Me): void { const at = this.spot(me, 6); for (const k of this.kin) { k.x += at.x - this.hub.x; k.z += at.z - this.hub.z; } this.hub = { x: at.x, z: at.z }; this.phase = 'find'; this.tight = 0; }
+  /** How far the shoal reaches when nobody bothers it. */ private wide(L: number): number { return L * 1.15; }
+  /** How far out to swim round it. */ reach(L: number): number { return L * 1.75; }
+
+  update(dt: number, me: Me, _busy: boolean): void {
+    if (this.done) return; const L = me.length, S = this.sea, h = this.hub, was = this.was, vx = was ? (me.x - was.x) / Math.max(dt, 1e-3) : 0, vz = was ? (me.z - was.z) / Math.max(dt, 1e-3) : 0, v = Math.hypot(vx, vz); this.was = { x: me.x, z: me.z }; if (v < this.pace * 12) this.swim = damp(this.swim, v, 10, dt); this.clock += dt; this.timer += dt; this.shove = null; this.rings = []; this.mark = null; this.alarm = 0;
+    const x = me.x - h.x, z = me.z - h.z, d = Math.max(1, Math.hypot(x, z)), R = this.reach(L), spin = (vx * z - vz * x) / d; if (v < this.pace * 12) this.round = damp(this.round, spin, 4, dt); this.task = `Shoal struck: ${this.passes} of ${PASSES}`;
+    const span = this.wide(L) * (1 - this.tight * 0.62) * (this.phase === 'flees' ? 1.7 : 1); this.fish(L, span);
+    if (this.phase === 'find') { this.hint = 'A big shoal is near. Swim up to it, but not into it.'; this.mark = { ...h, label: 'Shoal' }; this.progress = this.passes / PASSES; if (d < R * 1.7) { this.phase = 'herd'; this.timer = 0; this.ripe = this.through = false; this.news.push('ground'); } return; }
+    if (this.phase === 'flees') { this.hint = 'What is left of the shoal is getting away. Follow it.'; const k = Math.min(1, this.timer / 0.6) * this.pace * 1.5 * dt, nx = h.x + this.drift.x * k, nz = h.z + this.drift.z * k; if (Math.hypot(nx, nz) < S.edge * 0.8) { h.x = nx; h.z = nz; } else { this.drift = { x: -this.drift.z, z: this.drift.x }; } if (this.timer > 3) { this.phase = 'find'; } this.mark = { ...h, label: 'Shoal' }; return; }
+    // Swimming round it packs it; a hunter that stays on one side only drives it off.
+    const circling = d < R * 1.6 && d > span * 0.8 && Math.abs(this.round) > this.pace * 0.45, dashes = this.swim > this.pace * 1.5; if (!this.through) this.tight = clamp(this.tight + (circling ? dt / (6.5 + this.passes) : d > R * 2 ? -dt * 0.12 : -dt * 0.05)); const shy = circling ? 0 : clamp(1.6 - d / R) * this.pace * 0.5 * (1 - this.tight * 0.6); const nx = h.x - (x / d) * shy * dt, nz = h.z - (z / d) * shy * dt; if (Math.hypot(nx, nz) < S.edge * 0.85) { h.x = nx; h.z = nz; }
+    if (this.tight >= 0.98 && !this.ripe) { this.ripe = true; this.tight = 1; this.news.push('tight'); } if (this.ripe && this.tight < 0.6) this.ripe = false; this.rings.push({ x: h.x, z: h.z, r: R, full: this.ripe ? 1 : this.tight * 0.6 }); if (d > R * 2) this.mark = { ...h, label: 'Shoal' }; this.progress = (this.passes + this.tight * 0.7) / PASSES;
+    this.hint = this.through ? 'Snatch what you can!' : this.ripe ? 'pounce' : circling ? 'That is it. Keep going round, and they pack closer.' : d > R * 1.6 ? 'Swim round the shoal, along the ring.' : 'It shies away from you. Swim round it, not at it.';
+    if (d < span * 0.75) {
+      if (!this.through) { if (this.ripe && dashes) { this.through = true; this.got = 0; this.timer = 0; } else if (this.timer > 0.6) { this.tight = 0; this.ripe = false; this.news.push('burst'); this.timer = -1.5; } }
+      if (this.through) for (const k of this.kin) if (!k.gone && this.got < 9 && Math.hypot(k.x - me.x, (k.y - me.y) * 0.5, k.z - me.z) < L * 0.55) { k.gone = true; this.got++; this.caught++; }
+    }
+    if (this.through && (this.timer > 1.3 || (d >= span * 0.75 && this.timer > 0.35))) { this.passes++; this.through = this.ripe = false; this.tight = 0; this.timer = 0; if (this.passes >= PASSES) { this.finish(); return; } this.news.push('struck'); this.phase = 'flees'; this.drift = { x: vx / Math.max(v, 1), z: vz / Math.max(v, 1) }; const q = Math.atan2(this.drift.x, this.drift.z) + (S.rand() < 0.5 ? 1 : -1) * 0.9; this.drift = { x: Math.sin(q), z: Math.cos(q) }; }
+  }
+  private fish(L: number, span: number): void { const S = this.sea, h = this.hub, dash = this.phase === 'flees' ? 2.4 : 1.1 + this.tight * 0.5; for (const k of this.kin) { if (k.gone) continue; const a = Math.atan2(k.dx, k.dz) + this.clock * (0.5 + this.tight * 0.9), r = Math.hypot(k.dx, k.dz) * span; send(k, h.x + Math.sin(a) * r, S.height(k.x, k.z) + this.y + k.dy * L * (0.16 + this.tight * 0.12), h.z + Math.cos(a) * r, this.pace * dash); } }
 }
