@@ -21,3 +21,9 @@ test('lone ones fall in behind whoever passes close, and turn up from out of rea
   for (let t = 0; t < 120; t += 1 / 30) { const m = w.me, s = [...w.strays].sort((a, b) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(b.x - m.x, b.z - m.z))[0]; const d = s ? Math.atan2(Math.sin(Math.atan2(s.x - m.x, s.z - m.z) - m.yaw), Math.cos(Math.atan2(s.x - m.x, s.z - m.z) - m.yaw)) : 0, g = m.yaw + Math.max(-0.16, Math.min(0.16, d)); w.update(1 / 30, { x: Math.sin(g), z: Math.cos(g), hurry: false, still: false }); for (const q of w.strays) if (!known.has(q)) { known.add(q); assert.ok(w.time < 0.1 || Math.hypot(q.x - m.x, q.z - m.z) > 45 || q.clock > 0, 'one turned up in sight'); } }
   if (process.env.SHOW) console.log('gathered', got, 'line', w.line.length); assert.ok(got >= 3, String(got)); assert.equal(w.joined, 0); assert.ok(w.line.length >= 3);
 });
+
+test('a patch that is eaten feeds at an even pace, and then it is gone', () => {
+  const w = new Blind(5, false); w.calm = true; const p = w.patches(w.me).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], told: string[] = []; w.onTell = (t) => told.push(t); w.me.x = p.x; w.me.z = p.z; const still = { x: 0, z: 0, hurry: false, still: true };
+  let was = 0; for (let s = 0; s < 40; s++) { for (let i = 0; i < 60; i++) w.update(1 / 60, still); assert.ok(w.food >= was, 'food never falls'); was = w.food; if (s === 10) assert.ok(w.eating); }
+  assert.ok(!w.eating && told.includes('finished') && Math.abs(w.food - 24) < 0.5, `${w.food} ${told}`); assert.equal(w.patches(w.me).find((q) => q.key === p.key)!.left, 0);
+});
