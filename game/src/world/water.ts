@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, color, exp, float, Fn, If, Loop, output, uniformArray, instancedBufferAttribute, mix, normalWorldGeometry, positionLocal, positionWorld, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4, sin, mod } from 'three/tsl';
+import { sight } from '../core/thrift.ts';
 import { damp, lerp, rng } from '../core/noise.ts';
 import { rippleTexture } from './textures.ts';
 import type { Ground } from '../creature/walker.ts';
@@ -106,8 +107,9 @@ export class Water {
   lampOn = true;
   private level = 0; private haze = uniform(0);
 
+  private turn = 0; private readonly easy: boolean;
   constructor(private scene: THREE.Scene, renderer: THREE.WebGPURenderer, shadowSize: number, climate: Climate = DIM, texSize = 512) {
-    this.climate = climate; below.value.set(...climate.below); level.value.set(...climate.level); above.value.set(...climate.above); glow.value = climate.glow ?? 0.4; this.haze.value = climate.haze;
+    this.easy = shadowSize < 2048; this.climate = climate; below.value.set(...climate.below); level.value.set(...climate.level); above.value.set(...climate.above); glow.value = climate.glow ?? 0.4; this.haze.value = climate.haze;
     this.sun = new THREE.DirectionalLight(climate.sun, climate.sunlight); this.sky = new THREE.HemisphereLight(climate.sky, climate.bounce, climate.skylight); renderer.toneMappingExposure = climate.exposure; let shimmer: any = float(0);
     if (climate.ripple) {
       // Two copies of the net slide over each other, and only where both are bright does the floor light up. On average they change nothing.
@@ -141,12 +143,14 @@ export class Water {
   }
 
   /** Tightens the daylight shadow around a small animal, so that its shadow stays crisp. */
-  fit(scale: number): void { const c = this.sun.shadow.camera, r = Math.max(15, 26 * scale); if (Math.abs(c.top - r) < 0.2) return; c.left = c.bottom = -r; c.right = c.top = r; c.far = 110 * Math.max(1, scale); c.updateProjectionMatrix(); }
+  fit(scale: number): void { const c = this.sun.shadow.camera, r = sight.near = Math.max(15, 26 * scale); if (Math.abs(c.top - r) < 0.2) return; c.left = c.bottom = -r; c.right = c.top = r; c.far = 110 * Math.max(1, scale); c.updateProjectionMatrix(); }
 
   /** Fills the water with mud and takes the light away, for the mudflow. */
   cloud(murk: number, dark: number, warm = 0, overcast = 0, night = 0): void { dull.value = overcast; mud.value = murk; gloom.value = dark; amber.value = warm; moon.value = night; }
 
   update(dt: number, focus: THREE.Vector3, camera: THREE.Camera, scale = 1): void {
+    // On light graphics the two lights take turns to renew their shadows: each is then one picture old, which nobody sees.
+    if (this.easy) { const t = this.turn++; this.sun.shadow.autoUpdate = t < 4 || t % 2 === 0; this.lamp.shadow.autoUpdate = t < 4 || t % 2 === 1; }
     this.fit(scale); const big = Math.max(1, scale), light = (1 - gloom.value) * (1 - mud.value * 0.6) * (1 - dull.value * 0.3);
     const W = this.climate; this.haze.value = W.haze / Math.pow(big, 0.65) + (0.13 / big) * mud.value ** 2; this.haze.value = lerp(this.haze.value, 0.00075, air.value); const v = W.veil ? veil.on.value : 0; this.sun.intensity = this.power.value = lerp(W.sunlight * light, 2.6, v); if (this.shafts) { this.shafts.centre.value.copy(focus); this.shafts.scale.value = scale; this.shafts.power.value = light * (1 - dull.value) * (1 - air.value); } const far = Math.max(1, scale);
     this.sun.position.copy(focus).addScaledVector(SUN, far); this.sun.target.position.copy(focus);
