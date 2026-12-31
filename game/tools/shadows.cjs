@@ -1,7 +1,7 @@
 // Pictures for judging shadows, from the same spots in every sea. Usage: node tools/shadows.cjs <outdir> [dist=folder] [more=text for the address] [shots=near,wide] [low] [webgl] [levels...]
 // For each level: `near` is the player's own view, `wide` looks over the sea floor, `turn` is `near` with the view turned, `step` is `wide` after 0.4 cm of movement.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const LEVELS = { cambrian: ['olenoides', 3], anomalocaris: ['anomalocaris', 2, 'cambrian'], pikaia: ['pikaia', 2, 'cambrian'], ordovician: ['isotelus', 2], orsten: ['rehbachiella', 3], chengjiang: ['fuxianhuia', 2], fezouata: ['carcinosoma', 2], ampyx: ['ampyx', 2, 'fezouata'], qujing: ['entelognathus', 1], bertie: ['eurypterus', 2] };
+const LEVELS = { cambrian: ['olenoides', 3], anomalocaris: ['anomalocaris', 2, 'cambrian'], pikaia: ['pikaia', 2, 'cambrian'], ordovician: ['isotelus', 2], orsten: ['rehbachiella', 3], chengjiang: ['fuxianhuia', 2], fezouata: ['carcinosoma', 2], ampyx: ['ampyx', 2, 'fezouata'], qujing: ['entelognathus', 1], bertie: ['eurypterus', 2], herefordshire: ['pauline', 2] };
 (async () => {
   const [out, ...rest] = process.argv.slice(2), dist = rest.find((x) => x.startsWith('dist='))?.slice(5) ?? path.join(__dirname, '../dist'), flag = (x) => rest.includes(x), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
   fs.mkdirSync(out, { recursive: true });
