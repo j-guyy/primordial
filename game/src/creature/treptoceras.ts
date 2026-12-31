@@ -15,9 +15,9 @@ export const ARMS = 0.24;
 export function treptoceras(k: Kit, giant = false): Kit {
   // The giant is plain: no colour pattern is known for it, and what lived on its shell is left as pale patches.
   const tan: P3 = giant ? [0.4, 0.37, 0.29] : [0.62, 0.5, 0.33], brown: P3 = giant ? [0.24, 0.21, 0.16] : [0.2, 0.1, 0.055], pale: P3 = giant ? [0.6, 0.56, 0.46] : [0.78, 0.7, 0.54], flesh: P3 = giant ? [0.36, 0.2, 0.19] : [0.5, 0.24, 0.17], dark: P3 = giant ? [0.17, 0.08, 0.09] : [0.26, 0.09, 0.08], r = (t: number) => WIDE * lerp(0.05, 1, t);
-  const steps = Math.round(110 * k.detail), sides = Math.round(48 * k.detail);
-  k.surface(steps, sides, (u, v) => { const a = v * Math.PI * 2, R = r(u) * (1 + 0.006 * Math.sin(u * 230)); return [Math.sin(a) * R, Math.cos(a) * R * 0.96, u - 0.5]; }, { color: (u, v) => {
-    const a = v * Math.PI * 2, band = giant ? 0.55 * smooth(0.45, 0.8, noise2(u * 9, Math.sin(a) * 1.4 + 4, 11)) : smooth(0.15, 0.7, Math.sin(a * 7 + 0.5)) * smooth(-0.75, 0.1, Math.cos(a)), line = Math.max(0, Math.sin(u * 230)) * 0.12, wear = noise2(u * 16, v * 9, 3);
+  const steps = Math.round(170 * k.detail), sides = Math.round(42 * k.detail), growth = (u: number) => Math.sin(u * 165 + 2.2 * Math.sin(u * 23)); // growth lines, some close together and some apart
+  k.surface(steps, sides, (u, v) => { const a = v * Math.PI * 2, R = r(u) * (1 + 0.007 * growth(u)); return [Math.sin(a) * R, Math.cos(a) * R * 0.96, u - 0.5]; }, { color: (u, v) => {
+    const a = v * Math.PI * 2, band = giant ? 0.55 * smooth(0.45, 0.8, noise2(u * 9, Math.sin(a) * 1.4 + 4, 11)) : smooth(0.15, 0.7, Math.sin(a * 7 + 0.5)) * smooth(-0.75, 0.1, Math.cos(a)), line = Math.max(0, -growth(u)) * 0.17, wear = noise2(u * 16, v * 9, 3);
     return mix3(mix3(mix3(pale, tan, smooth(-0.4, 0.7, Math.cos(a))), brown, band * 0.86), brown, line + 0.3 * smooth(0.62, 0.9, wear)); } });
   // The rim, and the soft body that fills the opening.
   k.surface(6, sides, (u, v) => { const a = v * Math.PI * 2, R = r(1) * (1 - 0.1 * u); return [Math.sin(a) * R, Math.cos(a) * R * 0.96, MOUTH - 0.05 * u]; }, { color: brown });
@@ -35,8 +35,8 @@ export function treptoceras(k: Kit, giant = false): Kit {
   return k;
 }
 /** The giant straight shell, an endocerid. Its shape and head follow the same plan as Treptoceras. */
-export const giantFlock = (count: number, detail: number) => new Flock(count, treptoceras(new Kit(detail), true), { roughness: 0.55, coat: 0.25 });
-export const treptocerasFlock = (count: number, detail: number) => new Flock(count, treptoceras(new Kit(detail)), { roughness: 0.4, coat: 0.5 });
+export const giantFlock = (count: number, detail: number) => new Flock(count, treptoceras(new Kit(detail), true), { roughness: 0.55, coat: 0.25, grain: 0.2 });
+export const treptocerasFlock = (count: number, detail: number) => new Flock(count, treptoceras(new Kit(detail)), { roughness: 0.4, coat: 0.5, grain: 0.2 });
 
 /** A jawed worm: a bristly body of many rings, two eyes, feelers, and a pair of dark jaws. Only the jaws are known here; the rest follows living bristle worms. */
 export function jawedWorm(k: Kit): Kit {
