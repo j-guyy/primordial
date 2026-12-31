@@ -41,12 +41,15 @@ const dull = uniform(0);
 const amber = uniform(0);
 /** How blue and pale the light is, 0 to 1, under a moon. */
 const moon = uniform(0);
+/** 1 while the lens is out of the water, in the open air. */
+export const air = uniform(0);
+const heaven = (y: any) => mix(mix((vec3 as any)(0.62, 0.6, 0.52), (vec3 as any)(0.72, 0.82, 0.86), smoothstep(-0.12, 0.02, y)), (vec3 as any)(0.085, 0.27, 0.6), smoothstep(0.0, 0.6, y).pow(0.55));
 const muddied = (clear: any, y: any) => mix(clear, mix(vec3(0.045, 0.036, 0.025), vec3(0.15, 0.12, 0.082), smoothstep(-0.6, 0.9, y)), mud).mul(gloom.oneMinus()).mul(mix(vec3(1), vec3(1.05, 0.68, 0.34), amber)).mul(mix(vec3(1), vec3(0.42, 0.72, 1.3), moon));
 export const waterColor = (y: any) => muddied(clearWater(y), y);
 /** Where the sun stands, seen from the sea floor. */
 const SUN = new THREE.Vector3(14, 52, -9), toSun = vec3(...SUN.clone().normalize().toArray()), glow = uniform(0.4);
 /** The light the water itself sends towards the eye from one direction, brighter around the sun. */
-const inWater = (way: any, extra: any = float(0)) => { const near = way.dot(toSun).max(0), y = way.y; return muddied(clearWater(y).add(above.mul(near.pow(5).mul(0.55).add(near.pow(28).mul(0.9)).mul(glow).mul(dull.oneMinus()))).add(extra), y); };
+const inWater = (way: any, extra: any = float(0)) => { const near = way.dot(toSun).max(0), y = way.y; const light = near.pow(5).mul(0.55).add(near.pow(28).mul(0.9)); return muddied(mix(clearWater(y).add(above.mul(light.mul(glow).mul(dull.oneMinus()))).add(extra), mix(heaven(y), (vec3 as any)(1.0, 0.56, 0.3), amber.mul(smoothstep(0.42, -0.02, y)).mul(near.mul(0.5).add(0.45))).mul(moon.mul(0.6).oneMinus()).add(light.mul(0.5).mul(dull.oneMinus())), air), y); };
 
 /** The light that comes from all sides in this water, for whatever stands in it. */
 export function skylight(renderer: THREE.WebGPURenderer, climate: Climate): THREE.Texture {
@@ -109,18 +112,20 @@ export class Water {
     if (climate.ripple) {
       // Two copies of the net slide over each other, and only where both are bright does the floor light up. On average they change nothing.
       const net = rippleTexture(texSize), p = positionWorld.xz.add(positionWorld.y.mul(0.27)), a = texture(net, p.div(172).add(vec2(time.mul(0.013), time.mul(0.009)))).a, b = texture(net, p.yx.div(137).add(vec2(time.mul(-0.011), time.mul(0.014)))).a;
-      const tint = vec3(...new THREE.Color(climate.sun).toArray()), both = a.min(b).mul(4 / 0.73), glint = both.mul(both).mul(both.mul(0.3).add(0.62)).min(2.5); (this.sun as any).colorNode = tint.mul(mix(vec3(1), vec3(1, 0.62, 0.3), amber)).mul(mix(vec3(1), vec3(0.5, 0.78, 1.25), moon)).mul(this.power).mul(mix(float(1), glint, dull.oneMinus().mul(climate.ripple)));
+      const tint = vec3(...new THREE.Color(climate.sun).toArray()), both = a.min(b).mul(4 / 0.73), glint = both.mul(both).mul(both.mul(0.3).add(0.62)).min(2.5); (this.sun as any).colorNode = tint.mul(mix(vec3(1), vec3(1, 0.62, 0.3), amber)).mul(mix(vec3(1), vec3(0.5, 0.78, 1.25), moon)).mul(this.power).mul(mix(float(1), glint, dull.oneMinus().mul(climate.ripple).mul(air.oneMinus())));
     }
     if (climate.ripple) {
       // The waves far overhead, blurred by all the water in between: a slow, bright unrest in the part of the sea one looks up into.
       const way = normalWorldGeometry as any, net = rippleTexture(texSize), q = way.xz.div(way.y.max(0.2)).mul(0.16).add(cameraPosition.xz.div(2600)), t = time.mul(0.006), one = (texture(net, q.add(vec2(t, t.mul(0.7)))) as any).level(3).a, two = (texture(net, q.yx.mul(1.31).add(vec2(t.mul(-0.9), t))) as any).level(3).a;
-      shimmer = above.mul(one.min(two).mul(4).sub(0.7)).mul(smoothstep(0.3, 0.9, way.y)).mul(climate.ripple * 0.85).mul(dull.oneMinus());
+      shimmer = above.mul(one.min(two).mul(4).sub(0.7)).mul(smoothstep(0.3, 0.9, way.y)).mul(climate.ripple * 0.85).mul(dull.oneMinus()).mul(air.oneMinus());
+      // In the open air: long, thin clouds.
+      const high = way.xz.div(way.y.max(0.03).add(0.08)), puff = (texture(net, high.mul(vec2(0.021, 0.058)).add(vec2(time.mul(0.0004), 0.3))) as any).level(1).a.add((texture(net, high.yx.mul(0.047).add(0.6)) as any).level(2).a), band = smoothstep(0.42, 0.95, puff).mul(smoothstep(0.015, 0.14, way.y)); shimmer = shimmer.add((vec3 as any)(0.55, 0.52, 0.47).mul(band).mul(air).mul(dull.mul(0.5).oneMinus()));
     }
     if (climate.shafts) { this.shafts = lightShafts(climate); scene.add(this.shafts.mesh); }
     scene.backgroundNode = vec4(inWater(normalWorldGeometry, shimmer).max(0), 1);
     const away = positionWorld.sub(cameraPosition), dist = away.length();
     // Every colour fades at its own pace, so that far things lose their red before their shape. Mud in the water takes all colours alike.
-    const left = exp(mix(vec3(...(climate.absorb ?? [1.3, 0.92, 1])), vec3(1), mud).mul(dist.mul(this.haze.negate())) as any) as any;
+    const left = exp(mix(vec3(...(climate.absorb ?? [1.3, 0.92, 1])), vec3(1), mud.max(air)).mul(dist.mul(this.haze.negate())) as any) as any;
     const seen = (output as any).rgb.mul(left).add(inWater(away.div(dist)).mul(left.oneMinus()));
     if (climate.veil) { const pale = vec3(...climate.veil), v = veiled(pale); scene.backgroundNode = vec4(mix(inWater(normalWorldGeometry, shimmer).max(0), pale, veil.on), 1); scene.fogNode = vec4(mix(seen, v.colour, veil.on), (output as any).a); } else scene.fogNode = vec4(seen, (output as any).a);
 
@@ -143,7 +148,7 @@ export class Water {
 
   update(dt: number, focus: THREE.Vector3, camera: THREE.Camera, scale = 1): void {
     this.fit(scale); const big = Math.max(1, scale), light = (1 - gloom.value) * (1 - mud.value * 0.6) * (1 - dull.value * 0.3);
-    const W = this.climate; this.haze.value = W.haze / Math.pow(big, 0.65) + (0.13 / big) * mud.value ** 2; const v = W.veil ? veil.on.value : 0; this.sun.intensity = this.power.value = lerp(W.sunlight * light, 2.6, v); if (this.shafts) { this.shafts.centre.value.copy(focus); this.shafts.scale.value = scale; this.shafts.power.value = light * (1 - dull.value); } const far = Math.max(1, scale);
+    const W = this.climate; this.haze.value = W.haze / Math.pow(big, 0.65) + (0.13 / big) * mud.value ** 2; this.haze.value = lerp(this.haze.value, 0.00075, air.value); const v = W.veil ? veil.on.value : 0; this.sun.intensity = this.power.value = lerp(W.sunlight * light, 2.6, v); if (this.shafts) { this.shafts.centre.value.copy(focus); this.shafts.scale.value = scale; this.shafts.power.value = light * (1 - dull.value) * (1 - air.value); } const far = Math.max(1, scale);
     this.sun.position.copy(focus).addScaledVector(SUN, far); this.sun.target.position.copy(focus);
     this.level = damp(this.level, this.lampOn ? 1 : 0, 4, dt);
     const to = focus.clone().sub(camera.position), side = new THREE.Vector3(to.z, 0, -to.x).normalize(), d = to.length();
@@ -184,7 +189,7 @@ export function marineSnow(count: number, tint: RGB = DIM.snow): { mesh: THREE.S
   m.scaleNode = s.w.pow(5).mul(0.085).add(0.018).mul(scale.mul(0.6).add(0.4));
   const d = floc(s.w), edge = p.length().div(span.div(2));
   m.colorNode = vec4(vec3(...tint), 1);
-  m.opacityNode = smoothstep(0.5, 0.1, d).mul(veil.on.oneMinus()).mul(0.34).mul(smoothstep(1, 0.7, edge)).mul(smoothstep(3, 8, p.add(centre).sub(cameraPosition).length().div(scale)));
+  m.opacityNode = smoothstep(0.5, 0.1, d).mul(veil.on.oneMinus()).mul(air.oneMinus()).mul(0.34).mul(smoothstep(1, 0.7, edge)).mul(smoothstep(3, 8, p.add(centre).sub(cameraPosition).length().div(scale)));
   const mesh = new THREE.Sprite(m as any); mesh.count = count; mesh.frustumCulled = false;
   return { mesh, centre, scale, flow };
 }
