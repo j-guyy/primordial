@@ -67,11 +67,11 @@ export class Challenger {
     switch (this.mood) {
       case 'come': pace = 62; if (d < this.length * 2.1) { this.mood = 'show'; this.timer = 4.5 + this.rand() * 2; out = 'shows'; } break;
       case 'show': want = way + this.way * (d < this.length * 1.25 ? 0.9 : 0.35); pace = d > this.length * 1.9 ? 46 : 20; jaw = 0.75 + 0.25 * Math.sin(this.phase * 2); if (this.timer <= 0) { this.mood = 'rush'; this.timer = 2.2; out = 'rushes'; } break;
-      case 'rush': pace = 165; rate = 0.9; jaw = 1; if (this.timer <= 0) { this.mood = 'show'; this.timer = 3 + this.rand() * 2; } break;
+      case 'rush': pace = 165; rate = 1.25; jaw = 1; if (this.timer <= 0) { this.mood = 'show'; this.timer = 3 + this.rand() * 2; } break;
       case 'back': want = way + Math.PI; pace = 60; if (this.timer <= 0) this.mood = 'come'; break;
       case 'flee': want = way + Math.PI; pace = 130; rate = 3; if (d > 620 || this.timer <= 0) this.mood = 'gone'; break;
     }
-    if (this.mood === 'show' || this.mood === 'rush') { const reach = this.length * 0.17 + 4; if (me.striking && touch < reach * 1.25) out = 'met'; else if (me.striking && side < reach) out = 'rammed'; else if (this.mood === 'rush' && touch < reach) out = 'caught'; else if (this.mood === 'rush' && Math.hypot(q.x - me.x, q.z - me.z) < reach * 0.9) out = 'caught'; }
+    if (this.mood === 'show' || this.mood === 'rush') { const reach = this.length * 0.17 + 4; if (me.striking && touch < reach * 1.25) out = 'met'; else if (me.striking && side < reach) out = 'rammed'; else if (this.mood === 'rush' && touch < reach) out = 'caught'; else if (this.mood === 'rush' && [0.6, 0.2, -0.3, -0.8].some((k) => Math.hypot(q.x - me.x - (me.mouth.x - me.x) * k, q.z - me.z - (me.mouth.z - me.z) * k) < reach)) out = 'caught'; }
     this.yaw += clamp(Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)) * 3, -rate, rate) * dt; this.speed = damp(this.speed, pace, this.mood === 'rush' ? 3.5 : 1.8, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; this.y = damp(this.y, me.y, 1.4, dt); this.jaw = damp(this.jaw, jaw, 8, dt); this.phase += dt * (1.6 + this.speed * 0.055); return out;
   }
 }
