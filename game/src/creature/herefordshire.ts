@@ -1,4 +1,6 @@
 import { clamp, lerp, smooth } from '../core/noise.ts';
+import { add, banded, bump, cut, EYE, joints, knee, line, mix3, point, STAND, TAU, valves, X, Y, Z } from './herefordshire-parts.ts';
+import { bdellacoma, carimersa, dalmanites, emo, protaster, punk, rhamphoverritorLarva, rhamphoverritorSettled, thanahita, xylokorys } from './herefordshire-rare.ts';
 import { both, Flock, Kit, type Habit, type P3, type Part } from './kit.ts';
 
 /**
@@ -6,34 +8,8 @@ import { both, Flock, Kit, type Habit, type P3, type Part } from './kit.ts';
  * What is known of each body, where that comes from and what is made up is in data/herefordshire.ts. No colour is known: all of them are ours.
  * This level is not built yet, and nothing in the game loads this file. See them with `node tools/models.cjs sheet.png period=herefordshire`.
  */
-export const X: P3 = [1, 0, 0], Y: P3 = [0, 1, 0], Z: P3 = [0, 0, 1], TAU = Math.PI * 2;
-export const mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-const add = (a: P3, b: P3, k = 1): P3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], EYE: P3 = [0.028, 0.02, 0.03];
-export const cut = (k: Kit, n: number, least = 5) => Math.max(least, Math.round(n * Math.max(0.5, k.detail)));
-export const point = (r: number, tip = 0.15) => (t: number) => r * lerp(1, tip, t);
-export const bump = (d: number, w: number) => Math.exp(-((d / w) ** 2));
-/** An outline through a few points: share of the way along, and the size there. */
-export const line = (...p: [number, number][]) => (t: number): number => { for (let i = 1; i < p.length; i++) if (t <= p[i][0] || i === p.length - 1) { const u = clamp((t - p[i - 1][0]) / (p[i][0] - p[i - 1][0])); return lerp(p[i - 1][1], p[i][1], u * u * (3 - 2 * u)); } return 0; };
-/** How far below its middle the feet of each walking animal are, as a share of its length: put its middle this high above the mud. */
-export const STAND = { haliestes: 0.6, aquilonifer: 0.155, sollasina: 0.3, offacolus: 0.21, tanazios: 0.084, kenostrychus: 0.046 };
-/** Drawn in at every joint, so that a limb looks like a chain of pieces. */
-export const joints = (r: (t: number) => number, n: number, deep = 0.3) => (t: number) => r(t) * (1 - deep * Math.pow(Math.abs(Math.cos(t * n * Math.PI)), 8));
-/** Paint for such a limb, darker at each joint. */
-export const banded = (a: P3, b: P3, n: number, dark = 0.45) => (t: number): P3 => { const c = mix3(a, b, t), d = 1 - dark * Math.pow(Math.abs(Math.cos(t * n * Math.PI)), 8); return [c[0] * d, c[1] * d, c[2] * d]; };
-/** A second joint at one of the points of a limb's path. */
-export const knee = (path: P3[], i: number, rise: number, act = 0): Part['knee'] => { const at = i / (path.length - 1); return { at: path[i], bend: (u) => smooth(at - 0.07, at + 0.07, u), rise, act }; };
 
 // ---------------------------------------------------------------- seed shrimps
-interface Valve { top: number; deep: number; /** Half the width at a place along the hinge (-0.5 to 0.5) and a share of the way down. */ wide: (z: number, d: number) => number; /** How far the surface is drawn back and up there. */ pull?: (z: number, d: number) => [number, number]; gape: number; paint: (z: number, d: number) => P3; thin: number; tail?: number }
-/** How the outline of a valve closes at its ends, below a long straight hinge. */
-const close = (z: number, n = 4.2) => Math.pow(Math.max(1e-4, 1 - Math.abs(2 * z) ** n), 0.44);
-function valves(k: Kit, V: Valve): void {
-  const G = V.gape, c = Math.cos(G), n = Math.sin(G);
-  both((s) => k.surface(cut(k, 30), cut(k, 46), (u, v) => {
-    const z = (0.5 * Math.sin((v - 0.5) * 2.9)) / Math.sin(1.45), d = 0.5 - 0.5 * Math.cos(Math.PI * u), e = close(z), [back, up] = V.pull?.(z, d) ?? [0, 0], x = 0.002 + V.wide(z, d) * Math.pow(Math.sin(Math.PI * clamp(d ** 0.85, 0.0001, 0.9999)), 0.55) * Math.pow(e, 0.8) + 0.008 * bump(d - 0.955, 0.03) * e, h = V.deep * d * e;
-    return [s * (x * c + h * n), V.top - h * c + x * n + up * e, z - back];
-  }, { color: (u, v) => V.paint((0.5 * Math.sin((v - 0.5) * 2.9)) / Math.sin(1.45), 0.5 - 0.5 * Math.cos(Math.PI * u)), thin: V.thin, pivot: [0, V.top, 0], axis: Z, act: -s * (G - 0.02) }));
-}
 /** A lamella with curved claws, which sticks out behind and kicks. */
 function fork(k: Kit, root: P3, claws: number, long: number, tint: P3): void {
   both((s) => {
@@ -54,11 +30,11 @@ function crew(k: Kit, o: { y: number; big: number; oar: number; setae: number; e
     k.tube([f, bend, end], joints(point(0.0135, 0.4), 4), { color: flesh, thin: 0.4, ...fk }, 14, 7);
     for (let i = 0; i < 6; i++) { const t = i < 2 ? 0.45 + i * 0.25 : 1, a = mix3(bend, end, t), w = (i - 2) / 3; k.tube([a, [a[0] + s * 0.02 * w, a[1] - 0.02 - 0.03 * (1 - w), a[2] + 0.07], [a[0] + s * 0.05 * w, a[1] - 0.075 + 0.05 * w, a[2] + (i < 2 ? 0.08 : 0.16)]], point(0.0028, 0.3), { color: pale, thin: 0.9, ...fo, knee: { at: bend, bend: () => 1, rise: 0.25 } }, 5, 3); }
     // The oars: a big almond of muscle at the root, and a long, curved outer branch with a fan of bristles. They come out at the front and pull back.
-    const hip: P3 = [s * 0.026, y - 0.045, 0.455], L = o.oar, path: P3[] = [hip, [s * (0.026 + L * 0.34), y - 0.04, 0.455 + L * 0.34], [s * (0.026 + L * 0.7), y - 0.055, 0.455 + L * 0.52], [s * (0.026 + L), y - 0.09, 0.455 + L * 0.55]], oar = { pivot: hip, axis: [0.12, s, 0] as P3, swing: 0.68 }, kn = knee(path, 2, -0.5);
-    k.ball([s * 0.034, y - 0.02, 0.37], [0.03, 0.055 * big, 0.085], { color: mix3(flesh, pale, 0.3), thin: 0.2 }, 10, 12);
+    const F = 0.5, hip: P3 = [s * 0.026, y - 0.045, F], L = o.oar, path: P3[] = [hip, [s * (0.026 + L * 0.34), y - 0.04, F + L * 0.34], [s * (0.026 + L * 0.7), y - 0.055, F + L * 0.52], [s * (0.026 + L), y - 0.09, F + L * 0.55]], oar = { pivot: hip, axis: [0.12, s, 0] as P3, swing: 0.6 }, kn = knee(path, 2, -0.5);
+    k.ball([s * 0.034, y - 0.02, 0.36], [0.03, 0.055 * big, 0.09], { color: mix3(flesh, pale, 0.3), thin: 0.2 }, 10, 12);
     k.tube(path, joints((t) => lerp(0.019, 0.0085, t), 7, 0.22), { color: banded(flesh, pale, 7), thin: 0.35, ...oar, knee: kn }, 24, 8);
     for (let i = 0; i < o.setae; i++) {
-      const t = 0.3 + (0.7 * i) / (o.setae - 1), n = Math.min(2, Math.floor(t * 3)), a = mix3(path[n], path[n + 1], t * 3 - n), l = 0.21 * lerp(0.75, 1, Math.sin(t * 2.4)), fan = lerp(-0.25, 0.75, t), out: P3 = [s * Math.sin(fan) * l, -0.13 * l * (i % 2 ? 1 : -0.35), -Math.cos(fan) * l];
+      const t = 0.42 + (0.58 * i) / (o.setae - 1), n = Math.min(2, Math.floor(t * 3)), a = mix3(path[n], path[n + 1], t * 3 - n), l = 0.21 * lerp(0.75, 1, Math.sin(t * 2.4)), fan = lerp(-0.25, 0.75, t), out: P3 = [s * Math.sin(fan) * l, -0.13 * l * (i % 2 ? 1 : -0.35), -Math.cos(fan) * l];
       k.tube([a, [a[0] + out[0] * 0.5, a[1] + out[1] * 0.35, a[2] + out[2] * 0.5], add(a, out)], point(0.0026, 0.35), { color: pale, thin: 1, ...oar, knee: { at: path[2], bend: () => smooth(0.6, 0.73, t), rise: -0.5 } }, 4, 3);
     }
     const inner: P3[] = [hip, [s * (0.026 + L * 0.16), y - 0.09, 0.5], [s * (0.03 + L * 0.2), y - 0.135, 0.58]]; k.tube(inner, joints(point(0.012, 0.5), 3), { color: flesh, thin: 0.4, ...oar }, 9, 6); k.tube([inner[2], add(inner[2], [s * 0.02, -0.05, 0.07]), add(inner[2], [s * 0.03, -0.11, 0.1])], point(0.0028, 0.3), { color: pale, thin: 0.9, ...oar }, 5, 3);
@@ -214,7 +190,7 @@ function offacolus(k: Kit): Kit {
   both((s) => {
     const m: P3 = [s * 0.025, -0.05, 0.26]; k.tube([m, [s * 0.04, -0.09, 0.36], [s * 0.03, -0.12, 0.42]], point(0.015, 0.3), { color: pale, pivot: m, axis: X, swing: 0.2 }, 7, 6);
     for (let i = 0; i < 4; i++) {
-      const z = 0.22 - i * 0.06, a: P3 = [s * 0.07, -0.02, z], out = 0.07 + i * 0.035, arm: P3[] = [a, [s * (0.13 + i * 0.024), 0.06 + i * 0.012, 0.32 - i * 0.01], [s * (0.1 + out), 0.075 - i * 0.03, 0.47], [s * (0.07 + out), 0.0 - i * 0.05, 0.6 - i * 0.02]], o = { pivot: a, axis: [0.7, s * 0.7, 0] as P3, swing: 0.13, lag: i * 0.7, act: -0.05 }, kn = knee(arm, 2, 0.35, -0.75);
+      const z = 0.22 - i * 0.06, a: P3 = [s * 0.07, -0.02, z], out = 0.07 + i * 0.035, arm: P3[] = [a, [s * (0.13 + i * 0.024), 0.06 + i * 0.012, 0.32 - i * 0.01], [s * (0.1 + out), 0.075 - i * 0.02, 0.47], [s * (0.07 + out), 0.01 - i * 0.03, 0.6 - i * 0.02]], o = { pivot: a, axis: [0.7, s * 0.7, 0] as P3, swing: 0.13, lag: i * 0.7, act: -0.05 }, kn = knee(arm, 2, 0.35, -0.75);
       k.tube(arm, joints(line([0, 0.02], [0.6, 0.025], [1, 0.011]), 6), { color: banded(shell, pale, 6), thin: 0.15, ...o, knee: kn }, 24, 8);
       for (let b = 0; b < 9; b++) { const t = b / 8, q = mix3(arm[2], arm[3], t), side = b % 2 ? 1 : -1; k.tube([q, add(q, [-s * 0.02 * (1 - t) + side * 0.016, -0.035, 0.03]), add(q, [-s * 0.045 * (1 - t) + side * 0.03, -0.085, 0.065])], point(0.0042, 0.25), { color: pale, thin: 0.7, ...o, knee: { ...kn!, bend: () => 1 } }, 4, 3); }
       const hip: P3 = [s * 0.075, -0.04, z - 0.03], leg: P3[] = [hip, [s * (0.16 + i * 0.012), -0.055, z], [s * (0.2 + i * 0.012), -0.13, z + 0.01], [s * (0.2 + i * 0.014), -STAND.offacolus, z + 0.03]]; k.tube(leg, joints(point(0.0165, 0.35), 5), { color: banded(shell, pale, 5), ...{ pivot: hip, axis: Y, swing: s * 0.32, lag: i * 1.3 + (s > 0 ? 0 : Math.PI), knee: knee(leg, 1, 0.45) } }, 17, 6);
@@ -280,13 +256,17 @@ function carduispongia(k: Kit): Kit {
 }
 
 const MAKE: Record<string, { build: (k: Kit) => Kit; habit: Habit; /** Its sides are seen through from both sides at once. */ glassy?: boolean }> = {
-  ...Object.fromEntries(PAULINE.map((_, i) => [`pauline${i}`, { build: (k: Kit) => pauline(k, i), habit: { roughness: 0.2, coat: 1, grain: 0.35, clear: true, tuck: 0.9 }, glassy: true }])),
-  nymphatelina: { build: nymphatelina, habit: { roughness: 0.22, coat: 1, grain: 0.3, clear: true, tuck: 0.9 }, glassy: true },
+  ...Object.fromEntries(PAULINE.map((_, i) => [`pauline${i}`, { build: (k: Kit) => pauline(k, i), habit: { roughness: 0.2, coat: 1, grain: 0.35, clear: true, tuck: 1 }, glassy: true }])),
+  nymphatelina: { build: nymphatelina, habit: { roughness: 0.22, coat: 1, grain: 0.3, clear: true, tuck: 1 }, glassy: true },
   haliestes: { build: haliestes, habit: { roughness: 0.34, coat: 0.7, grain: 0.5 } },
   aquilonifer: { build: (k) => aquilonifer(k, 10), habit: { gait: 'walk', roughness: 0.36, coat: 0.7 } }, aquilonifer0: { build: (k) => aquilonifer(k, 0), habit: { gait: 'walk', roughness: 0.36, coat: 0.7 } },
-  sollasina: { build: sollasina, habit: { gait: 'walk', roughness: 0.55, coat: 0.3, crawl: true, tuck: 0.4 } },
+  sollasina: { build: sollasina, habit: { gait: 'walk', roughness: 0.55, coat: 0.3, crawl: 0.5, tuck: 0.4 } },
   offacolus: { build: offacolus, habit: { gait: 'walk', roughness: 0.34, coat: 0.7 } }, tanazios: { build: tanazios, habit: { gait: 'walk', wave: 5, roughness: 0.34, coat: 0.7 } }, kenostrychus: { build: kenostrychus, habit: { gait: 'walk', wave: 8, roughness: 0.3, coat: 0.9, grain: 0.4 } },
   graptolite: { build: monograptid, habit: { roughness: 0.4, coat: 0.6 } }, carduispongia: { build: carduispongia, habit: { roughness: 0.7, coat: 0.2 } },
+  carimersa: { build: carimersa, habit: { roughness: 0.32, coat: 0.8 } }, xylokorys: { build: xylokorys, habit: { gait: 'walk', roughness: 0.4, coat: 0.6 } },
+  rhamphoverritor0: { build: rhamphoverritorLarva, habit: { roughness: 0.24, coat: 1, grain: 0.35, clear: true, tuck: 1 }, glassy: true }, rhamphoverritor1: { build: rhamphoverritorSettled, habit: { roughness: 0.6, coat: 0.3, tuck: 0.75 } },
+  thanahita: { build: thanahita, habit: { gait: 'walk', wave: 5, roughness: 0.36, coat: 0.8, grain: 0.5 } }, punk: { build: punk, habit: { gait: 'walk', wave: 9, roughness: 0.34, coat: 0.9, grain: 0.5 } }, emo: { build: emo, habit: { gait: 'walk', wave: 7, roughness: 0.34, coat: 0.9, grain: 0.5 } },
+  dalmanites: { build: dalmanites, habit: { gait: 'walk', roughness: 0.4, coat: 0.6 } }, bdellacoma: { build: bdellacoma, habit: { gait: 'walk', crawl: true, roughness: 0.6, coat: 0.3 } }, protaster: { build: protaster, habit: { gait: 'walk', crawl: 0.2, roughness: 0.55, coat: 0.3 } },
 };
 export const HEREFORDSHIRE_IDS = Object.keys(MAKE);
 export const herefordshireKit = (id: string, detail = 1): Kit => MAKE[id].build(new Kit(detail));

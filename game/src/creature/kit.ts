@@ -137,8 +137,9 @@ export interface Habit {
   /**
    * It has no front, and goes any way on many feet: `bend` is no longer a turn of the body, but the way it goes, in radians from its own +z.
    * The axis of a foot then says which way the foot points. Each foot leans and stretches so that its tip stays put while the body moves over it.
+   * A number below 1 says how much of that stretching it can do: little for arms with a hard skeleton.
    */
-  crawl?: boolean;
+  crawl?: boolean | number;
 }
 export interface Placed { x: number; y: number; z: number }
 
@@ -157,10 +158,10 @@ export class Flock {
     const trail = away.div(away.add(0.25)).mul(walk ? 0.3 : 1.25), beat = pose.z.sub(pivot.w.mul(walk ? float(1) : flap.mul(2).sub(1))).sub(trail), swift = cos(beat);
     const idle = sin(time.mul(1.15).add(float(instanceIndex).mul(2.4)).sub(pivot.w).sub(trail.mul(2))).mul(pose.w.mul(8).min(1)).mul(0.13);
     const extra = (kit.jointed ? a('aRise', 'vec3') : vec3(0)) as any, slow = time.mul(0.8).add(float(instanceIndex).mul(1.9)).add(pivot.w).sub(trail.mul(1.6)), drift = extra.z.mul(sin(slow).add(sin(slow.mul(2.3).add(pivot.w)).mul(0.4)));
-    const way = (vec3 as any)(sin(mood.z), 0, cos(mood.z)), across = cross(way, axis.xyz) as any, reach = habit.crawl ? axis.w.mul(sin(beat)).mul(pose.w).mul(way.dot(axis.xyz)).oneMinus() : float(1);
+    const way = (vec3 as any)(sin(mood.z), 0, cos(mood.z)), across = cross(way, axis.xyz) as any, reach = habit.crawl ? axis.w.mul(Number(habit.crawl)).mul(sin(beat)).mul(pose.w).mul(way.dot(axis.xyz)).oneMinus() : float(1);
     const turn = axis.w.mul(habit.crawl ? across.length() : float(1)).mul(sin(beat).mul(swift.mul(mix(float(walk ? -0.42 : 0.4), float(-0.25), flap)).add(1)).mul(pose.w).add(idle)).add(move.x.mul(mood.x)).add(drift), c = cos(turn), s = sin(turn), k = (habit.crawl ? across.div(across.length().max(1e-3)) : axis.xyz) as any;
     const fold = swift.negate().max(0).mul(smoothstep(walk ? 0.19 : 0.26, walk ? 0.24 : 0.4, axis.w.abs())).mul(pose.w.min(1)).mul(flap.oneMinus()).mul(walk ? 0.16 : 0.24).oneMinus();
-    const pull = (habit.tuck ? fold.mul(reach).mul(axis.w.abs().greaterThan(0).select(mood.x.max(0).mul(habit.tuck), float(0)).oneMinus()) : fold.mul(reach)) as any;
+    const tuck = (habit.tuck ? fold.mul(axis.w.abs().greaterThan(0).select(mood.x.max(0).mul(habit.tuck), float(0)).oneMinus()) : fold) as any, pull = (habit.crawl ? vec3(tuck.mul(reach), tuck, tuck.mul(reach)) : tuck) as any; // a foot that stretches does so along the ground
     // The outer part of a limb with a second joint turns first, about a line across the limb.
     let from = p, face = normalGeometry as any;
     if (kit.jointed) {
