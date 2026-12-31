@@ -266,7 +266,7 @@ async function main(): Promise<void> {
   const onward = $('onward'); let telling = false;
   if (era === 'ordovician') { onward.hidden = false; onward.textContent = 'What came next'; onward.onclick = async () => { if (telling) return; telling = true; space(true); try { await earth().tour(AFTER, teller); } finally { space(false); telling = false; } onward.focus({ preventScroll: true }); }; }
   else if (era === 'fezouata') { onward.hidden = false; onward.textContent = 'Go on to Ohio, 32 million years later'; onward.onclick = () => travel('ohio', period.place); }
-  else if (ending && era !== 'qujing' && era !== 'bertie') { onward.hidden = false; onward.textContent = 'Go on to the Ordovician'; onward.onclick = () => travel('ohio', period.place); }
+  else if (ending && era !== 'qujing' && era !== 'bertie' && era !== 'greenland') { onward.hidden = false; onward.textContent = 'Go on to the Ordovician'; onward.onclick = () => travel('ohio', period.place); }
   // Back out to the whole Earth.
   keep = store; let roamed = !!title;
   $('back').onclick = async () => { if (diving || descent.busy) return; if (title && roamed) { space(true); title.open(''); } else { title = earth(); roamed = true; space(true); await title.begin(period.place, 'look'); } $('when').focus({ preventScroll: true }); };

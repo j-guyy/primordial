@@ -23,7 +23,7 @@ type Fossil = Remains;
 export interface Story {
   /** The way down the slope. */ heading: number; first: string; /** The same for one animal, where it differs. */ firsts?: Record<string, string>; flow: string; epoch(part: number): string; dateText(part: number): string;
   remains: Record<string, { name: string; note: Note }>; notes: Note[]; place: string; source: [string, string]; fine: string; /** Said while mud settles over the animal. */ under?: string;
-  /** The mud comes out of a storm: it darkens the sea and then settles from above, instead of flowing down a slope. */ storm?: boolean;
+  /** The mud comes out of a storm: it darkens the sea and then settles from above, instead of flowing down a slope. */ storm?: boolean; /** The colours of that mud, from dark to light, where it is not the usual. */ mud?: [[number, number, number], [number, number, number]];
   /** The animal dies first, and lies on the mud this long; what is said meanwhile, by the share of that time that has passed. */ resting?: { long: number; words: [number, string][] };
   /** The rock comes in two pieces: what is said while they are put together, by the second at which it appears. */ joining?: [number, string][];
   /** What was real and what was not, on a last screen where the animal turns in the light. */ truth?: Truth[]; told(r: Fossil, life: Life): string;
@@ -64,7 +64,7 @@ export class Ending {
 
   begin(chapter: Chapter<any>): void {
     if (this.running) return; this.tell(chapter.id); this.chapter = chapter; this.album = false; this.ready = false; const s = this.story.storm ? (this.sea.community.storm as Storm) : null; if (s) { s.end(); s.start(); s.clock = 4; if (this.story.resting) { s.end(); s.wait = 1e9; } } this.heading = s ? s.angle : this.story.heading; this.burial.begin(chapter.view.scale, s ? GATHER : undefined, s ? SETTLE : 0, this.story.resting?.long); this.from.copy(chapter.view.position); this.clock = 0; this.said = ''; this.cracked = false;
-    if (s) { if (!this.blanket) { this.blanket = new Blanket(this.detail, this.sea.terrain); this.scene.add(this.blanket.group); } } else if (!this.flow) { this.flow = new Mudflow(this.detail); this.scene.add(this.flow.group); }
+    if (s) { if (!this.blanket) { this.blanket = new Blanket(this.detail, this.sea.terrain, this.base.mud); this.scene.add(this.blanket.group); } } else if (!this.flow) { this.flow = new Mudflow(this.detail); this.scene.add(this.flow.group); }
     this.sea.hud.clear(); this.sea.hud.quiet = true; if (!this.story.resting) { this.sea.hud.say(this.story.firsts?.[chapter.id] ?? this.story.first, 6); this.sea.sound.rumble(0.3); } document.body.classList.add('ending');
   }
   /** Looks at a fossil again from the database. */

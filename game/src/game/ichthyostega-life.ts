@@ -10,6 +10,7 @@ import { Chapter, key, touch, type Sea, type Spot } from './chapter.ts';
 import { BEAT, brink, Flood, ICHTHYOSTEGA_STAGES, PLAIN, STREAK, TRIES, TRUE } from './flood.ts';
 import type { Mark } from './legacy.ts';
 import { Life, type Saved } from './life.ts';
+import { LastRest } from '../world/last-rest.ts';
 import { Ring } from './ring.ts';
 
 const GUESS = '<p class="proof"><b class="guess">Our guess</b></p>', ME = '<i>Ichthyostega</i>', BIG = '<i>Eusthenodon</i>', FOOD = ['Young fish', 'Cut-off fish', 'Lungfish', 'River’s edge'];
@@ -21,14 +22,14 @@ export class IchthyostegaLife extends Chapter<PlainCompany> {
   private bodies: { hide: LimbedHide; herd: Herd; art: Limbed }[]; private keysDown = { push: false, snap: false }; private rings = [new Ring(), new Ring()]; private wetness = 0; private steps = 0; private streaks: THREE.InstancedMesh; private smears: { x: number; z: number; yaw: number; long: number; age: number }[] = []; private learnt = 0; private finish = -1; private jaw = 0; private ached = 0;
   constructor(sea: Sea<PlainCompany>, saved: Partial<Saved> | null) {
     super(sea); const low = sea.texture <= 512; this.life = new Life(saved, ICHTHYOSTEGA_STAGES); this.flood = new Flood(this.life, (x, z) => sea.terrain.height(x, z)); this.bodies = (['young', 'half', 'grown'] as const).map((age) => { const hide = new LimbedHide('ichthyostega', age, low ? 0.6 : 1), herd = new Herd(hide, 1, COAT.ichthyostega); herd.room = 0.1; this.root.add(herd.mesh); return { hide, herd, art: new Limbed(hide, 'ichthyostega') }; });
-    const smear = new THREE.MeshStandardMaterial({ color: 0x2c1b12, roughness: 0.22, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }); this.streaks = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 26).rotateX(-Math.PI / 2), smear, 40); this.streaks.frustumCulled = false; this.streaks.count = 0; this.streaks.receiveShadow = true; this.root.add(this.streaks, ...this.rings.map((r) => r.mesh)); this.begin(true);
+    this.rest = new LastRest('ichthyostega', this.root, low); const smear = new THREE.MeshStandardMaterial({ color: 0x2c1b12, roughness: 0.22, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }); this.streaks = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 26).rotateX(-Math.PI / 2), smear, 40); this.streaks.frustumCulled = false; this.streaks.count = 0; this.streaks.receiveShadow = true; this.root.add(this.streaks, ...this.rings.map((r) => r.mesh)); this.begin(true);
   }
   private get body() { return this.bodies[this.life.length < 26 ? 0 : this.life.length < 62 ? 1 : 2]; }
   get view() { const m = this.flood.me; return { position: this.player.position, yaw: this.player.yaw, scale: this.life.length / 9.5, steps: this.steps, weight: 1.6, digging: 0, swimming: m.ashore ? 0 : clamp(m.speed / m.L), foot: 1 }; }
   get dangers() { return []; } *outlines(): Generator<Body> { /* the rules keep everybody apart */ }
 
   begin(first = false): void {
-    const { flood: F, sea, player: p, life } = this, C = sea.community; F.begin(); C.flood = F; F.calm = sea.calm; const m = F.me; m.stride = this.body.art.stride; F.kin.stride = this.bodies[2].art.stride; sea.terrain.follow(m.x, m.z); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; this.jaw = 0; this.finish = -1; this.smears.length = 0; C.gather(); sea.controls.reset(m.yaw); if (!life.stage) sea.controls.pitch = 0.14; sea.controls.pitch = 0.36; this.closeCard();
+    const { flood: F, sea, player: p, life } = this, C = sea.community; F.begin(); C.flood = F; F.calm = sea.calm; const m = F.me; m.stride = this.body.art.stride; F.kin.stride = this.bodies[2].art.stride; sea.terrain.follow(m.x, m.z); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; this.jaw = 0; this.finish = -1; this.smears.length = 0; C.gather(); sea.controls.reset(m.yaw); sea.controls.pitch = life.stage ? 0.36 : 0.14; this.closeCard();
     if (!first || life.stage) this.after(() => this.brief(), 1.2); else this.after(() => this.brief(), 0.6);
   }
   private brief(): void {
@@ -70,13 +71,16 @@ export class IchthyostegaLife extends Chapter<PlainCompany> {
   }
   private fallen(title: string, html: string): void { this.onSave(); this.after(() => { if (!this.life.alive) this.card(title, html + GUESS, this.life.stage ? 'Start again from this size' : 'Start again'); }, 1.6); }
   private over(): void {
-    const { life } = this; this.card('The hunter is stranded', `<p>It lies on the mud where no water will reach it before morning. A fish that could swallow you whole could not do the one thing that you can.</p><p>This is a first piece of the river plain, made to try how it plays. The first weeks of life and the fossil ending are not built yet.</p>${GUESS}`, 'Start a new life'); $('stayon').textContent = 'Stay here'; $('stayon').hidden = false; $('stayon').onclick = () => this.closeCard();
-    $('again').onclick = () => { life.stage = life.food = life.eaten = life.legacy = 0; this.learnt = 0; this.flood.hunter.tries = 0; this.told.clear(); this.begin(true); this.onSave(); };
+    const { life } = this; if (!life.alive || !this.sea.controls.enabled) return; this.card('The hunter is stranded', `<p>It lies on the mud, where no water will reach it before morning. A fish that could swallow you whole could not do the one thing that you can.</p>${GUESS}<p>When you are ready, let time pass and see what becomes of you.</p>`, 'Let time pass');
+    $('stayon').textContent = 'Stay here'; $('stayon').hidden = false; $('stayon').onclick = () => this.closeCard(); $('again').onclick = () => { this.closeCard(); this.onEnd(); };
   }
+  /** Dead on the plain, and what the last flood leaves of it: see `last-rest.ts`. */ private rest: LastRest;
+  override lie(part: number): void { this.finish = -1; this.rest.lie(part, { ...this.flood.me, length: this.life.length }, this.sea.community); }
+  override swept(): void { /* the river does that: see `LastRest.update` */ }
   private hunted(playing: boolean): void { const { flood: F, life } = this, m = F.me, k = F.arm.lurker; if (!life.stage) return this.compass(Math.atan2(k.x - m.x, k.z - m.z), playing && life.alive && k.after ? (k.mood === 'stalk' ? 0.55 : 1) : 0); const h = F.hunter, level = !playing || !life.alive || !h.after ? 0 : h.mood === 'stalk' ? 0.55 : 1; this.compass(Math.atan2(h.x - m.x, h.z - m.z), level); }
 
   private draw(dt: number): void {
-    const { flood: F, life, sea, player: p } = this, m = F.me, L = life.length, now = this.body, a = now.art, g = (x: number, z: number) => sea.terrain.height(x, z), on = sea.controls.enabled; this.jaw = Math.max(0, this.jaw - dt * 3.4); for (const b of this.bodies) b.herd.mesh.visible = b === now;
+    const { flood: F, life, sea, player: p } = this, m = F.me, L = life.length, now = this.body, a = now.art, g = (x: number, z: number) => sea.terrain.height(x, z), on = sea.controls.enabled; this.jaw = Math.max(0, this.jaw - dt * 3.4); for (const b of this.bodies) b.herd.mesh.visible = b === now && !this.rest.on; this.rest.update(dt, sea.community);
     a.stance.length = L; a.update(dt, { speed: life.alive ? m.speed / L : 0, land: m.ashore ? 1 : 0, turn: m.turn, climb: m.climb, jaw: Math.max(this.jaw, m.snap > 0.4 ? 1 : 0), prop: life.alive && m.ashore && m.speed < L * 0.03 ? 0.8 : 0, at: { x: m.x, y: m.y, z: m.z, yaw: m.yaw, beat: m.beat, back: m.back } }, g); if (m.ashore) p.position.y = a.y; if (!life.alive) a.stance.aim.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (this.ached = damp(this.ached, 1.2, 2, dt)))); else this.ached = 0;
     this.wetness = damp(this.wetness, m.ashore ? 1 + smooth(0.75, 0.05, F.skin) : 0, m.ashore ? 2.5 : 6, dt); now.herd.show(0, a.stance, this.wetness);
     // Two rings on the mud: one stands still, the other closes in, and they meet at the moment to push.

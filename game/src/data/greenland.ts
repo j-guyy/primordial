@@ -2,8 +2,7 @@ import type { Known } from './herefordshire.ts';
 import type { Note } from './creatures.ts';
 
 /**
- * What is known of the animals of East Greenland's rivers that have a model, for the level to come. Nothing in the game loads this yet, so none of them shows in
- * the Fossil Record. All are from the Britta Dal Formation, late in the Devonian, about 360 million years ago. All colours and all movements are ours.
+ * What is known of the animals of East Greenland's rivers that have a model. `greenland-plain.ts` makes their cards from it. All are from the Britta Dal Formation, late in the Devonian, about 360 million years ago. All colours and all movements are ours.
  */
 const doi = (who: string, id: string): [string, string] => [who, `https://doi.org/${id}`], PLACES: [string, string] = ['Blom and others, 2005, on where the fossils were found', 'https://doi.org/10.7146/moggeosci.v43i.140286'];
 const f = (text: string): Note => ({ text, evidence: 'fossil' }), g = (text: string): Note => ({ text, evidence: 'inferred' });

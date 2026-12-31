@@ -4,6 +4,7 @@ import { BERTIE } from './bertie.ts';
 import { CHENGJIANG } from './chengjiang.ts';
 import { FARAWAY } from './faraway.ts';
 import { FEZOUATA } from './fezouata.ts';
+import { PLAIN_ANIMALS } from './greenland-plain.ts';
 import { OHIO } from './ohio.ts';
 import { ORSTEN } from './orsten.ts';
 import { PLACES } from './places.ts';
@@ -20,6 +21,7 @@ export const SHELVES: Shelf[] = [
   { place: 'ohio', creatures: OHIO, players: ['isotelus', 'treptoceras', 'megalograptus'], free: ['endocerid'] },
   { place: 'qujing', creatures: QUJING, players: ['entelognathus', 'dunyu', 'megamastax'], free: [] },
   { place: 'bertie', creatures: BERTIE, players: ['eurypterus', 'acutiramus', 'proscorpius'], free: [] },
+  { place: 'greenland', creatures: PLAIN_ANIMALS, players: ['ichthyostega'], free: [] }, // `acanthostega` and `eusthenodon` join as soon as they have a life in `periods/greenland.ts`
 ];
 /** Animals of other seas that no place here holds. Ohio's own cards also tell of Aegirocassis, which can be met in Morocco. */
 export const FAR = FARAWAY.filter((c) => c.id !== 'farAegirocassis');
