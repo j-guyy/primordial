@@ -4,7 +4,7 @@ import { key } from './chapter.ts';
 const NEWS: Record<string, (() => string)[]> = {
   olenoides: [
     () => '',
-    () => `Your legs are strong enough to dig up worms now. Stand where amber specks rise and hold ${key('E', 'Dig')}.`,
+    () => `Your legs are strong enough to dig up worms now. Stop where amber specks rise and hold ${key('E', 'Dig')} until you have one. If a worm is looking out of its burrow, walk up without hurrying and just take it.`,
     () => `You can catch small swimmers now. Walk up to a <i>Marrella</i> without hurrying, then press ${key('Space', 'Swim')} to pounce. It is worth two worms.`,
   ],
   pikaia: [
