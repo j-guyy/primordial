@@ -9,7 +9,7 @@ import { buildTiny } from '../src/creature/orsten.ts';
 import { aegirocassis } from '../src/creature/faraway.ts';
 import { treptoceras } from '../src/creature/treptoceras.ts';
 
-const OLDER = SHELVES.filter((s) => !['qujing', 'bertie', 'greenland'].includes(s.place)).flatMap((s) => s.players);
+const OLDER = SHELVES.filter((s) => !['herefordshire', 'qujing', 'bertie', 'greenland'].includes(s.place)).flatMap((s) => s.players);
 
 test('every animal you can play in the older levels has its "What was real?"', () => {
   assert.equal(OLDER.length, 15); assert.deepEqual(Object.keys(TRUTHS).sort(), [...OLDER].sort());

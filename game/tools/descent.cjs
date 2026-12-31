@@ -1,7 +1,7 @@
-// Saves pictures of the opening flight. Usage: node tools/descent.cjs <outdir> [phone] [low] [webgl] [x2] [sink] [check] [burgess|ohio|chengjiang|fezouata|qujing|bertie|greenland] [seconds...]
+// Saves pictures of the opening flight. Usage: node tools/descent.cjs <outdir> [phone] [low] [webgl] [x2] [sink] [check] [burgess|ohio|chengjiang|fezouata|herefordshire|qujing|bertie|greenland] [seconds...]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 (async () => {
-  const [out = '/tmp/shots', ...rest] = process.argv.slice(2), has = (w) => rest.includes(w), id = rest.find((x) => /^(burgess|ohio|chengjiang|fezouata|qujing|bertie|greenland)$/.test(x)) || 'burgess', times = rest.filter((x) => /^[\d.]+$/.test(x)).map(Number), root = path.join(__dirname, '..', 'dist');
+  const [out = '/tmp/shots', ...rest] = process.argv.slice(2), has = (w) => rest.includes(w), id = rest.find((x) => /^(burgess|ohio|chengjiang|fezouata|herefordshire|qujing|bertie|greenland)$/.test(x)) || 'burgess', times = rest.filter((x) => /^[\d.]+$/.test(x)).map(Number), root = path.join(__dirname, '..', 'dist');
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
   const srv = http.createServer((q, r) => { const f = path.join(root, path.normalize(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r)); fs.mkdirSync(out, { recursive: true });
