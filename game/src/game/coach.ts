@@ -10,10 +10,10 @@ const words = (html: string): number => html.replace(/<[^>]*>/g, ' ').split(/\s+
 /** Seconds that a line of advice stays: at least as long as it takes to read. One that was meant for a moment (up to 3 s) is cut shorter, as it is about something that is happening now. */
 export function reading(html: string, asked: number): number { const n = words(html); return Math.max(asked, asked <= 3 ? Math.min(4, 0.8 + n / 5) : Math.min(13, 1.6 + n / 3)); }
 
-interface Waiting { html: string; time: number; until: number }
+interface Waiting { html: string; time: number; until: number; at: number }
 /** Which piece of advice is on the screen. Something urgent goes first; anything else waits until the last one has been read. */
 export class Advice {
-  /** What is shown, with a time of its own, and until when. */ html = ''; until = 0; clock = 0; private since = 0; private pressing = false; private waiting: Waiting[] = [];
+  /** What is shown, with a time of its own, and until when. */ html = ''; until = 0; clock = 0; private since = 0; private pressing = false; private waiting: Waiting[] = []; /** How often a line has come back. */ private back = new Map<string, number>();
   /** Until when what is said counts as urgent: right after the warning sound, or while a hunter is close. */ private alarm = -1;
   warn(): void { this.alarm = this.clock + 0.25; }
   get busy(): boolean { return this.clock < this.until; }
@@ -22,16 +22,17 @@ export class Advice {
     if (this.busy && html === this.html) { this.until = Math.max(this.until, this.clock + Math.min(time, asked)); return; }
     if (this.busy && !urgent) { this.wait(html, time, 9); return; }
     // What is pushed aside before anyone could read it comes back, unless it was about a moment that is over.
-    if (this.busy && !this.pressing && this.clock - this.since < reading(this.html, 4) * 0.6) this.wait(this.html, reading(this.html, 4), 14);
+    const again = this.back.get(this.html) ?? 0; if (this.busy && !this.pressing && again < 2 && this.clock - this.since < reading(this.html, 4) * 0.6) { this.back.set(this.html, again + 1); this.wait(this.html, reading(this.html, 4), 14); }
     this.show(html, time, urgent);
   }
-  private wait(html: string, time: number, patience: number): void { if (this.waiting.some((w) => w.html === html)) return; this.waiting.push({ html, time, until: this.clock + patience }); if (this.waiting.length > 2) this.waiting.shift(); }
+  private wait(html: string, time: number, patience: number): void { if (this.waiting.some((w) => w.html === html)) return; this.waiting.push({ html, time, until: this.clock + patience, at: this.clock }); if (this.waiting.length > 2) this.waiting.shift(); }
   private show(html: string, time: number, urgent: boolean): void { this.alarm = -1; this.html = html; this.since = this.clock; this.until = this.clock + time; this.pressing = urgent; }
   update(dt: number): void {
     this.clock += dt; if (this.busy) return; this.html = '';
     while (this.waiting.length) { const w = this.waiting.shift()!; if (w.until > this.clock) { this.show(w.html, w.time, false); return; } }
   }
-  clear(): void { this.waiting.length = 0; this.html = ''; this.until = 0; this.alarm = -1; }
+  /** A new size: what has been waiting is about the one before, unless it was said just now. */ forget(): void { this.waiting = this.waiting.filter((w) => w.at > this.clock - 0.2); this.back.clear(); }
+  clear(): void { this.waiting.length = 0; this.back.clear(); this.html = ''; this.until = 0; this.alarm = -1; }
 }
 
 /** The words of an entry with the keys, or the touch buttons, of this animal. */

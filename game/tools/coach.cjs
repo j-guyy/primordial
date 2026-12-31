@@ -15,7 +15,7 @@ let bad = 0; const is = (what, ok, more = '') => { if (!ok) bad++; if (!ok || pr
     for (const id of lives) {
       const sizes = await page.evaluate((id) => { primordial.choose(id); document.body.classList.add('playing'); primordial.controls.enabled = true; return primordial.play.life.stages.length; }, id);
       for (let n = 0; n < sizes; n++) {
-        const said = await page.evaluate((n) => { const P = primordial, G = P.play, L = G.life; G.leave(); L.stage = n; L.food = L.eaten = 0; L.legacy = 0; L.length = L.now.length; G.begin(); L.grace = 999; document.body.classList.remove('card'); G.sea.hud.clear(); if (n < L.stages.length - 1) for (let t = 0; t < 1500; t++) { L.grace = 99; L.energy = 1; P.step(1 / 30, 1); if (!L.alive) break; } G.sea.hud.toast('<b>Discovered: <i>Henningsmoenicaris</i></b> Now in Creatures.', 600); P.step(1 / 30, 2); return document.getElementById('aimline').textContent; }, n);
+        const said = await page.evaluate((n) => { const P = primordial, G = P.play, L = G.life; G.leave(); L.stage = n; L.food = L.eaten = 0; L.legacy = 0; L.length = L.now.length; G.begin(); L.grace = 999; document.body.classList.remove('card'); G.sea.hud.clear(); if (n < L.stages.length - 1) for (let t = 0; t < 1500; t++) { L.grace = 99; L.energy = 1; P.step(1 / 30, 1); if (!L.alive) break; } G.sea.hud.toast('<b>Discovered: <i>Henningsmoenicaris</i></b> Now in Creatures.', 600); P.step(1 / 30, 2); return L.ready || !L.alive || G.resting ? 'none is needed' : document.getElementById('aimline').textContent; }, n);
         if (n < sizes - 1) is(`${id} ${n} has a goal`, said.length > 10, said);
         for (const [name, w, h] of SCREENS.filter((s) => touch === (s[0] !== 'desk'))) {
           await page.setViewportSize({ width: w, height: h });

@@ -14,4 +14,4 @@
   #tools { flex-wrap: wrap; justify-content: flex-end; max-width: 236px; } #end { order: 3; }
   #toast { left: 256px; top: 12px; max-width: calc(100vw - 510px); font-size: 14px; line-height: 1.4; transform: translate(0, -14px); } #toast.show { transform: none; }
 }
-@media (pointer: coarse) and (max-aspect-ratio: 1/1) and (max-width: 500px) { #tip { font-size: 15px; line-height: 1.4; padding: 7px 12px; } #scent { top: 46%; transform: rotate(var(--turn, 0rad)) translateY(-98px); } }
+@media (pointer: coarse) and (max-aspect-ratio: 1/1) and (max-width: 500px) { #tip { font-size: 15px; line-height: 1.4; padding: 7px 12px; } #scent { top: 47%; transform: rotate(var(--turn, 0rad)) translateY(-98px); } }

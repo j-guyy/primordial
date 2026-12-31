@@ -38,6 +38,7 @@ test('advice stays long enough to read, and is not cut off by something less urg
   a.say(long, 5); run(2); a.say('A snail.', 4); assert.equal(a.html, long); run(6); assert.equal(a.html, 'A snail.', 'it comes after');
   a.clear(); a.say(long, 5); run(1); a.warn(); a.say('A hunter has seen you. Hide!', 5); assert.equal(a.html, 'A hunter has seen you. Hide!'); run(5.2); assert.equal(a.html, long, 'what nobody could read comes back');
   a.clear(); a.say(long, 5); run(2); a.say('Step aside!', 2); assert.equal(a.html, 'Step aside!'); a.clear(); assert.equal(a.busy, false);
+  a.say(long, 5); a.say('About this size.', 5); run(1); a.say('About the next size.', 5); a.forget(); run(9); assert.equal(a.html, 'About the next size.'); a.clear();
   a.warn(); a.say('Its spines have cracked your shell. Hide until it has healed.', 5, 1); a.say(long, 5, 1); assert.match(a.html, /^Its spines/, 'a hunter close by does not make everything urgent');
 });
 
