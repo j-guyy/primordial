@@ -20,7 +20,7 @@ const NEWS: Record<string, (() => string)[]> = {
   haikouichthys: [
     () => '',
     () => 'You can keep up with a shoal now. The others whirl up food wherever they go: swim in their midst and you eat twice as fast, and safely.',
-    () => 'You are bold enough for scraps now. When a hunter has caught something, red crumbs sink from its claws. They are worth three clouds, and it leaves you alone while it eats.',
+    () => 'You are bold enough for scraps now. When a hunter has caught something, red crumbs sink from its claws. They are worth three clouds, and it leaves you alone while it eats. The arrow shows you when there are some.',
   ],
   fuxianhuia: [
     () => '',
