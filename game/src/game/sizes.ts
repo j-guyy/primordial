@@ -60,7 +60,7 @@ const NEWS: Record<string, (() => string)[]> = {
     () => '',
     () => 'You can tear up a freshly moulted <i>Isotelus</i> now. Look for a pale one beside its empty shell. It cannot roll up, and counts as two catches.',
     () => 'You are big enough to eat your own kind now. A smaller <i>Megalograptus</i> counts as two catches, but it runs as soon as it notices you.',
-    () => `You can catch a <i>Treptoceras</i> now. Creep up under it, ${key('Space', 'Swim')} up if it hangs high, and seize it before it jets away. It counts as two catches.`,
+    () => `You can catch a <i>Treptoceras</i> now. Creep up under it, hold ${key('Space', 'Swim')} to rise if it hangs high, and seize it before it jets away. It counts as two catches.`,
   ],
   aegirocassis: [
     () => '',
