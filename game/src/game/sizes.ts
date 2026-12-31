@@ -76,7 +76,7 @@ const NEWS: Record<string, (() => string)[]> = {
     () => '',
     () => 'Keep close behind a bigger one of your own kind. It ploughs up more fluff than it can eat, so you graze twice as fast in its trail.',
     () => `You are strong enough for open water now. Rise to the golden clouds, worth twice as much. If the long shadow comes, hold ${key('F', 'Shut')} and drop like a stone.`,
-    () => 'Look for dark patches near the mud. The richest food of all grows in that bad water, but there is no oxygen in it: go in, graze, and come up to breathe.',
+    () => 'Look for pink specks in dark water near the mud. They are the richest food of all, but that water has no oxygen in it: go in, graze, and come up to breathe.',
   ],
   eurypterus: [
     () => '',

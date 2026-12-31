@@ -146,7 +146,7 @@ export const TRUTHS: Record<string, Known> = {
     likely('That there was more to come. Even in the oldest ones the last limbs are unfinished, so the true adult is probably not known.', REHB),
     likely('That you rowed with three pairs of limbs when you were young, and later sieved your food with rows of bristly legs.', REHB),
     likely('That you are an early relative of the fairy shrimps. This is not certain.', wiki('Rehbachiella')),
-    guess('What was in the clouds of food, and who hunted you.'),
+    guess('What was in the clouds of food, that surges swept them up to you, and who hunted you.'),
     guess('Your last moults in hiding, one after another. They go beyond the oldest fossil.'),
     guess('Your colours. An electron microscope shows none, and the fossils kept none.'),
   ] },
