@@ -13,7 +13,7 @@ import { Drift } from '../world/drift.ts';
 import { Shoal } from '../world/shoal.ts';
 import { clamp, damp } from '../core/noise.ts';
 import type { Body } from '../world/apart.ts';
-import { overhead, shoal, swimmer, walker } from '../world/bodies.ts';
+import { overhead, scorpion, shoal, swimmer, walker } from '../world/bodies.ts';
 
 const FULL = PIKAIA.length.value, SLOW = 0.62;
 
@@ -25,7 +25,7 @@ export class PikaiaLife extends Chapter {
 
   constructor(sea: Sea, saved: Partial<Saved> | null) {
     super(sea); this.life = new Life(saved, PIKAIA_STAGES); this.player = new Swimmer(pikaiaFins, sea.terrain, sea.solids);
-    this.shoal = new Shoal(sea.terrain, sea.rocks, sea.solids, 11, 2, 1); this.overhead = new Overhead(sea); this.overhead.onCatch = (id) => this.feast(id); this.food = new Drift(sea.terrain, 26); this.crowd = new Crowd(sea);
+    this.shoal = new Shoal(sea.terrain, sea.rocks, sea.solids, 11, 2, 1); this.shoal.web = sea.community.web; this.overhead = new Overhead(sea); this.overhead.onCatch = (id) => this.feast(id); this.food = new Drift(sea.terrain, 26); this.crowd = new Crowd(sea);
     this.crowd.add(sidneyia, 13); this.crowd.add(olenoides, 7); this.done = this.life.adult;
     this.root.add(this.shoal.art.mesh, this.overhead.body.group, this.food.sprite, this.crowd.root); this.begin(true);
   }
@@ -33,7 +33,7 @@ export class PikaiaLife extends Chapter {
 
   /** Anomalocaris has caught somebody else. */
   private feast(id: string): void { if (!this.life.alive || !this.sea.controls.enabled || this.overhead.move.position.distanceTo(this.player.position) > 85 || !this.onScreen(this.overhead.body.group.position)) return; this.sea.sound.cue('eat'); this.sea.journal.learn('anomalocaris', 1); if (this.once('feast')) this.sea.hud.tip(`<i>Anomalocaris</i> has caught <i>${CREATURES.find((c) => c.id === id)!.name}</i>. While it eats, it leaves you alone.`, 5); }
-  *outlines(): Generator<Body> { const p = this.player; if (this.life.alive) yield swimmer(p, { player: true }); for (const n of this.crowd.list) if (n.gone <= 0) yield walker(n.body); yield* shoal(this.shoal); yield overhead(this.overhead, p.position); }
+  *outlines(): Generator<Body> { const p = this.player; if (this.life.alive) yield swimmer(p, { player: true }); for (const n of this.crowd.list) if (n.gone <= 0 && !n.held) yield n.table ? scorpion(n, null) : walker(n.body); yield* shoal(this.shoal); yield overhead(this.overhead, p.position); }
   override get clasped() { const m = this.overhead.meal; return [m?.fish, m?.loner]; }
   get dangers() { const m = this.overhead.move, p = this.player; return [this.threat(p.position, 0, 1.2 + this.life.length * 0.4), this.threat(m.position, m.speed, 22), this.threat(this.crowd.list[0].body.position, 0, 11)]; }
 

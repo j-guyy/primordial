@@ -14,7 +14,7 @@ import { ARMOURED, FILLING, TINY, type Local } from '../world/community.ts';
 import { clamp, damp } from '../core/noise.ts';
 import { BIG } from '../world/bounds.ts';
 import type { Body } from '../world/apart.ts';
-import { shoal, swimmer, walker } from '../world/bodies.ts';
+import { scorpion, shoal, swimmer, walker } from '../world/bodies.ts';
 
 const FULL = ANOMALOCARIS.length.value, EDGE = BIG;
 
@@ -26,7 +26,7 @@ export class AnomalocarisLife extends Chapter {
 
   constructor(sea: Sea, saved: Partial<Saved> | null) {
     super(sea); this.life = new Life(saved, ANOMALOCARIS_STAGES); this.player = new Swimmer(anomalocarisFins, sea.terrain, sea.solids); this.body = new Radiodont(sea.texture);
-    this.shoal = new Shoal(sea.terrain, sea.rocks, sea.solids, 24, 4, 0, EDGE - 20); this.crowd = new Crowd(sea); this.done = this.life.adult;
+    this.shoal = new Shoal(sea.terrain, sea.rocks, sea.solids, 24, 4, 0, EDGE - 20); this.shoal.web = sea.community.web; this.crowd = new Crowd(sea); this.done = this.life.adult;
     for (const [length, soft] of [[7.5, false], [6, false], [7, true]] as const) this.crowd.add(olenoides, length, soft); this.crowd.add(sidneyia, 14);
     this.root.add(this.body.group, this.shoal.art.mesh, this.crowd.root); this.begin(true);
   }
@@ -34,7 +34,7 @@ export class AnomalocarisLife extends Chapter {
   private get prey(): number { return clamp(this.life.length * 0.2, 2.6, 5.5); }
 
   readonly roam = { near: 45, far: 140, edge: EDGE - 20 };
-  *outlines(): Generator<Body> { if (this.life.alive) yield swimmer(this.player, { player: true }); for (const n of this.crowd.list) if (n.gone <= 0) yield walker(n.body); yield* shoal(this.shoal); }
+  *outlines(): Generator<Body> { if (this.life.alive) yield swimmer(this.player, { player: true }); for (const n of this.crowd.list) if (n.gone <= 0 && !n.held) yield n.table ? scorpion(n, null) : walker(n.body); yield* shoal(this.shoal); }
   override get clasped() { const h = this.held; return [h?.fish, h?.walker?.body.position, h?.local?.fish, h?.local?.loner]; }
   get dangers() { return this.life.alive ? [this.threat(this.player.position, this.player.speed, 8 + this.life.length * 0.6)] : []; }
 
@@ -83,7 +83,7 @@ export class AnomalocarisLife extends Chapter {
     const { life, sea } = this, b = this.reach, ease = 1.05 - life.wear * 0.5; let hiding = false;
     for (const f of this.shoal.list) if (f.alive && inGrasp(b, f.x, f.y, f.z, ease)) { if (sheltered(sea.rocks, f.x, f.y, f.z, 1)) { hiding = true; continue; } this.held = { fish: f }; this.bitten(); return true; }
     for (const n of this.crowd.list) {
-      const q = n.body.position; if (n.gone > 0 || !inGrasp(b, q.x, q.y, q.z, ease * 1.3)) continue;
+      const q = n.body.position; if (n.gone > 0 || n.held || !inGrasp(b, q.x, q.y, q.z, ease * 1.3)) continue;
       if (n.soft) { this.held = { walker: n }; this.bitten(); return true; }
       life.blunt(); this.hit(); sea.sound.cue('crack'); sea.journal.learn('anomalocaris', 1); sea.journal.learn('anomalocaris', 2); sea.journal.learn('anomalocaris', 3); sea.hud.tip(n.body.anatomy === olenoides ? 'Hard shell. Your limb spines are bent, and will be slow and clumsy for a while. Only a pale, freshly moulted trilobite is soft enough.' : '<i>Sidneyia</i> is far too tough. Your limb spines are bent.', 6); return true;
     }

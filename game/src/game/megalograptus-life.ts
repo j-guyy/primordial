@@ -45,7 +45,7 @@ export class MegalograptusLife extends OhioLife {
   get view() { const p = this.player, scale = Math.pow(this.life.length / 8, 0.8) * 1.12; return { position: p.position, yaw: p.yaw, scale, steps: p.steps, weight: Math.min(1.3, Math.sqrt(p.size)), digging: p.digging, swimming: p.swimming }; }
   /** How fast it walks at this size, in cm/s, unhurt and with a hard shell. */
   *outlines(): Generator<Body> {
-    const p = this.player, m = this.other.mind; if (this.life.alive) yield walker(p, { player: true }); for (const s of this.scorpions) yield scorpion(s, p.position); yield hanging(m, this.sea.terrain.height(m.x, m.z) + m.h); yield* grazers(this.herd);
+    const p = this.player, m = this.other.mind; if (this.life.alive) yield walker(p, { player: true }); for (const s of this.scorpions) yield scorpion(s, p.position); yield hanging(m, this.sea.terrain.height(m.x, m.z) + m.h, { touches: this.under(m, p.position) }); yield* grazers(this.herd);
   }
   private get walk(): number { return megalograptus.walk * BRISK * Math.pow(this.player.size, 0.35); }
   private get claw(): Claw { const p = this.player; return { x: p.position.x, z: p.position.z, yaw: p.yaw, length: this.life.length, altitude: p.altitude }; }
@@ -175,7 +175,7 @@ export class MegalograptusLife extends OhioLife {
     const soft = life.soft > 0.15, wanted = playing && !sea.calm && alive && (life.hunted || life.wound > 0) && life.grace <= 0 && community.storm.push < 0.4, s = this.rival, len = RIVAL[life.stage], b = s.body;
     const q: Quarry = { x: me.x, z: me.z, altitude: player.altitude, length: L, speed, digging: player.digging > 0.5, hidden: this.hidden, soft, wanted }, { before, mood, d, strike } = this.stalk(dt, s, len, q, this.walk * 2 * 0.92, alive && player.altitude < 2 ? [player.lumps()] : []);
     // Between its visits the rival wanders. A soft or bleeding one draws it at once.
-    this.quiet = !wanted || mood !== 'roam' ? (soft ? this.quiet : 0) : this.quiet + dt; if (mood === 'roam' && wanted && this.quiet > (soft || life.wound > 0 ? 2 : 24)) { this.quiet = 0; s.mind.seek(me.x / b.size, me.z / b.size); }
+    this.quiet = !wanted || mood !== 'roam' ? (soft ? this.quiet : 0) : this.quiet + dt; if (mood === 'roam' && wanted && !this.hidden && this.quiet > (soft || life.wound > 0 ? 2 : 24)) { this.quiet = 0; s.hunger.lure(s.mind, me.x / b.size, me.z / b.size); }
     near.push({ id: 'megalograptus', x: b.position.x, y: b.position.y, z: b.position.z, length: len * 0.5 });
     if (playing && d < len * 1.6 + 14 && this.onScreen(b.position) && this.once('rival')) hud.tip(`Another <i>Megalograptus</i>, bigger than you. ${sea.calm ? 'In a calm sea it leaves you alone.' : 'It would eat a small one, or one that has just moulted.'}`, 6);
     if (before !== mood) {
@@ -190,7 +190,7 @@ export class MegalograptusLife extends OhioLife {
       if (g.kind !== 'kin') journal.learn('isotelus', 1); if (g.kind === 'soft' && this.once('soft')) hud.tip('A pale <i>Isotelus</i> beside its empty shell. It has just moulted, so it is soft and slow, and cannot roll up.', 7);
       if (g.kind === 'grown' && this.once('grown')) hud.tip('A grown <i>Isotelus</i>. Its shell is much too hard for you, but it turns up worms as it ploughs.', 6); if (g.kind === 'kin' && this.once('kin')) hud.tip('A young <i>Megalograptus</i>, smaller than you. It is food, if you can catch it.', 5);
     }
-    const m = other.mind, far = Math.hypot(m.x - me.x, m.z - me.z); if (alive && far > 110 + L * 8) this.join(me.yaw + (Math.random() - 0.5) * 2); m.update(dt, { x: me.x, z: me.z, length: L, walk: 6, hidden: true, rolled: false, wanted: false, visit: 2.6 }, (x, z) => this.above(x, z, m.length));
+    const m = other.mind, far = Math.hypot(m.x - me.x, m.z - me.z); if (alive && far > 110 + L * 8) this.join(me.yaw + (Math.random() - 0.5) * 2); this.angle(dt, m, { x: me.x, z: me.z, length: L, walk: 6, hidden: true, rolled: false, wanted: false, visit: 2.6 }, (x, z) => this.above(x, z, m.length));
     other.phase += dt * 1.6; other.tilt = damp(other.tilt, clamp(Math.hypot(m.vx, m.vz) / (m.length * 2.2), 0, 0.3), 2, dt); const way = Math.atan2(m.vx, m.vz); other.yaw += clamp(Math.atan2(Math.sin(way - other.yaw), Math.cos(way - other.yaw)), -0.5, 0.5) * dt; const mid = this.upright(this.kin, 0, m.x, sea.terrain.height(m.x, m.z) + m.h, m.z, m.length, other.yaw, other.tilt, other.phase, 1, 0);
     near.push({ id: 'treptoceras', x: m.x, y: mid - m.length * 0.4, z: m.z, length: m.length * 0.6 }); if (playing && far < 60 + L * 3 && this.onScreen(this.probe.set(m.x, mid, m.z))) { journal.learn('treptoceras', 1); if (this.once('hanger')) hud.tip('<i>Treptoceras</i> hangs in the water with its head down, looking for food as you do. It can jet away faster than you can reach.', 6); }
     community.near = near; const small = community.small; small.puff = sea.silt.puff; small.update(dt, { ...me, speed: this.claws.busy ? 0 : speed, digging: player.digging > 0.5, stealth: speed > this.walk * 1.3 ? 0.25 : 0.9 }, [{ x: b.position.x, z: b.position.z, length: len * 0.5 }], alive && player.altitude < 4, (x, y, z) => playing && this.onScreen(this.probe.set(x, y, z))); if (playing) this.met(small.news);

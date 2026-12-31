@@ -59,31 +59,31 @@ export const CHENGJIANG: Creature[] = [
   {
     id: 'yunnanozoon', name: 'Yunnanozoon', full: 'Yunnanozoon lividum', kind: 'Perhaps an early relative of the fish', size: '2 to 6 cm long', lengthCm: 5, ready: true,
     intro: 'A flat-sided swimmer with seven pairs of gill arches and a back cut into segments.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It probably drew in water and took its food out of it.', evidence: 'inferred', source: wiki('Yunnanozoon') }, { text: 'That it swam in swarms is our guess. It is one of the commoner fossils here.', evidence: 'guess' }],
+    lived: [{ text: 'It probably drew in water and took its food out of it.', evidence: 'inferred', source: wiki('Yunnanozoon') }, { text: 'That it swam in swarms is our guess. It is one of the commoner fossils here.', evidence: 'guess' }, { text: 'In the game a swarm sinks towards the mud where there is most to eat, and rests when it is full. That is our guess.', evidence: 'guess' }],
     known: [{ text: 'A study of 127 fossils in 2022 found cells like those of cartilage in the gill arches, and called it one of the oldest relatives of the animals with a backbone.', evidence: 'inferred', source: YUN }, { text: 'Not everyone agrees. Over the years it has been placed in several very different groups.', evidence: 'inferred', source: wiki('Yunnanozoon') }],
   },
   {
     id: 'isoxys', name: 'Isoxys', full: 'Isoxys auritus', kind: 'Early arthropod', size: 'The shield is about 1 to 3 cm long', lengthCm: 3, ready: true,
     intro: 'Two thin shells folded over its back, a spine at each end, and a pair of huge round eyes.', toObserve: FLED, toUnderstand: AGAIN,
-    lived: [{ text: 'With its big eyes and paddles, it was probably an active animal. Another kind of Isoxys from here had limbs made for seizing prey.', evidence: 'inferred', source: ISO }, { text: 'One study thinks this kind had too stiff a shell to live in open water, and sometimes crawled on the bottom.', evidence: 'inferred', source: ISO }, { text: 'That it hunts little fish is our guess.', evidence: 'guess' }],
+    lived: [{ text: 'With its big eyes and paddles, it was probably an active animal. Another kind of Isoxys from here had limbs made for seizing prey.', evidence: 'inferred', source: ISO }, { text: 'One study thinks this kind had too stiff a shell to live in open water, and sometimes crawled on the bottom.', evidence: 'inferred', source: ISO }, { text: 'That it hunts little fish is our guess.', evidence: 'guess' }, { text: 'The smaller ones here dart after Kunmingella when they are hungry. That this kind did so is our guess.', evidence: 'guess' }],
     known: [{ text: 'The shells were thin. Under them are eleven pairs of limbs with paddles.', evidence: 'fossil', source: wiki('Isoxys') }, { text: 'Kinds of Isoxys are found from China to Canada and Australia.', evidence: 'fossil', source: wiki('Isoxys') }],
   },
   {
     id: 'leanchoilia', name: 'Leanchoilia', full: 'Leanchoilia illecebrosa', kind: 'Great-appendage arthropod', size: 'A few centimetres. The best-known kind, from Canada, reaches about 5 cm', lengthCm: 3.5, ready: true,
     intro: 'Each of its two great front limbs ends in three long whips.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It probably felt for its food with the whips on its front limbs, and swam with the flaps on its legs.', evidence: 'inferred', source: wiki('Leanchoilia') }, { text: 'How it moves in the game is our guess.', evidence: 'guess' }],
+    lived: [{ text: 'It probably felt for its food with the whips on its front limbs, and swam with the flaps on its legs.', evidence: 'inferred', source: wiki('Leanchoilia') }, { text: 'How it moves in the game is our guess.', evidence: 'guess' }, { text: 'In the game it feels over the mud for scraps and snatches Kunmingella. What it caught is our guess.', evidence: 'guess' }],
     known: [{ text: 'In the layer packed with Haikouichthys, about four in a hundred fossils are this animal.', evidence: 'fossil', source: FISH_BED }, { text: 'It had two pairs of eyes.', evidence: 'fossil', source: wiki('Leanchoilia') }],
   },
   {
     id: 'eoredlichia', name: 'Eoredlichia', full: 'Eoredlichia intermedia', kind: 'Trilobite', size: 'Up to 12 cm long', lengthCm: 9, ready: true,
     intro: 'A big, hard-shelled trilobite with long cheek spines and eyes like crescent moons.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It walked over the mud on 21 pairs of legs, and could feel ahead with two long antennae.', evidence: 'inferred', source: wiki('Eoredlichia') }, { text: 'That its shell is too hard for Amplectobelua is our guess.', evidence: 'guess' }],
+    lived: [{ text: 'It walked over the mud on 21 pairs of legs, and could feel ahead with two long antennae.', evidence: 'inferred', source: wiki('Eoredlichia') }, { text: 'That its shell is too hard for Amplectobelua is our guess.', evidence: 'guess' }, { text: 'In the game it walks to rich mud to feed and digs at the worm Cricocosmia. That it ate worms is our guess, from trails left by other trilobites.', evidence: 'guess' }],
     known: [{ text: 'Fifteen rings make up its middle. We left off the long spine that a grown one carried on the ninth.', evidence: 'fossil', source: wiki('Eoredlichia') }, { text: 'It is one of the oldest trilobites whose legs and antennae are known.', evidence: 'fossil', source: wiki('Eoredlichia') }],
   },
   {
     id: 'kunmingella', name: 'Kunmingella', full: 'Kunmingella douvillei', kind: 'Bradoriid, a small arthropod with two shells', size: 'About 5 mm long', lengthCm: 0.5, ready: true,
     intro: 'The commonest animal here: a speck in two little shells, like a swimming seed.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It lived on or just above the mud. That it whirls up when disturbed is our guess.', evidence: 'guess' }, { text: 'Mothers carried 50 to 80 eggs on their last legs.', evidence: 'fossil', source: wiki('Kunmingella') }],
+    lived: [{ text: 'It lived on or just above the mud. That it whirls up when disturbed is our guess.', evidence: 'guess' }, { text: 'Mothers carried 50 to 80 eggs on their last legs.', evidence: 'fossil', source: wiki('Kunmingella') }, { text: 'Here many animals eat it, and it feeds where the mud is rich. Both are our guess.', evidence: 'guess' }],
     known: [{ text: 'About one in four of 18,406 fossils counted from this mud is a Kunmingella.', evidence: 'fossil', source: COUNT }, { text: 'Its close relatives here have limbs preserved in three dimensions, seen with X-rays.', evidence: 'fossil', source: BRAD }],
   },
   {
