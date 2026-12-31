@@ -26,10 +26,10 @@ export class Hud {
   danger = 0;
   threat(angle: number, level: number): void { this.danger = level; const v = level.toFixed(2), a = angle.toFixed(2); this.set('threat', 'o', v, (e) => (e.style.opacity = v)); if (level > 0) this.set('threat', 'a', a, (e) => (e.style.transform = `rotate(${a}rad)`)); }
 
-  /** Points to the nearest meal, for a player who is still finding out what to eat, or to what the last chapter is about. Null hides it. */
-  scent(angle: number | null, label = 'Food'): void { if (angle !== null) this.text('scentof', label); this.flag('scent', 'show', angle !== null); if (angle !== null) this.set('scent', 'a', angle.toFixed(2), (e) => { e.style.setProperty('--turn', `${angle.toFixed(2)}rad`); e.style.setProperty('--in', `${28 + Math.abs(Math.sin(angle)) * 16}px`); }); }
-  /** Which way the river is, in a sea that has one. */
-  river(angle: number | null): void { this.set('river', 'h', String(angle === null), (e) => { e.hidden = angle === null; }); if (angle !== null) this.set('river', 'a', angle.toFixed(2), (e) => e.style.setProperty('--turn', `${angle.toFixed(2)}rad`)); }
+  /** Points to the nearest meal, for a player who is still finding out what to eat, to what the last chapter is about, or with `flee` the way out of water that harms it. Null hides it. */
+  scent(angle: number | null, label = 'Food', flee = false): void { if (angle !== null) { this.text('scentof', label); this.flag('scent', 'flee', flee); } this.flag('scent', 'show', angle !== null); if (angle !== null) this.set('scent', 'a', angle.toFixed(2), (e) => { e.style.setProperty('--turn', `${angle.toFixed(2)}rad`); e.style.setProperty('--in', `${47 + Math.abs(Math.sin(angle)) * 16}px`); }); }
+  /** The pointer in the corner: which way the river is, in a sea that has one, or another place to make for. */
+  river(angle: number | null, label = 'River', flee = false): void { this.text('way', label); this.flag('river', 'flee', flee); this.set('river', 'h', String(angle === null), (e) => { e.hidden = angle === null; }); if (angle !== null) this.set('river', 'a', angle.toFixed(2), (e) => e.style.setProperty('--turn', `${angle.toFixed(2)}rad`)); }
 
   /** Drops messages that belonged to the animal played before. */
   clear(): void { this.queue.length = 0; this.lesson = ''; this.toastLeft = 0; this.tipUntil = 0; this.flag('toast', 'show', false); this.flag('tip', 'show', false); this.last.delete('tiph'); this.threat(0, 0); this.scent(null); }

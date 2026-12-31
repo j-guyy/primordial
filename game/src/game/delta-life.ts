@@ -18,6 +18,8 @@ import { $ } from '../ui/hud.ts';
 import type { Body } from '../world/apart.ts';
 import { stalker, swimmer } from '../world/bodies.ts';
 
+/** Up to this many cm above the mud, the river's water has lost most of its harm. */
+const LOW = 5;
 const GUESS = '<p class="proof"><b class="guess">Our guess</b></p>';
 const NAMES: Record<string, string> = { isoxys: '<i>Isoxys</i>', amplectobelua: 'a big <i>Amplectobelua</i>' };
 const CAUGHT: Record<string, [string, string]> = {
@@ -66,25 +68,39 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
   protected roll = 0; protected effort(): number { const p = this.player; return p.dashing ? 1.2 : 0.4 + clamp(p.speed / (p.fins.cruise * Math.sqrt(p.size))) * 0.5; }
 
   update(dt: number): void {
-    const { life, player, sea } = this, { controls, hud, community: C } = sea, F = C.flood, playing = controls.enabled, was = F.phase; if (playing) life.update(dt); this.far(); player.size = life.length / this.full;
+    const { life, player, sea } = this, { controls, community: C } = sea, F = C.flood, playing = controls.enabled, was = F.phase; if (playing) life.update(dt); this.far(); player.size = life.length / this.full;
     F.update(dt, playing && life.alive && (life.eaten > 3 || life.stage > 0)); if (F.phase !== was) this.flooded(F.phase);
     const p = player.position; if (life.alive) { let want = this.steer(dt, playing); if (this.seized) want = { x: 0, z: 0, up: 0, dash: false }; player.update(dt, want, this.shore); if (this.seized) this.struggle(dt, playing); p.x += F.murk * (1 - dimness(p.x)) * 1.6 * dt; } else p.y = Math.max(p.y - dt * 3, sea.terrain.height(p.x, p.z) + life.length * 0.06);
     const floor = sea.terrain.height(p.x, p.z), above = p.y - floor, fresh = F.at(p.x, above), stale = staleness(p.x, above);
     if (playing && life.alive && this.frail && !sea.calm && this.breath.update(dt, fresh, stale, this.sheltered)) this.choke(fresh > stale); if (sea.calm) this.breath.level = 1;
-    if (playing && life.alive && this.frail) { if (this.breath.level < 0.5 && this.breath.falling && this.once('weak')) hud.tip(fresh > stale ? this.refuge : 'There is little oxygen near the mud out here. Go back towards the river.', 6); if (this.breath.level > 0.95) this.told.delete('weak'); }
-    this.live(dt, playing); this.hunt(dt, playing); this.last.copy(p); this.draw(); this.show(dt, playing, fresh, stale);
+    if (playing && life.alive && this.frail) { if (this.breath.level < 0.5 && this.breath.falling && this.once('weak')) sea.sound.cue('danger'); if (this.breath.level > 0.95) this.told.delete('weak'); }
+    this.flee(playing && life.alive && !sea.calm, stale); this.live(dt, playing); this.hunt(dt, playing); this.last.copy(p); this.draw(); this.show(dt, playing, fresh, stale, above);
     if (this.finish > 0 && (this.finish -= dt) <= 0 && life.alive) this.adult();
   }
   protected draw(): void { const { life, player: q } = this; this.art.set(0, q.position, life.length, q.yaw, q.pitch, q.phase, life.alive ? this.effort() : 0.03, this.act, clamp(q.turn * 0.06, -0.3, 0.3), this.roll - clamp(q.turn * 0.07, -0.35, 0.35)); }
 
-  protected refuge = 'The river water is too fresh for you. Swim away from the river, to the dim side, or stay right down on the mud.';
+  /** Which way out of the water it is in, if that harms it or soon will. */
+  protected wayOut(stale: number): { way: number; label: string } | null {
+    if (!this.frail || this.sheltered > 0.6) return null; if (this.sea.community.flood.risky(this.player.position.x)) return { way: -this.river, label: 'Salt water' }; return stale > 0.2 ? { way: this.river, label: 'More oxygen' } : null;
+  }
+  private flee(able: boolean, stale: number): void {
+    const was = this.haven, F = this.sea.community.flood; this.haven = able ? this.wayOut(stale) : null;
+    if (able && this.frail && was && was.way !== this.river && !this.haven && this.sheltered <= 0.6 && (F.phase === 'ceiling' || F.phase === 'rain')) this.sea.hud.tip('The water is salty enough here. Wait until the flood has passed.', 5);
+  }
+  /** What to do about it, for as long as the arrow shows. */
+  protected rescue(above: number): string {
+    if (this.haven!.way === this.river) return `There is little oxygen near the mud out here. ${this.crawls ? 'Follow' : `Hold ${key('Space', this.buttons.swim)} to go up, and follow`} the blue arrow back towards the river.`;
+    if (this.sea.community.flood.phase === 'ceiling') return 'The water here will soon be too fresh for you. Follow the blue arrow to salt water.';
+    return above > LOW ? `Hold ${key('E', this.buttons.dig)} to go down: the water is saltier near the mud. Then follow the blue arrow.` : 'Good, it is saltier down here. Stay low and follow the blue arrow to salt water.';
+  }
   /** Told at each step of a flood. */
   private flooded(phase: Wave): void {
     const { hud, sound, community: C, controls, terrain } = this.sea; if (phase === 'clearing') { C.swept.clear(); C.small.pasture.renew(); terrain.bury(0.15); this.renewed(); } if (!controls.enabled || !this.life.alive) return;
-    if (phase === 'ceiling') { sound.cue('danger'); hud.tip(this.warning, 8); } if (phase === 'rain') hud.tip(this.raining, 6); if (phase === 'clearing') hud.tip(this.after_, 7);
+    if (phase === 'ceiling') { sound.cue('danger'); hud.tip(C.flood.risky(this.player.position.x) ? this.warning : this.spared, 6); } if (phase === 'rain' && this.raining) hud.tip(this.raining, 6); if (phase === 'clearing') hud.tip(this.after_, 7);
   }
-  protected warning = 'The light is turning brown. The river is in flood, and its water is spreading overhead. It will be too fresh for you near the river.';
-  protected raining = 'Now the mud comes down. Fresh water harms you near the river, and most of all higher up.';
+  protected warning = 'The river is in flood, and its brown, fresh water is spreading overhead. It will harm you here. Follow the blue arrow to salt water.';
+  protected spared = 'The river is in flood, and its brown, fresh water is spreading overhead. You are far enough from the river here. Stay until it has passed.';
+  /** Said as the mud starts to fall, if the arrow and its advice do not say it all. */ protected raining = '';
   protected after_ = 'The flood is over. It has brought new food.';
   /** New mud and new food lie everywhere. */ protected renewed(): void { /* for those that feed on it */ }
 
@@ -191,13 +207,13 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
 
   /** What the gauge under the growth bar shows: how well it bears the water, or how hungry it is. */
   protected gauge(): { label: string; level: number; show: boolean } { return { label: 'Strength', level: this.breath.level, show: this.breath.level < 0.985 }; }
-  private show(dt: number, playing: boolean, fresh: number, stale: number): void {
+  private show(dt: number, playing: boolean, fresh: number, stale: number, above: number): void {
     const { life, player, sea: { hud } } = this, g = this.gauge(), label = $('energy').firstChild!; if (label.nodeValue !== g.label) label.nodeValue = g.label;
     hud.text('stage', `${life.now.name}, ${life.length < 10 ? life.length.toFixed(1) : life.length.toFixed(0)} cm`); hud.bar('growth', life.moulting > 0 ? life.moulting : life.adult ? life.goal : clamp((life.food + this.part) / life.now.food)); hud.flag('growbar', 'ready', life.ready && this.moults);
     hud.flag('energy', 'show', playing && g.show); hud.flag('energy', 'low', g.level < 0.35); hud.bar('fuel', g.level); hud.flag('moult', 'show', this.moults);
-    const harm = this.frail && fresh * (1 - this.sheltered) > 0.18, thin = this.frail && stale > 0.3, bad = harm || thin || life.wound > 0 || life.soft > 0.15, text = life.moulting > 0 ? 'Shedding your skin' : harm ? 'Water too fresh' : thin ? 'Little oxygen here' : this.hidden ? this.state || 'Hidden' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * 45)} s` : life.soft > 0 ? `Soft skin: ${Math.ceil(life.soft * 25)} s` : this.state || (life.ready && this.moults ? 'Ready to moult' : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`);
+    const harm = this.frail && fresh * (1 - this.sheltered) > 0.18, thin = this.frail && stale > 0.3, bad = harm || thin || life.wound > 0 || life.soft > 0.15, text = life.moulting > 0 ? 'Shedding your skin' : harm ? (above > LOW || this.crawls ? 'Water too fresh' : 'A little too fresh') : thin ? 'Little oxygen here' : this.hidden ? this.state || 'Hidden' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * 45)} s` : life.soft > 0 ? `Soft skin: ${Math.ceil(life.soft * 25)} s` : this.state || (life.ready && this.moults ? 'Ready to moult' : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`);
     hud.text('state', text); hud.flag('state', 'bad', bad && !(this.hidden && !harm)); hud.flag('state', 'good', this.hidden && !harm); hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98);
-    if (!playing) return; hud.tip(life.alive ? this.advice(hud.danger) : ''); hud.update(dt);
+    if (!playing) return; hud.tip(!life.alive ? '' : this.haven && hud.danger < 0.3 ? this.rescue(above) : this.advice(hud.danger)); hud.update(dt);
   }
   protected readonly moults: boolean = false;
   override swept(dt: number, x: number, z: number, speed: number, time: number): void { super.swept(dt, x, z, speed, time); this.draw(); }

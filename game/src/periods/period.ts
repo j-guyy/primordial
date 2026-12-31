@@ -40,7 +40,9 @@ export interface Period {
   size?(length: number): string;
   /** For animals so small that the way down goes on, past a fingertip and a grain of sand: the animal to show there. */
   tiny?(id: string, stage: number): Flock;
-  kinds: Record<string, Kind>; first: string; creatures: Creature[];
+  kinds: Record<string, Kind>;
+  /** Animals without a life of their own to live here, that can be played freely once they are fully understood. */ sandbox?: Record<string, Kind>;
+  first: string; creatures: Creature[];
   /** Animals that lived elsewhere in the same period, for cards of their own. */
   faraway?: FarCard[];
   /** Whether anything here hunts the player, so that a calm sea makes a difference. */

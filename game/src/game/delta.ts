@@ -38,6 +38,8 @@ export class Ambush {
 
 export type Wave = 'calm' | 'ceiling' | 'rain' | 'clearing';
 export const CEILING = 13, RAIN = 21, CLEARING = 11;
+/** How much of the river's water gets this far, 0 to 1, and how much of it does no harm. */
+const reach = (x: number): number => 1 - smooth(-60, 210, x); export const BEARABLE = 0.1;
 /** A flood of the river. First fresh brown water spreads out overhead, then its mud rains down, and then the water clears. */
 export class Flood {
   phase: Wave = 'calm'; clock = 0; wait: number; passed = 0; /** 0 to 1: the brown ceiling, the falling mud, how fresh the water near the river is, and how loud it is. */ cover = 0; murk = 0; fresh = 0; roar = 0; onPhase: (p: Wave) => void = () => {}; private rand: () => number;
@@ -52,7 +54,9 @@ export class Flood {
     this.cover = ease(this.cover, p === 'ceiling' ? smooth(0, CEILING * 0.8, this.clock) : p === 'rain' ? 1 : 0, p === 'clearing' ? 0.45 : 1.6); this.murk = ease(this.murk, p === 'rain' ? 1 : 0, p === 'rain' ? 0.5 : 0.35); this.fresh = ease(this.fresh, p === 'rain' ? 1 : 0, 0.7); this.roar = ease(this.roar, p === 'ceiling' ? 0.3 : p === 'rain' ? 0.6 : 0, 1);
   }
   /** How fresh the water is at a place. Fresh water floats, so it is weaker close to the mud, and it hardly reaches the dim half. */
-  at(x: number, above: number): number { return this.fresh * (1 - smooth(-60, 210, x)) * (0.3 + 0.7 * smooth(1, 14, above)); }
+  at(x: number, above: number): number { return this.fresh * reach(x) * (0.3 + 0.7 * smooth(1, 14, above)); }
+  /** Whether the water at this distance from the river harms at some height, now or later in this flood. */
+  risky(x: number): boolean { return (this.phase === 'ceiling' || this.phase === 'rain' ? 1 : this.fresh) * reach(x) > BEARABLE; }
 }
 
 /** Seconds that a body can stand fully fresh water and water without oxygen, and how fast it recovers. */
@@ -60,7 +64,7 @@ export const STANDS = { fresh: 17, stale: 34 }, RECOVER = 7;
 export class Breath {
   level = 1; falling = false;
   /** `spared` is the share of the harm that is kept off, by being dug in. True at the moment it runs out. */
-  update(dt: number, fresh: number, stale: number, spared = 0): boolean { const loss = (fresh / STANDS.fresh + stale / STANDS.stale) * (1 - spared), was = this.level; this.falling = loss > 0.006; this.level = clamp(this.level + (this.falling ? -loss : 1 / RECOVER) * dt); return was > 0 && this.level <= 0; }
+  update(dt: number, fresh: number, stale: number, spared = 0): boolean { const loss = (fresh / STANDS.fresh + stale / STANDS.stale) * (1 - spared), was = this.level; this.falling = loss > BEARABLE / STANDS.fresh; this.level = clamp(this.level + (this.falling ? -loss : 1 / RECOVER) * dt); return was > 0 && this.level <= 0; }
 }
 
 /** Mud that has been swept clean, in squares. A flood lays down new mud, and then there is food everywhere again. */

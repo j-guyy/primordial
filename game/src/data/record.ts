@@ -8,16 +8,16 @@ import { ORSTEN } from './orsten.ts';
 import { PLACES } from './places.ts';
 import { QUJING } from './qujing.ts';
 
-/** One place in the Fossil Record: everything that lived there, and which of it can be played. Kept apart from the levels, so that the title knows it without loading one. */
-export interface Shelf { place: string; creatures: Creature[]; players: string[] }
+/** One place in the Fossil Record: everything that lived there, which of it can be lived as, and which can be played freely once it is fully understood. Kept apart from the levels, so that the title knows it without loading one. */
+export interface Shelf { place: string; creatures: Creature[]; players: string[]; free: string[] }
 /** Oldest first. A new place needs a line here. */
 export const SHELVES: Shelf[] = [
-  { place: 'chengjiang', creatures: CHENGJIANG, players: ['haikouichthys', 'fuxianhuia', 'amplectobelua'] },
-  { place: 'burgess', creatures: BURGESS_SHALE, players: ['olenoides', 'pikaia', 'anomalocaris'] },
-  { place: 'orsten', creatures: ORSTEN, players: ['henningsmoenicaris', 'rehbachiella', 'agnostus'] },
-  { place: 'fezouata', creatures: FEZOUATA, players: ['aegirocassis', 'ampyx', 'carcinosoma'] },
-  { place: 'ohio', creatures: OHIO, players: ['isotelus', 'treptoceras', 'megalograptus'] },
-  { place: 'qujing', creatures: QUJING, players: ['entelognathus'] },
+  { place: 'chengjiang', creatures: CHENGJIANG, players: ['haikouichthys', 'fuxianhuia', 'amplectobelua'], free: ['omnidens'] },
+  { place: 'burgess', creatures: BURGESS_SHALE, players: ['olenoides', 'pikaia', 'anomalocaris'], free: ['cambroraster', 'sidneyia', 'hallucigenia'] },
+  { place: 'orsten', creatures: ORSTEN, players: ['henningsmoenicaris', 'rehbachiella', 'agnostus'], free: [] },
+  { place: 'fezouata', creatures: FEZOUATA, players: ['aegirocassis', 'ampyx', 'carcinosoma'], free: [] },
+  { place: 'ohio', creatures: OHIO, players: ['isotelus', 'treptoceras', 'megalograptus'], free: ['endocerid'] },
+  { place: 'qujing', creatures: QUJING, players: ['entelognathus'], free: [] },
 ];
 /** Animals of other seas that no place here holds. Ohio's own cards also tell of Aegirocassis, which can be met in Morocco. */
 export const FAR = FARAWAY.filter((c) => c.id !== 'farAegirocassis');
