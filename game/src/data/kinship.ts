@@ -122,6 +122,7 @@ export const KIN: Record<string, Placed> = {
   spinyfish: { from: 'jawedfish', unsure: 'Most now count the spiny fish among the first relatives of the sharks, but those of this bay are known only from scraps.' }, kuantitrilobite: { from: 'trilobites' }, kuantibrachiopod: { from: 'lampshells' }, kuanticoral: { from: 'corals' },
   // The lagoon at Passage Gulf
   eurypterus: { from: 'spiderkin' }, acutiramus: { from: 'spiderkin' }, dolichopterus: { from: 'spiderkin' }, proscorpius: { from: 'spiderkin' }, diploaspis: { from: 'spiderkin', unsure: 'It belongs to the chasmataspidids. Whether they are one group, and how close it stands to the sea scorpions, is still argued about.' },
+  leperditia: { from: 'crustaceans', unsure: 'Long counted among the seed shrimps. Its soft parts are hardly known, and those who studied its group call them only arthropods.' },
   ceratiocaris: { from: 'crustaceans', unsure: 'Most place it near the first relatives of the mantis shrimps and crabs, but its soft parts are poorly known.' }, naraoia: { from: 'trilobitelike' },
   mound: { from: 'bacteria', unsure: 'Mounds like these are built by mats of many microbes, mostly bacteria. Which ones lived here is not known.' }, cooksonia: { from: 'plants', unsure: 'It is one of the first plants with stalks that fork. Plants under this name may not all be closely related.' },
 };
