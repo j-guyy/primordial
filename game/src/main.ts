@@ -52,7 +52,7 @@ const HARD = 'primordial.mode';
 function chooseMode(): void {
   let saved: string | null = null; try { saved = localStorage.getItem(HARD); } catch { /* storage can be blocked */ }
   const asked = params.get('mode'), box = $('mode'), ids = Object.keys(MODES) as ModeId[]; box.querySelector('div')!.innerHTML = ids.map((id) => `<button data-id="${id}">${MODES[id].name}</button>`).join('');
-  const pick = (id: ModeId) => { setMode(id); for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.id === id)); box.querySelector('p')!.textContent = MODES[id].blurb; $('harder').textContent = `Difficulty: ${MODES[id].name.toLowerCase()}`; };
+  const pick = (id: ModeId) => { setMode(id); for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.id === id)); box.querySelector('p')!.textContent = MODES[id].blurb; $('harder').textContent = `Difficulty: ${MODES[id].name.toLowerCase()}`; $('harderis').textContent = MODES[id].blurb; };
   const change = (id: ModeId) => { pick(id); try { localStorage.setItem(HARD, id); } catch { /* it still holds for this visit */ } };
   pick(isMode(asked) ? asked : isMode(saved) ? saved : 'medium');
   box.onclick = (e) => { const id = (e.target as HTMLElement).closest('button')?.dataset.id; if (isMode(id)) change(id); };
@@ -60,6 +60,16 @@ function chooseMode(): void {
 }
 
 const load = (): { life?: any; lives?: any; journal?: any; animal?: string; animals?: any; period?: string; fossils?: any; calm?: boolean; seen?: unknown } => { try { const v = JSON.parse(localStorage.getItem(SAVE) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+
+/** The controls as the pause menu lists them: keys on a computer, and on a phone what each button does. */
+function menuKeys(verb: string, c: Chapter<any>): string {
+  const line = (k: string, does: string) => `<span><b>${k}</b> ${does}</span>`; if (!phone) return $('help').innerHTML.replace('hide this', 'hide all words');
+  const button: Record<string, string> = { Shift: c.buttons.dash, Space: c.buttons.swim, E: c.buttons.dig, F: c.buttons.action };
+  return line('Left circle', verb) + line('Drag', 'look around') + c.keys.split(', ').map((k) => { const i = k.indexOf(' '), b = button[k.slice(0, i)], does = k.slice(i + 1); return b && b.toLowerCase() !== does.toLowerCase() ? line(b, does) : ''; }).join('');
+}
+
+/** While one of these is on the page, Escape means something else than going back to the globe. */
+const BUSY = ['playing', 'exploring', 'descent', 'falling', 'shrinking', 'crossing', 'touring', 'passage', 'paused', 'collecting', 'reading'];
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const progress = async (text: string, part: number) => { $('status').textContent = text; $('bar').style.width = `${part * 100}%`; await breathe(); await breathe(); };
@@ -173,7 +183,7 @@ async function main(): Promise<void> {
     else if (!c.life.alive) c.begin(); else { controls.reset(c.view.yaw); community.gather(c.view.position.x, c.view.position.z, c.roam.near, c.roam.far, c.roam.edge); }
     const own = (c as any).art; if (own instanceof Flock) own.exact.add(0); play = c; resize(); steps = c.view.steps; for (const x of made.values()) x.root.visible = x === c; document.body.classList.remove('card'); document.body.classList.toggle('free', c.free); hud.clear();
     hud.flag('energy', 'show', false); hud.flag('moult', 'show', false);
-    $('help').innerHTML = [`W-A-S-D ${KINDS[id].verb}`, ...c.keys.split(', '), 'C creatures', 'P pause', 'Drag look', 'Scroll zoom', 'H hide this'].map((k) => { const i = k.indexOf(' '); return `<span><b>${k.slice(0, i).replace(/-/g, ' ')}</b> ${k.slice(i + 1)}</span>`; }).join(''); $('menukeys').innerHTML = $('help').innerHTML;
+    $('help').innerHTML = [`W-A-S-D ${KINDS[id].verb}`, ...c.keys.split(', '), 'C creatures', 'P pause', 'Drag look', 'Scroll zoom', 'H hide this'].map((k) => { const i = k.indexOf(' '); return `<span><b>${k.slice(0, i).replace(/-/g, ' ')}</b> ${k.slice(i + 1)}</span>`; }).join(''); $('menukeys').innerHTML = menuKeys(KINDS[id].verb, c);
     for (const [el, label] of [['swim', c.buttons.swim], ['dig', c.buttons.dig], ['moult', c.buttons.action], ['dash', c.buttons.dash]]) { $(el).textContent = label; $(el).hidden = !label; }
     canvas.setAttribute('aria-label', `${CREATURES.find((x) => x.id === id)!.name} in ${period.sea}`); describe();
   };
@@ -201,7 +211,7 @@ async function main(): Promise<void> {
   guide.onPlay = (id) => { if (!may(id) || ending?.running) return; store(); guide.toggle(false); choose(id); if (document.body.classList.contains('playing')) enter(); };
   guide.onShow = (id) => studio.show(id);
   if (journal.met > 0) $('fresh').hidden = false;
-  let sure = false; $('fresh').onclick = () => { if (!sure) { sure = true; $('fresh').textContent = 'Erase every life and the database?'; return; } try { localStorage.removeItem(SAVE); localStorage.removeItem(BEGUN); } catch { /* nothing was stored */ } location.reload(); };
+  let sure = false; const wipe = $('fresh'); wipe.onblur = () => { sure = false; wipe.classList.remove('sure'); wipe.textContent = 'Erase progress'; }; wipe.onclick = () => { if (!sure) { sure = true; wipe.classList.add('sure'); wipe.textContent = `${phone ? 'Tap' : 'Click'} again to erase every life`; return; } try { localStorage.removeItem(SAVE); localStorage.removeItem(BEGUN); } catch { /* nothing was stored */ } location.reload(); };
 
   $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
   // Coming back to the page finds the sea as it was left, and closing it loses nothing.
@@ -251,6 +261,9 @@ async function main(): Promise<void> {
   camera.position.set(3, 2, 3); tick(1 / 60);
   if (title) title.hold = true; await renderer.compileAsync(scene, camera); view.render(); if (title) title.hold = false;
   await progress('', 1); document.body.classList.add('ready');
+  // With the keyboard, Enter starts at once and Escape goes back to the globe.
+  if ([document.body, canvas].includes(document.activeElement as HTMLElement)) $('start').focus({ preventScroll: true });
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && !BUSY.some((c) => document.body.classList.contains(c)) && !record.open && !guide.open && !ending?.running) $('back').click(); }, true);
   let diving = false; const dive = async () => { diving = true; sound.start(); await descent.prepare(period.place).catch(() => { /* play says so */ }); space(true); await descent.play(period.place); if (period.tiny) { const l = play.life; await shrink.prepare(period.tiny(play.id, l.stage), l.now.length / 10, PLACES[period.place].water); await shrink.play(); } title?.close(); space(false); flown = true; seen.add(period.place); store(); sound.wind(0); controls.sink = 1; diving = false; };
   const enter = () => { document.body.classList.add('playing'); controls.enabled = true; const m = play.life.eaten < 2 ? play.forage() : null, p = play.player.position; if (m) controls.turnTo(Math.atan2(m.x - p.x, m.z - p.z)); journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };
   $('start').onclick = async () => { if (diving || descent.busy) return; const l = play.life; if (from) { sound.start(); await cross(); flown = false; seen.delete(period.place); l.grace = Math.max(l.grace, 8); await dive(); document.body.classList.remove('crossing'); } else if (!flown && (!seen.has(period.place) || !(l.stage > 0 || l.eaten > 0))) { await dive(); l.grace = Math.max(l.grace, 8); } else if (title?.showing) { diving = true; await descent.wash(period.place); title.close(); space(false); diving = false; } enter(); }; // nothing bites while the camera sinks
