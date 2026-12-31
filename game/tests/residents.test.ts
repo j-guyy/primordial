@@ -20,8 +20,9 @@ const alone = (w: ReturnType<typeof sea>) => { const b = w.r.bugs[0]; w.r.bugs.f
 test('Flexicalymene rolls up when the player comes close, and opens again when left alone', () => {
   for (let s = 1; s < 6; s++) { const w = sea(s), b = alone(w), n = run(w, 1, (t) => { w.me.speed = 8; w.me.yaw = 0; w.me.z = t * 5; }); assert.ok(n.rolled >= 1 && b.ball && b.act > 0.9); w.me.speed = 0; w.me.z = -12; const m = run(w, 9); assert.ok(m.opened >= 1 && !b.ball && b.act < 0.2, `seed ${s}`); }
 });
-test('a rolled-up one is knocked along, stays out of the player and comes to rest', () => {
-  const w = sea(3), b = alone(w); run(w, 3, (t) => { w.me.yaw = 0; w.me.speed = 8; w.me.z = t * 8; }); assert.ok(b.z > w.me.z + 4 && b.z < 60, `${b.z}`); w.me.speed = 0; const a = b.z; run(w, 6); assert.ok(Math.abs(b.z - a) < 12 && Math.hypot(b.vx, b.vz) < 0.1);
+test('a rolled-up one is knocked along, slips off to one side, stays out of the player and comes to rest', () => {
+  const w = sea(3), b = alone(w); run(w, 3, (t) => { w.me.yaw = 0; w.me.speed = 8; w.me.z = t * 8; }); assert.ok(b.z > 12 && b.z < 60 && Math.abs(b.x) > w.me.length * 0.3, `${b.x} ${b.z}`); // not carried along on its nose for ever
+  w.me.speed = 0; const a = b.z; run(w, 6); assert.ok(Math.abs(b.z - a) < 12 && Math.hypot(b.vx, b.vz) < 0.1);
 });
 test('it rolls up for a hunter as well', () => { const w = sea(4), b = alone(w); w.me.z = -60; run(w, 1, undefined, [{ x: 0, z: 20, length: 25 }]); assert.ok(b.ball); });
 test('living shells snap shut and hop when walked up to, then open again', () => {

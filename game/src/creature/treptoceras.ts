@@ -15,7 +15,7 @@ export const ARMS = 0.24;
 export function treptoceras(k: Kit, giant = false): Kit {
   // The giant is plain: no colour pattern is known for it, and what lived on its shell is left as pale patches.
   const tan: P3 = giant ? [0.4, 0.37, 0.29] : [0.62, 0.5, 0.33], brown: P3 = giant ? [0.24, 0.21, 0.16] : [0.2, 0.1, 0.055], pale: P3 = giant ? [0.6, 0.56, 0.46] : [0.78, 0.7, 0.54], flesh: P3 = giant ? [0.36, 0.2, 0.19] : [0.5, 0.24, 0.17], dark: P3 = giant ? [0.17, 0.08, 0.09] : [0.26, 0.09, 0.08], r = (t: number) => WIDE * lerp(0.05, 1, t);
-  const steps = Math.round(170 * k.detail), sides = Math.round(42 * k.detail), growth = (u: number) => Math.sin(u * 165 + 2.2 * Math.sin(u * 23)); // growth lines, some close together and some apart
+  const steps = Math.round(170 * k.detail), sides = Math.round(42 * k.detail), growth = (u: number) => smooth(1, 0.96, u) * Math.sin(u * 165 + 2.2 * Math.sin(u * 23)); // growth lines, some close together and some apart
   k.surface(steps, sides, (u, v) => { const a = v * Math.PI * 2, R = r(u) * (1 + 0.007 * growth(u)); return [Math.sin(a) * R, Math.cos(a) * R * 0.96, u - 0.5]; }, { color: (u, v) => {
     const a = v * Math.PI * 2, band = giant ? 0.55 * smooth(0.45, 0.8, noise2(u * 9, Math.sin(a) * 1.4 + 4, 11)) : smooth(0.15, 0.7, Math.sin(a * 7 + 0.5)) * smooth(-0.75, 0.1, Math.cos(a)), line = Math.max(0, -growth(u)) * 0.17, wear = noise2(u * 16, v * 9, 3);
     return mix3(mix3(mix3(pale, tan, smooth(-0.4, 0.7, Math.cos(a))), brown, band * 0.86), brown, line + 0.3 * smooth(0.62, 0.9, wear)); } });
@@ -23,7 +23,8 @@ export function treptoceras(k: Kit, giant = false): Kit {
   k.surface(6, sides, (u, v) => { const a = v * Math.PI * 2, R = r(1) * (1 - 0.1 * u); return [Math.sin(a) * R, Math.cos(a) * R * 0.96, MOUTH - 0.05 * u]; }, { color: brown });
   k.guess(() => {
   k.ball([0, 0, MOUTH + 0.005], [WIDE * 0.86, WIDE * 0.82, 0.055], { color: (u, v) => mix3(flesh, dark, 0.5 * noise2(u * 14, v * 18, 5)), thin: 0.2 }, 18, 26);
-  both((s) => { k.ball([s * WIDE * 0.78, 0.004, MOUTH + 0.022], [0.015, 0.019, 0.019], { color: pale }, 10, 14); k.ball([s * WIDE * 0.98, 0.004, MOUTH + 0.024], [0.0085, 0.013, 0.013], { color: [0.015, 0.012, 0.012] }, 10, 12); });
+  both((s) => { k.ball([s * WIDE * 0.78, 0.004, MOUTH + 0.022], [0.015, 0.0185, 0.0185], { color: mix3(flesh, dark, 0.45) }, 12, 16); k.ball([s * (WIDE * 0.78 + 0.0055), 0.004, MOUTH + 0.0225], [0.0112, 0.0135, 0.0135], { color: (u, v) => mix3([0.42, 0.27, 0.1], dark, 0.35 + 0.35 * Math.sin(v * 60)) }, 12, 20); k.ball([s * (WIDE * 0.78 + 0.0105), 0.004, MOUTH + 0.023], [0.0078, 0.0075, 0.009], { color: [0.015, 0.012, 0.012] }, 10, 12); });
+  // Its eyes: a dull iris round a dark pupil, set in a fleshy cup.
   // The funnel it squirts water from, under the head.
   k.tube([[0, -WIDE * 0.62, MOUTH - 0.012], [0, -WIDE * 0.92, MOUTH + 0.02], [0, -WIDE * 0.98, MOUTH + 0.05]], (t) => lerp(0.02, 0.012, t), { color: mix3(flesh, pale, 0.35), thin: 0.3 }, 8, 12);
   for (let i = 0; i < TREPTOCERAS.arms.value; i++) {
