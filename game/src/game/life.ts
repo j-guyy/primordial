@@ -43,7 +43,7 @@ export const MEGALOGRAPTUS_STAGES: Stage[] = [
   { name: 'Very young', length: 10, food: 3 },
   { name: 'Young', length: 18, food: 5 },
   { name: 'Growing', length: 28, food: 8 },
-  { name: 'Nearly grown', length: 39, food: 8 },
+  { name: 'Nearly grown', length: 39, food: 9 },
   { name: 'Adult', length: 50, food: 0 },
 ];
 export const SOFT_TIME = 25, /** Those that have nothing to do but hide while they are soft: shorter, and every meal in that time takes off a good part of what is left. */ SOFT_HIDER = 15, SOFT_MEAL = 0.3, /** The same for a wound of a trilobite. */ WOUND_MEAL = 0.2, WOUND_TIME = 45, MOULT_TIME = 3, GRACE = 5;
