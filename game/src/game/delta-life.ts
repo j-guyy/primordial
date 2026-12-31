@@ -129,7 +129,7 @@ export abstract class DeltaLife extends Chapter<DeltaCompany> {
     const { life, sea, player } = this, { hud, journal, sound, community: C } = sea, p = player.position, V = player.velocity, ground = (a: number, b: number) => sea.terrain.height(a, b); let level = 0, angle = 0; const open = playing && !sea.calm && life.alive && life.grace <= 0 && !this.seized, flood = C.flood.cover > 0.25;
     for (const h of this.hunters) {
       const m = h.mind, L = h.local.length, seen = this.present(h.id), before = m.mood, gone = m.escaped; h.full -= dt; h.peace -= dt; h.wary -= dt; m.show(dt, { rate: h.grip ? 30 : h.id === 'isoxys' ? 9.4 : 4.7, open: 0.35, holds: !!h.grip || h.meal.length > 0 }); 
-      if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.6 && !flood) { this.drop(h); h.grip = null; m.begin(p.x, p.z, this.roam.far * 1.1, ground); }
+      if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.6 + h.local.length && !flood) { this.drop(h); h.grip = null; h.flock.moved(0); m.begin(p.x, p.z, this.roam.far * 1.1 + h.local.length * 0.5, ground); }
       if (h.grip) { this.wrestle(dt, h, h.grip); this.pose(h, seen); continue; }
       const wanted = open && !(this.epilogue?.game.solo && !life.legacy) && prowls(h.id, life.length) && C.flood.murk < 0.5 && h.peace <= 0 && h.full <= 0 && !h.meal.length && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam');
       if (flood) this.driven(h); else if (h.meal.length) { this.chew(dt, h); m.lead(m.yaw + 0.15, 0.5); }

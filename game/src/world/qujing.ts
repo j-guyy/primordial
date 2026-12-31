@@ -101,6 +101,7 @@ export class BayCompany implements Company {
   }
   /** Puts a hunter down out of sight; the giant comes along the channel if that is close. */
   private bring(h: Hunter, r: number): void {
+    h.flock.moved(h.slot);
     for (let k = 0; k < 24; k++) { const a = Math.random() * 6.283, d = r * (1 + Math.random() * 0.25); let x = this.me.x + Math.cos(a) * d; const z = this.me.z + Math.sin(a) * d; if (h.id === 'megamastax' && Math.abs(channel(z) - this.me.x) > r * 0.8 && Math.abs(channel(z) - x) < 160) x = channel(z); if (Math.hypot(x, z) > BAY || Math.hypot(x - this.me.x, z - this.me.z) < r * 0.8) continue; h.mind.place(x, z, this.floor(x, z)); h.mind.goal = { x: this.me.x + (Math.random() - 0.5) * r * 0.9, z: this.me.z + (Math.random() - 0.5) * r * 0.9 }; h.mind.yaw = Math.atan2(h.mind.goal.x - x, h.mind.goal.z - z); return; }
     h.mind.place(this.me.x + r, this.me.z, this.floor(this.me.x + r, this.me.z));
   }

@@ -28,3 +28,7 @@ test('one that turns up elsewhere is not dragged across the sea', () => { const 
 test('drawn twice in one frame, only the last one counts', () => { const a = new Eased(), b = new Eased(), at = (z: number) => [0, 0, z, 0, 0, 0, 1, 0, 0, 0]; for (let n = 0; n < 20; n++) { a.follow(at(n * 0.1), 5, n * DT); b.follow(at(9), 5, n * DT); b.follow(at(n * 0.1), 5, n * DT); } assert.ok(Math.abs(a.now[2] - b.now[2]) < 1e-9); });
 
 test('big bodies turn more slowly than small ones', () => { assert.ok(nimble(2) > nimble(20) && nimble(20) > nimble(90)); });
+test('a big animal is only left out while the lens is inside it, not when it passes close by', async () => {
+  const { Flock, inside } = await import('../src/creature/kit.ts'), at = { x: 0, y: 0, z: 0 }, near = (x: number, y: number, z: number, yaw = 0, pitch = 0) => { Object.assign(Flock.eye, { x, y, z }); return inside(at, 60, yaw, pitch, 60 * 0.62 * 0.42); };
+  assert.ok(near(5, 5, 20)); assert.ok(!near(20, 0, 0)); assert.ok(!near(0, 18, 10)); assert.ok(near(20, 0, 0, Math.PI / 2)); assert.ok(near(0, -20, 0, 0, -Math.PI / 2)); Flock.eye.x = 1e6;
+});

@@ -145,10 +145,14 @@ export interface Habit {
 }
 export interface Placed { x: number; y: number; z: number }
 
+/** Whether the lens is inside a long body, `thick` units from its middle line: a big one may pass close by without blinking out. */
+export function inside(p: Placed, length: number, yaw: number, pitch: number, thick: number): boolean {
+  const e = Flock.eye, c = Math.cos(pitch), f = [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c], x = e.x - p.x, y = e.y - p.y, z = e.z - p.z, on = Math.max(-0.45 * length, Math.min(0.45 * length, x * f[0] + y * f[1] + z * f[2])); return Math.hypot(x - f[0] * on, y - f[1] * on, z - f[2] * on) < thick;
+}
 /** Any number of one kind of animal, in one draw call. */
 export class Flock {
   readonly mesh: THREE.Mesh; private pose: THREE.InstancedInterleavedBuffer;
-  readonly count: number; /** One closer to the lens than this share of its length is not drawn. */ room = 0.62;
+  readonly count: number; /** One that the lens would be inside of is not drawn. This says how thick it is: about 2.4 times the half width of its body, as a share of its length. */ room = 0.62;
   constructor(count: number, kit: Kit, habit: Habit = {}) {
     this.count = count;
     // Interleaved, because graphics cards promise only eight separate vertex buffers.
@@ -208,13 +212,14 @@ export class Flock {
   static eye = { x: 1e6, y: 0, z: 0 };
   /** The time in the sea. It stands at -1 where nothing swims by itself, as on the turntable. */ static clock = -1;
   /** Those drawn exactly as they are told, as the animal that is played has to be: its player steers it. */ readonly exact = new Set<number>(); private eased: Eased[] = [];
+  /** It is put down somewhere else, however near that is, and does not glide there. */ moved(i: number): void { this.eased[i]?.forget(); }
   /** `act` drives the special movement, `bend` curves the body into a turn, `roll` leans it over. */
   set(i: number, p: Placed, length: number, yaw: number, pitch: number, phase: number, effort: number, act = 0, bend = 0, roll = 0): void {
     if (!this.exact.has(i) && Flock.clock >= 0) {
       const one = (this.eased[i] ??= new Eased()); if (!(length > 0)) one.forget(); else { const q = one.follow([p.x, p.y, p.z, yaw, pitch, phase, effort, act, bend, roll], length, Flock.clock); p = { x: q[0], y: q[1], z: q[2] }; [, , , yaw, pitch, phase, effort, act, bend, roll] = q; }
     }
     watch.see?.(this, i, { x: p.x, y: p.y, z: p.z, length, yaw, pitch, phase, effort, act, bend, roll });
-    const e = Flock.eye; if (Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z) < length * this.room) length = 0;
+    if (inside(p, length, yaw, pitch, length * this.room * 0.42)) length = 0;
     this.pose.array.set([p.x, p.y, p.z, length, yaw, pitch, phase, effort, act, ((i * 0.37) % 1) * 0.3 - 0.15, bend, roll], i * 12); this.pose.needsUpdate = true;
   }
 }
