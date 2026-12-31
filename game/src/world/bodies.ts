@@ -8,6 +8,7 @@ import type { Need } from '../game/needs.ts';
 import type { Hunter } from '../game/hunter.ts';
 import type { Overhead } from '../game/overhead.ts';
 import type { Body, Place } from './apart.ts';
+import { GRIP } from '../creature/fauna.ts';
 import { BULK, type Community } from './community.ts';
 import type { Dwellers } from './dwellers.ts';
 import type { Lurkers } from './chengjiang.ts';
@@ -58,19 +59,19 @@ export function* shoal(s: Shoal): Generator<Body> { for (const f of s.list) if (
 export function* grazers(g: Grazers): Generator<Body> { for (const q of g.list) if (q.body.group.visible && !q.held) yield walker(q.body, { turn: (by) => { q.goal += by; } }); }
 
 /** Burgess Shale. */
-const SHRIMP: Bulk = { front: 0.5, back: 0.5, wide: 0.3, tall: 0.3 }, BELLS: Bulk = { front: 0.46, back: 0.2, wide: 0.16, tall: 0.16 }, WALKS = new Set(['hallucigenia', 'wiwaxia', 'haplophrentis', 'cambroraster', 'elrathina']);
+const SHRIMP: Bulk = { front: 0.5, back: 0.5, wide: 0.3, tall: 0.3 }, BELLS: Bulk = { front: 0.46, back: 0.2, wide: 0.16, tall: 0.16 }, WALKS = new Set(['hallucigenia', 'wiwaxia', 'haplophrentis', 'cambroraster', 'elrathina', 'banffia']);
 export function* cambrian(c: Community): Generator<Body> {
   for (const { shoal: s } of c.swarms) yield* shoal(s);
   for (const l of c.loners) {
     if (away(l)) continue; if (l.id === 'burgessomedusa') { yield wanderer(l, BELLS, { own: true, turn: undefined }); continue; }
-    yield wanderer(l, BULK[l.id] ?? SHRIMP, { floor: WALKS.has(l.id), rooted: l.path.length > 0 || l.id === 'haplophrentis', ...(l.path.length ? { pitch: Math.PI / 2 } : {}) });
+    yield wanderer(l, BULK[l.id] ?? SHRIMP, { floor: WALKS.has(l.id), rooted: l.path.length > 0 || l.id === 'haplophrentis' || l.id === 'ovatiovermis', ...(l.id === 'ovatiovermis' ? { pitch: l.pitch + GRIP.rise } : l.path.length ? { pitch: Math.PI / 2 } : {}) });
   }
 }
 
 /** Chengjiang. */
 const DELTA: Record<string, Bulk> = {
   yunnanozoon: { front: 0.5, back: 0.5, wide: 0.07, tall: 0.12 }, haikouichthys: { front: 0.5, back: 0.5, wide: 0.065, tall: 0.09 }, isoxys: STALKERS.isoxys, leanchoilia: { front: 0.5, back: 0.5, wide: 0.13, tall: 0.09 },
-  eoredlichia: { front: 0.5, back: 0.5, wide: 0.29, tall: 0.08 }, fuxianhuia: { front: 0.5, back: 0.5, wide: 0.16, tall: 0.06 }, kunmingella: { front: 0.5, back: 0.5, wide: 0.25, tall: 0.3 }, diandongia: { front: 0.3, back: 0.3, wide: 0.3, tall: 0.42 } };
+  eoredlichia: { front: 0.5, back: 0.5, wide: 0.29, tall: 0.08 }, fuxianhuia: { front: 0.5, back: 0.5, wide: 0.16, tall: 0.06 }, kunmingella: { front: 0.5, back: 0.5, wide: 0.25, tall: 0.3 }, diandongia: { front: 0.3, back: 0.3, wide: 0.3, tall: 0.42 }, herpetogaster: { front: 0.24, back: 0.24, wide: 0.24, tall: 0.42 } };
 export function* chengjiang(d: Dwellers, lurkers: Lurkers): Generator<Body> {
   for (const t of d.list) { const style = d.folk.species[t.kind].style; if (away(t) || style === 'lie') continue; yield wanderer(t, DELTA[t.id], { floor: style === 'walk' || style === 'stand', rooted: style === 'stand' }); }
   // Only the back of an Omnidens: whatever comes near the ring of teeth is its business.

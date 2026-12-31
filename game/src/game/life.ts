@@ -69,6 +69,7 @@ export class Life {
       this.length = stages[this.stage].length;
     }
   }
+  /** Deaths since it last grew. Each one after the first buys it a longer safe start, so that nobody is stuck at one size for good. */ private falls = 0;
   get now(): Stage { return this.stages[this.stage]; }
   get adult(): boolean { return this.stage === this.stages.length - 1; }
   get full(): number { return this.adult ? this.goal : clamp(this.food / this.now.food); }
@@ -78,9 +79,9 @@ export class Life {
   eat(): void { this.eaten++; if (!this.adult) this.food = Math.min(this.now.food, this.food + 1); }
 
   /** Growth without a moult, for an animal with no shell to shed. */
-  grow(): boolean { if (!this.ready) return false; this.stage++; this.food = 0; return true; }
+  grow(): boolean { if (!this.ready) return false; this.stage++; this.food = this.falls = 0; return true; }
   /** Caught by something it cannot survive. */
-  die(): void { if (this.alive) { this.alive = false; this.deaths++; } }
+  die(): void { if (this.alive) { this.alive = false; this.deaths++; this.falls++; } }
   /** A big hunter burns through its food. Returns true at the moment it starves. */
   hunger(dt: number): boolean { if (!this.alive) return false; this.energy = Math.max(0, this.energy - dt / HUNGER_TIME); this.wear = Math.max(0, this.wear - dt / 70); if (this.energy > 0) return false; this.die(); return true; }
   catch(): void { this.eat(); this.energy = Math.min(1, this.energy + MEAL); }
@@ -93,7 +94,7 @@ export class Life {
   moult(dt: number, holding: boolean): boolean {
     if (!this.ready || !holding) { this.moulting = Math.max(0, this.moulting - dt / MOULT_TIME * 2); return false; }
     this.moulting += dt / MOULT_TIME; if (this.moulting < 1) return false;
-    this.moulting = 0; this.stage++; this.food = 0; this.soft = 1; this.wound = 0;
+    this.moulting = 0; this.stage++; this.food = this.falls = 0; this.soft = 1; this.wound = 0;
     this.scar = this.scar > 0.3 ? this.scar * 0.5 : 0; // trilobites regrew damaged parts over several moults
     return true;
   }
@@ -104,7 +105,7 @@ export class Life {
   /** Being caught. A hard-shelled animal gets away once; a second bite before healing, or any bite while soft, is fatal. */
   bite(): 'safe' | 'hurt' | 'dead' {
     if (!this.alive || this.grace > 0) return 'safe';
-    if (this.soft > 0.15 || this.wound > 0) { this.alive = false; this.deaths++; return 'dead'; }
+    if (this.soft > 0.15 || this.wound > 0) { this.alive = false; this.deaths++; this.falls++; return 'dead'; }
     this.wound = 1; if (this.shelled) this.scar = 1; this.grace = GRACE; return 'hurt';
   }
 
@@ -116,6 +117,6 @@ export class Life {
   /** How many of its meals it still has after a restart: half of them once it has died. */
   get kept(): number { return this.alive ? this.food : Math.floor(this.food / 2); }
   /** Back to the last moult: same size, with half the food if it died, and a little time to get going. */
-  restart(): void { this.food = this.kept; this.alive = true; this.soft = this.wound = this.moulting = this.wear = 0; this.energy = 1; this.grace = 12; this.length = this.now.length; }
+  restart(): void { this.food = this.kept; this.alive = true; this.soft = this.wound = this.moulting = this.wear = 0; this.energy = 1; this.grace = 12 + 10 * clamp(this.falls - 1, 0, 4); this.length = this.now.length; }
   save(): Saved { return { stage: this.stage, scar: this.scar, deaths: this.deaths, eaten: this.eaten, food: this.kept, legacy: this.legacy }; }
 }

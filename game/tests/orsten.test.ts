@@ -4,7 +4,7 @@ import { buildTiny, TINY } from '../src/creature/orsten.ts';
 import { ORSTEN } from '../src/data/orsten.ts';
 import { AGE, dateText, epoch, EPOCHS } from '../src/game/orsten-years.ts';
 import { Stalker } from '../src/game/stalker.ts';
-import { AGNOSTUS_STAGES, Air, HENNINGSMOENICARIS_STAGES, HUNTERS, hunts, LASTS, mm, REFILL, REHBACHIELLA_STAGES, Stare } from '../src/game/tiny.ts';
+import { AGNOSTUS_STAGES, Air, HENNINGSMOENICARIS_STAGES, HUNTERS, hunts, LASTS, LOW, mm, REFILL, REHBACHIELLA_STAGES, Stare } from '../src/game/tiny.ts';
 
 const flat = () => 0, CLEAR = { fluff: false, stale: 0, mud: 0, tumbling: false };
 const seeded = (n = 1) => () => (n = (n * 16807) % 2147483647) / 2147483647;
@@ -18,7 +18,7 @@ test('the sizes are those of the fossils', () => {
 
 test('oxygen runs out where there is none, comes back in clear water, and Agnostus lasts longer', () => {
   const time = (where: typeof CLEAR, tough = 0) => { const a = new Air(); let t = 0; while (!a.update(0.1, where, tough) && t < 1000) t += 0.1; return t; };
-  assert.ok(Math.abs(time({ ...CLEAR, fluff: true }) - LASTS.fluff) < 0.5); assert.ok(time({ ...CLEAR, mud: 1, fluff: true }) < LASTS.mud); assert.ok(time({ ...CLEAR, stale: 1 }) < time({ ...CLEAR, fluff: true })); assert.ok(time({ ...CLEAR, fluff: true }, 0.72) > 3 * LASTS.fluff); assert.ok(time(CLEAR) >= 999);
+  assert.ok(Math.abs(time({ ...CLEAR, fluff: true }) - LASTS.fluff * (1 + LOW)) < 0.5); assert.ok(time({ ...CLEAR, mud: 1, fluff: true }) < LASTS.mud * (1 + LOW)); assert.ok(time({ ...CLEAR, stale: 1 }) < time({ ...CLEAR, fluff: true })); assert.ok(time({ ...CLEAR, fluff: true }, 0.72) > 3 * LASTS.fluff); assert.ok(time(CLEAR) >= 999);
   const a = new Air(); a.level = 0.1; for (let i = 0; i < REFILL * 10; i++) a.update(0.1, CLEAR); assert.equal(a.level, 1);
 });
 

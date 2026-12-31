@@ -1,5 +1,8 @@
 import { clamp, damp, lerp, wrapAngle } from '../core/noise.ts';
 
+/** Seconds that all hunters leave the player in peace, after a bite and after an escape. A wound takes 45 seconds to heal: with a pause that long a second bite would never count, and with a short one there is no time to hide. */
+export const PEACE = { /** In China, where hunters see less far and take longer to find anybody. */ delta: 17, /** In Sweden. */ tiny: 25, escape: 20 };
+
 export type Mood = 'roam' | 'notice' | 'dart' | 'rest';
 /** What sort of hunter it is. Lengths and distances in units, speeds in units per second. */
 export interface Hunting { length: number; /** How far it sees prey that moves. */ sight: number; pace: number; leap: number; /** How close the prey has to be to its mouth. */ grasp: number; /** Seconds it stares before it darts. */ stare: number; high: [number, number]; /** Darts before it gives up. */ tries: number }

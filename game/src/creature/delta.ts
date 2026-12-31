@@ -130,6 +130,30 @@ function diandongia(k: Kit): Kit {
   }); return k;
 }
 
+/** One of Herpetogaster's tentacles from the corner of its head: two stems, each with side branches that branch again, mostly on the inner side. `act` folds them together. */
+function tree(k: Kit, s: 1 | -1, root: P3, stem: P3, tip: P3): void {
+  [[0.95, 0], [0.12, 1]].forEach(([wide, n]) => {
+    const o = { pivot: root, axis: Z, swing: 0.13 * (n ? 1 : -1), lag: n * 1.7 + (s > 0 ? 0 : 2.6), act: s * (n ? 0.12 : 0.62) }, end: P3 = [root[0] + s * 0.24 * wide, root[1] + 0.33 - 0.05 * wide, root[2] + 0.05 + 0.09 * n], mid: P3 = [root[0] + s * 0.15 * wide, root[1] + 0.15, root[2] + 0.02 + 0.05 * n];
+    const on = (t: number): P3 => mix3(mix3(root, mid, t), mix3(mid, end, t), t); k.tube([0, 0.25, 0.5, 0.75, 1].map(on), point(0.0125, 0.22), { color: (t) => mix3(stem, tip, t), thin: 0.5, ...o }, 14, 6);
+    for (let i = 0; i < 15; i++) {
+      const t = 0.16 + (i / 14) * 0.8, a = on(t), L = 0.1 * (1 - 0.6 * t), inner = i % 3 ? -s : s, turn = i * 2.1, dir: P3 = [inner * 0.75, 0.55, 0.55 * Math.sin(turn)], to = (f: number): P3 => [a[0] + dir[0] * L * f, a[1] + dir[1] * L * f + 0.02 * f * f, a[2] + dir[2] * L * f], hue = mix3(stem, tip, 0.35 + 0.65 * t);
+      k.tube([a, to(0.5), to(1)], point(0.0052 * (1 - 0.4 * t), 0.35), { color: hue, thin: 0.7, ...o }, 4, 4);
+      for (const [f, q] of [[0.45, 1], [0.75, -1]]) { const b = to(f), l = L * 0.5; k.tube([b, [b[0] + dir[0] * l * 0.4, b[1] + l * 0.5, b[2] + q * l * 0.4], [b[0] + dir[0] * l * 0.6, b[1] + l, b[2] + q * l * 0.7]], point(0.003, 0.4), { color: tip, thin: 0.85, ...o }, 3, 4); }
+    }
+  });
+}
+/**
+ * Herpetogaster: a trunk of twelve rings that curls to its right, a stalk from its underside near the tenth ring, and two branching tentacles.
+ * It stands on the stalk; height counts as its length.
+ */
+function herpetogaster(k: Kit): Kit {
+  const skin: P3 = [0.52, 0.24, 0.27], pale: P3 = [0.78, 0.52, 0.45], gut: P3 = [0.2, 0.08, 0.1], tip: P3 = [0.88, 0.74, 0.52], RINGS = 12;
+  const line: P3[] = [[0.02, 0.17, 0.12], [0.055, 0.08, 0.05], [0.07, -0.01, -0.05], [0.02, -0.08, -0.125], [-0.075, -0.115, -0.1], [-0.115, -0.125, -0.005], [-0.08, -0.12, 0.07]];
+  k.tube(line, (t) => (0.03 + 0.032 * Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.95)) ** 0.8) * (1 - 0.1 * Math.pow(Math.abs(Math.cos(t * RINGS * Math.PI)), 6)) * Math.sqrt(clamp(t / 0.03, 0.02, 1)) * Math.sqrt(clamp((1 - t) / 0.06, 0.02, 1)), { color: (t, v) => mix3(mix3(mix3(skin, pale, 0.45 + 0.4 * Math.cos(v * TAU)), gut, 0.55 * smooth(0.2, 0.32, t) * smooth(0.66, 0.54, t) + 0.25 * smooth(0.6, 0.7, t) * Math.pow(Math.abs(Math.sin(v * TAU)), 6)), gut, 0.4 * Math.pow(Math.abs(Math.cos(t * RINGS * Math.PI)), 7)), thin: 0.45 }, 84, 16, 0.94);
+  k.tube([[-0.09, -0.14, -0.05], [-0.07, -0.22, -0.035], [-0.02, -0.34, -0.01], [0.01, -0.43, 0], [0, -0.5, 0]], (t) => lerp(0.026, 0.017, Math.min(1, t * 1.6)) * (1 + 0.05 * Math.sin(t * 95)) + 0.03 * smooth(0.9, 1, t), { color: (t) => mix3(skin, pale, 0.35 + 0.3 * Math.sin(t * 95)), thin: 0.4 }, 34, 10);
+  k.ball([0.012, 0.185, 0.135], [0.017, 0.012, 0.015], { color: gut }, 6, 10); both((s) => tree(k, s, [0.015 + s * 0.03, 0.165, 0.12], skin, tip)); return k;
+}
+
 /** Eoredlichia: a trilobite with a wide head shield, long cheek spines, big crescent eyes, fifteen rings and a tiny tail. */
 function eoredlichia(k: Kit): Kit {
   const dark: P3 = [0.12, 0.08, 0.05], brown: P3 = [0.42, 0.28, 0.16], pale: P3 = [0.62, 0.46, 0.28], RINGS = 15;
@@ -200,7 +224,7 @@ export function leptomitus(k: Kit, bend = 0): Kit {
 const MAKE: Record<string, { build: (k: Kit) => Kit; habit: Habit }> = {
   haikouichthys: { build: haikouichthys, habit: { wave: 5.2, roughness: 0.25, coat: 0.9 } }, yunnanozoon: { build: yunnanozoon, habit: { wave: 5, roughness: 0.3, coat: 0.7 } },
   fuxianhuia: { build: fuxianhuia, habit: { wave: 4, roughness: 0.38, coat: 0.6 } }, amplectobelua: { build: amplectobelua, habit: { wave: 4.5, roughness: 0.4, coat: 0.5 } },
-  kunmingella: { build: kunmingella, habit: { roughness: 0.3, coat: 0.8 } }, cricocosmia: { build: cricocosmia, habit: { wave: 11, roughness: 0.35, coat: 0.7 } }, diandongia: { build: diandongia, habit: { roughness: 0.35, coat: 0.6 } },
+  kunmingella: { build: kunmingella, habit: { roughness: 0.3, coat: 0.8 } }, cricocosmia: { build: cricocosmia, habit: { wave: 11, roughness: 0.35, coat: 0.7 } }, diandongia: { build: diandongia, habit: { roughness: 0.35, coat: 0.6 } }, herpetogaster: { build: herpetogaster, habit: { grain: 0.35, roughness: 0.34, coat: 0.7 } },
   eoredlichia: { build: eoredlichia, habit: { roughness: 0.5, coat: 0.35 } }, isoxys: { build: isoxys, habit: { wave: 4, roughness: 0.2, coat: 1 } }, leanchoilia: { build: leanchoilia, habit: { wave: 4, roughness: 0.35, coat: 0.6 } },
   omnidens: { build: omnidens, habit: { wave: 6, roughness: 0.55, coat: 0.4 } }, leptomitus: { build: (k) => leptomitus(k, 0.06), habit: { roughness: 0.6, coat: 0.2 } },
 };

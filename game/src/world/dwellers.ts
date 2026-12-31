@@ -1,17 +1,17 @@
 import * as THREE from 'three/webgpu';
-import { clamp, damp, lerp, rng, wrapAngle } from '../core/noise.ts';
+import { clamp, damp, lerp, noise2, rng, wrapAngle } from '../core/noise.ts';
 import { deltaFlock } from '../creature/delta.ts';
 import type { Flock } from '../creature/kit.ts';
 import type { Ground } from '../creature/walker.ts';
 import { dimness } from '../game/delta.ts';
-import { Need, Pasture, pursue, type Diet, type Web } from '../game/needs.ts';
+import { Need, Pasture, pursue, type Diet, type Food, type Web } from '../game/needs.ts';
 import type { Local } from './community.ts';
 import type { Danger } from './shoal.ts';
 import type { Bulk, Solids } from './solid.ts';
 
 /** How each kind gets about. All of it is our guess, from the shape of its body. */
 type Style = 'shoal' | 'zip' | 'walk' | 'hop' | 'lie' | 'stand' | /** One behind the other, each following the one ahead. */ 'file';
-export interface Species { id: string; style: Style; length: [number, number]; count: number; /** Heights above the mud. */ high: [number, number]; pace: number; kick: number; beat: number; /** Which half it lives in: -1 near the river, 1 far from it, 0 both. */ side: -1 | 0 | 1; groups?: number; /** How high its middle is above the mud, in lengths, for one that walks or stands. */ lift?: number }
+export interface Species { id: string; style: Style; length: [number, number]; count: number; /** Heights above the mud. */ high: [number, number]; pace: number; kick: number; beat: number; /** Which half it lives in: -1 near the river, 1 far from it, 0 both. */ side: -1 | 0 | 1; groups?: number; /** How high its middle is above the mud, in lengths, for one that walks or stands. */ lift?: number; /** How many of a kind that stays in one place stand together. */ clump?: number }
 /** Everybody small in one place: who they are, how they live, what they look like, and how a place suits those that live in one half of it. */
 export interface Folk { species: Species[]; diets: Record<string, Diet>; flock(id: string, count: number, detail: number): Flock; dim(x: number): number }
 export const DWELLERS: Species[] = [
@@ -24,10 +24,11 @@ export const DWELLERS: Species[] = [
   { id: 'kunmingella', style: 'hop', length: [0.35, 0.55], count: 70, high: [0.3, 1.8], pace: 0.9, kick: 5, beat: 1.6, side: -1 },
   { id: 'cricocosmia', style: 'lie', length: [3.2, 6], count: 13, high: [0, 0], pace: 0, kick: 0, beat: 5, side: -1 },
   { id: 'diandongia', style: 'stand', length: [1.2, 2.3], count: 32, high: [0, 0], pace: 0, kick: 0, beat: 3, side: -1 },
+  { id: 'herpetogaster', style: 'stand', length: [2, 2.6], count: 15, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, clump: 5 },
 ];
 /**
  * How they live. Fuxianhuia shovelled mud into its mouth, and trilobites of this age dug down to worms; Isoxys and Leanchoilia had limbs for catching small prey. The rest,
- * and every number, is our guess. Those that stay in one place strain the water and need nothing else.
+ * and every number, is our guess. Diandongia strains the water where it is and needs nothing else; Herpetogaster waits there for what the current brings.
  */
 const DIETS: Record<string, Diet> = {
   yunnanozoon: { lasts: 70, fills: 18, range: 42, wakes: 230, rests: 12 },
@@ -36,6 +37,7 @@ const DIETS: Record<string, Diet> = {
   leanchoilia: { lasts: 130, fills: 18, range: 30, hunts: ['kunmingella'], sight: 13, chase: 5, wakes: 180, rests: 12 },
   eoredlichia: { lasts: 90, fills: 20, range: 34, hunts: ['cricocosmia'], sight: 30, chase: 14, wakes: 220, rests: 16 },
   fuxianhuia: { lasts: 60, fills: 12, range: 30, wakes: 240, rests: 16 },
+  herpetogaster: { lasts: 80, fills: 30, range: 1, wakes: 220, rests: 18 },
   kunmingella: { lasts: 40, fills: 9, range: 16, wakes: 200, rests: 8 },
 };
 const DELTA_FOLK: Folk = { species: DWELLERS, diets: DIETS, flock: deltaFlock, dim: dimness };
@@ -67,9 +69,17 @@ export class Dwellers {
     const s = this.folk.species[t.kind], g = this.schools[t.kind][t.group]; t.speed = t.fear = t.act = 0; const had = t.need.reset(); if (had) had.held = false; t.held = false; t.gone = 0; t.high = lerp(...s.high, this.rand());
     if (g && s.style === 'file') { const a = this.ahead.get(t), gap = t.length * 1.4, x0 = a ? a.x : g.x, z0 = a ? a.z : g.z; t.x = x0 - Math.sin(g.yaw) * gap; t.z = z0 - Math.cos(g.yaw) * gap; t.high = 0; t.yaw = t.goal = g.yaw; }
     else if (g) { const wide = 3 + t.length * 2.6; t.ox = (this.rand() - 0.5) * 2 * wide; t.oz = (this.rand() - 0.5) * 2 * wide; t.x = g.x + t.ox; t.z = g.z + t.oz; t.high = g.high + (this.rand() - 0.5) * wide * 0.8; t.yaw = t.goal = g.yaw; }
+    else if (s.clump && this.join(t, s.clump, x, z, near)) t.yaw = t.goal = this.rand() * 6.283;
     else { if (!this.spot(s.side, x, z, near + t.length, far, t)) t.gone = 3 + this.rand() * 4; t.yaw = t.goal = this.rand() * 6.283; }
     t.y = this.ground.height(t.x, t.z) + Math.max(0.3, t.high);
   }
+  /** Puts one beside the first of its clump, unless that is close enough to the player to be seen arriving. */
+  private join(t: Dweller, clump: number, x: number, z: number, near: number): boolean {
+    const all = this.list.filter((o) => o.kind === t.kind), i = all.indexOf(t), first = all[i - (i % clump)]; if (first === t || first.gone > 0 || Math.hypot(first.x - x, first.z - z) < near + 8) return false;
+    const mates = all.slice(i - (i % clump), i); for (let k = 0; k < 12; k++) { const a = this.rand() * 6.283, r = 1.4 + this.rand() * 4.5; t.x = first.x + Math.cos(a) * r; t.z = first.z + Math.sin(a) * r; if (mates.every((o) => Math.hypot(o.x - t.x, o.z - t.z) > 1.4)) return true; } return false;
+  }
+  /** Clouds of tiny food that the current carries past Herpetogaster. */
+  private stream: Food = { cell: 2, at: (x, z) => clamp((noise2((x - this.clock * 0.9 + 9000) / 16, (z + 9000) / 16, 57) - 0.25) * 2), eat: (x, z, bite) => bite * this.stream.at(x, z), best: (p) => ({ x: p.x, z: p.z }) }; private clock = 0;
   private school(kind: number, i: number, x: number, z: number, near: number, far: number): boolean { const g = this.schools[kind][i], s = this.folk.species[kind], ok = this.spot(s.side, x, z, near, far, g); g.yaw = this.rand() * 6.283; g.high = lerp(...s.high, this.rand()); g.timer = 2; g.fear = 0; g.need.reset(); return ok; }
   gather(x: number, z: number, near: number, far: number, edge: number): void {
     this.edge = edge; const fits = this.schools.map((G, kind) => G.map((_, i) => this.school(kind, i, x, z, near + 6 + (far - near) * (i / G.length) * 0.6, near + 10 + (far - near) * ((i + 1) / G.length)))); for (const t of this.list) { this.put(t, x, z, near, far); if (this.schools[t.kind].length && !fits[t.kind][t.group]) t.gone = 5; }
@@ -86,7 +96,7 @@ export class Dwellers {
   hold(t: Dweller, at: { x: number; y: number; z: number }, share: number, yaw: number): void { t.held = true; Object.assign(t, { x: at.x, y: at.y, z: at.z, yaw }); t.phase += 0.35; const i = this.list.filter((o) => o.kind === t.kind).indexOf(t); this.flocks[t.kind].set(i, t, t.length * share, yaw, 0.3, t.phase, 1.5); }
 
   update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void {
-    const DWELLERS = this.folk.species, DIETS = this.folk.diets, dimness = this.folk.dim; this.edge = edge; this.ticks++; this.pasture.update(dt); const seen = DWELLERS.map(() => 0), lost = DWELLERS.map(() => new Set<number>());
+    const DWELLERS = this.folk.species, DIETS = this.folk.diets, dimness = this.folk.dim; this.edge = edge; this.ticks++; this.clock += dt; this.pasture.update(dt); const seen = DWELLERS.map(() => 0), lost = DWELLERS.map(() => new Set<number>());
     this.schools.forEach((G, kind) => G.forEach((g, i) => {
       const s = DWELLERS[kind]; g.timer -= dt; g.fear = Math.max(0, g.fear - dt); if (Math.hypot(g.x - me.x, g.z - me.z) > far * 1.2) { if (this.school(kind, i, me.x, me.z, Math.max(near, far * 0.86), far * 1.08)) lost[kind].add(i); }
       if (g.timer <= 0) { g.timer = 2 + this.rand() * 4; g.yaw += (this.rand() - 0.5) * 1.6; g.high = clamp(g.high + (this.rand() - 0.5) * 6, ...s.high); if (s.side < 0 && dimness(g.x) > 0.6) g.yaw = -Math.PI / 2; if (Math.hypot(g.x, g.z) > edge * 0.95) g.yaw = Math.atan2(-g.x, -g.z); }
@@ -102,7 +112,11 @@ export class Dwellers {
       const rooted = s.style === 'lie' || s.style === 'stand', walks = s.style === 'walk' || s.style === 'file';
       for (const e of dangers) { if (e.speed < 1.5 && e.reach < 1) continue; const D = Math.hypot(t.x - e.x, t.y - e.y, t.z - e.z); if (D < e.reach + t.length * 0.4 && t.fear < 0.5) { if (D > (e.reach + t.length * 0.4) * (g ? g.need : t.need).nerve) continue; t.fear = 1.2; if (g) g.fear = 1; if (!rooted) { t.goal = Math.atan2(t.x - e.x, t.z - e.z) + (this.rand() - 0.5) * 0.9; t.timer = Math.min(t.timer, 0.1); } } }
       t.fear = Math.max(0, t.fear - dt); t.timer -= dt; const N = t.need, diet = DIETS[t.id]; let after: ReturnType<typeof pursue> = null;
-      if (diet && !g) { if (t.fear > 0) { if (N.doing !== 'roam') { const had = N.startle(); if (had) had.held = false; } } else { const ate = N.update(dt, t, diet, this.web); if (ate) this.web.take(ate); after = pursue(dt, N, t, this.web, this.rand); } }
+      if (diet && !g) { if (t.fear > 0) { if (N.doing !== 'roam') { const had = N.startle(); if (had) had.held = false; } } else { const ate = N.update(dt, t, diet, s.clump ? { pasture: this.stream } : this.web); if (ate) this.web.take(ate); after = pursue(dt, N, t, this.web, this.rand); } }
+      if (s.clump) { // Herpetogaster: spreads its tentacles to feed, half folds them to rest, and pulls its stalk in when something comes close
+        const down = t.fear > 0 ? 1 : N.doing === 'rest' ? 0.55 : N.doing === 'feed' ? 0 : 0.2; t.act = damp(t.act, down, t.fear > 0 ? 11 : 0.9, dt); t.phase += dt * (N.doing === 'feed' ? 1.7 : 0.9) * (1 - 0.7 * t.act); t.y = this.ground.height(t.x, t.z) + t.length * (0.48 - 0.24 * t.act);
+        flock.set(i, t, t.length, t.yaw, 0.1 * Math.sin(t.phase * 0.27 + n) * (1 - t.act), t.phase, 1 - 0.85 * t.act, t.act, 0, 0.12 * Math.sin(t.phase * 0.35 + t.yaw) * (1 - t.act)); return;
+      }
       if (rooted) {
         t.y = this.ground.height(t.x, t.z) + (s.style === 'stand' ? t.length * (s.lift ?? 0.42) : -t.length * 0.006); const open = s.style === 'stand' ? (t.fear > 0 ? 0 : 0.75 + 0.2 * Math.sin(t.phase * 0.2)) : 0; t.act = damp(t.act, open, t.fear > 0 ? 14 : 1.2, dt); t.phase += dt * (t.fear > 0 ? 6 : 1.4);
         flock.set(i, t, t.length, t.yaw, 0, t.phase, s.style === 'lie' ? (t.fear > 0 ? 0.6 : 0.42) : 0, t.act, s.style === 'lie' ? 0.35 : 0, s.style === 'stand' ? 0.12 * Math.sin(t.phase * 0.35 + t.yaw) : 0); return;
