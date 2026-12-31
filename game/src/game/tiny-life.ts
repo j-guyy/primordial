@@ -57,6 +57,8 @@ export abstract class TinyLife extends Chapter<Shallows> {
 
   update(dt: number): void {
     const { life, player, sea } = this, { controls, hud, community: C } = sea, playing = controls.enabled, alive = life.alive, S = C.storm, was = S.phase; if (playing) life.update(dt); this.far(); player.size = life.length / this.full;
+    // In the last chapter one trouble comes at a time: no surge while a hunter is about, and no hunter while a surge is.
+    const G = this.lastly; if (G && S.phase === 'calm' && (G.tense || this.hunters.some((h) => !h.after && h.mind.mood !== 'roam'))) S.wait = Math.max(S.wait, 14);
     S.update(dt, playing && alive && (life.eaten > 2 || life.stage > 0)); if (S.phase !== was) this.surge(S.phase);
     // A surge drags everything along, the small ones most.
     C.small.bite = this.bite; const flow = C.flow, light = 1 / (1 + life.length / 70), low = player.altitude < 48 + life.length * 0.3, tumble = S.push > 0.25 && low && this.closed < 0.5 && alive;
@@ -73,6 +75,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
     if (this.finish > 0 && (this.finish -= dt) <= 0 && life.alive) this.adult();
   }
 
+  /** The last chapter, while it lasts. */ private get lastly() { return this.life.legacy ? null : this.epilogue?.game ?? null; }
   private surge(phase: string): void {
     const { hud, sound, community: C, controls } = this.sea; if (phase === 'clearing') { const p = this.player.position; C.stale.spread(p.x, p.z, 70 + this.view.scale * 34); this.stirred(C.stale.pools); } if (!controls.enabled || !this.life.alive) return;
     if (phase === 'warning') { sound.cue('danger'); hud.tip(this.warning, 7); } if (phase === 'clearing') hud.tip('The surge has passed. It has thrown up food, and let bad water out of the mud. Look out for the dark patches.', 7);
@@ -97,7 +100,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
     const { life, sea, player } = this, { hud, journal, sound } = sea, p = player.position, v = { x: (p.x - this.last.x) / Math.max(dt, 1e-3), z: (p.z - this.last.z) / Math.max(dt, 1e-3) }, ground = (a: number, b: number) => sea.terrain.height(a, b); let level = 0, angle = 0;
     for (const h of this.hunters) {
       if (h.full < -30) h.keen = true; // nobody else about
-      const wanted = h.keen && playing && !sea.calm && life.alive && life.grace <= 0 && hunts(h.id, life.length) && h.full <= 0 && !h.meal && this.closed < 0.6 && sea.community.storm.push < 0.3 && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam'), m = h.mind, before = m.mood, gone = m.escaped; if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.5) this.drop(h), m.begin(p.x, p.z, this.roam.far * 1.1, ground);
+      const G = this.lastly, spared = !!G && (G.solo || G.tense || sea.community.storm.phase !== 'calm' || sea.community.storm.wait < 9), wanted = !spared && h.keen && playing && !sea.calm && life.alive && life.grace <= 0 && hunts(h.id, life.length) && h.full <= 0 && !h.meal && this.closed < 0.6 && sea.community.storm.push < 0.3 && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam'), m = h.mind, before = m.mood, gone = m.escaped; if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.5) this.drop(h), m.begin(p.x, p.z, this.roam.far * 1.1, ground);
       // Hungry, it takes whoever is in reach. The player comes first, and somebody else once the player has hidden or got away.
       h.full -= dt; if (h.meal) this.chew(dt, h); if (m.mood === 'roam') { h.after = null; const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (m.ready && h.full <= (h.keen && wanted && !this.hidden ? -PATIENCE : 0) && !h.meal && sea.community.storm.push < 0.3 && (!h.keen || !wanted || this.hidden || d > m.how.sight)) h.after = sea.community.small.quarry(...this.range(h), m, m.how.sight * 0.8); }
       const t = h.after, got = m.update(dt, t ? { x: t.x, y: t.y, z: t.z, vx: Math.sin(t.yaw) * t.speed, vz: Math.cos(t.yaw) * t.speed, length: t.length, speed: 14, hidden: false, wanted: t.gone <= 0 && !t.held } : { x: p.x, y: p.y, z: p.z, vx: clamp(v.x, -60, 60), vz: clamp(v.z, -60, 60), length: life.length, speed: player.speed + player.burst, hidden: this.hidden, wanted }, ground, Math.min(this.roam.far * 0.6, HUNTERS[h.id].sight * 1.9));
@@ -132,7 +135,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
   private show(dt: number, playing: boolean, cover: boolean, stale: number, tumble: boolean): void {
     const { life, player, sea: { hud } } = this; hud.text('stage', `${life.now.name}, ${mm(life.length)}`); hud.bar('growth', life.adult ? life.goal : clamp((life.food + this.part) / life.now.food)); hud.flag('growbar', 'ready', false); hud.flag('moult', 'show', false);
     if (playing !== this.calmly) this.calmly = playing; hud.flag('energy', 'show', playing && this.air.level < 0.985); hud.flag('energy', 'low', this.air.level < 0.35); hud.bar('fuel', this.air.level);
-    const bad = life.wound > 0 || stale > 0.35 || tumble, text = this.closed > 0.6 ? 'Shut tight' : tumble ? 'Tumbled by the surge' : stale > 0.35 ? 'In bad water' : cover && this.hidden ? 'Hidden among the threads' : this.hidden ? 'Hidden in the fluff' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * 45)} s` : this.state || (life.adult ? life.task : `Food ${life.food} of ${life.now.food}`);
+    const bad = life.wound > 0 || stale > 0.35 || tumble, text = this.closed > 0.6 ? 'Shut tight' : tumble ? 'Tumbled by the surge' : stale > 0.35 ? 'In bad water' : this.lastly?.solo ? life.task : cover && this.hidden ? 'Hidden among the threads' : this.hidden ? 'Hidden in the fluff' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * 45)} s` : this.state || (life.adult ? life.task : `Food ${life.food} of ${life.now.food}`);
     hud.text('state', text); hud.flag('state', 'bad', bad && this.closed <= 0.6); hud.flag('state', 'good', this.hidden || this.closed > 0.6); hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98);
     if (!playing) return; hud.tip(!life.alive ? '' : this.advice(hud.danger) || this.lesson.update(dt, life.stage, hud.danger > 0.05)); hud.update(dt);
   }
