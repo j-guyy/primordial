@@ -121,7 +121,7 @@ export class AnomalocarisLife extends Chapter {
   private show(dt: number, target: { id: string } | null): void {
     const { life, player } = this, { hud, controls } = this.sea;
     hud.text('stage', `${life.now.name}, ${life.length.toFixed(0)} cm`); hud.bar('growth', life.moulting > 0 ? life.moulting : life.full); hud.flag('growbar', 'ready', life.ready); hud.flag('energy', 'show', !this.sea.calm); hud.flag('moult', 'show', true); hud.bar('fuel', life.energy); hud.flag('energy', 'low', life.energy < 0.3);
-    hud.text('state', life.moulting > 0 ? 'Shedding your skin' : life.soft > 0 ? `Soft limbs: ${Math.ceil(life.soft * 25)} s` : this.stung > 0 ? 'Limbs numb from a sting' : life.wear > 0.05 ? 'Limb spines bent' : life.energy < 0.3 ? 'Starving' : life.ready ? 'Ready to moult' : life.adult ? 'Fully grown' : `Catches ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', life.soft > 0 || this.stung > 0 || life.wear > 0.05 || life.energy < 0.3); hud.flag('state', 'good', false);
+    hud.text('state', life.moulting > 0 ? 'Shedding your skin' : life.soft > 0 ? `Soft limbs: ${Math.ceil(life.soft * 25)} s` : this.stung > 0 ? 'Limbs numb from a sting' : life.wear > 0.05 ? 'Limb spines bent' : life.energy < 0.3 ? 'Starving' : life.ready ? 'Ready to moult' : life.adult ? life.task : `Catches ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', life.soft > 0 || this.stung > 0 || life.wear > 0.05 || life.energy < 0.3); hud.flag('state', 'good', false);
     hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98); this.compass(0, 0);
     if (!controls.enabled) return;
     if (life.ready) hud.tip(`Hold ${key('F', 'Grab')} to shed your skin and grow.`);
