@@ -88,6 +88,8 @@ export abstract class TinyLife extends Chapter<Shallows> {
   protected warning = 'It is getting dark. A storm surge is about to tear at the bottom. Swim up, away from the mud, and ride it out.';
   /** Food is thickest where the surge passed, and so is the bad water. */ protected stirred(_pools: { x: number; z: number }[]): void { /* only for those that sieve */ }
 
+  /** Who has seen the player, and what to do about it. */
+  protected alarm(who: string, shadow: boolean): string { return `${who} ${shadow ? 'Get down into the fluff and lie still, or dart aside when it comes.' : 'It darts straight and cannot turn: dart sideways at the last moment, or lie still in the fluff.'}`; }
   /** The smallest and the largest of the small ones that each goes for. */
   private range(h: Hunter): [number, number] { const L = h.local.length; return h.id === 'shadow' ? [8, 45] : [1, L * 0.55]; }
   private drop(h: Hunter): void { if (h.meal) { h.meal.held = false; h.meal.fear = 1.5; } h.meal = h.after = null; }
@@ -120,7 +122,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
       // One hunt at a time, and a while to feed in between.
       if (m.escaped > gone) { h.keen = got; if (!got) h.full = 0; for (const o of this.hunters) o.mind.spare(got ? PEACE.tiny : PEACE.escape); } // it swims off, and looks for somebody else
       if (!playing) continue;
-      if (before === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(h.id, 1); hud.tip(h.id === 'shadow' ? 'A long shadow has stopped above you. Get down into the fluff and lie still, or dart aside when it comes.' : `You are being watched by ${NAMES[h.id]}. It darts straight and cannot turn: dart sideways at the last moment, or lie still in the fluff.`, 5); }
+      if (before === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(h.id, 1); hud.tip(this.alarm(h.id === 'shadow' ? 'A long shadow has stopped above you.' : `You are being watched by ${NAMES[h.id]}.`, h.id === 'shadow'), 5); }
       if (m.escaped > gone && !got && life.alive) journal.learn(h.id, 2);
       if (got && life.alive) { const bite = life.bite(); this.hit(); sound.cue('crack'); journal.learn(h.id, 1); journal.learn(h.id, 2); if (bite === 'hurt') { player.stamina = 1; player.shoot(); hud.tip('It had you for a moment, but you slipped away. Being caught again before you heal would be the end.', 6); } if (bite === 'dead') { this.onSave(); const [title, text] = CAUGHT[h.id]; this.over(title, `${text}<p class="proof"><b class="guess">Our guess</b></p>`); } }
     }
