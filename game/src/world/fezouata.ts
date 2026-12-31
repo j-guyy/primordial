@@ -103,6 +103,9 @@ export class Crowd extends Dwellers {
   constructor(...how: ConstructorParameters<typeof Dwellers>) { super(...how); this.web.there = (t) => t.gone <= 0 && !this.moved.has(t); this.web.quarry = (kinds, p, reach) => this.ahead_(kinds, p as Dweller, reach); }
   /** A very large player sees farther than they reach, so they grow into view at the rim and shrink out of it. */ private born = new Map<Dweller, number>();
   protected override shown(t: Dweller, d: number, far: number): number { const at = this.seen.get(t); if (at && Math.hypot(t.x - at.x, t.z - at.z) > 6 + t.length) this.born.set(t, this.now); return Math.max(0.02, smooth(1.14, 0.86, d / far) * smooth(0, 1.4, this.now - (this.born.get(t) ?? -9))); }
+  private low(t: Dweller): boolean { const s = this.folk.species[t.kind].style; return s === 'walk' || s === 'stand' || s === 'file'; }
+  /** One that has just turned up on the floor looks for a spot where it stands in nobody. */
+  private clear(t: Dweller, me: THREE.Vector3, far: number): void { if (!this.low(t)) return; for (let k = 0; k < 12; k++) { const o = this.list.find((o) => o !== t && o.gone <= 0 && this.low(o) && Math.hypot(o.x - t.x, o.z - t.z) < (o.length + t.length) * 0.5); if (!o) return; const a = Math.atan2(t.x - me.x, t.z - me.z) + 0.35, d = clamp(Math.hypot(t.x - me.x, t.z - me.z), far * 0.86, far * 1.08); t.x = me.x + Math.sin(a) * d; t.z = me.z + Math.cos(a) * d; if (!Number.isNaN(t.faced) && this.folk.species[t.kind].style !== 'stand') t.need.startle(); } }
   /** A hunter picks what lies in front of it, rather than turning round for something behind. */
   private ahead_(kinds: string[], p: Dweller, reach: number): Dweller | null { let best: Dweller | null = null, most = reach; for (const t of this.list) { if (t.gone > 0 || t.held || !kinds.includes(t.id)) continue; const x = t.x - p.x, z = t.z - p.z, l = Math.hypot(x, t.y - p.y, z); if (l > most) continue; const flat = Math.hypot(x, z), on = (x * Math.sin(p.yaw) + z * Math.cos(p.yaw)) / (flat || 1); /* and nothing right underneath, which it could not dive steeply enough for */ if (Math.abs(t.y - p.y) > flat * 0.55 + p.length * 0.6) continue; if (on < 0.1 && l > p.length) continue; const d = l * (1.5 - 0.5 * on); if (d < most) { most = d; best = t; } } return best; }
   /** One that has shot past its prey lets it go and swims on, instead of wheeling round and round after it. */ private close = new Map<Dweller, number>();
@@ -110,7 +113,7 @@ export class Crowd extends Dwellers {
     if (behind && (least < t.length * 1.6 || d > t.length * 5)) { t.need.lose(); t.goal = t.yaw + clamp(wrapAngle(t.goal - t.yaw), -0.5, 0.5); this.close.delete(t); } }
   override update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void {
     this.lately = dt; this.now += dt; this.moved.clear(); for (const t of this.list) { const at = this.seen.get(t); if (at && Math.hypot(t.x - at.x, t.z - at.z) > 6 + t.length) this.moved.add(t); this.seen.set(t, { x: t.x, z: t.z }); const was = this.paces.get(t); if (was !== undefined && t.gone <= 0 && !t.held && t.speed > was) t.speed = Math.min(t.speed, was + (4 + 16 * t.length) * dt); }
-    super.update(dt, me, dangers, near, far, edge); for (const t of this.list) { this.paces.set(t, t.speed); this.passes(t); const g = this.grips.get(t); if (g && this.now - g.at > this.lately * 2.5) this.grips.delete(t); }
+    super.update(dt, me, dangers, near, far, edge); for (const t of this.list) { const at = this.seen.get(t); if (at && t.gone <= 0 && !t.held && Math.hypot(t.x - at.x, t.z - at.z) > 6 + t.length) this.clear(t, me, far); this.paces.set(t, t.speed); this.passes(t); const g = this.grips.get(t); if (g && this.now - g.at > this.lately * 2.5) this.grips.delete(t); }
   }
   override hold(t: Dweller, at: { x: number; y: number; z: number }, share: number, yaw: number): void {
     let g = this.grips.get(t); if (!g) this.grips.set(t, g = { x: t.x - at.x, y: t.y - at.y, z: t.z - at.z, yaw: wrapAngle(t.yaw - yaw), at: this.now, since: this.now }); g.at = this.now; const k = 1 - smooth(0, SEIZE, this.now - g.since);
@@ -233,7 +236,7 @@ export class FezouataCompany implements Company {
   clouded(p: { x: number; y: number; z: number }): number { let v = 0; for (const m of this.murk) v = Math.max(v, clamp((m.r - Math.hypot(m.x - p.x, (m.y - p.y) * 1.3, m.z - p.z)) / (m.r * 0.35)) * clamp(m.left / 2)); return v; }
   stinging() { return null; }
   *outlines(): Generator<Body> {
-    for (const t of this.small.list) { const s = this.small.folk.species[t.kind]; if (away(t) || !BULKS[t.id]) continue; yield wanderer(t, BULKS[t.id], { floor: s.style !== 'zip' && s.style !== 'hop', rooted: s.style === 'stand' }); } yield* this.drift.outlines();
+    for (const t of this.small.list) { const s = this.small.folk.species[t.kind]; if (away(t) || !BULKS[t.id]) continue; yield wanderer(t, BULKS[t.id], { floor: s.style !== 'zip' && s.style !== 'hop', rooted: s.style === 'stand', flat: t.id === 'babinka' || t.id === 'choia' || t.id === 'calvapilosa' }); } yield* this.drift.outlines();
   }
 }
 
