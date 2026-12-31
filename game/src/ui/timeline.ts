@@ -3,6 +3,8 @@ import { Globe } from './globe.ts';
 import { $ } from './hud.ts';
 import { AGES, NAMED, HOME, OLDEST, ageAt, along, between, iceAt, nearest, placesIn, spoken, type Land } from '../data/ages.ts';
 import { PLACES } from '../data/places.ts';
+import { legAt, type Leg } from '../data/tours.ts';
+import type { Teller } from './teller.ts';
 import { ASIDE, camera, EARTH, frame, onGlobe, outside, type Vec } from '../core/flight.ts';
 import { clamp, damp, smooth } from '../core/noise.ts';
 
@@ -54,6 +56,22 @@ export class Timeline {
     if (this.chosen && !id) { this.lean(); this.follow = true; }
     this.chosen = id; this.showing = true; document.body.classList.add('globe'); document.body.classList.toggle('exploring', !id); this.tell(this.want);
   }
+  private trip: { legs: Leg[]; time: number; teller: Teller; done: () => void } | null = null;
+  /** Shows the Earth going through time by itself, and resolves at the end, with true, or when it is skipped. The title is left as it was. */
+  async tour(legs: Leg[], teller: Teller): Promise<boolean> {
+    const kept = { age: this.age, want: this.want, chosen: this.chosen, showing: this.showing }, first = legs[0]; this.chosen = ''; this.opening = false; this.age = this.want = first.age[0]; this.follow = true; this.lean(); this.globe.sure.value = 0; this.cover = 0;
+    await Promise.race([Promise.all([...new Set(legs.flatMap((l) => l.age.flatMap((t) => this.needed(t))))].map((t) => this.fetch(t))), new Promise((r) => setTimeout(r, 5000))]);
+    this.turn.copy(this.aim()); this.set(); await this.globe.warm(); this.showing = true; document.body.classList.add('globe');
+    const whole = await new Promise<boolean>((r) => { this.trip = { legs, time: 0, teller, done: () => r(true) }; teller.begin(() => r(false)); });
+    this.trip = null; teller.end(); this.globe.fall.value = 0; this.age = kept.age; this.want = kept.want; this.chosen = kept.chosen; this.showing = kept.showing; this.lean(); if (!kept.showing) document.body.classList.remove('globe'); else { this.settle(this.chosen || nearest(this.want)); this.turn.copy(this.aim()); this.set(); } return whole;
+  }
+  private travel(dt: number): void {
+    const t = this.trip!; t.time += dt; const here = legAt(t.legs, t.time); if (!here) { t.done(); return; }
+    const [i, part] = here, l = t.legs[i], k = smooth(0.04, 0.96, part), mix = (p: [number, number]) => p[0] + (p[1] - p[0]) * k, before = t.legs.slice(0, i).reduce((s, x) => s + x.long, 0); this.age = this.want = mix(l.age); t.teller.tell(this.age, l.words, t.time - before);
+    const [lat, lon] = l.over === 'home' ? [along(HOME, this.age)[0] * 0.6, along(HOME, this.age)[1] + 10] : l.over, s = 1 - Math.exp(-1.1 * dt); this.lat += (lat - this.lat) * s; this.lon += (((lon - this.lon) % 360 + 540) % 360 - 180) * s;
+    this.turn.slerp(this.aim(), STEADY ? 1 : 1 - Math.exp(-3 * dt)); this.cover = damp(this.cover, 0.35, 1, dt); this.globe.sure.value = 0; this.globe.fall.value = l.fall ? mix(l.fall) : 0; for (const x of this.needed(this.age)) void this.fetch(x);
+    this.set(); if (l.ice) this.globe.ice.value.setX(mix(l.ice));
+  }
   close(): void { this.showing = false; document.body.classList.remove('globe', 'exploring'); }
   private choose(id: string): void { this.go(PLACES[id].million); this.open(id); this.onChoose(id); }
   private go(t: number): void { this.opening = false; this.want = t; this.follow = true; this.tell(t); }
@@ -94,6 +112,7 @@ export class Timeline {
   }
 
   update(dt: number): void {
+    if (this.trip) { this.travel(dt); return; }
     const from = this.age;
     if (this.opening) {
       if (this.wait > 0) this.wait -= dt; else { const left = this.want - this.age, all = this.want; this.age += Math.min(left, dt * all * (0.05 + 0.42 * smooth(0, 0.12, this.age / all) * smooth(-0.02, 0.2, left / all))); if (left < 0.3) { this.age = this.want; this.opening = false; } }
@@ -122,7 +141,7 @@ export class Timeline {
     g.aim(x, at.toArray(), height, inside(back).negate(), inside(up), Math.tan((w < h ? 50 : 36) * Math.PI / 360), aspect, ASIDE(aspect));
     const put = (el: HTMLElement, q: Vec, shown: number, middle: boolean) => { const s = g.screen(q), o = shown * smooth(0.1, 0.32, s.facing); el.style.opacity = o.toFixed(3); el.style.visibility = o > 0.05 ? '' : 'hidden'; if (o > 0) el.style.transform = `${middle ? 'translate(-50%, -50%) ' : ''}translate(${(w * (0.5 + s.x / 2)).toFixed(1)}px, ${(h * (0.5 - s.y / 2)).toFixed(1)}px)`; };
     for (const { el, land } of this.labels) put(el, onGlobe(...along(land, this.age)), smooth(land.to - 0.1, land.to + (land.to ? 6 : 0), this.age) * (1 - smooth(land.from - 6, land.from, Math.min(this.age, OLDEST - 6))), true);
-    for (const { el, id, at: q } of this.pins) put(el, q, this.chosen && this.chosen !== id ? 0 : 1 - smooth(PIN - 4, PIN, Math.abs(this.age - PLACES[id].million)), false);
+    for (const { el, id, at: q } of this.pins) put(el, q, this.trip || this.chosen && this.chosen !== id ? 0 : 1 - smooth(PIN - 4, PIN, Math.abs(this.age - PLACES[id].million)), false);
   }
   render(): void { if (!this.hold) this.globe.render(); }
 }
