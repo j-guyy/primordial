@@ -24,10 +24,10 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
       if (careful && L.soft > 0.02 && L.hunted) return hide();
       if (careful && angry && G.sea.calm === false && L.hunted && near < len * 5) { go(b); if (near < len * 1.1) return press(tapped ? ['KeyF'] : []); return press([]); }
       if (L.ready) { const r = refuge(); if (careful && r && !G.hidden && L.moulting === 0) return hide(); return press(['KeyF']); }
-      const food = [...G.finds()].filter((f) => !f.shut && !(avoid.get(f.bug ?? f.worm ?? f.grazer) > clock)).map((f) => ({ ...f, o: f.bug ?? f.worm ?? f.grazer, cost: far(f) * (f.kind === 'soft' || f.kind === 'kin' ? 0.55 : f.kind === 'trilobite' ? 0.9 : len > 30 ? (L.energy < 0.5 ? 1.4 : 4) : 1) })).sort((x, y) => x.cost - y.cost);
+      const food = [...G.finds()].filter((f) => !f.shut && !(avoid.get(f.bug ?? f.worm ?? f.grazer ?? f.hanger) > clock)).map((f) => ({ ...f, o: f.bug ?? f.worm ?? f.grazer ?? f.hanger, cost: far(f) * (f.hanger ? 0.5 : f.kind === 'soft' || f.kind === 'kin' ? 0.55 : f.kind === 'trilobite' ? 0.9 : len > 30 ? (L.energy < 0.5 ? 1.4 : 4) : 1) })).sort((x, y) => x.cost - y.cost);
       since += 0.1; let to = food.find((f) => f.o === pick); if (!to || since > 14) { if (to) avoid.set(pick, clock + 15); to = food.find((f) => f !== to); pick = to?.o; since = 0; }
       const t = G.target; if (t && !t.shut) return press(tapped ? ['KeyF'] : ['KeyW']); if (!to) return press(['KeyW']);
-      go(to); const d = far(to), chase = to.o.alarm > 0.3; press(['KeyW', ...(d > len * 2.2 || chase ? ['ShiftLeft'] : []), ...(chase && d < len * 2.4 && a.stamina > 0.3 && d > len ? ['Space'] : [])]);
+      go(to); const d = far(to); if (to.hanger) return press(d > len * 2 ? ['KeyW', 'ShiftLeft'] : d > len * 0.8 || !t ? ['KeyW', ...(d < len * 1.4 && to.hanger.h > len * 0.3 ? ['Space'] : [])] : []); const chase = to.o.alarm > 0.3; press(['KeyW', ...(d > len * 2.2 || chase ? ['ShiftLeft'] : []), ...(chase && d < len * 2.4 && a.stamina > 0.3 && d > len ? ['Space'] : [])]);
     };
   };
   const enter = async (page) => { await page.evaluate(() => window.primordial.choose('megalograptus')); await page.evaluate(helpers); };

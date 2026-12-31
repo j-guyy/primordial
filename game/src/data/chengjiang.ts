@@ -18,6 +18,7 @@ export const CHENGJIANG: Creature[] = [
       { text: 'It was probably a lively swimmer that filtered small bits of food out of the water.', evidence: 'inferred', source: wiki('Haikouichthys') },
       { text: 'One layer of rock only 5 mm thick is packed with them, so many died together. That they lived in shoals, and were safer there, is our guess.', evidence: 'guess', source: FISH_BED },
       { text: 'What the second pair of eyes was good for is not known. Here it lets you see wider and notice shadows early. That is our guess.', evidence: 'guess' },
+      { text: 'That a shoal whirls up food, and that larger ones dare to eat scraps under a feeding hunter, are choices for the game. No fossil shows them.', evidence: 'guess' },
     ],
     known: [
       { text: 'It had a skull, gills, bent blocks of muscle and a fin along its back. More than 500 fossils were known by 2003.', evidence: 'fossil', source: wiki('Haikouichthys') },
@@ -33,6 +34,8 @@ export const CHENGJIANG: Creature[] = [
       { text: 'It probably swept mud into its mouth with the limbs under its head, and lived on the food in it.', evidence: 'inferred', source: MUD },
       { text: 'How it fed is not settled. A 2026 study says the question is still open.', evidence: 'inferred', source: SWEEP },
       { text: 'It may also have caught small animals. One of them had a tiny trilobite in its gut.', evidence: 'fossil', source: wiki('Fuxianhuia') },
+      { text: 'That it had to stop to swallow, and that a cloud of stirred-up mud drew hunters, is our guess.', evidence: 'guess' },
+      { text: 'Digging out worms at one size and running down small animals at the next is our guess. No fossil shows what it ate at each size.', evidence: 'guess' },
       { text: 'That grown ones looked after their young is our guess here. It rests on one fossil that scientists disagree about.', evidence: 'guess', source: CARE },
     ],
     known: [
@@ -47,7 +50,7 @@ export const CHENGJIANG: Creature[] = [
     intro: 'A giant swimmer. On each front limb, one long spine closes against the tip like a pair of pincers.', toObserve: 'Make your first catch as this animal, or get away from a bigger one.', toUnderstand: 'Grow up as this animal, or watch it as another one.',
     lived: [
       { text: 'Its claws could pinch and hold on, so it was probably a hunter that grabbed its prey.', evidence: 'inferred', source: wiki('Amplectobelua') },
-      { text: 'What it ate is not known. Soft swimmers as its prey, how often it had to eat, and that big ones chased small ones are our guesses.', evidence: 'guess' },
+      { text: 'What it ate is not known. Soft swimmers as its prey, how often it had to eat, that a big one could take a Fuxianhuia, and that big ones chased small ones are our guesses.', evidence: 'guess' },
       { text: 'In a flood it makes for deeper, dimmer water and stays below the fresh water overhead. The floods are read from the rock; how big swimmers coped with them is our guess.', evidence: 'guess' },
       { text: 'It and Omnidens lived in the same sea. That one seized the other when it swam too low is our guess.', evidence: 'guess' },
       { text: 'Its claws kept nearly the same shape from the smallest to the largest, so young and old probably hunted in much the same way.', evidence: 'inferred', source: CLAWS },
@@ -109,7 +112,7 @@ export const CHENGJIANG: Creature[] = [
   {
     id: 'vetulicola', name: 'Vetulicola', full: 'Vetulicola cuneata', kind: 'Swimmer in a stiff box, perhaps a distant relative of ours', size: 'Up to 7 cm long', lengthCm: 7, ready: true,
     intro: 'A box of four stiff plates with a wide open mouth, pushed along by a flat tail.', toObserve: LOOK, toUnderstand: AGAIN,
-    lived: [{ text: 'It probably spent most of its time swimming.', evidence: 'inferred', source: wiki('Vetulicola_cuneata') }, { text: 'Mud was found in its gut, so it may have fed on the sea floor and swum from one good spot to the next.', evidence: 'inferred', source: wiki('Vetulicola_cuneata') }, { text: 'Tiny worms lived inside the front of some of them. One had 88.', evidence: 'fossil', source: wiki('Vetulicola') }, { text: 'That its plates are too hard for Amplectobelua is our guess.', evidence: 'guess' }],
+    lived: [{ text: 'It probably spent most of its time swimming.', evidence: 'inferred', source: wiki('Vetulicola_cuneata') }, { text: 'Mud was found in its gut, so it may have fed on the sea floor and swum from one good spot to the next.', evidence: 'inferred', source: wiki('Vetulicola_cuneata') }, { text: 'Tiny worms lived inside the front of some of them. One had 88.', evidence: 'fossil', source: wiki('Vetulicola') }, { text: 'That its plates are too hard for Amplectobelua, and that its tail was the weak spot, is our guess.', evidence: 'guess' }],
     known: [{ text: 'Openings along both sides led out from its throat. They may be an early kind of gill slit, like those of fish.', evidence: 'inferred', source: GILLS }, { text: 'The tail has seven parts and sits high, level with the back.', evidence: 'fossil', source: wiki('Vetulicola_cuneata') }, { text: 'Still argued about: its family. It was first taken for an arthropod. Many scientists now place it near the animals that led to fish and to us.', evidence: 'inferred', source: wiki('Vetulicola_cuneata') }, { text: 'Banffia, from the Burgess Shale in Canada, may belong to the same group.', evidence: 'inferred', source: ['Royal Ontario Museum', 'https://burgess-shale.rom.on.ca/fossils/banffia-constricta/'] }],
   },
   {

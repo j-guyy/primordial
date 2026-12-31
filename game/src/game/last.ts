@@ -18,7 +18,7 @@ import { Motes } from '../world/motes.ts';
 import type { Obstacle } from '../world/flora.ts';
 import type { Bulk } from '../world/solid.ts';
 import type { Sea as Place } from './chapter.ts';
-import { Duel, glide, Nesting, NESTS, Schooling, type Kin, type Legacy, type Me, type Sea } from './legacy.ts';
+import { Duel, glide, stroke, Nesting, NESTS, Schooling, type Kin, type Legacy, type Me, type Sea } from './legacy.ts';
 import { Ring } from './ring.ts';
 
 type Any = Place<any>;
@@ -28,9 +28,9 @@ type Drawn = { mesh: THREE.Object3D; set(i: number, p: { x: number; y: number; z
 
 /** Small swimmers, all drawn at once. `pulse` is how fast their limbs or tails beat. */
 class Swarm implements Cast {
-  readonly root: THREE.Object3D; private list: Kin[] = []; private flock: Drawn; private bulk: Bulk; private pulse: number;
+  readonly root: THREE.Object3D; private list: Kin[] = []; private flock: Drawn; private bulk: Bulk; private pulse: number; /** How hard each one swims and how far its claws are, eased so that no part of it jumps. */ private eased = new WeakMap<Kin, { effort: number; act: number }>();
   constructor(flock: Drawn, bulk: Bulk, pulse = 1) { this.flock = flock; this.bulk = bulk; this.pulse = pulse; this.root = flock.mesh; }
-  step(dt: number, list: Kin[], water: Sea): void { this.list = list; list.forEach((k, i) => { if (!k.gone) glide(k, dt, water); this.flock.set(i, k, k.gone ? 0 : k.length, k.yaw, k.pitch, k.phase * this.pulse, k.act > 0.9 ? 1.4 : 0.6 + k.speed / Math.max(1, k.pace) * 0.4, k.act); }); }
+  step(dt: number, list: Kin[], water: Sea): void { this.list = list; list.forEach((k, i) => { if (!k.gone) glide(k, dt, water); let e = this.eased.get(k); if (!e) this.eased.set(k, e = { effort: 0.6, act: k.act }); e.effort = damp(e.effort, k.act > 0.9 ? 1.4 : 0.6 + stroke(k) * 0.4, 8, dt); e.act = damp(e.act, k.act, 12, dt); this.flock.set(i, k, k.gone ? 0 : k.length, k.yaw, k.pitch, k.phase * this.pulse, e.effort, e.act); }); }
   *bodies(): Generator<Body> { const b = this.bulk; for (const k of this.list) if (!k.gone) yield { at: k, x: k.x, y: k.y, z: k.z, yaw: k.yaw, pitch: k.pitch, front: b.front * k.length, back: b.back * k.length, wide: b.wide * k.length, tall: b.tall * k.length, touches: k.act > 0.4 ? true : [] }; }
 }
 /** Straight shells that hang head down. */
