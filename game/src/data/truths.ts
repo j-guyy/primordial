@@ -111,7 +111,7 @@ export const TRUTHS: Record<string, Known> = {
     fossil('That you could roll up. Young ones have been found that way in Ohio.', ROLLED),
     likely('That you hunted worms. In one digging trace of the right size and shape, a worm’s burrow stops just under the head.', wiki('Isotelus')),
     likely('The two dark strips along your back. Some shells have marks that may be left over from the real pattern. The colours are ours.', wiki('Isotelus')),
-    guess('That rolling up made a nautiloid let go, and what you did at each size.', 'treptoceras'),
+    guess('That rolling up made a nautiloid let go and kept a sea scorpion out, and what you did at each size.', 'treptoceras'),
   ] },
   treptoceras: { fades: PART, lines: [
     fossil('Your shell, straight and up to 46 cm long, with a row of closed chambers behind you. One layer of rock in Ohio is full of them.', ATLAS, 'treptoceras'),
@@ -129,7 +129,7 @@ export const TRUTHS: Record<string, Known> = {
     likely('That a relative ate <i>Isotelus</i>, and even its own kind. Droppings found with it hold pieces of both, and they are probably its own.', DROPPINGS, 'isotelus'),
     guess('Your childhood. No young one of your species has been found.'),
     guess('That you fought a rival for a feeding ground, and hunted <i>Treptoceras</i> and starfish.', 'treptoceras'),
-    likely('Your colours, in part. Bits of your back show black scales on light brown skin. We made you darker than that.', wiki('Megalograptus')),
+    likely('The colours of your back. Bits of it show black scales on light brown skin. The colours of your limbs are our guess.', wiki('Megalograptus')),
     guess('How fast you were, and how often you moulted.'),
   ] },
   henningsmoenicaris: { fades: PART, lines: [

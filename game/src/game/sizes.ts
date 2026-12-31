@@ -53,14 +53,14 @@ const NEWS: Record<string, (() => string)[]> = {
   treptoceras: [
     () => '',
     () => 'You can keep up with a grown <i>Isotelus</i> now. It turns up fat worms as it ploughs, and one from its furrow counts double. Hang behind it and drop.',
-    () => `Your arms can hold a young <i>Isotelus</i> now. Come over it from high up and press ${key('F', 'Drop')} before it looks up and rolls into a ball. It counts double.`,
+    () => `Your arms can hold a young <i>Isotelus</i> now. Come over it from high up and press ${key('F', 'Drop')} before it looks up and rolls into a ball. It counts three times.`,
     () => 'Let <i>Megalograptus</i> do the hunting now. Follow it from above, out of its reach. When it has caught something, drop on its catch. That counts three times, but it wants it back.',
   ],
   megalograptus: [
     () => '',
     () => 'You can tear up a freshly moulted <i>Isotelus</i> now. Look for a pale one beside its empty shell. It cannot roll up, and counts as two catches.',
     () => 'You are big enough to eat your own kind now. A smaller <i>Megalograptus</i> counts as two catches, but it runs as soon as it notices you.',
-    () => `You can catch a <i>Treptoceras</i> now. Creep up under it, ${key('Space', 'Swim')} up if it hangs high, and seize it before it jets away. It counts as two catches.`,
+    () => `You can catch a <i>Treptoceras</i> now. Creep up under it, hold ${key('Space', 'Swim')} to rise if it hangs high, and seize it before it jets away. It counts as two catches.`,
   ],
   aegirocassis: [
     () => '',

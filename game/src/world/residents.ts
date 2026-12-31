@@ -120,7 +120,7 @@ export class Residents {
     const L = b.length, near = this.rocks.filter((o) => Math.abs(b.x - o.x) < o.wide + L * 3 && Math.abs(b.z - o.z) < o.wide + L * 3);
     if (b.ball) {
       // A closed ball is knocked along by whoever walks into it, and by the surge.
-      if (alive && g.d < r) { const push = Math.max(1.5, me.speed * 1.15); b.x += g.x * (r - g.d); b.z += g.z * (r - g.d); b.vx = damp(b.vx, g.x * push, 14, dt); b.vz = damp(b.vz, g.z * push, 14, dt); }
+      if (alive && g.d < r) { const push = Math.max(1.5, me.speed * 1.15); const off = g.x * Math.cos(me.yaw) - g.z * Math.sin(me.yaw), slip = (off < 0 ? -1 : 1) * (1 - Math.abs(off)) * 0.55, wx = g.x + Math.cos(me.yaw) * slip, wz = g.z - Math.sin(me.yaw) * slip; /* it slips off to one side, so nobody trundles it along on their nose */ b.x += g.x * (r - g.d); b.z += g.z * (r - g.d); b.vx = damp(b.vx, wx * push, 14, dt); b.vz = damp(b.vz, wz * push, 14, dt); }
       if (storm > 0.25) { b.vx = damp(b.vx, this.storm.x * storm * 11, 1.5, dt); b.vz = damp(b.vz, this.storm.z * storm * 11, 1.5, dt); }
       const slow = Math.exp(-1.7 * dt), s = Math.sin(b.yaw), c = Math.cos(b.yaw); b.vx *= slow; b.vz *= slow; b.x += b.vx * dt; b.z += b.vz * dt; b.roll -= ((b.vx * s + b.vz * c) * dt) / r;
       const sp = Math.hypot(b.vx, b.vz); if (sp > 0.8) { const way = Math.atan2(b.vx, b.vz), turn = wrapAngle(way - b.yaw); b.spin = swing(b.spin, Math.abs(turn) > Math.PI / 2 ? wrapAngle(turn + Math.PI) : turn, 2, 12, dt); } else b.spin = damp(b.spin, 0, 6, dt); b.yaw += b.spin * dt; b.go = 0;
