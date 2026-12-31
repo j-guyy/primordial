@@ -19,22 +19,31 @@ import { Lying, plain, type Spot } from './orsten.ts';
 import type { Danger } from './shoal.ts';
 import { Solids, type Bulk } from './solid.ts';
 import { Storm } from './storm.ts';
-import { maskTexture, mudTexture } from './textures.ts';
+import { hashTexture, maskTexture, mudTexture } from './textures.ts';
+import { hollow } from './wet.ts';
 import type { Floor, Terrain } from './terrain.ts';
 import type { Climate } from './water.ts';
 import { mode } from '../game/mode.ts';
 
 /** Warm, green, slightly cloudy water. The colour and how far one could see are our guess. */
 export const BAY_WATER: Climate = {
-  below: [0.03, 0.075, 0.045], level: [0.105, 0.245, 0.15], above: [0.42, 0.74, 0.46], haze: 0.0068, absorb: [1.35, 0.8, 1.15], glow: 0.55, sun: 0xfff2cc, sunlight: 3.7, sky: 0xa6d4ae, bounce: 0x6b6a48, skylight: 0.95, fill: 0.6,
-  mirror: [[0.05, 0.06, 0.04], [0.13, 0.28, 0.19], [0.95, 1.3, 0.9]], exposure: 1.16, ripple: 0.5, shafts: 0.16, snow: [0.6, 0.7, 0.5], lamp: 0.45,
+  below: [0.022, 0.06, 0.042], level: [0.06, 0.178, 0.122], above: [0.34, 0.7, 0.46], haze: 0.0062, absorb: [1.4, 0.8, 1.05], glow: 0.7, sun: 0xffedc4, sunlight: 4.1, sky: 0x8fc7ac, bounce: 0x5a5638, skylight: 0.62, fill: 0.5,
+  mirror: [[0.045, 0.05, 0.035], [0.1, 0.23, 0.17], [1, 1.35, 1]], exposure: 1.2, ripple: 0.85, shafts: 0.2, snow: [0.6, 0.7, 0.5], lamp: 0.5,
 };
-/** Soft grey-green mud, with bare limy ledges where it is steep. */
+/**
+ * Soft grey-green mud under patches of dark film, with bare limy ledges where it is steep. Where the water has swept it, bits of shell and sea lily lie
+ * packed together. All of those lived here, but how much of the floor they covered is our guess.
+ */
 function mud(size: number): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial(), grain = mudTexture(size), mask = maskTexture(size), p = positionWorld.xz, a = texture(grain, p.div(8.7)), b = texture(grain, p.yx.div(37).add(0.37)), c = texture(grain, p.div(210).add(0.2)), big = texture(mask, p.div(460)), mid = texture(mask, p.yx.div(66).add(0.31));
-  const dug = smoothstep(0.06, 0.6, attribute('dug', 'float')), tone = a.a.mul(0.4).add(b.a.mul(0.36)).add(big.g.mul(0.34)), soft = mix(vec3(0.125, 0.135, 0.09), vec3(0.37, 0.365, 0.255), smoothstep(0.28, 0.9, tone)), film = smoothstep(0.46, 0.68, mid.r.add(a.a.sub(0.5).mul(0.5))), slope = smoothstep(0.985, 0.93, (normalWorldGeometry as any).y), lime = mix(vec3(0.2, 0.19, 0.15), vec3(0.56, 0.53, 0.42), a.a.mul(0.7).add(b.a.mul(0.3)));
-  m.colorNode = vec4(mix(mix(mix(soft, soft.mul(vec3(0.62, 0.78, 0.44)), film.mul(0.62)), lime, slope.mul(0.75)), vec3(0.085, 0.085, 0.06).mul(a.a.mul(0.8).add(0.6)), dug.mul(0.8)), 1); m.roughnessNode = mix(float(0.95), float(0.8), dug); m.metalness = 0;
-  const bump = a.xy.sub(0.5).mul(0.95).add(b.xy.sub(0.5).yx.mul(0.8)).add(c.xy.sub(0.5).mul(0.7)); m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
+  const m = new THREE.MeshStandardNodeMaterial(), grain = mudTexture(size), mask = maskTexture(size), p = positionWorld.xz, a = texture(grain, p.div(8.7)), b = texture(grain, p.yx.div(29).add(0.37)), big = texture(mask, p.div(460)), mid = texture(mask, p.yx.div(66).add(0.31)), bits = texture(hashTexture(size), p.div(17));
+  const dug = smoothstep(0.06, 0.6, attribute('dug', 'float')), slope = smoothstep(0.985, 0.93, (normalWorldGeometry as any).y), ragged = a.a.sub(0.5).mul(0.3).add(b.a.sub(0.5).mul(0.35));
+  const film = smoothstep(0.5, 0.58, mid.r.mul(0.62).add(big.r.mul(0.45)).add(ragged)).mul(float(1).sub(dug)), swept = smoothstep(0.55, 0.78, big.g.mul(0.55).add(mid.b.mul(0.5)).add(ragged.mul(0.5)));
+  const shell = smoothstep(float(0.85), float(0.95), bits.a.mul(0.72).add(swept.mul(0.5))).mul(smoothstep(0.12, 0.24, bits.a)).mul(float(1).sub(dug)).mul(film.mul(0.75).oneMinus());
+  const tone = a.a.mul(0.42).add(b.a.mul(0.36)).add(big.g.mul(0.38)), soft = mix(vec3(0.085, 0.085, 0.056), vec3(0.27, 0.245, 0.16), smoothstep(0.3, 0.9, tone)), lime = mix(vec3(0.2, 0.19, 0.15), vec3(0.56, 0.53, 0.42), a.a.mul(0.7).add(b.a.mul(0.3)));
+  const ground = mix(mix(mix(soft, mix(vec3(0.034, 0.05, 0.026), vec3(0.115, 0.13, 0.055), smoothstep(0.35, 0.8, a.a)), film.mul(0.78)), lime, slope.mul(0.75)), vec3(0.085, 0.085, 0.06).mul(a.a.mul(0.8).add(0.6)), dug.mul(0.8)).mul(hollow(a.b, 0.9)).mul(hollow(b.b, 0.8));
+  const bone = mix(vec3(0.4, 0.35, 0.25), vec3(0.2, 0.155, 0.11), smoothstep(0.35, 0.65, b.a)).mul(smoothstep(0.1, 0.9, bits.a).mul(0.8).add(0.45)).mul(hollow(bits.b, 0.8));
+  m.colorNode = vec4(mix(ground, bone, shell), 1); m.roughnessNode = mix(mix(float(0.95), float(0.78), film.max(dug)), float(0.66), shell); m.metalness = 0;
+  const rough = a.xy.sub(0.5).mul(1.1).add(b.xy.sub(0.5).yx.mul(0.95)).mul(mix(float(1.15), float(0.7), film)), bump = mix(rough, bits.xy.sub(0.5).mul(1.8), shell); m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
 }
 export const BAY_FLOOR: Floor = { size: 300, cells: 500, deep: 1.1, heap: 0.55, height: bed, material: mud, span: 5600, coarse: 28 };
 
@@ -236,7 +245,10 @@ export function buildQujing(terrain: Terrain, density: number, texture: number):
   const strew = (count: number, size: () => number, tilt: number, sink: number): Spot[] => { const list: Spot[] = []; let cx = 0, cz = 0; for (let i = 0; i < count; i++) { if (i % 9 === 0) { if (rand() < 0.6) { const t = bay.thickets[Math.floor(rand() * bay.thickets.length)], a = rand() * 6.283, r = t.r + 4 + rand() * 40; cx = t.x + Math.cos(a) * r; cz = t.z + Math.sin(a) * r; } else { const a = rand() * 6.283, r = Math.sqrt(rand()) * BAY; cx = Math.cos(a) * r; cz = Math.sin(a) * r; } } const s = size(), a = rand() * 6.283, q = 3 + rand() * 20; list.push({ x: cx + Math.cos(a) * q, z: cz + Math.sin(a) * q, size: s, yaw: rand() * 6.283, tilt: (rand() - 0.5) * tilt, sink: s * sink }); } return list; };
   const valve = new Kit(0.7); valve.surface(9, 24, (u, v) => { const a = v * 6.2832, r = 0.02 + 0.98 * u; return [Math.sin(a) * 0.52 * r, 0.15 * Math.sqrt(Math.max(0, 1 - r ** 2.4)), Math.cos(a) * 0.45 * r]; }, { color: (u, v) => { const k = 0.66 + 0.34 * u - 0.32 * Math.pow(Math.abs(Math.cos(v * 6.2832 * 11)), 6) * u; return [0.5 * k, 0.46 * k, 0.35 * k]; } });
   const twig = new Kit(0.7); twig.tube([[0, 0, -0.5], [0.05, 0.03, -0.1], [0, 0.02, 0.2], [-0.08, 0.05, 0.5]], (t) => 0.11 - 0.03 * t, { color: (t) => [0.4 + 0.1 * Math.sin(t * 40), 0.37, 0.3] }, 10, 7); twig.tube([[0.03, 0.02, 0], [0.18, 0.06, 0.18], [0.26, 0.08, 0.36]], (t) => 0.08 - 0.02 * t, { color: [0.42, 0.38, 0.31] }, 6, 6);
-  const things = [new Lying(terrain, plain(valve), skin, low ? 260 : 460, strew(4200, () => 0.7 + rand() ** 2 * 1.8, 0.9, 0.02), !low), new Lying(terrain, plain(twig), skin, low ? 160 : 300, strew(2600, () => 1.4 + rand() ** 2 * 4, 0.5, 0), !low)]; for (const t of things) group.add(t.mesh);
+  // Broken stems of sea lilies, which are known from the layer under the fish, and small cup corals, a shape many corals of this age had.
+  const stem = new Kit(0.7); stem.tube([[0, 0.05, -0.5], [0.03, 0.05, -0.1], [-0.01, 0.05, 0.2], [0.06, 0.05, 0.5]], (t) => 0.05 + 0.012 * Math.sign(Math.sin(t * 88)), { color: (t) => { const k = 0.72 + 0.28 * Math.sin(t * 88); return [0.6 * k, 0.45 * k, 0.32 * k]; } }, low ? 14 : 28, 7); stem.tube([[0.2, 0.05, 0.1], [0.27, 0.05, 0.22]], () => 0.06, { color: [0.55, 0.42, 0.3] }, 3, 7);
+  const cups = new Kit(0.7), sets = rng(19); for (let i = 0; i < 4; i++) { const a = i * 1.7, d = i ? 0.42 : 0, h = 0.75 - i * 0.12, x = Math.cos(a) * d, z = Math.sin(a) * d, lean = 0.16 + sets() * 0.12, w = 0.24 - i * 0.025; cups.surface(low ? 9 : 14, low ? 18 : 30, (u, v) => { const t = Math.min(1, u * 1.5), sunk = Math.max(0, u * 1.5 - 1) * 2, q = v * 6.2832, R = w * (0.35 + 0.65 * t ** 0.7) * (1 - sunk * 0.92) * (1 + 0.035 * Math.cos(q * 14)); return [x + Math.cos(a) * lean * t * t + Math.sin(q) * R, t * h - 0.1 - 0.2 * Math.min(1, sunk * 1.6), z + Math.sin(a) * lean * t * t + Math.cos(q) * R]; }, { color: (u, v) => { const t = u * 1.5, rib = 0.8 + 0.2 * Math.cos(v * 88), k = lerp(0.45, 1, smooth(0.1, 0.9, t)) * rib; return t > 1 ? [0.62 * rib * (2.2 - t), 0.44 * rib * (2 - t), 0.3 * rib * (2 - t)] : [0.5 * k, 0.4 * k, 0.29 * k]; } }); }
+  const things = [new Lying(terrain, plain(valve), skin, low ? 260 : 460, strew(4200, () => 0.7 + rand() ** 2 * 1.8, 0.9, 0.02), !low), new Lying(terrain, plain(twig), skin, low ? 160 : 300, strew(2600, () => 1.4 + rand() ** 2 * 4, 0.5, 0), !low), new Lying(terrain, plain(stem), skin, low ? 170 : 320, strew(3400, () => 1.2 + rand() ** 2 * 3.4, 0.3, -0.02), !low), new Lying(terrain, plain(cups), skin, low ? 90 : 170, strew(2000, () => 1.3 + rand() * 2.2, 0.4, 0.05), !low)]; for (const t of things) group.add(t.mesh);
   // Sea lilies in loose stands on the mud and beside the thickets, clear of the corals themselves.
   const garden = new Garden(terrain), lilies = beds(4231, { clumps: low ? 130 : 210, each: [3, 9], apart: 13, size: [8, 21], mostly: 1.3, tilt: 0.16, at: (r, i) => { const t = bay.thickets[Math.floor(r() * bay.thickets.length)], a = r() * 6.283, d = i % 3 ? t.r + 6 + r() * 30 : Math.sqrt(r()) * BAY; return i % 3 ? [t.x + Math.cos(a) * d, t.z + Math.sin(a) * d] : [Math.cos(a) * d, Math.sin(a) * d]; }, ok: (x, z) => bay.colonies.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + 1.2) });
   garden.add([1, 2, 3].map((s) => shaped(stalklily(new Kit(low ? 0.6 : 1), s))), rooted([0.15, 0.17, 0.11], 1, 20), low ? 120 : 230, lilies, { id: 'kuanticrinoid' }); group.add(garden.group);
