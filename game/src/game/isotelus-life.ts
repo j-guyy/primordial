@@ -16,6 +16,7 @@ import { EDGE, OhioLife, type Quarry, type Stalker } from './ohio-life.ts';
 import { Life, SOFT_TIME, WOUND_TIME, type Saved, ISOTELUS_STAGES } from './life.ts';
 import type { Body } from '../world/apart.ts';
 import { Grazers } from './grazers.ts';
+import { Tracking } from './legacy.ts';
 import { Lesson } from './sizes.ts';
 import { SHUT } from '../world/residents.ts';
 import { grazers, hanging, scorpion, walker } from '../world/bodies.ts';
@@ -89,7 +90,7 @@ export class IsotelusLife extends OhioLife {
     if (this.emerge > 0) { this.emerge -= dt; const v = L * 0.75; player.velocity.x = Math.sin(player.yaw) * v; player.velocity.z = Math.cos(player.yaw) * v; want.x = want.z = 0; }
 
     // The surge drags whatever is not dug in, or in the lee of something solid.
-    this.listen(); storm.update(dt, playing && alive); const lee = sea.rocks.some((o) => o.h > L * 0.21 && Math.abs(o.x - player.position.x) < 60 && Math.abs(o.z - player.position.z) < 60 && Math.hypot(o.x - player.position.x, o.z - player.position.z) < o.wide + L * 0.6 + 2);
+    this.listen(); const T = life.legacy ? null : this.epilogue?.game; if (T instanceof Tracking && storm.phase === 'calm') storm.wait = Math.max(storm.wait, 20); /* its last chapter brings surges of its own */ storm.update(dt, playing && alive); if (T instanceof Tracking) { const k = clamp(T.flow / 26), near = k + (T.phase === 'warning' ? 0.25 : 0); storm.dark = Math.max(storm.dark, damp(storm.dark, near * 0.45, 3, dt)); storm.murk = Math.max(storm.murk, damp(storm.murk, k * 0.42, 3, dt)); storm.lean = Math.max(storm.lean, k); storm.roar = Math.max(storm.roar, near * 0.8); if (k > 0.05) storm.angle = T.way + Math.PI; } const lee = sea.rocks.some((o) => o.h > L * 0.21 && Math.abs(o.x - player.position.x) < 60 && Math.abs(o.z - player.position.z) < 60 && Math.hypot(o.x - player.position.x, o.z - player.position.z) < o.wide + L * 0.6 + 2);
     const held = player.digging > 0.5 || (sea.terrain.depth(player.position.x, player.position.z) > this.deep * 0.5 && Math.hypot(want.x, want.z) < 0.05) ? 1 : lee ? 0.75 : rolled ? -0.25 : 0, drag = storm.push * (1 - held);
     const push = Math.hypot(want.x, want.z);
     if (alive) {
@@ -168,7 +169,7 @@ export class IsotelusLife extends OhioLife {
       if (grab && alive && wanted) this.grabbed(h);
       if (!own) warn(mood === 'drop' || mood === 'grope' && d < len * 0.4 ? 1 : mood === 'notice' ? 0.75 : 0, m.x, m.z);
     });
-    { const g = this.herd.grown, q = g.body.position; if (g.body.group.visible) { near.push({ id: 'isotelus', x: q.x, y: q.y, z: q.z, length: g.length * 0.5 }); if (playing && q.distanceTo(player.position) < 60 + L * 2 && this.onScreen(q) && this.once('elder')) hud.tip('A grown <i>Isotelus</i>, 37 cm long. One day you will be that big.', 5); } }
+    { const g = this.herd.grown, q = g.body.position; if (g.body.group.visible) { near.push({ id: 'isotelus', x: q.x, y: q.y, z: q.z, length: g.length * 0.5 }); if (playing && q.distanceTo(player.position) < 60 + L * 2 && this.onScreen(q) && L < 30 && this.once('elder')) hud.tip('A grown <i>Isotelus</i>, 37 cm long. One day you will be that big.', 5); } }
     community.near = near; const small = community.small; small.puff = sea.silt.puff; small.update(dt, { x: me.x, z: me.z, yaw: me.yaw, length: L, speed, digging: me.digging, stealth: life.stage >= RUNS ? 0.5 : 0 }, near.filter((n) => n.id === 'megalograptus'), alive, (x, y, z) => playing && this.onScreen(this.probe.set(x, y, z))); if (playing) this.met(small.news);
     if (sea.calm && playing) this.linger(dt, near, me.x, me.z);
     return out;
