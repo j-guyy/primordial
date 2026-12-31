@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, bool, cameraPosition, float, mix, normalWorldGeometry, positionGeometry, positionWorld, screenCoordinate, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
+import { attribute, bool, cameraPosition, cameraViewMatrix, float, mix, normalView, normalWorldGeometry, positionGeometry, positionWorld, screenCoordinate, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { clamp, lerp, rng, smooth } from '../core/noise.ts';
 import { Kit, type P3 } from '../creature/kit.ts';
 import type { Colony, Form } from '../game/bay.ts';
@@ -53,8 +53,10 @@ export function lookThrough<T extends THREE.MeshStandardNodeMaterial>(m: T): T {
 export function coralSkin(size: number, own = true, /** Long dead: bleached and stained, with crusts on it. */ dead = false): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.82, side: THREE.DoubleSide }), base = (attribute('tint', 'vec4') as any).xyz, h = (positionGeometry as any).y.clamp(0, 1);
   const t = own ? (attribute('hue', 'float') as any) : float(0.2), warm = mix(vec3(0.82, 0.5, 0.3), vec3(0.75, 0.68, 0.34), smoothstep(0, 0.34, t)), cool = mix(vec3(0.48, 0.6, 0.38), vec3(0.72, 0.42, 0.5), smoothstep(0.62, 0.95, t)), hue = dead ? mix(mix(vec3(0.62, 0.58, 0.5), vec3(0.5, 0.42, 0.33), smoothstep(0.1, 0.5, t)), vec3(0.6, 0.44, 0.46), smoothstep(0.6, 0.95, t)) : mix(warm, cool, smoothstep(0.42, 0.56, t));
-  const p = positionWorld as any, fine = dead && size > 256, grain = (fine ? allround(mudTexture(size), 6.1) : texture(mudTexture(size), p.xz.add(p.y.mul(0.8)).div(5.3))) as any, pore = fine ? (allround(spongeTexture(size), 9.3) as any).a.mul(0.9).add(0.42) : float(1), paint = base.mul(mix(vec3(0.62, 0.62, 0.6), hue.mul(1.12), smoothstep(0.12, 0.75, h))).mul(pore).mul(grain.a.mul(0.75).add(0.55)).mul(hollow(grain.b, 0.8)).mul(mix(float(0.42), float(1), smoothstep(0, 0.7, h)));
+  const p = positionWorld as any, fine = dead && size > 256, grain = (fine ? allround(mudTexture(size), 6.1) : dead ? texture(mudTexture(size), p.xz.add(p.y.mul(0.8)).div(5.3)) : texture(mudTexture(size), p.xz.add(vec2(p.y.mul(0.8), p.y.mul(0.55))).div(3.1))) as any, pore = fine ? (allround(spongeTexture(size), 9.3) as any).a.mul(0.9).add(0.42) : float(1), paint = base.mul(mix(vec3(0.62, 0.62, 0.6), hue.mul(1.12), smoothstep(0.12, 0.75, h))).mul(pore).mul(dead ? grain.a.mul(0.75).add(0.55) : grain.a.mul(0.95).add(0.45)).mul(hollow(grain.b, dead ? 0.8 : 1)).mul(mix(float(0.42), float(1), smoothstep(0, 0.7, h)));
   const c = settled(paint, dead ? [0.34, 0.32, 0.27] : [0.15, 0.17, 0.11], 0.5, 37, smoothstep(0.1, -0.02, h)); m.colorNode = vec4(c, 1); m.emissiveNode = c.mul(0.05);
+  // Small pits and lumps, as the cups of the animals that built it.
+  if (!dead) { const dent = grain.xy.sub(0.5).mul(1.15); m.normalNode = normalView.add(cameraViewMatrix.mul(vec4(dent.x, dent.y.mul(0.6), dent.y, 0)).xyz).normalize(); }
   return own ? lookThrough(m) : m;
 }
 

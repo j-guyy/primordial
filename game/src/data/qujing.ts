@@ -70,13 +70,13 @@ export const QUJING: Creature[] = [
     id: 'kuantibrachiopod', name: 'Lamp shell', full: 'Lamp shell', kind: 'Brachiopod', size: 'Drawn 2 to 4 cm wide', lengthCm: 3, ready: true,
     intro: 'It looks like a clam, but is not related to one. Between its two valves a feathery ring strains food from the water.', toObserve: LOOK, toUnderstand: 'Watch it for longer.',
     lived: [{ text: 'Lamp shells lived in this bay.', evidence: 'fossil', source: WATER }, { text: 'They live by straining tiny food from the water, as the few living kinds still do.', evidence: 'inferred', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Brachiopod'] }],
-    known: [{ text: 'The shape here is a plain one that stands for several kinds.', evidence: 'guess' }, COLOUR],
+    known: [{ text: 'The shape here is a plain one that stands for several kinds.', evidence: 'guess' }, { text: 'Their loose valves lie on the mud with bits of sea lily. How much of the sea floor such shell beds covered is our guess, and so are the dark films between them.', evidence: 'guess' }, COLOUR],
   },
   {
     id: 'kuanticoral', name: 'Corals', full: 'Corals', kind: 'Relatives of sea anemones', size: 'Drawn 10 to 40 cm tall', lengthCm: 30, ready: true,
     intro: 'Corals of kinds that have all died out grew on the mud here. Each one is a colony of many small animals.', toObserve: 'Look at some from close by.', toUnderstand: 'Look at them for longer.',
     lived: [{ text: 'Corals grew in this bay.', evidence: 'fossil', source: WATER }, { text: 'How thickly they stood is not known. We found nothing that shows a reef here, so these are loose thickets on mud.', evidence: 'guess' }, { text: 'That fish hid between them is our guess, from how fish use corals today.', evidence: 'guess' }],
-    known: [{ text: 'We could not find out which kinds grew here. Bushes, fences and domes are three shapes that many corals of this age had.', evidence: 'guess' }, { text: 'These old corals are not the ancestors of today’s reef corals. Both groups had sea anemones as relatives.', evidence: 'inferred', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Rugosa'] }, COLOUR],
+    known: [{ text: 'We could not find out which kinds grew here. Bushes, fences, domes and small cups are four shapes that many corals of this age had.', evidence: 'guess' }, { text: 'These old corals are not the ancestors of today’s reef corals. Both groups had sea anemones as relatives.', evidence: 'inferred', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Rugosa'] }, COLOUR],
   },
   {
     id: 'seedshrimp', name: 'Seed shrimps', full: 'Ostracods', kind: 'Tiny crustaceans in a shell', size: 'Drawn about 1 cm long. Most were around 1 mm', lengthCm: 1, ready: true,
