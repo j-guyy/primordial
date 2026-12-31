@@ -84,6 +84,18 @@ const NEWS: Record<string, (() => string)[]> = {
     () => 'Go up on the white shelf while your strength is good, grab what is stuck in the hollows, and get back into deep water to recover.',
     () => '',
   ],
+  proscorpius: [
+    () => '',
+    () => 'The noon sun dries you fast, but it also makes the seed shrimps gape sooner. Leave a pool before it is gone.',
+    () => 'You can sting now. Sting while a stranded shrimp rests, and step back when it trembles. It takes three stings.',
+    () => '',
+  ],
+  acutiramus: [
+    () => '',
+    () => 'Soft ones are pale. They harden within seconds, so pick one that has only just climbed out of its skin.',
+    () => 'Your eyes find what moves. Hold still, and the young ones creep from skin to skin. Then lift the skin they went under.',
+    () => '',
+  ],
   entelognathus: [
     () => '',
     () => `You are too wide now for the gaps you were born in, but strong enough to dig. Find a mound in the mud, hold ${key('E', 'Sink')} on it, and snap up what bolts.`,

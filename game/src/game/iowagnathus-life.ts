@@ -44,7 +44,7 @@ export class IowagnathusLife extends Chapter<CraterCompany> {
   private ground = (x: number, z: number) => this.sea.terrain.height(x, z);
   private get mouth(): THREE.Vector3 { const p = this.player, c = Math.cos(p.pitch), L = this.life.length * 0.42; return new THREE.Vector3(p.position.x + Math.sin(p.yaw) * c * L, p.position.y + Math.sin(p.pitch) * L, p.position.z + Math.cos(p.yaw) * c * L); }
   private get reach(): number { const L = this.life.length; return L < 9 ? 3.2 : L * 0.15 + 2; }
-  private fit(): void { const C = this.sea.community, s = this.view.scale; C.scale = Math.min(s, 5); this.roam.far = Math.min(620, 130 + 70 * s); this.roam.near = 14 + this.life.length * 0.9; this.sea.controls.under = -0.85; }
+  private fit(): void { const C = this.sea.community, s = this.view.scale; C.scale = Math.min(s, 5); this.roam.far = Math.min(620, 130 + 70 * s); this.roam.near = 14 + this.life.length * 0.9; this.sea.controls.under = -0.85; this.sea.controls.over = C.crags.height; }
 
   begin(first = false): void {
     const { life, player, sea } = this, C = sea.community; life.restart(); life.grace = Math.max(life.grace, life.stage ? 8 : 16); this.breath.left = 1; this.breath.out = 0; this.breath.up = 99; this.breath.under = false; this.snap.t = -1; this.snap.rest = 0; this.torn = null; this.finish = -1; this.lunge = 0; this.duel = null; this.coming = life.stage === 3 ? 4 : 0; C.giant.away = true; C.giant.led = false; this.fit();

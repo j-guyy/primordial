@@ -52,6 +52,7 @@ const SHAPES: Record<string, string> = {
   decoracaris: twice(`<path d="M0 -.5Q.2 -.42 .22 -.16Q.2 .06 .06 .1L.05 .34L.09 .5L.02 .42L0 .42z"/>${stroke(0.014, 'M.05 -.46Q.12 -.6 .2 -.62')}`),
   iosuperstes: twice(`<path d="M0 -.42Q.26 -.4 .28 -.08Q.26 .24 .03 .28L.03 .46L0 .5z"/>${stroke(0.014, 'M.04 -.4Q.1 -.5 .18 -.52')}`),
   winneshiekia: twice(`<path d="M0 -.5C.26 -.5 .36 -.32 .34 -.1L.16 -.08Q.15 .1 .07 .2L.015 .22L0 .5z"/>`),
+  leperditicopid: twice(`<path d="M0 -.5C.2 -.5 .3 -.3 .31 -.02Q.3 .4 0 .5z"/>${stroke(0.014, 'M.05 -.4V.4')}`),
   linguloid: twice(`<path d="M0 -.5C.12 -.5 .2 -.36 .2 -.16Q.19 .02 0 .14z"/>${stroke(0.05, 'M0 .1V.48')}`),
   iowathreads: stroke(0.02, 'M0 .5Q-.1 .1 -.04 -.45M0 .5Q.02 .1 .1 -.5M0 .5Q.14 .2 .22 -.3M0 .5Q-.18 .2 -.22 -.25M0 .5Q-.02 0 .02 -.35'),
   oenonites: `${stroke(0.055, 'M0 -.46Q.06 -.25 0 0T0 .46')}${Array.from({ length: 17 }, (_, i) => { const y = -0.42 + i * 0.053, x = 0.03 * Math.sin((y + 0.46) * 6.8); return stroke(0.008, `M${(x - 0.065).toFixed(3)} ${(y + 0.02).toFixed(3)}L${(x + 0.065).toFixed(3)} ${(y + 0.02).toFixed(3)}`); }).join('')}${stroke(0.01, 'M.01 -.47L.04 -.54M-.01 -.47L-.04 -.54')}`,

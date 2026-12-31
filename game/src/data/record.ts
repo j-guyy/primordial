@@ -21,7 +21,7 @@ export const SHELVES: Shelf[] = [
   { place: 'iowa', creatures: IOWA, players: ['iowagnathus', 'pentecopterus'], free: [] },
   { place: 'ohio', creatures: OHIO, players: ['isotelus', 'treptoceras', 'megalograptus'], free: ['endocerid'] },
   { place: 'qujing', creatures: QUJING, players: ['entelognathus', 'dunyu', 'megamastax'], free: [] },
-  { place: 'bertie', creatures: BERTIE, players: ['eurypterus'], free: [] },
+  { place: 'bertie', creatures: BERTIE, players: ['eurypterus', 'acutiramus', 'proscorpius'], free: [] },
 ];
 /** Animals of other seas that no place here holds. Ohio's own cards also tell of Aegirocassis and Pentecopterus, which can be met in Morocco and Iowa. */
 export const FAR = FARAWAY.filter((c) => c.id !== 'farAegirocassis' && c.id !== 'farPentecopterus');

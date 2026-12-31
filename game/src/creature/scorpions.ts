@@ -150,6 +150,8 @@ export function scorpion(kind: Species): { build: Build; places: Places } {
         const t = lerp(-0.16, 1.07, u), a = v * TAU, c = Math.cos(a), q = Math.abs(Math.sin(a)), f = fused ? (Math.max(0, t) * fused) % 1 : t; if (c < -0.02) return mix3(mix3(S.belly, S.side, 0.35 * smooth(0.6, 1, q)), S.limb, 0.55 * smooth(0.82, 0.97, f) + (broad ? 0.3 * ridge(q, 0.05) : 0));
         let o = coat(q, c); o = mix3(o, S.dark, 0.5 * smooth(0.32, 0, f)); o = mix3(o, S.dark, p.scales * 0.8 * scale(Math.sin(a) * r.wide * 9 + i * 0.3, f * r.long, 95) * smooth(0, 0.3, f) * smooth(1, 0.75, f)); o = mix3(o, S.belly, 0.75 * p.knobs * knob(Math.sin(a) * r.wide * 4, f * r.long * 4, 5)); o = mix3(o, S.dark, 0.32 * ridge(Math.sin(a), 0.05));
         return mix3(mix3(o, mix3(S.side, S.belly, 0.45), 0.72 * smooth(0.8, 0.92, f)), S.dark, 0.55 * smooth(0.965, 0.995, f)); }, thin: (_, v) => (Math.cos(v * TAU) < 0 ? 0.22 : 0.05) });
+      // The last ring is shut behind, with the root of the tail in the middle, so that nobody looks into an empty tube.
+      if (last) k.surface(3, k.fine(40, 16), (u, v) => { const a = v * TAU, w = lerp(next * 0.965 + (r.wide - next) * 0.46, p.tail.wide * 0.5, u), y = lerp(1, 0.5, u) * tall * (Math.cos(a) > 0 ? 1.06 : 0.85); return [Math.sin(a) * w, Math.cos(a) * y, -r.long * (1.05 + 0.07 * Math.sin(u * 1.57))]; }, { color: (u, v) => mix3(Math.cos(v * TAU) < -0.02 ? mix3(S.belly, S.side, 0.4) : mix3(S.top, S.side, 0.5), S.dark, 0.25 * u), thin: 0.1 });
       z -= r.long; if (last) places.tail = b.add(bone, [0, 0, -r.long]);
     });
     // The tail.

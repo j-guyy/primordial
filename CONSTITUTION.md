@@ -64,6 +64,5 @@ The goal is a game that looks like a AAA title and runs in the browser. The Burg
 Only Justin changes this document or grants an exception. Each exception is written here with its reason.
 
 - **The opening**, from the birth of the Earth to the first cells, is a short teaser that can be skipped. It needs no choice of animals and no fossil ending.
-- **New York** has one playable animal for now. One life per Silurian place comes first, and more follow once it is fun.
 
 Before the first land level is built, the graphics standard gains targets for air, ground and plants. The principles stay the same.

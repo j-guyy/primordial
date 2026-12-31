@@ -40,7 +40,7 @@ export interface Crater { piles: Pile[]; blocks: Block[] }
 export function layOut(seed = 465): Crater {
   const rand = rng(seed), piles: Pile[] = [], blocks: Block[] = [];
   const low = (x: number, z: number, r: number) => { let y = 1e9; for (let i = 0; i < 9; i++) { const a = i * 0.785, q = i ? r * 0.75 : 0; y = Math.min(y, bed(x + Math.cos(a) * q, z + Math.sin(a) * q)); } return y; };
-  const put = (x: number, z: number, a: number, b: number, h: number, pile: number): Block => { const o: Block = { x, z, y: low(x, z, Math.min(a, b)) - 2, a, b, h: h + 2, yaw: rand() * 6.283, tone: rand(), shape: Math.floor(rand() * 4), pile }; blocks.push(o); return o; };
+  const put = (x: number, z: number, a: number, b: number, h: number, pile: number): Block => { const o: Block = { x, z, y: low(x, z, Math.min(a, b)) - 2 - a * 0.16, a, b, h: h + 2 + a * 0.16, yaw: rand() * 6.283, tone: rand(), shape: Math.floor(rand() * 6), pile }; blocks.push(o); return o; };
   const pile = (x: number, z: number, wide: number, size: number) => {
     const id = piles.length, mine: Block[] = []; let reach = 0;
     for (let k = 0; k < 260 && mine.length < 15; k++) { const first = !mine.length, big = first ? 1 : mine.length < 4 ? 0.8 : lerp(0.32, 0.72, rand()), a = size * big * lerp(0.8, 1.15, rand()), b = a * lerp(0.62, 0.95, rand()), R = Math.max(a, b), q = first ? 0 : Math.sqrt(rand()) * wide, t = rand() * 6.283, px = x + Math.cos(t) * q, pz = z + Math.sin(t) * q; if (mine.some((o) => Math.hypot(o.x - px, o.z - pz) < Math.max(o.a, o.b) * 0.92 + R * 0.92 + 4.6)) continue; mine.push(put(px, pz, a, b, a * lerp(0.75, 1.25, rand()) * (first ? 1.05 : 0.95), id)); reach = Math.max(reach, Math.hypot(px - x, pz - z) + R); }
@@ -50,7 +50,7 @@ export function layOut(seed = 465): Crater {
   pile(lip(0) + 52, 34, 62, 24); pile(lip(-150) + 30, -150, 78, 32); pile(lip(170) + 66, 176, 74, 30); pile(lip(40) + 205, 60, 70, 27); pile(lip(-90) + 226, -118, 84, 34); pile(lip(-20) + 372, -10, 88, 36);
   for (let k = 0; k < 4000 && piles.length < 46; k++) { const z = (rand() - 0.5) * 1660, s = lerp(-150, 760, rand() ** 0.9), x = lip(z) + s, size = lerp(20, 40, rand()), wide = size * lerp(2.1, 2.8, rand()); if (Math.hypot(x, z) > CRATER - 70 || WALLS.some((w) => Math.abs(s - w.s) < wide * 0.55 + 12) || piles.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + wide + 62)) continue; pile(x, z, wide, size); }
   // Single blocks on the open slope.
-  for (let k = 0, n = 0; k < 5000 && n < 190; k++) { const z = (rand() - 0.5) * 1700, x = lip(z) + lerp(-420, 900, rand()), a = 5 + rand() ** 2 * 24; if (Math.hypot(x, z) > CRATER || piles.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + a + 15) || blocks.some((o) => o.pile < 0 && Math.hypot(o.x - x, o.z - z) < o.a + a + 12) || Math.hypot(x - lip(0) - 5, z + 30) < 34) continue; put(x, z, a, a * lerp(0.6, 0.95, rand()), a * lerp(0.7, 1.5, rand()), -1); n++; }
+  for (let k = 0, n = 0; k < 7000 && n < 300; k++) { const z = (rand() - 0.5) * 1700, x = lip(z) + lerp(-420, 900, rand()), a = 5 + rand() ** 2 * 24; if (Math.hypot(x, z) > CRATER || piles.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + a + 15) || blocks.some((o) => o.pile < 0 && Math.hypot(o.x - x, o.z - z) < o.a + a + 12) || Math.hypot(x - lip(0) - 5, z + 30) < 34) continue; put(x, z, a, a * lerp(0.6, 0.95, rand()), a * lerp(0.7, 1.5, rand()), -1); n++; }
   return { piles, blocks };
 }
 /** How far inside a pile a place is, in cm, or 0 if it is out in the open or above the rocks. */
@@ -235,9 +235,9 @@ export interface Loner { id: string; /** Which one of its kind. */ slot: number;
 /** How each kind gets about. `flees` is the way it goes when it is afraid: down into the dark, or up and away. `below` is how well it sees what comes from under it. */
 export interface Kind { id: string; count: number; length: [number, number]; pace: number; dash: number; flees: 'down' | 'up'; below: number; /** Heights above the dead water. */ high: [number, number]; /** Eats from the swarms. */ hunts?: boolean }
 export const LONERS: Kind[] = [
-  { id: 'decoracaris', count: 5, length: [13, 18], pace: 12, dash: 62, flees: 'up', below: 0.24, high: [62, 130] },
-  { id: 'iosuperstes', count: 7, length: [5, 7], pace: 9, dash: 50, flees: 'up', below: 0.5, high: [30, 120] },
-  { id: 'winneshiekia', count: 6, length: [6, 8.5], pace: 7, dash: 36, flees: 'up', below: 0.4, high: [24, 90] },
+  { id: 'decoracaris', count: 7, length: [13, 18], pace: 12, dash: 62, flees: 'up', below: 0.24, high: [62, 130] },
+  { id: 'iosuperstes', count: 12, length: [5, 7], pace: 9, dash: 50, flees: 'up', below: 0.5, high: [30, 120] },
+  { id: 'winneshiekia', count: 9, length: [6, 8.5], pace: 7, dash: 36, flees: 'up', below: 0.4, high: [24, 90] },
   { id: 'iowagnathus', count: 5, length: [22, 38], pace: 26, dash: 74, flees: 'down', below: 1, high: [26, 90], hunts: true },
 ];
 export class Loners {
