@@ -61,11 +61,13 @@ export abstract class Legacy {
   /** After a death the player wakes up somewhere else. */ abstract restart(me: Me): void;
   protected finish(): void { if (this.done) return; this.done = true; this.progress = 1; this.mark = null; this.alarm = 0; this.rings = []; this.news.push('done'); }
   /** Free ground this many seconds of travel away, roughly in a direction. */
-  protected spot(me: { x: number; z: number; length: number }, seconds: number, way = this.sea.rand() * 6.283, wide = 1): { x: number; z: number; way: number } {
+  protected spot(me: { x: number; z: number; length: number }, seconds: number, way = this.sea.rand() * 6.283, wide = 1, open = false): { x: number; z: number; way: number } {
     const S = this.sea, r = Math.max(seconds * this.pace, me.length * 2.5); let best = { x: me.x, z: me.z, way }, least = Infinity;
-    for (let i = 0; i < 40; i++) { const a = way + (S.rand() - 0.5) * 2 * (wide + i * 0.08), x = me.x + Math.sin(a) * r, z = me.z + Math.cos(a) * r, out = Math.hypot(x, z) - S.edge * 0.8, bad = Math.max(0, out) + (S.free(x, z, me.length * 0.9) ? 0 : S.edge); if (bad < least) { least = bad; best = { x, z, way: a }; } if (bad <= 0) break; }
+    for (let i = 0; i < 40; i++) { const a = way + (S.rand() - 0.5) * 2 * (wide + i * 0.08), x = me.x + Math.sin(a) * r, z = me.z + Math.cos(a) * r, out = Math.hypot(x, z) - S.edge * 0.8, bad = Math.max(0, out) + (S.free(x, z, me.length * 0.9) ? 0 : S.edge) + (open ? this.barred(me, x, z) : 0); if (bad < least) { least = bad; best = { x, z, way: a }; } if (bad <= 0) break; }
     return best;
   }
+  /** How much stands in the straight way there, for an animal that walks and could get wedged between two stems. */
+  private barred(me: { x: number; z: number; length: number }, x: number, z: number): number { let n = 0; for (let k = 1; k < 10; k++) if (!this.sea.free(me.x + (x - me.x) * k / 10, me.z + (z - me.z) * k / 10, me.length * 0.6)) n++; return n; }
   /** Sends the one that causes trouble away, and out of the picture once it is far enough. */
   protected away(me: Me, far: number): boolean { const r = this.raider!, d = Math.max(1, flat(r, me)), k = (far * 1.5) / d; send(r, r.x + (r.x - me.x) * k, r.y, r.z + (r.z - me.z) * k, this.pace * 1.5); r.act = 0; this.going += this.step; if (d < far && !(this.going > 9 && d > far * 0.5) && this.going < 18) return false; this.going = 0; r.gone = true; return true; }
   private going = 0; protected step = 0;
@@ -75,8 +77,8 @@ export const NESTS = 3, LAYING = 3.5, ROBBING = 10;
 /** Find a mate, bury eggs in three places, and drive off whatever comes to dig them up. */
 export class Nesting extends Legacy {
   readonly nests: { x: number; z: number; laid: number; eaten: number }[] = []; private next: { x: number; z: number } | null = null; private laying = 0; private met = false; private wait = 0; private mood: 'none' | 'comes' | 'digs' | 'leaves' = 'none'; private target: Nesting['nests'][number] | null = null; private last = false; private lost = 0; private robber: number; /** Nests there were when the last thief set out. */ private tempted = 0; private stroll: number;
-  constructor(sea: Sea, pace: number, me: Me, robber: number) { super(sea, pace); this.robber = robber; const at = this.spot(me, 20); this.kin.push(kin(me.length * 0.94, at.x, sea.height(at.x, at.z), at.z, at.way + 2)); this.stroll = at.way + 2; this.raider = kin(robber); this.raider.gone = true; }
-  restart(me: Me): void { const at = this.spot(me, 10), m = this.kin[0]; Object.assign(m, { x: at.x, y: this.sea.height(at.x, at.z), z: at.z }); this.met = false; this.next = null; this.raider!.gone = true; this.mood = 'none'; this.wait = 8; }
+  constructor(sea: Sea, pace: number, me: Me, robber: number) { super(sea, pace); this.robber = robber; const at = this.spot(me, 20, undefined, 1, true); this.kin.push(kin(me.length * 0.94, at.x, sea.height(at.x, at.z), at.z, at.way + 2)); this.stroll = at.way + 2; this.raider = kin(robber); this.raider.gone = true; }
+  restart(me: Me): void { const at = this.spot(me, 10, undefined, 1, true), m = this.kin[0]; Object.assign(m, { x: at.x, y: this.sea.height(at.x, at.z), z: at.z }); this.met = false; this.next = null; this.raider!.gone = true; this.mood = 'none'; this.wait = 8; }
   get safe(): number { return this.nests.length; }
 
   update(dt: number, me: Me, busy: boolean): void {
@@ -88,7 +90,7 @@ export class Nesting extends Legacy {
       const side = me.yaw + 2.2, d = flat(m, me); send(m, me.x + Math.sin(side) * L * 1.15, me.y, me.z + Math.cos(side) * L * 1.15, this.pace * (d > L * 3 ? 1.5 : 1.1));
       this.lost = d > L * 9 ? this.lost + dt : 0; if (this.lost > 5) { this.lost = 0; m.x = me.x - Math.sin(me.yaw) * L * 6; m.z = me.z - Math.cos(me.yaw) * L * 6; }
       if (this.nests.length < NESTS) {
-        if (!this.next) { this.next = this.spot(me, this.nests.length ? 9 : 7, me.yaw, 1.1); this.laying = 0; } const at = this.next, on = flat(at, me) < L * 0.75, both = d < L * 4;
+        if (!this.next) { this.next = this.spot(me, this.nests.length ? 9 : 7, me.yaw, 1.1, true); this.laying = 0; } const at = this.next, on = flat(at, me) < L * 0.75, both = d < L * 4;
         if (on && both && me.low && me.hold) { this.laying += dt / LAYING; if (this.laying >= 1) { this.nests.push({ ...at, laid: 1, eaten: 0 }); this.next = null; this.news.push('laid'); if (this.mood === 'none') this.wait = 5; } } else this.laying = Math.max(0, this.laying - dt * 0.15);
         this.rings.push({ x: at.x, z: at.z, r: L * 0.75, full: this.laying }); this.mark = { x: at.x, z: at.z, label: 'Quiet spot' }; this.task = `Eggs: ${this.nests.length} of ${NESTS} nests`; this.hint = on ? (both ? 'lay' : 'Wait for your mate.') : 'Go to the quiet spot. Your mate follows you.';
       } else { this.mark = null; this.task = 'Guard the eggs'; this.hint = 'All three nests are buried. Stay close, something may still come for them.'; }

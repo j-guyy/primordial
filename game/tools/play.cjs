@@ -34,7 +34,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'Space', 'ShiftLeft'].forEach((k) => dispatchEvent(new KeyboardEvent('keyup', { code: k })));
     Object.assign(L, { stage: from, food: 0, deaths: 0, eaten: 0, scar: 0 }); L.restart(); P.play.begin();
     let hid = 0, ticks = 0, t = 0, bites = 0, was = 0, hunts = 0, stage = from, chased = false;
-    while (t < 900 && performance.now() - t0 < 30000 && !(L.adult && L.soft === 0)) {
+    while (t < 900 && performance.now() - t0 < 90000 && !(L.adult && L.soft === 0)) {
       const p = P.animal.position, near = P.play.hunters.map((h) => ({ m: h.mind.mood, d: Math.hypot(h.body.position.x - p.x, h.body.position.z - p.z), h })).sort((a, b) => a.d - b.d)[0];
       if (!L.alive) { const by = P.play.overheadTook ? "Anomalocaris" : "Sidneyia"; P.step(1 / 60, 150); t += 2.5; document.getElementById("again").click(); log.push(`died ${Math.round(t)}s at ${L.now.length} by ${by}`); continue; }
       const stem = P.play.sea.rocks.filter((r) => Math.hypot(r.x, r.z) < 400).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (P.play.hidden) hid++; ticks++;
@@ -54,7 +54,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     const P = window.primordial, C = P.controls, down = new Set(), log = [], t0 = performance.now(); document.body.classList.remove('card');
     const key = (k, on) => { if (on === down.has(k)) return; on ? down.add(k) : down.delete(k); dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: k })); };
     P.choose(id); const L = P.play.life; Object.assign(L, { stage: from, food: 0, deaths: 0, eaten: 0 }); P.play.begin(); let t = 0, stage = from, hunts = 0, was = false, bites = 0, hurt = 0, tap = 0, tries = 0;
-    while (t < seconds && performance.now() - t0 < 32000 && !L.adult) {
+    while (t < seconds && performance.now() - t0 < 90000 && !L.adult) {
       const p = P.animal.position;
       if (!L.alive) { key('KeyW', false); P.step(1 / 60, 150); t += 2.5; document.getElementById('again').click(); log.push(`died ${Math.round(t)}s at ${L.now.length}`); continue; }
       if (id === 'pikaia') {
