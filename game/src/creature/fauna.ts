@@ -113,6 +113,51 @@ function hallucigenia(k: Kit): Kit {
   return k;
 }
 
+/** The middle line of the trunk of Ovatiovermis, from its rear end (0) to its mouth (1): it rises from its back legs and leans forward at the top. The middle of the trunk is at 0, 0. */
+const STAND = (() => {
+  const slope = (t: number) => lerp(lerp(0.3, 1.2, smooth(0, 0.45, t)), 0.7, smooth(0.6, 1, t)), N = 60, line: [number, number][] = [[0, 0]]; for (let i = 0; i < N; i++) { const a = slope((i + 0.5) / N), [y, z] = line[i]; line.push([y + (Math.sin(a) * 0.6) / N, z + (Math.cos(a) * 0.6) / N]); }
+  const [my, mz] = line[N / 2], at = (t: number): P3 => { const i = Math.min(N - 1, Math.floor(clamp(t) * N)), f = clamp(t) * N - i; return [0, lerp(line[i][0], line[i + 1][0], f) - my, lerp(line[i][1], line[i + 1][1], f) - mz]; }; return { slope, at };
+})();
+/** Where Ovatiovermis holds on, in its own frame, and how steeply its body rises above whatever it stands on. */
+export const GRIP = { y: STAND.at(0.12)[1] - 0.125, z: STAND.at(0.12)[2] + 0.02, rise: 0.95 };
+/** Ovatiovermis cribratus: a naked trunk held upright by three stout pairs of clawed back legs, and six pairs of limbs with bristles, of which the first two are by far the longest. */
+function ovatiovermis(k: Kit): Kit {
+  const skin: P3 = [0.62, 0.4, 0.13], band: P3 = [0.24, 0.07, 0.12], pale: P3 = [0.68, 0.5, 0.26], horn: P3 = [0.1, 0.06, 0.05], sway = (t: number) => 0.045 * t * t;
+  const r = (t: number) => (t > 0.9 ? lerp(0.027, 0.017, (t - 0.9) / 0.1) : lerp(0.058, 0.026, smooth(0.12, 0.88, t))) * Math.min(1, Math.sqrt(t * 14 + 0.02)) * Math.min(1, Math.sqrt((1.002 - t) * 40));
+  // How far along the trunk each pair sits, counted from the head as in the description of the fossil, and its length.
+  const PAIRS: [number, number][] = [[0.11, 0.323], [0.215, 0.3], [0.32, 0.19], [0.425, 0.187], [0.53, 0.187], [0.62, 0.183], [0.78, 0.177], [0.87, 0.147], [0.95, 0.117]];
+  const stripe = (t: number) => PAIRS.reduce((n, [p]) => n + Math.exp(-(((1 - t - p) / 0.018) ** 2)), 0);
+  k.tube(Array.from({ length: 13 }, (_, i) => STAND.at(i / 12)), (t) => r(t) * ringed(t, 60, 0.045), { color: (t) => mix3(mix3(skin, band, 0.7 * clamp(stripe(t))), band, 0.12 * Math.pow(Math.abs(Math.cos(t * 60 * Math.PI)), 6)), thin: 0.45, side: sway }, 150, 12);
+  const mouth = STAND.at(1), out = sway(1); k.ball([0, mouth[1] + 0.004, mouth[2] + 0.005], [0.014, 0.014, 0.017], { color: mix3(skin, band, 0.35), thin: 0.3, side: out }, 7, 9); k.ball([0, mouth[1] + 0.013, mouth[2] + 0.017], [0.005, 0.004, 0.004], { color: [0.2, 0.07, 0.08], side: out }, 5, 6);
+  both((s) => {
+    const e = STAND.at(0.95); k.ball([s * 0.011, e[1] + 0.015, e[2] - 0.011], [0.005, 0.005, 0.006], { color: [0.012, 0.01, 0.012], side: sway(0.95) }, 5, 6);
+    PAIRS.forEach(([p, L], i) => {
+      const t = 1 - p, c = STAND.at(t), a = STAND.slope(t), w = r(t), rear = i > 5, front = i < 2;
+      // Steps along the trunk, sideways, and away from the back.
+      const go = (from: P3, ahead: number, side: number, belly: number, d: number): P3 => { const l = Math.hypot(ahead, side, belly) / d; return [from[0] + (s * side) / l, from[1] + (ahead * Math.sin(a) - belly * Math.cos(a)) / l, from[2] + (ahead * Math.cos(a) + belly * Math.sin(a)) / l]; };
+      if (rear) { // short, thick and spread, each with one strong claw that hooks forwards
+        const hip: P3 = [s * w * 0.45, c[1] - w * 0.3, c[2]], z = c[2] + 0.055 - (i - 7) * 0.012, foot: P3 = [s * (0.07 + 0.012 * (8 - i)), GRIP.y + 0.012, z], knee: P3 = [s * (0.08 + 0.02 * (8 - i)), (hip[1] + foot[1]) / 2 + 0.02, (hip[2] + z) / 2], thick = lerp(0.028, 0.021, (i - 6) / 2);
+        k.tube([hip, knee, foot], (u) => lerp(thick, thick * 0.6, u) * (0.96 + 0.05 * Math.sin(u * 50)) * Math.min(1, Math.sqrt((1.02 - u) * 9)), { color: (u) => mix3(skin, band, 0.75 * smooth(0.45, 1, u)), thin: 0.35 }, 12, 8);
+        k.tube([[foot[0], foot[1] + 0.012, z + 0.008], [foot[0], foot[1] + 0.014, z + 0.03], [foot[0], foot[1] - 0.004, z + 0.038], [foot[0], foot[1] - 0.014, z + 0.028]], point(0.0075, 0.15), { color: horn }, 7, 6); return;
+      }
+      const root = go(c, 0, 0.8, 0.5, w * 0.7), o = { pivot: root, axis: X, swing: front ? 0.24 : 0.2, act: front ? 1.25 : 0.75, lag: i * 0.8 + (s > 0 ? 0 : 0.5), side: sway(t) };
+      const bend: [number, number, number][] = front ? [[0.4, 0.9, 0.15], [1, 0.75, 0.05], [1, 0.4, 0.1], [0.9, 0, 0.45]] : [[0.1, 0.9, 0.5], [0.45, 0.7, 0.6], [0.7, 0.35, 0.6], [0.8, 0, 0.6]], line: P3[] = [root]; for (const b of bend) line.push(go(line[line.length - 1], ...b, L / 4));
+      k.tube(line, (u) => lerp(front ? 0.0135 : 0.013, 0.006, u) * (0.95 + 0.06 * Math.sin(u * 90)), { color: (u) => mix3(mix3(band, pale, smooth(0, 0.18, u)), band, 0.7 * smooth(0.8, 1, u)), thin: 0.6, ...o }, front ? 18 : 12, 6);
+      const along = (u: number): [P3, P3] => { const n = Math.min(3, Math.floor(u * 4)), f = u * 4 - n, x = line[n], y = line[n + 1]; return [mix3(x, y, f), [y[0] - x[0], y[1] - x[1], y[2] - x[2]]]; };
+      // Bristles in two rows that spread into a V of about 100 degrees, longest in the middle of the limb.
+      const many = front ? 25 : 14, tall = front ? 0.034 : 0.019; for (let j = 0; j < many; j++) {
+        const u = 0.12 + (0.84 * j) / (many - 1), [q, d] = along(u), l = Math.hypot(...d), h = tall * (0.55 + 0.45 * Math.sin(Math.PI * u)), g = 0.0024;
+        // One way out from the limb faces the middle of the body, the other the belly.
+        for (const m of [-1, 1]) { const y = 0.77 * m, inward: P3 = [-s * 0.64, 0, 0], belly = go([0, 0, 0], 0, 0, 1, 1), v: P3 = [inward[0] - s * y * 0.5, inward[1] + belly[1] * (0.35 + y), inward[2] + belly[2] * (0.35 + y)], dot = (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / (l * l), f: P3 = [v[0] - dot * d[0] + (d[0] / l) * 0.3, v[1] - dot * d[1] + (d[1] / l) * 0.3, v[2] - dot * d[2] + (d[2] / l) * 0.3], n = Math.hypot(...f) / h;
+          const tip: P3 = [q[0] + f[0] / n, q[1] + f[1] / n, q[2] + f[2] / n], e: P3 = [(d[0] / l) * g, (d[1] / l) * g, (d[2] / l) * g];
+          k.blade([[q[0] - e[0], q[1] - e[1], q[2] - e[2]], [q[0] + e[0], q[1] + e[1], q[2] + e[2]]], [[tip[0] - e[0] * 0.2, tip[1] - e[1] * 0.2, tip[2] - e[2] * 0.2], [tip[0] + e[0] * 0.2, tip[1] + e[1] * 0.2, tip[2] + e[2] * 0.2]], { color: pale, thin: 0.9, ...o }, 0, 2, 2, 0); }
+      }
+      const [tip, d] = along(0.999), l = Math.hypot(...d) / 0.03; for (const m of [-1, 1]) k.tube([tip, [tip[0] + d[0] / l / 2 + m * 0.004, tip[1] + d[1] / l / 2, tip[2] + d[2] / l / 2], [tip[0] + d[0] / l + m * 0.007, tip[1] + d[1] / l - 0.004, tip[2] + d[2] / l + 0.004]], point(0.0035), { color: horn, ...o }, 3, 4); // a pair of slender claws
+    });
+  });
+  return k;
+}
+
 /** Wiwaxia corrugata: a slug-like foot under overlapping ribbed scales, with two rows of tall ribbed spines. */
 function wiwaxia(k: Kit): Kit {
   const rand = rng(41), gold: P3 = [0.42, 0.28, 0.09], deep: P3 = [0.12, 0.1, 0.05], green: P3 = [0.16, 0.2, 0.1];
@@ -135,6 +180,28 @@ function wiwaxia(k: Kit): Kit {
       k.tube([b, [b[0] + side * L * 0.22, b[1] + L * 0.42, b[2] - L * 0.05], [b[0] + side * L * 0.3, b[1] + L * 0.8, b[2] - L * 0.2], [b[0] + side * L * 0.26, b[1] + L, b[2] - L * 0.34]], (t) => 0.021 * Math.sqrt(1 - t * 0.985) * (t < 0.1 ? 0.75 + t * 2.5 : 1), { color: (t, v) => mix3(mix3(deep, gold, 0.35 + t * 0.6), [0.05, 0.04, 0.03], 0.4 * (Math.round(v * 8) % 2)) }, 12, 8, 0.42);
     }
   });
+  return k;
+}
+
+/**
+ * Banffia: a stiff front of two shells grown together and a soft back of 45 rings, about equally long. Everything turns about the long axis,
+ * clockwise as seen from the front: how far it turns is not given in what we read, so nearly half a turn is our guess.
+ */
+function banffia(k: Kit): Kit {
+  const shell: P3 = [0.42, 0.23, 0.1], pale: P3 = [0.66, 0.43, 0.22], soft: P3 = [0.62, 0.34, 0.27], groove: P3 = [0.26, 0.11, 0.09], TAU = Math.PI * 2, cut = (n: number) => Math.max(6, Math.round(n * Math.max(0.6, k.detail)));
+  const turned = (x: number, y: number, z: number): P3 => { const a = (0.5 - z) * TAU * 0.44 + 0.75, /* so that a seam crosses the back in full view */ c = Math.cos(a), s = Math.sin(a); return [x * c + y * s, y * c - x * s, z]; };
+  // The front: a tube, narrow at the mouth, with a seam down each side where the two shells meet.
+  const seam = (v: number) => Math.exp(-(((Math.abs(Math.cos(v * TAU)) - 0) / 0.13) ** 2));
+  k.surface(cut(38), cut(32), (u, v) => { const q = v * TAU, r = u < 0.9 ? lerp(0.052, 0.112, Math.sin(Math.min(1, u / 0.72) * Math.PI / 2) ** 1.2) * (1 - 0.16 * smooth(0.6, 0.9, u)) : lerp(0.094, 0.05, (u - 0.9) / 0.1), d = 1 - 0.17 * seam(v) * smooth(0, 0.12, u); return turned(Math.sin(q) * r * 1.06 * d, Math.cos(q) * r * 0.68 * d, lerp(0.47, -0.03, Math.min(1, u / 0.94))); },
+    { color: (u, v) => mix3(mix3(shell, pale, 0.5 * smooth(0.5, 0, u) + 0.35 * smooth(0.6, -0.8, Math.cos(v * TAU))), groove, 0.92 * seam(v) + 0.4 * smooth(0.86, 0.95, u) * (1 - seam(v))), thin: 0.12 });
+  // The back: rings that narrow to a tail with a notch. Only this part bends, more and more towards its end.
+  const RINGS = 45, back = (u: number) => lerp(0.062, 0.098, smooth(0, 0.2, u)) * lerp(1, 0.2, smooth(0.25, 1, u) ** 1.15), sway = (u: number) => 0.055 * u ** 1.6;
+  k.surface(cut(180), cut(20), (u, v) => { const q = v * TAU, r = back(u) * (1 - 0.09 * Math.pow(Math.abs(Math.cos(u * RINGS * Math.PI)), 5)) * (u > 0.985 ? 0.55 : 1) * (1 - 0.13 * seam(v)); return turned(Math.sin(q) * r * 1.08, Math.cos(q) * r * 0.64, lerp(-0.005, -0.49, u) - 0.012 * smooth(0.97, 1, u) * Math.abs(Math.sin(q))); },
+    { color: (u, v) => mix3(mix3(soft, pale, 0.45 * smooth(0.3, -0.9, Math.cos(v * TAU))), groove, Math.max(0.7 * Math.pow(Math.abs(Math.cos(u * RINGS * Math.PI)), 6), 0.6 * seam(v))), thin: (u) => 0.3 + 0.25 * u, side: sway, lift: (u) => 0.012 * u });
+  // The crown: three rings, one inside the other, around the mouth.
+  for (let r = 0; r < 3; r++) { const R = 0.052 - r * 0.0125, z = 0.472 + r * 0.007; k.surface(cut(6), cut(30), (u, v) => { const a = u * TAU, q = v * TAU, m = 0.0085 * (1 + 0.28 * Math.cos(v * TAU * (16 - r * 3))), out = R + Math.cos(a) * m; return turned(Math.sin(q) * out, Math.cos(q) * out * 0.82, z + Math.sin(a) * m * 1.25); }, { color: (_, v) => mix3(pale, groove, 0.45 + 0.45 * Math.cos(v * TAU * (16 - r * 3) + Math.PI)), thin: 0.25 }); }
+  k.ball([0, 0, 0.476], [0.024, 0.02, 0.008], { color: [0.1, 0.035, 0.03] }, 6, 12);
+  const root: P3 = [0.004, 0.05, 0.43]; k.tube([root, [0.008, 0.085, 0.47], [0.018, 0.1, 0.53], [0.032, 0.088, 0.59]], point(0.0085, 0.25), { color: pale, thin: 0.35, pivot: root, axis: Y, swing: 0.22 }, 12, 6); // the single feeler behind the mouth
   return k;
 }
 
@@ -296,8 +363,8 @@ function elrathina(k: Kit): Kit {
 
 const MAKE: Record<string, { build: (k: Kit) => Kit; habit: Habit }> = {
   marrella: { build: marrella, habit: { roughness: 0.3, coat: 0.9 } }, opabinia: { build: opabinia, habit: { wave: 5, roughness: 0.36, coat: 0.7 } }, waptia: { build: waptia, habit: { wave: 4, roughness: 0.28, coat: 0.9 } },
-  metaspriggina: { build: metaspriggina, habit: { grain: 0.35, wave: 7.6, roughness: 0.26, coat: 1 } }, hallucigenia: { build: hallucigenia, habit: { gait: 'walk', grain: 0.45, wave: 5, roughness: 0.5, coat: 0.35 } }, wiwaxia: { build: wiwaxia, habit: { wave: 9, roughness: 0.34, coat: 0.8 } },
-  haplophrentis: { build: haplophrentis, habit: { roughness: 0.55, coat: 0.3 } }, sanctacaris: { build: sanctacaris, habit: { wave: 5, roughness: 0.3, coat: 0.9 } },
+  metaspriggina: { build: metaspriggina, habit: { grain: 0.35, wave: 7.6, roughness: 0.26, coat: 1 } }, hallucigenia: { build: hallucigenia, habit: { gait: 'walk', grain: 0.45, wave: 5, roughness: 0.5, coat: 0.35 } }, ovatiovermis: { build: ovatiovermis, habit: { grain: 0.35, wave: 1, roughness: 0.36, coat: 0.7 } }, wiwaxia: { build: wiwaxia, habit: { wave: 9, roughness: 0.34, coat: 0.8 } },
+  banffia: { build: banffia, habit: { grain: 0.4, wave: 7, roughness: 0.34, coat: 0.7 } }, haplophrentis: { build: haplophrentis, habit: { roughness: 0.55, coat: 0.3 } }, sanctacaris: { build: sanctacaris, habit: { wave: 5, roughness: 0.3, coat: 0.9 } },
   canadaspis: { build: canadaspis, habit: { gait: 'walk', wave: 5, roughness: 0.4, coat: 0.6 } }, cambroraster: { build: cambroraster, habit: { wave: 5, roughness: 0.42, coat: 0.6 } }, burgessomedusa: { build: burgessomedusa, habit: { grain: 0.1, wave: 3, roughness: 0.2, coat: 0.8, clear: true } },
   liangshanella: { build: liangshanella, habit: { roughness: 0.36, coat: 0.7 } }, elrathina: { build: elrathina, habit: { gait: 'walk', roughness: 0.42, coat: 0.5 } },
 };
