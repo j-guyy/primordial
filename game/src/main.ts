@@ -84,6 +84,8 @@ const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('pe
 async function main(): Promise<void> {
   chooseMode(); tendCards();
   const saved = load(), quality = chosenQuality(), preset = PRESETS[quality], canvas = $<HTMLCanvasElement>('view'), manual = params.has('manual');
+  // The code of the sea that comes next is fetched while the picture gets ready: at once if the address names it, else a little later, so that the title goes first.
+  { const place = PLACES[params.get('place') ?? '']?.level as PeriodId | undefined, known = !!place || params.has('period') || params.has('straight') || manual; setTimeout(() => { PERIODS[place ?? chosenPeriod(saved.period)].load().catch(() => { /* asked for again when it is needed */ }); }, known ? 0 : 4000); }
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
   await renderer.init();
   const below = new Pace(Math.min(devicePixelRatio, preset.ratio)), above = new Pace(Math.min(below.ratio, 1.5)); let pace = below; renderer.toneMapping = THREE.AgXToneMapping;
@@ -273,10 +275,9 @@ async function main(): Promise<void> {
     sound.update(dt, { digging: at.digging, swimming: at.swimming, threat: hud.danger, size: scale });
   };
 
-  await progress('Painting mud and shell', 0.78); await texturesReady();
-  await progress('Adjusting the lights', 0.85);
+  await progress('Painting mud and shell', 0.78); const painted = texturesReady(); painted.catch(() => { /* `warm` waits for it */ });
   camera.position.set(3, 2, 3); tick(1 / 60);
-  if (title) title.hold = true; await view.warm(); if (manual) sight.prepare(Infinity); view.render(); if (title) title.hold = false;
+  if (title) title.hold = true; await view.warm(painted); if (manual) sight.prepare(Infinity); view.render(); if (title) title.hold = false;
   await progress('', 1); document.body.classList.add('ready');
   // With the keyboard, Enter starts at once and Escape goes back to the globe.
   if (!phone && [document.body, canvas].includes(document.activeElement as HTMLElement)) $('start').focus({ preventScroll: true });

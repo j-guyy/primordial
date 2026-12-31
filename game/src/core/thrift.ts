@@ -40,7 +40,13 @@ class Sight {
 export const sight = new Sight();
 
 /** How far the points of a shape reach from its middle. */
-export function extent(g: THREE.BufferGeometry): number { const p = g.attributes.position; let r = 0; for (let i = 0; i < p.count; i++) r = Math.max(r, Math.hypot(p.getX(i), p.getY(i), p.getZ(i))); return r; }
+export function extent(g: THREE.BufferGeometry): number {
+  const p = g.attributes.position as THREE.BufferAttribute, known = reaches.get(p); if (known?.version === p.version) return known.r;
+  const a = plain(p); let most = 0; for (let i = 0; i < a.length; i += 3) { const x = a[i], y = a[i + 1], z = a[i + 2], d = x * x + y * y + z * z; if (d > most) most = d; } const r = Math.sqrt(most); reaches.set(p, { version: p.version, r }); return r;
+}
+const reaches = new WeakMap<object, { version: number; r: number }>();
+/** The numbers of a list of points or directions, three for each. */
+function plain(p: THREE.BufferAttribute): ArrayLike<number> { if (p.itemSize === 3 && !p.normalized && !(p as any).isInterleavedBufferAttribute) return p.array; const a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { a[i * 3] = p.getX(i); a[i * 3 + 1] = p.getY(i); a[i * 3 + 2] = p.getZ(i); } return a; }
 const made = new WeakMap<object, THREE.BufferGeometry[]>();
 /**
  * A simpler shape out of the same points: those that lie together, face the same way and move together become one. The two sides of a thin leg face
@@ -48,11 +54,11 @@ const made = new WeakMap<object, THREE.BufferGeometry[]>();
  */
 export function simpler(g: THREE.BufferGeometry, step: number): THREE.BufferGeometry {
   if (step < 1) return g; const key = g.attributes.position; let list = made.get(key); if (!list) made.set(key, list = []); if (list[step]) return dressed(g, list[step]);
-  const p = g.attributes.position, n = g.attributes.normal, part = g.attributes.aBone, pivot = g.attributes.aPivot, ix = g.index, count = ix ? ix.count : p.count, cell = STEPS[step - 1] * extent(g) || 1, first = new Map<number, number>(), parts = new Map<string, number>(), group = new Int32Array(p.count), to = new Int32Array(p.count).fill(-1), out: number[] = [];
+  const p = g.attributes.position, n = g.attributes.normal, P = plain(p as THREE.BufferAttribute), N = n && plain(n as THREE.BufferAttribute), part = g.attributes.aBone, pivot = g.attributes.aPivot, ix = g.index, count = ix ? ix.count : p.count, cell = STEPS[step - 1] * extent(g) || 1, first = new Map<number, number>(), parts = new Map<string, number>(), group = new Int32Array(p.count), to = new Int32Array(p.count).fill(-1), out: number[] = [];
   const of = (i: number): number => {
     if (to[i] >= 0) return to[i];
     // No point is farther out than 1 / 0.012 cells, so a place takes eight bits each way; then three for the side it faces, and the rest for its part.
-    const q = (v: number) => Math.round(v / cell) + 128, k = ((group[i] * 8 + (n ? (n.getX(i) > 0 ? 1 : 0) + (n.getY(i) > 0 ? 2 : 0) + (n.getZ(i) > 0 ? 4 : 0) : 0)) * 256 + q(p.getX(i))) * 65536 + q(p.getY(i)) * 256 + q(p.getZ(i));
+    const o = i * 3, k = ((group[i] * 8 + (N ? (N[o] > 0 ? 1 : 0) + (N[o + 1] > 0 ? 2 : 0) + (N[o + 2] > 0 ? 4 : 0) : 0)) * 256 + Math.round(P[o] / cell) + 128) * 65536 + (Math.round(P[o + 1] / cell) + 128) * 256 + Math.round(P[o + 2] / cell) + 128;
     let f = first.get(k); if (f === undefined) first.set(k, f = i); return to[i] = f;
   };
   // Points of one part follow each other, so its name is only made where it changes.
