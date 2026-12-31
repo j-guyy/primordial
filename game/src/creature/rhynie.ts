@@ -5,6 +5,7 @@ import { Shape, Troupe, type Look, type Pose } from './rig.ts';
 import { palaeocharinusPlan, Palaeocharinus } from './rhynie-tarbid.ts';
 import { Crussolum, crussolumPlan } from './rhynie-centipede.ts';
 import { Rhyniella, rhyniellaPlan } from './rhynie-springtail.ts';
+import { Heterocrania, heterocraniaPlan } from './rhynie-euthy.ts';
 import { Crawler, dice, type Plan } from './rhynie-walk.ts';
 
 /**
@@ -20,7 +21,8 @@ const KINDS: Record<RhynieId, Entry> = {
   palaeocharinus: { plan: palaeocharinusPlan, look: { grain: 0.4, roughness: 0.46, scale: 0.4, tiles: 5 }, make: (s: Shape) => new Palaeocharinus('palaeocharinus', s, palaeocharinusPlan) },
   crussolum: { plan: crussolumPlan, look: { grain: 0.35, roughness: 0.44, scale: 0.22, tiles: 6 }, make: (s: Shape) => new Crussolum('crussolum', s, crussolumPlan) },
   rhyniella: { plan: rhyniellaPlan, look: { grain: 0.3, roughness: 0.3, scale: 0.26, tiles: 9 }, make: (s: Shape) => new Rhyniella('rhyniella', s, rhyniellaPlan) },
-} as any;
+  heterocrania: { plan: heterocraniaPlan, look: { grain: 0.4, roughness: 0.36, scale: 0.25, tiles: 6 }, make: (s: Shape) => new Heterocrania('heterocrania', s, heterocraniaPlan) },
+};
 export const rhynieIds = Object.keys(KINDS) as RhynieId[];
 
 /** A tile of many-sided scales: the slope of each in red and green, and how near the seam between them a point is in blue. */

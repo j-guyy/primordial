@@ -135,7 +135,7 @@ export const palaeocharinusPlan: Plan = { build, limbs, trunk: made ? last : 0, 
  * case or a hollow stem about 0.85 lengths wide. `jump` spreads the legs for a leap.
  */
 export class Palaeocharinus extends Crawler {
-  readonly ride = RIDE; protected readonly walk: Gait = { swing: 0.46, stride: [0.3, 0.72], grow: 0.13, lift: 0.075, slack: 0.075 }; private sway = 0; private squeeze = 0;
+  readonly ride = RIDE; protected readonly walk: Gait = { swing: 0.46, stride: [0.3, 0.72], grow: 0.13, lift: 0.075, slack: 0.075, bow: 0.03 }; private sway = 0; private squeeze = 0;
   protected override carry() {
     const n = this.now, s = clamp(this.speed), g = this.beat * TAU, still = 1 - n.tuck; return { rise: (-0.078 * n.crouch - 0.05 * n.tuck + 0.03 * n.reach * (1 - n.grip) - 0.025 * n.grip * n.reach + 0.0035 * Math.sin(this.clock * 1.35) * (1 - s) + 0.005 * s * Math.sin(g * 2)) * still - 0.02 * n.tuck, on: 0.07 * n.reach * n.grip - 0.05 * n.reach * (1 - n.grip) + 0.012 * n.feed * Math.sin(this.clock * 2.1), rear: 0.3 * n.reach * (1 - n.grip) - 0.12 * n.grip * (1 - n.feed) * n.reach - 0.05 * n.feed + 0.006 * Math.sin(this.clock * 0.9) * (1 - s), roll: 0.016 * s * Math.sin(g) * still };
   }

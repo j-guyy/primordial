@@ -23,7 +23,8 @@ const legLong = (i: number) => (i === N - 1 ? 0.86 : lerp(0.42, 0.62, i / (N - 2
 const limbs: Limb[] = []; let last = 0;
 const build: Build = (k, b, y) => {
   const fine = (n: number, m = 5) => k.fine(n, m), young = lerp(1, 1.16, y), legs = lerp(1, 0.86, y); b.add(-1, [0, 0, 0]);
-  const section = (i: number, at: number) => {
+  // The whole trunk, the head shield and the eyes are borrowed from the house centipede.
+  const section = (i: number, at: number) => k.guess(() => {
     // One ring: soft at the sides, harder below.
     const z0 = PITCH * 0.62, W = (t: number) => wide((i + t) / N) * young;
     k.bone = at; k.surface(fine(9, 5), fine(26, 12), (u, v) => { const a = v * TAU, w = W(u) * (0.9 + 0.07 * Math.sin(u * Math.PI)), c = Math.cos(a); return [Math.sin(a) * w, c * (c > 0 ? 0.034 : 0.036) * young * (0.95 + 0.05 * Math.sin(u * Math.PI)), lerp(z0, -z0, u)]; }, { color: (u, v) => { const c = Math.cos(v * TAU); return mix(mix(C.belly, C.cream, 0.4 * smooth(-0.2, 0.3, c)), C.side, 0.5 * smooth(-0.5, -0.8, c) * Math.sin(u * Math.PI)); }, thin: 0.22 });
@@ -35,13 +36,13 @@ const build: Build = (k, b, y) => {
       for (let m = 0; m < 16; m++) { const p = f(0.1 + 0.85 * dice(i * 31 + m), 0.06 + 0.88 * dice(i * 17 + m * 3)); hair(k, p, [p[0] * 9, 1, -0.9], 0.011, C.pale, 0.0007); }
     }
     k.ball([0, -0.034 * young, 0], [W(0.5) * 0.55, 0.0052, PITCH * 0.4], { color: C.side, thin: 0.1 }, 6, 10); // the belly plate
-  };
+  });
   let from = b.add(0, [0, 0, zOf(MID)]); section(MID, from); for (let i = MID - 1; i >= 0; i--) { from = b.add(from, [0, 0, PITCH]); section(i, from); }
   // The head: a rounded shield, large eyes at the sides, mouthparts below.
   const head = (k.bone = b.add(from, [0, 0.002, PITCH * 0.45])), H = 0.098 * young;
-  k.surface(fine(26, 10), fine(36, 14), (u, v) => { const t = 1 - (1 - u) ** 1.3, a = v * TAU, c = Math.cos(a), w = curve([0, 0.04], [0.25, 0.053], [0.6, 0.051], [0.85, 0.036], [1, 0.012])(t) * young * Math.sqrt(Math.max(0.0005, 1 - smooth(0.9, 1, t) ** 2)); return [Math.sin(a) * w, c * (c > 0 ? 0.037 : 0.027) * young * Math.sqrt(Math.max(0.0004, 1 - t ** 3.2)) - 0.0022 * bump(Math.abs(Math.sin(a)) - 0.42, 0.08) * (c > 0 ? 1 : 0), lerp(-0.012, H, t)]; }, { color: (u, v) => { const c = Math.cos(v * TAU), q = Math.abs(Math.sin(v * TAU)); return c < 0 ? C.belly : mix(mix(C.top, C.side, 0.5 * q), C.dark, 0.8 * bump(q - 0.42 + 0.2 * u, 0.1) + 0.6 * bump(q, 0.07) * (1 - u)); }, thin: 0.06 });
+  k.guess(() => k.surface(fine(26, 10), fine(36, 14), (u, v) => { const t = 1 - (1 - u) ** 1.3, a = v * TAU, c = Math.cos(a), w = curve([0, 0.04], [0.25, 0.053], [0.6, 0.051], [0.85, 0.036], [1, 0.012])(t) * young * Math.sqrt(Math.max(0.0005, 1 - smooth(0.9, 1, t) ** 2)); return [Math.sin(a) * w, c * (c > 0 ? 0.037 : 0.027) * young * Math.sqrt(Math.max(0.0004, 1 - t ** 3.2)) - 0.0022 * bump(Math.abs(Math.sin(a)) - 0.42, 0.08) * (c > 0 ? 1 : 0), lerp(-0.012, H, t)]; }, { color: (u, v) => { const c = Math.cos(v * TAU), q = Math.abs(Math.sin(v * TAU)); return c < 0 ? C.belly : mix(mix(C.top, C.side, 0.5 * q), C.dark, 0.8 * bump(q - 0.42 + 0.2 * u, 0.1) + 0.6 * bump(q, 0.07) * (1 - u)); }, thin: 0.06 }));
   both((s) => {
-    k.ball([s * 0.0425 * young, 0.008, H * 0.6], [0.0165 * young, 0.0185 * young, 0.0265 * young], { color: (u, v) => mix(LENS, [0.2, 0.08, 0.07], 0.55 * Math.abs(Math.sin(u * 40) * Math.sin(v * 46))) }, 16, 22); // made of many facets
+    k.guess(() => k.ball([s * 0.0425 * young, 0.008, H * 0.6], [0.0165 * young, 0.0185 * young, 0.0265 * young], { color: (u, v) => mix(LENS, [0.2, 0.08, 0.07], 0.55 * Math.abs(Math.sin(u * 40) * Math.sin(v * 46))) }, 16, 22)); // made of many facets
     k.tube([[s * 0.026, -0.022, H * 0.3], [s * 0.03, -0.03, H * 0.75], [s * 0.012, -0.03, H * 1.06]], (t) => 0.0068 * (1 - 0.5 * t), { color: mix(C.limb, C.dark, 0.3) }, 9, 8); k.ball([s * 0.0125, -0.024, H * 0.78], [0.011, 0.01, 0.02], { color: C.side }, 7, 10);
     k.ball([s * 0.024, 0.006, H * 0.93], [0.0085, 0.0085, 0.009], { color: C.limb }, 6, 9); // where a feeler is fixed
   });

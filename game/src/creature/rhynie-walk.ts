@@ -104,7 +104,7 @@ export abstract class Crawler {
         const mine = l.turn % 1 < 0.5 ? 0 : 1, wrong = Math.hypot(...sub(F.p, F.aim)) / L, soon = Math.hypot(...sub(F.p, add(hip, F.v, dt * 1.2))), d = Math.hypot(...sub(F.p, hip)), far = Math.max(d, soon), near = Math.min(d, soon);
         if (F.t < 0 && F.w < 0.3 && !F.far) {
           const strained = far > most * 0.955 || near < r.near * L * 1.12 || (moving && wrong > (1 - G.swing) * stride + 0.2), idle = !moving && wrong > G.slack && !air[1 - mine], must = far > most * 0.985 || near < r.near * L * 1.03;
-          const due = crossed || (moving && phase < G.swing * 0.4 && wrong > (1 - G.swing) * stride * 0.7); if (due || (strained && (must || air[1 - mine] < Math.max(2, legs * 0.3))) || idle) { if (strained || idle) want(); F.t = 0; F.from = F.p; F.quick = strained && !due && moving ? 0.1 : 0.17; air[mine]++; }
+          const due = crossed || (moving && phase < G.swing * 0.4 && wrong > (1 - G.swing) * stride * 0.7); if (due || (strained && (moving || wrong > 0.02) && (must || air[1 - mine] < Math.max(2, legs * 0.3))) || idle) { if (strained || idle) want(); F.t = 0; F.from = F.p; F.quick = strained && !due && moving ? 0.1 : 0.17; air[mine]++; }
         }
         if (F.t >= 0) {
           F.t += dt * Math.max(moving ? freq / G.swing : 0, 1 / F.quick); const t = Math.min(1, F.t), e = t * t * (3 - 2 * t);
@@ -115,7 +115,7 @@ export abstract class Crawler {
         }
       }
       // Whatever else it is doing: feeling, grabbing, cleaning, or hanging in the air.
-      const ask = this.lead(l, i), w = Math.max(ask?.w ?? 0, F.far && !l.arm ? 1 : 0, l.arm ? 1 : 0); F.w = fresh && l.arm ? 1 : damp(F.w, w, 16, dt); if (F.w < 0.002) F.w = 0;
+      const ask = this.lead(l, i), w = Math.max(ask?.w ?? 0, F.far && !l.arm ? 1 : 0, l.arm ? 1 : 0); F.w = fresh && l.arm ? 1 : damp(F.w, w, w < F.w ? 24 : 16, dt); if (F.w < 0.002) F.w = 0;
       if (F.w > 0) { const hung = this.hang(l, P.into(0, F.home)), to = P.out(0, ask ? (F.far ? mix(hung, ask.to, ask.w) : ask.to) : hung) as V3, far = Math.hypot(...sub(F.led, to)) > L; const k = fresh || far || F.w < 0.03 ? 1 : 1 - Math.exp(-26 * dt); F.led = mix(add(F.led, sub(q0(this), F.last0 ?? q0(this))), to, k); if (!l.arm && F.w > 0.25) { F.t = -1; F.p = mix(F.p, F.far ? F.led : F.aim, fresh ? 1 : 1 - Math.exp(-14 * dt)); } }
       F.last0 = q0(this); this.bend(l, P.into(l.on, F.w > 0 ? mix(F.p, F.led, F.w) : F.p), r);
     });
