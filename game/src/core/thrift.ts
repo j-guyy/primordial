@@ -12,6 +12,7 @@ const SLACK = 1.1, STEPS = [0.012, 0.03, 0.07];
 
 class Sight {
   readonly eye = new THREE.Vector3(); /** Everything closer than this is kept, as its shadow may fall into the picture. */ near = 40; /** Dots of the screen per unit of size, at a distance of 1. */ dots = 1000;
+  /** Draws everything whole, for tools/cost.cjs to compare with. */ whole = false;
   private frustum = new THREE.Frustum(); private m = new THREE.Matrix4(); private ball = new THREE.Sphere(); private all = new Set<Thrifty>();
   add(t: Thrifty): void { this.all.add(t); }
   look(scene: THREE.Scene, camera: THREE.PerspectiveCamera, high: number): void {
@@ -20,14 +21,14 @@ class Sight {
   }
   /** How fine something here has to be, from 0 for whole, or -1 if it is out of view. `size` is how big the unit of its shape is, `far` how many units it reaches from this point. */
   judge(x: number, y: number, z: number, size: number, far: number): number {
-    if (!(size > 0)) return -1; const b = this.ball, r = b.radius = size * far; b.center.set(x, y, z); const d = b.center.distanceTo(this.eye) - r;
+    if (!(size > 0)) return -1; if (this.whole) return 0; const b = this.ball, r = b.radius = size * far; b.center.set(x, y, z); const d = b.center.distanceTo(this.eye) - r;
     if (d > this.near && !this.frustum.intersectsSphere(b)) return -1;
     return this.fine(d, r);
   }
   /** The same for something that is certainly in view, `d` away and reaching `r` from its middle. */
-  fine(d: number, r: number): number { const may = (SLACK * Math.max(d, 1e-3)) / (r * this.dots); let k = 0; while (k < STEPS.length && STEPS[k] <= may) k++; return k; }
+  fine(d: number, r: number): number { if (this.whole) return 0; const may = (SLACK * Math.max(d, 1e-3)) / (r * this.dots); let k = 0; while (k < STEPS.length && STEPS[k] <= may) k++; return k; }
   /** Whether any of a round patch of ground is in view. */
-  sees(b: THREE.Sphere): boolean { return this.frustum.intersectsSphere(b); }
+  sees(b: THREE.Sphere): boolean { return this.whole || this.frustum.intersectsSphere(b); }
 }
 export const sight = new Sight();
 

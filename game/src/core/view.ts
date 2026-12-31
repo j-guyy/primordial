@@ -18,7 +18,7 @@ export class View {
   readonly focus = uniform(14);
   /** 1 for a full-grown trilobite. Smaller animals need a shallower focus and finer contact shading. */
   readonly scale = uniform(1);
-  private pipeline: THREE.RenderPipeline; private look: () => void;
+  readonly sight = sight; private pipeline: THREE.RenderPipeline; private look: () => void;
 
   constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, quality: Quality) {
     const p = new THREE.RenderPipeline(renderer), shot = pass(scene, camera, { samples: 0 });

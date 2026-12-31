@@ -1,5 +1,6 @@
 // What one picture costs in every sea, on a phone's screen with light graphics. Usage: node tools/cost.cjs [levels...] [high] [detail] [save=file.json] [than=file.json] [pics=dir]
 // Counts draw calls and triangles, those of the shadows apart, and times pictures drawn in software: useful to compare two builds on one machine, and nothing else.
+// `same` draws one moment twice, with everything whole and as it is in the game, and says how many dots of the screen differ.
 // `detail` lists the things with the most triangles. `than` sets the numbers next to those that an earlier run saved. `pics` saves the picture that was measured.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const ALL = { cambrian: 'olenoides', orsten: 'henningsmoenicaris', chengjiang: 'fuxianhuia', fezouata: 'aegirocassis', ordovician: 'isotelus', qujing: 'entelognathus', bertie: 'eurypterus' };
@@ -26,6 +27,12 @@ const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/htm
         out.by = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, v]) => `${Math.round(v / 1000)}k ${k}`); return out;
       }, ALL[l]);
       out[l] = m; const o = before[l], show = (k) => `${k} ${m[k]}${o ? ` (was ${o[k]})` : ''}`; console.log(l.padEnd(11), ['calls', 'triangles', 'shadowCalls', 'shadow', 'ms'].map(show).join('  ')); if (args.includes('detail')) console.log('   ' + m.by.join('\n   '));
+      if (args.includes('same')) {
+        const shots = [], drawn = []; await page.addStyleTag({ content: 'body > *:not(canvas) { visibility: hidden !important }' });
+        for (const whole of [true, false, false]) { drawn.push(await page.evaluate(async (whole) => { const P = window.primordial, turn = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r))); P.view.sight.whole = whole; P.renderer.shadowMap.enabled = true; performance.now = () => 9e4; for (let i = 0; i < 3; i++) { P.water.sun.shadow.needsUpdate = P.water.lamp.shadow.needsUpdate = true; await turn(); P.renderer.info.reset(); P.renderer.info.autoReset = false; P.render(); } return Math.round(P.renderer.info.render.triangles / 1000); }, whole)); shots.push(await page.screenshot({ timeout: 120000 })); }
+        const [a, b2, c] = shots.map((s) => 'data:image/png;base64,' + s.toString('base64')), r = await page.evaluate(async (u) => { const px = await Promise.all(u.map(async (s) => { const i = new Image(); i.src = s; await i.decode(); const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, i.width, i.height).data; })), diff = (p, q) => { let n = 0; for (let i = 0; i < p.length; i += 4) if (Math.max(Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2])) > 24) n++; return ((n * 400) / p.length).toFixed(2) + '%'; }; return [diff(px[0], px[1]), diff(px[1], px[2])]; }, [a, b2, c]);
+        console.log(`   differs from the whole in ${r[0]} of the picture, and two pictures alike in ${r[1]}; ${drawn[0]}k triangles against ${drawn[1]}k`); if (opt('pics')) { fs.mkdirSync(opt('pics'), { recursive: true }); fs.writeFileSync(path.join(opt('pics'), `${l}-whole.png`), shots[0]); fs.writeFileSync(path.join(opt('pics'), `${l}-game.png`), shots[1]); } await page.close(); continue;
+      }
       if (opt('pics')) { fs.mkdirSync(opt('pics'), { recursive: true }); await page.screenshot({ path: path.join(opt('pics'), `${l}${high ? '-high' : ''}.png`), timeout: 120000 }); } await page.close();
     }
   } finally { await b.close(); srv.close(); } if (opt('save')) fs.writeFileSync(opt('save'), JSON.stringify(out));
