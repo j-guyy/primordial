@@ -50,7 +50,7 @@ export class Stalker {
     const easy = prey.wanted && !prey.hidden, sees = easy && d < h.sight * (prey.other ? 1 : mode.sight) * lerp(0.6, 1, clamp(prey.speed / 14)) + (this.mood === 'roam' ? h.length * 0.15 : 0); // it closes in a little while it comes round
     if (this.mood === 'roam') {
       // What it decides holds for a while, and for longer the calmer it is.
-      if (this.timer <= 0) { this.timer = (1 + this.rand() * 2) * clamp(slow * 0.6, 1, 2.2); this.goal = flat > roam ? to + (this.rand() - 0.5) * 0.9 : this.goal + (this.rand() - 0.5) * 2; if (this.rand() < 0.4) this.high = lerp(...h.high, this.rand()); if (this.leave > 0 && flat < h.sight * 1.2) this.goal = to + Math.PI; }
+      if (this.timer <= 0) { this.timer = (1 + this.rand() * 2) * clamp(slow * 0.6, 1, 2.2) * (h.coils ? 1.4 : 1); this.goal = flat > roam ? to + (this.rand() - 0.5) * 0.9 : this.goal + (this.rand() - 0.5) * 2; if (this.rand() < 0.4) this.high = lerp(...h.high, this.rand()); if (this.leave > 0 && flat < h.sight * 1.2) this.goal = to + Math.PI; }
       const after = this.leave <= 0 && (this.drawn > 0 ? easy && d < h.sight * (prey.other ? 1 : mode.sight) * 1.15 : sees); this.drawn = after ? this.drawn + dt : 0;
       // Prey beside or behind it: it comes round in a curve, and first swims on a little if there is no room for one.
       if (after) this.goal = off > 1.2 && flat < room && this.drawn < 2.2 ? this.yaw : to;
