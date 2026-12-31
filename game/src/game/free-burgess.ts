@@ -106,7 +106,7 @@ const WALK = 3.4, HURRY = 6.4, CLIMB = 2.1, STAND = 0.215;
 export class HallucigeniaFree extends FreeLife<Community> {
   readonly id = 'hallucigenia'; readonly buttons = { swim: '', dig: '', action: 'Climb', dash: 'Hurry' }; readonly keys = 'F climb or let go, Shift hurry';
   readonly player = { position: new THREE.Vector3(), yaw: 0, altitude: 0 }; override readonly roam = { near: 8, far: 62, edge: 385 }; override readonly goal = 'Sponge';
-  private art: Flock; private stem: Stem; private hold: Hold | null = null; private pitch = 1e-3; private speed = 0; private phase = 0; private fall = 0; private rest = 0; private top = 0; private last = 0; private tops = 0;
+  private art: Flock; private stem: Stem; private hold: Hold | null = null; private pitch = 1e-3; private speed = 0; private phase = 0; private fall = 0; private rest = 0; private top = 0; private last = 0; private tops = 0; /** Which way round leads on up when the sponge ends above it, 0 if none does, and until when that holds. */ private aside = 0; private look = 0;
   protected readonly lessons = new Lessons([
     'Fossils of this animal are sometimes found together with a sponge, so it may have climbed on them. Nobody has shown that it ate them.',
     'In 1977 it was drawn upside down, walking on its spines. It took until 1991 to turn it over.',
@@ -131,6 +131,11 @@ export class HallucigeniaFree extends FreeLife<Community> {
     const p = this.player.position, L = this.life.length; let best: Hold | null = null, near = L * 1.5;
     for (const o of this.sea.rocks) { if (Math.abs(o.x - p.x) > o.wide + 8 || Math.abs(o.z - p.z) > o.wide + 8) continue; const a = Math.atan2(p.x - o.x, p.z - o.z); for (const up of [0.7, 1.3, 2.2]) { const h = this.surface(o, a, p.y + up), d = h ? Math.hypot(h.at.x - p.x, h.at.z - p.z) : 1e9; if (h && d < near) { near = d; best = h; } } } this.hold = best; return !!best;
   }
+  /** The shorter way round to a side of the sponge that goes on up: 1, -1, or 0 if it ends here all the way round. */
+  private detour(h: Hold, dt: number): number {
+    if ((this.look -= dt) > 0) return this.aside; this.look = 0.5; const free = (a: number) => !!this.stem(h.o, a, h.y + this.life.length * 0.45), was = this.aside || 1;
+    for (let by = 0.15; by < 3.2; by += 0.25) for (const to of [was, -was]) if (free(h.a + to * by) && this.stem(h.o, h.a + to * 0.15, h.y)) return (this.aside = to); return (this.aside = 0);
+  }
   update(dt: number): void {
     const { player: q, sea, life } = this, { controls, hud, terrain, sound } = sea, p = q.position, L = life.length, i = controls.read(), playing = controls.enabled, f = this.press(), amount = Math.min(1, Math.hypot(i.x, i.z)), pace = controls.dash ? 1.8 : 1; this.time += dt; this.rest -= dt; sea.community.onRake = () => {};
     let state = this.tops ? `Sponges climbed: ${this.tops}` : 'Free to roam';
@@ -139,12 +144,12 @@ export class HallucigeniaFree extends FreeLife<Community> {
     }
     const h = this.hold; if (h) {
       // Pushing towards the sponge goes up, away from it goes down, and sideways goes round it.
-      const s = Math.sin(h.a), c = Math.cos(h.a), up = clamp(-(i.x * s + i.z * c) * 1.3, -1, 1), round = i.x * c - i.z * s, go = CLIMB * pace, R = Math.max(0.6, Math.hypot(h.at.x - h.o.x, h.at.z - h.o.z)), floor = terrain.height(h.at.x, h.at.z);
-      const to = h.y + up * go * dt, next = this.surface(h.o, h.a + (round * go * dt) / R, to), moved = next && (up <= 0 || this.stem(h.o, h.a, to + L * 0.25)) && Math.hypot(next.at.x - h.at.x, next.at.z - h.at.z) < 2.2; // it reaches across from one lobe to the next
-      if (moved) this.hold = next; this.speed = damp(this.speed, moved && amount > 0.05 ? go * amount : 0, 8, dt); if (amount > 0.05 && up > 0.4 && (!moved || h.y > h.o.top - L * 0.4)) this.top += dt; else if (up < -0.2) this.top = 0;
+      const s = Math.sin(h.a), c = Math.cos(h.a), up = clamp(-(i.x * s + i.z * c) * 1.3, -1, 1), blocked = up > 0.4 && !this.stem(h.o, h.a, h.y + L * 0.3), round = i.x * c - i.z * s || (blocked ? this.detour(h, dt) * 0.8 : 0), go = CLIMB * pace, R = Math.max(0.6, Math.hypot(h.at.x - h.o.x, h.at.z - h.o.z)), floor = terrain.height(h.at.x, h.at.z);
+      const to = h.y + (blocked ? 0 : up) * go * dt, next = this.surface(h.o, h.a + (round * go * dt) / R, to), moved = next && (up <= 0 || blocked || this.stem(h.o, h.a, to + L * 0.25)) && Math.hypot(next.at.x - h.at.x, next.at.z - h.at.z) < 2.2; // it reaches across from one lobe to the next
+      if (moved) this.hold = next; this.speed = damp(this.speed, moved && amount > 0.05 ? go * amount : 0, 8, dt); if (amount > 0.05 && up > 0.4 && (!moved || (blocked && !this.aside) || h.y > h.o.top - L * 0.4)) this.top += dt; else if (up < -0.2) this.top = 0;
       const H = this.hold!, S = Math.sin(H.a), C = Math.cos(H.a), out = STAND * L, k = 1 - Math.exp(-9 * dt); p.x += (H.at.x + S * out - p.x) * k; p.y += (H.y - p.y) * k; p.z += (H.at.z + C * out - p.z) * k; q.yaw += wrapAngle(H.a + Math.PI - q.yaw) * k; this.pitch = damp(this.pitch, Math.PI / 2 - H.lean, 7, dt);
       state = this.top > 0.4 ? 'As high as it goes' : 'Climbing'; if (up < -0.3 && H.y < floor + L * 0.42) { this.hold = null; p.x += S * L * 0.4; p.z += C * L * 0.4; }
-      const high = H.y - floor > (h.o.top - floor) * 0.62; if (this.top > 0.4 && !high) state = 'No way up on this side. Go round'; if (this.top > 0.4 && high && this.last !== h.o.x) { this.last = h.o.x; this.tops++; life.eat(); sound.cue('find'); if (playing) hud.tip(`You are ${Math.round(H.y - terrain.height(h.o.x, h.o.z))} cm above the mud. Look round, then press ${key('F', 'Climb')} to let go and float down.`, 7); }
+      const high = H.y - floor > (this.aside ? (h.o.top - floor) * 0.62 : L * 1.2); if (this.top > 0.4 && !high) state = this.aside ? 'Looking for a way up' : 'No way up here. Try another sponge'; if (this.top > 0.4 && high && this.last !== h.o.x) { this.last = h.o.x; this.tops++; life.eat(); sound.cue('find'); if (playing) hud.tip(`You are ${Math.round(H.y - terrain.height(h.o.x, h.o.z))} cm above the mud. Look round, then press ${key('F', 'Climb')} to let go and float down.`, 7); }
     } else {
       const floor = terrain.height(p.x, p.z) + STAND * L, air = p.y > floor + 0.15;
       if (amount > 0.05) q.yaw += clamp(wrapAngle(Math.atan2(i.x, i.z) - q.yaw) * 4, -2.6, 2.6) * dt; this.speed = damp(this.speed, amount * (air ? WALK * 1.6 : controls.dash ? HURRY : WALK), air ? 1.5 : 7, dt);

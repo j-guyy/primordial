@@ -9,7 +9,14 @@ import { both, Flock, Kit, type Habit, type P3, type Part } from './kit.ts';
 const X: P3 = [1, 0, 0], Y: P3 = [0, 1, 0], Z: P3 = [0, 0, 1], TAU = Math.PI * 2;
 const mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const point = (r: number, tip = 0.15) => (t: number) => r * lerp(1, tip, t);
-const GLASS: P3 = [0.62, 0.5, 0.34], AMBER: P3 = [0.5, 0.27, 0.1], PALE: P3 = [0.74, 0.66, 0.5], EYE: P3 = [0.05, 0.025, 0.03], GUT: P3 = [0.2, 0.24, 0.07];
+const GLASS: P3 = [0.6, 0.41, 0.2], AMBER: P3 = [0.46, 0.21, 0.065], PALE: P3 = [0.72, 0.58, 0.37], EYE: P3 = [0.05, 0.025, 0.03], GUT: P3 = [0.2, 0.24, 0.07];
+
+/** Blotches of pigment that match left and right, as on the shields of many small crustaceans alive today. A guess, like all colour here. */
+const DUSK: P3 = [0.2, 0.085, 0.035], spots = (base: P3, u: number, v: number, much = 0.7): P3 => {
+  const s = Math.abs(v - 0.5) * 2, a = Math.sin(u * 8.5 + 0.6) * Math.sin(s * 13 + u * 3.5) + 0.55 * Math.sin(u * 17 + s * 7) * Math.sin(s * 25 + 1); return mix3(base, DUSK, much * Math.max(smooth(0.25, 0.75, a), 0.7 * smooth(0.075, 0.02, Math.min(s, 1 - s)) * smooth(0.1, 0.3, u)));
+};
+/** The back edge of a shield, lifted where the body comes out from under it. */
+const arch = (wide: number, high: number, from: number, back: number) => (x: number, z: number): number => high * Math.exp(-((x / wide) ** 4)) * smooth(from, back, z);
 
 /** A dome that is open below: a shield. It is widest at its rim, where it curls under a little. `out` gives the rim, by angle from straight ahead. */
 function dome(k: Kit, out: (a: number) => [number, number], high: number, y: number, middle: number, o: Part, extra: (x: number, z: number, u: number) => number = () => 0, nu = 12, nv = 36): Kit {
@@ -31,16 +38,16 @@ function limb(k: Kit, s: 1 | -1, z: number, y: number, w: number, long: number, 
 /** Henningsmoenicaris scutula: a deep bowl of a shield, two long stalked eyes, five pairs of head limbs, three limbed rings and a tail with five spines. */
 function henningsmoenicaris(k: Kit): Kit {
   const rim = (a: number): [number, number] => [Math.sin(a) * 0.3 * (1 - 0.1 * Math.cos(a)), 0.1 + Math.cos(a) * 0.33];
-  dome(k, rim, 0.25, -0.02, 0.06, { color: (u, v) => mix3(mix3(AMBER, GLASS, u), [0.34, 0.15, 0.07], 0.35 * Math.pow(Math.abs(Math.cos(v * Math.PI)), 20) * u), thin: (u) => 0.35 + 0.45 * u }, (_x, _z, u) => -0.03 * smooth(0.86, 1, u), 14, 40);
-  k.surface(6, Math.round(26 * Math.max(0.6, k.detail)), (u, v) => { const [x, z] = rim(v * TAU), t = lerp(0.62, 0.985, u); return [x * t, -0.055 + 0.09 * (1 - u), 0.06 + (z - 0.06) * t]; }, { color: [0.4, 0.27, 0.16], thin: 0.5 }); // its lining
-  k.tube([[0, 0.0, 0.33], [0, 0.03, 0.15], [0, 0.01, -0.1]], (t) => 0.085 * Math.pow(Math.sin(Math.PI * clamp(0.12 + t * 0.8)), 0.6), { color: mix3(PALE, GUT, 0.4), thin: 0.3 }, 10, 10, 0.8);
-  rings(k, -0.08, -0.34, 3, (t) => lerp(0.075, 0.045, t), (t) => lerp(0.02, -0.01, t), { color: (t) => mix3(AMBER, PALE, t), thin: 0.25, lift: 0.01 });
+  const lift = arch(0.09, 0.07, -0.1, -0.23); dome(k, rim, 0.25, -0.02, 0.06, { color: (u, v) => spots(mix3(AMBER, GLASS, u), u, v), thin: (u) => 0.35 + 0.45 * u }, (x, z, u) => -0.03 * smooth(0.86, 1, u) + lift(x, z), 18, 56);
+  k.surface(6, Math.round(26 * Math.max(0.6, k.detail)), (u, v) => { const [x, z] = rim(v * TAU), t = lerp(0.62, 0.985, u); const Z = 0.06 + (z - 0.06) * t; return [x * t, -0.055 + 0.09 * (1 - u) + lift(x * t, Z), Z]; }, { color: [0.4, 0.27, 0.16], thin: 0.5 }); // its lining
+  k.tube([[0, -0.02, 0.33], [0, 0.02, 0.15], [0, -0.02, -0.1]], (t) => 0.085 * Math.pow(Math.sin(Math.PI * clamp(0.12 + t * 0.8)), 0.6), { color: mix3(PALE, GUT, 0.4), thin: 0.3 }, 10, 10, 0.8);
+  rings(k, -0.08, -0.34, 3, (t) => lerp(0.075, 0.045, t), (t) => lerp(-0.02, -0.025, t), { color: (t) => mix3(AMBER, PALE, t), thin: 0.25, lift: 0.01 });
   both((s) => {
-    const root: P3 = [s * 0.035, -0.02, 0.33], eye: P3 = [s * 0.15, 0.03, 0.6], sway = { pivot: root, axis: Y, swing: s * 0.05, act: s * -0.22 }; // the stalks swing together when it stares
+    const root: P3 = [s * 0.035, -0.06, 0.32], eye: P3 = [s * 0.15, 0.02, 0.6], sway = { pivot: root, axis: Y, swing: s * 0.05, act: s * -0.22 }; // the stalks swing together when it stares
     k.guess(() => { // found loose, and only thought to be its own
-    k.tube([root, [s * 0.075, -0.01, 0.44], eye], (t) => lerp(0.017, 0.028, t), { color: PALE, thin: 0.4, ...sway }, 9, 7);
+    k.tube([root, [s * 0.075, -0.082, 0.435], eye], (t) => lerp(0.017, 0.028, t), { color: PALE, thin: 0.4, ...sway }, 9, 7);
     k.ball(eye, [0.066, 0.062, 0.075], { color: (u, v) => mix3(EYE, [0.3, 0.12, 0.05], 0.5 * Math.pow(Math.abs(Math.sin(u * 26) * Math.sin(v * 38)), 0.5)), ...sway }, 14, 18); });
-    k.tube([[s * 0.05, -0.05, 0.3], [s * 0.13, -0.09, 0.42], [s * 0.17, -0.17, 0.5]], point(0.014, 0.3), { color: PALE, thin: 0.4, pivot: [s * 0.05, -0.05, 0.3], axis: X, swing: 0.25, act: -0.7 }, 8, 6);
+    k.tube([[s * 0.05, -0.05, 0.3], [s * 0.13, -0.09, 0.42], [s * 0.17, -0.17, 0.5]], point(0.014, 0.3), { color: PALE, thin: 0.4, pivot: [s * 0.05, -0.05, 0.3], axis: X, swing: 0.25, act: -0.2 }, 8, 6);
     for (let i = 0; i < 4; i++) limb(k, s, 0.22 - i * 0.085, -0.045, 0.06, 0.2 - Math.abs(i - 1.2) * 0.012, i * 0.7, 0.5);
     for (let i = 0; i < 3; i++) limb(k, s, -0.11 - i * 0.075, -0.03, 0.045, 0.14 - i * 0.03, 3 + i * 0.7, 0.42, 3, 0.008);
     k.tube([[s * 0.03, -0.01, -0.35], [s * 0.06, 0.01, -0.42], [s * 0.1, 0.03, -0.5]], point(0.011, 0.1), { color: AMBER }, 5, 5); k.tube([[s * 0.036, -0.02, -0.33], [s * 0.09, -0.02, -0.38], [s * 0.15, -0.01, -0.43]], point(0.01, 0.1), { color: AMBER }, 5, 5);
@@ -56,11 +63,11 @@ export const REHB: { limbs: number; rings: number; shield: number; fork: number 
 /** Rehbachiella kinnekullensis at one of those stages. The first has three pairs of limbs and no rings; the last has 13 rings, twelve of them with limbs. */
 function rehbachiella(k: Kit, stage: number): Kit {
   const S = REHB[stage], young = 1 - stage / 5, end = -0.5 + S.fork, front = 0.42, back = front - S.shield, wide = lerp(0.1, 0.24, young);
-  dome(k, (a) => [Math.sin(a) * wide * (1 - 0.12 * Math.cos(a)), lerp(back, front, 0.5 + 0.5 * Math.cos(a))], lerp(0.09, 0.15, young), 0.01, (front + back) / 2, { color: (u) => mix3(AMBER, GLASS, 0.3 + 0.7 * u), thin: (u) => 0.4 + 0.5 * u }, undefined, 10, 30);
-  k.tube([[0, -0.01, front + 0.01], [0, 0, (front + back) / 2], [0, -0.005, back - 0.02], [0, 0, S.rings ? back - 0.05 : end]], (t) => wide * 0.62 * Math.pow(Math.sin(Math.PI * clamp(0.12 + t * (S.rings ? 0.62 : 0.86))), 0.7), { color: (t) => mix3(PALE, GUT, 0.55 * smooth(0.2, 0.6, t)), thin: 0.35 }, 14, 10, 0.85);
-  if (S.rings) rings(k, back + 0.04, end, S.rings, (t) => lerp(wide * 0.52, wide * 0.24, t), () => 0, { color: (t, v) => mix3(mix3(PALE, GLASS, t), GUT, 0.5 * Math.exp(-(((v - 0.5) / 0.12) ** 2))), thin: 0.45, lift: 0.012 }, 0.9);
+  dome(k, (a) => [Math.sin(a) * wide * (1 - 0.12 * Math.cos(a)), lerp(back, front, 0.5 + 0.5 * Math.cos(a))], lerp(0.09, 0.15, young), 0.01, (front + back) / 2, { color: (u, v) => spots(mix3(AMBER, GLASS, 0.3 + 0.7 * u), u, v, 0.55), thin: (u) => 0.4 + 0.5 * u }, arch(wide * 0.75, lerp(0.036, 0.105, young), lerp(front, back, 0.55), back), 13, 40);
+  k.tube([[0, -0.02, front + 0.01], [0, -0.01, (front + back) / 2], [0, -0.012, back - 0.02], [0, -0.005, S.rings ? back - 0.05 : end]], (t) => wide * 0.62 * Math.pow(Math.sin(Math.PI * clamp(0.12 + t * (S.rings ? 0.62 : 0.86))), 0.7), { color: (t) => mix3(PALE, GUT, 0.55 * smooth(0.2, 0.6, t)), thin: 0.35 }, 14, 10, 0.85);
+  if (S.rings) rings(k, back + 0.04, end, S.rings, (t) => lerp(wide * 0.52, wide * 0.24, t), (t) => -0.012 * (1 - t), { color: (t, v) => mix3(mix3(PALE, GLASS, t), GUT, 0.5 * Math.exp(-(((v - 0.5) / 0.12) ** 2))), thin: 0.45, lift: 0.012 }, 0.9);
   k.ball([0, -0.055 * lerp(0.8, 1.6, young), front - 0.12], [0.036 * lerp(1, 1.8, young), 0.03, 0.055 * lerp(1, 1.4, young)], { color: AMBER, thin: 0.3 }, 7, 8); // the large lip in front of the mouth
-  if (stage >= 2) both((s) => k.ball([s * 0.034, 0.012, front + 0.015], [0.03, 0.026, 0.026], { color: EYE }, 9, 10)); else k.ball([0, 0.012, front + 0.005], [0.014, 0.012, 0.012], { color: EYE }, 7, 8);
+  if (stage >= 2) both((s) => k.ball([s * 0.034, 0.008, front + 0.026], [0.03, 0.026, 0.026], { color: EYE }, 9, 10)); else k.ball([0, 0.012, front + 0.005], [0.014, 0.012, 0.012], { color: EYE }, 7, 8);
   both((s) => {
     const row = lerp(0.2, 0.42, young); // the first three pairs row the young one along
     k.tube([[s * 0.03, -0.02, front - 0.03], [s * (0.05 + row * 0.35), 0, front + 0.05], [s * (0.05 + row * 0.6), -0.04, front + row * 0.35]], point(0.012 * lerp(1, 1.5, young), 0.25), { color: PALE, thin: 0.5, pivot: [s * 0.03, -0.02, front - 0.03], axis: Y, swing: s * 0.4 }, 8, 5);
@@ -76,12 +83,12 @@ function rehbachiella(k: Kit, stage: number): Kit {
 const horseshoe = (a: number): [number, number] => { const c = Math.cos(a), s = Math.sin(a), n = c > 0 ? 2.3 : 5.5; const r = 1 / Math.pow(Math.pow(Math.abs(s) / 0.215, n) + Math.pow(Math.abs(c) / (c > 0 ? 0.24 : 0.2), n), 1 / n); return [s * r, c * r]; };
 /** One Agnostus shield, as `side` 1 for the head or -1 for the tail, with its raised middle and rolled rim. */
 function agnostusShield(k: Kit, side: 1 | -1, o: Partial<Part> = {}, part = 1): void {
-  const dark: P3 = [0.13, 0.085, 0.05], warm: P3 = [0.42, 0.27, 0.13], pale: P3 = [0.62, 0.48, 0.29], M = 0.262;
+  const dark: P3 = [0.08, 0.045, 0.024], warm: P3 = [0.34, 0.18, 0.07], pale: P3 = [0.56, 0.38, 0.19], M = 0.262;
   const lobe = (x: number, z: number) => { const q = Math.hypot(x / 0.078, (z + 0.03) / (side > 0 ? 0.155 : 0.17)); return q; };
-  k.surface(Math.round(20 * Math.max(0.6, k.detail)), Math.round(44 * Math.max(0.6, k.detail)), (u, v) => {
+  k.surface(Math.round(22 * Math.max(0.6, k.detail)), Math.round(48 * Math.max(0.6, k.detail)), (u, v) => {
     const [x, z] = horseshoe((v * part + (1 - part) * 0.22) * TAU), r = 0.002 + 0.998 * u, px = x * r, pz = z * r, q = lobe(px, pz);
     const y = 0.115 * (1 - r ** 3) + 0.028 * Math.sqrt(Math.max(0, 1 - q * q)) - 0.01 * Math.exp(-(((q - 1.05) / 0.12) ** 2)) + 0.012 * Math.exp(-(((r - 0.93) / 0.045) ** 2)) + (side < 0 ? 0.02 * Math.exp(-((px / 0.018) ** 2 + ((pz - 0.03) / 0.018) ** 2)) : 0); return [px, y, side * (M + pz)];
-  }, { color: (u, v) => { const [x, z] = horseshoe((v * part + (1 - part) * 0.22) * TAU), r = 0.002 + 0.998 * u, q = lobe(x * r, z * r); return mix3(mix3(warm, pale, 0.8 * smooth(0.9, 1, u) + 0.35 * smooth(1, 0.4, q)), dark, clamp(0.75 * Math.exp(-(((q - 1.06) / 0.1) ** 2)) + 0.6 * Math.exp(-(((r - 0.85) / 0.03) ** 2)))); }, thin: 0.12, ...o });
+  }, { color: (u, v) => { const [x, z] = horseshoe((v * part + (1 - part) * 0.22) * TAU), r = 0.002 + 0.998 * u, q = lobe(x * r, z * r); return mix3(mix3(warm, pale, 0.8 * smooth(0.9, 1, u) + 0.35 * smooth(1, 0.4, q)), dark, clamp(0.5 * smooth(0.2, 0.75, Math.sin(Math.abs(x * r) * 52 + 0.8) * Math.sin(z * r * 34 + Math.abs(x * r) * 18 + 1.4)) * smooth(1, 0.85, u) + 0.75 * Math.exp(-(((q - 1.06) / 0.1) ** 2)) + 0.6 * Math.exp(-(((r - 0.85) / 0.03) ** 2)))); }, thin: 0.12, ...o });
 }
 /** How far the tail shield turns under the head when Agnostus shuts itself. */
 const SHUT = -2.86;
@@ -89,12 +96,12 @@ const SHUT = -2.86;
 function agnostus(k: Kit): Kit {
   const hinge: P3 = [0, 0.015, -0.03], fold = { pivot: hinge, axis: X, act: SHUT }, half = { pivot: hinge, axis: X, act: SHUT * 0.5 }, soft: P3 = [0.6, 0.42, 0.27];
   agnostusShield(k, 1); agnostusShield(k, -1, fold);
-  for (const [z, o] of [[0.022, {}], [-0.022, half]] as const) k.surface(5, 14, (u, v) => { const x = (v - 0.5) * 0.36, a = Math.abs(v - 0.5) * 2; return [x, 0.012 + 0.07 * Math.sqrt(Math.max(0, 1 - a ** 2.5)) + 0.012 * Math.sin(u * Math.PI) + (a < 0.42 ? 0.014 : 0), z + (0.5 - u) * 0.05]; }, { color: (_u, v) => mix3([0.42, 0.27, 0.13], [0.13, 0.085, 0.05], Math.abs(Math.abs(v - 0.5) - 0.21) < 0.04 ? 0.6 : 0), ...o });
+  for (const [z, o] of [[0.022, {}], [-0.022, half]] as const) k.surface(6, 28, (u, v) => { const x = (v - 0.5) * 0.37, a = Math.abs(v - 0.5) * 2; return [x, 0.004 + 0.04 * Math.sqrt(Math.max(0, 1 - a ** 3)) + 0.012 * Math.sin(u * Math.PI) + 0.018 * smooth(0.5, 0.34, a), z + (0.5 - u) * 0.052]; }, { color: (_u, v) => mix3([0.42, 0.27, 0.13], [0.13, 0.085, 0.05], Math.abs(Math.abs(v - 0.5) - 0.21) < 0.04 ? 0.6 : 0), ...o });
   k.guess(() => { // the soft parts of a grown one, drawn after the young
   k.tube([[0, 0.02, 0.36], [0, 0.03, 0.15], [0, 0.025, 0.02]], (t) => 0.075 * Math.pow(Math.sin(Math.PI * clamp(0.15 + t * 0.8)), 0.6), { color: soft, thin: 0.3 }, 8, 9, 0.6);
   k.tube([[0, 0.02, -0.06], [0, 0.03, -0.2], [0, 0.02, -0.36]], (t) => 0.06 * Math.pow(Math.sin(Math.PI * clamp(0.15 + t * 0.8)), 0.6), { color: soft, thin: 0.3, ...fold }, 8, 9, 0.6);
   both((s) => {
-    const feel: P3 = [s * 0.03, 0.0, 0.33]; k.tube([feel, [s * 0.06, -0.02, 0.44], [s * 0.05, -0.05, 0.53], [s * 0.015, -0.07, 0.56]], point(0.013, 0.25), { color: soft, thin: 0.4, pivot: feel, axis: X, swing: 0.4, act: 2.6 }, 9, 6);
+    const feel: P3 = [s * 0.03, 0.0, 0.33]; k.tube([feel, [s * 0.06, -0.02, 0.44], [s * 0.05, -0.05, 0.53], [s * 0.015, -0.07, 0.56]], point(0.013, 0.25), { color: soft, thin: 0.4, pivot: feel, axis: X, swing: 0.26, act: 2.6 }, 9, 6);
     // The outer branches of the second and third head limbs do the swimming.
     for (let i = 0; i < 2; i++) { const hip: P3 = [s * 0.055, 0.0, 0.26 - i * 0.055], L = 0.27 - i * 0.03, o = { pivot: hip, axis: Y, swing: s * 0.5, act: s * -1.1, lag: i * 0.5 }; k.tube([hip, [s * 0.15, -0.045, hip[2] + 0.02], [s * (0.055 + L), -0.05, hip[2] - 0.03]], point(0.014, 0.3), { color: soft, thin: 0.4, ...o }, 8, 6); for (let b = 0; b < 5; b++) { const x = s * lerp(0.15, 0.05 + L, b / 4); k.tube([[x, -0.047, hip[2]], [x + s * 0.02, -0.06, hip[2] - 0.05], [x + s * 0.03, -0.08, hip[2] - 0.1]], point(0.0035, 0.4), { color: PALE, thin: 1, ...o }, 4, 3); } }
     for (let i = 0; i < 6; i++) { const z = i < 1 ? 0.14 : 0.07 - i * 0.062, hip: P3 = [s * 0.045, 0.0, z], L = 0.14 - i * 0.014, tail = i > 1, o = tail ? { ...fold } : { pivot: hip, axis: X, swing: 0.42, lag: 1 + i * 0.7 }; k.tube([hip, [s * 0.09, -0.035, z + 0.01], [s * 0.11, -0.03 - L * 0.55, z + 0.015]], point(0.0105, 0.3), { color: soft, thin: 0.35, ...o }, 6, 5); k.ball([s * 0.1, -0.03, z - 0.012], [0.02, 0.008, 0.016], { color: PALE, thin: 0.6, ...o }, 5, 6); }
@@ -116,7 +123,7 @@ function hesslandona(k: Kit): Kit {
 /** Skara: a shield like an upturned dinghy, stout front limbs with brushes, then eleven rings and a fork with spines. */
 function skara(k: Kit): Kit {
   const front = 0.48, back = 0.1;
-  dome(k, (a) => { const c = Math.cos(a); return [Math.sin(a) * 0.105 * (c > 0 ? 1 - 0.25 * c * c : 1), lerp(back, front, 0.5 + 0.5 * c)]; }, 0.095, 0.0, 0.28, { color: (u) => mix3(AMBER, GLASS, u), thin: (u) => 0.35 + 0.4 * u });
+  dome(k, (a) => { const c = Math.cos(a); return [Math.sin(a) * 0.105 * (c > 0 ? 1 - 0.25 * c * c : 1), lerp(back, front, 0.5 + 0.5 * c)]; }, 0.095, 0.0, 0.28, { color: (u, v) => spots(mix3(AMBER, GLASS, u), u, v, 0.55), thin: (u) => 0.35 + 0.4 * u }, arch(0.08, 0.055, 0.2, 0.1));
   k.tube([[0, -0.012, 0.45], [0, 0.005, 0.28], [0, 0, 0.1]], (t) => 0.066 * Math.pow(Math.sin(Math.PI * clamp(0.12 + t * 0.7)), 0.6), { color: mix3(PALE, GUT, 0.3), thin: 0.3 }, 9, 9, 0.9);
   rings(k, 0.12, -0.41, 11, (t) => lerp(0.05, 0.026, t), () => 0, { color: (t) => mix3(PALE, GLASS, t), thin: 0.4, lift: 0.025 }, 0.95); k.ball([0, -0.05, 0.36], [0.036, 0.024, 0.05], { color: AMBER, thin: 0.3 }, 6, 8);
   for (let i = 1; i < 11; i++) for (let b = 0; b < 5; b++) { const t = i / 11, w = lerp(0.05, 0.026, t), a = (b / 4 - 0.5) * 2.6, z = lerp(0.12, -0.41, t), p: P3 = [Math.sin(a) * w, Math.cos(a) * w * 0.95, z + 0.005]; k.tube([p, [p[0] * 1.12, p[1] * 1.12, z - 0.012], [p[0] * 1.2, p[1] * 1.2, z - 0.026]], point(0.003, 0.3), { color: PALE, thin: 0.8, lift: 0.025 }, 3, 3); }
@@ -130,7 +137,7 @@ function skara(k: Kit): Kit {
 
 /** Oelandocaris: a shield with a short beak and side spines, paddle limbs that beat in a wave, a cone of a tail, and very long feelers with three branches. */
 function oelandocaris(k: Kit): Kit {
-  dome(k, (a) => { const c = Math.cos(a), spur = Math.pow(Math.max(0, -Math.cos(a * 2 + 0.6 * Math.sign(Math.sin(a)))), 6) * (c < 0 ? 0.06 : 0); return [Math.sin(a) * (0.2 + spur), 0.12 + c * 0.24 + (c > 0.93 ? (c - 0.93) * 0.8 : 0) - spur]; }, 0.11, 0.0, 0.12, { color: (u) => mix3(AMBER, GLASS, u), thin: (u) => 0.4 + 0.45 * u }, undefined, 10, 48);
+  dome(k, (a) => { const c = Math.cos(a), spur = Math.pow(Math.max(0, -Math.cos(a * 2 + 0.6 * Math.sign(Math.sin(a)))), 6) * (c < 0 ? 0.06 : 0); return [Math.sin(a) * (0.2 + spur), 0.12 + c * 0.24 + (c > 0.93 ? (c - 0.93) * 0.8 : 0) - spur]; }, 0.11, 0.0, 0.12, { color: (u, v) => spots(mix3(AMBER, GLASS, u), u, v, 0.6), thin: (u) => 0.4 + 0.45 * u }, arch(0.1, 0.055, 0, -0.12), 12, 48);
   k.tube([[0, -0.01, 0.32], [0, 0.0, 0.12], [0, 0, -0.12]], (t) => 0.08 * Math.pow(Math.sin(Math.PI * clamp(0.12 + t * 0.75)), 0.6), { color: mix3(PALE, GUT, 0.35), thin: 0.3 }, 9, 9, 0.8);
   rings(k, -0.08, -0.3, 5, (t) => lerp(0.075, 0.04, t), () => 0, { color: (t) => mix3(GLASS, PALE, t), thin: 0.4, lift: 0.01 }); k.tube([[0, 0, -0.29], [0, 0, -0.4], [0, 0.005, -0.52]], point(0.04, 0.08), { color: GLASS, thin: 0.4, lift: 0.01 }, 7, 8);
   both((s) => {
@@ -142,7 +149,7 @@ function oelandocaris(k: Kit): Kit {
 
 /** Martinssonia: no eyes, a small head shield, ten rings in all, eight pairs of limbs and a pointed tail piece. */
 function martinssonia(k: Kit): Kit {
-  dome(k, (a) => [Math.sin(a) * 0.13 * (1 - 0.15 * Math.cos(a)), 0.3 + Math.cos(a) * 0.19], 0.075, 0.01, 0.3, { color: (u) => mix3([0.36, 0.22, 0.12], GLASS, u), thin: (u) => 0.2 + 0.4 * u });
+  dome(k, (a) => [Math.sin(a) * 0.13 * (1 - 0.15 * Math.cos(a)), 0.3 + Math.cos(a) * 0.19], 0.075, 0.01, 0.3, { color: (u, v) => spots(mix3([0.36, 0.2, 0.1], GLASS, u), u, v, 0.5), thin: (u) => 0.2 + 0.4 * u }, arch(0.11, 0.045, 0.22, 0.11));
   k.tube([[0, -0.012, 0.44], [0, 0, 0.3], [0, 0, 0.1]], (t) => 0.075 * Math.pow(Math.sin(Math.PI * clamp(0.14 + t * 0.7)), 0.6), { color: mix3(PALE, GUT, 0.5), thin: 0.2 }, 9, 9, 0.75);
   rings(k, 0.16, -0.3, 8, (t) => lerp(0.085, 0.045, t), () => 0, { color: (t, v) => mix3(mix3([0.55, 0.37, 0.2], PALE, t), [0.28, 0.16, 0.09], v > 0.3 && v < 0.7 ? 0.4 : 0), thin: 0.25, side: 0.02 }, 0.7); k.tube([[0, 0, -0.29], [0, 0, -0.38], [0, 0.005, -0.5]], point(0.046, 0.12), { color: PALE, thin: 0.3, side: 0.02 }, 7, 8, 0.7);
   both((s) => { k.tube([[s * 0.03, -0.01, 0.45], [s * 0.09, -0.02, 0.56], [s * 0.12, -0.05, 0.65]], point(0.013, 0.3), { color: PALE, thin: 0.4, pivot: [s * 0.03, -0.01, 0.45], axis: Y, swing: s * 0.3 }, 7, 5); for (let i = 0; i < 7; i++) limb(k, s, 0.36 - i * 0.075, -0.02, 0.05, 0.15 - Math.max(0, i - 3) * 0.018, i * 0.75 + (s > 0 ? 0 : Math.PI), 0.42, 3, 0.0095); }); return k;
@@ -171,10 +178,10 @@ function shadow(k: Kit): Kit {
 }
 
 const MAKE: Record<string, { build: (k: Kit) => Kit; habit: Habit }> = {
-  henningsmoenicaris: { build: henningsmoenicaris, habit: { wave: 4, roughness: 0.22, coat: 1 } }, agnostus: { build: agnostus, habit: { roughness: 0.38, coat: 0.6 } },
-  ...Object.fromEntries(REHB.map((_, i) => [`rehbachiella${i}`, { build: (k: Kit) => rehbachiella(k, i), habit: { wave: 4, roughness: 0.2, coat: 1 } }])),
-  hesslandona: { build: hesslandona, habit: { roughness: 0.28, coat: 0.9 } }, skara: { build: skara, habit: { wave: 4.5, roughness: 0.22, coat: 1 } }, oelandocaris: { build: oelandocaris, habit: { wave: 4, roughness: 0.22, coat: 1 } },
-  martinssonia: { build: martinssonia, habit: { wave: 4.5, roughness: 0.32, coat: 0.8 } }, cambropachycope: { build: cambropachycope, habit: { wave: 4, roughness: 0.2, coat: 1 } }, shadow: { build: shadow, habit: { wave: 4.2, roughness: 0.2, coat: 0.8, clear: true } },
+  henningsmoenicaris: { build: henningsmoenicaris, habit: { wave: 4, roughness: 0.24, coat: 1, grain: 0.34 } }, agnostus: { build: agnostus, habit: { roughness: 0.36, coat: 0.7, grain: 0.5 } },
+  ...Object.fromEntries(REHB.map((_, i) => [`rehbachiella${i}`, { build: (k: Kit) => rehbachiella(k, i), habit: { wave: 4, roughness: 0.22, coat: 1, grain: 0.34 } }])),
+  hesslandona: { build: hesslandona, habit: { roughness: 0.28, coat: 0.9, grain: 0.45 } }, skara: { build: skara, habit: { wave: 4.5, roughness: 0.24, coat: 1, grain: 0.34 } }, oelandocaris: { build: oelandocaris, habit: { wave: 4, roughness: 0.24, coat: 1, grain: 0.34 } },
+  martinssonia: { build: martinssonia, habit: { wave: 4.5, roughness: 0.3, coat: 0.85, grain: 0.4 } }, cambropachycope: { build: cambropachycope, habit: { wave: 4, roughness: 0.22, coat: 1, grain: 0.34 } }, shadow: { build: shadow, habit: { wave: 4.2, roughness: 0.2, coat: 0.8, clear: true } },
 };
 export const TINY = Object.keys(MAKE);
 export const buildTiny = (id: string, detail = 1): Kit => MAKE[id].build(new Kit(detail));

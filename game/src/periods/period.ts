@@ -32,7 +32,7 @@ export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: 
 export interface Period {
   id: PeriodId;
   /** Where on the ancient Earth it lies, for the way down from space. */
-  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland';
+  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland';
   /** It starts with the lamp off, as its dark is part of the game. */ unlit?: boolean;
   where: string; sea: string; growing: string;
   floor: Floor; climate: Climate; silt: { count: number; color: number; /** Its colour in the dim half, if there is one. */ dim?: number };
@@ -56,7 +56,7 @@ export interface Period {
   ending?(sea: Sea<any>, scene: THREE.Scene, water: Water, renderer: THREE.WebGPURenderer, quality: Quality, texture: number, canvas: HTMLElement): Finale;
 }
 
-export type PeriodId = 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland';
+export type PeriodId = 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland';
 /** Every level, oldest first, with what the title needs before any of it is loaded. */
 export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Promise<Period> }> = {
   // Three places share the Cambrian, and each carries its period's name.
@@ -64,6 +64,7 @@ export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Prom
   cambrian: { name: 'Cambrian', ago: '505 million years ago', load: async () => (await import('./cambrian.ts')).cambrian },
   orsten: { name: 'Cambrian', ago: '498 million years ago', load: async () => (await import('./orsten.ts')).orsten },
   fezouata: { name: 'Ordovician', ago: '478 million years ago', load: async () => (await import('./fezouata.ts')).fezouata },
+  iowa: { name: 'Ordovician', ago: '464 million years ago', load: async () => (await import('./iowa.ts')).iowa },
   ordovician: { name: 'Ordovician', ago: '446 million years ago', load: async () => (await import('./ordovician.ts')).ordovician },
   herefordshire: { name: 'Silurian', ago: '430 million years ago', load: async () => (await import('./herefordshire.ts')).herefordshire },
   qujing: { name: 'Silurian', ago: '423 million years ago', load: async () => (await import('./qujing.ts')).qujing },

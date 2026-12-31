@@ -20,10 +20,10 @@ function flexi(k: Kit): Kit {
   const at = (z: number, x: number): { y: number; dark: number } => {
     const w = Math.max(1e-4, flexiWidth(z)), ax = Math.abs(x), u = clamp(ax / w), full = Math.pow(w / WIDE, 0.8); let y = 0.02 + 0.085 * full * Math.pow(1 - u ** 2.4, 0.8), dark = 0;
     if (z > HEAD) {
-      const t = (z - HEAD) / (0.5 - HEAD), a = lerp(0.118, 0.062, smooth(0, 0.72, t)), front = smooth(0.8, 0.68, t); y += 0.075 * front * Math.sqrt(Math.max(0, 1 - (x / a) ** 2)); const g = bump(ax - a, 0.016) * front + bump(t - 0.78, 0.055) * smooth(0.09, 0.05, ax); y -= 0.022 * g; dark += 0.75 * g;
+      const t = (z - HEAD) / (0.5 - HEAD), a = lerp(0.118, 0.066, smooth(0, 0.72, t)), front = Math.sqrt(Math.max(0, 1 - clamp((t - 0.28) / 0.52) ** 2.2)); y += 0.07 * front * Math.pow(Math.max(0, 1 - (x / a) ** 2), 0.62); const g = bump(ax - a, 0.016) * smooth(0.84, 0.7, t) + bump(t - 0.8, 0.045) * smooth(0.09, 0.05, ax); y -= 0.022 * g; dark += 0.75 * g;
       for (const [q, r, s] of [[0.2, 0.1, 0.034], [0.4, 0.078, 0.025], [0.55, 0.066, 0.018]]) { const l = Math.hypot(ax - r, (z - HEAD) - q * (0.5 - HEAD)) / s; y += 0.021 * bump(l, 0.85) * (s / 0.034); dark += 0.4 * bump(l - 1.25, 0.25); }
       y += 0.026 * bump(t - 0.95, 0.08) * (1 - u * 0.5); const back = bump(t - 0.07, 0.035); y -= 0.02 * back; dark += 0.5 * back;
-      const eye = Math.hypot((ax - 0.185) / 0.028, (z - HEAD - 0.115) / 0.036); y += 0.05 * bump(eye, 0.9); dark += 0.95 * bump(eye, 0.62);
+      const eye = Math.hypot((ax - 0.185) / 0.028, (z - HEAD - 0.115) / 0.036); y += 0.046 * Math.exp(-(eye ** 4)); dark += 0.95 * bump(eye, 0.62);
     } else {
       const tail = z < TAIL, seg = tail ? 0.034 : (HEAD - TAIL) / SEGMENTS, t = wrap((tail ? TAIL - z : HEAD - z) / seg), fade = tail ? smooth(-0.49, -0.42, z) : 1, a = lerp(0.05, 0.11, smooth(-0.48, HEAD, z)), ring = Math.sin(Math.PI * t);
       y += 0.066 * Math.sqrt(Math.max(0, 1 - (x / a) ** 2)) * (tail ? fade : 1); const g = bump(ax - a, 0.013); y -= 0.018 * g; dark += 0.6 * g; y += (ring ** 0.7 * 0.02 - 0.01) * fade; dark += 0.7 * bump(Math.min(t, 1 - t), 0.13) * fade; if (ax > a) { const f = bump(t - 0.42, 0.1) * fade; y -= 0.007 * f; dark += 0.3 * f; }
@@ -89,9 +89,9 @@ function clam(k: Kit): Kit {
   both((s) => k.surface(Math.round(14 * k.detail), Math.round(26 * k.detail), (u, v) => { const a = v * TAU, r = u, z = Math.cos(a) * 0.5 * r + 0.16 * (1 - r), y = Math.sin(a) * 0.33 * r * (1 + 0.12 * Math.cos(a)) + 0.2 * (1 - r) - 0.05; return [s * 0.17 * Math.pow(Math.max(0, 1 - r ** 2.2), 0.7), y, z]; }, { color: (u) => mix3([0.27, 0.24, 0.19], [0.62, 0.56, 0.44], 0.5 + 0.5 * Math.sin(u * u * 52)), pivot: [0, 0.26, 0], axis: [0, 0, 1], act: s * 0.42 })); return k;
 }
 
-const flock = (n: number, k: Kit, roughness: number, coat: number, curl?: Curl) => new Flock(n, k, { wave: 0, roughness, coat, ...(curl ? { curl } : {}) });
-export const flexiFlock = (n: number, detail: number) => flock(n, flexi(new Kit(detail)), 0.5, 0.35, FLEXI_CURL);
-export const lampFlock = (n: number, detail: number) => flock(n, lampshell(new Kit(detail)), 0.6, 0.25);
-export const snailFlock = (n: number, detail: number) => flock(n, snail(new Kit(detail)), 0.4, 0.5);
-export const starFlock = (n: number, detail: number) => flock(n, starfish(new Kit(detail)), 0.65, 0.2);
-export const clamFlock = (n: number, detail: number) => flock(n, clam(new Kit(detail)), 0.55, 0.3);
+const flock = (n: number, k: Kit, roughness: number, coat: number, grain: number, curl?: Curl) => new Flock(n, k, { wave: 0, roughness, coat, grain, ...(curl ? { curl } : {}) });
+export const flexiFlock = (n: number, detail: number) => flock(n, flexi(new Kit(detail)), 0.5, 0.35, 0.45, FLEXI_CURL);
+export const lampFlock = (n: number, detail: number) => flock(n, lampshell(new Kit(detail)), 0.6, 0.25, 0.2);
+export const snailFlock = (n: number, detail: number) => flock(n, snail(new Kit(detail)), 0.4, 0.5, 0.25);
+export const starFlock = (n: number, detail: number) => flock(n, starfish(new Kit(detail)), 0.65, 0.2, 0.8);
+export const clamFlock = (n: number, detail: number) => flock(n, clam(new Kit(detail)), 0.55, 0.3, 0.2);

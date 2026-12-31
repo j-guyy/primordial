@@ -34,7 +34,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'Space', 'ShiftLeft'].forEach((k) => dispatchEvent(new KeyboardEvent('keyup', { code: k })));
     Object.assign(L, { stage: from, food: 0, deaths: 0, eaten: 0, scar: 0 }); L.restart(); P.play.begin();
     let hid = 0, ticks = 0, t = 0, bites = 0, was = 0, hunts = 0, stage = from, chased = false;
-    while (t < 900 && performance.now() - t0 < 30000 && !(L.adult && L.soft === 0)) {
+    while (t < 900 && performance.now() - t0 < 90000 && !(L.adult && L.soft === 0)) {
       const p = P.animal.position, near = P.play.hunters.map((h) => ({ m: h.mind.mood, d: Math.hypot(h.body.position.x - p.x, h.body.position.z - p.z), h })).sort((a, b) => a.d - b.d)[0];
       if (!L.alive) { const by = P.play.overheadTook ? "Anomalocaris" : "Sidneyia"; P.step(1 / 60, 150); t += 2.5; document.getElementById("again").click(); log.push(`died ${Math.round(t)}s at ${L.now.length} by ${by}`); continue; }
       const stem = P.play.sea.rocks.filter((r) => Math.hypot(r.x, r.z) < 400).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (P.play.hidden) hid++; ticks++;
@@ -54,14 +54,15 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     const P = window.primordial, C = P.controls, down = new Set(), log = [], t0 = performance.now(); document.body.classList.remove('card');
     const key = (k, on) => { if (on === down.has(k)) return; on ? down.add(k) : down.delete(k); dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: k })); };
     P.choose(id); const L = P.play.life; Object.assign(L, { stage: from, food: 0, deaths: 0, eaten: 0 }); P.play.begin(); let t = 0, stage = from, hunts = 0, was = false, bites = 0, hurt = 0, tap = 0, tries = 0;
-    while (t < seconds && performance.now() - t0 < 32000 && !L.adult) {
+    while (t < seconds && performance.now() - t0 < 90000 && !L.adult) {
       const p = P.animal.position;
       if (!L.alive) { key('KeyW', false); P.step(1 / 60, 150); t += 2.5; document.getElementById('again').click(); log.push(`died ${Math.round(t)}s at ${L.now.length}`); continue; }
       if (id === 'pikaia') {
         const o = P.play.overhead, m = o.mind.mood, S = P.play.snapper, sn = L.stage < 1 && (S.mood === 'notice' || S.mood === 'dart'), danger = !careless && (sn || m === 'notice' || m === 'stoop' || m === 'strike'), q = sn ? S : o.move.position; if (danger && !was) hunts++; was = danger;
         const c = P.play.food.list.filter((c) => c.left > 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0], r = P.play.sea.rocks.filter((r) => Math.hypot(r.x, r.z) < 400).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
         const near = Math.hypot(r.x - p.x, r.z - p.z), inside = near < r.r + 1.6, side = Math.atan2(q.x - p.x, q.z - p.z) + 1.57, go = m === 'strike' || (sn && S.mood === 'dart') ? side : danger ? Math.atan2(r.x - p.x, r.z - p.z) : Math.atan2(c.x - p.x, c.z - p.z), d = Math.hypot(c.x - p.x, c.z - p.z);
-        C.yaw = go + Math.PI; key('KeyW', danger ? !inside : d > c.r * 0.5); const high = c.high ? P.terrain.height(p.x, p.z) + c.high + 1.5 : -99; key('KeyE', high > 0 || c.high ? p.y > high + 1 : P.animal.altitude > 1.6 || (L.stage >= 1 && d < c.r)); if (!danger && c.high) key('Space', p.y < high - 0.5); else key('Space', false); key('ShiftLeft', (sn && S.mood === 'dart') || m === 'strike' || (danger && near < 25));
+        C.yaw = (danger || d > c.r * 0.7 ? go : P.animal.yaw + 0.9) + Math.PI; key('KeyW', !danger || !inside); // it only feeds while it glides on, so it goes round in circles
+        const high = c.high ? P.terrain.height(p.x, p.z) + c.high + 1.5 : -99; key('KeyE', high > 0 || c.high ? p.y > high + 1 : P.animal.altitude > 1.6 || (L.stage >= 1 && d < c.r)); if (!danger && c.high) key('Space', p.y < high - 0.5); else key('Space', false); key('ShiftLeft', (sn && S.mood === 'dart') || m === 'strike' || (danger && near < 25));
       } else {
         const f = [...P.play.shoal.list, ...[...P.community.all()].filter((a) => a.id !== 'marrella' && ['waptia', 'metaspriggina', 'opabinia', 'sanctacaris'].includes(a.id)).map((a) => a.fish || Object.assign(a.loner, { alive: true }))].filter((f) => f.alive && !P.play.sea.rocks.some((r) => Math.hypot(r.x - f.x, r.z - f.z) < r.r + 1.5)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; tap -= 0.1; const E = P.play.elder, em = E.mind.mood, hide = !careless && L.stage < 1 && em !== 'cruise' && em !== 'climb';
         if (f) { const d = Math.hypot(f.x - p.x, f.z - p.z), lead = Math.min(0.5, d / 40); C.yaw = Math.atan2(f.x + Math.sin(f.yaw) * f.speed * lead - p.x, f.z + Math.cos(f.yaw) * f.speed * lead - p.z) + Math.PI; const dy = f.y + L.length * 0.05 - p.y; key('Space', dy > 2); key('KeyE', dy < -2); key('ShiftLeft', d < 60 && d > L.length * 0.6); const snap = d < L.length * 0.95 && tap <= 0; if (snap) { tap = 1; tries++; } key('KeyF', L.ready || snap); }

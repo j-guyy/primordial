@@ -2,11 +2,13 @@ import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, color, exp, float, Fn, If, Loop, output, uniformArray, instancedBufferAttribute, mix, normalWorldGeometry, positionLocal, positionWorld, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4, sin, mod } from 'three/tsl';
 import { damp, lerp, rng } from '../core/noise.ts';
 import { rippleTexture } from './textures.ts';
+import { Shade } from './shade.ts';
 import { aglow, shining } from './glow.ts';
 import type { Ground } from '../creature/walker.ts';
 
 type RGB = [number, number, number];
 const PALE_SKY = new THREE.Color(0xf2eee2), PALE_MUD = new THREE.Color(0x9a8a70), PALE_SUN = new THREE.Color(0xfff3dd);
+const LAMP = new THREE.Color(0xffe2bd), MOONLIT = new THREE.Color(0x8fb8e6), NIGHT_MUD = new THREE.Color(0x26313c);
 /** What the water of one level looks like. Colours are linear light. */
 export interface Climate {
   /** Water seen looking down, level and up. */
@@ -24,13 +26,18 @@ export interface Climate {
   ripple: number; shafts: number; snow: RGB;
   /** Strength of the film crew's lamp. */
   lamp: number;
+  /** How fast the edge of a shadow blurs with the height of what throws it. */ soft?: number;
+  /** The lamp throws shadows of its own. For seas so dark that it, or something like it, is the only light; elsewhere the sun throws the only ones. */ lampShadow?: boolean;
   /** In a sea so dark that stirred water shines (see `glow.ts`): how strongly that light falls on things. */ stirred?: number;
   /** A pale world without sight can be drawn over this sea (see `veil`): its colour. */ veil?: RGB;
+  /** Dead, dark water lies below the clear water (see `pit`): its colour, how many times faster things fade in it, and over how many cm the daylight above it falls to a third. */ deep?: { dark: RGB; thick: number; fall: number; /** The thin mist where the two meet. */ mist: RGB };
 }
+/** The dead water of a sea that has some: the height of its top, and how far the player's eyes have got used to the dark, 0 to 1. */
+export const pit = { lid: uniform(-1e5), used: uniform(0) };
 /** Deep and dim: the foot of the Burgess Shale escarpment. */
 export const DIM: Climate = {
-  below: [0.006, 0.02, 0.026], level: [0.018, 0.068, 0.082], above: [0.055, 0.2, 0.225], haze: 0.0095, absorb: [1.7, 0.92, 0.86], glow: 0.3, sun: 0x9fd8e0, sunlight: 2.1, sky: 0x6fb6bd, bounce: 0x4a3f30, skylight: 0.55, fill: 0.95,
-  mirror: [[0.018, 0.02, 0.018], [0.03, 0.09, 0.105], [0.42, 0.85, 0.9]], exposure: 1.35, ripple: 0, shafts: 0, snow: [0.5, 0.62, 0.58], lamp: 1,
+  below: [0.006, 0.02, 0.026], level: [0.018, 0.068, 0.082], above: [0.055, 0.2, 0.225], haze: 0.0084, absorb: [1.7, 0.92, 0.86], glow: 0.3, sun: 0x9fd8e0, sunlight: 2.1, sky: 0x6fb6bd, bounce: 0x4a3f30, skylight: 0.55, fill: 0.95,
+  mirror: [[0.018, 0.02, 0.018], [0.03, 0.09, 0.105], [0.42, 0.85, 0.9]], exposure: 1.35, ripple: 0, shafts: 0, snow: [0.5, 0.62, 0.58], lamp: 1, soft: 0.16,
 };
 const below = uniform(new THREE.Vector3(...DIM.below)), level = uniform(new THREE.Vector3(...DIM.level)), above = uniform(new THREE.Vector3(...DIM.above));
 /** Water colour by view direction: dim blue-green from above, near black below. */
@@ -61,6 +68,21 @@ export function skylight(renderer: THREE.WebGPURenderer, climate: Climate): THRE
   heaven.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), dome));
   return new THREE.PMREMGenerator(renderer).fromScene(heaven, 0.04).texture;
 }
+
+/**
+ * What is seen along one line of sight where clear water lies on dark water. The line is cut where it passes from one to the other, and each part fades and glows in its own way,
+ * so that light, haze and black can stand in one picture. `lit` is what stands at the end of the line, `far` how far off that is.
+ */
+function layered(C: Climate, haze: any, way: any, far: any, lit: any, extra: any, size: number): any {
+  const D = C.deep!, a = (cameraPosition as any).y, slope = way.y.abs().max(1e-3).mul(way.y.lessThan(0).select(float(-1), float(1))), first = pit.lid.sub(a).div(slope), at = (cameraPosition as any).xz.add(way.xz.mul(first.clamp(0, 2500)));
+  const net = rippleTexture(size), t = time.mul(0.008), wave = (texture(net, at.div(190).add(vec2(t, t.mul(0.6)))) as any).a.min((texture(net, at.yx.div(139).add(vec2(t.mul(-0.8), t))) as any).a), cut = pit.lid.add(wave.sub(0.3).mul(13)).sub(a).div(slope), crosses = cut.greaterThan(0).and(cut.lessThan(far)), near = crosses.select(cut, far), rest = far.sub(near), over = a.greaterThan(pit.lid.add(wave.sub(0.3).mul(13)));
+  const absorb = vec3(...(C.absorb ?? [1.3, 0.92, 1])), U = over.select(near, rest), V = over.select(rest, near), through = (d: any, k: any) => exp(k.mul(d.mul(haze.negate())) as any) as any, tu = through(U, absorb), tv = through(V, mix(absorb, vec3(1), 0.7).mul(D.thick)), day = (y: any) => exp(y.sub(90).div(D.fall).min(0)) as any;
+  const reach = float(0.6).div(haze), high = over.select(a.add(way.y.mul(U.min(reach))), pit.lid.add(way.y.mul(U.min(reach)))), clear = inWater(way, extra).mul(day(high)), black = muddied(vec3(...D.dark), way.y).mul(way.y.mul(0.5).add(1)).mul(pit.used.mul(0.9).add(1));
+  const sheet = crosses.select(float(0.05).div(slope.abs().add(0.045)).min(0.62).mul(wave.mul(1.5).add(0.45)).min(0.85), float(0)).mul(smoothstep(0, 60, near)), mist = vec3(...D.mist).mul(day(pit.lid)).mul(over.select(float(1), float(0.55)));
+  const behind = over.select(mix(black, lit, tv), mix(clear, lit, tu)); return over.select(mix(clear, mix(behind, mist, sheet), tu), mix(black, mix(behind, mist, sheet), tv));
+}
+/** How much light reaches something at this height. */
+const sunk = (D: NonNullable<Climate['deep']>, y: any) => mix(pit.used.mul(0.4).add(0.2), exp(y.sub(90).div(D.fall).min(0)) as any, smoothstep(pit.lid.sub(26), pit.lid.add(10), y));
 
 const RINGS = 8, LINKS = 16, none = (n: number) => Array.from({ length: n }, () => new THREE.Vector4());
 /**
@@ -103,14 +125,17 @@ function veiled(pale: any): { colour: any } {
  */
 export class Water {
   readonly sun: THREE.DirectionalLight;
-  readonly lamp = new THREE.SpotLight(0xffe2bd, 0, 0, 0.62, 0.85, 1.1);
+  private readonly shade: Shade;
+  readonly lamp: THREE.SpotLight;
   private readonly sky: THREE.HemisphereLight; private readonly climate: Climate; private readonly power = uniform(0); private shafts: ReturnType<typeof lightShafts> | null = null;
   lampOn = true;
-  private level = 0; private haze = uniform(0);
+  private level = 0; private blue = false; private haze = uniform(0);
 
   constructor(private scene: THREE.Scene, renderer: THREE.WebGPURenderer, shadowSize: number, climate: Climate = DIM, texSize = 512) {
     this.climate = climate; below.value.set(...climate.below); level.value.set(...climate.level); above.value.set(...climate.above); glow.value = climate.glow ?? 0.4; this.haze.value = climate.haze;
-    this.sun = new THREE.DirectionalLight(climate.sun, climate.sunlight); this.sky = new THREE.HemisphereLight(climate.sky, climate.bounce, climate.skylight); renderer.toneMappingExposure = climate.exposure; let shimmer: any = float(0);
+    this.sun = new THREE.DirectionalLight(climate.sun, climate.sunlight); this.sky = new THREE.HemisphereLight(climate.sky, climate.bounce, climate.skylight);
+    // Made after the sun, because three works lights out in the order they were made, and the lamp uses the shade already found for the sun instead of finding it twice.
+    this.lamp = new THREE.SpotLight(0xffe2bd, 0, 0, 0.62, 0.85, 1.1); renderer.toneMappingExposure = climate.exposure; let shimmer: any = float(0);
     if (climate.ripple) {
       // Two copies of the net slide over each other, and only where both are bright does the floor light up. On average they change nothing.
       const net = rippleTexture(texSize), p = positionWorld.xz.add(positionWorld.y.mul(0.27)), a = texture(net, p.div(172).add(vec2(time.mul(0.013), time.mul(0.009)))).a, b = texture(net, p.yx.div(137).add(vec2(time.mul(-0.011), time.mul(0.014)))).a;
@@ -130,36 +155,34 @@ export class Water {
     const left = exp(mix(vec3(...(climate.absorb ?? [1.3, 0.92, 1])), vec3(1), mud.max(air)).mul(dist.mul(this.haze.negate())) as any) as any;
     const seen = (output as any).rgb.mul(left).add(inWater(away.div(dist)).mul(left.oneMinus()));
     if (climate.veil) { const pale = vec3(...climate.veil), v = veiled(pale); scene.backgroundNode = vec4(mix(inWater(normalWorldGeometry, shimmer).max(0), pale, veil.on), 1); scene.fogNode = vec4(mix(seen, v.colour, veil.on), (output as any).a); } else if (climate.stirred) { scene.backgroundNode = vec4(inWater(normalWorldGeometry).max(0).add(aglow((normalWorldGeometry as any).normalize())), 1); scene.fogNode = vec4(shining(left, inWater(away.div(dist)).mul(left.oneMinus()), climate.stirred), (output as any).a); } else scene.fogNode = vec4(seen, (output as any).a);
+    if (climate.deep) { scene.backgroundNode = vec4(layered(climate, this.haze, normalWorldGeometry, float(1e5), vec3(0), shimmer, texSize).max(0), 1); scene.fogNode = vec4(layered(climate, this.haze, away.div(dist), dist, (output as any).rgb.mul(sunk(climate.deep, (positionWorld as any).y)), float(0), texSize), (output as any).a); }
 
     scene.environment = skylight(renderer, climate); scene.environmentIntensity = 0.62;
 
     const { sun, lamp } = this;
-    sun.castShadow = true; sun.shadow.mapSize.setScalar(shadowSize); sun.shadow.radius = 5; sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0006;
-    const c = sun.shadow.camera; c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 110;
-    lamp.castShadow = true; lamp.shadow.mapSize.setScalar(shadowSize); lamp.shadow.radius = 4; lamp.shadow.normalBias = 0.03; lamp.shadow.bias = -0.0005;
-    lamp.shadow.camera.near = 1; lamp.shadow.camera.far = 260;
+    sun.castShadow = true; this.shade = new Shade(sun, SUN, shadowSize, shadowSize > 1024, !!(renderer.backend as any).isWebGPUBackend, climate.soft ?? 0.1);
+    // Two lights would give every animal two shadows, and the lamp's would swing round whenever the view turns. So the lamp has none, and is dimmed where the sun is blocked.
+    if (climate.lampShadow ?? climate.sunlight < 0.5) { lamp.castShadow = true; lamp.shadow.mapSize.setScalar(shadowSize); lamp.shadow.radius = 4; lamp.shadow.normalBias = 0.03; lamp.shadow.bias = -0.0005; lamp.shadow.camera.near = 1; lamp.shadow.camera.far = 260; }
+    else (lamp as any).colorNode = (Fn as any)(() => this.shade.dim(0.18));
     scene.add(this.sky);
     scene.add(sun, sun.target, lamp, lamp.target);
   }
-
-  /** Tightens the daylight shadow around a small animal, so that its shadow stays crisp. */
-  fit(scale: number): void { const c = this.sun.shadow.camera, r = Math.max(15, 26 * scale); if (Math.abs(c.top - r) < 0.2) return; c.left = c.bottom = -r; c.right = c.top = r; c.far = 110 * Math.max(1, scale); c.updateProjectionMatrix(); }
 
   /** Fills the water with mud and takes the light away, for the mudflow. */
   cloud(murk: number, dark: number, warm = 0, overcast = 0, night = 0): void { dull.value = overcast; mud.value = murk; gloom.value = dark; amber.value = warm; moon.value = night; }
 
   update(dt: number, focus: THREE.Vector3, camera: THREE.Camera, scale = 1): void {
-    this.fit(scale); const big = Math.max(1, scale), light = (1 - gloom.value) * (1 - mud.value * 0.6) * (1 - dull.value * 0.3);
-    const W = this.climate; this.haze.value = W.haze / Math.pow(big, 0.65) + (0.13 / big) * mud.value ** 2; this.haze.value = lerp(this.haze.value, 0.00075, air.value); const v = W.veil ? veil.on.value : 0; this.sun.intensity = this.power.value = lerp(W.sunlight * light, 2.6, v); if (this.shafts) { this.shafts.centre.value.copy(focus); this.shafts.scale.value = scale; this.shafts.power.value = light * (1 - dull.value) * (1 - air.value); } const far = Math.max(1, scale);
-    this.sun.position.copy(focus).addScaledVector(SUN, far); this.sun.target.position.copy(focus);
+    this.shade.update(focus, scale); const big = Math.max(1, scale), light = (1 - gloom.value) * (1 - mud.value * 0.6) * (1 - dull.value * 0.3);
+    const W = this.climate; this.haze.value = W.haze / Math.pow(big, 0.65) + (0.13 / big) * mud.value ** 2; this.haze.value = lerp(this.haze.value, 0.00075, air.value); const v = W.veil ? veil.on.value : 0; const night = moon.value; this.sun.intensity = this.power.value = lerp(W.sunlight * light * (1 + 0.55 * night), 2.6, v); if (this.shafts) { this.shafts.centre.value.copy(focus); this.shafts.scale.value = scale; this.shafts.power.value = light * (1 - dull.value) * (1 - air.value); }
     this.level = damp(this.level, this.lampOn ? 1 : 0, 4, dt);
     const to = focus.clone().sub(camera.position), side = new THREE.Vector3(to.z, 0, -to.x).normalize(), d = to.length();
     // Set to one side and above the lens, so that it models the shell instead of flattening it.
     const want = camera.position.clone().addScaledVector(side, d * 0.95 + 3 * scale).add(new THREE.Vector3(0, d * 0.5 + 6 * scale, 0)).addScaledVector(to, 0.25);
     this.lamp.position.lerp(want, this.lamp.position.lengthSq() === 0 ? 1 : 1 - Math.exp(-3 * dt));
     this.lamp.target.position.copy(focus);
-    this.lamp.intensity = (1 - v) * light * this.level * 6.2 * W.lamp * Math.pow(Math.max(8 * scale, this.lamp.position.distanceTo(focus)), 1.1);
-    this.scene.environmentIntensity = lerp(W.fill * light, 0.7, v); this.sky.intensity = lerp(W.skylight * light, 1.25, v); if (W.veil) { this.sky.color.set(W.sky).lerp(PALE_SKY, v); this.sky.groundColor.set(W.bounce).lerp(PALE_MUD, v); this.sun.color.set(W.sun).lerp(PALE_SUN, v); }
+    this.lamp.color.set(LAMP).lerp(MOONLIT, night); this.lamp.intensity = (1 + 1.5 * pit.used.value) * (1 - v) * light * (1 - 0.35 * night) * this.level * 6.2 * W.lamp * Math.pow(Math.max(8 * scale, this.lamp.position.distanceTo(focus)), 1.1);
+    // Under a moon the shadows go deep and blue, so that whatever its light falls on stands out.
+    this.scene.environmentIntensity = lerp(W.fill * light * (1 - 0.45 * night), 0.7, v); this.sky.intensity = lerp(W.skylight * light * (1 - 0.5 * night), 1.25, v); if (night > 0 || this.blue) { this.blue = night > 0; this.sky.color.set(W.sky).lerp(MOONLIT, night * 0.7); this.sky.groundColor.set(W.bounce).lerp(NIGHT_MUD, night); } if (W.veil) { this.sky.color.set(W.sky).lerp(PALE_SKY, v); this.sky.groundColor.set(W.bounce).lerp(PALE_MUD, v); this.sun.color.set(W.sun).lerp(PALE_SUN, v); }
   }
 }
 

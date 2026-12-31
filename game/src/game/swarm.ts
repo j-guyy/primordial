@@ -7,22 +7,22 @@ import { Feeder, spread, type Spot } from './clouds.ts';
  */
 export interface Hunter { mouth: Spot; x: number; y: number; z: number; yaw: number; length: number; quick: number; net: number }
 export class Swarm implements Spot {
-  x = 0; y = 0; z = 0; yaw = 0; speed = 0; /** How frightened it is, and how long it can still race away, each 0 to 1. */ fear = 0; breath = 1; /** Seconds until there is one. */ wait = 3; private bend = 1; private time = 0; private rand: () => number;
+  x = 0; y = 0; z = 0; yaw = 0; speed = 0; /** How frightened it is, and how long it can still race away, each 0 to 1. */ fear = 0; breath = 1; /** How worn out it is by a long chase, 0 to 1. It gets its strength back once the feeder is far away. */ tired = 0; /** Seconds until there is one. */ wait = 3; private bend = 1; private time = 0; private rand: () => number;
   constructor(rand: () => number = Math.random) { this.rand = rand; }
   get here(): boolean { return this.wait <= 0; }
   /** Puts a new one a short swim ahead of the feeder. */
-  come(m: Hunter, low: number, high: number): void { const S = spread(m.length), a = m.yaw + (this.rand() - 0.5) * 2.2, d = S * lerp(300, 430, this.rand()); this.x = m.x + Math.sin(a) * d; this.z = m.z + Math.cos(a) * d; this.y = clamp(m.y + (this.rand() - 0.5) * S * 60, low, high); this.yaw = this.rand() * 6.283; this.fear = this.speed = 0; this.breath = 1; this.bend = this.rand() < 0.5 ? -1 : 1; this.wait = 0; }
+  come(m: Hunter, low: number, high: number): void { const S = spread(m.length), a = m.yaw + (this.rand() - 0.5) * 2.2, d = S * lerp(300, 430, this.rand()); this.x = m.x + Math.sin(a) * d; this.z = m.z + Math.cos(a) * d; this.y = clamp(m.y + (this.rand() - 0.5) * S * 60, low, high); this.yaw = this.rand() * 6.283; this.fear = this.speed = this.tired = 0; this.breath = 1; this.bend = this.rand() < 0.5 ? -1 : 1; this.wait = 0; }
   /** How close a feeder gets before they scatter: a shut net hardly stirs the water. */
   static notice(m: Hunter): number { return spread(m.length) * lerp(52, 130, m.net); }
   /** Returns whether the net has closed over it. */
   update(dt: number, m: Hunter, low: number, high: number): boolean {
     if (this.wait > 0) { if ((this.wait -= dt) <= 0) this.come(m, low, high); return false; }
     this.time += dt; const S = spread(m.length), dx = this.x - m.mouth.x, dy = this.y - m.mouth.y, dz = this.z - m.mouth.z, d = Math.hypot(dx, dy, dz); if (d > S * 900) { this.wait = 1.5; return false; }
-    if (d < Swarm.notice(m)) this.fear = 1; else this.fear = Math.max(0, this.fear - dt / 2.5); const flees = this.fear > 0.3; this.breath = clamp(this.breath + (flees ? -dt / 3 : dt / 8));
+    if (d < Swarm.notice(m)) this.fear = 1; else this.fear = Math.max(0, this.fear - dt / 2.5); const flees = this.fear > 0.3; this.tired = clamp(this.tired + (flees ? dt / 12 : d > S * 400 ? -dt / 30 : 0)); this.breath = clamp(this.breath + (flees ? -dt / 3 : dt / 8));
     // Faster than an open net at first, and never as fast as a surge. After about three seconds it tires.
-    const go = Feeder.OPEN * m.quick * (flees ? lerp(0.4, 1.12, smooth(0, 0.35, this.breath)) : 0.16), way = flees ? Math.atan2(dx, dz) + this.bend * 0.55 * Math.sin(this.time * 1.1) : this.yaw + 0.3 * this.bend; this.yaw += clamp(wrapAngle(way - this.yaw), -2.4 * dt, 2.4 * dt); this.speed = damp(this.speed, go, 3.5, dt);
+    const go = Feeder.OPEN * m.quick * (flees ? lerp(0.4, 1.12, smooth(0, 0.35, this.breath)) * lerp(1, 0.55, this.tired) : 0.16), way = flees ? Math.atan2(dx, dz) + this.bend * 0.55 * Math.sin(this.time * 1.1) : this.yaw + 0.3 * this.bend; this.yaw += clamp(wrapAngle(way - this.yaw), -2.4 * dt, 2.4 * dt); this.speed = damp(this.speed, go, 3.5, dt);
     this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; this.y = clamp(this.y + (flees ? this.bend * 0.22 * this.speed : Math.sin(this.time * 0.5) * S * 3) * dt, low, high);
-    if (d < S * 27 + m.length * 0.24 && m.net > 0.5) { this.wait = 4.5; return true; } return false;
+    if (d < (S * 27 + m.length * 0.24) * (1 + 0.6 * this.tired) && m.net > 0.5) { this.wait = 4.5; return true; } return false;
   }
 }
 

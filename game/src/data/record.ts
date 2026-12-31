@@ -5,6 +5,7 @@ import { CHENGJIANG } from './chengjiang.ts';
 import { FARAWAY } from './faraway.ts';
 import { FEZOUATA } from './fezouata.ts';
 import { PLAIN_ANIMALS } from './greenland-plain.ts';
+import { IOWA } from './iowa.ts';
 import { REEF_ANIMALS } from './herefordshire-reef.ts';
 import { OHIO } from './ohio.ts';
 import { ORSTEN } from './orsten.ts';
@@ -19,21 +20,22 @@ export const SHELVES: Shelf[] = [
   { place: 'burgess', creatures: BURGESS_SHALE, players: ['olenoides', 'pikaia', 'anomalocaris'], free: ['cambroraster', 'sidneyia', 'hallucigenia'] },
   { place: 'orsten', creatures: ORSTEN, players: ['henningsmoenicaris', 'rehbachiella', 'agnostus'], free: [] },
   { place: 'fezouata', creatures: FEZOUATA, players: ['aegirocassis', 'ampyx', 'carcinosoma'], free: [] },
+  { place: 'iowa', creatures: IOWA, players: ['iowagnathus', 'pentecopterus'], free: [] },
   { place: 'ohio', creatures: OHIO, players: ['isotelus', 'treptoceras', 'megalograptus'], free: ['endocerid'] },
   { place: 'herefordshire', creatures: REEF_ANIMALS, players: ['pauline'], free: [] },
   { place: 'qujing', creatures: QUJING, players: ['entelognathus', 'dunyu', 'megamastax'], free: [] },
   { place: 'bertie', creatures: BERTIE, players: ['eurypterus', 'acutiramus', 'proscorpius'], free: [] },
   { place: 'greenland', creatures: PLAIN_ANIMALS, players: ['ichthyostega', 'acanthostega', 'eusthenodon'], free: [] },
 ];
-/** Animals of other seas that no place here holds. Ohio's own cards also tell of Aegirocassis, which can be met in Morocco. */
-export const FAR = FARAWAY.filter((c) => c.id !== 'farAegirocassis');
+/** Animals of other seas that no place here holds. Ohio's own cards also tell of Aegirocassis and Pentecopterus, which can be met in Morocco and Iowa. */
+export const FAR = FARAWAY.filter((c) => c.id !== 'farAegirocassis' && c.id !== 'farPentecopterus');
 export const shelfOf = (id: string): Shelf => SHELVES.find((s) => s.creatures.some((c) => c.id === id))!;
 /** The animals of a place, the ones that can be played first. */
 export const inOrder = (s: Shelf): Creature[] => [...s.players.map((id) => s.creatures.find((c) => c.id === id)!), ...s.creatures.filter((c) => !s.players.includes(c.id))];
 /** "Cambrian, 505 million years ago". */
 export const whenOf = (place: string): string => { const p = PERIODS[PLACES[place].level]; return `${p.name}, ${p.ago}`; };
 
-/** A life worth living next: one from the place already begun that is nearest to being finished, else from the oldest place that is not finished. Nothing when every life is finished. */
-export function next(done: (id: string) => boolean): { place: string; id: string } | null {
-  const left = SHELVES.map((s) => ({ s, todo: s.players.filter((id) => !done(id)) })).filter((x) => x.todo.length), begun = left.filter((x) => x.todo.length < x.s.players.length), at = begun.length ? begun.reduce((a, b) => (a.todo.length <= b.todo.length ? a : b)) : left[0]; return at ? { place: at.s.place, id: at.todo[0] } : null;
+/** A life worth living next: one from the place already begun that is nearest to being finished, else from the oldest place that is not finished. Nothing when every life is finished. `open` leaves out places that cannot be visited yet. */
+export function next(done: (id: string) => boolean, open: (place: string) => boolean = () => true): { place: string; id: string } | null {
+  const left = SHELVES.filter((s) => open(s.place)).map((s) => ({ s, todo: s.players.filter((id) => !done(id)) })).filter((x) => x.todo.length), begun = left.filter((x) => x.todo.length < x.s.players.length), at = begun.length ? begun.reduce((a, b) => (a.todo.length <= b.todo.length ? a : b)) : left[0]; return at ? { place: at.s.place, id: at.todo[0] } : null;
 }

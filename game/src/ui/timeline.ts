@@ -5,6 +5,7 @@ import { FOSSIL } from './record.ts';
 import { AGES, NAMED, HOME, OLDEST, ageAt, along, between, iceAt, nearest, placesIn, spoken, yearAt, type Land } from '../data/ages.ts';
 import { PLACES } from '../data/places.ts';
 import { legAt, type Leg } from '../data/tours.ts';
+import { passageTo } from '../data/passages.ts';
 import type { Teller } from './teller.ts';
 import { ASIDE, camera, EARTH, frame, onGlobe, outside, type Vec } from '../core/flight.ts';
 import { across, NET, unpack } from '../core/drift.ts';
@@ -27,6 +28,7 @@ export class Timeline {
   private axes = frame(0, 0); private anchor = ''; private turn = new THREE.Quaternion(); private lat = 0; private lon = 0; private follow = true; private sun = MORNING.clone(); private cover = 1; private opening = false; private wait = 0; private told = ''; private busy = 0;
   private labels: { el: HTMLElement; land: Land }[]; private pins: { el: HTMLButtonElement; id: string; at: Vec }[];
   /** Told when a place is chosen. */ onChoose: (id: string) => void = () => {};
+  /** Told to show the film before a period again. */ onFilm: (period: string) => void = () => {}; /** What keeps a period shut, as lines for the panel, or nothing if it is open. */ private shut: (period: string) => string = () => '';
 
   constructor(private renderer: THREE.WebGPURenderer, detail: 'high' | 'low', canvas: HTMLElement) {
     this.frames = detail === 'high' ? 20 : 40;
@@ -37,7 +39,7 @@ export class Timeline {
     this.bar.oninput = () => { this.opening = false; this.want = OLDEST - Number(this.bar.value); this.follow = true; this.tell(this.want); };
     // Only a hand on the line is pulled to a place. With the arrow keys every year can be reached.
     this.bar.onpointerup = () => { const p = PLACES[nearest(this.want)]; if (Math.abs(p.million - this.want) <= PULL) this.go(p.million); };
-    $('spots').onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; if (b.dataset.id) this.choose(b.dataset.id); else this.go(Number(b.dataset.at)); };
+    $('spots').onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; if (b.dataset.id) this.choose(b.dataset.id); else if (b.dataset.film) this.onFilm(b.dataset.film); else this.go(Number(b.dataset.at)); };
     $('back').onclick = () => { this.open(''); this.bar.focus({ preventScroll: true }); }; // until the sea is ready, which then has its own say
     this.labels = NAMED.map((land) => { const el = document.createElement('span'); el.className = 'land'; el.textContent = land.name; $('names').append(el); return { el, land }; });
     this.pins = Object.entries(PLACES).map(([id, p]) => { const el = document.createElement('button'); el.className = 'pin'; el.innerHTML = `<i></i><b>${p.name}</b>`; el.onclick = () => this.choose(id); $('names').append(el); return { el, id, at: onGlobe(p.lat, p.lon) }; });
@@ -63,12 +65,12 @@ export class Timeline {
     this.chosen = id; this.showing = true; document.body.classList.add('globe'); document.body.classList.toggle('exploring', !id); this.tell(this.want);
   }
   private trip: { legs: Leg[]; time: number; teller: Teller; done: () => void } | null = null;
-  /** Shows the Earth going through time by itself, and resolves at the end, with true, or when it is skipped. The title is left as it was. */
-  async tour(legs: Leg[], teller: Teller): Promise<boolean> {
+  /** Shows the Earth going through time by itself, and resolves at the end, with true, or when it is skipped. `onStart` is called once the maps are there and it moves. The title is left as it was. */
+  async tour(legs: Leg[], teller: Teller, onStart = () => {}): Promise<boolean> {
     const kept = { age: this.age, want: this.want, chosen: this.chosen, showing: this.showing }, first = legs[0]; this.chosen = ''; this.opening = false; this.age = this.want = first.age[0]; this.follow = true; this.lean(); this.globe.sure.value = 0; this.cover = 0;
     await Promise.race([Promise.all([...new Set(legs.flatMap((l) => l.age.flatMap((t) => this.needed(t))))].map((t) => this.fetch(t)).concat(this.chart(), this.needed(first.age[0]).map((t) => this.make(t)))), new Promise((r) => setTimeout(r, 5000))]);
     this.turn.copy(this.aim()); this.set(); await this.globe.warm(); this.speed = 0; this.showing = true; document.body.classList.add('globe');
-    const whole = await new Promise<boolean>((r) => { this.trip = { legs, time: 0, teller, done: () => r(true) }; teller.begin(() => r(false)); });
+    const whole = await new Promise<boolean>((r) => { this.trip = { legs, time: 0, teller, done: () => r(true) }; teller.begin(() => r(false)); onStart(); });
     this.trip = null; teller.end(); this.globe.fall.value = this.globe.ring.value = 0; this.away = 1; this.age = kept.age; this.want = kept.want; this.chosen = kept.chosen; this.showing = kept.showing; this.lean(); if (!kept.showing) document.body.classList.remove('globe'); else { this.settle(this.chosen || nearest(this.want)); this.turn.copy(this.aim()); this.set(); } return whole;
   }
   private travel(dt: number): void {
@@ -86,16 +88,18 @@ export class Timeline {
   mark(stones: Record<string, number>): void { this.stones = stones; for (const u of $('strip').querySelectorAll('u')) u.innerHTML = FOSSIL.repeat(stones[u.dataset.id!] ?? 0); this.told = ''; this.tell(this.want); }
   /** Goes to a place, as if it had been picked here. */
   visit(id: string): void { this.choose(id); }
+  /** Says which periods are shut. Their places stay on the globe, without their glow. */
+  lock(shut: (period: string) => string): void { this.shut = shut; for (const p of this.pins) p.el.classList.toggle('shut', !!shut(ageAt(PLACES[p.id].million).name)); this.told = ''; this.tell(this.want); }
   close(): void { this.showing = false; document.body.classList.remove('globe', 'exploring'); }
-  private choose(id: string): void { this.go(PLACES[id].million); this.open(id); this.onChoose(id); }
+  private choose(id: string): void { if (this.shut(ageAt(PLACES[id].million).name)) { this.open(''); this.go(PLACES[id].million); return; } this.go(PLACES[id].million); this.open(id); this.onChoose(id); }
   private go(t: number): void { this.opening = false; this.want = t; this.follow = true; this.tell(t); }
 
   /** Writes what this moment was like. */
   private tell(t: number): void {
     const a = ageAt(t), words = spoken(t); this.bar.value = String(Math.round(OLDEST - t)); this.bar.setAttribute('aria-valuetext', `${words}, ${a.name}`); this.bar.style.setProperty('--at', String(1 - t / OLDEST));
     $('now').innerHTML = Math.round(t) === 0 ? '<b>Today</b>' : `<b>${Math.round(t)}</b> million years ago${yearAt(t) && `<small>${yearAt(t)}</small>`}`; if (this.told === a.name) return; this.told = a.name;
-    $('span').textContent = a.name; $('tale').textContent = a.tale; const here = placesIn(a);
-    $('spots').innerHTML = here.length ? `<p>Choose where to go</p>${here.map(([id, p]) => `<button data-id="${id}"><b>${p.name}<em>${/what is now ([^.]+)/.exec(p.scene)?.[1] ?? ''}</em>${this.stones[id] ? `<i class="laid" title="Lives finished here: ${this.stones[id]}">${FOSSIL.repeat(this.stones[id])}</i>` : ''}</b><span>${p.scene}</span></button>`).join('')}`
+    $('span').textContent = a.name; $('tale').textContent = a.tale; const here = placesIn(a), shut = here.length ? this.shut(a.name) : '', film = shut ? undefined : passageTo(a.name);
+    $('spots').innerHTML = shut ? shut : here.length ? `<p><span>Choose where to go</span>${film ? `<button class="film" data-film="${film.opens}">Watch: ${film.name}</button>` : ''}</p>${here.map(([id, p]) => `<button data-id="${id}"><b>${p.name}<em>${/what is now ([^.]+)/.exec(p.scene)?.[1] ?? ''}</em>${this.stones[id] ? `<i class="laid" title="Lives finished here: ${this.stones[id]}">${FOSSIL.repeat(this.stones[id])}</i>` : ''}</b><span>${p.scene}</span></button>`).join('')}`
       : `<p>There is nowhere to land here yet. You can visit:</p><div>${[...new Map(Object.values(PLACES).map((p): [string, number] => [ageAt(p.million).name, p.million]).reverse())].reverse().map(([name, at]) => `<button data-at="${at}">${name}</button>`).join('')}</div>`;
   }
 

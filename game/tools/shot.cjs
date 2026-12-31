@@ -13,6 +13,8 @@ const MEG = "P.choose('megalograptus');", PREY = (i, d) => `const g=P.play.herd.
 const scenes = {
   // What grows here, one kind after another, from close by.
   ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ['grow' + n, { cam: [0.4, 0.3, 12], look: `const G=P.garden,L=G.rows[${n}].row,a=P.animal.position,o=[...L.spots].sort((u,v)=>Math.hypot(u.x-a.x,u.z-a.z)-Math.hypot(v.x-a.x,v.z-a.z))[2],c=P.camera,y=P.terrain.height(o.x,o.z),s=Math.max(3,o.size),h=Math.atan2(a.x-o.x,a.z-o.z)+.5;P.terrain.follow(o.x,o.z);c.position.set(o.x+Math.sin(h)*s*2.6,Math.max(y+s*1.1,P.terrain.height(o.x+Math.sin(h)*s*2.6,o.z+Math.cos(h)*s*2.6)+s*.4),o.z+Math.cos(h)*s*2.6);c.lookAt(o.x,y+o.size*.4,o.z);c.updateMatrixWorld();G.update(c.position,{position:a,scale:P.play.view.scale},200);P.water.update(.1,a.clone().set(o.x,y,o.z),c,1)` }])),
+  // Iowa: the slab, and what of the animal is known.
+  ...Object.fromEntries([['iowagnathus', 56], ['pentecopterus', 100]].flatMap(([id, length]) => [['c', 12], ['d', 12, true]].map(([n, t, real]) => ['ifos' + n + id[0], { fossil: { id, length, scar: 0 }, at: t, real }]))),
   // New York: the slab as it opens, the fossil, and what of the animal is known.
   ...Object.fromEntries([['a', 0.6], ['b', 3.8], ['c', 12], ['d', 12, true]].map(([n, t, real]) => ['bfos' + n, { fossil: { id: 'eurypterus', length: 20 }, at: t, real }])),
   ...Object.fromEntries([['a', 0.6], ['c', 12], ['d', 12, true]].map(([n, t, real]) => ['afos' + n, { fossil: { id: 'acutiramus', length: 125 }, at: t, real }])),
@@ -167,7 +169,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
   neardisc: { js: LIFE(2), cam: [0.4, 0.3, 12], look: SETTLE + "const o=B.stuck[0];go(o);see(o,4,4.5,3)" }, neardiscs: { js: LIFE(2), cam: [0.4, 0.3, 12], look: SETTLE + "const o=B.stuck[0];go(o);see(o,17,10,9)" },
   nearrider: { js: LIFE(2), cam: [0.4, 0.3, 12], look: SETTLE + "const o=S.shells[0];see({x:o.x,y:P.terrain.height(o.x,o.z)+1,z:o.z},Math.sin(o.yaw)*5+3,5,Math.cos(o.yaw)*5)" },
   neargrap: { js: LIFE(2), cam: [0.4, 0.3, 12], look: SETTLE + "const o=B.swarms[0],q=o.list[0];see({x:o.x+q.x,y:P.terrain.height(o.x,o.z)+o.high+q.y,z:o.z+q.z},4,.6,3)" }, neargraps: { js: LIFE(2), cam: [0.4, 0.3, 12], look: SETTLE + "const o=B.swarms[0];see({x:o.x,y:P.terrain.height(o.x,o.z)+o.high,z:o.z},16,2,12)" },
-  ...Object.fromEntries(['isotelusrex', 'pentecopterus', 'farAegirocassis', 'astraspis', 'sacabambaspis', 'promissum'].flatMap((id) => [[id, { js: `P.guide.toggle(true);P.guide.away('${id}')`, guide: 1 }], [id + 'b', { js: `P.guide.toggle(true);P.guide.away('${id}')`, guide: 1, turn: [0.45, 0.12, 0.6] }], [id + 'c', { js: `P.guide.toggle(true);P.guide.away('${id}')`, guide: 1, turn: [0.3, 1.2, 0.8] }]])),
+  ...Object.fromEntries(['isotelusrex', 'farPentecopterus', 'farAegirocassis', 'astraspis', 'sacabambaspis', 'promissum'].flatMap((id) => [[id, { js: `P.guide.toggle(true);P.guide.away('${id}')`, guide: 1 }], [id + 'b', { js: `P.guide.toggle(true);P.guide.away('${id}')`, guide: 1, turn: [0.45, 0.12, 0.6] }], [id + 'c', { js: `P.guide.toggle(true);P.guide.away('${id}')`, guide: 1, turn: [0.3, 1.2, 0.8] }]])),
   isomoult: { js: LIFE(1) + "l.food=9;while(!l.moult(0.1,true));P.play.moulted(P.animal.size)", cam: [2.1, 0.35, 15] },
   ...Object.fromEntries(['megalograptus', 'treptoceras', 'endocerid', 'oenonites', 'flexicalymene', 'promopalaeaster', 'cyclonema', 'rafinesquina', 'ambonychia', 'carneyella', 'graptolites'].flatMap((id) => [[id, { js: `for(const n of [1,2,3])P.journal.learn('${id}',n);P.guide.toggle(true,'${id}');P.guide.select('${id}')`, guide: 1 }], [id + 'b', { js: `P.journal.learn('${id}',1);P.guide.toggle(true,'${id}');P.guide.onShow('${id}')`, guide: 1, turn: [0.35, 0.95, 0.7] }]])),
   meadow: { js: "P.choose('olenoides');const l=P.play.life;l.stage=3;l.length=8;P.terrain.follow(210,-160);P.animal.place(210,-160,1);P.community.gather(210,-160,11,78,385)", cam: [2.6, 0.2, 34] },
@@ -219,7 +221,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
 };
 (async () => {
   const [out = '/tmp/shots', ...rest] = process.argv.slice(2), gl = rest.includes('webgl');
-  const names = rest.filter((x) => !['webgl', 'low', 'phone', 'x2', 'ordovician', 'orsten', 'chengjiang', 'fezouata', 'qujing', 'bertie', 'greenland'].includes(x)), root = path.join(__dirname, '..');
+  const names = rest.filter((x) => !['webgl', 'low', 'phone', 'x2', 'ordovician', 'orsten', 'chengjiang', 'fezouata', 'iowa', 'qujing', 'bertie', 'greenland'].includes(x)), root = path.join(__dirname, '..');
   // A tiny static server for the built game, so several runs can go side by side.
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
   const srv = http.createServer((q, r) => {
@@ -233,7 +235,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
     const page = await b.newPage({ viewport: rest.includes('phone') ? { width: 390, height: 780 } : { width: 1200, height: 700 }, deviceScaleFactor: rest.includes('x2') ? 2 : 1, hasTouch: rest.includes('phone'), isMobile: rest.includes('phone') });
     page.on('console', (m) => { if (m.type() !== "log") console.log(m.type(), m.text().slice(0, 700)); });
     page.on('pageerror', (e) => console.log('pageerror', (e.stack||e.message).slice(0, 300)));
-    await page.goto(`http://127.0.0.1:${port}/?manual&quality=${rest.includes('low') ? 'low' : 'high'}${gl ? '&webgl' : ''}${['ordovician', 'orsten', 'chengjiang', 'fezouata', 'qujing', 'bertie', 'greenland'].filter((x) => rest.includes(x)).map((x) => '&period=' + x)}`);
+    await page.goto(`http://127.0.0.1:${port}/?manual&quality=${rest.includes('low') ? 'low' : 'high'}${gl ? '&webgl' : ''}${['ordovician', 'orsten', 'chengjiang', 'fezouata', 'iowa', 'qujing', 'bertie', 'greenland'].filter((x) => rest.includes(x)).map((x) => '&period=' + x)}`);
     await page.waitForSelector('body.ready, body.failed', { timeout: 280000 });
     console.log('backend', await page.evaluate(() => window.primordial?.backend));
     for (const n of names.length ? names : Object.keys(scenes)) {
@@ -243,7 +245,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
         if (!title) document.body.classList.add('playing');
         c.enabled = !title;
         const run = (codes, sec) => { codes.forEach((k) => dispatchEvent(new KeyboardEvent('keydown', { code: k }))); P.step(1 / 60, Math.round(sec * 60)); };
-        if (!/period=(o|chen|fez|qu|ber)/.test(location.search) && !s.guide && !/choose/.test(s.js || '') && P.play.id !== 'olenoides') P.choose('olenoides');
+        if (!/period=(o|chen|fez|iow|qu|ber)/.test(location.search) && !s.guide && !/choose/.test(s.js || '') && P.play.id !== 'olenoides') P.choose('olenoides');
         if (s.scope) { const E = P.ending; if (E.inRock) E.close(); E.show(s.scope); while (!E.ready) await new Promise((r) => setTimeout(r, 100)); P.step(1 / 20, 30); P.ending.scope.settle(); for (let i = 0; i < 3; i++) P.render(); await new Promise((r) => setTimeout(r, 300)); P.render(); return {}; }
         if (s.fossil) {
           const E = P.ending; if (E.inRock) E.close(); E.show(s.fossil); while (!E.ready) await new Promise((r) => setTimeout(r, 100));
