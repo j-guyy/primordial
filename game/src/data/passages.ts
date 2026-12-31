@@ -1,0 +1,52 @@
+/**
+ * What happened between two periods, for the film that plays when the later one opens.
+ *
+ * End of the Cambrian. No single great event is known. Trilobites of the shallow seas were cut back several times in the late Cambrian, and once more in two steps at its end:
+ *   the last one marks the boundary in western Canada, and the authors blame "an invasion of the shelf region by cold, anoxic water" (Loch, Stitt and Derby 1993, Journal of Paleontology 67).
+ *   For an earlier wave, about 494 million years ago, spreading water without oxygen is "the most likely explanation", and still debated (LeRoy and others 2026, myweb.fsu.edu/jdowens/Publications/LeRoy_2026.pdf;
+ *   species counts in South China: par.nsf.gov/servlets/purl/10423592). Trilobites of the outer shelf and slope were hardly touched (Fortey 1989, in Wikipedia, "Cambrian–Ordovician extinction event").
+ *   Part of the drop may come from too few rocks: "the Furongian Gap" (Harper and others 2019, doi.org/10.1017/S0016756819001298, which also has graptolites joining the plankton and the first cephalopods).
+ * End of the Ordovician. Ice on Gondwana, a sea about 100 m lower and at least 5 °C of cooling, then warming and water without oxygen; losses by group: Harper and others 2024 (doi.org/10.1093/nsr/nwad319).
+ *   Two short pulses, each with less oxygen: doi.org/10.1093/nsr/nwag616 (2026), which gives about 85% of species. What started it is not settled; volcanoes are one idea.
+ *   Fish with jaws came through in separate corners of the sea, and took about 40 million years to spread: doi.org/10.1126/sciadv.aeb2297 (2026).
+ * Dates of the periods: ages.ts. Sea level, ice and their colours on the globe: tours.ts.
+ *
+ * Our guesses: how the bad water looked and how fast it came, how the drained sea floor looked, which animals stand in each picture, and all colours and speeds.
+ */
+import type { Leg } from './tours.ts';
+
+/** What can be seen from close by. */
+export type Sight = 'smother' | 'nets' | 'ebb' | 'return';
+/** A part of a film: the Earth going through time, or a look at the sea floor. */
+export type Part = { earth: Leg[] } | { sight: Sight; long: number; age: [number, number]; words: [number, string][] };
+export interface Passage { /** The period that it leads to. */ opens: string; name: string; parts: Part[]; /** The last screen: a heading, and what to say under it. */ facts: [string, string][] }
+
+export const PASSAGES: Passage[] = [
+  { opens: 'Ordovician', name: 'The end of the Cambrian', parts: [
+    { earth: [{ long: 13, age: [497, 488], over: 'home', words: [[0.6, 'No single disaster is known to have ended the Cambrian. Several smaller ones came, millions of years apart.'], [6.8, 'Each time, many of the trilobites that lived in shallow seas died out.']] }] },
+    { sight: 'smother', long: 21, age: [488, 487], words: [[0.6, 'A warm, shallow sea. Trilobites feed between mounds that microbes have built.'], [6, 'The leading idea: cold water with hardly any oxygen creeps up from the deep.'], [13.4, 'Those that live deeper down hardly suffer. Here in the shallows, kind after kind is gone.']] },
+    { sight: 'nets', long: 20, age: [487, 485], words: [[0.6, 'The water clears, and others move in. Some no longer need the sea floor at all.'], [6.4, 'These nets are graptolites. Each is a whole colony of tiny animals that drifts and feeds in open water.'], [13.2, 'Early relatives of squid swim there too, with a shell to keep them afloat.']] },
+    { earth: [{ long: 10, age: [485, 478], over: 'home', words: [[0.6, 'The Ordovician has begun. The seas are high and warm, and spread far over the land.'], [5.6, 'Life is about to fill them as never before.']] }] },
+  ], facts: [
+    ['Lost', 'Many trilobites of the shallow seas, in several waves.'],
+    ['New', 'More animals drift and swim in open water. Over the next 40 million years, life in the sea grows far richer.'],
+    ['Still debated', 'The cause. Water with little oxygen is the leading idea. Part of the loss may only be a gap in the rocks.'],
+    ['Our guess', 'How the bad water looked and how fast it came. The trilobites and the straight shells stand in for their relatives of that time.'],
+  ] },
+  { opens: 'Silurian', name: 'The end of the Ordovician', parts: [
+    { earth: [
+      { long: 7, age: [446, 445.2], over: 'home', words: [[0.6, 'For 40 million years, life in the sea has grown richer. Now that comes to an end.']] },
+      { long: 11, age: [445.2, 444.4], over: [-72, -100], ice: [88, 60], words: [[0.6, 'The Earth is cooling. Around the South Pole, ice grows over the great land of Gondwana.'], [6, 'How far it reached is our guess. Its marks are found today in the Sahara.']] }] },
+    { sight: 'ebb', long: 24, age: [444.4, 444], words: [[0.6, 'So much water is locked up in ice that the sea falls by about 100 metres.'], [6.6, 'Shallow seas like the one over Ohio drain away, and their animals lose their home.'], [15.5, 'In truth this took many thousands of years. Here it takes seconds.']] },
+    { earth: [{ long: 13, age: [444, 443.4], over: 'home', ice: [60, 60], fall: [160, 160], words: [[0.6, 'This is the first blow. Cold and lost shallows are blamed for it, and newer studies find that the water also ran short of oxygen.'], [7, 'Most kinds of conodonts and many trilobites and sea lilies are gone.']] }] },
+    { sight: 'return', long: 28, age: [443.4, 436], words: [[0.6, 'Then the ice melts. The sea comes back warmer and with little oxygen. That is the second blow.'], [7.6, 'By the end, about three quarters or more of all species in the sea have died out.'], [13.6, 'Over millions of years life spreads again, and corals build new reefs.'], [19.4, 'In a few corners of the sea, fish with jaws came through. A study from 2026 says that this gave them their chance.']] },
+    { earth: [{ long: 13, age: [436, 425], over: 'home', words: [[0.6, 'This is the Silurian. Fish with jaws slowly spread, and along the water the first small plants with stems stand up.'], [7, 'In Ohio the rock tells none of this. About 12 million years are missing there.']] }] },
+  ], facts: [
+    ['Lost', 'About three quarters or more of the species in the sea, in two blows.'],
+    ['New', 'The same large groups fill the sea again with new species. Fish with jaws slowly spread, and small plants with stems grow on land.'],
+    ['Still debated', 'What set off the ice, and how much of the dying was due to cold, to lost shallows, to a lack of oxygen or to volcanoes.'],
+    ['Our guess', 'How the drained sea floor looked, and which animals swim in each picture. The fish are ones known from about 423 million years ago.'],
+  ] },
+];
+export const passageTo = (period: string): Passage | undefined => PASSAGES.find((p) => p.opens === period);
+export const longOf = (p: Part): number => 'earth' in p ? p.earth.reduce((s, l) => s + l.long, 0) : p.long;
