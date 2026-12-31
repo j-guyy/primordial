@@ -149,7 +149,7 @@ test('an animal is observed by watching it, and understood from a second point o
 });
 
 test('every database entry is complete and says where its facts come from', () => {
-  assert.equal(CREATURES.length, 72); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 72);
+  assert.equal(CREATURES.length, 75); assert.equal(new Set(CREATURES.map((c) => c.id)).size, 75);
   for (const c of CREATURES) { assert.ok(c.ready && c.intro && c.lengthCm > 0 && c.toObserve && c.toUnderstand, c.id); assert.ok(c.lived.length >= 2 && c.known.length >= 2, c.id); for (const n of [...c.lived, ...c.known]) assert.ok(n.source?.[1].startsWith('https://') || n.evidence === 'guess', `${c.id}: ${n.text}`); }
 });
 
@@ -161,7 +161,7 @@ test('the animal models are sound, and light enough to draw in numbers', () => {
 });
 
 test('every point of these animals knows which way it faces, so none of it is drawn black', () => {
-  for (const id of ['liangshanella', 'elrathina', 'banffia']) for (const detail of [1, 0.55]) { const n = buildFauna(id, detail).geometry().attributes.normal; let bad = 0; for (let i = 0; i < n.count; i++) if (Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) < 0.5) bad++; assert.equal(bad, 0, id); }
+  for (const id of ['liangshanella', 'elrathina', 'banffia', 'nectocaris']) for (const detail of [1, 0.55]) { const n = buildFauna(id, detail).geometry().attributes.normal; let bad = 0; for (let i = 0; i < n.count; i++) if (Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) < 0.5) bad++; assert.equal(bad, 0, id); }
 });
 
 test('Cambroraster has eight pairs of flaps, on the rings behind the first three', () => {

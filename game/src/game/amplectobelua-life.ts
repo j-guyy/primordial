@@ -11,7 +11,7 @@ import type { Dweller } from '../world/dwellers.ts';
 import { clamp, damp, lerp } from '../core/noise.ts';
 
 const FULL = 90, FINS: Fins = { cruise: 44, dash: 128, turn: 2.5, climb: 26, keel: 11, ceiling: 86, dashTime: 2.1, rest: 6, bulk: { front: 45, back: 45, wide: 17, tall: 6 } };
-const SOFT = new Set(['yunnanozoon', 'haikouichthys', 'isoxys', 'leanchoilia']), HARD = new Set(['eoredlichia', 'fuxianhuia']);
+const SOFT = new Set(['yunnanozoon', 'haikouichthys', 'isoxys', 'leanchoilia']), HARD = new Set(['eoredlichia', 'fuxianhuia', 'vetulicola']);
 
 /** One life as Amplectobelua: from 10 to 90 cm, pinching prey and carrying it off, until the bright shallows are too small for it. */
 export class AmplectobeluaLife extends DeltaLife {

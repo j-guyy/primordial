@@ -25,9 +25,11 @@ export const DWELLERS: Species[] = [
   { id: 'cricocosmia', style: 'lie', length: [3.2, 6], count: 13, high: [0, 0], pace: 0, kick: 0, beat: 5, side: -1 },
   { id: 'diandongia', style: 'stand', length: [1.2, 2.3], count: 32, high: [0, 0], pace: 0, kick: 0, beat: 3, side: -1 },
   { id: 'herpetogaster', style: 'stand', length: [2, 2.6], count: 15, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, clump: 5 },
+  { id: 'vetulicola', style: 'zip', length: [4.5, 7], count: 7, high: [3.5, 15], pace: 5, kick: 4, beat: 3, side: 0 },
+  { id: 'microdictyon', style: 'walk', length: [3.6, 7.7], count: 5, high: [0, 0], pace: 1.1, kick: 0, beat: 5, side: 0, lift: 0.125 },
 ];
 /**
- * How they live. Fuxianhuia shovelled mud into its mouth, and trilobites of this age dug down to worms; Isoxys and Leanchoilia had limbs for catching small prey. The rest,
+ * How they live. Fuxianhuia shovelled mud into its mouth, and trilobites of this age dug down to worms; Isoxys and Leanchoilia had limbs for catching small prey. Vetulicola had mud in its gut, and Microdictyon may have fed on dead animals, so it goes to what others leave. The rest,
  * and every number, is our guess. Diandongia strains the water where it is and needs nothing else; Herpetogaster waits there for what the current brings.
  */
 const DIETS: Record<string, Diet> = {
@@ -37,6 +39,8 @@ const DIETS: Record<string, Diet> = {
   leanchoilia: { lasts: 130, fills: 18, range: 30, hunts: ['kunmingella'], sight: 13, chase: 5, wakes: 180, rests: 12 },
   eoredlichia: { lasts: 90, fills: 20, range: 34, hunts: ['cricocosmia'], sight: 30, chase: 14, wakes: 220, rests: 16 },
   fuxianhuia: { lasts: 60, fills: 12, range: 30, wakes: 240, rests: 16 },
+  vetulicola: { lasts: 75, fills: 20, range: 40, wakes: 230, rests: 12 },
+  microdictyon: { lasts: 140, fills: 34, range: 28, wakes: 260, rests: 20 },
   herpetogaster: { lasts: 80, fills: 30, range: 1, wakes: 220, rests: 18 },
   kunmingella: { lasts: 40, fills: 9, range: 16, wakes: 200, rests: 8 },
 };
