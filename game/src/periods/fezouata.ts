@@ -20,5 +20,5 @@ export const fezouata: Period = {
     carcinosoma: { make: CarcinosomaLife, stages: CARCINOSOMA_STAGES, name: '?Carcinosoma', blurb: 'The oldest sea scorpion known. Open your spiny limbs and strike from above, from under the mud, and in front of a storm.', verb: 'swim' },
   },
   grow: (terrain, _silt, preset) => buildFezouata(terrain, preset.density), models: fezouataModels,
-  ending: (sea, scene, water, renderer, quality, texture, canvas) => { const ending: Ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, texture, scene.environment, canvas, () => ending.inRock, ZAGORA), FEZOUATA_STORY); return ending; },
+  ending: (sea, scene, water, renderer, quality, texture, canvas) => { const ending: Ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, texture, scene.environment, canvas, () => ending.inRock && !ending.aside, ZAGORA), FEZOUATA_STORY); return ending; },
 };

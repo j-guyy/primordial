@@ -3,7 +3,7 @@ import type { Creature, Note } from './creatures.ts';
 
 type Source = [string, string];
 const wiki = (page: string): Source => ['Wikipedia', `https://en.wikipedia.org/wiki/${page}`];
-const COUNT: Source = ['Zhao and others, 2010', 'https://doi.org/10.1007/s11430-010-4087-8'], DELTA: Source = ['Saleh and others, 2022', 'https://doi.org/10.1038/s41467-022-29246-z'], AGE: Source = ['Yang and others, 2018', 'https://doi.org/10.1144/jgs2017-103'], FISH_BED: Source = ['Fish bed at Jianshan, 2005', 'https://doi.org/10.1007/s11434-005-2151-0'];
+const COUNT: Source = ['Zhao and others, 2010', 'https://doi.org/10.1007/s11430-010-4087-8'], DELTA: Source = ['Saleh and others, 2022', 'https://doi.org/10.1038/s41467-022-29246-z'], AGE: Source = ['Yang and others, 2018', 'https://doi.org/10.1144/jgs2017-103'], FISH_BED: Source = ['Han and others, 2006', 'https://doi.org/10.1007/s11434-005-2151-0'];
 const CARE: Source = ['Fu and others, 2018', 'https://doi.org/10.1186/s12862-018-1262-6'], DOUBT: Source = ['A 2026 study in PeerJ', 'https://doi.org/10.7717/peerj.20483'], MUD: Source = ['University of Cambridge', 'https://www.cam.ac.uk/node/74862'], SWEEP: Source = ['A 2026 study in Royal Society Open Science', 'https://doi.org/10.1098/rsos.260892'];
 const CLAWS: Source = ['Wu and others, 2023', 'https://doi.org/10.1093/nsr/nwad284'], ISO: Source = ['Fu and others, 2011', 'https://doi.org/10.4202/app.2010.0090'], WORM: Source = ['Han and others, 2007', 'https://www.app.pan.pl/article/item/app52-423.html'], BEDS: Source = ['Gaines and others, 2012', 'https://doi.org/10.1073/pnas.1111784109'], RUST: Source = ['Oxford University Museum', 'https://palaeobiology.web.ox.ac.uk/node/982646'], YUN: Source = ['Tian and others, 2022, reported by EurekAlert', 'https://www.eurekalert.org/news-releases/957799'], BRAD: Source = ['Zhai and others, 2019', 'https://doi.org/10.1038/s42003-019-0573-5'];
 const HAIYAN: Source = ['Yang and others, 2020', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7544619/'], COLLINS: Source = ['Caron and others, 2010', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2833208'];
@@ -32,9 +32,10 @@ export const CHENGJIANG: Creature[] = [
     id: 'fuxianhuia', name: 'Fuxianhuia', full: 'Fuxianhuia protensa', kind: 'Early relative of insects, spiders and crabs', size: 'From 1 to 8 cm long', lengthCm: 8, ready: true,
     intro: 'A flat walker with a crowd of legs under its plates, and a pair of stout limbs under its head that shovelled mud.', toObserve: 'Have your first meal as this animal, or watch one close by for a while.', toUnderstand: 'Grow up as this animal, or watch it as another one.',
     lived: [
-      { text: 'It probably swept mud into its mouth with the limbs under its head, and lived on the food in it.', evidence: 'inferred', source: MUD },
-      { text: 'How it fed is not settled. A 2026 study says the question is still open.', evidence: 'inferred', source: SWEEP },
-      { text: 'It may also have caught small animals. One of them had a tiny trilobite in its gut.', evidence: 'fossil', source: wiki('Fuxianhuia') },
+      { text: 'It may have swept mud into its mouth with the limbs under its head, and lived on the food in it.', evidence: 'inferred', source: MUD },
+      { text: 'How it fed is not settled. A 2018 study of close relatives points to hunters or scavengers.', evidence: 'inferred', source: ['Yang and others, 2018', 'https://doi.org/10.1038/s41467-017-02754-z'] },
+      { text: 'What the limbs under its head did is still an open question, says a study from 2026.', evidence: 'inferred', source: SWEEP },
+      { text: 'It may also have caught small animals. A younger relative from another place in China has bits of tiny trilobites in its gut.', evidence: 'inferred', source: ['Zhu and others, 2004', 'https://doi.org/10.1098/rsbl.2004.0194'] },
       { text: 'That it had to stop to swallow, and that a cloud of stirred-up mud drew hunters, is our guess.', evidence: 'guess' },
       { text: 'Digging out worms at one size and running down small animals at the next is our guess. No fossil shows what it ate at each size.', evidence: 'guess' },
       { text: 'That grown ones looked after their young is our guess here. It rests on one fossil that scientists disagree about.', evidence: 'guess', source: CARE },
@@ -43,7 +44,7 @@ export const CHENGJIANG: Creature[] = [
       { text: 'One reading, from 2018: a grown animal was buried together with four young ones of the same size, so it was caring for them.', evidence: 'inferred', source: CARE },
       { text: 'The other reading, from 2026: some fossils taken for its young belong to another kind of animal, and care for the young is not proven.', evidence: 'inferred', source: DOUBT },
       { text: 'Twelve to seventeen plates cover its middle, with two or three pairs of legs under each. Behind them come fourteen rings without legs.', evidence: 'fossil', source: wiki('Fuxianhuia') },
-      { text: 'Some fossils still show the brain and the nerves to its stalked eyes.', evidence: 'fossil', source: wiki('Fuxianhuia') },
+      { text: 'Dark stains in some heads may be the brain and the nerves to its stalked eyes. Others think microbes left them.', evidence: 'inferred', source: ['Liu and others, 2018', 'https://doi.org/10.1098/rspb.2018.0051'] },
     ],
   },
   {

@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { flexiFlock } from '../creature/residents.ts';
 import { isotelus } from '../creature/isotelus.ts';
 import { megalograptus, SeaScorpion } from '../creature/megalograptus.ts';
+import { turning } from '../creature/known-body.ts';
 import { Walker } from '../creature/walker.ts';
 import { rng } from '../core/noise.ts';
 import { OHIO_NOTES, OHIO_PLACE, OHIO_REMAINS, OHIO_SOURCE } from '../data/ohio-burial.ts';
@@ -30,7 +31,7 @@ const FLAT = { height: () => 0, dig: () => {} }, STILL = { x: 0, z: 0, run: fals
 export const CAESAR_CREEK: Rock = {
   drawn: { isotelus: 8.4, treptoceras: 10.4, megalograptus: 8.6 }, sideways: new Set(), soft: new Set(), relief: { isotelus: 0.62, treptoceras: 0.6, megalograptus: 0.16 },
   face: [[0.25, 0.245, 0.225], [0.42, 0.405, 0.36]], edge: [[0.13, 0.135, 0.135], [0.5, 0.475, 0.41]], stain: [0.36, 0.25, 0.14], film: [[0.11, 0.075, 0.048], [0.6, 0.54, 0.43]], films: { treptoceras: [[0.12, 0.075, 0.04], [0.62, 0.52, 0.37]], isotelus: [[0.085, 0.062, 0.045], [0.5, 0.42, 0.32]], megalograptus: [[0.02, 0.013, 0.009], [0.42, 0.33, 0.22]] },
-  shine: 0, floor: [[0.13, 0.13, 0.12], [0.4, 0.385, 0.34]], hills: true, rise: 0.2, halo: 0,
+  shine: 0, turns: true, lean: { isotelus: 0.8, megalograptus: 0.8 }, span: { isotelus: 6.6, megalograptus: 6.8, treptoceras: 7.6 }, known: turning, floor: [[0.13, 0.13, 0.12], [0.4, 0.385, 0.34]], hills: true, rise: 0.2, halo: 0,
   press(scene, { id }, size, texture) {
     const bone = (c: number) => new THREE.MeshStandardNodeMaterial({ color: c, roughness: 0.7, side: THREE.DoubleSide }), put = (g: THREE.BufferGeometry, m: THREE.Material, x: number, z: number, s: number, turn: number, y = 0, tip = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(tip, turn, 0); o.scale.setScalar(s); scene.add(o); return o; };
     if (id === 'treptoceras') { const shell = put(cast(), new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.6 }), 0.1, 0.1, size, 1.15, 0.6); shell.scale.y *= 0.7; }

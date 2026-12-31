@@ -38,7 +38,7 @@ export function aegirocassis(k: Kit, combs = true): Kit {
   k.surface(cut(k, 34), cut(k, 26), (u, v) => { const z = lerp(0.5, 0.1, u), w = 0.078 * bump(u, 0.02, 0.86, 0.55), q = (v - 0.5) * 2; return [q * w, 0.052 + 0.04 * (1 - q * q) * bump(u, 0.06, 0.9, 0.5) - 0.028 * q * q, z]; }, { color: (u, v) => mix3(mix3(top, [0.3, 0.4, 0.42], 0.5 * Math.abs(Math.sin(u * 60 + Math.cos(v * 20) * 2))), [0.05, 0.05, 0.05], smooth(0.4, 0.5, Math.abs(v - 0.5))), thin: 0.05 });
   both((s) => {
     k.surface(cut(k, 26), cut(k, 14), (u, v) => { const z = lerp(0.49, 0.13, u), h = 0.07 * bump(u, 0.03, 0.92, 0.6); return [s * (0.062 + 0.032 * Math.sin(v * Math.PI) * bump(u, 0.1, 0.9)), 0.045 - v * h * 1.45, z]; }, { color: (u) => mix3(side, top, 0.5 + 0.4 * Math.sin(u * 40)), thin: 0.05 });
-    k.ball([s * 0.088, 0.03, 0.17], [0.017, 0.017, 0.019], { color: EYE }, 9, 12);
+    k.guess(() => k.ball([s * 0.088, 0.03, 0.17], [0.017, 0.017, 0.019], { color: EYE }, 9, 12)); // no fossil shows its eyes
     // Each limb in front carries five plates with rows of fine bristles, like a comb of combs.
     if (combs) for (let i = 0; i < 5; i++) { const root: P3 = [s * (0.022 + i * 0.007), -0.045, 0.44 - i * 0.03]; k.surface(cut(k, 9), cut(k, 30), (u, v) => { const q = v - 0.5; return [root[0] + s * (0.012 * Math.sin(u * 3) + 0.03 * q), root[1] - 0.085 * u * (1 - 0.5 * q * q), root[2] + 0.035 * u + q * 0.034 * (1 + 0.6 * u)]; }, { color: (u, v) => mix3(comb, [0.98, 0.8, 0.5], u * (0.4 + 0.6 * Math.abs(Math.sin(v * 75)))), thin: (u) => 0.3 + 0.7 * u, pivot: root, axis: X, swing: 0.22, lag: i * 0.35 }); }
     for (let i = 0; i < 11; i++) { const t = i / 10, z = 0.1 - i * 0.053, w = wide((0.42 - z) / 0.92) * 0.85, L = lerp(0.185, 0.05, t ** 1.4), gills = i < 10;

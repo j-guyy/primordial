@@ -1,4 +1,5 @@
 import { fezouataFlock } from '../creature/fezouata.ts';
+import { turning } from '../creature/known-body.ts';
 import type { Flock } from '../creature/kit.ts';
 import { FEZOUATA_NOTES, FEZOUATA_PLACE, FEZOUATA_REMAINS, FEZOUATA_SOURCE } from '../data/fezouata.ts';
 import type { Rock } from '../ui/fossil.ts';
@@ -20,7 +21,7 @@ function pieces(f: Flock, keep: (x: number, y: number, z: number) => boolean): F
 /** Siltstone from the desert south of the Atlas, with prints in the red and yellow of rust. */
 export const ZAGORA: Rock = {
   drawn: { aegirocassis: 9.6, ampyx: 1.75, carcinosoma: 9 }, sideways: new Set(), soft: new Set(), relief: { aegirocassis: 0.75, ampyx: 0.5, carcinosoma: 0.34 },
-  face: [[0.235, 0.21, 0.165], [0.42, 0.385, 0.3]], edge: [[0.16, 0.13, 0.095], [0.4, 0.33, 0.235]], stain: [0.46, 0.235, 0.075], film: [[0.17, 0.035, 0.012], [0.62, 0.27, 0.06]], films: { aegirocassis: [[0.13, 0.07, 0.035], [0.47, 0.33, 0.18]] }, shine: 0.08, floor: [[0.2, 0.135, 0.08], [0.45, 0.33, 0.205]], hills: true, dry: true, rise: 0.4, halo: 0.3,
+  face: [[0.235, 0.21, 0.165], [0.42, 0.385, 0.3]], edge: [[0.16, 0.13, 0.095], [0.4, 0.33, 0.235]], stain: [0.46, 0.235, 0.075], film: [[0.17, 0.035, 0.012], [0.62, 0.27, 0.06]], films: { aegirocassis: [[0.13, 0.07, 0.035], [0.47, 0.33, 0.18]] }, shine: 0.08, turns: true, lean: { aegirocassis: 0.6, ampyx: 0.8, carcinosoma: 0.85 }, span: { aegirocassis: 8.4, ampyx: 2.7, carcinosoma: 7 }, known: turning, floor: [[0.2, 0.135, 0.08], [0.45, 0.33, 0.205]], hills: true, dry: true, rise: 0.4, halo: 0.3,
   press(scene, { id, young = 0 }, size) {
     const add = (f: Flock) => { scene.add(f.mesh); return f; };
     if (id === 'aegirocassis') { add(fezouataFlock(id, 1, 2.2)).set(0, { x: 0, y: 0.6, z: 0 }, size, 3.62, 0, 1.2, 0.4, 0.75, 0.05); const s = add(fezouataFlock('babinka', 3, 1.2)); [[4.9, 3, 1], [-4.8, 2.7, 3], [4.3, -4, 5]].forEach(([x, z, a], i) => s.set(i, { x, y: 0.3, z }, 0.3, a, 0, 0, 0, 0, 0, 1.4)); return; }

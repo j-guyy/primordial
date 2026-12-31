@@ -11,6 +11,7 @@ import { makeFlock } from '../creature/fauna.ts';
 import { ANOMALOCARIS } from '../data/swimmers.ts';
 import { qujingFlock } from '../creature/qujing.ts';
 import { Known } from '../creature/known.ts';
+import { turning, type Turning } from '../creature/known-body.ts';
 import { shaleTexture, texturesReady } from '../world/textures.ts';
 
 export interface Remains { id: string; length: number; scar: number; /** Young beside it. */ young?: number }
@@ -20,13 +21,11 @@ export interface Rock {
   drawn: Record<string, number>; /** Animals that lie on their side, and those that left only a faint film. */ sideways: Set<string>; soft: Set<string>; relief: Record<string, number>;
   face: [Tone, Tone]; edge: [Tone, Tone]; stain: Tone; film: [Tone, Tone]; /** Its colours for one animal, where they differ. */ films?: Record<string, [Tone, Tone]>; /** How metallic the film is. */ shine: number; floor: [Tone, Tone]; /** Green hills, and not mountains with snow. */ hills: boolean; /** Bare, stony desert instead of green. */ dry?: boolean; /** How high those hills are, 1 for steep ones. */ rise?: number; /** How dark a stain the fluids of decay left, 0 to 1. */ halo?: number;
   /** The slab came out of the ground in two pieces, broken along this line; the right one arrives later. */ join?: number;
-  /** The animal can be lifted out of the rock, to show what of it is known. */ turns?: boolean; /** Leans a flat one towards whoever looks at it. */ lean?: number;
-  /** What turns above the rock on the last screen, where it is not one of the fish of Qujing. */ known?(id: string, high: boolean): Turning;
+  /** The animal can be lifted out of the rock, to show what of it is known. */ turns?: boolean; /** Leans a flat one towards whoever looks at it. */ lean?: number | Record<string, number>; /** How long it is drawn then, where that is not the usual length. */ span?: Record<string, number>;
+  /** What turns above the rock on the last screen, where it is not one of the fish of Qujing. */ known?(id: string, high: boolean, texture: number): Turning;
   /** Lays the animals out, to be pressed flat. */ press?(scene: THREE.Scene, remains: Remains, size: number, texture: number): void;
 }
-/** A model that can lose what is made up. */
-export interface Turning { group: THREE.Group; set(at: { x: number; y: number; z: number }, size: number, yaw: number, bare: number): void }
-const SHALE: Rock = { drawn: { olenoides: 6.4, pikaia: 9, anomalocaris: 8.2 }, sideways: new Set(['pikaia']), soft: new Set(['pikaia']), relief: { olenoides: 0.42 }, face: [[0.05, 0.053, 0.058], [0.115, 0.118, 0.122]], edge: [[0.034, 0.035, 0.037], [0.14, 0.138, 0.132]], stain: [0.2, 0.125, 0.068], film: [[0.01, 0.0095, 0.01], [0.17, 0.15, 0.125]], shine: 0.55, floor: [[0.025, 0.026, 0.028], [0.105, 0.104, 0.1]], hills: false };
+const SHALE: Rock = { drawn: { olenoides: 6.4, pikaia: 9, anomalocaris: 8.2 }, sideways: new Set(['pikaia']), soft: new Set(['pikaia']), relief: { olenoides: 0.42 }, face: [[0.05, 0.053, 0.058], [0.115, 0.118, 0.122]], edge: [[0.034, 0.035, 0.037], [0.14, 0.138, 0.132]], stain: [0.2, 0.125, 0.068], film: [[0.01, 0.0095, 0.01], [0.17, 0.15, 0.125]], shine: 0.55, floor: [[0.025, 0.026, 0.028], [0.105, 0.104, 0.1]], hills: false, turns: true, lean: { olenoides: 0.8, anomalocaris: 0.6 }, span: { olenoides: 6.6, anomalocaris: 7.4 }, known: turning };
 /** Half the width of the square of rock that carries the imprint, in scene units. */
 const REACH = 7;
 const FLAT = { height: () => 0, dig: () => {} }, STILL = { x: 0, z: 0, run: false, swim: false, dig: false };
@@ -41,7 +40,7 @@ export class FossilScene {
   private look: THREE.RenderTarget; private form: THREE.RenderTarget; private lid = new THREE.Group(); private bar = new THREE.Group(); private relief = uniform(0.4); private low = uniform(0.12); private high = uniform(0.85); private tone = [uniform(new THREE.Vector3()), uniform(new THREE.Vector3())];
   private time = 0; private yaw = 0; private pitch = 1.02; private zoom = 1; private open = 0; private shown = '';
 
-  /** The right-hand piece of a slab in two, and the animal that turns above the rock on the last screen. */ private mate = new THREE.Group(); private known: Turning | null = null; real = false; whole = false; private lit = 0; private bare = 0; private spin = 0;
+  /** The right-hand piece of a slab in two, and the animal that turns above the rock on the last screen. */ private mate = new THREE.Group(); private known: Turning | null = null; private who = ''; real = false; whole = false; private lit = 0; private bare = 0; private spin = 0;
 
   constructor(private renderer: THREE.WebGPURenderer, private quality: Quality, private texture: number, private environment: THREE.Texture | null, canvas: HTMLElement, private active: () => boolean, private rock: Rock = SHALE) {
     // WebGL makes the small copies of a picture before it has smoothed the edges, which leaves them empty, so it goes without smoothing.
@@ -57,10 +56,13 @@ export class FossilScene {
   /** Presses the animal into the rock and makes everything ready to draw. */
   async prepare(remains: Remains): Promise<void> {
     await texturesReady(); const key = JSON.stringify(remains); if (key !== this.shown) { this.press(remains); this.shown = key; (this.rock.films?.[remains.id] ?? this.rock.film).forEach((c, i) => this.tone[i].value.set(...c)); this.relief.value = this.rock.relief[remains.id] ?? 0.24; const soft = this.rock.soft.has(remains.id); this.low.value = soft ? 0.2 : 0.12; this.high.value = soft ? 0.44 : 0.85; }
-    this.time = 0; this.open = 0; this.real = this.whole = false; this.lit = this.bare = 0; if (this.rock.turns && !this.known) { this.known = this.rock.known?.(remains.id, this.quality === 'high') ?? new Known(qujingFlock(remains.id, 1, this.quality === 'high' ? 2.4 : 1.6)); this.scene.add(this.known.group); } this.yaw = 0; this.pitch = 1.02; this.zoom = 1; this.place(0);
+    this.time = 0; this.open = 0; this.real = this.whole = false; this.lit = this.bare = 0; if (this.rock.turns && this.who !== remains.id) { this.forget(); this.who = remains.id; this.known = this.rock.known?.(remains.id, this.quality === 'high', this.texture) ?? new Known(qujingFlock(remains.id, 1, this.quality === 'high' ? 2.4 : 1.6)); this.scene.add(this.known.group); } this.yaw = 0; this.pitch = 1.02; this.zoom = 1; this.place(0);
     this.view ??= new View(this.renderer, this.scene, this.camera, this.quality);
     await this.renderer.compileAsync(this.scene, this.camera);
   }
+  private get lean(): number { const l = this.rock.lean; return typeof l === 'number' ? l : l?.[this.who] ?? 0; }
+  /** Makes room for another animal. */
+  private forget(): void { const g = this.known?.group; if (!g) return; g.removeFromParent(); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) for (const x of [m.material].flat()) x.dispose(); }); this.known = null; }
   /** Skips the opening shot, for a fossil that has been seen before. */
   settle(): void { this.time = Math.max(this.time, 20); this.open = 1; }
   /** Lifts the animal out of the rock, to turn in the light, or lays it back. */
@@ -210,7 +212,7 @@ export class FossilScene {
     if (this.rock.join !== undefined) { const u = smooth(10.6, 14.1, t), far = 1 - u; this.mate.visible = t > 10.4; this.mate.position.set(far * 11, 0.02 + Math.sin(Math.min(1, u * 1.02) * Math.PI) * 1.5 + far * 1.2, far * 4); this.mate.rotation.set(far * 0.25, -far * 0.7, -far * 0.3); }
     if (this.known) {
       this.lit = damp(this.lit, this.real ? 1 : 0, 2.2, dt); const l = this.lit; this.known.group.visible = l > 0.01; this.spin += dt * 0.42 * l; this.bare = this.whole ? damp(this.bare, 0, 3, dt) : Math.min(1, this.bare + dt * 0.42);
-      if (l > 0.01) { const up = (this.rock.lean ? 4.7 : 3.4) * l; this.known.group.position.y = up; this.known.group.rotation.x = this.rock.lean ?? 0; this.known.set({ x: 0, y: 0, z: 0 }, 8.6 * smooth(0, 0.35, l), Math.PI / 2 + this.spin, smooth(0, 1, this.bare)); const p2 = lerp(this.pitch, clamp(this.pitch - 0.82, 0.05, 1.2), l), D = near * 0.92; cam.position.lerp(new THREE.Vector3(Math.sin(this.yaw) * Math.cos(p2) * D, up + Math.sin(p2) * D, Math.cos(this.yaw) * Math.cos(p2) * D), l); cam.lookAt(0, lerp(0, up - 0.1, l), -0.3 * (1 - l)); }
+      if (l > 0.01) { const up = (this.lean ? 4.7 : 3.4) * l; this.known.group.position.y = up; this.known.group.rotation.x = this.lean; this.known.set({ x: 0, y: 0, z: 0 }, (this.rock.span?.[this.who] ?? 8.6) * smooth(0, 0.35, l), Math.PI / 2 + this.spin, smooth(0, 1, this.bare)); const p2 = lerp(this.pitch, clamp(this.pitch - 0.82, 0.05, 1.2), l), D = near * 0.92; cam.position.lerp(new THREE.Vector3(Math.sin(this.yaw) * Math.cos(p2) * D, up + Math.sin(p2) * D, Math.cos(this.yaw) * Math.cos(p2) * D), l); cam.lookAt(0, lerp(0, up - 0.1, l), -0.3 * (1 - l)); }
     }
     if (this.view) { this.view.focus.value = damp(this.view.focus.value, d * 0.98, 6, dt); this.view.scale.value = lerp(2.4, 1.2, crane); }
   }
