@@ -96,7 +96,7 @@ export interface Target { x: number; y: number; z: number; length: number; /** H
 export interface Build { length: number; cruise: number; stalk: number; charge: number; sight: number; reach: number; wind: number; tries: number; high: [number, number]; lurks: [number, number] }
 export const MEGAMASTAX: Build = { length: 105, cruise: 40, stalk: 56, charge: 172, sight: 380, reach: 13, wind: 0.85, tries: 2, high: [20, 46], lurks: [6, 10] };
 export const GUIYU: Build = { length: 35, cruise: 17, stalk: 29, charge: 90, sight: 145, reach: 5, wind: 0.75, tries: 2, high: [9, 24], lurks: [4, 7] };
-export type Mood = 'cruise' | 'stalk' | 'windup' | 'charge' | 'turn' | 'dazed' | 'lurk' | 'feed';
+export type Mood = 'cruise' | 'stalk' | 'windup' | 'charge' | 'turn' | 'dazed' | 'lurk' | 'feed' | 'flee';
 /** Bitten, dodged, run into the corals, a thrust of the snout that found nothing, or gave the whole thing up. */
 export type Event = 'bite' | 'miss' | 'crash' | 'poke' | 'quit' | null;
 
@@ -112,6 +112,8 @@ export class Prowler {
   calm(): void { this.mood = 'cruise'; this.timer = 0; this.tries = 0; this.far = 0; }
   /** Eats for a while, and takes no notice of anything else. */
   feed(seconds: number): void { this.mood = 'feed'; this.timer = seconds; }
+  /** Something bigger is close: it bolts away from there. */
+  flee(from: { x: number; z: number }, seconds = 1.4): void { this.mood = 'flee'; this.timer = seconds; this.aim = Math.atan2(this.x - from.x, this.z - from.z) + (this.rand() - 0.5) * 0.7; }
   get after(): boolean { return this.mood === 'stalk' || this.mood === 'windup' || this.mood === 'charge' || this.mood === 'turn' || this.mood === 'dazed' || this.mood === 'lurk'; }
   /** The end of its snout. */
   get mouth(): { x: number; y: number; z: number } { const c = Math.cos(this.pitch), L = this.how.length * 0.46; return { x: this.x + Math.sin(this.yaw) * c * L, y: this.y + Math.sin(this.pitch) * L, z: this.z + Math.cos(this.yaw) * c * L }; }
@@ -149,6 +151,7 @@ export class Prowler {
         this.x += clamp((gx - this.x) * g, -H.charge * dt, H.charge * dt); this.z += clamp((gz - this.z) * g, -H.charge * dt, H.charge * dt); want = off > L ? Math.atan2(gx - this.x, gz - this.z) : a + Math.PI; pace = 0; rate = 3; jaw = this.thrust < 0.5 ? 0.9 : 0.2;
         if (this.thrust <= 0) { this.thrust = 1.8 + this.rand() * 1.2; event = near < t!.length * 0.35 + 5 && t!.cover < H.reach ? 'bite' : 'poke'; } break;
       }
+      case 'flee': want = this.aim; pace = H.charge * 0.78; rate = 3.4; if (this.timer <= 0) this.calm(); break;
       case 'feed': pace = H.cruise * 0.22; want = this.yaw + 0.5; rate = 0.4; jaw = 0.35 + 0.35 * Math.sin(this.phase * 2.2); if (this.timer <= 0) this.calm(); break;
     }
     const bend = clamp(wrapAngle(want - this.yaw) * 2.4, -rate, rate); this.turn = damp(this.turn, bend, 5, dt); this.yaw += this.turn * dt; this.speed = damp(this.speed, pace, this.mood === 'charge' ? 4.2 : 1.8, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt;

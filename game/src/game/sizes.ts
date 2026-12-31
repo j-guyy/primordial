@@ -88,6 +88,12 @@ const NEWS: Record<string, (() => string)[]> = {
     () => 'The richest ribbons lie out on the open mud now, long and winding. Swim up high first: a dive gives you the speed to glide the whole way.',
     () => '',
   ],
+  megamastax: [
+    () => '',
+    () => 'You can hold bigger fish now. But the largest of your kind smells every catch, and comes to take it. Watch it too: what hangs from its mouth can be stolen, and counts double.',
+    () => 'Your body is so large now that it is always hungry. Small fish hardly fill you. Look for <i>Guiyu</i>, about 35 cm long, and do not waste your strength on long chases.',
+    () => '',
+  ],
 };
 /** Seconds that the news stays up, unless the player tries it sooner. */
 const TELL = 40;

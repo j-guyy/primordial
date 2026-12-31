@@ -1,5 +1,5 @@
 // Plays a whole life in the bay at Qujing by itself, to check that it can be finished and is neither too easy nor too hard.
-// Usage: node tools/qujing.cjs entelognathus|dunyu [careless|clumsy] [stage] [seconds of real time]
+// Usage: node tools/qujing.cjs entelognathus|dunyu|megamastax [careless|clumsy] [stage] [seconds of real time]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 (async () => {
   const [id = 'entelognathus', ...rest] = process.argv.slice(2), mode = rest.includes('careless') ? 'careless' : rest.includes('clumsy') ? 'clumsy' : '', from = Number(rest.find((x) => /^\d$/.test(x)) ?? 0), max = Number(rest.find((x) => /^\d\d+$/.test(x)) ?? 50) * 1000, root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -36,6 +36,14 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
               if (q.phase === 'glide') { const next = c.find((o) => o.here && Math.cos(Math.atan2(o.x - p.x, o.z - p.z) - a.yaw) > 0.2); if (next && a.speed > 4) { turn(next.x, next.z); if (!a.low) want.push('KeyE'); } else q.d = null; } } else go(0, 0);
           }
         }
+        else if (id === 'megamastax') {
+          // Creeps up from behind, rushes when close, and lets go of the key while its catch pulls.
+          const H = play.hold ?? play.lock, foe = play.foe, m = play.mouth, q = window.big ??= { f: 0 };
+          if (H) { if (H.rhythm.phase === 'rest' || (careless && Math.random() < 0.5)) want.push('KeyF'); if (h && !careless && play.hold && play.hold.down < 0.6 && Math.hypot(h.mind.x - p.x, h.mind.z - p.z) < 190) want.push('KeyE'); }
+          else if (h && !careless && l.stage === 0) { if (C.covered(p) < 20) go(home.x, home.z); level(floor + L * 0.3 + 3, 2); }
+          else if (foe.here && foe.mood !== 'flee') { const d = Math.hypot(foe.x - p.x, foe.z - p.z), o = Math.atan2(Math.sin(Math.atan2(foe.x - p.x, foe.z - p.z) - a.yaw), Math.cos(Math.atan2(foe.x - p.x, foe.z - p.z) - a.yaw)); level(foe.y, 5); go(foe.x, foe.z); if (d < L * 2 && Math.abs(o) < 0.4 && !careless) want.push('KeyF'); }
+          else { const t = play.target(L * 1.45), g = play.forage(); if (g) { const d = Math.hypot(g.x - p.x, g.z - p.z); go(g.x, g.z); level(g.y - L * 0.05, 2 + L * 0.03); if (d < L * 3.4) want.push('ShiftLeft'); if (t && (q.f = 1 - q.f)) want.push('KeyF'); } else go(0, 0); }
+        }
         else if (h && !careless) { if (play.cover < reach + 6) { go(home.x, home.z); want.push('ShiftLeft'); } level(P.terrain.height(p.x, p.z) + L * 0.4 + 3, 2); }
         else if (l.stage === 0) { const f = play.forage(); if (play.dry && play.errand) go(play.errand.x, play.errand.z); else if (f) { go(f.x, f.z); level(f.y, 0.4); } else go(home.x, home.z); }
         else if ((l.stage === 1 || (play.bruises > 0 && !r?.here)) && C.nests.loose.length) { const b = C.nests.loose.slice().sort((u, v) => Math.hypot(u.x - p.x, u.z - p.z) - Math.hypot(v.x - p.x, v.z - p.z))[0], d = Math.hypot(b.x - p.x, b.z - p.z); go(b.x, b.z); level(b.y, 1); if (d > 14) want.push('ShiftLeft'); }
@@ -43,7 +51,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
         else if (r.here && r.mood !== 'flee') { const d = Math.hypot(r.x - p.x, r.z - p.z), t = Math.atan2(r.x - p.x, r.z - p.z); level(r.y, 1.5); if ((r.mood === 'rear' || r.mood === 'lunge') && !careless) { { go(p.x + Math.sin(t + 1.6) * 9, p.z + Math.cos(t + 1.6) * 9); want.push('ShiftLeft'); } } else if (d > 45) go(r.x, r.z); else if (r.mood === 'spent' || careless) { go(r.x, r.z); want.push('ShiftLeft'); } }
         else { const m = play.den ?? home; if (Math.hypot(m.x - p.x, m.z - p.z) > m.r * 0.75) go(m.x, m.z); level(floor + L * 0.5 + 4, 2); }
         // A clumsy one aims badly and does everything half a second late.
-        if (clumsy) { const q = window.late ??= { list: [], off: 0, t: 0 }; if ((q.t -= DT) < 0) { q.t = 0.5 + Math.random() * 0.6; q.off = (Math.random() - 0.5) * 1.1; } q.list.push([P.controls.yaw + q.off, want.slice()]); if (q.list.length > (id === 'dunyu' ? 8 : 16)) q.list.shift(); P.controls.yaw = q.list[0][0]; want.splice(0, 9, ...q.list[0][1]); }
+        if (clumsy) { const q = window.late ??= { list: [], off: 0, t: 0 }; if ((q.t -= DT) < 0) { q.t = 0.5 + Math.random() * 0.6; q.off = (Math.random() - 0.5) * 1.1; } q.list.push([P.controls.yaw + q.off, want.slice()]); if (q.list.length > (id === 'entelognathus' ? 16 : 8)) q.list.shift(); P.controls.yaw = q.list[0][0]; want.splice(0, 9, ...q.list[0][1]); }
         const wound = l.wound, t0 = performance.now(); keys(want); P.step(DT, 1); near.ms += performance.now() - t0; near.frames++; T += DT; if (l.wound > wound) { near.bites++; log.push(`${T.toFixed(0)}s bitten`); }
         if (l.stage !== last) { log.push(`${T.toFixed(0)}s ${l.now.name}, ${l.eaten} meals`); last = l.stage; } for (const e of document.querySelectorAll('#tip, #toast')) { const s = e.textContent; if (s && !seen[s]) { seen[s] = 1; log.push(`${T.toFixed(0)}s   "${s.slice(0, 130)}"`); } }
       }
