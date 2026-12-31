@@ -44,7 +44,7 @@ export const TRUTHS: Record<string, Known> = {
     likely('How sharp your eyes were. The 24,000 or more lenses were estimated in a close relative from Australia.', SIGHT),
     likely('That you chased soft swimmers in open water. In a computer model your limbs were fast, but too weak for hard shell.', LIMBS),
     likely('That trilobites were too hard for you. Many people used to think they were your main food, and it is still argued about.', LIMBS, 'olenoides'),
-    guess('That freshly moulted trilobites were soft enough to eat, and that grown ones hunted the young.'),
+    guess('That freshly moulted trilobites were soft enough to eat, and that grown ones hunted the young and those that had just moulted.'),
     guess('That you fought a rival for a feeding ground.'),
     guess('Your speed, how long you could go without food, and your colours.'),
   ] },

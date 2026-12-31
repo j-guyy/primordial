@@ -14,7 +14,7 @@ const NEWS: Record<string, (() => string)[]> = {
   ],
   anomalocaris: [
     () => '',
-    () => 'You are too big to be hunted now, and strong enough for a freshly moulted trilobite. Look for pale ones on the mud. One counts as two catches.',
+    () => 'With a hard skin you are too big to be hunted, and strong enough for a freshly moulted trilobite. Look for pale ones on the mud. One counts as two catches.',
     () => 'Your limbs can sweep up several animals at once now. Dash into the thick of a group and grab. But a body this big gets hungry faster.',
   ],
   haikouichthys: [
