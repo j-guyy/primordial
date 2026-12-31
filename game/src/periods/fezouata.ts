@@ -17,7 +17,7 @@ export const fezouata: Period = {
   kinds: {
     aegirocassis: { make: AegirocassisLife, stages: AEGIROCASSIS_STAGES, name: 'Aegirocassis', blurb: 'A gentle giant. Sweep drifting clouds of food with your net, hide in them while you are small, and grow past 2 m.', verb: 'swim' },
     ampyx: { make: AmpyxLife, stages: AMPYX_STAGES, name: 'Ampyx', blurb: 'A blind trilobite, 2 cm long. Feel tremors, follow smells, and walk in line with your own kind.', verb: 'walk' },
-    carcinosoma: { make: CarcinosomaLife, stages: CARCINOSOMA_STAGES, name: '?Carcinosoma', blurb: 'The oldest sea scorpion known. Drop on your prey from above, and hide in the mud you stir up.', verb: 'swim' },
+    carcinosoma: { make: CarcinosomaLife, stages: CARCINOSOMA_STAGES, name: '?Carcinosoma', blurb: 'The oldest sea scorpion known. Open your spiny limbs and strike from above, from under the mud, and in front of a storm.', verb: 'swim' },
   },
   grow: (terrain, _silt, preset) => buildFezouata(terrain, preset.density), models: fezouataModels,
   ending: (sea, scene, water, renderer, quality, texture, canvas) => { const ending: Ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, texture, scene.environment, canvas, () => ending.inRock, ZAGORA), FEZOUATA_STORY); return ending; },
