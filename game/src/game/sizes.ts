@@ -69,14 +69,19 @@ const NEWS: Record<string, (() => string)[]> = {
   ],
   carcinosoma: [
     () => '',
-    () => `You can lie in ambush now. Hold ${key('E', 'Dive')} on the mud to stir up a cloud, stay in it, and pounce on whatever comes near. A catch from ambush counts double.`,
-    () => 'You are fast enough for the open water now. Look up: small swimmers with straight shells hang there, and each one counts double.',
+    () => `You can lie in ambush now. Hold ${key('E', 'Dive')} on open mud until only your eyes show. The food in the fresh mud draws others in. A catch from ambush counts double.`,
+    () => 'You are fast enough for the open water now. Small swimmers with straight shells hang up there. Come from behind, where they do not look: each one counts double.',
   ],
   agnostus: [
     () => '',
     () => 'Keep close behind a bigger one of your own kind. It ploughs up more fluff than it can eat, so you graze twice as fast in its trail.',
     () => `You are strong enough for open water now. Rise to the golden clouds, worth twice as much. If the long shadow comes, hold ${key('F', 'Shut')} and drop like a stone.`,
     () => 'Look for dark patches near the mud. The richest food of all grows in that bad water, but there is no oxygen in it: go in, graze, and come up to breathe.',
+  ],
+  entelognathus: [
+    () => '',
+    () => `You are too wide now for the gaps you were born in, but strong enough to dig. Find a mound in the mud, hold ${key('E', 'Sink')} on it, and snap up what bolts.`,
+    () => '',
   ],
 };
 /** Seconds that the news stays up, unless the player tries it sooner. */
