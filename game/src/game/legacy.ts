@@ -404,9 +404,11 @@ export const PASSES = 3, SHOAL = 44;
  */
 export class Herding extends Legacy {
   override readonly solo = true; passes = 0; caught = 0; /** How closely the shoal is packed, 0 to 1. */ tight = 0; phase: 'find' | 'herd' | 'flees' = 'find'; hub: { x: number; z: number }; private y = 0; private timer = 0; private clock = 0; private was: { x: number; z: number } | null = null; private swim = 0; private round = 0; private ripe = false; private through = false; private got = 0; private drift = { x: 0, z: 0 }; /** How far the shoal has gone round. */ private whirl = 0;
-  constructor(sea: Sea, pace: number, me: Me, size: number) { super(sea, pace); const at = this.spot(me, 8); this.hub = { x: at.x, z: at.z }; this.y = me.length * 0.42; this.raider = kin(1); this.raider.gone = true; for (let i = 0; i < SHOAL; i++) { const a = i * 2.4, r = Math.sqrt((i + 0.5) / SHOAL), k = kin(size * (0.8 + sea.rand() * 0.4), at.x, sea.height(at.x, at.z) + this.y, at.z, a); k.dx = Math.sin(a) * r; k.dz = Math.cos(a) * r; k.dy = sea.rand() * 2 - 1; k.x += k.dx * this.wide(me.length); k.z += k.dz * this.wide(me.length); k.y += k.dy * me.length * 0.15; this.kin.push(k); } }
+  constructor(sea: Sea, pace: number, me: Me, size: number) { super(sea, pace); const at = this.where(me, 8); this.hub = { x: at.x, z: at.z }; this.y = me.length * 0.42; this.raider = kin(1); this.raider.gone = true; for (let i = 0; i < SHOAL; i++) { const a = i * 2.4, r = Math.sqrt((i + 0.5) / SHOAL), k = kin(size * (0.8 + sea.rand() * 0.4), at.x, sea.height(at.x, at.z) + this.y, at.z, a); k.dx = Math.sin(a) * r; k.dz = Math.cos(a) * r; k.dy = sea.rand() * 2 - 1; k.x += k.dx * this.wide(me.length); k.z += k.dz * this.wide(me.length); k.y += k.dy * me.length * 0.15; this.kin.push(k); } }
+  /** Everybody here swims far above whatever stands on the mud, so if there is no free ground on the right side, the shoal passes there all the same. */
+  private where(me: Me, seconds: number): { x: number; z: number } { const at = this.spot(me, seconds); return { x: Math.max(at.x, this.sea.west ?? -Infinity), z: at.z }; }
   override get tense(): boolean { return true; }
-  restart(me: Me): void { const at = this.spot(me, 6); for (const k of this.kin) { k.x += at.x - this.hub.x; k.z += at.z - this.hub.z; } this.hub = { x: at.x, z: at.z }; this.phase = 'find'; this.tight = 0; }
+  restart(me: Me): void { const at = this.where(me, 6); for (const k of this.kin) { k.x += at.x - this.hub.x; k.z += at.z - this.hub.z; } this.hub = { x: at.x, z: at.z }; this.phase = 'find'; this.tight = 0; }
   /** How far the shoal reaches when nobody bothers it. */ private wide(L: number): number { return L * 1.15; }
   /** How far out to swim round it. */ reach(L: number): number { return L * 1.75; }
 

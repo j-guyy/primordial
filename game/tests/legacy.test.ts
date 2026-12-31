@@ -117,7 +117,8 @@ test('a rival that stops after a charge does not thrash about', () => {
 
 test('the shoal never leads a giant into shallows where it cannot swim round it', () => {
   for (let seed = 1; seed < 9; seed++) {
-    const sea = water(seed); Object.assign(sea, { edge: 1300, west: 150 }); const free = sea.free; sea.free = (x, z, r) => x > 150 && free(x, z, r); const me = start(90); me.x = 0; const q = new Herding(sea, 44, me, 4), herd = herder(0.3); let least = Infinity;
+    const sea = water(seed); Object.assign(sea, { edge: 1300, west: 150 }); sea.free = () => false; /* sponges stand everywhere */
+    const me = start(90); me.x = 0; const q = new Herding(sea, 44, me, 4), herd = herder(0.3); let least = Infinity;
     play(q, me, sea, 44, (l, m) => { least = Math.min(least, q.hub.x); return herd(l, m); }); assert.ok(q.done, `seed ${seed}`); assert.ok(least >= 149, `seed ${seed}: ${least}`);
   }
 });
