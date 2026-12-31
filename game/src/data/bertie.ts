@@ -28,7 +28,7 @@ export const BERTIE: Creature[] = [
       { text: 'In the same kind of animal, larger ones saw less sharply than smaller ones, so the young probably had the best eyes.', evidence: 'inferred', source: EYES }, { text: 'It feels under empty skins at night, charges the crowd, and eats smaller ones of its own kind.', evidence: 'guess' },
     ],
     known: [
-      { text: 'A computer model of the claw of a relative from the Czech Republic suggests that it suited soft prey better than hard shell.', evidence: 'inferred', source: CLAWS }, { text: 'That it ate <i>Eurypterus</i> is likely, but no last meal has been found.', evidence: 'inferred', source: wiki('Acutiramus') }, { text: 'How small it was at first, how fast it swam, and how far it could glide are chosen for play.', evidence: 'guess' }, COLOUR,
+      { text: 'A computer model of the claw of a relative from the Czech Republic suggests that it suited soft prey better than hard shell.', evidence: 'inferred', source: CLAWS }, { text: 'A later study finds the claws of the whole group stronger than that, and its members true hunters.', evidence: 'inferred', source: ['Braddy, 2023', 'https://doi.org/10.3140/bull.geosci.1891'] }, { text: 'That it ate <i>Eurypterus</i> is likely, but no last meal has been found.', evidence: 'inferred', source: wiki('Acutiramus') }, { text: 'How small it was at first, how fast it swam, and how far it could glide are chosen for play.', evidence: 'guess' }, COLOUR,
     ],
   },
   {
