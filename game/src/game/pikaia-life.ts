@@ -73,7 +73,8 @@ export class PikaiaLife extends Chapter {
     // Feeding: only at a slow pace, close to the mud.
     this.mouth.set(Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), Math.cos(player.yaw) * Math.cos(player.pitch)).multiplyScalar(life.length * 0.5).add(player.position);
     const pace = pikaiaFins.cruise * Math.sqrt(player.size), slow = player.speed < pace * 1.15, got = this.food.update(dt, this.mouth, playing && alive && slow ? (roots ? lerp(0.5, 0.05, clamp(this.cloud * 3 - 2)) : 0.22) : 0, player.size + 0.35);
-    this.rooting = roots && got > 0; this.cloud = clamp(this.cloud + (this.rooting ? dt / 3.5 : -dt / 1.6)); if (this.rooting) { if (life.stage === ROOTS && (this.dug += dt) > 3) this.lesson.used(); if ((this.plume -= dt) < 0) { this.plume = 0.14; sea.silt.puff(this.mouth.x, sea.terrain.height(this.mouth.x, this.mouth.z) + 0.1, this.mouth.z, 0.45); } } if (got > 0 && life.stage === LOFTY && floating > 7) this.lesson.used();
+    // Holding the key stirs up mud all the way, food or no food, so it pays only in short bursts.
+    const stirs = roots && (got > 0 || player.speed > 1); this.rooting = roots && got > 0; this.cloud = clamp(this.cloud + (stirs ? dt / 3.5 : -dt / 1.6)); if (this.rooting) { if (life.stage === ROOTS && (this.dug += dt) > 3) this.lesson.used(); if ((this.plume -= dt) < 0) { this.plume = 0.14; sea.silt.puff(this.mouth.x, sea.terrain.height(this.mouth.x, this.mouth.z) + 0.1, this.mouth.z, 0.45); } } if (got > 0 && life.stage === LOFTY && floating > 7) this.lesson.used();
     if (got > 0) { this.fill += got; if ((this.nibble -= dt) < 0) { this.nibble = 0.35; sea.sound.step(0.5, 1.8); } while (this.fill >= SLOW) { this.fill -= SLOW; this.fed(); } }
 
     this.shoal.update(dt, [{ x: this.overhead.move.position.x, y: this.overhead.move.position.y, z: this.overhead.move.position.z, speed: this.overhead.move.speed, reach: 24 }], player.position, 4, 65, 105);
