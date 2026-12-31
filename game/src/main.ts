@@ -21,7 +21,7 @@ import { Timeline } from './ui/timeline.ts';
 import { PLACES } from './data/places.ts';
 import { SHELVES } from './data/record.ts';
 import { FOSSIL, FossilRecord } from './ui/record.ts';
-import { AFTER, BLOOM, rising } from './data/tours.ts';
+import { AFTER, BLOOM, RING, rising } from './data/tours.ts';
 import { Teller } from './ui/teller.ts';
 import type { Origins } from './ui/origins.ts';
 import type { Flourish } from './ui/flourish.ts';
@@ -253,18 +253,19 @@ async function main(): Promise<void> {
   const enter = () => { document.body.classList.add('playing'); controls.enabled = true; const m = play.life.eaten < 2 ? play.forage() : null, p = play.player.position; if (m) controls.turnTo(Math.atan2(m.x - p.x, m.z - p.z)); journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };
   $('start').onclick = async () => { if (diving || descent.busy) return; const l = play.life; if (from) { sound.start(); await cross(); flown = false; seen.delete(period.place); l.grace = Math.max(l.grace, 8); await dive(); document.body.classList.remove('crossing'); } else if (!flown && (!seen.has(period.place) || !(l.stage > 0 || l.eaten > 0))) { await dive(); l.grace = Math.max(l.grace, 8); } else if (title?.showing) { diving = true; await descent.wash(period.place); title.close(); space(false); diving = false; } enter(); }; // nothing bites while the camera sinks
   $('journey').onclick = async () => { if (!diving && !descent.busy) { await dive(); $('journey').focus(); } };
-  /** The way here from the Cambrian: the Earth through time, then a sea floor that fills with life. It leads into the way down. */
-  let from = era === 'ordovician' ? params.get('from') ?? '' : ''; if (!Object.hasOwn(PLACES, from) || PLACES[from].million <= PLACES[period.place].million) from = '';
+  /** The way here from an older place: the Earth through time, up to the asteroid and its ring, then for Ohio a sea floor that fills with life. Who comes from Iowa has the asteroid behind them. It leads into the way down. */
+  let from = era === 'ordovician' || era === 'iowa' ? params.get('from') ?? '' : ''; if (!Object.hasOwn(PLACES, from) || PLACES[from].million <= PLACES[period.place].million) from = '';
   const cross = async () => {
     diving = true; $('start').textContent = 'One moment'; await breathe(); const body = document.body.classList, f = period.flourish?.(renderer, quality, () => scene.environment); await f?.prepare();
-    space(true); const whole = await earth().tour(rising(PLACES[from].million), teller); body.add('crossing'); space(false);
+    const since = PLACES[from].million; let whole = true; if (since > RING) { space(true); whole = await earth().tour(rising(since), teller); } body.add('crossing'); space(false);
     if (whole && f) { bloomed = 0; await new Promise<void>((r) => { bloomOver = r; teller.begin(r); blooming = f; }); teller.end(); }
     await descent.prepare(period.place).catch(() => { /* the way down says so */ }); blooming = null; from = ''; const to = new URL(location.href); to.searchParams.delete('from'); history.replaceState(null, '', to); describe(); diving = false;
   };
   // What a fossil leads on to: the next period, or what became of this one.
   const onward = $('onward'); let telling = false;
   if (era === 'ordovician') { onward.hidden = false; onward.textContent = 'What came next'; onward.onclick = async () => { if (telling) return; telling = true; space(true); try { await earth().tour(AFTER, teller); } finally { space(false); telling = false; } onward.focus({ preventScroll: true }); }; }
-  else if (era === 'fezouata') { onward.hidden = false; onward.textContent = 'Go on to Ohio, 32 million years later'; onward.onclick = () => travel('ohio', period.place); }
+  else if (era === 'fezouata') { onward.hidden = false; onward.textContent = 'Go on to Iowa, 14 million years later'; onward.onclick = () => travel('iowa', period.place); }
+  else if (era === 'iowa') { onward.hidden = false; onward.textContent = 'Go on to Ohio, 18 million years later'; onward.onclick = () => travel('ohio', period.place); }
   else if (ending && PERIODS[era].name === 'Cambrian') { onward.hidden = false; onward.textContent = 'Go on to the Ordovician'; onward.onclick = () => travel('ohio', period.place); }
   // Back out to the whole Earth.
   keep = store; let roamed = !!title;

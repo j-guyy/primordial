@@ -68,6 +68,8 @@ figure { margin: 14px 0 0; } figure svg { width: 100%; max-height: 260px; color:
   #touch > div:last-child { display: flex; gap: 12px; flex-wrap: wrap-reverse; justify-content: flex-end; max-width: 170px; } #touch button { width: 76px; height: 76px; border-radius: 50%; padding: 0; } #touch button.on, #touch button:active { background: rgb(150 105 40 / .75); border-color: var(--amber); }
   #stick { pointer-events: auto; touch-action: none; width: 124px; height: 124px; border-radius: 50%; border: 1px solid #ffffff44; background: rgb(6 22 22 / .35); display: grid; place-items: center; } #stick div { width: 50px; height: 50px; border-radius: 50%; background: #e9efe9aa; }
 }
+/* A phone held sideways: the hint goes between the stick and the buttons, clear of the arrow and of the animal. */
+@media (pointer: coarse) and (max-height: 560px) and (min-aspect-ratio: 1/1) { #tip { bottom: 14px; max-width: calc(100vw - 384px); font-size: 15px; padding: 6px 12px; } #effort { bottom: 100px; } }
 #stayon { margin-left: 8px; }
 #ending { position: fixed; inset: 0; pointer-events: none; visibility: hidden; } .ending #ending { visibility: visible; } #veil { position: absolute; inset: 0; background: #050403; opacity: 0; }
 .held #touch { opacity: 0; visibility: hidden; } .ending #tools, .ending #life, .ending .keys, .ending #effort, .ending #threat { opacity: 0; visibility: hidden; } .buried #hud, .found #hud, .found #title, .years #title, .buried #title { opacity: 0; visibility: hidden; }
