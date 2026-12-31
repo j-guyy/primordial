@@ -8,7 +8,8 @@ import type { Local } from '../world/community.ts';
 import type { Neighbours } from '../world/ohio.ts';
 import { SHUT, type Bug } from '../world/residents.ts';
 import type { Phase } from '../world/storm.ts';
-import { key, type Sea } from './chapter.ts';
+import { closest, key, type Sea } from './chapter.ts';
+import { LEAN } from '../core/controls.ts';
 import { Giant } from './giant.ts';
 import { Grazers, type Grazer } from './grazers.ts';
 import { Hangman } from './hangman.ts';
@@ -43,13 +44,15 @@ export class TreptocerasLife extends OhioLife {
   }
   get view() { const L = this.life.length, d = this.diver, scale = Math.pow(L / 7.2, 0.82) * 1.6; return { position: this.player.position, yaw: d.yaw, scale, steps: 0, weight: 0, digging: 0, swimming: clamp(d.jetted < 1 ? 1 - d.jetted : 0), foot: d.height < L * 0.5 ? scale * 0.18 : 0.05 }; }
 
+  override forage() { const d = this.diver, y = this.sea.terrain.height(d.x, d.z); return closest({ x: d.x, y, z: d.z }, [...this.burrows.list.filter((b) => b.state === 'out').map((b) => ({ x: b.wx, y, z: b.wz })), ...this.sea.community.small.bugs.filter((b) => b.act <= SHUT).map((b) => ({ x: b.x, y, z: b.z }))]); }
+
   begin(first = false): void {
     const { life, diver, sea } = this; life.restart(); this.drop(); this.taker = null; this.beaten = this.filling = this.act = 0; this.was = true; this.fresh = 0; sea.community.storm.end();
     let x = 0, z = 0, yaw = 0.5; const L = life.length;
     if (!first) for (let k = 0; k < 60; k++) { const a = Math.random() * 6.28, r = 40 + Math.random() * 600; x = diver.x + Math.cos(a) * r; z = diver.z + Math.sin(a) * r; yaw = Math.random() * 6.28; if (Math.hypot(x, z) < EDGE * 0.7 && !sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.wide + L * 0.3 + 4)) break; }
     diver.length = L; sea.terrain.follow(x, z); diver.place(x, z, yaw, L * 0.6 + 2); this.settle(); sea.controls.reset(yaw); sea.controls.pitch = 0.5;
-    this.burrows.offer({ x, z, length: L }, yaw); this.worm(x + Math.sin(yaw) * (6 + L), z + Math.cos(yaw) * (6 + L), 0.4); for (const s of this.scorpions) this.post(s, SCORPION[life.stage], yaw + Math.PI * (0.8 + Math.random() * 0.4), 6.5 * SCORPION[life.stage]);
-    this.aimed = this.prize = null; this.call(yaw + 2.2, L * 5 + 55); this.others.forEach((h, i) => { this.join(h, yaw + 0.8 + i * 2.4, 4 + i * 2); }); this.herd.settle(this.herd.grown, x, z, yaw - 0.9, 70 + L * 1.5, 37); this.herd.settle(this.herd.young, x, z, yaw + 1.2, 30 + L * 2, Math.max(1, YOUNG[life.stage])); this.closeCard();
+    this.burrows.offer({ x, z, length: L }, yaw); this.worm(x + Math.sin(yaw - LEAN) * (6 + L), z + Math.cos(yaw - LEAN) * (6 + L), 0.4); for (const s of this.scorpions) this.post(s, SCORPION[life.stage], yaw + Math.PI * (0.8 + Math.random() * 0.4), 6.5 * SCORPION[life.stage]);
+    this.aimed = this.prize = null; this.call(yaw + 2.2, L * 5 + 55); this.others.forEach((h, i) => { this.join(h, yaw + 0.8 + i * 2.4, 4 + i * 2); }); this.herd.settle(this.herd.grown, x, z, yaw - 0.9, 70 + L * 1.5, 37); this.herd.settle(this.herd.young, x, z, yaw + 1.2, 30 + L * 2, Math.max(1, YOUNG[life.stage])); this.glance(); this.closeCard();
   }
   leave(): void { super.leave(); this.drop(); }
   /** The camera looks at the head, and lower still when the floor is far below, so that what lies under it stays in the picture, and on a phone held upright above the buttons. */

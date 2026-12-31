@@ -43,7 +43,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
     const { life, player, sea } = this; life.restart(); this.air.level = 1; this.closed = 0; this.finish = -1; let x = -4, z = 6, yaw = 0.8;
     if (!first) for (let k = 0; k < 60; k++) { const a = Math.random() * 6.28, r = 40 + Math.random() * 900; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + life.length)) break; }
     player.size = life.length / this.full; sea.terrain.follow(x, z); player.place(x, z, yaw, this.start); this.last.copy(player.position); sea.controls.reset(yaw); this.far(); const floor = (a: number, b: number) => sea.terrain.height(a, b);
-    for (const h of this.hunters) { this.drop(h); h.mind.begin(x, z, this.roam.far * 0.85, floor); } sea.community.storm.end(); sea.community.stale.clear(); sea.community.gather(x, z, this.roam.near, this.roam.far); this.settle(x, z); this.closeCard();
+    for (const h of this.hunters) { this.drop(h); h.mind.begin(x, z, this.roam.far * 0.85, floor); } sea.community.storm.end(); sea.community.stale.clear(); sea.community.gather(x, z, this.roam.near, this.roam.far); this.settle(x, z); this.face(); this.closeCard();
   }
   protected abstract settle(x: number, z: number): void;
   private far(): void { const s = this.view.scale; this.roam.far = 105 + s * 62; this.roam.near = 6 + this.life.length * 0.9; }
@@ -64,7 +64,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
     if (playing && alive) {
       if (stale > 0.35 && this.once('stale')) hud.tip('This dark water has no oxygen in it. The surge let it out of the mud. Swim up or out of it.', 6);
       if (this.air.level < 0.45 && this.air.falling && this.once('air')) hud.tip('You are running out of oxygen. Rise into clear water to breathe.', 5); if (this.air.level > 0.95) this.told.delete('air');
-      if (cover && this.once('cover')) hud.tip('Among these threads of bacteria a hunter loses sight of you, as long as you hardly move.', 5);
+      if (cover && life.eaten > 0 && this.once('cover')) hud.tip('Among these threads of bacteria a hunter loses sight of you, as long as you hardly move.', 5);
     }
     this.hunt(dt, playing, floor); this.act(dt, playing); this.last.copy(p); this.show(dt, playing, cover, stale, tumble);
     if (this.finish > 0 && (this.finish -= dt) <= 0 && life.alive) this.adult();
@@ -93,7 +93,8 @@ export abstract class TinyLife extends Chapter<Shallows> {
   private hunt(dt: number, playing: boolean, _floor: number): void {
     const { life, sea, player } = this, { hud, journal, sound } = sea, p = player.position, v = { x: (p.x - this.last.x) / Math.max(dt, 1e-3), z: (p.z - this.last.z) / Math.max(dt, 1e-3) }, ground = (a: number, b: number) => sea.terrain.height(a, b); let level = 0, angle = 0;
     for (const h of this.hunters) {
-      const wanted = playing && !sea.calm && life.alive && life.grace <= 0 && hunts(h.id, life.length) && h.full <= 0 && !h.meal && this.closed < 0.6 && sea.community.storm.push < 0.3 && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam'), m = h.mind, before = m.mood, gone = m.escaped; if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.5) this.drop(h), m.begin(p.x, p.z, this.roam.far * 1.1, ground);
+      if (h.full < -30) h.keen = true; // nobody else about
+      const wanted = h.keen && playing && !sea.calm && life.alive && life.grace <= 0 && hunts(h.id, life.length) && h.full <= 0 && !h.meal && this.closed < 0.6 && sea.community.storm.push < 0.3 && !this.hunters.some((o) => o !== h && !o.after && o.mind.mood !== 'roam'), m = h.mind, before = m.mood, gone = m.escaped; if (Math.hypot(m.x - p.x, m.z - p.z) > this.roam.far * 1.5) this.drop(h), m.begin(p.x, p.z, this.roam.far * 1.1, ground);
       // Hungry, it takes whoever is in reach. The player comes first, and somebody else once the player has hidden or got away.
       h.full -= dt; if (h.meal) this.chew(dt, h); if (m.mood === 'roam') { h.after = null; const d = Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z); if (m.ready && h.full <= (h.keen && wanted && !this.hidden ? -PATIENCE : 0) && !h.meal && sea.community.storm.push < 0.3 && (!h.keen || !wanted || this.hidden || d > m.how.sight)) h.after = sea.community.small.quarry(...this.range(h), m, m.how.sight * 0.8); }
       const t = h.after, got = m.update(dt, t ? { x: t.x, y: t.y, z: t.z, vx: Math.sin(t.yaw) * t.speed, vz: Math.cos(t.yaw) * t.speed, length: t.length, speed: 14, hidden: false, wanted: t.gone <= 0 && !t.held } : { x: p.x, y: p.y, z: p.z, vx: clamp(v.x, -60, 60), vz: clamp(v.z, -60, 60), length: life.length, speed: player.speed + player.burst, hidden: this.hidden, wanted }, ground, Math.min(this.roam.far * 0.6, HUNTERS[h.id].sight * 1.9));
@@ -103,7 +104,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
       }
       if (m.level > level) { level = m.level; angle = Math.atan2(m.x - p.x, m.z - p.z); }
       // One hunt at a time, and a while to feed in between.
-      if (m.escaped > gone) { h.keen = got; if (!got) h.full = Math.min(h.full, 0); for (const o of this.hunters) o.mind.spare(18); } // it swims off, and looks for somebody else
+      if (m.escaped > gone) { h.keen = got; if (!got) h.full = 0; for (const o of this.hunters) o.mind.spare(18); } // it swims off, and looks for somebody else
       if (!playing) continue;
       if (before === 'roam' && m.mood === 'notice') { sound.cue('danger'); journal.learn(h.id, 1); hud.tip(h.id === 'shadow' ? 'A long shadow has stopped above you. Get down into the fluff and lie still, or dart aside when it comes.' : `You are being watched by ${NAMES[h.id]}. It darts straight and cannot turn: dart sideways at the last moment, or lie still in the fluff.`, 5); }
       if (m.escaped > gone && !got && life.alive) journal.learn(h.id, 2);

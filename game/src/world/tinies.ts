@@ -68,6 +68,8 @@ export class Tinies {
     this.list.forEach((t, n) => {
       const s = SPECIES[t.kind], i = seen[t.kind]++, d = Math.hypot(t.x - me.x, t.z - me.z), idle = this.crowded(i, t.kind); if (t.held) return;
       if (t.gone > 0) { t.gone -= dt; if (t.gone <= 0) this.put(t, me.x, me.z, far * 0.9, far * 1.05); } else if (d > far * 1.15) this.put(t, me.x, me.z, Math.max(near, far * 0.9), far * 1.08);
+      // Those left out are out of reach as well, so that nothing hunts or points at an animal that is not drawn.
+      if (idle) t.y = -999; else if (t.y < -900) this.put(t, me.x, me.z, far * 0.9, far * 1.05);
       if (t.gone > 0 || idle) { this.flocks[t.kind].set(i, t, 0, 0, 0, 0, 0); return; }
       // Fright: something quick and close. The rest is a slow wander.
       for (const e of dangers) { if (e.speed < 1 && e.reach < 1) continue; const D = Math.hypot(t.x - e.x, t.y - e.y, t.z - e.z); if (D < (e.reach + t.length * 0.4) * (e.speed > 50 ? 1 : t.need.nerve) && t.fear < 0.4) { t.fear = 1; t.goal = Math.atan2(t.x - e.x, t.z - e.z) + (this.rand() - 0.5) * 0.8; t.timer = Math.min(t.timer, 0.08); } }

@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Chapter, key, NUMB, STING, type Sea } from './chapter.ts';
+import { Chapter, closest, key, NUMB, STING, type Sea } from './chapter.ts';
 import { Crowd, type Neighbour } from './crowd.ts';
 import { ANOMALOCARIS_STAGES, Life, type Saved } from './life.ts';
 import { inGrasp } from './raptor.ts';
@@ -42,8 +42,9 @@ export class AnomalocarisLife extends Chapter {
     const { life, player, sea } = this; life.restart(); this.held = null; this.stung = 0; this.snap = 0;
     let x = 0, z = 0, yaw = 0.6; if (!first) { const a = Math.random() * 6.28, r = Math.random() * 450; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; }
     player.size = life.length / FULL; sea.terrain.follow(x, z); player.place(x, z, yaw, 12); sea.controls.reset(yaw);
-    for (let g = 0; g < 4; g++) this.shoal.settle(g, x, z, g ? 60 : 32, g ? 170 : 42, this.prey); for (const n of this.crowd.list) this.crowd.settle(n, x, z, 32, 130, EDGE); sea.community.gather(x, z, 30, 135, this.roam.edge); this.closeCard();
+    for (let g = 0; g < 4; g++) this.shoal.settle(g, x, z, g ? 60 : 32, g ? 170 : 42, this.prey); for (const n of this.crowd.list) this.crowd.settle(n, x, z, 32, 130, EDGE); sea.community.gather(x, z, 30, 135, this.roam.edge); this.face(); this.closeCard();
   }
+  override forage() { return closest(this.player.position, this.shoal.list.filter((f) => f.alive)); }
 
   update(dt: number): void {
     const { life, player, sea, body } = this, { controls, journal } = sea, playing = controls.enabled, alive = life.alive, input = controls.read(), action = alive && controls.holding('KeyF', 'moult');

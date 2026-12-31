@@ -15,8 +15,8 @@ export const PATIENCE = 40, OFF = 45;
 export class Appetite<T extends { x: number; z: number; length: number }> {
   /** Whom it is after, if that is not the player. */ after: T | null = null; /** What it is eating, and for how much longer. */ meal: T | null = null; eat = 0;
   /** Seconds until it is hungry again. */ full: number; /** True from when it turns to another animal until it roams again, also if that one is gone by then. */ other = false; caught = 0;
-  /** Whether its mind is on the player. */ keen = true; private off = 0; private was = 'roam'; private went = false; private look = 0; private rand: () => number;
-  constructor(rand: () => number = Math.random) { this.rand = rand; this.full = rand() * 10; }
+  /** Whether its mind is on the player. */ keen = true; private off = 0; private was = 'roam'; private went = 0; private look = 0; private rand: () => number;
+  constructor(rand: () => number = Math.random) { this.rand = rand; this.full = rand() * 4; }
   /** The player has hidden or got away, so it looks for something else. */
   turn(): void { this.keen = false; this.off = OFF; this.full = 0; }
   /** Lets go of everything, as when it is put down somewhere else. Returns what it was eating. */
@@ -28,11 +28,11 @@ export class Appetite<T extends { x: number; z: number; length: number }> {
     if (!this.other && !this.meal && mind.mood === 'rest' && (this.was === 'chase' || this.was === 'search')) this.turn(); this.was = mind.mood;
     if (this.after && !there(this.after)) this.after = null;
     if (this.after && mind.mood === 'rest') { this.after = null; this.keen ||= this.rand() < 0.5; this.full = Math.max(this.full, 3 + this.rand() * 5); } // it gave up on that one
-    if (this.full > 0) this.went = false;
+    this.went = this.full > 0 ? 0 : this.went - dt;
     if (mind.mood === 'roam') {
       const drawn = this.keen && player.wanted && !player.hidden;
-      // With its mind on the player it comes that way, but not straight at it.
-      if (drawn && this.full <= 0 && !this.went && !this.meal && Math.hypot(player.x - self.x, player.z - self.z) < SCENT * 3) { this.went = true; const a = this.rand() * 6.283, r = 6 + this.rand() * 10; mind.seek(player.x + Math.cos(a) * r, player.z + Math.sin(a) * r); }
+      // With its mind on the player it comes that way, but not straight at it, and tries again if it went past.
+      if (drawn && this.full <= 0 && this.went <= 0 && !this.meal && Math.hypot(player.x - self.x, player.z - self.z) < SCENT * 3) { this.went = 14; const a = this.rand() * 6.283, r = 6 + this.rand() * 10; mind.seek(player.x + Math.cos(a) * r, player.z + Math.sin(a) * r); }
       if (this.look <= 0) {
         this.look = 0.5; this.after = null; const sees = drawn && Math.hypot(player.x - self.x, player.z - self.z) < noticeRange(player);
         if (this.full <= (drawn ? -PATIENCE : 0) && !this.meal && !sees) this.after = find();
@@ -43,7 +43,7 @@ export class Appetite<T extends { x: number; z: number; length: number }> {
     return this.other || this.meal || this.full > 0 ? { ...player, wanted: false } : player;
   }
   /** It comes to have a look at the player, and leaves the others alone meanwhile. */
-  lure(mind: Hunter, x: number, z: number): void { if (this.meal || !this.keen || mind.mood !== 'roam') return; this.after = null; this.other = false; this.went = true; this.full = 0; mind.seek(x, z); }
+  lure(mind: Hunter, x: number, z: number): void { if (this.meal || !this.keen || mind.mood !== 'roam') return; this.after = null; this.other = false; this.went = 14; this.full = 0; mind.seek(x, z); }
   /** Its bite closed on the one it was after. */
   bite(mind: Hunter): T | null { const t = this.after; if (!t) return null; this.meal = t; this.after = null; this.eat = 4.5; this.caught++; mind.feed(5); return t; }
   /** The prey has shut itself up, and it finds no way in. */

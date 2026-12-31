@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import type { Sea } from './chapter.ts';
+import { closest, type Sea } from './chapter.ts';
 import { DeltaLife } from './delta-life.ts';
 import { dimness, HAIKOUICHTHYS_STAGES } from './delta.ts';
 import { Life, type Saved } from './life.ts';
@@ -20,6 +20,7 @@ export class HaikouichthysLife extends DeltaLife {
     this.food = new Motes(sea.terrain, { count: 17, each: 80, wide: [3.6, 6.4], high: [4, 15], flat: 0.6, speck: 0.17, tint: [0.62, 0.52, 0.2], near: 22, far: 96 }, 690); this.root.add(this.food.sprite); this.begin(true);
   }
   protected override get start(): number { return 7; }
+  override forage() { const p = this.player.position; return closest(p, this.food.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y: p.y, z: c.z }))); }
   protected settle(x: number, z: number): void { this.food.scatter(x, z); this.part = 0; }
   protected override renewed(): void { const p = this.player.position; this.food.bloom(Array.from({ length: 9 }, (_, i) => ({ x: Math.min(p.x, -40) + Math.cos(i * 0.7) * (16 + i * 7), z: p.z + Math.sin(i * 0.7) * (16 + i * 7) })), p); }
   protected steer(): Steer { const c = this.sea.controls, i = c.read(); return { x: i.x, z: i.z, up: (i.swim ? 1 : 0) - (i.dig ? 1 : 0), dash: c.dash }; }
