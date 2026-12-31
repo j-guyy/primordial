@@ -66,7 +66,7 @@ export class Drifts {
   /** The closest ribbon that still has something on it, and its nearer end, where a glide should start. */
   start(p: { x: number; z: number }): Crumb | null { let best: Crumb | null = null, far = Infinity; for (const d of this.list) { const c = d.crumbs.filter((o) => o.here); if (c.length < 2) continue; for (const e of [c[0], c[c.length - 1]]) { const k = Math.hypot(e.x - p.x, e.z - p.z); if (k < far) { far = k; best = e; } } } return best; }
   /** Sucks up whatever lies under the mouth. */
-  sip(m: { x: number; z: number }, reach: number): Sip | null { for (const d of this.list) { const hit = d.crumbs.filter((c) => c.here && Math.hypot(c.x - m.x, c.z - m.z) < reach); if (!hit.length) continue; for (const c of hit) c.here = false; d.run += hit.length; const over = !d.crumbs.some((c) => c.here); return { taken: hit.length, clean: over && d.run >= this.lay.many - 1, run: d.run }; } return null; }
+  sip(m: { x: number; z: number }, reach: number): Sip | null { for (const d of this.list) { const hit = d.crumbs.filter((c) => c.here && Math.hypot(c.x - m.x, c.z - m.z) < reach); if (!hit.length) continue; for (const c of hit) c.here = false; d.run += hit.length; const over = !d.crumbs.some((c) => c.here); return { taken: hit.length, clean: over && d.run >= this.lay.many - 2, run: d.run }; } return null; }
   /** Somebody else takes a bit. */
   steal(p: { x: number; z: number }, reach: number): boolean { for (const d of this.list) for (const c of d.crumbs) if (c.here && Math.hypot(c.x - p.x, c.z - p.z) < reach) { c.here = false; return true; } return false; }
   /** A beat of the tail blows away what lies here. Returns how many bits. */

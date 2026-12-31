@@ -10,7 +10,7 @@ import { Follow } from '../core/motion.ts';
 import { bearing, Helm } from './helm.ts';
 
 export interface Fish { id: string; /** In somebody's mouth, who says where it is. */ held: boolean; /** Its own hunger, for a kind that hunts. */ need: Need | null; x: number; y: number; z: number; yaw: number; pitch: number; speed: number; length: number; phase: number; group: number; alive: boolean; dart: number; tired: number; veer: number; wait: number; panic: number; flee: number; helm: Helm; /** The spot among the others that it is on its way to, seen from the middle of the group, and for how much longer. */ spot: { x: number; z: number; left: number }; /** The sponge it hides behind. */ nook: Obstacle | null; /** How far its tail is bent for a flick. */ flick: Follow }
-export interface Danger { x: number; y: number; z: number; speed: number; reach: number }
+export interface Danger { x: number; y: number; z: number; speed: number; reach: number; /** The player's own kind, which swims with it instead of fleeing from it. */ kin?: string }
 
 /** Is this point down among the stems of a sponge, where a big hunter cannot follow? */
 export function sheltered(rocks: Obstacle[], x: number, y: number, z: number, room = 3.2): boolean {

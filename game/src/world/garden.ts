@@ -87,7 +87,7 @@ export function brushweed(k: Kit, seed: number): Kit {
 /** Where the player is, and how wide a berth soft things give it. */
 const passing = { eye: uniform(new THREE.Vector3()), at: uniform(new THREE.Vector3(0, -1e4, 0)), wide: uniform(2) };
 /** Living and rooted. `give` is how easily it bends, 0 for stone. `mud` is the colour of what settles on it. */
-export function rooted(mud: [number, number, number], give = 1, span = 9, net = false): THREE.MeshStandardNodeMaterial {
+export function rooted(mud: [number, number, number], give = 1, span = 9, net = false, thin = false): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.7, side: THREE.DoubleSide }), tint = (attribute('tint', 'vec4') as any).xyz, grow = attribute('grow', 'float') as any, own = grow.mul(917.31).fract(), g3 = positionGeometry as any, h = (positionGeometry as any).y.max(0), foot = smoothstep(0.12, -0.02, (positionGeometry as any).y) as any;
   // A tone of its own for each, taken from its size, which stays with it however the list is drawn.
   const place = positionWorld as any, grain = texture(mudTexture(256), place.xz.add(place.y.mul(0.8)).div(span * 0.45)) as any, paint = tint.mul(grain.a.mul(0.85).add(0.52)).mul(hollow(grain.b, 0.9)).mul(mix(vec3(0.72, 0.8, 0.78), vec3(1.22, 1.12, 1.02), own)), c = settled(paint, mud, 0.45, span, foot) as any; m.colorNode = vec4(c, 1); m.emissiveNode = c.mul(float(1).sub((normalView as any).dot(positionViewDirection).abs()).mul(0.16).add(0.04));
@@ -96,7 +96,8 @@ export function rooted(mud: [number, number, number], give = 1, span = 9, net = 
   const edge = m.userData.edge = uniform(1e6), rise = (p: any) => vec3(p.x, p.y.sub(grow.mul(1.2).mul(smoothstep((edge as any).mul(0.68), edge as any, p.xz.sub((passing.eye as any).xz).length()))), p.z) as any; m.positionNode = rise(positionLocal as any);
   if (give > 0) {
     const p = positionLocal as any, high = h.mul(grow), at = passing.at as any, W = passing.wide as any, off = p.xz.sub(at.xz), far = off.length().max(0.01), press = smoothstep(W.mul(1.5), W.mul(0.35), far).mul(smoothstep(W.mul(2), W.mul(0.8), at.y.sub(p.y))).mul(give), k = own.mul(6.28), slow = sin(time.mul(0.85).add(k).add(p.x.mul(0.05))).mul(0.06).add(sin(time.mul(1.37).add(k.mul(3))).mul(0.03)), bend = high.mul(h.clamp(0, 1)).mul(give);
-    const out = off.div(far).mul(press).mul(high.min(W)); m.positionNode = rise(p).add((vec3 as any)(out.x.add(slow.mul(bend)), press.mul(high).mul(-0.42), out.y.add(slow.mul(0.7).mul(bend))));
+    const out = off.div(far).mul(press).mul(high.min(W)).mul(thin ? smoothstep(0, W.mul(0.5), far) : 1); // both sides of a thin thread have to go the same way, or it is torn into a sheet
+    m.positionNode = rise(p).add((vec3 as any)(out.x.add(slow.mul(bend)), press.mul(high).mul(-0.42), out.y.add(slow.mul(0.7).mul(bend))));
   }
   return m;
 }
@@ -127,7 +128,7 @@ export class Garden {
 
 /** The ones with a page of their own, for the turntable. */
 export const ON_SHOW: Record<string, { make: (k: Kit, seed: number) => Kit; size: number; set: [number, number, number][] }> = {
-  sinocylindra: { make: threadweed, size: 4.2, set: [[0, 0, 5.6], [-2.2, -1.2, 4], [1.9, -1.6, 4.4]] }, dictyophycus: { make: netweed, size: 3.8, set: [[0, 0, 5]] }, cyclocrinites: { make: ballweed, size: 3.6, set: [[0, 0, 4.6]] },
+  iowathreads: { make: threadweed, size: 4.2, set: [[0, 0, 5.6], [2.1, -1.3, 4.6], [-1.8, -1.6, 3.8]] }, sinocylindra: { make: threadweed, size: 4.2, set: [[0, 0, 5.6], [-2.2, -1.2, 4], [1.9, -1.6, 4.4]] }, dictyophycus: { make: netweed, size: 3.8, set: [[0, 0, 5]] }, cyclocrinites: { make: ballweed, size: 3.6, set: [[0, 0, 4.6]] },
   takakkawia: { make: finsponge, size: 3.8, set: [[0, 0, 5], [1.9, -1.2, 3.8]] }, chancelloria: { make: (k, s) => thornbag(k, s, 0.1, 0.075), size: 3.8, set: [[0, 0, 6]] }, allonnia: { make: (k, s) => thornbag(k, s, 0.115, 0.022), size: 3.8, set: [[0, 0, 6], [2, -1.4, 4.4]] },
   chinachoia: { make: needledisc, size: 3.8, set: [[0, 0, 6]] }, tetradium: { make: tubebush, size: 3.8, set: [[0, 0, 4.6]] }, stromatocerium: { make: sheetmound, size: 4, set: [[0, 0, 4]] },
   kuanticrinoid: { make: stalklily, size: 4.4, set: [[0, 0, 7.4], [2, -1.6, 5.4]] }, medusaegraptus: { make: brushweed, size: 4.2, set: [[0, 0, 6]] },

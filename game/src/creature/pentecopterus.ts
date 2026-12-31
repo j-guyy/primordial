@@ -27,7 +27,7 @@ const ARMS: Arm[] = [
   { hip: [0.019, 0.7], hidden: [0.064, 0.068], long: [0.022, 0.029, 0.031, 0.029, 0.042], thick: [0.0125, 0.0115, 0.0082, 0.0068, 0.0052], side: [0.012, 0.088, 0.034, 0.036, 0], below: [0.013, 0.015, 0.014, 0.012, 0], rake: 1, small: { long: 0.021, thick: 0.0085 } },
   { hip: [0.034, 0.55], hidden: [0.088, 0.094], long: [0.027, 0.024, 0.031, 0.031, 0.03, 0.028], thick: [0.0152, 0.0138, 0.0112, 0.0098, 0.0064, 0.0045], side: [0.02, 0.046, 0.066, 0.086, 0, 0], below: [0.005, 0.005, 0.005, 0.004, 0, 0], rake: -1, small: { long: 0.023, thick: 0.009 } },
 ];
-interface Grasp { side: 1 | -1; pair: number; first: number; joints: number }
+export interface Grasp { side: 1 | -1; pair: number; first: number; joints: number }
 
 function whole(): { build: Build; places: Places; arms: Grasp[] } {
   const body = scorpion(pentecopterus), arms: Grasp[] = [];
@@ -58,7 +58,7 @@ const READY: Hold = [{ out: 0.24, nods: [-0.02, -0.4, 0, 0.26, 0.3, 0.3] }, { ou
 
 /** One living Pentecopterus. `reach` throws the grasping limbs forwards, `grip` shuts them round what they caught, `feed` passes food back to the mouth. */
 export class PentecopterusBody extends ScorpionBody {
-  private arms: Grasp[]; private out = 0; private shut = 0; private eat = 0; private up = 0; private time = Math.random() * 20;
+  readonly arms: Grasp[]; private out = 0; private shut = 0; private eat = 0; private up = 0; private time = Math.random() * 20;
   constructor(shape: Shape, places: Places, arms: Grasp[]) { super(pentecopterus, shape, places); this.arms = arms; this.grip = 0; }
   /** It stands taller than the lagoon's sea scorpions, to keep its long spines off the mud. */ override get ride(): number { return 0.076; }
   override get limbs(): number[] { return [...super.limbs, ...this.arms.map((a) => a.first + a.joints)]; }
