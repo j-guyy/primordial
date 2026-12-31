@@ -162,12 +162,12 @@ export class DunyuLife extends Chapter<BayCompany> {
     if (l.stage < 2 && (l.stage ? this.lean > 14 : l.eaten < 7 || this.lean > 9)) {
       const slow = q.speed < FINS.cruise * Math.sqrt(q.size) * 0.3;
       if (d > 30 + l.length * 2) return `${go} to beat your tail, and make for the golden ribbon on the mud.`; if (slow && !q.beating) return `Too slow to feed. ${go} for a few beats, then glide on.`;
-      if (q.beating && slow) return 'Get up some speed first.'; if (q.beating) return `Now ${stop} and glide along the ribbon.${q.low ? '' : ` Sink with ${key('E', this.buttons.dig)}.`}`; if (!q.low) return `Sink with ${key('E', this.buttons.dig)}: your mouth has to pass right over the food.`;
+      if (q.beating && slow) return 'Get up some speed first.'; if (q.beating) return `Now ${stop} and glide along the ribbon.${q.low ? '' : ` Go down with ${key('E', this.buttons.dig)}.`}`; if (!q.low) return `Go down with ${key('E', this.buttons.dig)}: your mouth has to pass right over the food.`;
       return touch ? 'Hold still and glide. The stick steers to the left and right.' : 'Hold still and glide. <b>A</b> and <b>D</b> steer.';
     }
     if (l.wound > 0 && l.stage < 2) return `You are hurt. Every bite of food helps it heal. If something comes again, lie flat with ${key('E', this.buttons.dig)}.`;
     if (l.stage === 0 && l.eaten < 20) return 'Clear a whole ribbon in a single glide, and it counts for three more.';
-    if (l.stage === 2 && this.stop && !this.kin.some((k) => k.along) && deep(q.position.x, q.position.z) < 0.1) return `Follow the arrow across the channel. ${go} until you are fast, then sink with ${key('E', this.buttons.dig)} and coast.`; return '';
+    if (l.stage === 2 && this.stop && !this.kin.some((k) => k.along) && deep(q.position.x, q.position.z) < 0.1) return `Follow the arrow across the channel. ${go} until you are fast, then dive with ${key('E', this.buttons.dig)} and coast.`; return '';
   }
   private show(dt: number, playing: boolean): void {
     const { life, player, sea: { hud } } = this, hid = life.alive && player.buried, label = $('energy').firstChild!; if (label.nodeValue !== 'Noise') label.nodeValue = 'Noise'; const loud = this.noise; hud.text('stage', `${life.now.name}, ${life.length < 10 ? life.length.toFixed(1) : life.length.toFixed(0)} cm`); hud.bar('growth', life.adult ? life.goal : clamp((life.food + (life.stage < 2 ? this.part : 0)) / life.now.food)); hud.flag('growbar', 'ready', false); hud.flag('energy', 'show', playing && life.stage > 0 && !life.adult); hud.flag('energy', 'low', loud > 0.75); hud.bar('fuel', loud); hud.flag('moult', 'show', false);
