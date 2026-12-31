@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraPosition, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, time, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { If, Fn, attribute, cameraPosition, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, time, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { Eased, Follow } from '../core/motion.ts';
 import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import { bertie, type BertieId, type Kind, type Living } from '../creature/bertie.ts';
@@ -23,7 +23,7 @@ import type { Floor, Terrain } from './terrain.ts';
 import { Kit } from '../creature/kit.ts';
 import { beds, brushweed, Garden, rooted, shaped } from './garden.ts';
 import { maskTexture, mudTexture, rippleTexture } from './textures.ts';
-import { crackTexture, sheet, tide } from './flats.ts';
+import { crackTexture, sheet, clear, tide } from './flats.ts';
 import { air, waterColor, type Climate } from './water.ts';
 import { mode } from '../game/mode.ts';
 
@@ -34,6 +34,8 @@ export const LAGOON_WATER: Climate = {
 };
 /** How white the salt lies on the shelf, 0 to 1, for the floor and the mounds. */
 const crust = uniform(0);
+/** The cracks are only looked up while the lens is out of the water, as nobody else sees dry mud. */
+const dryOnly = (look: () => any): any => (Fn(() => { const o = vec4(1, 0.5, 0.5, 0.5).toVar(); If(air.greaterThan(0.5), () => { o.assign(look()); }); return o; }) as any)();
 /** Smooth lime mud with a thin film of microbes here and there. At noon a crust of salt grows on whatever lies shallow. */
 function limeMud(size: number): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial(), grain = mudTexture(size), mask = maskTexture(size), p = positionWorld.xz, a = texture(grain, p.div(9.3)), b = texture(grain, p.yx.div(41).add(0.37)), c = texture(grain, p.div(230).add(0.2)), big = texture(mask, p.div(520)), mid = texture(mask, p.yx.div(71).add(0.31)), fine = texture(grain, p.div(2.1).add(0.6));
@@ -42,9 +44,9 @@ function limeMud(size: number): THREE.MeshStandardNodeMaterial {
   const star = fine.a.mul(0.55).add(a.a.mul(0.3)).add(mid.g.mul(0.4)), salt = smoothstep(float(1.05).sub(crust.mul(0.95)), float(1.2).sub(crust.mul(0.95)), star).mul(smoothstep(-26, -8, positionWorld.y)).mul(crust.mul(6).min(1));
   const mudColour = mix(mix(lime, lime.mul(vec3(0.5, 0.6, 0.4)), film.mul(0.66)), lime.mul(vec3(0.5, 0.52, 0.5)), deep.mul(0.75));
   // Out of the water: plates of drying mud with cracks between them, and a dark, shining rim round everything wet.
-  const plates = texture(crackTexture(), p.div(47)) as any, high = positionWorld.y.sub(TOP), dry = smoothstep(0.35, 1.5, high.add(a.a.sub(0.5).mul(0.9)).add(mid.r.sub(0.5).mul(1.2))), small = texture(crackTexture(), p.yx.div(12.7).add(0.23)) as any, ragged = fine.a.sub(0.5).mul(0.09), hair = smoothstep(0.1, 0.02, small.r.add(ragged)).mul(dry).mul(smoothstep(0.4, 0.62, mid.g.add(plates.a.mul(0.35)))).mul(air), gap = smoothstep(0.115, 0.05, plates.r.add(ragged.mul(0.5))).mul(dry), curl = smoothstep(0.55, 0.14, plates.r).mul(dry).mul(gap.oneMinus()), wet = smoothstep(1.1, 0.1, positionWorld.y.sub(tide).add(a.a.sub(0.5).mul(0.5))).mul(air);
+  const plates = dryOnly(() => texture(crackTexture(), p.div(47))), high = positionWorld.y.sub(TOP), dry = smoothstep(0.35, 1.5, high.add(a.a.sub(0.5).mul(0.9)).add(mid.r.sub(0.5).mul(1.2))), small = dryOnly(() => texture(crackTexture(), p.yx.div(12.7).add(0.23))), ragged = fine.a.sub(0.5).mul(0.09), hair = smoothstep(0.1, 0.02, small.r.add(ragged)).mul(dry).mul(smoothstep(0.4, 0.62, mid.g.add(plates.a.mul(0.35)))).mul(air), gap = smoothstep(0.115, 0.05, plates.r.add(ragged.mul(0.5))).mul(dry), curl = smoothstep(0.55, 0.14, plates.r).mul(dry).mul(gap.oneMinus()), wet = smoothstep(1.1, 0.1, positionWorld.y.sub(tide).add(a.a.sub(0.5).mul(0.5))).mul(air);
   const shore = (c: any) => mix(mix(c, c.mul(plates.a.mul(0.3).add(1.05)).mul(curl.mul(0.16).add(1)), dry), (vec3 as any)(0.05, 0.044, 0.033), gap.mul(0.88).max(hair.mul(0.5))).mul(mix(float(1), float(0.5), wet));
-  m.colorNode = vec4(mix(mix(shore(mudColour), vec3(0.13, 0.125, 0.1), dug.mul(0.75)), vec3(0.6, 0.6, 0.57).mul(fine.a.mul(0.5).add(a.a.mul(0.35)).add(0.52)), salt.mul(0.86)), 1); m.roughnessNode = mix(mix(float(0.93), float(0.8), dug), float(0.42), salt.mul(0.8)).mul(mix(float(1), float(0.34), wet)); m.metalness = 0;
+  m.colorNode = vec4(mix(mix(shore(mudColour), vec3(0.13, 0.125, 0.1), dug.mul(0.75)), vec3(0.6, 0.6, 0.57).mul(fine.a.mul(0.5).add(a.a.mul(0.35)).add(0.52)), salt.mul(0.86)), 1); m.roughnessNode = mix(mix(float(0.93), float(0.8), dug), float(0.42), salt.mul(0.8)).mul(mix(float(1), float(0.42), wet.mul(smoothstep(-0.1, 0.06, positionWorld.y.sub(tide))))); m.metalness = 0;
   const bump = a.xy.sub(0.5).mul(0.7).add(b.xy.sub(0.5).yx.mul(0.75)).add(c.xy.sub(0.5).mul(0.6)).add(fine.xy.sub(0.5).mul(salt.mul(1.7).add(0.2).add(dry.mul(0.35)))).add((small.gb as any).sub(0.5).mul(1.1).mul(hair)).add((plates.gb as any).sub(0.5).mul(-1.5).mul(curl)).add((plates.gb as any).sub(0.5).mul(2.2).mul(gap)); m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
 }
 export const LAGOON_FLOOR: Floor = { size: 300, cells: 500, deep: 1, heap: 0.5, height: bed, material: limeMud, span: 4200, coarse: 21 };
@@ -238,6 +240,6 @@ export function buildBertie(terrain: Terrain, density: number, size: number): { 
   garden.add([1, 2, 3].map((s) => shaped(brushweed(new Kit(low ? 0.5 : 1), s))), rooted([0.42, 0.4, 0.3], 1, 12), low ? 108 : 220, weeds, { id: 'medusaegraptus', shadow: !low }); group.add(garden.group);
   const lid = surface(size), top_ = sheet(size); group.add(lid, top_); const company = new LagoonCompany(terrain, solids, lagoon, low), S = company.storm; let sunk = 0;
   return { group, obstacles, solids, company, garden,
-    update(eye, me) { company.scale = me.scale; garden.update(eye, me, clamp(170 + 80 * me.scale, 190, 420)); const top = company.level; lid.position.set(me.position.x, top, me.position.z); top_.position.copy(lid.position); tide.value = top; if (company.open) { const up = eye.y > top; if (Math.abs(eye.y - top) < 0.12) eye.y = top + (up ? 0.12 : -0.12); air.value = up ? 1 : 0; } else air.value = 0; lid.visible = air.value < 0.5; top_.visible = !lid.visible; if (!company.open) { const floor = bed(eye.x, eye.z); eye.y = Math.min(eye.y, Math.max(top - 4 - me.scale * 2, floor + (top - floor) * 0.72)); } if (Math.hypot(me.position.x, me.position.z) > 260 && me.position.z > 200) stems.forEach((s, i) => { if (Math.hypot(s.x - eye.x, s.z - eye.z) < 420) { s.update(1 / 60); green.troupe.show(i, s.pose); } }); sunk = basin(me.position.x, me.position.z); },
+    update(eye, me) { company.scale = me.scale; garden.update(eye, me, clamp(170 + 80 * me.scale, 190, 420)); const top = company.level; lid.position.set(me.position.x, top, me.position.z); top_.position.copy(lid.position); tide.value = top; clear.value = Math.max(1, eye.distanceTo(me.position)); if (company.open) { const up = eye.y > top; if (Math.abs(eye.y - top) < 0.12) eye.y = top + (up ? 0.12 : -0.12); air.value = up ? 1 : 0; } else air.value = 0; lid.visible = air.value < 0.5; top_.visible = !lid.visible; if (!company.open) { const floor = bed(eye.x, eye.z); eye.y = Math.min(eye.y, Math.max(top - 4 - me.scale * 2, floor + (top - floor) * 0.72)); } if (Math.hypot(me.position.x, me.position.z) > 260 && me.position.z > 200) stems.forEach((s, i) => { if (Math.hypot(s.x - eye.x, s.z - eye.z) < 420) { s.update(1 / 60); green.troupe.show(i, s.pose); } }); sunk = basin(me.position.x, me.position.z); },
     weather() { const D = company.day, m = clamp(S.murk * 1.5), night = D.night; return { murk: m * 0.88, dark: clamp(S.dark * 0.55 + night * 0.56 + sunk * 0.2 * (1 - night) + D.glow * 0.14), roar: S.roar * 0.55, x: S.x * S.push * 7, z: S.z * S.push * 7, warm: D.glow * 0.72 * (1 - night), fall: m * 1.5, overcast: Math.max(night * 0.9, D.glow * (company.open ? 0.1 : 0.45), sunk * 0.35), moon: night }; } };
 }

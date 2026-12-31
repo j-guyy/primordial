@@ -19,11 +19,12 @@ export function crackTexture(size = 512): THREE.DataTexture {
   }
   cracked = new THREE.DataTexture(out, size, size); cracked.wrapS = cracked.wrapT = THREE.RepeatWrapping; cracked.magFilter = THREE.LinearFilter; cracked.minFilter = THREE.LinearMipmapLinearFilter; cracked.generateMipmaps = true; cracked.anisotropy = 8; cracked.needsUpdate = true; return cracked;
 }
+/** How far away the player is from the lens. Up to there the surface is easy to look through, so that the player is never lost under it. */ export const clear = uniform(10);
 /** The surface of the water seen from above: sky on it where one looks along it, and the bottom through it where one looks down. */
 export function sheet(size: number): THREE.Mesh {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), net = rippleTexture(size), p = positionWorld.xz, way = positionWorld.sub(cameraPosition).normalize(), away = positionWorld.sub(cameraPosition).length();
   const a = (texture(net, p.div(19).add(vec2(time.mul(0.021), time.mul(0.013)))) as any).a, b = (texture(net, p.yx.div(13).add(vec2(time.mul(-0.017), time.mul(0.019)))) as any).a, wave = a.add(b).sub(0.5), down = way.y.negate().add(wave.mul(0.13).mul(smoothstep(900, 20, away))).clamp(0.0, 1), mirror = float(1).sub(down).pow(4).mul(0.93).add(0.05);
-  m.colorNode = vec4(mix((vec3 as any)(0.2, 0.24, 0.17), (waterColor(float(0.1).add(down.mul(0.9))) as any).mul(wave.mul(0.12).add(1)), mirror.div(mirror.add(0.13))) as any, 1); m.opacityNode = mirror.add(0.13).min(1) as any;
+  m.colorNode = vec4(mix((vec3 as any)(0.2, 0.24, 0.17), (waterColor(float(0.1).add(down.mul(0.9))) as any).mul(wave.mul(0.12).add(1)), mirror.div(mirror.add(0.13))) as any, 1); m.opacityNode = mirror.add(0.13).min(1).mul(mix(float(0.24), float(1), smoothstep(float(1.05), float(2.6), away.div(clear)))) as any;
   const s = new THREE.Mesh(new THREE.PlaneGeometry(3600, 3600).rotateX(-Math.PI / 2), m); s.frustumCulled = false; s.renderOrder = 1; s.visible = false; return s;
 }
 

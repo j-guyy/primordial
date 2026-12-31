@@ -47,7 +47,7 @@ export class AcutiramusLife extends Chapter<LagoonCompany> {
     const { life, player, sea } = this, C = sea.community; life.restart(); this.strike.stop(); this.drop(); this.flat = this.held = this.wrong = this.idle = 0; this.lifting = null; this.finish = -1; this.down = true; this.prepare(true);
     let at: { x: number; z: number }, yaw: number; const S = life.stage;
     if (S === 0) { [at, yaw] = this.lookout; } else if (S === 1) { const p = this.crowd; at = clearing(C.lagoon, p, -40, -250); yaw = Math.atan2(p.x - at.x, p.z - at.z); } else if (S === 2) { const f = this.field; at = clearing(C.lagoon, f, 30, -190); yaw = Math.atan2(f.x - at.x, f.z - at.z); } else { at = { x: -40, z: -190 }; yaw = S === 3 ? Math.atan2(HIGH.x - at.x, HIGH.z - at.z) : 0; }
-    sea.terrain.follow(at.x, at.z); player.size = life.now.length / FULL; player.place(at.x, at.z, yaw, FINS.keel * player.size); this.range(); C.scale = this.view.scale; C.gather(at.x, at.z, this.roam.near, this.roam.far, this.roam.edge); this.prepare(false); if (S === 0) this.grazers.gather(at, yaw); C.giant.full = S === 1 ? 26 : 34; this.body.place(at.x, player.position.y, at.z, yaw); this.quarry(); sea.controls.reset(yaw); sea.controls.pitch = 0.42; this.closeCard();
+    sea.terrain.follow(at.x, at.z); player.size = life.now.length / FULL; player.place(at.x, at.z, yaw, FINS.keel * player.size); this.range(); C.scale = this.view.scale; C.gather(at.x, at.z, this.roam.near, this.roam.far, this.roam.edge); this.prepare(false); if (S === 0) this.grazers.gather(at, yaw); C.giant.full = S === 1 ? 26 : 34; this.body.place(at.x, player.position.y, at.z, yaw); this.quarry(); sea.controls.reset(yaw); sea.controls.pitch = S ? 0.42 : 0.15; this.closeCard();
     void first; this.news(first ? 1 : 2.5);
   }
   /** Sets the hour and the crowd for its size. Before everybody is put in place, and once more after it. */
@@ -68,13 +68,15 @@ export class AcutiramusLife extends Chapter<LagoonCompany> {
   override forage(): Spot | null {
     const p = this.player.position, l = this.life; if (l.adult || l.ready || this.meal) return null; if (l.stage === 0) return closest(p, this.grazers.groups.map((g) => this.tall(g, 4))); if (l.stage === 1 || (l.stage === 3 && this.ebb.phase !== 'high')) return closest(p, this.pale.map((f) => this.tall(f))); return null;
   }
+  /** Where a young one was last seen running, for a few seconds. */ private stirred: { x: number; z: number; until: number } | null = null;
   override get errand(): Mark | null {
     const l = this.life, p = this.player.position, to = (s: { x: number; z: number }, label: string) => ({ x: s.x, y: this.ground(s.x, s.z), z: s.z, label }) as Mark; if (!l.alive || l.adult) return null;
-    if (l.ready) return this.home ? null : to({ x: clamp(p.x, -120, 120), z: -280 }, 'Deeper water'); if (l.stage === 2 && !this.hideout.list.length) return to(this.field, 'Empty skins'); if (l.stage === 3 && this.ebb.phase === 'high') return to(HIGH, 'The gathering'); if (l.stage === 1 && !this.pale.length && Math.hypot(this.crowd.x - p.x, this.crowd.z - p.z) > 150) return to(this.crowd, 'The crowd'); return null;
+    if (l.ready) return this.home ? null : to({ x: clamp(p.x, -120, 120), z: -280 }, 'Deeper water'); if (l.stage === 2 && !this.hideout.list.length) return to(this.field, 'Empty skins'); if (l.stage === 2 && this.stirred && this.felt < this.stirred.until) return to(this.stirred, 'Something moved'); if (l.stage === 3 && this.ebb.phase === 'high') return to(HIGH, 'The gathering'); if (l.stage === 1 && !this.pale.length && Math.hypot(this.crowd.x - p.x, this.crowd.z - p.z) > 150) return to(this.crowd, 'The crowd'); return null;
   }
   /** In the dark deep, where it can shed in peace. */ private get home(): boolean { const p = this.player.position; return basin(p.x, p.z) > 0.5; }
   private wayDown(): { way: number; label: string } | null { const p = this.player.position; if (this.life.stage !== 3 || !this.life.alive || this.home || this.ebb.low < 0.72) return null; return { way: Math.atan2(clamp(p.x, -120, 120) - p.x, -280 - p.z), label: 'Deeper water' }; }
 
+  private watch(): void { if (this.life.stage !== 2) { this.stirred = null; return; } const p = this.player.position, y = this.sea.community.young.find((o) => o.out && !o.gone && Math.hypot(o.x - p.x, o.z - p.z) < 260); if (y) this.stirred = { x: (y.to ?? y).x, z: (y.to ?? y).z, until: this.felt + 5 }; }
   private quarry(): void {
     const { life, player, sea } = this, C = sea.community, p = player.position, able = sea.controls.enabled && life.alive && !sea.calm && life.grace <= 0 && this.laid < 0;
     C.quarry = { x: p.x, y: p.y, z: p.z, length: life.length, open: able, here: life.alive && sea.controls.enabled, hidden: false, stir: this.flat > 0.5 ? -0.45 : clamp(player.speed / (this.cruise * 1.2)), under: null }; C.me = { x: p.x, z: p.z, length: life.length, shove: player.dashing };
@@ -97,7 +99,7 @@ export class AcutiramusLife extends Chapter<LagoonCompany> {
       else if (!player.dashing && life.stage && was > this.cruise * 0.9 && !player.blocked) player.speed = Math.max(player.speed, was * Math.exp(-(Math.hypot(want.x, want.z) > 0.1 ? 0.62 : 1.3) * dt)); else if (!life.stage && Math.hypot(want.x, want.z) < 0.1) player.speed = damp(player.speed, 0, 5, dt);
       if (aground && player.speed > 3 && Math.random() < dt * 9) C.puff(p.x + (Math.random() - 0.5) * L * 0.5, floor + 2, p.z + (Math.random() - 0.5) * L * 0.5, L * 0.12); this.shore(dt, level, L); this.stand(dt, able && !!i.swim, L);
     }
-    if (able) { this.time(dt); if (!life.ready) this.prey(dt); this.night(dt); this.tide(dt, depth, L); this.shed(dt); } this.eating(dt); this.quarry();
+    if (able) { this.time(dt); if (!life.ready) this.prey(dt); this.night(dt); this.watch(); this.tide(dt, depth, L); this.shed(dt); } this.eating(dt); this.quarry();
     this.haven = this.wayDown(); this.lower(level); this.goal = life.stage === 0 ? SHRIMP.replace(/<.?i>/g, '') : 'Soft one'; this.hunted(able); this.draw(dt); this.show(dt, playing); if (this.finish > 0 && (this.finish -= dt) <= 0 && life.alive) this.adult();
   }
   /** The lens stays under the surface, and looks along the mud when there is little water left. */

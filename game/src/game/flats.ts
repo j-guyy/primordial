@@ -104,7 +104,7 @@ export class Shoal {
 export interface Curl extends Spot { yaw: number; r: number; /** What is left of the damp, 0 to 1. */ damp: number }
 /** The last walk: at dawn, over the whole flat, to the one pool that is left. */
 export const TREK = { from: { x: -140, z: 756 }, to: LAST };
-export const CURLS: readonly [number, number][] = [[-72, 746], [-2, 772], [6, 726], [48, 784], [70, 722], [104, 772], [112, 812], [146, 762], [186, 744], [196, 806], [-60, 806]];
+export const CURLS: readonly [number, number][] = [[-72, 746], [-2, 772], [6, 726], [48, 784], [70, 722], [104, 772], [112, 812], [146, 762], [186, 744], [196, 806], [-86, 796]];
 export class Trek {
   t = 0; readonly curls: Curl[]; readonly kin: { x: number; z: number; yaw: number; length: number; next: number; rest: number; path: Spot[]; speed: number; home: boolean }[] = []; /** How long the sun takes to climb. */ static readonly RISES = 45; /** Walking in the open dries it this many times faster than resting on the mud. */ static readonly HARD = 4.2;
   constructor(rand: () => number = rng(31)) { this.curls = CURLS.map(([x, z]) => ({ x, z, yaw: rand() * 6.283, r: 5.2 + rand() * 1.2, damp: 1 })); for (let i = 0; i < 6; i++) { const north = i % 2, path = (north ? [0, 1, 3, 5, 9] : [0, 2, 4, 7, 8]).map((k) => this.curls[k]).map((c) => ({ x: c.x + (rand() - 0.5) * 7, z: c.z + (rand() - 0.5) * 7 })), a = rand() * 6.283; path.push({ x: LAST.x + Math.sin(a) * 13, z: LAST.z + Math.cos(a) * 13 }); this.kin.push({ x: TREK.from.x + 10 + rand() * 16, z: TREK.from.z - 14 + rand() * 28, yaw: 1.6, length: 3 + rand() * 0.9, next: 0, rest: i * 1.3, path, speed: 0, home: false }); } }

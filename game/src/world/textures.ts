@@ -15,7 +15,7 @@ function painted(kind: Surface, size: number): Promise<Uint8Array<ArrayBuffer>> 
 function surface(kind: Surface, size: number): THREE.DataTexture {
   const key = kind + size, old = made.get(key); if (old) return old;
   const t = new THREE.DataTexture(new Uint8Array(size * size * 4), size, size, THREE.RGBAFormat); made.set(key, t);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = size < 512 ? 2 : 8;
   waiting.push(painted(kind, size).then((data) => { t.image.data = data; t.needsUpdate = true; })); return t;
 }
 /** Wait for this before the first picture that uses a new texture. */
