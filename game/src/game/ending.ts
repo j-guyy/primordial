@@ -84,7 +84,7 @@ export class Ending {
   /** Between the fossil in the rock and the animal that turns above it. */
   private turn(real: boolean): void {
     this.fossil!.turn(real); const T = this.truth; if (!real) this.write({ ...this.last! }); else tellTruth(T!.fades, T!.lines, (id) => !this.album && this.knows(id));
-    $('found').scrollTop = 0; $('foundtext').querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+    $('foundtext').scrollTop = 0; $('foundtext').querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }
   /** What was real of this animal, and what falls away from its model. */
   private get truth(): { fades: string; lines: Truth[] } | undefined { return this.story.truth ? { fades: 'What fossils show stays solid. What we borrowed or made up fades, and leaves a dotted line.', lines: this.story.truth } : TRUTHS[this.last?.id ?? '']; }
