@@ -113,8 +113,8 @@ export class Blind {
     if (want.still) { me.speed = damp(me.speed, 0, 16, dt); if (i > 0 && apart(me, this.line[i - 1]) > GAP * 1.9) this.drop('left'); return; }
     if (i > 0) {
       // In the line the one ahead sets the way and the pace. Pushing to one side leans out, and pushing back lets go.
-      const ahead = this.line[i - 1], turn = wrapAngle(way - ahead.yaw), side = Math.sin(turn) * amount, off = amount > 0.5 ? Math.abs(turn) : 0; this.lean = damp(this.lean, off > 2.2 ? 0 : side * LEAN, 6, dt);
-      /* It leaves by turning back, or sideways when the giant is coming. */ this.away = off > (this.rake ? 1.15 : 2.2) ? this.away + dt : 0; if (this.away > 0.35) { this.away = this.lean = 0; this.drop('left'); return; }
+      const ahead = this.line[i - 1], turn = wrapAngle(way - me.yaw - wrapAngle(ahead.yaw - me.yaw) / 2), side = Math.sin(turn) * amount, off = amount > 0.5 ? Math.abs(turn) : 0; this.lean = damp(this.lean, off > 2.5 ? 0 : side * LEAN, 6, dt);
+      /* It leaves by turning back, or sideways when the giant is coming. */ this.away = off > (this.rake ? 1.15 : 2.5) ? this.away + dt : 0; if (this.away > 0.45) { this.away = this.lean = 0; this.drop('left'); return; }
       this.follow(me, ahead, dt); if (apart(me, ahead) > GAP * 2.6) this.drop('left'); return;
     }
     this.walk(me, dt, amount > 0.05 ? way : me.yaw, amount > 0.05 ? amount * (want.hurry ? HURRY : WALK) : 0, 3.6);
@@ -163,7 +163,7 @@ export class Blind {
     if (h.mood === 'roam') {
       // It walks round and closer until it feels feet. Only the two ends of a line stand out from the rest.
       go(this.roam, 4.2); if (h.clock < 0 || apart(h, this.roam) < 4) { h.clock = 9; const a = this.r() * 6.28, w = 12 + this.r() * 16; this.roam = { x: me.x + Math.sin(a) * w, z: me.z + Math.cos(a) * w }; if (d > 90) { const q = 60 / d; h.x = me.x + (h.x - me.x) * q; h.z = me.z + (h.z - me.z) * q; } }
-      if (h.off < 0 && !this.calm) { const ends = [this.line[0], this.line[this.line.length - 1]].filter(Boolean), ok = (m: Member) => m.speed > 0.5 && apart(h, m) < (9 + 13 * Math.min(1, m.speed / HURRY)) * (m === me ? mode.sight : 1); const heard = [...(i < 0 ? [me] : []), ...ends].filter(ok).sort((a, b) => apart(h, a) - apart(h, b))[0]; if (heard) { h.target = heard; h.mood = 'chase'; h.clock = 14; if (heard === me) { this.hunts++; this.onTell('chased'); } } }
+      if (h.off < 0 && !this.calm) { /* one danger at a time: what helps against one would be wrong for another */ const busy = !!this.rake || this.stale > 0.1, ends = [this.line[0], this.line[this.line.length - 1]].filter(Boolean), ok = (m: Member) => m.speed > 0.5 && apart(h, m) < (9 + 13 * Math.min(1, m.speed / HURRY)) * (m === me ? mode.sight : 1); const heard = [...(i < 0 ? [me] : []), ...ends].filter((m) => (m !== me || !busy) && ok(m)).sort((a, b) => apart(h, a) - apart(h, b))[0]; if (heard) { h.target = heard; h.mood = 'chase'; h.clock = 14; if (heard === me) { this.hunts++; this.onTell('chased'); } } }
     } else if (h.mood === 'chase') {
       const t = h.target!; if (t.speed > 0.35) h.last = { x: t.x, z: t.z }; go(h.last, /* the first time it comes slowly, so that there is time to read what to do */ t === me && this.hunts < 2 ? 4 : 6.7, 3); const gone = t.speed < 0.35 && (t === me || this.seed % 2 === 0);
       /* Whoever is felt from right beside it still gets a moment to stop. */ if (apart(h, t) < 2.9 && (!gone || t !== me) && (t !== me || h.clock < 14 - 0.7 * mode.warn)) { if (t === me) { this.caught++; this.drop('left'); this.onTell('caught'); leave(34 * mode.peace); } else { const n = this.line.indexOf(t); if (n >= 0) this.line.splice(n, 1); else this.strays = this.strays.filter((m) => m !== t); this.goal = null; h.mood = 'eat'; h.clock = 7; this.onTell('snatched'); } }

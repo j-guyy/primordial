@@ -13,7 +13,7 @@ import type { Phase } from '../world/storm.ts';
 import { veil } from '../world/water.ts';
 
 /** Food per meal, how far the breeding place is in half body lengths, how many follow at first, and how big the hunter is. */
-const MEAL = 5.2, JOURNEY = 330, FOLLOW = 11, HUNTER = 6.5, RAKER = 95, KIN = 27;
+const MEAL = 5.2, JOURNEY = 280, FOLLOW = 11, HUNTER = 6.5, RAKER = 95, KIN = 27;
 const FOOD = [1, 0.45, 0.08], SCRAP = [1, 0.8, 0.3], LINE = [0.16, 0.5, 1], NEST = [0.42, 0.1, 0.4], NTH = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];
 const PREF = 'primordial.clearview';
 const WARNS: Told[] = ['chased', 'rake', 'raked', 'caught', 'foul', 'choked'];
@@ -50,7 +50,7 @@ export class AmpyxLife extends FezouataLife {
     const { sea: { hud, sound, journal }, life } = this; if (!life.alive || !this.sea.controls.enabled) return; const say = (t: string, s = 4) => hud.tip(t, s), now = this.sim.time;
     if (w === 'crumb') { sound.cue('eat'); if (this.once('crumb')) say('That is it. Keep leaning out to the bright scraps on either side.', 4); return; }
     if (WARNS.includes(w)) this.urgent = now + 5; else if (now < this.urgent && !['gone', 'passed'].includes(w)) { if (w === 'joined' || w === 'stray') sound.cue('find'); return; } else if (w === 'gone' || w === 'passed') this.urgent = -1;
-    if (w === 'joined') { sound.cue('find'); journal.learn('ampyx', 1); say(`You are in the line, and it leads you to food. The feet ahead kick up bright scraps: lean left or right to pick them up. Walk ${key('S', 'back')} to leave.`, 8); } else if (w === 'lead') { sound.cue('find'); say('You lead the line. You reach food first, and danger too. Turn gently, or the line breaks.', 7); }
+    if (w === 'joined') { sound.cue('find'); journal.learn('ampyx', 1); say(`You are in the line, and it leads you to food. The feet ahead kick up bright scraps: lean left or right to pick them up. ${LEAVE} to leave.`, 8); } else if (w === 'lead') { sound.cue('find'); say('You lead the line. You reach food first, and danger too. Turn gently, or the line breaks.', 7); }
     else if (w === 'front') { sound.cue('find'); say('You are big enough to lead. They fall in behind you: take them to the orange arc, and turn gently, or the line breaks.', 8); }
     else if (w === 'left') { if (this.quest !== 1) say('You let go of the line. The blue arc shows where it went.'); } else if (w === 'broke') say('Too sharp a turn. The end of the line let go. Walk past them again, and they fall back in.'); else if (w === 'chased') { sound.cue('danger'); say('It feels your steps. Stop dead, and do not move until the beat fades.', 5); } else if (w === 'gone') { journal.learn('carcinosoma', 1); say('It has lost you, and is groping for something else.'); } else if (w === 'snatched') say('It took one from the line.'); else if (w === 'stray') { sound.cue('find'); if (this.once('stray')) say('It felt you pass, and fell in at the end. Every one that follows feels the mud for you: the longer the line, the more you know.', 8); } else if (w === 'newline') say('Many small feet, not far off: another line of your kind.', 5); else if (w === 'torn') say('The surge tore the last one off the line. Stand still, and the line holds together.', 5);
     else if (w === 'finished') { if (!life.adult) say(this.once('finished') ? 'You have eaten this patch up, so its orange specks are gone. Walk on to the next one: the orange arc and the arrow show the way.' : 'Patch eaten up. On to the next one.', this.told.has('again') ? 3 : 7); this.told.add('again'); }
@@ -122,7 +122,7 @@ export class AmpyxLife extends FezouataLife {
     const { sim, life } = this; if (sim.rake && threat > 0.2) return 'Get out of the dark lane, sideways.'; if (threat > 0.2) return this.hidden ? 'Stay still. It feels steps, not you.' : touchStop(); if (sim.stale > 0.25) return 'Turn back to clean mud.'; if (this.quest === 1) return sim.joined === 0 ? 'Follow the blue arc and the arrow to the meeting place. Turn gently, and go round the black mud.' : 'Wait: the others are finding you again.'; if (life.adult) return this.quest ? 'You are full grown.' : 'You are full grown. A new smell is on its way: your last journey begins soon.';
     const n = sim.joined, fast = this.sea.controls.dash, left = `Eat to grow: ${life.food} of ${life.now.food} meals.`, on = sim.patches(sim.me).some((p) => p.left > 0.05 && Math.hypot(p.x - sim.me.x, p.z - sim.me.z) < p.r);
     if (on && fast && !sim.eating) return `Too fast to eat. Let go of ${key('Shift', 'Hurry')} while you are on the orange specks.`;
-    if (n > 0) return `${left} Lean left or right to the bright scraps that the others kick up. ${key('S', 'Back')} leaves the line.`;
+    if (n > 0) return `${left} Lean left or right to the bright scraps that the others kick up. ${LEAVE} to leave the line.`;
     if (sim.eating) return life.stage === 0 && life.food < 2 ? `You are eating. The orange specks shrink because you eat them, and your food bar fills. Stay on them until they are gone.` : `${left} You are eating: stay until the orange specks are gone.`;
     if (life.stage === 0) return life.food === 0 ? `Your goal: eat ${life.now.food} meals to grow. You have no eyes, so follow the smell: the orange arc and the arrow lead to orange specks in the mud. Walk onto them.` : `${left} Follow the orange arc to the next specks.${life.food < 4 ? ' Stand still, and you feel farther.' : ''}`;
     if (n === 0) return `${left} You lead: take your line to the orange arc, and turn gently.`;
@@ -164,4 +164,5 @@ export class AmpyxLife extends FezouataLife {
     if (K) { const big = Math.min(RAKER, 95 * k), q = RAKE_PACE * K.clock - big * 0.42 / k, w = H({ x: K.x + Math.sin(K.yaw) * q, z: K.z + Math.cos(K.yaw) * q }); w.y += big * 0.13; this.raker.set(0, w, big, K.yaw, 0, K.clock * 4, 1, 1); } else this.raker.set(0, { x: 0, y: -900, z: 0 }, 0, 0, 0, 0, 0);
   }
 }
+const LEAVE = `${key('S', '')}`.includes('S') ? `Press ${key('S', '')}` : 'Pull straight back';
 const touchStop = () => `Stop dead: hold ${key('Space', 'Stop')}, or let go of everything.`;
