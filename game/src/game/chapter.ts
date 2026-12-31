@@ -68,6 +68,7 @@ export abstract class Chapter<C extends Company = Community> {
   /** What is new at this size, and the way to it until the player has tried it. */ protected readonly lesson: Lesson | null = null; newFood(): Spot | null { return !this.free && this.lesson?.open ? this.freshest() : null; } protected freshest(): Spot | null { return this.forage(); }
   /** Which way the river is, if there is one. */ readonly river: number | null = null;
   /** Another place far off that it is making for, and what to call it. */ aim: { way: number; label: string } | null = null;
+  /** The way out of water that harms it, or is about to. It comes before every other arrow. */ haven: { way: number; label: string } | null = null;
   /** Whether it can see. The database of one that cannot is filled by touch, which its own life looks after. */ readonly sees: boolean = true;
   /** Turns a new start towards its nearest meal, so that the first hint is about something in the picture. */
   protected face(m: { x: number; z: number } | null = this.forage()): void { const p = this.player; if (!m) return; p.yaw = Math.atan2(m.x - p.position.x, m.z - p.position.z) + LEAN; this.sea.controls.reset(p.yaw); }
