@@ -24,7 +24,7 @@ const LURKS = 1, OPEN = 2;
 /** How far its sea goes, and how far while it runs from the storm. */
 const HOME_SEA = 500, OPEN_SEA = 7800;
 const NEED = 10, SMELL = 26, DIG = 0.7;
-/** Its hunters come back sooner than those of the others here, and aim ahead of whoever swims straight on. */
+/** Its hunters come back sooner than those of the others here, and aim ahead of whoever swims straight on. At its two smallest sizes they stare longer first and aim less well, and nobody comes in the first seconds. */
 const FIERCE: Record<string, Partial<Hunting>> = { elder: { stare: 1.15, tries: 4, lead: 0.8, leap: 80 }, falciscaris: { stare: 1.5, lead: 0.5 }, scorpion: { length: 85, sight: 190, pace: 44, leap: 215, grasp: 13, stare: 1.25, high: [50, 105], tries: 3, lead: 0.7 } };
 /** Below this height the floor hunter rules, and above it the one of the open water. */
 const HALFWAY = 48;
@@ -49,7 +49,7 @@ export class CarcinosomaLife extends FezouataLife {
   protected body(): Body { return swimmer(this.player, { player: true, touches: this.lunge?.prey ? [this.lunge.prey] : this.held ? [this.held] : [] }); }
   override get clasped() { return [this.held]; }
   /** The run before the storm goes far beyond the sea it grew up in, where a current would carry it back into the silt. */ private get bound() { return this.roam.edge > HOME_SEA ? this.sea.far : this.sea.near; }
-  protected settle(x: number, z: number, yaw: number): void { this.roam.edge = HOME_SEA; this.release(); this.lunge = this.mark = this.front = null; this.drawn = -1; this.dug = false; this.cool = this.digging = this.smell = this.miss = 0; this.player.size = this.life.length / FULL; this.player.place(x, z, yaw, 2 + this.life.length * 1.1); this.ahead.set(0, 0, 0); this.before.copy(this.player.position); if (this.husk) { this.root.remove(this.husk.root); this.husk = null; } this.wall.update(0, null, this.player.position, this.ground); this.sea.sound.rumble(0); }
+  protected settle(x: number, z: number, yaw: number): void { this.roam.edge = HOME_SEA; this.release(); if (this.life.stage === 0) this.life.grace = Math.max(this.life.grace, 25); this.lunge = this.mark = this.front = null; this.drawn = -1; this.dug = false; this.cool = this.digging = this.smell = this.miss = 0; this.player.size = this.life.length / FULL; this.player.place(x, z, yaw, 2 + this.life.length * 1.1); this.ahead.set(0, 0, 0); this.before.copy(this.player.position); if (this.husk) { this.root.remove(this.husk.root); this.husk = null; } this.wall.update(0, null, this.player.position, this.ground); this.sea.sound.rumble(0); }
   override leave(): void { super.leave(); this.sea.sound.rumble(0); }
   /** Seen from the side it is noticed from far off, and from above hardly at all. */
   protected override get alarm(): number { const L = this.life.length; return (this.dug ? 0.12 : this.hidden && this.life.stage >= LURKS ? 0.2 : 1) * (0.5 + L * lerp(1.7, 0.35, clamp(this.player.altitude / (L * 1.3 + 1.5)))); }
@@ -77,7 +77,7 @@ export class CarcinosomaLife extends FezouataLife {
   blind(t: Dweller): boolean { const p = this.player.position, x = p.x - t.x, z = p.z - t.z, flat = Math.hypot(x, z) || 1; return unseen({ ambush: this.dug || (this.hidden && this.life.stage >= LURKS), flat, drop: p.y - t.y, open: this.open && SWIMMERS.includes(t.id), ahead: (x * Math.sin(t.yaw) + z * Math.cos(t.yaw)) / flat }); }
 
   protected live(dt: number, playing: boolean): void {
-    const { life, player: b, sea } = this, C = sea.community, c = sea.controls, i = c.read(), p = b.position, able = playing && life.alive && !this.dying, L = life.length, S = C.storm; this.step = dt; this.truce.bite = [30, 22][life.stage] ?? 14; b.size = L / FULL; this.cool -= dt; this.smell -= dt; this.miss -= dt;
+    const { life, player: b, sea } = this, C = sea.community, c = sea.controls, i = c.read(), p = b.position, able = playing && life.alive && !this.dying, L = life.length, S = C.storm; this.step = dt; this.truce.bite = [30, 22][life.stage] ?? 14; for (const h of this.hunters) { const how = FIERCE[h.id]; h.mind.how.stare = how.stare! * ([1.7, 1.35][life.stage] ?? 1); h.mind.how.lead = how.lead! * ([0.45, 0.7][life.stage] ?? 1); } b.size = L / FULL; this.cool -= dt; this.smell -= dt; this.miss -= dt;
     if (!life.alive) { this.release(); this.lunge = this.mark = null; this.drawn = -1; this.dug = false; p.y = Math.max(p.y - dt * 4, this.ground(p.x, p.z) + L * 0.06); this.runStorm(dt, false); return; }
     if (able) { if (sea.calm || life.stage === 0) life.energy = Math.min(1, life.energy + dt * 0.05); else if (life.hunger(dt * (this.front ? 0.3 : 0.75))) { life.alive = true; life.deaths--; this.kill('Starved', `<p>A bigger hunter needs bigger prey, and more of it.</p><p>How long it could go without food is not known, so this end is our guess.</p>${GUESS}`); return; } }
     const dash = able && c.dash, press = able && c.holding('KeyF', 'moult'), down = press && !this.was, shed = life.ready && press && !this.held && !this.lunge && this.drawn < 0; if (life.moult(dt, shed)) this.moulted(); else if (this.held && dash && !this.hurry) this.letGo(); else if (this.held) this.eat(dt, down); else this.aimAt(dt, press && !life.ready && life.soft < 0.45, down);
