@@ -4,7 +4,7 @@ const WIKI = 'https://en.wikipedia.org/wiki/Isotelus';
 
 /** Isotelus maximus: the numbers its model is built from, in cm. */
 export const ISOTELUS = {
-  // The Huffman Dam specimen, the largest complete one from Ohio.
+  // The Huffman Dam specimen, a famous whole one from Ohio.
   length: { value: 37, evidence: 'fossil', source: WIKI } as Fact<number>,
   width: { value: 25.5, evidence: 'fossil', source: WIKI } as Fact<number>,
   thoraxSegments: { value: 8, evidence: 'fossil', source: 'https://www.ordovicianatlas.org/atlas/arthropoda/trilobita/asaphida/asaphidae/isotelus/' } as Fact<number>,

@@ -44,9 +44,9 @@ export const QUJING: Creature[] = [
   },
   {
     id: 'guiyu', name: 'Guiyu', full: 'Guiyu oneiros', kind: 'Early bony fish', size: 'About 35 cm long', lengthCm: 35, ready: true,
-    intro: 'One of the oldest bony fish known from nearly its whole body. Its name means “ghost fish”.', toObserve: LOOK, toUnderstand: FLED,
+    intro: 'An early bony fish, known from nearly its whole body. Its name means “ghost fish”.', toObserve: LOOK, toUnderstand: FLED,
     lived: [{ text: 'Big spines stood on its back, its chest and its hips, and thick shiny scales covered it.', evidence: 'fossil', source: GUI }, { text: 'Its hips carried plates of bone, as in the armoured fish.', evidence: 'fossil', source: HIPS }, { text: 'It waits at the edge of the corals for small fish, and flees from <i>Megamastax</i>.', evidence: 'guess' }],
-    known: [{ text: 'It was first described as a relative of lungfish, and so of us. Some newer studies place it earlier, before the bony fish split up.', evidence: 'inferred', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Guiyu_oneiros'] }, { text: 'Its tail was not preserved. The one here follows other early bony fish.', evidence: 'guess' }, COLOUR],
+    known: [{ text: 'It was first described as a relative of lungfish, and so of us. Some newer studies place it earlier, before the bony fish split up.', evidence: 'inferred', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Guiyu_oneiros'] }, { text: 'It was long the oldest bony fish known from nearly its whole body. In 2026 a tiny one was described that is about ten million years older.', evidence: 'fossil', source: ['Zhu and others, 2026', 'https://doi.org/10.1038/s41586-026-10125-2'] }, { text: 'Its tail was not preserved. The one here follows other early bony fish.', evidence: 'guess' }, COLOUR],
   },
   {
     id: 'qilinyu', name: 'Qilinyu', full: 'Qilinyu rostrata', kind: 'Armoured fish with jaws', size: 'Armour nearly 13 cm long', lengthCm: 20, ready: true,

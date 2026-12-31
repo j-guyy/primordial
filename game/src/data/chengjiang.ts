@@ -6,6 +6,7 @@ const wiki = (page: string): Source => ['Wikipedia', `https://en.wikipedia.org/w
 const COUNT: Source = ['Zhao and others, 2010', 'https://doi.org/10.1007/s11430-010-4087-8'], DELTA: Source = ['Saleh and others, 2022', 'https://doi.org/10.1038/s41467-022-29246-z'], AGE: Source = ['Yang and others, 2018', 'https://doi.org/10.1144/jgs2017-103'], FISH_BED: Source = ['Han and others, 2006', 'https://doi.org/10.1007/s11434-005-2151-0'];
 const CARE: Source = ['Fu and others, 2018', 'https://doi.org/10.1186/s12862-018-1262-6'], DOUBT: Source = ['A 2026 study in PeerJ', 'https://doi.org/10.7717/peerj.20483'], MUD: Source = ['University of Cambridge', 'https://www.cam.ac.uk/node/74862'], SWEEP: Source = ['A 2026 study in Royal Society Open Science', 'https://doi.org/10.1098/rsos.260892'];
 const CLAWS: Source = ['Wu and others, 2023', 'https://doi.org/10.1093/nsr/nwad284'], ISO: Source = ['Fu and others, 2011', 'https://doi.org/10.4202/app.2010.0090'], WORM: Source = ['Han and others, 2007', 'https://www.app.pan.pl/article/item/app52-423.html'], BEDS: Source = ['Gaines and others, 2012', 'https://doi.org/10.1073/pnas.1111784109'], RUST: Source = ['Oxford University Museum', 'https://palaeobiology.web.ox.ac.uk/node/982646'], YUN: Source = ['Tian and others, 2022, reported by EurekAlert', 'https://www.eurekalert.org/news-releases/957799'], BRAD: Source = ['Zhai and others, 2019', 'https://doi.org/10.1038/s42003-019-0573-5'];
+const EYES: Source = ['Lei and others, 2026', 'https://doi.org/10.1038/s41586-025-09966-0'], YUN_NOT: Source = ['He and others, 2023', 'https://doi.org/10.1126/science.ade9707'];
 const HAIYAN: Source = ['Yang and others, 2020', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7544619/'], COLLINS: Source = ['Caron and others, 2010', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2833208'];
 const GILLS: Source = ['Ou and others, 2012', 'https://doi.org/10.1186/1741-7007-10-81'], ELDONIA: Source = ['Chen, Zhu and Zhou, 1995', 'https://app.pan.pl/archive/published/app40/app40-213.pdf'], ARMOURED: Source = ['Ramsköld and Hou, 1991', 'https://doi.org/10.1038/351225a0'];
 const LOOK = 'Watch one close by for a while.', AGAIN = 'Watch it again as another of the three animals you can play.', FLED = 'Get away from one.';
@@ -23,18 +24,18 @@ export const CHENGJIANG: Creature[] = [
     ],
     known: [
       { text: 'It had a skull, gills, bent blocks of muscle and a fin along its back. More than 500 fossils were known by 2003.', evidence: 'fossil', source: wiki('Haikouichthys') },
-      { text: 'A 2026 study reads two dark spots between its eyes as a second, smaller pair of eyes. They used to be taken for nostrils.', evidence: 'inferred', source: wiki('Haikouichthys') },
+      { text: 'A 2026 study reads two dark spots between its eyes as a second, smaller pair of eyes. They used to be taken for nostrils.', evidence: 'inferred', source: EYES },
       { text: 'It is an early relative of every animal with a backbone, and so of you.', evidence: 'inferred', source: wiki('Haikouichthys') },
       { text: 'It had no hard skin to shed, so it grows here without moulting. How long that took is not known.', evidence: 'guess' },
     ],
   },
   {
     id: 'fuxianhuia', name: 'Fuxianhuia', full: 'Fuxianhuia protensa', kind: 'Early relative of insects, spiders and crabs', size: 'From 1 to 8 cm long', lengthCm: 8, ready: true,
-    intro: 'A flat walker with a crowd of legs under its plates, and a pair of stout limbs under its head that shovelled mud.', toObserve: 'Have your first meal as this animal, or watch one close by for a while.', toUnderstand: 'Grow up as this animal, or watch it as another one.',
+    intro: 'A flat walker with a crowd of legs under its plates, and a pair of stout limbs under its head that nobody can quite explain.', toObserve: 'Have your first meal as this animal, or watch one close by for a while.', toUnderstand: 'Grow up as this animal, or watch it as another one.',
     lived: [
-      { text: 'It may have swept mud into its mouth with the limbs under its head, and lived on the food in it.', evidence: 'inferred', source: MUD },
+      { text: 'In 2013 it was thought to sweep mud into its mouth with the limbs under its head. Newer studies cast doubt on that. We kept it because it is good to play.', evidence: 'guess', source: MUD },
       { text: 'How it fed is not settled. A 2018 study of close relatives points to hunters or scavengers.', evidence: 'inferred', source: ['Yang and others, 2018', 'https://doi.org/10.1038/s41467-017-02754-z'] },
-      { text: 'What the limbs under its head did is still an open question, says a study from 2026.', evidence: 'inferred', source: SWEEP },
+      { text: 'A study from December 2026 finds those limbs were probably too stiff to seize prey. What they did is still not known.', evidence: 'inferred', source: SWEEP },
       { text: 'It may also have caught small animals. A younger relative from another place in China has bits of tiny trilobites in its gut.', evidence: 'inferred', source: ['Zhu and others, 2004', 'https://doi.org/10.1098/rsbl.2004.0194'] },
       { text: 'That it had to stop to swallow, and that a cloud of stirred-up mud drew hunters, is our guess.', evidence: 'guess' },
       { text: 'Digging out worms at one size and running down small animals at the next is our guess. No fossil shows what it ate at each size.', evidence: 'guess' },
@@ -67,7 +68,7 @@ export const CHENGJIANG: Creature[] = [
     id: 'yunnanozoon', name: 'Yunnanozoon', full: 'Yunnanozoon lividum', kind: 'Perhaps an early relative of the fish', size: '2 to 6 cm long', lengthCm: 5, ready: true,
     intro: 'A flat-sided swimmer with seven pairs of gill arches and a back cut into segments.', toObserve: LOOK, toUnderstand: AGAIN,
     lived: [{ text: 'It probably drew in water and took its food out of it.', evidence: 'inferred', source: wiki('Yunnanozoon') }, { text: 'That it swam in swarms is our guess. It is one of the commoner fossils here.', evidence: 'guess' }, { text: 'In the game a swarm sinks towards the mud where there is most to eat, and rests when it is full. That is our guess.', evidence: 'guess' }],
-    known: [{ text: 'A study of 127 fossils in 2022 found cells like those of cartilage in the gill arches, and called it one of the oldest relatives of the animals with a backbone.', evidence: 'inferred', source: YUN }, { text: 'Not everyone agrees. Over the years it has been placed in several very different groups.', evidence: 'inferred', source: wiki('Yunnanozoon') }],
+    known: [{ text: 'A study of 127 fossils in 2022 found cells like those of cartilage in the gill arches, and called it one of the oldest relatives of the animals with a backbone.', evidence: 'inferred', source: YUN }, { text: 'In 2023 another team, which had studied more than 8,000 fossils, rejected both claims. The first team stands by them, so its place is still open.', evidence: 'inferred', source: YUN_NOT }],
   },
   {
     id: 'isoxys', name: 'Isoxys', full: 'Isoxys auritus', kind: 'Early arthropod', size: 'The shield is about 1 to 3 cm long', lengthCm: 3, ready: true,

@@ -5,6 +5,7 @@ type Source = [label: string, url: string];
 const ROM = (slug: string): Source => ['Royal Ontario Museum', `https://burgess-shale.rom.on.ca/fossils/${slug}/`], wiki = (page: string): Source => ['Wikipedia', `https://en.wikipedia.org/wiki/${page}`];
 const BRIGGS: Source = ['Briggs, 2015', 'https://doi.org/10.1098/rstb.2014.0313'], FISH: Source = ['Conway Morris and Caron, 2014', 'https://doi.org/10.1038/nature13414'], BANG: Source = ['Royal Ontario Museum', 'https://www.rom.on.ca/blogs/fish-big-bang'];
 const WAPTIA: Source = ['Vannier and others, 2018', 'https://doi.org/10.1098/rsos.172206'], EGGS: Source = ['Caron and Vannier, 2016', 'https://doi.org/10.1016/j.cub.2015.11.006'];
+const PINCERS: Source = ['Lerosey-Aubril and Ortega-Hernández, 2026', 'https://doi.org/10.1038/s41586-026-10284-2'];
 const LEGG: Source = ['Legg, 2014', 'https://doi.org/10.1007/s00114-014-1245-4'], ARIA: Source = ['Aria and Caron, 2017', 'https://doi.org/10.1186/s12862-017-1088-7'];
 const LOOK = 'Stay close to one and watch it for a few seconds.', AGAIN = 'Watch it again while you live as another of the three animals.', CATCH = 'Watch one from close by for a few seconds, or catch one as Anomalocaris.';
 const guess = (text: string): Note => ({ text, evidence: 'guess' });
@@ -183,7 +184,7 @@ export const NEIGHBOURS: Creature[] = [
       { text: 'Only five fossils are known, all from an older layer of rock on Mount Stephen.', evidence: 'fossil', source: wiki('Sanctacaris') },
       { text: 'Its spiny head limbs each carried a second branch like a feeler. The sixth pair was mostly feeler, for touching.', evidence: 'fossil', source: ARIA },
       { text: 'Family: probably an early member of the line that led to spiders, scorpions and horseshoe crabs.', evidence: 'inferred', source: LEGG },
-      { text: 'A 2017 study of similar animals agrees that this line had already begun in the Cambrian.', evidence: 'inferred', source: ARIA },
+      { text: 'In 2026 a relative with true pincers beside its mouth was described from the Cambrian of Utah. That study confirms the place of this group on the line.', evidence: 'inferred', source: PINCERS },
     ],
   },
   {

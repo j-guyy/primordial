@@ -50,7 +50,7 @@ export const TRUTHS: Record<string, Known> = {
   ] },
   haikouichthys: { fades: PART, lines: [
     fossil('Your skull, gills, bent blocks of muscle, and the fin along your back. More than 500 fossils of your kind are known.', wiki('Haikouichthys'), 'haikouichthys'),
-    likely('Your second pair of eyes, the small ones on top. They are two dark spots that used to be taken for nostrils. What they were good for is our guess.', wiki('Haikouichthys')),
+    likely('Your second pair of eyes, the small ones on top. They are two dark spots that used to be taken for nostrils. What they were good for is our guess.', ['Lei and others, 2026', 'https://doi.org/10.1038/s41586-025-09966-0']),
     fossil('That great numbers of you died together. One layer of rock only 5 mm thick is packed with your kind.', FISH_BED),
     guess('That you lived in shoals and were safer there. Dying together does not prove it.'),
     guess('That you fought your way up a current to meet thousands of others.'),
@@ -61,7 +61,7 @@ export const TRUTHS: Record<string, Known> = {
     fossil('Your plates, the crowd of legs under them, and the limbs under your head.', wiki('Fuxianhuia'), 'fuxianhuia'),
     likely('Your brain. Dark stains in some heads may be what is left of it, or only traces of microbes.', BRAIN),
     likely('That you may have eaten small animals too. A younger relative from another place in China has bits of tiny trilobites in its gut.', GUT),
-    guess('That you shovelled mud into your mouth. Many once thought so. A 2018 study of close relatives points to hunters or scavengers instead.'),
+    guess('That you shovelled mud into your mouth. Many once thought so, but newer studies doubt it, and nobody knows what those limbs did. We kept it because it is good to play.'),
     guess('That grown ones cared for their young. The idea rests on one slab with a grown animal and four small ones.'),
     likely('A 2026 study thinks that small ones taken for your young belong to another animal. So we kept your young in the game, but only as a guess.', DOUBT),
     guess('That you dug for worms at one size and ran down small animals at the next.'),

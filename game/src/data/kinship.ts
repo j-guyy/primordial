@@ -59,7 +59,7 @@ export const BRANCHES: Record<string, Branch> = {
   crustaceans: { from: 'jawed', name: 'Crustacea and kin', plain: 'Crabs, shrimps and their early relatives' },
 };
 
-const AGNOSTID: Placed['source'] = ['Moysiuk and Caron, 2019', 'https://doi.org/10.1098/rspb.2018.2314'], HABELIA: Placed['source'] = ['Aria and Caron, 2017', 'https://doi.org/10.1186/s12862-017-1088-7'];
+const AGNOSTID: Placed['source'] = ['Moysiuk and Caron, 2019', 'https://doi.org/10.1098/rspb.2018.2314'];
 const BRADORIIDS: Placed['source'] = ['Hou and others, 2010', 'https://doi.org/10.1098/rspb.2009.2194'], STEMS: Placed['source'] = ['Haug and others, 2010', 'https://doi.org/10.1016/j.asd.2010.01.005'];
 const BRADORIID = 'A 2010 study put the bradoriids beside the crustaceans. Few of them keep their soft parts, so this may change.', EARLY = 'It left the line to the crustaceans before their last shared ancestor. In which order these small animals branched off is not certain.';
 
@@ -78,7 +78,7 @@ export const KIN: Record<string, Placed> = {
   ottoia: { from: 'mudworms' }, pikaia: { from: 'chordates', unsure: 'It is a side branch near the start of the chordates. Exactly where it splits off is still argued about.', source: ['Mussini and others, 2024', 'https://doi.org/10.1016/j.cub.2024.05.026'] },
   anomalocaris: { from: 'radiodonts' }, cambroraster: { from: 'radiodonts' }, opabinia: { from: 'jointed' },
   marrella: { from: 'jawed', unsure: 'A 2025 study of a relative puts its family near the first arthropods with jaws. Earlier work placed it elsewhere.', source: ['Liu and others, 2025', 'https://doi.org/10.1038/s41598-025-03544-0'] },
-  waptia: { from: 'shieldbearers' }, canadaspis: { from: 'shieldbearers' }, sanctacaris: { from: 'spiderkin', source: HABELIA },
+  waptia: { from: 'shieldbearers' }, canadaspis: { from: 'shieldbearers' }, sanctacaris: { from: 'spiderkin', source: ['Lerosey-Aubril and Ortega-Hernández, 2026', 'https://doi.org/10.1038/s41586-026-10284-2'] },
   metaspriggina: { from: 'vertebrates' }, hallucigenia: { from: 'velvetworms', source: ['Smith and Caron, 2015', 'https://doi.org/10.1038/nature14573'] },
   wiwaxia: { from: 'spiralians', unsure: 'It has features of the molluscs and of the bristle worms, and may be close to the ancestor of both.', source: ['Zhang and others, 2015', 'https://doi.org/10.1038/srep14810'] },
   haplophrentis: { from: 'spiralians', unsure: 'A 2017 study found it close to the lamp shells. Others see hyoliths as relatives of the molluscs.', source: ['Moysiuk and others, 2017', 'https://doi.org/10.1038/nature20804'] },
@@ -87,10 +87,10 @@ export const KIN: Record<string, Placed> = {
   burgessomedusa: { from: 'jellyfish' }, liangshanella: { from: 'crustaceans', unsure: BRADORIID, source: BRADORIIDS },
   nectocaris: { from: 'arrowworms', unsure: 'For years it was thought to be an early relative of the squid. A 2025 study of a close relative put it beside the arrow worms.', source: ['Vinther and others, 2025', 'https://doi.org/10.1126/sciadv.adu6990'] },
   // Chengjiang
-  haikouichthys: { from: 'vertebrates' }, yunnanozoon: { from: 'vertebrates', unsure: 'It has been placed in several very different groups. A 2022 study calls it one of the oldest relatives of the animals with a backbone.' },
-  fuxianhuia: { from: 'jawed', unsure: 'Its brain and jaws hint at the arthropods with jaws. Others place it before the split between those and the spiders.', source: ['Strausfeld and others, 2025', 'https://doi.org/10.1038/s41467-025-62849-w'] },
+  haikouichthys: { from: 'vertebrates' }, yunnanozoon: { from: 'vertebrates', unsure: 'It has been placed in several very different groups. A 2022 study calls it one of the oldest relatives of the animals with a backbone. In 2023 another team rejected that.', source: ['He and others, 2023', 'https://doi.org/10.1126/science.ade9707'] },
+  fuxianhuia: { from: 'jawed', unsure: 'Some see hints of the arthropods with jaws in its head and brain. A study of December 2026 finds a simpler head, and places it lower on the tree.', source: ['Yu and others, 2026', 'https://doi.org/10.1098/rsos.260892'] },
   amplectobelua: { from: 'radiodonts' }, isoxys: { from: 'jointed', source: ['Zhang and others, 2023', 'https://doi.org/10.1098/rspb.2023.0335'] },
-  leanchoilia: { from: 'spiderkin', unsure: 'Its great front limbs may be the forerunners of the fangs of spiders. Others place it before the spiders split off.', source: ['Liu and others, 2020', 'https://doi.org/10.1016/j.cub.2020.05.085'] },
+  leanchoilia: { from: 'spiderkin', unsure: 'Its great front limbs may be the forerunners of the fangs of spiders. A 2026 study of a relative supports this. Others place it before the spiders split off.', source: ['Liu and others, 2026', 'https://doi.org/10.1038/s41586-026-10713-2'] },
   eoredlichia: { from: 'trilobites' }, kunmingella: { from: 'crustaceans', unsure: BRADORIID, source: BRADORIIDS },
   cricocosmia: { from: 'mudworms', unsure: 'Its group is placed near the burrowing worms, or near the start of all animals that shed their skin.' },
   herpetogaster: { from: 'deuterostomes', unsure: 'It is an early relative of the starfish and the acorn worms. Which of the two it is closer to is not certain.' },
