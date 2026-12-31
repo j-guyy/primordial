@@ -51,3 +51,7 @@ test('a rival that feints rears twice before it lunges, and one that lunges twic
   const play = (habit: 'plain' | 'feint' | 'double') => { const r = new Rival(rng(3)), den = { x: 0, z: 0 }, me = { x: 0, y: 10, z: 0, length: 20, ramming: false }, news: string[] = []; r.begin(90, 10, 0, 18, 1, habit); for (let t = 0; t < 30 && !news.includes('dodged'); t += DT) { if (r.mood === 'lunge') me.x += 70 * DT; const n = r.update(DT, me, den); if (n) news.push(n); } return news.filter((n) => n !== 'blocked'); };
   assert.ok(!play('plain').some((n) => n === 'feint' || n === 'again')); assert.ok(play('feint').includes('feint')); assert.ok(play('double').includes('again') || play('double').includes('struck'));
 });
+test('a rival that keeps missing a player close by wears itself out, and one that nobody faces does not', () => {
+  const tries = (gap: number) => { const r = new Rival(rng(7)), den = { x: 0, z: 0 }, me = { x: 0, y: 10, z: 0, length: 20, ramming: false }; let tired = 0; r.begin(70, 10, 0, 18, 2); for (let t = 0; t < 120 && r.mood !== 'flee' && r.here; t += DT) { if (r.mood === 'lunge') { const a = r.yaw + Math.PI / 2; me.x += Math.sin(a) * gap * DT; me.z += Math.cos(a) * gap * DT; } else { me.x *= 0.98; me.z *= 0.98; } if (r.update(DT, me, den) === 'tires') tired++; } return [tired, r.mood]; };
+  assert.deepEqual(tries(75), [2, 'flee']); assert.equal(tries(400)[0], 0);
+});
