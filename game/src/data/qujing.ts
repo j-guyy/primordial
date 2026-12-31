@@ -2,7 +2,7 @@ import type { Creature, Note } from './creatures.ts';
 
 type Source = [string, string];
 const doi = (who: string, id: string): Source => [who, `https://doi.org/${id}`];
-const FIRST = doi('Zhu and others, 2013', '10.1038/nature12617'), BODY = doi('Nature Communications, 2023', '10.1038/s41467-023-43557-9'), MEGA = doi('Choo and others, 2014', '10.1038/srep05242'), FANGS = doi('Nature, 2026', '10.1038/s41586-025-10008-y'), CUSHIONS: Source = ['The Conversation, 2026', 'https://theconversation.com/new-fossil-reveals-the-weird-tooth-cushions-of-an-apex-predator-from-425-million-years-ago-274122'], GUI = doi('Zhu and others, 2009', '10.1038/nature07855'), HIPS = doi('Zhu and others, 2012', '10.1371/journal.pone.0035103'), QILIN = doi('Zhu and others, 2016', '10.1126/science.aah3764'), FAUNA = doi('Choo and others, 2017', '10.1371/journal.pone.0170929'), WATER = doi('A 2026 study of the setting', '10.3389/fevo.2026.1860860');
+const FIRST = doi('Zhu and others, 2013', '10.1038/nature12617'), BODY = doi('Nature Communications, 2023', '10.1038/s41467-023-43557-9'), MEGA = doi('Choo and others, 2014', '10.1038/srep05242'), FANGS = doi('Nature, 2026', '10.1038/s41586-025-10008-y'), CUSHIONS: Source = ['The Conversation, 2026', 'https://theconversation.com/new-fossil-reveals-the-weird-tooth-cushions-of-an-apex-predator-from-425-million-years-ago-274122'], GUI = doi('Zhu and others, 2009', '10.1038/nature07855'), HIPS = doi('Zhu and others, 2012', '10.1371/journal.pone.0035103'), QILIN = doi('Zhu and others, 2016', '10.1126/science.aah3764'), FAUNA = doi('Choo and others, 2017', '10.1371/journal.pone.0170929'), SHIELD = doi('Shan and others, 2024', '10.7717/peerj.18760'), SIDES = doi('Gai and others, 2022', '10.1038/s41586-022-04897-6'), WATER = doi('A 2026 study of the setting', '10.3389/fevo.2026.1860860');
 const LOOK = 'Watch one close by for a while.', FED = 'Have your first meal as this animal, or watch one close by for a while.', GREW = 'Grow up as this animal.', FLED = 'Get away from one, or see it catch something.', COLOUR: Note = { text: 'The living colours are not known.', evidence: 'guess' };
 
 /** The creature database for the bay at Qujing, about 423 million years ago. */
@@ -16,6 +16,17 @@ export const QUJING: Creature[] = [
     ],
     known: [
       { text: 'Before it was found, most scientists thought that the first fish with jaws looked like sharks, and that bony jaws came later.', evidence: 'inferred', source: FIRST }, { text: 'How big the young were, and how fast they grew, is not known. The sizes here are chosen for play.', evidence: 'guess' }, COLOUR,
+    ],
+  },
+  {
+    id: 'dunyu', name: 'Dunyu', full: 'Dunyu longiforus', kind: 'Armoured fish without jaws', size: 'Head shield up to 8.5 cm long', lengthCm: 19, ready: true,
+    intro: 'A flat fish under a wide shield of bone. It had no jaws, and its mouth was on the underside. Its name means “shield fish”.', toObserve: FED, toUnderstand: GREW,
+    lived: [
+      { text: 'Its eyes sat on top of the shield and looked up.', evidence: 'fossil', source: SHIELD }, { text: 'The long slit between its eyes let in water, which left again through six pairs of openings underneath.', evidence: 'inferred', source: SHIELD },
+      { text: 'A relative, <i>Tujiaaspis</i>, had a long fin along each side. A computer model showed that such fins lift a fish as it swims, like the wings of a glider.', evidence: 'inferred', source: SIDES }, { text: 'It glides over the mud to feed, and hides by lying flat in it.', evidence: 'guess' },
+    ],
+    known: [
+      { text: 'Only its head shield has ever been found. Its body, its fins and its tail are borrowed from <i>Tujiaaspis</i>, which lived about 13 million years earlier.', evidence: 'guess', source: SIDES }, { text: 'So its full length, about 19 cm here, is a guess too, and so is how small the young were.', evidence: 'guess' }, COLOUR,
     ],
   },
   {

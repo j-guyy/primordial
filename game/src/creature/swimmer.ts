@@ -14,9 +14,10 @@ export class Swimmer {
 
   /** Set while something solid is in the way. */
   blocked = 0;
-  constructor(readonly fins: Fins, private ground: Ground, private solids: Solids) {}
+  readonly fins: Fins; protected ground: Ground; protected solids: Solids;
+  constructor(fins: Fins, ground: Ground, solids: Solids) { this.fins = fins; this.ground = ground; this.solids = solids; }
   /** The lowest height at which no part of the body, from nose to tail and out to the sides, touches the mud. */
-  private floor(): number {
+  protected floor(): number {
     const { bulk: b, keel } = this.fins, p = this.position, s = Math.sin(this.yaw), c = Math.cos(this.yaw), rise = Math.sin(this.pitch); let h = -1e9;
     for (const [side, along] of [[0, b.front], [0, b.front * 0.5], [0, 0], [0, -b.back * 0.5], [0, -b.back], [b.wide * 0.8, 0], [-b.wide * 0.8, 0]]) { const l = along * this.size, w = side * this.size; h = Math.max(h, this.ground.height(p.x + s * l + c * w, p.z + c * l - s * w) - rise * l * 0.8 + (along === 0 && side === 0 ? keel : Math.min(keel, b.tall)) * this.size); }
     return h;
