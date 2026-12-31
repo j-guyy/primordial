@@ -33,13 +33,15 @@ const at = <T>(v: Over<T> | undefined, a: number, b: number, or: T): T => (v ===
 const GRAIN = 4.5;
 
 export class Kit {
-  private data: Record<string, number[]> = { position: [], normal: [], aColor: [], aPivot: [], aAxis: [], aMove: [], aSkin: [] }; private index: number[] = []; private knees: number[] = [];
+  private data: Record<string, number[]> = { position: [], normal: [], aColor: [], aPivot: [], aAxis: [], aMove: [], aSkin: [] }; private index: number[] = []; private knees: number[] = []; private made: number[] = []; private guessing = false;
   /** `detail` scales how finely curves are cut. */
   readonly detail: number;
   constructor(detail = 1) { this.detail = detail; }
   get triangles(): number { return this.index.length / 3; }
   /** Whether any limb has a second joint, or hangs loose. */
   get jointed(): boolean { return this.knees.some((x) => x !== 0); }
+  /** Whatever is added inside `f` is borrowed or made up. It changes nothing in the sea, but the last screen lets it fade. */
+  guess(f: () => void): this { const was = this.guessing; this.guessing = true; f(); this.guessing = was; return this; }
   private cut(n: number, least: number): number { return Math.max(least, Math.round(n * this.detail)); }
 
   /** Any smooth surface given by a function of two numbers from 0 to 1. */
@@ -53,7 +55,7 @@ export class Kit {
       const a = f(x + e, v), b = f(x - e, v), c = f(x, v + e), g = f(x, v - e), U = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], V = [c[0] - g[0], c[1] - g[1], c[2] - g[2]];
       const n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], l = Math.hypot(n[0], n[1], n[2]) || 1;
       d.position.push(...p); d.normal.push(n[0] / l, n[1] / l, n[2] / l); d.aColor.push(...at(o.color, u, v, [1, 1, 1]), at(o.thin, u, v, 0));
-      axis.set(...at<P3>(o.axis, u, v, [1, 0, 0])).normalize(); d.aPivot.push(...at<P3>(o.pivot, u, v, [0, 0, 0]), o.lag ?? 0); d.aAxis.push(axis.x, axis.y, axis.z, at(o.swing, u, v, 0)); d.aMove.push(at(o.act, u, v, 0), at(o.side, u, v, 0), at(o.lift, u, v, 0)); d.aSkin.push(u * long, v * round); const j = o.knee, share = j ? j.bend(u, v) : 0; this.knees.push(...(j?.at ?? [0, 0, 0]), share * (j?.rise ?? 0), share * (j?.act ?? 0), at(o.loose, u, v, 0));
+      axis.set(...at<P3>(o.axis, u, v, [1, 0, 0])).normalize(); d.aPivot.push(...at<P3>(o.pivot, u, v, [0, 0, 0]), o.lag ?? 0); d.aAxis.push(axis.x, axis.y, axis.z, at(o.swing, u, v, 0)); d.aMove.push(at(o.act, u, v, 0), at(o.side, u, v, 0), at(o.lift, u, v, 0)); d.aSkin.push(u * long, v * round); const j = o.knee, share = j ? j.bend(u, v) : 0; this.knees.push(...(j?.at ?? [0, 0, 0]), share * (j?.rise ?? 0), share * (j?.act ?? 0), at(o.loose, u, v, 0)); this.made.push(this.guessing ? 1 : 0);
     }
     for (let i = 0; i < nu; i++) for (let k = 0; k < nv; k++) { const a = base + i * (nv + 1) + k, b = a + 1, c = a + nv + 1; this.index.push(a, b, c, b, c + 1, c); }
     return this;
@@ -104,7 +106,7 @@ export class Kit {
       const n = this.data.aSkin.length / 2, all = new Float32Array(n * 11); for (let i = 0; i < n; i++) { all.set(this.data.aMove.slice(i * 3, i * 3 + 3), i * 11); all.set(this.data.aSkin.slice(i * 2, i * 2 + 2), i * 11 + 3); all.set(this.knees.slice(i * 6, i * 6 + 6), i * 11 + 5); }
       const b = new THREE.InterleavedBuffer(all, 11); g.setAttribute('aMove', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('aSkin', new THREE.InterleavedBufferAttribute(b, 2, 3)); g.setAttribute('aKnee', new THREE.InterleavedBufferAttribute(b, 3, 5)); g.setAttribute('aRise', new THREE.InterleavedBufferAttribute(b, 3, 8));
     }
-    return g;
+    g.userData.made = this.made; return g;
   }
 }
 export const both = (f: (side: 1 | -1) => void): void => { f(1); f(-1); };

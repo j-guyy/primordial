@@ -9,7 +9,7 @@ const LOOK = 'Watch one close by for a while.', AGAIN = 'Watch it again as anoth
 /** The creature database for the storm-stirred sea over Sweden, about 498 million years ago. */
 export const ORSTEN: Creature[] = [
   {
-    id: 'henningsmoenicaris', name: 'Henningsmoenicaris', full: 'Henningsmoenicaris scutula', kind: 'Relative of the first crustaceans', size: 'Complete ones are 1 mm long or less. A piece of a shield hints at 2.5 mm', lengthCm: 0.25, ready: true,
+    id: 'henningsmoenicaris', name: 'Henningsmoenicaris', full: 'Henningsmoenicaris scutula', kind: 'Relative of the first crustaceans', size: 'Complete ones are 1 mm long or less. A piece of a body hints at 2.5 mm or more', lengthCm: 0.25, ready: true,
     intro: 'A tiny animal under a bowl-shaped shield, with an eye on the end of each of two long stalks.', toObserve: 'Catch your first prey as this animal, or get away from a bigger one.', toUnderstand: 'Grow up as this animal, or watch it as another one.',
     lived: [
       { text: 'Its two eyes looked at the same thing from two sides, so it could judge how far away that thing was. Together they saw almost all the way round.', evidence: 'inferred', source: EYES },
@@ -141,7 +141,7 @@ export const ORSTEN_NOTES: Note[] = [
   { text: 'The threads you swam among are real too. Bacteria like them were found as fossils in Swedish rock of the same age.', evidence: 'fossil', source: THREADS },
 ];
 export const ORSTEN_REMAINS: Record<string, { name: string; about: string; note: Note }> = {
-  henningsmoenicaris: { name: 'Henningsmoenicaris scutula', about: 'You grew too big to be kept whole. All that is left of you is the broken shield. The complete animal beside it is a young one.', note: { text: 'One broken shield like yours is why we think this animal grew to about 2.5 mm.', evidence: 'inferred', source: EYES } },
+  henningsmoenicaris: { name: 'Henningsmoenicaris scutula', about: 'You grew too big to be kept whole. All that is left of you is a broken shield. The complete animal beside it is a young one.', note: { text: 'One broken piece of a body is why scientists think this animal grew to at least 2.5 mm. That yours was a shield is our invention.', evidence: 'inferred', source: EYES } },
   rehbachiella: { name: 'Rehbachiella kinnekullensis', about: 'You are small enough to have been kept whole, down to the bristles.', note: { text: 'Fossils like yours made it possible to follow one kind of animal through about thirty stages of growth.', evidence: 'fossil', source: REHB } },
   agnostus: { name: 'Agnostus pisiformis', about: 'You grew too big to be kept whole. All that is left of you is a broken shield. The complete animal beside it is a young one.', note: { text: 'Shields like yours are among the commonest fossils of Sweden. The ones with limbs are all young, and hardly any is over 2 mm.', evidence: 'fossil', source: AGN } },
 };
