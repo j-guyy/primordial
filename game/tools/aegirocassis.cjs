@@ -34,6 +34,8 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
             const want = [], thumb = w.how === 'phone', q = w.goal, foe = document.getElementById('threat')?.classList.contains('show') || P.play.hunters.some((h) => h.mind.mood !== 'roam' && !h.after);
             if (foe && !w.foe) { w.hunts++; note(`hunted, size ${l.stage}`); } w.foe = foe;
             if (q) { const way = Math.atan2(q.x - p.x, q.z - p.z) + w.off, d = Math.atan2(Math.sin(way + Math.PI - P.controls.yaw), Math.cos(way + Math.PI - P.controls.yaw)), most = (thumb ? 1.3 : 3) * DT; P.controls.yaw += Math.max(-most, Math.min(most, d)); want.push('KeyW'); const up = q.y - p.y; if (Math.abs(up) > 22 * S) want.push(up > 0 ? 'Space' : 'KeyE'); }
+            // Even the plainest player does what a clogged net asks for.
+            if (w.how === 'plain') { if (w.press > 0) { w.press -= DT; if (w.press > 0.25) want.push('KeyF'); } else if (/clogged/.test(says) && f.open || !f.open && f.shaking <= 0 && /open/.test(says)) w.press = 1; }
             if (w.how !== 'plain') {
               const near = w.hunting && Math.hypot(g.swarm.x - f.mouth.x, g.swarm.y - f.mouth.y, g.swarm.z - f.mouth.z) < 85 * S, shut = (w.hunting && !near) || (l.stage === 2 && !!g.aim && f.fuel > 0.3) || f.clog > 0.6 && /clogged/.test(says); w.late.push([shut, near || foe]); const [s0, d0] = w.late.length > 12 ? w.late.shift() : [false, false];
               if (w.press > 0) { w.press -= DT; if (w.press > 0.25) want.push('KeyF'); } else if (s0 === f.open && (!s0 ? f.shaking <= 0 : true)) w.press = 0.4;
