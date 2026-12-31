@@ -8,7 +8,8 @@ import { Pikaias } from '../creature/pikaia.ts';
 import { sidneyia } from '../creature/sidneyia.ts';
 import { ARMS, treptocerasFlock } from '../creature/treptoceras.ts';
 import { Walker } from '../creature/walker.ts';
-import { clamp, damp, wrapAngle } from '../core/noise.ts';
+import { Follow } from '../core/motion.ts';
+import { clamp, damp } from '../core/noise.ts';
 import { LEGACIES, type Tale } from '../data/legacies.ts';
 import { ANOMALOCARIS } from '../data/swimmers.ts';
 import type { Body } from '../world/apart.ts';
@@ -17,7 +18,7 @@ import { Motes } from '../world/motes.ts';
 import type { Obstacle } from '../world/flora.ts';
 import type { Bulk } from '../world/solid.ts';
 import type { Sea as Place } from './chapter.ts';
-import { Dancing, Duel, glide, Herding, Moulting, Rolling, stroke, Upstream, CROWD, RESTS, Nesting, NESTS, Schooling, SHOAL, Tracking, type Kin, type Legacy, type Me, type Sea } from './legacy.ts';
+import { Dancing, Duel, gaze, glide, Herding, Moulting, Rolling, Upstream, CROWD, RESTS, Nesting, NESTS, Schooling, SHOAL, Tracking, type Kin, type Legacy, type Me, type Sea } from './legacy.ts';
 import { Ring } from './ring.ts';
 
 type Any = Place<any>;
@@ -29,7 +30,7 @@ type Drawn = { mesh: THREE.Object3D; set(i: number, p: { x: number; y: number; z
 class Swarm implements Cast {
   readonly root: THREE.Object3D; private list: Kin[] = []; private flock: Drawn; private bulk: Bulk; private pulse: number; /** How hard each one swims and how far its claws are, eased so that no part of it jumps. */ private eased = new WeakMap<Kin, { effort: number; act: number }>();
   constructor(flock: Drawn, bulk: Bulk, pulse = 1) { this.flock = flock; this.bulk = bulk; this.pulse = pulse; this.root = flock.mesh; }
-  step(dt: number, list: Kin[], water: Sea): void { this.list = list; list.forEach((k, i) => { if (!k.gone) glide(k, dt, water); let e = this.eased.get(k); if (!e) this.eased.set(k, e = { effort: 0.6, act: k.act }); e.effort = damp(e.effort, k.act > 0.9 ? 1.4 : 0.6 + stroke(k) * 0.4, 8, dt); e.act = damp(e.act, k.act, 12, dt); this.flock.set(i, k, k.gone ? 0 : k.length, k.yaw, k.pitch, k.phase * this.pulse, e.effort, e.act); }); }
+  step(dt: number, list: Kin[], water: Sea): void { this.list = list; list.forEach((k, i) => { if (!k.gone) glide(k, dt, water); let e = this.eased.get(k); if (!e) this.eased.set(k, e = { effort: 0.6, act: k.act }); e.effort = damp(e.effort, k.act > 0.9 ? 1.4 : 0.6 + k.beat * 0.4, 8, dt); e.act = damp(e.act, k.act, 12, dt); this.flock.set(i, k, k.gone ? 0 : k.length, k.yaw, k.pitch, k.phase * this.pulse, e.effort, e.act); }); }
   *bodies(): Generator<Body> { const b = this.bulk; for (const k of this.list) if (!k.gone) yield { at: k, x: k.x, y: k.y, z: k.z, yaw: k.yaw, pitch: k.pitch, front: b.front * k.length, back: b.back * k.length, wide: b.wide * k.length, tall: b.tall * k.length, touches: k.act > 0.4 ? true : [] }; }
 }
 /** An empty skin, clear and still, that sinks to the mud. */
@@ -76,14 +77,14 @@ class Hangers implements Cast {
 }
 /** One that walks on legs of its own, with everything solid in its way. */
 class Afoot implements Cast {
-  readonly root = new THREE.Group(); private body: Walker; private place: Any; private one: Kin | null = null; private stuck = 0; private aside = 0; private way = 1;
-  constructor(place: Any, make: () => Walker) { this.place = place; this.body = make(); this.body.nimble = 1.6; this.root.add(this.body.group); }
+  readonly root = new THREE.Group(); private body: Walker; private place: Any; private one: Kin | null = null; private stuck = 0; private aside = 0; private way = 1; /** Whether it is on its way, and how fast it means to walk. */ private going = false; private stride = 0;
+  constructor(place: Any, make: () => Walker) { this.place = place; this.body = make(); this.root.add(this.body.group); }
   step(dt: number, [k]: Kin[], water: Sea): void {
-    const b = this.body, A = b.anatomy; this.one = k; b.group.visible = !k.gone; if (k.gone) return; b.size = k.length / (A.half * 2);
-    if (Math.hypot(b.position.x - k.x, b.position.z - k.z) > k.length * 1.2 + 3) { b.place(k.x, k.z, k.yaw); this.place.clear(b); this.stuck = this.aside = 0; }
-    const x = k.gx - b.position.x, z = k.gz - b.position.z, d = Math.hypot(x, z), go = k.pace > 0 && d > k.length * 0.25 ? clamp(d / (k.length * 0.6), 0.3, 1) : 0, from = { x: b.position.x, z: b.position.z };
+    const b = this.body, A = b.anatomy; this.one = k; b.group.visible = !k.gone; if (k.gone) return; b.size = k.length / (A.half * 2); /* a big one swings round more slowly */ b.nimble = clamp(1.75 - k.length / 65, 1, 1.6);
+    if (Math.hypot(b.position.x - k.x, b.position.z - k.z) > k.length * 1.2 + 3) { b.place(k.x, k.z, k.yaw); this.place.clear(b); this.stuck = this.aside = 0; this.stride = k.pace; k.turn = 0; }
+    const x = k.gx - b.position.x, z = k.gz - b.position.z, d = Math.hypot(x, z), go = (this.going = k.pace > 0 && d > k.length * (this.going ? 0.25 : 0.5)) ? clamp(d / (k.length * 0.6), 0.3, 1) : 0, from = { x: b.position.x, z: b.position.z };
     // Held up by something solid, it tries to go round, first on one side and then on the other.
-    this.aside -= dt; const a = Math.atan2(x, z) + (this.aside > 0 ? 1.3 * this.way : 0); b.pace = Math.max(0.05, k.pace / (A.walk * Math.pow(b.size, 0.35))); if (k.pace <= 0) b.yaw = k.yaw;
+    this.aside -= dt; const a = Math.atan2(x, z) + (this.aside > 0 ? 1.3 * this.way : 0); this.stride = damp(this.stride, k.pace, 6, dt); b.pace = Math.max(0.05, this.stride / (A.walk * Math.pow(b.size, 0.35))); if (gaze(k, dt)) b.yaw = k.yaw; else k.turn = 0;
     b.update(dt, { x: Math.sin(a) * go, z: Math.cos(a) * go, run: false, swim: false, dig: k.act > 0.9 && k.pace <= 0 }, this.place.near, true, { sponges: this.place.solids, others: [] });
     const went = Math.hypot(b.position.x - from.x, b.position.z - from.z) / dt; this.stuck = go > 0 && went < k.pace * go * 0.3 ? this.stuck + dt : Math.max(0, this.stuck - dt); if (this.stuck > 0.9) { this.stuck = 0; this.aside = 1.4; this.way = -this.way; }
     k.speed = went; k.x = b.position.x; k.y = b.position.y; k.z = b.position.z; k.yaw = b.yaw; if (b instanceof SeaScorpion) { b.reach = damp(b.reach, k.act, 6, dt); b.hold = 0; b.pose2(dt); } void water;
@@ -92,10 +93,10 @@ class Afoot implements Cast {
 }
 /** Another Anomalocaris. */
 class Giant implements Cast {
-  private art: Radiodont; private one: Kin | null = null; private was = 0; private turn = 0; private at = new THREE.Vector3(); constructor(texture: number) { this.art = new Radiodont(texture); } get root() { return this.art.group; }
+  private art: Radiodont; private one: Kin | null = null; private effort = 0.45; private at = new THREE.Vector3(); /** Where it was left, and how far behind a shove it is drawn. */ private left = { x: 0, y: 0, z: 0 }; private slip = [new Follow(), new Follow(), new Follow()]; constructor(texture: number) { this.art = new Radiodont(texture); } get root() { return this.art.group; }
   step(dt: number, [k]: Kin[], water: Sea): void {
-    this.one = k; this.art.group.visible = !k.gone; if (k.gone) return; glide(k, dt, water); this.turn = damp(this.turn, wrapAngle(k.yaw - this.was) / Math.max(dt, 1e-3), 5, dt); this.was = k.yaw; const a = this.art; a.reach = damp(a.reach, k.act, 6, dt); a.grab = damp(a.grab, k.act > 0.9 ? 0.6 : 0, 8, dt);
-    a.pose(dt, { position: this.at.set(k.x, k.y, k.z), yaw: k.yaw, pitch: k.pitch, turn: clamp(this.turn, -2, 2), size: k.length / ANOMALOCARIS.length.value, phase: k.phase, effort: k.act > 0.9 ? 1 : 0.45 });
+    this.one = k; this.art.group.visible = !k.gone; if (k.gone) return; const L = this.left, moved = [k.x - L.x, k.y - L.y, k.z - L.z], placed = Math.hypot(...moved) > k.length * 0.6; /* somebody that it touched has shoved it: it gives way softly */ this.slip.forEach((s, i) => { if (placed) s.set(0); else { s.at -= moved[i]; s.to(0, 6, dt); } }); glide(k, dt, water); L.x = k.x; L.y = k.y; L.z = k.z; this.effort = damp(this.effort, k.act > 0.9 ? 1 : 0.3 + 0.2 * k.beat, 4, dt); const a = this.art; a.reach = damp(a.reach, k.act, 6, dt); a.grab = damp(a.grab, k.act > 0.9 ? 0.6 : 0, 8, dt);
+    a.pose(dt, { position: this.at.set(k.x + this.slip[0].at, k.y + this.slip[1].at, k.z + this.slip[2].at), yaw: k.yaw, pitch: k.pitch, turn: clamp(k.turn, -2, 2), size: k.length / ANOMALOCARIS.length.value, phase: k.phase, effort: this.effort });
   }
   *bodies(): Generator<Body> { const k = this.one; if (k && !k.gone) yield { at: k, x: k.x, y: k.y, z: k.z, yaw: k.yaw, pitch: k.pitch, front: k.length * 0.5, back: k.length * 0.5, wide: k.length * 0.18, tall: k.length * 0.07, touches: k.act > 0.4 ? true : [] }; }
 }
