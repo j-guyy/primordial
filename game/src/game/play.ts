@@ -265,8 +265,8 @@ export class TrilobiteLife extends Chapter {
   private show(dt: number, threat: number, angle: number): void {
     const { life, player } = this, { hud, controls } = this.sea;
     hud.text('stage', `${life.now.name}, ${life.length.toFixed(1)} cm`); hud.bar('growth', life.moulting > 0 ? life.moulting : life.full); hud.flag('growbar', 'ready', life.ready);
-    hud.text('state', life.moulting > 0 ? 'Shedding your shell' : life.soft > 0 ? `${this.hidden ? 'Hidden, soft' : 'Soft'} shell: ${Math.ceil(life.soft * life.softTime)} s` : this.stung > 0 ? 'Stung: slow for a moment' : life.wound > 0 ? `${this.hidden ? 'Hidden, wounded' : 'Wounded'}: ${Math.ceil(life.wound * life.woundTime)} s` : this.hidden ? 'Hidden' : life.ready ? 'Ready to moult' : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`);
-    hud.flag('state', 'bad', !this.hidden && (life.soft > 0 || life.wound > 0)); hud.flag('state', 'good', this.hidden);
+    hud.text('state', life.moulting > 0 ? 'Shedding your shell' : life.soft > 0 ? `${this.hidden ? 'Hidden, soft' : 'Soft'} shell: ${Math.ceil(life.soft * life.softTime)} s` : this.stung > 0 ? 'Stung: slow for a moment' : life.wound > 0 ? `${this.hidden ? 'Hidden, wounded' : 'Wounded'}: ${Math.ceil(life.wound * life.woundTime)} s` : life.adult ? life.task : `${this.hidden ? 'Hidden. ' : ''}${life.ready ? 'Ready to moult' : `Food ${life.food} of ${life.now.food}`}`);
+    hud.flag('state', 'bad', !this.hidden && (life.soft > 0 || life.wound > 0)); hud.flag('state', 'good', this.hidden && life.hunted);
     hud.flag('moult', 'show', life.ready); hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98);
     this.compass(angle, life.alive ? threat : 0);
     if (controls.enabled) {
