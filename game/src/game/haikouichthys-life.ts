@@ -24,7 +24,7 @@ export class HaikouichthysLife extends DeltaLife {
     this.food = new Motes(sea.terrain, { count: 17, each: 80, wide: [3.6, 6.4], high: [4, 15], flat: 0.6, speck: 0.17, tint: [0.62, 0.52, 0.2], near: 22, far: 96 }, 690); this.scraps = new Motes(sea.terrain, { count: 3, each: 70, wide: [3, 4], high: [6, 10], flat: 0.7, speck: 0.2, tint: [0.75, 0.2, 0.12], near: 22, far: 96, rare: true }, 690, rng(77)); this.root.add(this.food.sprite, this.scraps.sprite); this.begin(true);
   }
   protected override get start(): number { return 7; }
-  override forage() { const p = this.player.position; return closest(p, (this.scraps.list.some((c) => c.left > 0.2) ? this.scraps : this.food).list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y: p.y, z: c.z }))); }
+  override forage() { const from = this.scraps.list.some((c) => c.left > 0.2) ? this.scraps : this.food; return closest(this.player.position, from.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y: from.height(c), z: c.z }))); }
   protected override freshest() { const c = this.food.list[0]; return this.life.stage === SHOALS ? (this.gone || c.left <= 0 ? null : { x: c.x, y: this.food.height(c), z: c.z }) : this.scraps.list.some((c) => c.left > 0.2) ? this.forage() : null; }
   protected settle(x: number, z: number): void { this.food.scatter(x, z); this.scraps.scatter(x, z); this.part = 0; }
   /** From this size on it has the nerve to feed right under a hunter. That it did is our guess. */
