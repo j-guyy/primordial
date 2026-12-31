@@ -4,6 +4,7 @@ import { clamp, lerp, rng, smooth } from '../core/noise.ts';
 import { Kit, type Flock } from '../creature/kit.ts';
 import { qujingFlock } from '../creature/qujing.ts';
 import { BAY, bed, channel, cover, deep, GUIYU, layOut, MEGAMASTAX, nearest, Nests, Prowler, type Bay, type Event, type Target } from '../game/bay.ts';
+import { Drifts, DRIFTS, LONGEST } from '../game/glide.ts';
 import type { Company } from '../game/chapter.ts';
 import type { Diet } from '../game/needs.ts';
 import type { Body, Place } from './apart.ts';
@@ -38,21 +39,22 @@ export const BAY_FLOOR: Floor = { size: 300, cells: 500, deep: 1.1, heap: 0.55, 
 const FOLK: Species[] = [
   { id: 'spinyfish', style: 'shoal', length: [4.5, 7.5], count: 42, high: [5, 22], pace: 13, kick: 42, beat: 1, side: 0, groups: 5 },
   { id: 'qilinyu', style: 'zip', length: [15, 21], count: 4, high: [3.4, 4.6], pace: 8, kick: 6, beat: 3, side: 0 },
+  { id: 'dunyu', style: 'zip', length: [8, 18], count: 4, high: [2.4, 9], pace: 13, kick: 26, beat: 3.4, side: 0 },
   { id: 'entelognathus', style: 'zip', length: [7, 17], count: 5, high: [4, 13], pace: 11, kick: 11, beat: 2.4, side: 0 },
   { id: 'kuantitrilobite', style: 'walk', length: [4.4, 7.4], count: 15, high: [0, 0], pace: 3.2, kick: 0, beat: 4, side: 0, lift: 0.075 },
   { id: 'kuantibrachiopod', style: 'stand', length: [1.6, 3.6], count: 34, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, lift: 0.38 },
 ];
 /** How they live: all of it our guess, from the shape of their jaws and bodies. Qilinyu had its mouth underneath. */
 const DIETS: Record<string, Diet> = {
-  spinyfish: { lasts: 70, fills: 16, range: 90, wakes: 230, rests: 10 }, qilinyu: { lasts: 80, fills: 22, range: 80, wakes: 240, rests: 14 }, entelognathus: { lasts: 90, fills: 20, range: 90, wakes: 240, rests: 12 }, kuantitrilobite: { lasts: 80, fills: 18, range: 40, wakes: 220, rests: 14 },
+  spinyfish: { lasts: 70, fills: 16, range: 90, wakes: 230, rests: 10 }, qilinyu: { lasts: 80, fills: 22, range: 80, wakes: 240, rests: 14 }, dunyu: { lasts: 75, fills: 18, range: 90, wakes: 210, rests: 22 }, entelognathus: { lasts: 90, fills: 20, range: 90, wakes: 240, rests: 12 }, kuantitrilobite: { lasts: 80, fills: 18, range: 40, wakes: 220, rests: 14 },
 };
 const BAYFOLK: Folk = { species: FOLK, diets: DIETS, flock: qujingFlock, dim: () => 0.5 };
-const BULKS: Record<string, Bulk> = { spinyfish: { front: 0.46, back: 0.4, wide: 0.05, tall: 0.07 }, qilinyu: { front: 0.46, back: 0.4, wide: 0.11, tall: 0.07 }, entelognathus: { front: 0.44, back: 0.38, wide: 0.1, tall: 0.09 }, kuantitrilobite: { front: 0.5, back: 0.5, wide: 0.28, tall: 0.1 }, kuantibrachiopod: { front: 0.4, back: 0.4, wide: 0.16, tall: 0.42 } };
+const BULKS: Record<string, Bulk> = { spinyfish: { front: 0.46, back: 0.4, wide: 0.05, tall: 0.07 }, qilinyu: { front: 0.46, back: 0.4, wide: 0.11, tall: 0.07 }, dunyu: { front: 0.48, back: 0.4, wide: 0.18, tall: 0.05 }, entelognathus: { front: 0.44, back: 0.38, wide: 0.1, tall: 0.09 }, kuantitrilobite: { front: 0.5, back: 0.5, wide: 0.28, tall: 0.1 }, kuantibrachiopod: { front: 0.4, back: 0.4, wide: 0.16, tall: 0.42 } };
 /** Whom each of the two hunters is after besides the player, and what length of player is worth its while. */
-const MENU: Record<string, { eats: string[]; from: number; to: number }> = { megamastax: { eats: ['qilinyu', 'entelognathus', 'spinyfish'], from: 8, to: 99 }, guiyu: { eats: ['spinyfish'], from: 0, to: 9.5 } };
+const MENU: Record<string, { eats: string[]; from: number; to: number }> = { megamastax: { eats: ['qilinyu', 'dunyu', 'entelognathus', 'spinyfish'], from: 8, to: 99 }, guiyu: { eats: ['spinyfish'], from: 0, to: 9.5 } };
 
 /** The player, as the hunters of the bay know it. */
-export interface Quarry extends Target { /** Whether it may be hunted at all just now. */ open: boolean; speed: number }
+export interface Quarry extends Target { /** Whether it may be hunted at all just now. */ open: boolean; speed: number; /** How well it can be made out: 1 as usual, less for one that hardly stirs the water. */ loud?: number }
 export interface Hunter { id: string; mind: Prowler; flock: Flock; slot: number; local: Local; /** Whether its mind is on the player, and for how long it leaves the player alone. */ keen: boolean; off: number; /** Seconds until it is hungry again, and how long it has been hungry. */ full: number; waits: number; onMe: boolean; prey: Dweller | null; other: Hunter | null; meal: { at: { x: number; y: number; z: number; held?: boolean }; fish: Dweller | null; other: Hunter | null; left: number } | null; /** Seconds until another one turns up in its place. */ gone: number; beat: number }
 /** What happened between a hunter and the player, for whoever is being played to answer. */
 export type News = { hunter: Hunter; what: Event | 'seen' | 'left' | 'caught'; id?: string };
@@ -63,7 +65,7 @@ const OFF = 28, PATIENCE = 38, CROWD = 11, RING = [0.62, 0.95, 0.9], ALARM = [1,
 
 /** Everybody in the bay, whoever is being played: the small ones among the corals and on the mud, the two hunters, what falls from their mouths, and the clouds of mud that drift through. */
 export class BayCompany implements Company {
-  readonly root = new THREE.Group(); readonly small: Dwellers; readonly hunters: Hunter[] = []; readonly scraps: Scrap[] = []; readonly mites: Mite[] = []; readonly storm = new Storm(); readonly news: News[] = []; quarry: Quarry | null = null; /** Others that belong to the life being played. */ near: Local[] = []; /** How large the player sees the world. */ scale = 1; /** Whether clouds of mud may come. */ running = false; /** Whether the tiny ones are drawn and hop about. */ lively = true; /** Whether the player can dig, so that there are mounds in the mud. */ digs = false;
+  readonly root = new THREE.Group(); readonly small: Dwellers; readonly hunters: Hunter[] = []; readonly scraps: Scrap[] = []; readonly mites: Mite[] = []; readonly storm = new Storm(); readonly news: News[] = []; quarry: Quarry | null = null; /** Others that belong to the life being played. */ near: Local[] = []; /** How large the player sees the world. */ scale = 1; /** Whether clouds of mud may come. */ running = false; /** Whether the tiny ones are drawn and hop about. */ lively = true; /** Whether the player can dig, so that there are mounds in the mud. */ digs = false; /** Whether ribbons of food lie on the mud. */ settles = false; readonly drifts: Drifts; private crumbs: THREE.InstancedMesh;
   readonly bay: Bay; readonly nests: Nests; private mounds: THREE.InstancedMesh; private bolters: Flock; /** How many were picked off each thicket, and how long it stays bare. */ private picked = new Map<number, { count: number; bare: number }>(); private ground: Terrain; private flocks: Record<string, Flock> = {}; private miteArt: Flock; private scrapArt: THREE.InstancedMesh; readonly felt: Dust; readonly dust: Dust; private lens = uniform(2); private clock = 0; private me = new THREE.Vector3(); private look = 0; private puffs: { x: number; y: number; z: number; r: number; left: number }[] = []; private hosts: number[];
   private floor = (x: number, z: number) => this.ground.height(x, z);
   constructor(terrain: Terrain, solids: Solids, bay: Bay, low: boolean) {
@@ -72,6 +74,8 @@ export class BayCompany implements Company {
     this.hosts = bay.colonies.flatMap((c, i) => (c.thicket >= 0 ? [i] : [])); const count = low ? 30 : 38; for (let i = 0; i < count; i++) this.mites.push({ x: 0, y: -999, z: 0, colony: -1, gone: 0, hop: 0, fx: 0, fy: 0, fz: 0, seed: i }); this.miteArt = qujingFlock('mite', count, 0.7); this.miteArt.room = 0.5; this.root.add(this.miteArt.mesh);
     const lump = new THREE.IcosahedronGeometry(1, 2), p = lump.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const n = 1 + 0.25 * Math.sin(p.getX(i) * 4 + 1) * Math.sin(p.getZ(i) * 5) + 0.15 * Math.sin(p.getY(i) * 9); p.setXYZ(i, p.getX(i) * n * 1.25, p.getY(i) * n * 0.7, p.getZ(i) * n); } lump.computeVertexNormals();
     const flesh = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.4, clearcoat: 0.3 }); flesh.colorNode = vec4(mix(vec3(0.42, 0.12, 0.09), vec3(0.86, 0.62, 0.5), texture(mudTexture(256), positionWorld.xz.add(positionWorld.y).div(1.7)).a), 1); this.scrapArt = new THREE.InstancedMesh(lump, flesh, 26); this.scrapArt.frustumCulled = false; this.scrapArt.castShadow = true; this.scrapArt.count = 0;
+    this.drifts = new Drifts(bay); const heap = new Kit(0.6), some = rng(31); for (let i = 0; i < 46; i++) { const a = some() * 6.283, r = some() ** 0.7 * 1.25, live = i % 9 === 0, q = live ? 0.07 : 0.05 + some() ** 2 * 0.13, tone = 0.65 + some() * 0.6; heap.ball([Math.cos(a) * r, 0.015 + (live ? 0.07 : some() * 0.05), Math.sin(a) * r * 1.2], [q, q * (live ? 0.7 : 0.3), q * (0.5 + some())], { color: live ? [1, 0.42 * tone, 0.12] : [0.74 * tone, 0.5 * tone, 0.13 * tone] }, 4, 6); }
+    const film = new THREE.MeshStandardNodeMaterial({ roughness: 0.6, side: THREE.DoubleSide }), hue = (attribute('tint', 'vec4') as any).xyz; film.colorNode = vec4(hue, 1); film.emissiveNode = hue.mul(0.3); this.crumbs = new THREE.InstancedMesh(plain(heap), film, DRIFTS * LONGEST); this.crumbs.frustumCulled = false; this.crumbs.receiveShadow = true; this.crumbs.count = 0; this.root.add(this.crumbs);
     this.nests = new Nests(bay); this.bolters = qujingFlock('mite', 24, 1); this.bolters.room = 0.5; this.root.add(this.bolters.mesh);
     const mound = new THREE.LatheGeometry([[0, -0.1], [0.12, -0.08], [0.19, 0.1], [0.27, 0.24], [0.4, 0.22], [0.62, 0.1], [0.85, 0.01], [1, -0.08]].map(([x, y]) => new THREE.Vector2(x, y)), 22), at = mound.attributes.position as THREE.BufferAttribute, tint = new Float32Array(at.count * 3); for (let i = 0; i < at.count; i++) { const r = Math.hypot(at.getX(i), at.getZ(i)), a = Math.atan2(at.getZ(i), at.getX(i)), n = 1 + 0.1 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 7); at.setXYZ(i, at.getX(i) * n, at.getY(i) * (1 + 0.2 * Math.sin(a * 2)), at.getZ(i) * n); const k = r < 0.17 ? 0.12 : 0.85 + 0.15 * Math.sin(a * 9 + r * 20); tint.set([0.4 * k, 0.385 * k, 0.27 * k], i * 3); } mound.setAttribute('color', new THREE.BufferAttribute(tint, 3)); mound.computeVertexNormals();
     this.mounds = new THREE.InstancedMesh(mound, new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), 27); this.mounds.frustumCulled = false; this.mounds.receiveShadow = this.mounds.castShadow = true; this.mounds.count = 0; this.root.add(this.mounds);
@@ -87,7 +91,7 @@ export class BayCompany implements Company {
   }
 
   gather(x: number, z: number, near: number, far: number, edge: number): void {
-    this.me.set(x, 0, z); this.small.gather(x, z, near, far, edge); this.scraps.length = this.puffs.length = this.news.length = 0; this.storm.end(); this.storm.wait = 100 + Math.random() * 40; for (const m of this.mites) { m.colony = -1; m.gone = 0; } this.picked.clear(); this.nests.gather({ x, z }, far);
+    this.me.set(x, 0, z); this.small.gather(x, z, near, far, edge); this.scraps.length = this.puffs.length = this.news.length = 0; this.storm.end(); this.storm.wait = 100 + Math.random() * 40; for (const m of this.mites) { m.colony = -1; m.gone = 0; } this.picked.clear(); this.nests.gather({ x, z }, far); if (this.settles) this.drifts.gather({ x, z }, near * 1.4 + 10, far * 0.8);
     this.hunters.forEach((h, i) => { this.drop(h); h.gone = 0; h.keen = true; h.off = 0; h.full = i ? 4 + i * 5 : 14; h.waits = 0; this.bring(h, far * (i ? 1 : 1.5)); }); this.look = 0; this.settleMites(true);
   }
   /** Puts a hunter down out of sight; the giant comes along the channel if that is close. */
@@ -113,19 +117,19 @@ export class BayCompany implements Company {
     if (h.gone > 0) { h.gone -= dt; if (h.gone <= 0) { this.drop(h); this.bring(h, 380); } h.local.y = -999; h.flock.set(h.slot, m, 0, 0, 0, 0, 0); return; }
     if (Math.hypot(m.x - this.me.x, m.z - this.me.z) > far * 1.3) { this.drop(h); this.bring(h, far * 0.95); }
     h.full -= dt; h.beat += dt; if (!h.keen && (h.off -= dt) <= 0) h.keen = true;
-    const fair = !!me && me.open && me.length >= menu.from && me.length <= menu.to, mine = fair && h.keen && h.full <= 0 && !h.meal, d = me ? Math.hypot(me.x - m.x, me.z - m.z) : 1e9;
+    const fair = !!me && me.open && me.length >= menu.from && me.length <= menu.to, mine = fair && h.keen && h.full <= 0 && !h.meal, d = me ? Math.hypot(me.x - m.x, me.z - m.z) : 1e9, felt = sight * (me?.loud ?? 1);
     if (h.meal) this.chew(dt, h);
     else if (!h.onMe && !h.prey && !h.other && h.full <= 0) {
       // The player comes first. Somebody else will do once the player has hidden or got away, or if it has waited long enough.
-      h.waits += dt; if (mine && d < m.how.sight * sight && me!.cover < m.how.reach) { h.onMe = true; h.waits = 0; this.news.push({ hunter: h, what: 'seen' }); } else if (!mine || h.waits > PATIENCE) { if ((this.look -= dt) < 0) { this.look = 0.3; this.seek(h, sight); } }
+      h.waits += dt; if (mine && d < m.how.sight * felt && me!.cover < m.how.reach) { h.onMe = true; h.waits = 0; this.news.push({ hunter: h, what: 'seen' }); } else if (!mine || h.waits > PATIENCE) { if ((this.look -= dt) < 0) { this.look = 0.3; this.seek(h, sight); } }
       // A hungry one makes its rounds where the player is, as long as the player is out in the open.
       if (mine && !h.onMe && m.mood === 'cruise' && me!.cover <= m.how.reach && (h.beat % 5) < dt) { const a = Math.random() * 6.283; m.goal = { x: me!.x + Math.cos(a) * L * 0.7, z: me!.z + Math.sin(a) * L * 0.7 }; }
     }
     // Whoever it is after, the player close by and out in the open is the easier catch.
-    if (mine && !h.onMe && (h.prey || h.other) && (m.mood === 'cruise' || m.mood === 'stalk') && d < m.how.sight * sight * 0.45 && me!.cover < m.how.reach) { h.prey = h.other = null; h.onMe = true; m.calm(); this.news.push({ hunter: h, what: 'seen' }); }
+    if (mine && !h.onMe && (h.prey || h.other) && (m.mood === 'cruise' || m.mood === 'stalk') && d < m.how.sight * felt * 0.45 && me!.cover < m.how.reach) { h.prey = h.other = null; h.onMe = true; m.calm(); this.news.push({ hunter: h, what: 'seen' }); }
     if (h.onMe && !fair) { h.onMe = false; m.calm(); } const o = h.other, t = h.prey; if (t && (t.gone > 0 || t.held)) h.prey = null; if (o && o.gone > 0) h.other = null;
     const target: Target | null = h.onMe ? me : h.prey ? { x: t!.x, y: t!.y, z: t!.z, length: t!.length, cover: cover(this.bay, t!, this.floor(t!.x, t!.z)) } : h.other ? { x: o!.mind.x, y: o!.mind.y, z: o!.mind.z, length: o!.local.length, cover: 0 } : null;
-    const was = m.mood, event = m.update(dt, m.mood === 'feed' ? null : target, this.bay, this.floor, sight); if (h.onMe && event) this.news.push({ hunter: h, what: event });
+    const was = m.mood, event = m.update(dt, m.mood === 'feed' ? null : target, this.bay, this.floor, h.onMe ? Math.max(felt, 0.3) : sight); if (h.onMe && event) this.news.push({ hunter: h, what: event });
     if (event === 'crash') { const q = m.mouth; this.puff(q.x, q.y, q.z, L * 0.3); } if (event === 'poke' && L > 50) { const q = m.mouth; this.puff(q.x, this.floor(q.x, q.z) + 3, q.z, L * 0.14); }
     if (h.onMe) { if (event === 'quit') { this.leave(h); this.news.push({ hunter: h, what: 'left' }); } }
     else if (target) {
@@ -178,13 +182,20 @@ export class BayCompany implements Company {
     for (const s of this.scraps) { s.left -= dt; if (s.held) continue; const f = this.floor(s.x, s.z) + s.r * 0.5, k = Math.exp(-1.6 * dt); s.vx *= k; s.vz *= k; s.x += s.vx * dt; s.z += s.vz * dt; if (s.y > f) { s.y = Math.max(f, s.y - 9 * dt); s.spin += dt * 1.4; } else s.y = f; }
     for (let i = this.scraps.length - 1; i >= 0; i--) if (this.scraps[i].left <= 0) this.scraps.splice(i, 1);
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); this.scraps.forEach((s, i) => this.scrapArt.setMatrixAt(i, M.compose(new THREE.Vector3(s.x, s.y, s.z), q.setFromEuler(e.set(s.spin, s.spin * 1.7, 0)), new THREE.Vector3().setScalar(s.r * clamp(s.left / 4))))); this.scrapArt.count = this.scraps.length; this.scrapArt.visible = this.scraps.length > 0; this.scrapArt.instanceMatrix.needsUpdate = true;
-    this.crawl(dt); this.dig(dt, far); this.feel(dt);
+    this.crawl(dt); this.dig(dt, far); this.strew(dt, far); this.feel(dt);
   }
   private wait = 0;
   private crawl(dt: number): void {
     if ((this.wait -= dt) < 0) { this.wait = 0.4; if (this.lively) this.settleMites(); }
     this.mites.forEach((m, i) => { if (m.gone > 0) { m.gone -= dt; if (m.gone <= 0) m.colony = -1; } const show = this.lively && m.gone <= 0 && m.colony >= 0; if (!show) { this.miteArt.set(i, m, 0, 0, 0, 0, 0); return; } m.hop = Math.max(0, m.hop - dt * 2.2); const k = smooth(0, 1, m.hop), t = this.clock * 1.7 + m.seed * 2.1, at = { x: lerp(m.x, m.fx, k) + Math.sin(t) * 0.12, y: lerp(m.y, m.fy, k) + Math.sin(k * 3.14) * 2 + Math.sin(t * 1.3) * 0.14, z: lerp(m.z, m.fz, k) + Math.cos(t * 0.8) * 0.12 }; this.miteArt.set(i, at, 0.8 + 0.25 * Math.sin(m.seed * 5), t * 0.6 + m.seed, 0.2 * Math.sin(t), t * 6, 1); });
   }
+  /** The ribbons of food. A Qilinyu that finds one works its way along it. */
+  private strew(dt: number, far: number): void {
+    this.crumbs.visible = this.settles; if (!this.settles) return; const D = this.drifts, M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), size = D.lay.gap * 0.36; D.update(dt, this.me, far); this.nip -= dt; const bite = this.nip <= 0; if (bite) this.nip = 0.9;
+    for (const t of this.small.list) { if (t.id !== 'qilinyu' || t.gone > 0 || t.held || t.fear > 0) continue; const c = D.start(t); if (!c) continue; const d = Math.hypot(c.x - t.x, c.z - t.z); if (d < 150 && t.need.doing !== 'rest') { t.goal = Math.atan2(c.x - t.x, c.z - t.z); t.high = t.length * 0.5; t.timer = Math.max(t.timer, 0.3); if (d < t.length) t.speed = Math.min(t.speed, 7); } if (bite) D.steal(t, t.length * 0.55); }
+    let n = 0; D.list.forEach((d, i) => d.crumbs.forEach((c, k) => { const s = size * (0.85 + 0.3 * Math.sin(i * 3 + k * 2.1)) * (c.here ? 1 : Math.max(0, 1 - c.gone * 5)); if (s < 0.05 || n >= DRIFTS * LONGEST) return; this.crumbs.setMatrixAt(n++, M.compose(new THREE.Vector3(c.x, this.floor(c.x, c.z) + 0.05 + (c.here ? 0 : c.gone * 9), c.z), q.setFromAxisAngle(up, i + k * 2.4), new THREE.Vector3(s, s, s))); })); this.crumbs.count = n; if (n) this.crumbs.instanceMatrix.needsUpdate = true;
+  }
+  private nip = 0;
   /** The mounds, what breathes in them, and whatever has just been dug out. */
   private dig(dt: number, far: number): void {
     const N = this.nests, M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); let n = 0; if (this.digs) N.update(dt, this.me, far, this.floor, (o) => Math.hypot(o.x - this.me.x, o.z - this.me.z) < far); this.mounds.visible = this.digs;

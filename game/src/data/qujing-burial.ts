@@ -41,3 +41,26 @@ export const QUJING_TRUTH: Truth[] = [
   { text: '<i>Guiyu</i> really lived here too. That it waited beside the corals is made up.', evidence: 'guess', about: 'guiyu' },
   { text: 'That you hid in corals, dug in the mud, and fought for a place of your own. Many fish on today’s reefs do.', evidence: 'guess' },
 ];
+
+const HEAD: [string, string] = ['Shan and others, 2024', 'https://doi.org/10.7717/peerj.18760'], SIDES: [string, string] = ['Gai and others, 2022', 'https://doi.org/10.1038/s41586-022-04897-6'], NAMED: [string, string] = ['Phys.org, 2012', 'https://phys.org/news/2012-02-genus-eugaleaspidiforms-china.html'];
+export const DUNYU_EPOCHS: [number, string][] = [
+  [0, 'The bank of mud comes to rest. What is left of you lies inside it: a shield, and little else.'], [0.2, 'Limy mud piles up on top. Scales and fins are scattered and gone. Bone stays.'], [0.42, 'The mud hardens into limestone.'], [0.64, 'The bay is long gone. Its floor is pushed up, and becomes the hills of Yunnan in southern China.'],
+  [0.82, 'Scientists give the head shield from the rocks at Qujing a name: Dunyu, the shield fish.'],
+];
+export const dunyuEpoch = (part: number): string => DUNYU_EPOCHS.filter(([at]) => at <= part).pop()![1];
+export const dunyuDate = (part: number): string => (part >= 0.82 ? '2012' : qujingDate(part));
+export const DUNYU_RESTING: [number, string][] = [[0, 'You have grown old. One evening your strength runs out, and you sink to the mud among your kind.'], [0.3, 'Night comes and goes. Nothing big finds you.'], [0.58, 'Skin and muscle rot, and little holds you together any more.'], [0.82, 'Your body drifts away from under your shield. Nobody will ever find it.']];
+export const DUNYU_NOTES: Note[] = [
+  { text: 'Whenever a <i>Dunyu</i> is found, it is only the shield of its head. No body, no fin and no tail has ever turned up.', evidence: 'fossil', source: HEAD },
+  { text: 'It was named in 2012, from a shield out of this rock.', evidence: 'fossil', source: NAMED },
+  { text: 'How the fish of this bay were buried has not been worked out. That a bank of mud slid over you is our guess.', evidence: 'guess' },
+];
+export const DUNYU_REMAINS = { name: 'Dunyu longiforus', note: { text: 'The shield is a single piece of bone. It shows the two eyes, the slit between them, and the fine lines that felt the water move.', evidence: 'fossil', source: HEAD } as Note };
+export const DUNYU_TRUTH: Truth[] = [
+  { text: 'Your shield: its shape, its horns, the eyes on top and the long slit between them.', evidence: 'fossil', source: HEAD, about: 'dunyu' },
+  { text: 'Everything behind the shield. It is borrowed from <i>Tujiaaspis</i>, a relative that lived about 13 million years earlier and was found whole.', evidence: 'guess', source: SIDES },
+  { text: 'That you could glide. A computer model of <i>Tujiaaspis</i> showed that its long side fins gave it lift. Whether you had such fins is not known, and the game stretches how far they carry you.', evidence: 'inferred', source: SIDES },
+  { text: 'That you had no jaws, and a mouth underneath. What you ate is not known.', evidence: 'inferred', source: HEAD },
+  { text: 'That you hid in the mud, crossed the channel, and gathered with others. Your colours and your size as a young fish are made up too.', evidence: 'guess' },
+  { text: '<i>Megamastax</i> really lived in this bay. That it could feel the beat of your tail is a guess. Fish today do feel moving water.', evidence: 'guess', about: 'megamastax' },
+];

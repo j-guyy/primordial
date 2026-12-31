@@ -25,6 +25,8 @@ export interface Story {
   /** The animal dies first, and lies on the mud this long; what is said meanwhile, by the share of that time that has passed. */ resting?: { long: number; words: [number, string][] };
   /** The rock comes in two pieces: what is said while they are put together, by the second at which it appears. */ joining?: [number, string][];
   /** What was real and what was not, on a last screen where the animal turns in the light. */ truth?: Truth[]; told(r: Fossil, life: Life): string;
+  /** How large it is, where not all of it is there. */ measure?(cm: number): string;
+  /** What is different for single animals. Each of them gets a rock of its own. */ each?: Record<string, Partial<Story>>;
 }
 const many = (count: number, one: string, more: string) => `${count} ${count === 1 ? one : more}`;
 /** From the foot of the escarpment towards the open basin. */
@@ -44,11 +46,14 @@ export class Ending {
 
   /** Which animals of the database can be opened from the last screen, and how. */ knows: (id: string) => boolean = () => false; onCard: (id: string) => void = () => {};
 
-  constructor(private sea: Sea<any>, private scene: THREE.Scene, private water: Water, private detail: number, private make: () => FossilScene, private story: Story = BURGESS_STORY) {
+  constructor(private sea: Sea<any>, private scene: THREE.Scene, private water: Water, private detail: number, private make: (id: string) => FossilScene, private base: Story = BURGESS_STORY) {
+    this.story = base;
     $('skip').onclick = () => { if (this.inRock) { this.fossil?.settle(); this.fossilTime = 99; return; } if (this.ready || this.burial.act !== 'years') this.burial.skip(); };
     $('again2').onclick = () => { this.close(); this.onOver(); }; $('stay').onclick = () => { this.close(); this.onBack(); };
     $('real').onclick = () => this.turn(!this.fossil?.real); $('found').addEventListener('click', (e) => { const t = e.target as HTMLElement, b = t.closest<HTMLElement>('[data-card]'); if (b) this.onCard(b.dataset.card!); if (t.closest('[data-alive]')) this.alive(); });
   }
+  /** The words for the animal whose life ends, and the rocks made so far. */ private story: Story; private rocks = new Map<string, FossilScene>();
+  private tell(id: string): void { const own = this.base.each?.[id]; this.story = own ? { ...this.base, ...own } : this.base; }
   get running(): boolean { return this.burial.act !== 'none'; }
   /** True while the rock, and not the sea, is on the screen. */
   get inRock(): boolean { return this.burial.act === 'reveal'; }
@@ -56,21 +61,21 @@ export class Ending {
   get inDark(): boolean { return this.burial.act === 'years'; }
 
   begin(chapter: Chapter<any>): void {
-    if (this.running) return; this.chapter = chapter; this.album = false; this.ready = false; const s = this.story.storm ? (this.sea.community.storm as Storm) : null; if (s) { s.end(); s.start(); s.clock = 4; } this.heading = s ? s.angle : this.story.heading; this.burial.begin(chapter.view.scale, s ? GATHER : undefined, s ? SETTLE : 0, this.story.resting?.long); this.from.copy(chapter.view.position); this.clock = 0; this.said = ''; this.cracked = false;
+    if (this.running) return; this.tell(chapter.id); this.chapter = chapter; this.album = false; this.ready = false; const s = this.story.storm ? (this.sea.community.storm as Storm) : null; if (s) { s.end(); s.start(); s.clock = 4; } this.heading = s ? s.angle : this.story.heading; this.burial.begin(chapter.view.scale, s ? GATHER : undefined, s ? SETTLE : 0, this.story.resting?.long); this.from.copy(chapter.view.position); this.clock = 0; this.said = ''; this.cracked = false;
     if (s) { if (!this.blanket) { this.blanket = new Blanket(this.detail, this.sea.terrain); this.scene.add(this.blanket.group); } } else if (!this.flow) { this.flow = new Mudflow(this.detail); this.scene.add(this.flow.group); }
     this.sea.hud.clear(); this.sea.hud.quiet = true; if (!this.story.resting) { this.sea.hud.say(this.story.firsts?.[chapter.id] ?? this.story.first, 6); this.sea.sound.rumble(0.3); } document.body.classList.add('ending');
   }
   /** Looks at a fossil again from the database. */
-  show(remains: Remains): void { if (this.running) return; this.album = true; this.chapter = null; this.clock = 0; this.cracked = true; document.body.classList.add('ending'); this.burial.skip(); this.burial.act = 'years'; this.burial.time = YEARS; this.build(remains, true); }
+  show(remains: Remains): void { if (this.running) return; this.tell(remains.id); this.album = true; this.chapter = null; this.clock = 0; this.cracked = true; document.body.classList.add('ending'); this.burial.skip(); this.burial.act = 'years'; this.burial.time = YEARS; this.build(remains, true); }
 
   private build(remains: Remains, settled = false): void {
-    this.ready = false; const go = async () => { this.fossil ??= this.make(); await this.fossil.prepare(remains); if (settled) this.fossil.settle(); this.write(remains); this.ready = true; };
+    this.ready = false; const go = async () => { const key = this.base.each?.[remains.id] ? remains.id : ''; if (!this.rocks.has(key)) this.rocks.set(key, this.make(remains.id)); this.fossil = this.rocks.get(key)!; await this.fossil.prepare(remains); if (settled) this.fossil.settle(); this.write(remains); this.ready = true; };
     // A short wait first, so that the dark screen is drawn before the heavy work starts.
     setTimeout(() => go().catch((e) => { console.error(e); this.close(); this.onBack(); }), 120);
   }
   private write(r: Remains): void {
     this.last = r;     const S = this.story, it = S.remains[r.id], life = this.chapter?.life, story = life ? `<p>${S.told(r, life)}${legacyLine(r.id, life)}</p>` : '';
-    $('foundtext').innerHTML = `<h2 tabindex="-1">Your fossil</h2><p class="when"><i>${it.name}</i>, ${r.length} cm long. ${this.fossil!.ruled}.</p>${story}<ul>${[it.note, ...S.notes].map(note).join('')}</ul><p>${S.place} <a href="${S.source[1]}" target="_blank" rel="noopener">${S.source[0]}</a></p><p class="fine">${S.fine}</p>`;
+    $('foundtext').innerHTML = `<h2 tabindex="-1">Your fossil</h2><p class="when"><i>${it.name}</i>. ${S.measure?.(r.length) ?? `${r.length} cm long`}. ${this.fossil!.ruled}.</p>${story}<ul>${[it.note, ...S.notes].map(note).join('')}</ul><p>${S.place} <a href="${S.source[1]}" target="_blank" rel="noopener">${S.source[0]}</a></p><p class="fine">${S.fine}</p>`;
     $('real').hidden = !S.truth; $('real').textContent = 'What was real?'; $('again2').hidden = this.album; $('stay').textContent = this.album ? 'Close' : 'Back to the sea';
   }
 
