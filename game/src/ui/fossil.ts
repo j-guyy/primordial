@@ -182,8 +182,9 @@ export class FossilScene {
     for (let i = 0; i < nr; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, b = a + 1, c = a + na + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }), p = positionWorld as any, n = normalWorldGeometry as any, rough = mx_fractal_noise_float(p.div(55), 3) as any;
-    const beds = tri(p.y.div(46).add(p.x.div(900)).add(rough.mul(0.5))), rock = mix(vec3(0.13, 0.125, 0.125), vec3(0.32, 0.3, 0.275), beds.mul(0.6).add(rough.mul(0.35)).clamp(0, 1));
-    const snow = smoothstep(0.5, 0.72, n.y.add(rough.mul(0.2)).add(p.y.div(1600))).mul(smoothstep(20, 260, p.y.add(rough.mul(90)))), trees = smoothstep(-20, -170, p.y.add(rough.mul(70))).mul(smoothstep(0.45, 0.7, n.y));
+    const beds = tri(p.y.div(46).add(p.x.div(260)).add(rough.mul(0.5))), rock = mix(vec3(0.062, 0.06, 0.064), vec3(0.17, 0.158, 0.146), beds.mul(0.45).add(rough.mul(0.35)).clamp(0, 1));
+    // Late summer, when Walcott came: snow only on the high ledges, bare rock below it, and forest at the foot.
+    const snow = smoothstep(0.66, 0.84, n.y.add(rough.mul(0.22)).add(p.y.div(2400))).mul(smoothstep(150, 420, p.y.add(rough.mul(110)))), trees = smoothstep(130, -40, p.y.add(rough.mul(110))).mul(smoothstep(0.45, 0.7, n.y));
     m.colorNode = vec4(mix(mix(rock, vec3(0.022, 0.04, 0.026), trees), vec3(0.8, 0.85, 0.92), snow), 1); if (green) m.colorNode = vec4(mix(mix(vec3(0.035, 0.075, 0.026), vec3(0.12, 0.17, 0.055), smoothstep(-0.3, 0.6, rough)), vec3(0.3, 0.2, 0.11), smoothstep(0.62, 0.35, n.y.add(rough.mul(0.25))).mul(0.6)), 1); if (this.rock.dry) { const bed = tri(p.y.div(17).add(rough.mul(0.35))); m.colorNode = vec4(mix(mix(vec3(0.2, 0.125, 0.07), vec3(0.36, 0.25, 0.145), bed), vec3(0.42, 0.31, 0.19), smoothstep(0.72, 0.95, n.y).mul(0.8)), 1); } const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; this.scene.add(mesh);
   }
 
