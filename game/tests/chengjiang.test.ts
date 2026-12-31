@@ -72,3 +72,8 @@ test('Anomalocaris takes small fry more quickly than it takes the player', () =>
   const run = (quick: boolean) => { const m = new Raptor(seeded(4)), b = { x: 0, y: 14, z: -40, yaw: 0, length: 30, floor: 0 }, t: Target = { x: 0, y: 4, z: 0, speed: 7, hidden: false, sheltered: false, wanted: true, quick }; m.mood = 'cruise'; for (let i = 0; i < 60 * 40; i++) { const w = m.update(1 / 60, b, t), v = (w.dash ? 34 : 21) * 0.9 * Math.hypot(w.x, w.z), d = Math.atan2(Math.sin(Math.atan2(w.x, w.z) - b.yaw), Math.cos(Math.atan2(w.x, w.z) - b.yaw)); b.yaw += Math.max(-1.2 / 60, Math.min(1.2 / 60, d)); b.x += (Math.sin(b.yaw) * v) / 60; b.z += (Math.cos(b.yaw) * v) / 60; b.y = Math.max(4, b.y + (w.up * 12) / 60); if (w.grab) return inGrasp(b, t.x, t.y, t.z, 1.5) ? i / 60 : 99; } return 99; };
   assert.ok(run(true) < run(false) && run(false) < 40);
 });
+test('the arrow out of fresh water leads somewhere that is safe at every height, and in time', () => {
+  const f = new Flood(seeded(3)); assert.ok(!f.risky(-400)); f.start(); assert.ok(f.risky(-400) && f.at(-400, 20) === 0, 'it warns before the water harms'); let edge = -400; while (f.risky(edge)) edge++; assert.ok(edge > 100 && staleness(edge + 40, 0) === 0);
+  const live = (x: number, high: number, pace: number) => { const F = new Flood(seeded(3)), b = new Breath(); F.start(); for (let t = 0; t < 50; t += 1 / 60) { F.update(1 / 60, true); if (F.risky(x)) x += pace / 60; if (b.update(1 / 60, F.at(x, high), 0)) return 0; } return b.level; };
+  assert.equal(live(-170, 15, 0), 0); assert.ok(live(-170, 3, 0) > 0.5 && live(-400, 3, 10) > 0.5, 'low by the mud'); assert.ok(live(-170, 15, 17) > 0.5, 'swimming away in time'); assert.equal(live(edge + 1, 30, 0), 1);
+});

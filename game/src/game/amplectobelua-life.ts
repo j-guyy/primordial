@@ -18,7 +18,7 @@ export class AmplectobeluaLife extends DeltaLife {
   readonly id = 'amplectobelua'; readonly buttons = { swim: 'Rise', dig: 'Dive', action: 'Pinch', dash: 'Dash' }; readonly keys = 'Shift dash, F pinch, Space rise, E dive'; readonly life: Life; protected override readonly moults = true; protected override readonly frail = false;
   readonly held: Dweller[] = []; private snap = 0; private cool = 0; private was = false; private struck = false; private eatTime = 0; private catchId = ''; private worth = 1; override readonly roam = { near: 20, far: 160, edge: 2150 };
   constructor(sea: Sea<DeltaCompany>, saved: Partial<Saved> | null) {
-    super(sea, 'amplectobelua', FULL, { ...FINS }, 1.8); this.life = new Life(saved, AMPLECTOBELUA_STAGES); this.done = this.life.adult; this.hide = 'It is far bigger than you. Dash aside when it comes.'; this.warning = 'The light is turning brown. The river is in flood, and its fresh water spreads overhead. Stay under it, and make for the deeper, dim side.'; this.raining = 'Now the mud comes down. The flood pushes you out to deeper water. Go with it: near the river you tire faster.'; this.after_ = 'The flood is over. The swarms are coming back to feed.'; this.begin(true);
+    super(sea, 'amplectobelua', FULL, { ...FINS }, 1.8); this.life = new Life(saved, AMPLECTOBELUA_STAGES); this.done = this.life.adult; this.hide = 'It is far bigger than you. Dash aside when it comes.'; this.warning = 'The river is in flood, and its brown, fresh water is spreading overhead. Stay under it, and follow the blue arrow to deeper water.'; this.raining = 'Now the mud comes down. The flood pushes you out to deeper water. Go with it, along the blue arrow: near the river you tire faster.'; this.after_ = 'The flood is over. The swarms are coming back to feed.'; this.begin(true);
   }
   protected override get start(): number { return 7 + this.life.length * 0.22; }
   private get big(): boolean { return this.life.stage >= 2; }
@@ -37,7 +37,7 @@ export class AmplectobeluaLife extends DeltaLife {
     const shed = life.ready && action && !this.held.length; if (life.moult(dt, shed)) { this.was = true; life.soft = 0.75; sea.sound.cue('crack'); this.bigger('Moulted', ' Your new claws are soft, and cannot hold anything yet.'); if (life.stage === 2) this.after(() => sea.hud.tip('You have outgrown the shallows by the river. From now on you live out in the deeper, dimmer water.', 8), 5); }
     this.cool -= dt; if (action && !this.was && !this.seized && !life.ready && this.cool <= 0 && !this.held.length && life.soft < 0.4) { this.snap = 0.5; this.cool = 0.95; this.struck = false; } this.was = action;
     // The bright half is too shallow for a grown one: the slope turns it back.
-    if (this.big && p.x < -40) { p.x += (-40 - p.x) * 0.9 * dt + 6 * dt; if (p.x < -70 && this.once('shoals')) sea.hud.tip('The water near the river is too shallow for an animal of your size. Turn back to the dim side.', 6); }
+    if (this.big && p.x < -40) { p.x += (-40 - p.x) * 0.9 * dt + 6 * dt; if (p.x < -70 && this.once('shoals')) sea.hud.tip('The water near the river is too shallow for an animal of your size. Follow the blue arrow back to deeper water.', 6); }
     // A flood presses it down under the brown water and out to the deeper half: it can swim against that, but hardly gets anywhere.
     const F = sea.community.flood; player.fins.ceiling = lerp(FINS.ceiling, 12 + life.length * 0.34, F.cover); p.x += FINS.cruise * Math.sqrt(player.size) * 0.75 * Math.max(F.murk, F.cover * 0.35) * (1 - dimness(p.x - 40)) * dt;
     player.pace = (1 - 0.3 * life.soft) * (this.held.length ? 0.72 : 1); let up = (i.swim ? 1 : 0) - (i.dig ? 1 : 0); const t = this.nearest(); if (up === 0 && player.dashing && t) up = clamp((t.y + life.length * 0.05 - p.y) / (3 + life.length * 0.08), -1, 1);
@@ -67,6 +67,9 @@ export class AmplectobeluaLife extends DeltaLife {
   protected adult(): void {
     this.grown(`<p>You are ${this.life.now.length} cm long without your claws and streamers. Hardly anything in this sea is bigger.</p><p>That length is worked out from single claws, as no whole animal of this size has been found.</p>${this.proof({ text: '432 fossils were measured to learn how it grew, from about 10 to about 90 cm.', evidence: 'inferred', source: ['Wu and others, 2023', 'https://doi.org/10.1093/nsr/nwad284'] })}`, 'Keep hunting');
   }
+  /** It can bear the fresh water, but tires in it, and the shallows are too small for it once it is big. */
+  protected override wayOut(): { way: number; label: string } | null { const x = this.player.position.x; return this.sea.community.flood.risky(x) || (this.big && x < -40) ? { way: -this.river, label: 'Deeper water' } : null; }
+  protected override rescue(): string { return this.advice(this.sea.hud.danger); }
   protected advice(threat: number): string {
     const l = this.life; if (threat > 0.3 || this.held.length) return ''; if (l.ready) return this.ripe(); const t = this.nearest(); if (l.eaten < 2) return t ? `<i>${CREATURES.find((c) => c.id === t.id)!.name}</i> ahead. Dash with ${key('Shift', 'Dash')}, then pinch with ${key('F', 'Pinch')} when it is right before your claws.` : 'Look for swarms of soft swimmers, and leave hard shells alone.'; if (l.energy < 0.3) return 'You are starving. Find a swarm.'; return '';
   }
