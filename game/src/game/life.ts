@@ -1,4 +1,5 @@
 import { clamp, damp } from '../core/noise.ts';
+import { EURYPTERUS_STAGES } from './lagoon.ts';
 
 /** The rules of one life, free of graphics so that they can be tested. Lengths are cm. */
 export interface Stage { name: string; length: number; food: number }
@@ -65,7 +66,7 @@ export class Life {
   private get safe(): number { return this.stages === ISOTELUS_STAGES ? 30 : this.stages === TREPTOCERAS_STAGES ? 40 : this.stages === MEGALOGRAPTUS_STAGES ? 25 : PREY_LENGTH; }
 
   /** Seconds a new shell takes to harden. */
-  get softTime(): number { return this.shelled || this.stages === MEGALOGRAPTUS_STAGES ? SOFT_HIDER : SOFT_TIME; }
+  get softTime(): number { return this.stages === EURYPTERUS_STAGES ? 19 : this.shelled || this.stages === MEGALOGRAPTUS_STAGES ? SOFT_HIDER : SOFT_TIME; }
 
   constructor(saved?: Partial<Saved> | null, stages: Stage[] = STAGES) {
     this.stages = stages; this.length = stages[0].length;

@@ -102,4 +102,14 @@ export const PLACES: Record<string, Place> = {
       [12.8, 'We are going into a warm, shallow bay. The oldest fish with faces like ours swim there.'],
     ],
   },
+  bertie: {
+    map: 'bertie.png', age: 'About 420 million years ago', name: 'Passage Gulf', today: 'Today: near Utica in New York, USA', level: 'bertie', million: 420, scene: 'A salty lagoon where crowds of sea scorpions shed their skins, over what is now New York.', lat: -31.7, lon: -37.3, depth: 3, side: 1.3, water: ['#b7d6bd', '#4b7567'],
+    lands: [{ name: 'Laurussia', lat: -12, lon: -30 }, { name: 'Gondwana', lat: -58, lon: 40 }],
+    words: [
+      [0.5, 'This is the Earth at the end of the Silurian. Along the water, the first plants with stalks turn the land green.'],
+      [4.2, 'The glowing line is the coast of today’s North America. It has just run into northern Europe, and mountains are rising where they met.'],
+      [9.2, 'We are going south of the equator, to a dry coast. In lagoons there, so much sea water dried up that thick layers of salt were left.'],
+      [12.8, 'The water ahead of us is shallow, pale and sometimes very salty. Few animals can live in it. Sea scorpions can.'],
+    ],
+  },
 };

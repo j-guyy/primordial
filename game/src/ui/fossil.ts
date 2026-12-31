@@ -21,8 +21,11 @@ export interface Rock {
   face: [Tone, Tone]; edge: [Tone, Tone]; stain: Tone; film: [Tone, Tone]; /** Its colours for one animal, where they differ. */ films?: Record<string, [Tone, Tone]>; /** How metallic the film is. */ shine: number; floor: [Tone, Tone]; /** Green hills, and not mountains with snow. */ hills: boolean; /** Bare, stony desert instead of green. */ dry?: boolean; /** How high those hills are, 1 for steep ones. */ rise?: number; /** How dark a stain the fluids of decay left, 0 to 1. */ halo?: number;
   /** The slab came out of the ground in two pieces, broken along this line; the right one arrives later. */ join?: number;
   /** The animal can be lifted out of the rock, to show what of it is known. */ turns?: boolean; /** Leans a flat one towards whoever looks at it. */ lean?: number;
+  /** What turns above the rock on the last screen, where it is not one of the fish of Qujing. */ known?(id: string, high: boolean): Turning;
   /** Lays the animals out, to be pressed flat. */ press?(scene: THREE.Scene, remains: Remains, size: number, texture: number): void;
 }
+/** A model that can lose what is made up. */
+export interface Turning { group: THREE.Group; set(at: { x: number; y: number; z: number }, size: number, yaw: number, bare: number): void }
 const SHALE: Rock = { drawn: { olenoides: 6.4, pikaia: 9, anomalocaris: 8.2 }, sideways: new Set(['pikaia']), soft: new Set(['pikaia']), relief: { olenoides: 0.42 }, face: [[0.05, 0.053, 0.058], [0.115, 0.118, 0.122]], edge: [[0.034, 0.035, 0.037], [0.14, 0.138, 0.132]], stain: [0.2, 0.125, 0.068], film: [[0.01, 0.0095, 0.01], [0.17, 0.15, 0.125]], shine: 0.55, floor: [[0.025, 0.026, 0.028], [0.105, 0.104, 0.1]], hills: false };
 /** Half the width of the square of rock that carries the imprint, in scene units. */
 const REACH = 7;
@@ -38,7 +41,7 @@ export class FossilScene {
   private look: THREE.RenderTarget; private form: THREE.RenderTarget; private lid = new THREE.Group(); private bar = new THREE.Group(); private relief = uniform(0.4); private low = uniform(0.12); private high = uniform(0.85); private tone = [uniform(new THREE.Vector3()), uniform(new THREE.Vector3())];
   private time = 0; private yaw = 0; private pitch = 1.02; private zoom = 1; private open = 0; private shown = '';
 
-  /** The right-hand piece of a slab in two, and the animal that turns above the rock on the last screen. */ private mate = new THREE.Group(); private known: Known | null = null; real = false; whole = false; private lit = 0; private bare = 0; private spin = 0;
+  /** The right-hand piece of a slab in two, and the animal that turns above the rock on the last screen. */ private mate = new THREE.Group(); private known: Turning | null = null; real = false; whole = false; private lit = 0; private bare = 0; private spin = 0;
 
   constructor(private renderer: THREE.WebGPURenderer, private quality: Quality, private texture: number, private environment: THREE.Texture | null, canvas: HTMLElement, private active: () => boolean, private rock: Rock = SHALE) {
     // WebGL makes the small copies of a picture before it has smoothed the edges, which leaves them empty, so it goes without smoothing.
@@ -54,7 +57,7 @@ export class FossilScene {
   /** Presses the animal into the rock and makes everything ready to draw. */
   async prepare(remains: Remains): Promise<void> {
     await texturesReady(); const key = JSON.stringify(remains); if (key !== this.shown) { this.press(remains); this.shown = key; (this.rock.films?.[remains.id] ?? this.rock.film).forEach((c, i) => this.tone[i].value.set(...c)); this.relief.value = this.rock.relief[remains.id] ?? 0.24; const soft = this.rock.soft.has(remains.id); this.low.value = soft ? 0.2 : 0.12; this.high.value = soft ? 0.44 : 0.85; }
-    this.time = 0; this.open = 0; this.real = this.whole = false; this.lit = this.bare = 0; if (this.rock.turns && !this.known) { this.known = new Known(qujingFlock(remains.id, 1, this.quality === 'high' ? 2.4 : 1.6)); this.scene.add(this.known.group); } this.yaw = 0; this.pitch = 1.02; this.zoom = 1; this.place(0);
+    this.time = 0; this.open = 0; this.real = this.whole = false; this.lit = this.bare = 0; if (this.rock.turns && !this.known) { this.known = this.rock.known?.(remains.id, this.quality === 'high') ?? new Known(qujingFlock(remains.id, 1, this.quality === 'high' ? 2.4 : 1.6)); this.scene.add(this.known.group); } this.yaw = 0; this.pitch = 1.02; this.zoom = 1; this.place(0);
     this.view ??= new View(this.renderer, this.scene, this.camera, this.quality);
     await this.renderer.compileAsync(this.scene, this.camera);
   }

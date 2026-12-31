@@ -61,7 +61,7 @@ export class Ending {
   get inDark(): boolean { return this.burial.act === 'years'; }
 
   begin(chapter: Chapter<any>): void {
-    if (this.running) return; this.tell(chapter.id); this.chapter = chapter; this.album = false; this.ready = false; const s = this.story.storm ? (this.sea.community.storm as Storm) : null; if (s) { s.end(); s.start(); s.clock = 4; } this.heading = s ? s.angle : this.story.heading; this.burial.begin(chapter.view.scale, s ? GATHER : undefined, s ? SETTLE : 0, this.story.resting?.long); this.from.copy(chapter.view.position); this.clock = 0; this.said = ''; this.cracked = false;
+    if (this.running) return; this.tell(chapter.id); this.chapter = chapter; this.album = false; this.ready = false; const s = this.story.storm ? (this.sea.community.storm as Storm) : null; if (s) { s.end(); s.start(); s.clock = 4; if (this.story.resting) { s.end(); s.wait = 1e9; } } this.heading = s ? s.angle : this.story.heading; this.burial.begin(chapter.view.scale, s ? GATHER : undefined, s ? SETTLE : 0, this.story.resting?.long); this.from.copy(chapter.view.position); this.clock = 0; this.said = ''; this.cracked = false;
     if (s) { if (!this.blanket) { this.blanket = new Blanket(this.detail, this.sea.terrain); this.scene.add(this.blanket.group); } } else if (!this.flow) { this.flow = new Mudflow(this.detail); this.scene.add(this.flow.group); }
     this.sea.hud.clear(); this.sea.hud.quiet = true; if (!this.story.resting) { this.sea.hud.say(this.story.firsts?.[chapter.id] ?? this.story.first, 6); this.sea.sound.rumble(0.3); } document.body.classList.add('ending');
   }
@@ -96,7 +96,7 @@ export class Ending {
   update(dt: number, camera: THREE.PerspectiveCamera): void {
     const b = this.burial, before = b.act; if (!this.running) return; b.update(dt, this.ready); this.clock += dt; const c = this.chapter, body = document.body.classList, hud = this.sea.hud;
     if (b.act !== before) {
-      if (b.act === 'rumble') { c!.lie(1); hud.say(this.story.first, 6); this.water.cloud(0, 0); }
+      if (b.act === 'rumble') { c!.lie(1); hud.say(this.story.first, 6); this.water.cloud(0, 0); if (this.story.storm && this.story.resting) { const s = this.sea.community.storm as Storm; s.start(); s.clock = 4; this.heading = s.angle; } }
       if (b.act === 'flow') hud.say(this.story.flow, 5);
       if (b.act === 'under') { this.sea.controls.paused = true; hud.clear(); if (this.story.under) hud.say(this.story.under, 5); }
       if (b.act === 'years') { const l = c!.life, r = { id: c!.id, length: l.now.length, scar: l.scar, ...(c!.young ? { young: c!.young } : {}) }; this.onFound(r); this.build(r); }
