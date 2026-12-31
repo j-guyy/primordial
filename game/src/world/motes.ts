@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
-import { float, instancedBufferAttribute, mix, smoothstep, uv, vec3, vec4 } from 'three/tsl';
+import { float, hash, instanceIndex, instancedBufferAttribute, mix, smoothstep, vec3, vec4 } from 'three/tsl';
 import { clamp, damp, lerp, rng } from '../core/noise.ts';
 import type { Terrain } from './terrain.ts';
+import { floc } from './water.ts';
 
 /** Clouds of food: how many, how wide, how high above the mud, and how big and what colour each speck is. */
 export interface Feed { count: number; each: number; wide: [number, number]; high: [number, number]; flat: number; speck: number; tint: [number, number, number]; near: number; far: number }
@@ -12,7 +13,7 @@ export class Motes {
   readonly sprite: THREE.Sprite; readonly list: Patch[] = []; private at: THREE.InstancedBufferAttribute; private seeds: Float32Array; private pulled: Float32Array; private rand: () => number; private clock = 0; private edge: number; private terrain: Terrain; feed: Feed;
   constructor(terrain: Terrain, feed: Feed, edge: number, rand = rng(31)) {
     this.terrain = terrain; this.feed = feed; this.edge = edge; this.rand = rand; const n = feed.count * feed.each; this.at = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute; this.seeds = new Float32Array(n * 4).map(() => rand()); this.pulled = new Float32Array(n);
-    const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false }), a = instancedBufferAttribute(this.at) as any, d = uv().sub(0.5).length(); m.positionNode = a.xyz; m.scaleNode = float(feed.speck).mul(a.w.mul(0.5).add(0.7)); m.colorNode = vec4(mix(vec3(...feed.tint), vec3(1, 0.95, 0.62), smoothstep(0.32, 0, d)), 1); m.opacityNode = smoothstep(0.5, 0.05, d).mul(a.w);
+    const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false }), a = instancedBufferAttribute(this.at) as any, d = floc(hash(instanceIndex)); m.positionNode = a.xyz; m.scaleNode = float(feed.speck).mul(a.w.mul(0.5).add(0.7)); m.colorNode = vec4(mix(vec3(...feed.tint), vec3(1, 0.95, 0.62), smoothstep(0.32, 0, d)), 1); m.opacityNode = smoothstep(0.5, 0.12, d).mul(a.w).mul(0.85);
     this.sprite = new THREE.Sprite(m as any); this.sprite.count = n; this.sprite.frustumCulled = false; for (let i = 0; i < feed.count; i++) this.list.push({ x: 0, z: 0, r: 1, high: 0, left: 1, wait: 0 });
   }
   settle(c: Patch, x: number, z: number, near: number, far: number): void { const f = this.feed; for (let k = 0; k < 20; k++) { const a = this.rand() * 6.283, r = lerp(near, far, this.rand()); c.x = x + Math.cos(a) * r; c.z = z + Math.sin(a) * r; if (Math.hypot(c.x, c.z) < this.edge) break; } c.r = lerp(...f.wide, this.rand()); c.high = lerp(...f.high, this.rand()); c.left = 1; c.wait = 0; }

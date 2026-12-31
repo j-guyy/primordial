@@ -1,0 +1,71 @@
+import type { Note } from './creatures.ts';
+
+/** What a grown animal still has to do before the mud comes, in words. `{n}` in a line is a number the game fills in. */
+export interface Tale {
+  /** The button that starts it, and what it is about. */ button: string; about: string;
+  /** What is said at each turn of events. */ news: Record<string, string>;
+  /** The card at the end, and the line that goes with the fossil. */ title: string; done: string; proof: Note[]; fossil: string;
+}
+const guess = (text: string): Note => ({ text, evidence: 'guess' });
+const NESTS = { met: 'It follows you now. Lead it to the quiet spot.', laid: 'Eggs are buried here.', coming: 'Something has smelled the eggs, and is coming to dig them up. Go straight at it.', chased: 'It is running from you. The eggs are safe for now.', robbed: 'A nest was dug up and eaten. Bury another one.' };
+const SCHOOL = { joined: 'They are following you. Do not go too fast for them.', ground: 'There is plenty of food here. Your group spreads out to feed.', watched: 'A hunter is taking aim at one of your group. Swim straight at it.', saved: 'You spoiled its aim, and it is leaving.', taken: 'It caught one of your group. Stay closer to them.' };
+const DUEL = { met: 'This place is taken, by one as big as you. It will not leave without a fight.', rear: 'It is about to charge. Move sideways!', dodged: 'It missed you and is out of breath. Go at it now!', struck: 'You struck it, and it backs off. It will be quicker next time.', beaten: 'It knocked you aside. Wait until it rears up, then move sideways.', won: 'It has had enough. The feeding ground is yours.' };
+const eggs = guess('That a pair buried eggs in several places and guarded them is our guess. The eggs in the game are drawn much too large, or you could not see them.');
+const fight = guess('No fossil shows two of them fighting over a place to feed. This fight is our guess.');
+
+export const LEGACIES: Record<string, Tale> = {
+  olenoides: {
+    button: 'Find a mate and bury your eggs', about: 'There is one thing left to do. Find another of your kind, and bury your eggs where they are safe.', news: NESTS,
+    title: 'Three nests are safe', done: '<p>The mud has closed over the eggs of three nests, and <i>Sidneyia</i> has given up.</p>',
+    proof: [{ text: 'One grown male has two pairs of short, bent limbs that probably held on to the female, much as horseshoe crabs do today.', evidence: 'fossil', source: ['Losso and Ortega-Hernández, 2022', 'https://doi.org/10.1130/G49872.1'] }, eggs], fossil: 'Before the mud came, you left three nests of eggs.',
+  },
+  isotelus: {
+    button: 'Find a mate and bury your eggs', about: 'There is one thing left to do. Find another of your kind, and bury your eggs where they are safe.', news: NESTS,
+    title: 'Three nests are safe', done: '<p>The eggs of three nests lie deep in the mud, and the young sea scorpion has given up.</p>',
+    proof: [{ text: 'Trilobite eggs are known from another kind, <i>Triarthrus</i>. They were about 0.2 mm across and lay under the edge of the head.', evidence: 'fossil', source: ['Hegna and others, 2017', 'https://www.earthmagazine.org/article/first-trilobite-eggs-found-fools-gold/'] }, { text: 'Several kinds of trilobite came together in crowds of one size, probably to moult and to mate.', evidence: 'inferred', source: ['University of Cincinnati, 2011', 'https://uc.edu/news/articles/legacy/enews/2011/03/e13304.html'] }, eggs], fossil: 'Before the storm came, you left three nests of eggs.',
+  },
+  treptoceras: {
+    button: 'Find a mate and leave your eggs', about: 'There is one thing left to do. Find another of your kind, and leave your eggs in quiet places on the sea floor.', news: { ...NESTS, laid: 'Eggs are stuck to the bottom here.', robbed: 'A cluster was torn loose and eaten. Lay another one.', coming: 'A young sea scorpion is after the eggs. Get close to it, and it will leave.' },
+    title: 'Three clusters are safe', done: '<p>Three clusters of eggs sit on the sea floor, and the young sea scorpion has given up.</p>',
+    proof: [{ text: 'The first chamber of a relative of about this age suggests egg-shaped eggs, about 3 mm long.', evidence: 'inferred', source: ['Aubrechtová and others, 2020', 'https://app.pan.pl/archive/published/app65/app007212020.html'] }, guess('Nobody has found the eggs of <i>Treptoceras</i>. Where it laid them, and that it guarded them, is our guess.')], fossil: 'Before the storm came, you left three clusters of eggs.',
+  },
+  megalograptus: {
+    button: 'Win a feeding ground', about: 'The best feeding ground near here belongs to another <i>Megalograptus</i>, as big as you. Take it.', news: DUEL,
+    title: 'The feeding ground is yours', done: '<p>Your rival has gone, and nothing on this stretch of the sea floor will stand up to you.</p>',
+    proof: [{ text: 'Droppings of a close relative hold broken pieces of its own kind, so they did turn on each other.', evidence: 'fossil', source: ['Ohio Geological Survey, 2021', 'https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/geology/GF34_Peter_2021.pdf'] }, fight], fossil: 'Before the storm came, you won a feeding ground from a rival.',
+  },
+  pikaia: {
+    button: 'Lead others of your kind', about: 'You are not the only one. Gather others of your kind, and lead them to a good place to feed.', news: SCHOOL,
+    title: 'Your school is fed', done: '<p>{n} <i>Pikaia</i> have eaten their fill, and the young <i>Anomalocaris</i> has gone to look elsewhere.</p>',
+    proof: [guess('Whether <i>Pikaia</i> swam in schools is not known. That you led one is our guess, and so is the hunter.')], fossil: 'Before the mud came, you led a school of your kind to food.',
+  },
+  anomalocaris: {
+    button: 'Win a feeding ground', about: 'There is rich hunting near here, but another grown <i>Anomalocaris</i> holds it. Take it.', news: DUEL,
+    title: 'The feeding ground is yours', done: '<p>Your rival has gone, and the best hunting in this part of the sea is yours.</p>', proof: [fight], fossil: 'Before the mud came, you won a feeding ground from a rival.',
+  },
+  haikouichthys: {
+    button: 'Lead others of your kind', about: 'Small fish are safer together. Gather others of your kind, and lead them to a good place to feed.', news: SCHOOL,
+    title: 'Your shoal is fed', done: '<p>{n} small fish have eaten their fill, and <i>Isoxys</i> has gone to look elsewhere.</p>',
+    proof: [guess('Many of these fish are known from the same rocks. That they swam in shoals, and that you led one, is our guess.')], fossil: 'Before the flood came, you led a shoal of your kind to food.',
+  },
+  amplectobelua: {
+    button: 'Win a feeding ground', about: 'The richest swarms out here belong to another <i>Amplectobelua</i>, as big as you. Take them.', news: DUEL,
+    title: 'The feeding ground is yours', done: '<p>Your rival has gone, and the swarms of the deeper water are yours.</p>', proof: [fight], fossil: 'Before the flood came, you won a feeding ground from a rival.',
+  },
+  agnostus: {
+    button: 'Gather the young ones', about: 'Your kind lives here in huge numbers. Gather the young ones, and lead them to good grazing.', news: { ...SCHOOL, watched: 'The long shadow is taking aim at a young one. Swim straight at it.' },
+    title: 'The young ones are fed', done: '<p>{n} young <i>Agnostus</i> have grazed their fill, and the long shadow has moved on.</p>',
+    proof: [{ text: 'Whole layers of this rock are packed with its shields.', evidence: 'fossil', source: ['Eriksson and Horn, 2017', 'https://doi.org/10.1016/j.earscirev.2017.08.004'] }, guess('That they kept together while alive, and that big ones led the young, is our guess.')], fossil: 'Before the mud came, you led the young ones to food.',
+  },
+  rehbachiella: {
+    button: 'Lead others of your kind', about: 'There are others like you in the water. Gather them, and lead them to a thick cloud of food.', news: SCHOOL,
+    title: 'Your swarm is fed', done: '<p>{n} <i>Rehbachiella</i> have eaten their fill, and <i>Cambropachycope</i> has gone to look elsewhere.</p>',
+    proof: [guess('Many small crustaceans swarm today. Whether <i>Rehbachiella</i> did is not known, so this swarm is our guess.')], fossil: 'Before the mud came, you led a swarm of your kind to food.',
+  },
+  henningsmoenicaris: {
+    button: 'Win a hunting ground', about: 'The best place to hunt belongs to another of your kind, as big as you. Take it.', news: DUEL,
+    title: 'The hunting ground is yours', done: '<p>Your rival has gone, and the clear water here is yours to watch over.</p>', proof: [fight], fossil: 'Before the mud came, you won a hunting ground from a rival.',
+  },
+};
+/** The line about the last chapter that goes with a fossil, if it was finished. */
+export const legacyLine = (id: string, life: { legacy: number } | undefined): string => (life?.legacy && LEGACIES[id] ? ` ${LEGACIES[id].fossil}` : '');

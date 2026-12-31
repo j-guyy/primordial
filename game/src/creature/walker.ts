@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, cameraViewMatrix, normalView, normalWorld, positionLocal, smoothstep, texture, uniform, uv, vec2, vec3, vec4, float, mix, positionViewDirection, vertexColor } from 'three/tsl';
 import { clamp, damp, lerp, smooth, wrapAngle } from '../core/noise.ts';
 import { cuticleTexture } from '../world/textures.ts';
+import { EYE, HIDE, hollow, SOFT } from '../world/wet.ts';
 import { buildGill, buildPodomere, type Plate } from './shell.ts';
 import { LEG_SEGMENTS, solveLeg } from './chain.ts';
 import type { Lumps, Solids } from '../world/solid.ts';
@@ -69,7 +70,7 @@ export class Walker {
       const holder = new THREE.Group(); holder.add(mesh);
       this.body.add(holder); this.plates.push({ mesh: holder, z: p.pivotZ });
     }
-    const eye = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 });
+    const eye = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.12, ior: EYE });
     for (const g of A.eyes()) { const e = new THREE.Mesh(g, eye); e.castShadow = true; this.plates[0].mesh.add(e); }
 
     // Soft underside that the legs hang from.
@@ -102,13 +103,13 @@ export class Walker {
   get tail(): THREE.Object3D { return this.plates[this.plates.length - 1].mesh; }
 
   private shellMaterial(size: number): THREE.Material {
-    const m = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, clearcoat: 0.28, clearcoatRoughness: 0.42, metalness: 0 });
+    const m = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, ior: HIDE, metalness: 0 });
     const t = texture(cuticleTexture(size), uv().mul(3)), f = texture(cuticleTexture(size), uv().mul(0.9));
-    m.roughnessNode = t.a.mul(-0.2).add(0.68);
+    m.roughnessNode = t.a.mul(-0.2).add(0.6);
     const n = t.xy.sub(0.5).mul(0.3).add(f.xy.sub(0.5).mul(0.22));
     m.normalNode = normalView.add(cameraViewMatrix.mul(vec4(n.x, 0, n.y, 0)).xyz).normalize();
     // A fresh shell is pale and slightly see-through at the edges until it hardens.
-    const hard = vertexColor().rgb.mul(t.a.mul(0.8).add(0.6)), pale = mix(vec3(0.72, 0.6, 0.46), hard, 0.15);
+    const hard = vertexColor().rgb.mul(t.a.mul(0.8).add(0.6)).mul(hollow(t.b, 0.7)), pale = mix(vec3(0.72, 0.6, 0.46), hard, 0.15);
     const z = positionLocal.z.add(attribute('bodyZ', 'float')), bite = vec2(positionLocal.x.sub(this.anatomy.width * 1.04), z.add(this.anatomy.half * 0.16)).length();
     const edge = this.scar.mul(this.anatomy.width * 0.31).mul(t.a.mul(0.35).add(0.82));
     const healed = float(1).sub(smoothstep(edge, edge.add(0.22), bite)).mul(this.scar.greaterThan(0.01).select(float(1), float(0)));
@@ -120,7 +121,7 @@ export class Walker {
 
   /** Thin limbs let some light through, so their edges glow a little. */
   private limbMaterial(color: number, glow: number): THREE.Material {
-    const m = new THREE.MeshPhysicalNodeMaterial({ color, roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.3 });
+    const m = new THREE.MeshPhysicalNodeMaterial({ color, roughness: 0.4, ior: SOFT });
     const tint = vec3(...new THREE.Color(color).toArray()), rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(2.5);
     m.emissiveNode = tint.mul(rim).mul(glow * 0.28).mul(mix(float(0.35), float(1), normalWorld.y.mul(0.5).add(0.5)));
     m.colorNode = vec4(tint.mul(mix(float(0.7), float(1.15), positionLocal.x.clamp(0, 1))), 1);

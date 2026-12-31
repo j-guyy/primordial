@@ -4,6 +4,7 @@ import { abs, cameraViewMatrix, cos, cross, float, fwidth, instancedBufferAttrib
 import { lerp, smooth } from '../core/noise.ts';
 import { PIKAIA } from '../data/swimmers.ts';
 import type { Fins } from './swimmer.ts';
+import { SOFT } from '../world/wet.ts';
 
 /**
  * Pikaia gracilens: a flattened, leaf-shaped swimmer about the size of a finger. One unit long along z, head forwards.
@@ -56,7 +57,7 @@ export class Pikaias {
     const grow = s.mul(s).mul(0.085).add(0.012).mul(how.w), angle = how.z.sub(s.mul(7.4)), off = sin(angle).mul(grow), slope = cos(angle).mul(grow).mul(7.4).sub(sin(angle).mul(s.mul(0.17)).mul(how.w));
     const sy = sin(how.x), cy = cos(how.x), sp = sin(how.y), cp = cos(how.y);
     const forward = (vec3 as any)(sy.mul(cp), sp, cy.mul(cp)), right = (vec3 as any)(cy, 0, sy.negate()), up = cross(forward, right);
-    const m = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.22, side: THREE.DoubleSide, transparent: true });
+    const m = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.3, ior: SOFT, side: THREE.DoubleSide, transparent: true });
     m.positionNode = at.xyz.add(right.mul(g.x.add(off)).add(up.mul(g.y)).add(forward.mul(g.z)).mul(size));
     const n = normalGeometry, bent = right.mul(n.x).add(up.mul(n.y)).add(forward.mul(n.z.sub(slope.mul(n.x)))).normalize();
     const facing = varying(cameraViewMatrix.mul(vec4(bent, 0)).xyz).normalize(); m.normalNode = mix(facing, facing.mul(facing.z.sign()), smoothstep(1.5, 2, uv().y)); // fins are single sheets, lit from both sides

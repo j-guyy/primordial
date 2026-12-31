@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraPosition, color, exp, float, Fn, fog, If, Loop, uniformArray, instancedBufferAttribute, mix, normalWorldGeometry, positionLocal, positionWorld, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4, sin, mod } from 'three/tsl';
+import { attribute, cameraPosition, color, exp, float, Fn, If, Loop, output, uniformArray, instancedBufferAttribute, mix, normalWorldGeometry, positionLocal, positionWorld, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4, sin, mod } from 'three/tsl';
 import { damp, lerp, rng } from '../core/noise.ts';
 import { rippleTexture } from './textures.ts';
 import type { Ground } from '../creature/walker.ts';
@@ -12,6 +12,10 @@ export interface Climate {
   below: RGB; level: RGB; above: RGB;
   /** How quickly things fade with distance, per cm, for a trilobite a few centimetres long. */
   haze: number;
+  /** How much faster than the average red, green and blue are lost with distance. Clear sea water takes the red first; mud and algae take the blue as well. */
+  absorb?: RGB;
+  /** How bright the water glows around the sun, because fine mud throws most light forwards. */
+  glow?: number;
   sun: number; sunlight: number; sky: number; bounce: number; skylight: number; fill: number;
   /** What shiny things reflect: from below, from the side, and the glow from the surface. */
   mirror: [RGB, RGB, RGB]; exposure: number;
@@ -23,7 +27,7 @@ export interface Climate {
 }
 /** Deep and dim: the foot of the Burgess Shale escarpment. */
 export const DIM: Climate = {
-  below: [0.006, 0.02, 0.026], level: [0.018, 0.068, 0.082], above: [0.055, 0.2, 0.225], haze: 0.0095, sun: 0x9fd8e0, sunlight: 2.1, sky: 0x6fb6bd, bounce: 0x4a3f30, skylight: 0.55, fill: 0.62,
+  below: [0.006, 0.02, 0.026], level: [0.018, 0.068, 0.082], above: [0.055, 0.2, 0.225], haze: 0.0095, absorb: [1.7, 0.92, 0.86], glow: 0.3, sun: 0x9fd8e0, sunlight: 2.1, sky: 0x6fb6bd, bounce: 0x4a3f30, skylight: 0.55, fill: 0.95,
   mirror: [[0.018, 0.02, 0.018], [0.03, 0.09, 0.105], [0.42, 0.85, 0.9]], exposure: 1.35, ripple: 0, shafts: 0, snow: [0.5, 0.62, 0.58], lamp: 1,
 };
 const below = uniform(new THREE.Vector3(...DIM.below)), level = uniform(new THREE.Vector3(...DIM.level)), above = uniform(new THREE.Vector3(...DIM.above));
@@ -35,7 +39,12 @@ const mud = uniform(0), gloom = uniform(0);
 const dull = uniform(0);
 /** How brown the daylight is, 0 to 1, under a lid of muddy water. */
 const amber = uniform(0);
-export const waterColor = (y: any) => mix(clearWater(y), mix(vec3(0.045, 0.036, 0.025), vec3(0.15, 0.12, 0.082), smoothstep(-0.6, 0.9, y)), mud).mul(gloom.oneMinus()).mul(mix(vec3(1), vec3(1.05, 0.68, 0.34), amber));
+const muddied = (clear: any, y: any) => mix(clear, mix(vec3(0.045, 0.036, 0.025), vec3(0.15, 0.12, 0.082), smoothstep(-0.6, 0.9, y)), mud).mul(gloom.oneMinus()).mul(mix(vec3(1), vec3(1.05, 0.68, 0.34), amber));
+export const waterColor = (y: any) => muddied(clearWater(y), y);
+/** Where the sun stands, seen from the sea floor. */
+const SUN = new THREE.Vector3(14, 52, -9), toSun = vec3(...SUN.clone().normalize().toArray()), glow = uniform(0.4);
+/** The light the water itself sends towards the eye from one direction, brighter around the sun. */
+const inWater = (way: any, extra: any = float(0)) => { const near = way.dot(toSun).max(0), y = way.y; return muddied(clearWater(y).add(above.mul(near.pow(5).mul(0.55).add(near.pow(28).mul(0.9)).mul(glow).mul(dull.oneMinus()))).add(extra), y); };
 
 const RINGS = 12, none = () => Array.from({ length: RINGS }, () => new THREE.Vector4());
 /**
@@ -63,18 +72,25 @@ export class Water {
   private level = 0; private haze = uniform(0);
 
   constructor(private scene: THREE.Scene, renderer: THREE.WebGPURenderer, shadowSize: number, climate: Climate = DIM, texSize = 512) {
-    this.climate = climate; below.value.set(...climate.below); level.value.set(...climate.level); above.value.set(...climate.above); this.haze.value = climate.haze;
-    this.sun = new THREE.DirectionalLight(climate.sun, climate.sunlight); this.sky = new THREE.HemisphereLight(climate.sky, climate.bounce, climate.skylight); renderer.toneMappingExposure = climate.exposure;
+    this.climate = climate; below.value.set(...climate.below); level.value.set(...climate.level); above.value.set(...climate.above); glow.value = climate.glow ?? 0.4; this.haze.value = climate.haze;
+    this.sun = new THREE.DirectionalLight(climate.sun, climate.sunlight); this.sky = new THREE.HemisphereLight(climate.sky, climate.bounce, climate.skylight); renderer.toneMappingExposure = climate.exposure; let shimmer: any = float(0);
     if (climate.ripple) {
-      // Two copies of the net slide over each other, and only where both are bright does the floor light up.
+      // Two copies of the net slide over each other, and only where both are bright does the floor light up. On average they change nothing.
       const net = rippleTexture(texSize), p = positionWorld.xz.add(positionWorld.y.mul(0.27)), a = texture(net, p.div(172).add(vec2(time.mul(0.013), time.mul(0.009)))).a, b = texture(net, p.yx.div(137).add(vec2(time.mul(-0.011), time.mul(0.014)))).a;
-      const tint = vec3(...new THREE.Color(climate.sun).toArray()), glint = a.min(b).mul(4.2).add(a.mul(b).mul(1.5)); (this.sun as any).colorNode = tint.mul(mix(vec3(1), vec3(1, 0.62, 0.3), amber)).mul(this.power).mul(mix(float(1), glint.add(0.62), dull.oneMinus().mul(climate.ripple)));
+      const tint = vec3(...new THREE.Color(climate.sun).toArray()), both = a.min(b).mul(4 / 0.73), glint = both.mul(both).mul(both.mul(0.3).add(0.62)).min(2.5); (this.sun as any).colorNode = tint.mul(mix(vec3(1), vec3(1, 0.62, 0.3), amber)).mul(this.power).mul(mix(float(1), glint, dull.oneMinus().mul(climate.ripple)));
+    }
+    if (climate.ripple) {
+      // The waves far overhead, blurred by all the water in between: a slow, bright unrest in the part of the sea one looks up into.
+      const way = normalWorldGeometry as any, net = rippleTexture(texSize), q = way.xz.div(way.y.max(0.2)).mul(0.16).add(cameraPosition.xz.div(2600)), t = time.mul(0.006), one = (texture(net, q.add(vec2(t, t.mul(0.7)))) as any).level(3).a, two = (texture(net, q.yx.mul(1.31).add(vec2(t.mul(-0.9), t))) as any).level(3).a;
+      shimmer = above.mul(one.min(two).mul(4).sub(0.7)).mul(smoothstep(0.3, 0.9, way.y)).mul(climate.ripple * 0.85).mul(dull.oneMinus());
     }
     if (climate.shafts) { this.shafts = lightShafts(climate); scene.add(this.shafts.mesh); }
-    scene.backgroundNode = vec4(waterColor(normalWorldGeometry.y), 1);
+    scene.backgroundNode = vec4(inWater(normalWorldGeometry, shimmer).max(0), 1);
     const away = positionWorld.sub(cameraPosition), dist = away.length();
-    const thick = float(1).sub(exp(dist.mul(this.haze.negate())));
-    if (climate.veil) { const pale = vec3(...climate.veil), v = veiled(pale); scene.backgroundNode = vec4(mix(waterColor(normalWorldGeometry.y), pale, veil.on), 1); scene.fogNode = fog(mix(waterColor(away.div(dist).y), v.colour, veil.on), mix(thick, v.beyond, veil.on)); } else scene.fogNode = fog(waterColor(away.div(dist).y), thick);
+    // Every colour fades at its own pace, so that far things lose their red before their shape. Mud in the water takes all colours alike.
+    const left = exp(mix(vec3(...(climate.absorb ?? [1.3, 0.92, 1])), vec3(1), mud).mul(dist.mul(this.haze.negate())) as any) as any;
+    const seen = (output as any).rgb.mul(left).add(inWater(away.div(dist)).mul(left.oneMinus()));
+    if (climate.veil) { const pale = vec3(...climate.veil), v = veiled(pale); scene.backgroundNode = vec4(mix(inWater(normalWorldGeometry, shimmer).max(0), pale, veil.on), 1); scene.fogNode = vec4(mix(seen, mix((output as any).rgb, v.colour, v.beyond), veil.on), (output as any).a); } else scene.fogNode = vec4(seen, (output as any).a);
 
     const heaven = new THREE.Scene(), dome = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide });
     const up = normalWorldGeometry.y.negate();
@@ -100,7 +116,7 @@ export class Water {
   update(dt: number, focus: THREE.Vector3, camera: THREE.Camera, scale = 1): void {
     this.fit(scale); const big = Math.max(1, scale), light = (1 - gloom.value) * (1 - mud.value * 0.6) * (1 - dull.value * 0.3);
     const W = this.climate; this.haze.value = W.haze / Math.pow(big, 0.65) + (0.13 / big) * mud.value ** 2; const v = W.veil ? veil.on.value : 0; this.sun.intensity = this.power.value = lerp(W.sunlight * light, 2.6, v); if (this.shafts) { this.shafts.centre.value.copy(focus); this.shafts.scale.value = scale; this.shafts.power.value = light * (1 - dull.value); } const far = Math.max(1, scale);
-    this.sun.position.copy(focus).add(new THREE.Vector3(14, 52, -9).multiplyScalar(far)); this.sun.target.position.copy(focus);
+    this.sun.position.copy(focus).addScaledVector(SUN, far); this.sun.target.position.copy(focus);
     this.level = damp(this.level, this.lampOn ? 1 : 0, 4, dt);
     const to = focus.clone().sub(camera.position), side = new THREE.Vector3(to.z, 0, -to.x).normalize(), d = to.length();
     // Set to one side and above the lens, so that it models the shell instead of flattening it.
@@ -116,15 +132,17 @@ export class Water {
 function lightShafts(climate: Climate): { mesh: THREE.Mesh; centre: any; scale: any; power: any } {
   const count = 26, rand = rng(31), g = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1, 1, 6) as any) as THREE.InstancedBufferGeometry, seeds = new Float32Array(count * 4), centre = uniform(new THREE.Vector3()), scale = uniform(1), power = uniform(1);
   for (let i = 0; i < seeds.length; i++) seeds[i] = rand(); g.instanceCount = count; g.setAttribute('seed', new THREE.InstancedBufferAttribute(seeds, 4));
-  const s = attribute('seed', 'vec4') as any, span = scale.mul(64), lean = vec3(14, 52, -9).normalize(), at = (mod as any)(s.xy.mul(span).sub(centre.xz), span).sub(span.div(2)), foot = vec3(at.x.add(centre.x), centre.y.sub(scale.mul(3)), at.y.add(centre.z));
-  const along = foot.add(lean.mul(uv().y.mul(scale).mul(46))), side = lean.cross(along.sub(cameraPosition)).normalize(), wide = s.z.mul(s.z).mul(3.4).add(0.7).mul(scale).mul(uv().y.mul(0.5).add(0.8));
+  const s = attribute('seed', 'vec4') as any, span = scale.mul(64), lean = toSun, at = (mod as any)(s.xy.mul(span).sub(centre.xz), span).sub(span.div(2)), foot = vec3(at.x.add(centre.x), centre.y.sub(scale.mul(3)), at.y.add(centre.z));
+  const along = foot.add(lean.mul(uv().y.mul(scale).mul(46))), side = lean.cross(along.sub(cameraPosition)).normalize(), wide = s.z.mul(s.z).mul(7).add(1.6).mul(scale).mul(uv().y.mul(0.5).add(0.8));
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
   m.positionNode = along.add(side.mul(uv().x.sub(0.5).mul(wide)));
   const across = smoothstep(0, 0.5, uv().x).mul(smoothstep(1, 0.5, uv().x)), breath = sin(time.mul(s.w.mul(0.35).add(0.2)).add(s.x.mul(40))).mul(0.5).add(0.5), far = positionWorld.sub(cameraPosition).length().div(scale);
-  m.colorNode = vec4(vec3(...climate.above).mul(1.4), 1); m.opacityNode = across.mul(across).mul(smoothstep(0, 0.35, uv().y)).mul(smoothstep(1, 0.6, uv().y)).mul(breath).mul(smoothstep(4, 12, far)).mul(smoothstep(1, 0.72, at.length().div(span.mul(0.5)))).mul(power).mul(climate.shafts);
+  m.colorNode = vec4(vec3(...climate.above).mul(1.4), 1); m.opacityNode = across.mul(across).mul(across).mul(s.z.mul(-0.6).add(1)).mul(smoothstep(0, 0.35, uv().y)).mul(smoothstep(1, 0.6, uv().y)).mul(breath).mul(smoothstep(7, 26, far)).mul(smoothstep(1, 0.72, at.length().div(span.mul(0.5)))).mul(power).mul(climate.shafts);
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 3; return { mesh, centre, scale, power };
 }
 
+/** Distance from the middle of a speck, bent so that it looks like a flake of clotted slime and not like a ball. */
+export const floc = (seed: any): any => { const p = uv() as any, k = seed.mul(61); return p.sub(0.5).length().add(sin(p.x.mul(11).add(k)).mul(sin(p.y.mul(9).add(k.mul(1.7)))).mul(0.12)).add(sin(p.x.add(p.y).mul(19).add(k.mul(2.3))).mul(0.04)).max(p.sub(0.5).length()); };
 /** Drifting organic specks that wrap around the camera, so the water always has depth. */
 export function marineSnow(count: number, tint: RGB = DIM.snow): { mesh: THREE.Sprite; centre: any; scale: any; flow: any } {
   const rand = rng(8), seeds = new Float32Array(count * 4), centre = uniform(new THREE.Vector3()), scale = uniform(1), flow = uniform(new THREE.Vector3()), box = 46;
@@ -136,7 +154,7 @@ export function marineSnow(count: number, tint: RGB = DIM.snow): { mesh: THREE.S
   const p = (mod as any)(s.xyz.mul(span).add(drift).add(flow).sub(centre), span).sub(span.div(2));
   m.positionNode = p.add(centre);
   m.scaleNode = s.w.pow(5).mul(0.085).add(0.018).mul(scale.mul(0.6).add(0.4));
-  const d = uv().sub(0.5).length(), edge = p.length().div(span.div(2));
+  const d = floc(s.w), edge = p.length().div(span.div(2));
   m.colorNode = vec4(vec3(...tint), 1);
   m.opacityNode = smoothstep(0.5, 0.1, d).mul(veil.on.oneMinus()).mul(0.34).mul(smoothstep(1, 0.7, edge)).mul(smoothstep(3, 8, p.add(centre).sub(cameraPosition).length().div(scale)));
   const mesh = new THREE.Sprite(m as any); mesh.count = count; mesh.frustumCulled = false;

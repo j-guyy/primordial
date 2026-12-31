@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { rng } from '../src/core/noise.ts';
+import { LEGACIES, legacyLine } from '../src/data/legacies.ts';
+import { Life } from '../src/game/life.ts';
+import { Duel, glide, HITS, NESTS, Nesting, Schooling, type Legacy, type Me, type News, type Sea } from '../src/game/legacy.ts';
+
+const water = (seed: number, calm = false, rock = false): Sea => ({ height: () => 0, free: (x, z, r) => !rock || Math.hypot(((x + 1050) % 60) - 30, ((z + 1050) % 60) - 30) > 4 + r, edge: 600, calm, rand: rng(seed) });
+/** Plays it with a player who goes where `where` says, at a cruise. */
+function play(q: Legacy, me: Me, sea: Sea, pace: number, where: (q: Legacy, me: Me) => { x: number; z: number } | null, limit = 400): { time: number; news: News[] } {
+  const dt = 1 / 30, news: News[] = []; let time = 0;
+  for (; time < limit && !q.done; time += dt) {
+    q.update(dt, me, false); news.push(...q.news.splice(0)); for (const k of [...q.kin, ...(q.raider ? [q.raider] : [])]) if (!k.gone) { glide(k, dt, sea); assert.ok(Number.isFinite(k.x + k.y + k.z + k.yaw)); }
+    if (q.shove) { me.x += q.shove.x * 0.3; me.z += q.shove.z * 0.3; }
+    const to = where(q, me); if (to) { const d = Math.hypot(to.x - me.x, to.z - me.z); if (d > pace * dt) { me.yaw = Math.atan2(to.x - me.x, to.z - me.z); me.x += Math.sin(me.yaw) * pace * dt; me.z += Math.cos(me.yaw) * pace * dt; } }
+  } return { time, news };
+}
+const start = (length: number): Me => ({ x: 20, y: length * 0.2, z: -10, yaw: 0.4, length, low: true, hold: true });
+const follow = (q: Legacy) => q.mark;
+/** Steps aside from a charge, and closes in when it is spent. */
+const fence = (q: Legacy, me: Me) => { const d = q as Duel, r = d.raider!; return d.mood === 'waits' ? d.ground : d.mood === 'spent' ? r : d.mood === 'rears' || d.mood === 'charges' ? { x: me.x + Math.cos(r.yaw) * 50, z: me.z - Math.sin(r.yaw) * 50 } : null; };
+
+for (const [name, length, pace] of [['Olenoides', 8, 5], ['Isotelus', 37, 9], ['Treptoceras', 46, 7.6]] as const) test(`${name} can bury and guard its eggs`, () => {
+  for (let seed = 1; seed < 9; seed++) { const sea = water(seed, false, seed % 2 === 0), me = start(length), q = new Nesting(sea, pace, me, length * 0.8), { time, news } = play(q, me, sea, pace, follow); assert.ok(q.done, `seed ${seed}: ${q.task}`); assert.equal(q.nests.length, NESTS); assert.ok(news.includes('chased')); assert.ok(time > 35 && time < 260, `${time}`); }
+});
+test('a slow layer is not kept busy by thieves', () => {
+  for (let seed = 1; seed < 9; seed++) { const sea = water(seed), me = start(46), q = new Nesting(sea, 8.4, me, 60), { news } = play(q, me, sea, 8.4, follow, 420); assert.ok(q.done, `seed ${seed}: ${q.task}`); assert.ok(news.filter((n) => n === 'coming').length <= NESTS + 1, `seed ${seed}`); }
+});
+
+test('eggs that nobody guards are dug up, and can be laid again', () => {
+  const sea = water(3), me = start(8), q = new Nesting(sea, 5, me, 14), { news } = play(q, me, sea, 5, (n) => (n.mark?.label === 'Egg thief' ? null : n.mark), 200); assert.ok(news.includes('robbed')); assert.ok(news.filter((n) => n === 'laid').length > 1);
+});
+for (const [name, length, pace, hunter] of [['Pikaia', 5.5, 4.4, 12], ['Haikouichthys', 2.5, 17, 9], ['Agnostus', 100, 46, 25], ['Rehbachiella', 17, 30, 15]] as const) test(`${name} can gather a school and watch over it`, () => {
+  for (let seed = 1; seed < 9; seed++) { const sea = water(seed, false, seed % 2 === 0), me = start(length), q = new Schooling(sea, pace, me, hunter, [0.7, 1], length * 0.5), { time, news } = play(q, me, sea, pace, follow); assert.ok(q.done, `seed ${seed}: ${q.task}`); assert.ok(q.joined.length >= 6, `${q.joined.length}`); assert.ok(news.includes('saved')); assert.ok(time > 40 && time < 300, `${time}`); }
+});
+test('a school that nobody watches loses some of its own', () => {
+  const sea = water(5), me = start(5.5), q = new Schooling(sea, 4.4, me, 12, [0.7, 1], 3), { news } = play(q, me, sea, 4.4, (n) => (n.mark?.label === 'Hunter' ? null : n.mark), 400); assert.ok(news.includes('taken')); assert.ok(q.done);
+});
+for (const [name, length, pace] of [['Anomalocaris', 37, 24], ['Amplectobelua', 90, 44], ['Megalograptus', 50, 8], ['Henningsmoenicaris', 25, 34]] as const) test(`${name} can win a feeding ground, but not by standing still`, () => {
+  for (let seed = 1; seed < 9; seed++) { const sea = water(seed), me = start(length), q = new Duel(sea, pace, me), { time, news } = play(q, me, sea, pace, fence); assert.ok(q.done, `seed ${seed}: ${q.task} ${news}`); assert.equal(q.hits, HITS); assert.ok(time > 25 && time < 200, `${time}`); }
+  const sea = water(2), me = start(length), q = new Duel(sea, pace, me), { news } = play(q, me, sea, pace, (d) => ((d as Duel).mood === 'waits' ? (d as Duel).ground : null), 120); assert.ok(!q.done); assert.ok(news.includes('beaten'));
+});
+test('in a calm sea nobody attacks the others, and it still comes to an end', () => {
+  const sea = water(4, true); let me = start(8); const n = new Nesting(sea, 5, me, 14), a = play(n, me, sea, 5, follow); assert.ok(n.done && !a.news.includes('coming')); me = start(5.5); const s = new Schooling(sea, 4.4, me, 12, [0.7, 1], 3), b = play(s, me, sea, 4.4, follow); assert.ok(s.done && !b.news.includes('watched'));
+});
+test('a restart brings it back within reach', () => {
+  for (const make of [(s: Sea, m: Me) => new Nesting(s, 5, m, 14), (s: Sea, m: Me) => new Schooling(s, 5, m, 12, [0.7, 1], 3), (s: Sea, m: Me) => new Duel(s, 5, m)]) { const sea = water(6), me = start(8), q = make(sea, me); play(q, me, sea, 5, follow, 45); me.x = -200; me.z = 150; q.restart(me); q.update(1 / 30, me, false); assert.ok(q.mark && Math.hypot(q.mark.x - me.x, q.mark.z - me.z) < 130); }
+});
+test('every last chapter has its words, and a life remembers that it is done', () => {
+  for (const [id, t] of Object.entries(LEGACIES)) { assert.ok(t.button && t.about && t.title && t.done && t.fossil && t.proof.length, id); for (const n of t.proof) assert.ok(n.evidence === 'guess' || n.source, id); assert.ok(t.proof.some((n) => n.evidence === 'guess'), id); }
+  const l = new Life({ stage: 3, legacy: 1 }); assert.equal(l.save().legacy, 1); assert.equal(new Life({ stage: 1, legacy: 1 }).legacy, 0); assert.equal(new Life({ stage: 3 }).legacy, 0); assert.ok(legacyLine('olenoides', l).includes('nests')); assert.equal(legacyLine('olenoides', new Life()), ''); assert.equal(legacyLine('fuxianhuia', l), '');
+});

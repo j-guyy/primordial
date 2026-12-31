@@ -1,3 +1,4 @@
+import { legacyLine } from '../data/legacies.ts';
 import * as THREE from 'three/webgpu';
 import { Burial, dateText, epoch, YEARS } from './burial.ts';
 import type { Chapter, Sea } from './chapter.ts';
@@ -60,7 +61,7 @@ export class Ending {
     setTimeout(() => go().catch((e) => { console.error(e); this.close(); this.onBack(); }), 120);
   }
   private write(r: Remains): void {
-    const S = this.story, it = S.remains[r.id], life = this.chapter?.life, story = life ? `<p>${S.told(r, life)}</p>` : '';
+    const S = this.story, it = S.remains[r.id], life = this.chapter?.life, story = life ? `<p>${S.told(r, life)}${legacyLine(r.id, life)}</p>` : '';
     $('foundtext').innerHTML = `<h2 tabindex="-1">Your fossil</h2><p class="when"><i>${it.name}</i>, ${r.length} cm long. ${this.fossil!.ruled}.</p>${story}<ul>${[it.note, ...S.notes].map(note).join('')}</ul><p>${S.place} <a href="${S.source[1]}" target="_blank" rel="noopener">${S.source[0]}</a></p><p class="fine">${S.fine}</p>`;
     $('again2').hidden = this.album; $('stay').textContent = this.album ? 'Close' : 'Back to the sea';
   }

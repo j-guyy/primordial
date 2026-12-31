@@ -23,7 +23,7 @@ import { veil, type Climate } from './water.ts';
 
 /** Cold, clear-ish water about 70 m down under a polar summer sky. How clear it was and what colour it had are our guess. */
 export const COLD: Climate = {
-  below: [0.012, 0.045, 0.055], level: [0.04, 0.15, 0.175], above: [0.2, 0.52, 0.55], haze: 0.0085, sun: 0xe6f4f0, sunlight: 3, sky: 0x8fc8d0, bounce: 0x4f5a50, skylight: 0.85, fill: 0.62,
+  below: [0.012, 0.045, 0.055], level: [0.04, 0.15, 0.175], above: [0.2, 0.52, 0.55], haze: 0.0085, absorb: [1.3, 0.95, 0.9], glow: 0.35, sun: 0xe6f4f0, sunlight: 3, sky: 0x8fc8d0, bounce: 0x4f5a50, skylight: 0.85, fill: 0.62,
   mirror: [[0.03, 0.05, 0.05], [0.07, 0.2, 0.22], [0.7, 1.1, 1.1]], exposure: 1.3, ripple: 0, shafts: 0.07, snow: [0.55, 0.68, 0.66], lamp: 0.7, veil: [0.44, 0.42, 0.37],
 };
 /** A plain of fine silt, burrowed all over, with hardly a slope anywhere. */
@@ -192,7 +192,7 @@ export function buildFezouata(terrain: Terrain, density: number): { group: THREE
   return { group, obstacles, solids, company,
     update(eye, me) {
       const now = performance.now(), dt = Math.min(0.05, (now - before) / 1000); before = now; eyeY = eye.y; const big = me.scale, blind = veil.on.value; things.forEach((t, i) => t.update(eye, clamp((i < 2 ? 170 : 95) * Math.pow(Math.max(0.4, big), 0.6), 60, i < 2 ? 620 : 260)));
-      company.painter.group.visible = blind < 0.6; if (blind < 0.6) company.painter.update(dt, me.position, company.clouds, company.time, company.nets, big, 420 * Math.pow(Math.max(1, big), 0.65)); company.felt.send(); company.crumbs.send(); company.marks.send(); if (blind < 0.6) company.billow(big); company.mud.send(); sheet.update(eye, big, S.murk * 2 * (1 - blind), company.top);
+      company.painter.group.visible = blind < 0.6 && !document.body.classList.contains('held'); if (blind < 0.6) company.painter.update(dt, me.position, company.clouds, company.time, company.nets, big, 420 * Math.pow(Math.max(1, big), 0.65)); company.felt.send(); company.crumbs.send(); company.marks.send(); if (blind < 0.6) company.billow(big); company.mud.send(); sheet.update(eye, big, S.murk * 2 * (1 - blind), company.top);
     },
     weather() { inside = company.buried(eyeY); const open = 1 - veil.on.value; return { murk: clamp(S.murk * 0.12 + inside * 0.44) * open, dark: S.dark * 0.8 * open, roar: S.roar, x: S.x * S.push * 9 * open, z: S.z * S.push * 9 * open, warm: inside * 0.35 * open, fall: 0 }; } };
 }

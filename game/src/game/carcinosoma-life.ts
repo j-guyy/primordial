@@ -41,7 +41,7 @@ export class CarcinosomaLife extends FezouataLife {
     // A storm drags whoever is down in the silt.
     const deep = C.buried(p.y), push = S.push * (0.3 + deep) * 20 * Math.sqrt(b.size); p.x += S.x * push * dt; p.z += S.z * push * dt; if (able && deep > 0.6 && S.push > 0.55 && this.quest !== 1 && life.batter()) { this.hit(); sea.hud.tip('The surge rolled you over the floor. Swim up above the silt when a storm comes.', 6); }
     const cloud = C.clouded(p); this.hidden = cloud > 0.45; this.state = this.hidden ? 'Hidden in the mud cloud' : this.held ? 'Eating' : life.soft > 0.15 || life.wound > 0 ? '' : life.energy < 0.25 ? 'Starving' : ''; this.act = damp(this.act, this.held || (this.lunge && this.lunge.left < 0.2) ? 1 : 0, 16, dt);
-    if (this.held) this.eat(dt); if (able && this.quest === 1) this.finale(dt);
+    if (this.held) this.eat(dt); if (able && this.quest === 1) this.gorge(dt);
   }
   /** Beats up the mud to hide in. It hides others too. */
   private muddy(): void { const p = this.player.position, y = this.ground(p.x, p.z), L = this.life.length; this.stir = 12; this.cloud(p.x, y + L * 0.3, p.z, 5 + L * 1.1, 11); this.sea.community.small.scare(p, L * 2); this.sea.sound.cue('eat'); if (this.once('stir')) this.sea.hud.tip('You have stirred up the mud. Hunters cannot see you in it, but you see no prey either.', 6); }
@@ -59,7 +59,7 @@ export class CarcinosomaLife extends FezouataLife {
   }
 
   protected embark(): void { this.hunt_ = { clock: 0, caught: 0, safe: 0, gamble: false }; const p = this.player.position; this.life.energy = Math.max(this.life.energy, 0.7); this.sea.community.small.gather(p.x, p.z, 12, 70 + this.life.length * 2, this.roam.edge); this.sea.sound.cue('danger'); this.sea.hud.tip(`The floor is trembling. Everything is coming out of the mud before the storm. Catch ${NEED} before the silt closes over you.`, 9); }
-  private finale(dt: number): void {
+  private gorge(dt: number): void {
     const H = this.hunt_, { sea, life, player: { position: p } } = this, C = sea.community, S = C.storm; H.clock += dt; if (H.clock > DRIVEN && S.phase === 'calm' && this.once('gale')) S.start(); for (const t of C.small.list) if (t.need.doing === 'rest') t.need.reset();
     if (H.caught >= NEED && !H.gamble) { H.gamble = true; sea.sound.cue('find'); sea.hud.tip(`${NEED} is enough to last through the storm. Swim up above the silt now, or risk one more.`, 8); if (S.phase === 'calm') { this.once('gale'); S.start(); } }
     if (H.gamble) { const up = p.y > C.top + life.length * 0.2; H.safe = up && S.phase !== 'calm' ? H.safe + dt : 0; if (H.safe > 3.5) { const n = H.caught; this.complete(`<p>You made <b>${n} catches</b> and rose above the storm${n > NEED ? ', with one more than you needed' : ''}.</p><p>That storms drove animals out of the mud, and hunters after them, is our guess. That storms buried what is found here is not.</p>`, 'Stay above the silt'); return; } }
