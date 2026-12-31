@@ -100,7 +100,7 @@ export const KIN: Record<string, Placed> = {
   carcinosoma: { from: 'spiderkin', unsure: 'It is a sea scorpion, but only a few pieces are known, so its place among them is not certain.' }, setapedites: { from: 'spiderkin' },
   marrellid: { from: 'jawed', unsure: 'It goes wherever Marrella goes, and where that is has changed more than once.', source: ['Liu and others, 2025', 'https://doi.org/10.1038/s41598-025-03544-0'] },
   sagenograptus: { from: 'halfchordates' }, cephalopod: { from: 'headfeet' }, babinka: { from: 'molluscs' }, calvapilosa: { from: 'molluscs' }, plumulites: { from: 'bristleworms' }, selkirkia: { from: 'mudworms' },
-  rhopalocystis: { from: 'echinoderms' }, villebrunaster: { from: 'echinoderms' },
+  choia: { from: 'sponges' }, pirania: { from: 'sponges' }, rhopalocystis: { from: 'echinoderms' }, villebrunaster: { from: 'echinoderms' },
   // Ohio
   isotelus: { from: 'trilobites' }, flexicalymene: { from: 'trilobites' }, megalograptus: { from: 'spiderkin' }, treptoceras: { from: 'headfeet' }, endocerid: { from: 'headfeet' }, oenonites: { from: 'bristleworms' },
   promopalaeaster: { from: 'echinoderms' }, carneyella: { from: 'echinoderms' }, cyclonema: { from: 'molluscs' }, ambonychia: { from: 'molluscs' }, rafinesquina: { from: 'lampshells' }, graptolites: { from: 'halfchordates' },
