@@ -2,7 +2,7 @@
 // Usage: node tools/cards.cjs [cambrian|chengjiang|orsten|fezouata|ordovician|qujing|bertie ...] [ids=waptia,opabinia]
 const { chromium } = require('playwright'), { spawn } = require('child_process'), fs = require('fs'), path = require('path');
 (async () => {
-  const args = process.argv.slice(2), ids = args.find((a) => a.startsWith('ids=')), named = args.filter((a) => a !== ids), periods = named.length ? named : ['cambrian', 'chengjiang', 'orsten', 'fezouata', 'ordovician', 'qujing', 'bertie'];
+  const args = process.argv.slice(2), ids = args.find((a) => a.startsWith('ids=')), named = args.filter((a) => a !== ids), periods = named.length ? named : ['cambrian', 'chengjiang', 'orsten', 'fezouata', 'iowa', 'ordovician', 'qujing', 'bertie'];
   const port = 5300 + (process.pid % 500), root = path.join(__dirname, '..'), out = path.join(root, 'public/animals'); fs.mkdirSync(out, { recursive: true });
   const vite = spawn(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: root });
   await new Promise((done, fail) => { vite.stdout.on('data', (d) => /ready|Local/.test(String(d)) && done()); vite.on('exit', () => fail(new Error('vite stopped'))); });

@@ -28,7 +28,7 @@ export class Controls {
         const other = [...touches].find(([id]) => id !== e.pointerId)![1];
         const before = Math.hypot(p[0] - other[0], p[1] - other[1]), now = Math.hypot(e.clientX - other[0], e.clientY - other[1]);
         this.far = clamp(this.far * (before / Math.max(1, now)), 6, 34);
-      } else { this.yaw -= (e.clientX - p[0]) * 0.0052; this.pitch = clamp(this.pitch + (e.clientY - p[1]) * 0.004, -0.04, 1.25); this.idle = 0; this.turning = null; }
+      } else { this.yaw -= (e.clientX - p[0]) * 0.0052; this.pitch = clamp(this.pitch + (e.clientY - p[1]) * 0.004, this.under, 1.25); this.idle = 0; this.turning = null; }
       touches.set(e.pointerId, [e.clientX, e.clientY]);
     });
     for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, (e) => touches.delete((e as PointerEvent).pointerId));
@@ -62,6 +62,9 @@ export class Controls {
   get dash(): boolean { return this.holding('ShiftLeft', 'dash') || this.holding('ShiftRight', 'dash') || (this.keep && this.enabled && !this.paused); }
   /** Whether a tap on the button for hurrying keeps it on. */
   sticky = false; private keep = false; private lit: HTMLElement | null = null;
+  /** How far below its animal the camera may go, to look up at what swims above: less than 0. */ under = -0.04;
+  /** Tips the camera gently, unless the player has just moved it. */
+  tilt(pitch: number, dt: number): void { if (this.idle > 1.6) this.pitch = damp(this.pitch, clamp(pitch, this.under, 1.25), 1.1, dt); }
   /** Swings the camera round until it looks this way, unless the player takes over. */
   turnTo(way: number): void { this.turning = way + Math.PI; this.idle = 0; } private turning: number | null = null;
   /** Puts the camera behind the animal at once, for a new start. */

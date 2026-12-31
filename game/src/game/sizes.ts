@@ -100,6 +100,18 @@ const NEWS: Record<string, (() => string)[]> = {
     () => 'Your body is so large now that it is always hungry. Small fish hardly fill you. Look for <i>Guiyu</i>, about 35 cm long, and do not waste your strength on long chases.',
     () => '',
   ],
+  iowagnathus: [
+    () => '',
+    () => 'You can take on whole swarms now. They dive under the haze when you come close. Follow them down: there they huddle, and you can snap up several at once. Watch your breath.',
+    () => 'You are strong enough for <i>Decoracaris</i> and <i>Winneshiekia</i>. Come from below, out of the dark: there they do not see you, and you see them against the light. Your breath lasts longer while you hang still.',
+    () => '',
+  ],
+  pentecopterus: [
+    () => '',
+    () => `Your front limbs can grasp now. Climb on to a rock, hold ${key('E', 'Crouch')} at its edge, and spring with ${key('F', 'Grab')} when a swarm comes past. A higher ledge gives a longer spring.`,
+    () => 'You are strong enough for conodonts. When they are frightened they flee down into the dark. Get below one before you spring, and it does not know where to go.',
+    () => '',
+  ],
 };
 /** Seconds that the news stays up, unless the player tries it sooner. */
 const TELL = 40;

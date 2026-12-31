@@ -115,6 +115,12 @@ export const KIN: Record<string, Placed> = {
   promissum: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' },
   drepanoistodus: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' },
   amorphognathus: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' },
+  // The crater in Iowa
+  iowagnathus: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' },
+  archeognathus: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' },
+  iowaceratiocaris: { from: 'crustaceans', unsure: 'Most place Ceratiocaris near the first relatives of the mantis shrimps and crabs, but its soft parts are poorly known.' }, winneshiekia: { from: 'spiderkin' },
+  decoracaris: { from: 'crustaceans', unsure: 'Only its shield is known. It may have been a thylacocephalan, an odd kind of crustacean, but that is not settled.' }, iosuperstes: { from: 'crustaceans', unsure: 'Little more than its two shells is known, so its place is a guess.' },
+  iowafish: { from: 'vertebrates', unsure: 'Only possible plates of it have been found.' }, linguloid: { from: 'lampshells' }, iowathreads: { from: 'greens', unsure: 'It is only a bare thread, so there is little to tell which seaweeds it belongs with.' },
   // The bay at Qujing
   entelognathus: { from: 'jawedfish', unsure: 'It has the jaw bones of a bony fish and the armour of a placoderm. Most place it just before the bony fish and the sharks went separate ways.', source: ['Zhu and others, 2013', 'https://doi.org/10.1038/nature12617'] }, qilinyu: { from: 'jawedfish', unsure: 'It stands close to Entelognathus, just before the bony fish and the sharks went separate ways. The exact order is still argued about.' },
   dunyu: { from: 'vertebrates', unsure: 'It is one of the galeaspids, armoured fish without jaws from China and Vietnam. They stand closer to the fish with jaws than lampreys do.' },

@@ -263,7 +263,8 @@ async function main(): Promise<void> {
   // What a fossil leads on to: the next period, or what became of this one.
   const onward = $('onward'); let telling = false;
   if (era === 'ordovician') { onward.hidden = false; onward.textContent = 'What came next'; onward.onclick = async () => { if (telling) return; telling = true; space(true); try { await earth().tour(AFTER, teller); } finally { space(false); telling = false; } onward.focus({ preventScroll: true }); }; }
-  else if (era === 'fezouata') { onward.hidden = false; onward.textContent = 'Go on to Ohio, 32 million years later'; onward.onclick = () => travel('ohio', period.place); }
+  else if (era === 'fezouata') { onward.hidden = false; onward.textContent = 'Go on to Iowa, 14 million years later'; onward.onclick = () => travel('iowa', period.place); }
+  else if (era === 'iowa') { onward.hidden = false; onward.textContent = 'Go on to Ohio, 18 million years later'; onward.onclick = () => travel('ohio', period.place); }
   else if (ending && era !== 'qujing' && era !== 'bertie') { onward.hidden = false; onward.textContent = 'Go on to the Ordovician'; onward.onclick = () => travel('ohio', period.place); }
   // Back out to the whole Earth.
   keep = store; let roamed = !!title;

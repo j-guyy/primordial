@@ -82,6 +82,16 @@ export const PLACES: Record<string, Place> = {
       [12.8, 'The mud there keeps even soft bodies. Some are of kinds known from the Cambrian, and one is a giant.'],
     ],
   },
+  iowa: {
+    map: 'iowa.png', age: 'About 464 million years ago', name: 'The Decorah crater', today: 'Today: under the town of Decorah in Iowa, USA', level: 'iowa', million: 464, scene: 'A drowned crater, bright at the top and black at the bottom, home of giant conodonts and great sea scorpions, in what is now Iowa.', lat: -20.3, lon: -67.4, depth: 30, side: 1.2, water: ['#5fb3a8', '#0b1a1c'],
+    lands: [{ name: 'Laurentia', lat: -8, lon: -50 }, { name: 'Gondwana', lat: -62, lon: -105 }],
+    words: [
+      [0.5, 'This is the Earth in the middle of the Ordovician. Life in the sea is quickly growing richer in kinds.'],
+      [4.2, 'The glowing line is the coast of today’s North America. The sea stands low, and much of it is dry land. Our spot lies in a warm bay near the shore.'],
+      [9.2, 'Here a rock from space struck the sea, and left a hole more than five kilometres wide. Water filled it.'],
+      [12.8, 'Long after, animals live in the drowned crater. Its deep water holds hardly any oxygen, and so its mud keeps them.'],
+    ],
+  },
   ohio: {
     map: 'ordovician.png', age: 'About 446 million years ago', name: 'Caesar Creek', today: 'Today: southwest Ohio, USA', level: 'ordovician', million: 446, scene: 'A bright, shallow sea full of shells, over what is now Ohio.', lat: -24.53, lon: -56.37, depth: 23, side: 1.35, water: ['#6fc4b4', '#17544f'],
     lands: [{ name: 'Laurentia', lat: -8, lon: -42 }, { name: 'Siberia', lat: 21, lon: 8 }, { name: 'Baltica', lat: -26, lon: 11 }, { name: 'Gondwana', lat: -62, lon: -105 }],
