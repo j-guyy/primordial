@@ -72,6 +72,8 @@ export const BURGESS_SHALE: Creature[] = [
       { text: 'It lived in the mud and moved around in it.', evidence: 'inferred', source: ROM('ottoia-prolifica') },
       { text: 'Small cone-shaped animals called hyoliths are often found in its gut, swallowed whole. Small trilobites have been found there too.', evidence: 'fossil', source: ROM('ottoia-prolifica') },
       { text: 'It probably hunted, and it ate the dead too. One slab holds at least five of them around the body of a Sidneyia, and a second slab shows four.', evidence: 'inferred', source: ['Vannier, 2012', 'https://doi.org/10.1371/journal.pone.0052200'] },
+      { text: 'Some living priapulids rest upright in their burrows with the tip of the snout at the surface of the mud, or just above it.', evidence: 'inferred', source: ['Kesidis and others, 2019', 'https://doi.org/10.1098/rspb.2018.2505'] },
+      { text: 'In the game Ottoia looks out of its burrow in the same way, a little further, and pulls back when something hurries up to it. That is our guess.', evidence: 'guess' },
       { text: 'Trilobites eating it is our guess. Worm-hunting trilobites are known from Cambrian traces elsewhere, and the prey there may have been this kind of worm.', evidence: 'guess', source: TRACE },
     ],
     known: [
