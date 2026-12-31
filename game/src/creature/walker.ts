@@ -48,6 +48,7 @@ export class Walker {
   yaw = 0; altitude = 0; stamina = 1; digging = 0; swimming = 0; steps = 0;
   /** Size against the full model, and a multiplier on speed for animals that are hurt or soft. */
   size = 1; pace = 1; nimble = 1; feeding = 0; tremble = 0;
+  /** Nobody plays it, so its legs may change their pace little by little instead of at once. */ alone = false;
   /** How far it is rolled up into a ball, 0 to 1. Only an animal with `curl` can. */
   rolled = 0;
   /** 1 just after a moult, when the shell is pale and soft; and how large the bite scar is. */
@@ -58,7 +59,7 @@ export class Walker {
   private podomeres: THREE.InstancedMesh[] = [];
   private gills: THREE.InstancedMesh;
   private feelers: Feeler[] = [];
-  private gait = 0; private time = 0; private rise = 0; private turn = 0; private bendYaw = 0; private bendPitch = 0;
+  private gait = 0; private step = 1; private time = 0; private rise = 0; private turn = 0; private bendYaw = 0; private bendPitch = 0;
   private up = new THREE.Vector3(0, 1, 0);
   private joints = new Float32Array(16);
 
@@ -294,8 +295,8 @@ export class Walker {
   private updateLegs(dt: number): void {
     const S = this.size, A = this.anatomy, speed = (Math.hypot(this.velocity.x, this.velocity.z) / S) + Math.abs(this.turn) * A.width * 0.7;
     const active = speed > 0.35 && this.swimming < 0.5, shovel = this.digging > 0.4;
-    const freq = this.swimming > 0.5 ? 2.6 : shovel ? 2.4 : clamp(speed / A.stride, 0.9, 5.5);
-    this.gait += dt * freq;
+    let freq = this.swimming > 0.5 ? 2.6 : shovel ? 2.4 : clamp(speed / A.stride, 0.9, 5.5);
+    this.step = damp(this.step, freq, 5, dt); if (this.alone) freq = this.step; this.gait += dt * freq;
     const swingTime = SWING / freq, lead = active ? ((1 - SWING) / freq) * 0.5 : 0;
     const a = new THREE.Vector3(), b = new THREE.Vector3(), hip = new THREE.Vector3(), aim = new THREE.Vector3();
     const out = new THREE.Vector3(), upv = new THREE.Vector3(), side = new THREE.Vector3(), m = new THREE.Matrix4();

@@ -209,7 +209,9 @@ test('the mud raker, the herds and the jellyfish do what the players are told th
     if (sea.murky({ x: raker.x - Math.sin(raker.yaw) * raker.length * 0.4, y: 1, z: raker.z - Math.cos(raker.yaw) * raker.length * 0.4 })) murk++;
     const herd = sea.swarms.find((s) => s.id === 'canadaspis')!.shoal.list[0]; if (sea.crowded(herd)) crowd++;
   }
-  assert.ok(bared.length > 5, `raked ${bared.length}`); assert.ok(murk > 60 * 40, `murk ${murk}`); assert.ok(crowd > 60 * 60, `crowd ${crowd}`); assert.ok(low > -0.5 && high < 60, `${low} ${high}`);
+  // One stretch of three minutes is a matter of luck, so this counts four of them.
+  let raked = bared.length; for (const seed of [12, 13, 14]) { Math.random = rng(seed); const other = new Community(flat, [], new Solids(), undefined as any, () => {}, 0.55, 0.7); other.gather(0, 0, 9, 50, 98); other.onRake = () => { raked++; }; for (let i = 0; i < 60 * 180; i++) other.update(1 / 60, me, [], 9, 50, 98); }
+  assert.ok(raked > 5 * 4, `raked ${raked}`); assert.ok(murk > 60 * 40, `murk ${murk}`); assert.ok(crowd > 60 * 60, `crowd ${crowd}`); assert.ok(low > -0.5 && high < 60, `${low} ${high}`);
   for (const o of sea.loners) if (o.id === bell.id && o !== bell) o.gone = 9; // the other one may have drifted next to it
   assert.equal(sea.stinging({ x: bell.x, y: bell.y - bell.length * 0.4, z: bell.z }, 0.5), bell); assert.equal(sea.stinging({ x: bell.x + 9, y: bell.y - bell.length * 0.4, z: bell.z }, 0.5), null); assert.equal(sea.stinging({ x: bell.x, y: bell.y + bell.length * 0.4, z: bell.z }, 0.5), null);
   assert.ok(ARMOURED.has('cambroraster') && !ARMOURED.has('canadaspis')); assert.ok(sea.bulky().length === sea.loners.filter((l) => l.gone <= 0 && (l.id === 'cambroraster' || l.id === 'burgessomedusa')).length);

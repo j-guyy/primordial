@@ -46,7 +46,7 @@ export class Crowd {
 
   add(anatomy: Anatomy, length: number, soft = false): Neighbour {
     const body = new Walker(anatomy, this.sea.terrain, this.sea.silt.puff, this.sea.texture); body.size = length / (anatomy.half * 2); body.soft.value = soft ? 0.95 : 0; this.root.add(body.group);
-    const n = { body, mind: new Hunter(), order: { x: 0, z: 0, run: false, swim: false, dig: false }, soft, gone: 0, need: new Need(), table: anatomy === sidneyia ? new Table(this.sea, this.list) : null, held: false }; body.nimble = 0.6; this.list.push(n); return n;
+    const n = { body, mind: new Hunter(), order: { x: 0, z: 0, run: false, swim: false, dig: false }, soft, gone: 0, need: new Need(), table: anatomy === sidneyia ? new Table(this.sea, this.list) : null, held: false }; body.nimble = 0.6; body.alone = true; this.list.push(n); return n;
   }
   settle(n: Neighbour, x: number, z: number, near: number, far: number, edge = HOME): void {
     n.table?.drop(); n.need.reset(); n.held = false; n.body.tremble = 0;
@@ -77,6 +77,8 @@ export class Crowd {
       else { // It digs where the mud is rich, and lies still when it is tired.
         const N = n.need; N.update(dt, b.position, DIGS, { pasture: this.sea.community.pasture }); if (N.doing === 'seek' && N.goal) n.mind.seek(N.goal.x, N.goal.z); if (N.doing === 'feed') { n.order.dig = !n.soft; pace *= 0.45; } if (N.doing === 'rest') pace = 0; b.feeding = damp(b.feeding, N.doing === 'feed' ? 0.6 : 0, 3, dt);
       }
+      // Unless something is after it, it comes round as it walks, and does not spin where it stands.
+      if (!n.table) b.nimble = damp(b.nimble, o.x || o.z ? (n.order.run ? 1 : 0.6) * Math.min(1, 0.4 + (1.2 * Math.hypot(b.velocity.x, b.velocity.z)) / (b.anatomy.half * 2 * b.size) + +n.order.run) : 0.3, 4, dt);
       n.order.x = o.x * pace; n.order.z = o.z * pace; b.group.visible = b.position.distanceTo(eye) < 40 + far * 0.6; b.update(dt, n.order, edge > SMALL ? this.sea.far : this.sea.near, b.group.visible, { sponges: this.sea.solids, others: this.lumps(n) });
     }
   }
