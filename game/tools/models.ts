@@ -12,22 +12,34 @@ const load: Record<string, () => Promise<{ models(t: number): Record<string, () 
   fezouata: async () => ({ models: (await import('../src/periods/fezouata-models.ts')).fezouataModels }),
 };
 const SIDES: [number, number, number][] = [[0.75, 0.35, 1], [Math.PI / 2, 0.06, 1], [0.12, 0.16, 0.8], [0.02, 1.45, 1], [2.5, 0.4, 1]];
+/** Long shells that stand on end are laid at a slant on their cards, by this many radians. */
+const TILT: Record<string, number> = { treptoceras: 1.15, endocerid: 1.15 };
+/** For the cards of the Fossil Record: the animal alone, without the empty space round it, as a small picture. Empty if the animal runs over the edge. */
+function trimmed(from: ImageData, tilt: number): string {
+  const box = ({ width: w, height: h, data }: ImageData) => { let [l, t, r, b] = [w, h, 0, 0]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 12) { l = Math.min(l, x); r = Math.max(r, x + 1); t = Math.min(t, y); b = Math.max(b, y + 1); } return [l, t, r, b]; };
+  let [l, t, r, b] = box(from); if (l === 0 || t === 0 || r === from.width || b === from.height) return '';
+  const whole = new OffscreenCanvas(from.width, from.height), g = whole.getContext('2d')!; g.putImageData(from, 0, 0);
+  if (tilt) { const still = whole.transferToImageBitmap(); g.translate(from.width / 2, from.height / 2); g.rotate(tilt); g.drawImage(still, -from.width / 2, -from.height / 2); [l, t, r, b] = box(g.getImageData(0, 0, from.width, from.height)); }
+  const k = Math.min(1, 320 / (r - l), 220 / (b - t)), small = document.createElement('canvas'); small.width = Math.round((r - l) * k); small.height = Math.round((b - t) * k);
+  const c = small.getContext('2d')!; c.imageSmoothingQuality = 'high'; c.drawImage(whole, l, t, r - l, b - t, 0, 0, small.width, small.height); return small.toDataURL('image/webp', 0.82);
+}
 (async () => {
   const all = (await load[q.get('period') ?? 'cambrian']()).models(512), ids = q.get('ids')?.split(',') ?? Object.keys(all), beat = Number(q.get('beat') ?? 0), from = Number(q.get('at') ?? 0.6);
-  const views = beat ? Array.from({ length: 6 }, (_, i) => i) : SIDES, one = SIDES[Number(q.get('side') ?? 0)], zoom = Number(q.get('zoom') ?? 1);
+  const views = beat ? Array.from({ length: 6 }, (_, i) => i) : q.has('cut') ? [0] : SIDES, one = SIDES[Number(q.get('side') ?? 0)], cut = q.has('cut'), zoom = Number(q.get('zoom') ?? 1);
   canvas.width = W * views.length; canvas.height = H * ids.length;
   const r = new THREE.WebGPURenderer({ antialias: true, forceWebGL: true }); r.setPixelRatio(1); r.setSize(W, H, true); await r.init(); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping;
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1d2f33); const sheet = canvas.getContext('2d')!; scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.25;
+  const scene = new THREE.Scene(); if (cut) r.setClearColor(0, 0); else scene.background = new THREE.Color(0x1d2f33); const sheet = canvas.getContext('2d')!; scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.25;
   const key = new THREE.DirectionalLight(0xffe6c8, 3.2), rim = new THREE.DirectionalLight(0x8fd8e6, 2.2); key.position.set(9, 14, 8); rim.position.set(-10, 7, -11); key.castShadow = true; key.shadow.mapSize.setScalar(1024); key.shadow.normalBias = 0.04; const c = key.shadow.camera; c.left = c.bottom = -13; c.right = c.top = 13; c.far = 50; scene.add(key, rim);
   Flock.eye.x = 1e6;  const cam = new THREE.PerspectiveCamera(28, W / H, 0.1, 200), sizes: Record<string, number> = {};
   for (const [row, id] of ids.entries()) {
     const m = all[id](); scene.add(m.group); await texturesReady();
     const go = (t: number) => { for (let n = Math.round(t * 60); n > 0; n--) { m.walker?.update(1 / 60, { x: 0, z: 0, run: false, swim: q.has('swim'), dig: false }, () => {}); m.live?.(1 / 60); } };
     go(from); let count = 0; m.group.traverse((o) => { const g = (o as THREE.Mesh).geometry; if (g) count += (g.index?.count ?? g.attributes.position.count) / 3 * ((o as THREE.InstancedMesh).count ?? 1); }); sizes[id] = Math.round(count);
-    for (let i = 0; i < views.length; i++) {
-      if (beat && i) go(beat / views.length); const [yaw, pitch, far] = beat ? one : SIDES[i], d = m.size * 1.55 * far * zoom / Math.tan(14 * Math.PI / 180) * 0.55, mid = m.mid ?? 0.5;
+    for (let i = 0, back = 1; i < views.length; i++) {
+      if (beat && i) go(beat / views.length); const [yaw, pitch, far] = beat ? one : SIDES[i], d = m.size * 1.55 * far * zoom * back / Math.tan(14 * Math.PI / 180) * 0.55, mid = m.mid ?? 0.5;
       cam.position.set(Math.sin(yaw) * Math.cos(pitch) * d, mid + Math.sin(pitch) * d, Math.cos(yaw) * Math.cos(pitch) * d); cam.lookAt(0, mid, 0);
       r.render(scene, cam); sheet.drawImage(r.domElement, i * W, row * H, W, H);
+      if (cut) { const card = trimmed(sheet.getImageData(0, row * H, W, H), TILT[id] ?? 0); if (!card && back < 6) { back *= 1.3; sheet.clearRect(0, row * H, W, H); i--; } else ((window as any).cards ??= {})[id] = card; }
     }
     scene.remove(m.group);
   }

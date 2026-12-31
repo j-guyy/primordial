@@ -4,6 +4,7 @@ type Source = [string, string];
 const doi = (who: string, id: string): Source => [who, `https://doi.org/${id}`], wiki = (page: string): Source => ['Wikipedia', `https://en.wikipedia.org/wiki/${page}`];
 const AEGIR = doi('Van Roy and others, 2015', '10.1038/nature14256'), NET = doi('Potin and others, 2023', '10.3389/fevo.2023.1214109'), SCORPION = doi('Van Roy and others, 2025', '10.1098/rspb.2025.2061'), LINES = doi('Vannier and others, 2019', '10.1038/s41598-019-51012-3'), PLACES = doi('Saleh and others, 2020', '10.1017/s0016756820000448'), WEB = doi('Soucy and others, 2026', '10.1016/j.isci.2026.116819'), PLANKTON = doi('Servais and others, 2009', '10.1130/GSATG37A.1');
 const RAKE = doi('A 2025 study of Falciscaris', '10.4202/app.01278.2025'), PLOUGH = doi('Gutiérrez-Marco and others, 2017', '10.1038/srep39728'), MARRELLID = doi('Drage and others, 2023', '10.3389/fevo.2023.1226924'), SETA = doi('Lustri and others, 2024', '10.1038/s41467-024-48013-w'), BORED = doi('Nanglu and others, 2025', '10.1016/j.isci.2025.113721'), SHELL = doi('Nanglu and others, 2023', '10.1038/s42003-023-05377-x'), SELK = doi('Nanglu and Ortega-Hernández, 2024', '10.1098/rsbl.2024.0042'), STAR = doi('Hunter and Ortega-Hernández, 2021', '10.1098/rsbl.2020.0809'), PLUM = doi('Parry and others, 2019', '10.1098/rspb.2019.1247'), HAIR = doi('Vinther and others, 2017', '10.1038/nature21055'), DECAY = doi('Saleh and others, 2024', '10.1038/s41598-024-71622-w');
+const CONES = doi('Lehnert and others, 2016', '10.1016/j.palaeo.2016.03.023'), PANDER = doi('Murdock and Smith, 2021', '10.1002/spp2.1389');
 const LOOK = 'Watch one close by for a while. As <i>Ampyx</i>, touch it.', AGAIN = 'Watch it again as another of the three animals you can play.', FLED = 'Get away from one.', GREW = 'Grow up as this animal, or watch it as another one.', FED = 'Have your first meal as this animal, or watch one close by for a while.';
 const COLOUR: Note = { text: 'The living colours are not known. Many fossils here are red and yellow, but that is rust.', evidence: 'guess' };
 
@@ -90,6 +91,20 @@ export const FEZOUATA: Creature[] = [
     id: 'cephalopod', name: 'A small cephalopod', full: 'A small straight-shelled cephalopod', kind: 'Relative of squid and nautilus', size: 'Shell about 4 cm long and 6 mm wide', lengthCm: 4, ready: true, intro: 'A narrow shell with soft arms at one end. The giants of this family came later.', toObserve: LOOK, toUnderstand: AGAIN,
     lived: [{ text: 'It hangs in the open water here and darts backwards. That is our guess, from living relatives.', evidence: 'guess' }, { text: 'What it caught is not known.', evidence: 'guess' }],
     known: [{ text: 'One empty shell, 39 mm long, had become a home: a colony of tiny animals in tubes grew on it.', evidence: 'fossil', source: SHELL }, { text: 'The shells lying on the mud here are twice as long as an <i>Ampyx</i>.', evidence: 'inferred', source: SHELL }],
+  },
+  {
+    id: 'drepanoistodus', name: 'Drepanoistodus', full: 'Drepanoistodus, a conodont', kind: 'Conodont, most likely an early relative of fish', size: 'About 3 to 4 cm long here, which is our guess', lengthCm: 4, ready: true,
+    intro: 'A small swimmer known only from its teeth, each a simple curved cone too small to see well without a magnifying glass.', toObserve: LOOK, toUnderstand: AGAIN,
+    lived: [
+      { text: 'Another conodont with cone-shaped teeth, <i>Panderodus</i>, was a hunter that swallowed fairly large prey. This one may have lived the same way.', evidence: 'inferred', source: PANDER },
+      { text: 'Here it snaps up <i>Setapedites</i>, and sea scorpions come after it. That is our guess, and so is how fast it swims.', evidence: 'guess' },
+    ],
+    known: [
+      { text: 'Teeth of this animal and several like it were found near Zagora, in the rocks this level is based on. Most are simple cones.', evidence: 'fossil', source: CONES },
+      { text: 'So few kinds lived here, and none from warm seas, that the scientists see it as the mark of a cold sea near the pole.', evidence: 'inferred', source: CONES },
+      { text: 'Its body has never been found. The flat, broad shape here follows <i>Panderodus</i>, which lived about 40 million years later.', evidence: 'inferred', source: PANDER },
+      { text: 'The eyes, the fins and the length are our guess. Not even <i>Panderodus</i> has been found with its eyes or tail.', evidence: 'guess' }, COLOUR,
+    ],
   },
   {
     id: 'marrellid', name: 'A marrellid', full: 'A marrellid, a relative of Furca', kind: 'Early arthropod', size: 'About 1 to 2 cm long here', lengthCm: 2, ready: true, intro: 'A spiny little relative of <i>Marrella</i> from the Burgess Shale, 30 million years later.', toObserve: LOOK, toUnderstand: AGAIN,

@@ -22,6 +22,7 @@
   <p id="status" role="status">Loading</p>
   </section>
 </main>
+<button id="collection"></button>
 <div id="line"><div id="strip" aria-hidden="true"></div><input id="when" type="range" min="0" max="538" step="1" aria-label="Time, from the Cambrian to today"></div>
 <p id="credit">Maps: Scotese and Wright 2018, CC BY 4.0, with coasts roughened. Colours, ice and clouds are a guess. The glowing line is the coast of a land of today.</p>
 <div id="hud">
@@ -47,6 +48,11 @@
   <header><h1>Creatures</h1><button id="closebook">Back to the sea</button></header>
   <nav id="shelf" aria-label="Animals"></nav>
   <article id="entry" tabindex="0"></article>
+</section>
+<section id="record" aria-label="The Fossil Record" inert>
+  <header><h1>The Fossil Record</h1><p id="tally"></p><button id="closerecord">Back to the Earth</button></header>
+  <div id="cases"></div>
+  <div id="exhibit"><nav aria-label="Animals"><button id="allanimals">All animals</button><button id="before" aria-label="The animal before">‹</button><button id="after" aria-label="The next animal">›</button></nav><div id="still" aria-hidden="true"></div><article id="plate" tabindex="0"></article></div>
 </section>
 <script type="module" src="/src/main.ts"></script>
 </body>

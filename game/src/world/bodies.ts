@@ -71,7 +71,7 @@ export function* cambrian(c: Community): Generator<Body> {
 /** Chengjiang. */
 const DELTA: Record<string, Bulk> = {
   yunnanozoon: { front: 0.5, back: 0.5, wide: 0.07, tall: 0.12 }, haikouichthys: { front: 0.5, back: 0.5, wide: 0.065, tall: 0.09 }, isoxys: STALKERS.isoxys, leanchoilia: { front: 0.5, back: 0.5, wide: 0.13, tall: 0.09 },
-  eoredlichia: { front: 0.5, back: 0.5, wide: 0.29, tall: 0.08 }, fuxianhuia: { front: 0.5, back: 0.5, wide: 0.16, tall: 0.06 }, kunmingella: { front: 0.5, back: 0.5, wide: 0.25, tall: 0.3 }, diandongia: { front: 0.3, back: 0.3, wide: 0.3, tall: 0.42 }, herpetogaster: { front: 0.24, back: 0.24, wide: 0.24, tall: 0.42 } };
+  eoredlichia: { front: 0.5, back: 0.5, wide: 0.29, tall: 0.08 }, fuxianhuia: { front: 0.5, back: 0.5, wide: 0.16, tall: 0.06 }, kunmingella: { front: 0.5, back: 0.5, wide: 0.25, tall: 0.3 }, diandongia: { front: 0.3, back: 0.3, wide: 0.3, tall: 0.42 }, vetulicola: { front: 0.5, back: 0.5, wide: 0.085, tall: 0.15 }, microdictyon: { front: 0.5, back: 0.5, wide: 0.075, tall: 0.1 }, herpetogaster: { front: 0.24, back: 0.24, wide: 0.24, tall: 0.42 } };
 export function* chengjiang(d: Dwellers, lurkers: Lurkers): Generator<Body> {
   for (const t of d.list) { const style = d.folk.species[t.kind].style; if (away(t) || style === 'lie') continue; yield wanderer(t, DELTA[t.id], { floor: style === 'walk' || style === 'stand', rooted: style === 'stand' }); }
   // Only the back of an Omnidens: whatever comes near the ring of teeth is its business.

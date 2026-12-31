@@ -28,7 +28,9 @@ The Cambrian sea is 8 m across for the small animals and 16 m for *Anomalocaris*
 
 The other animals live by their own needs (`game/src/game/needs.ts` and `hunting.ts`). They get hungry and tired, look for mud or water with food in it, use it up and move on, rest, and hunt each other. A hunter goes for you first. Once you have hidden or got away it swims or walks off and goes after somebody else, and when it has just eaten it leaves you alone for a while. Which animal eats what follows the fossils where they say something, and the database marks the rest as our guess.
 
-Each life is saved separately, with the food eaten so far; dying costs half of what was eaten since the last growth. A new start faces the nearest meal, and an arrow points to it until the animal has eaten twice. `P` or `Escape` pauses. A creature database fills in as you meet animals. It has 20 animals for the Burgess Shale, nine for Sweden, 13 for China, 18 for Morocco and nine for Ohio, and each entry says what is fossil evidence, what is inferred and what is our guess. Fifteen of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
+Each life is saved separately, with the food eaten so far; dying costs half of what was eaten since the last growth. A new start faces the nearest meal, and an arrow points to it until the animal has eaten twice. `P` or `Escape` pauses. A creature database fills in as you meet animals. It has 21 animals for the Burgess Shale, nine for Sweden, 15 for China, 19 for Morocco and 13 for Ohio, and each entry says what is fossil evidence, what is inferred and what is our guess. Fifteen of the Cambrian ones (`src/creature/fauna.ts`, `src/world/community.ts`) are met rather than played.
+
+The Fossil Record, on the title page, brings all of these together: every animal by time and place, the ones not met yet as outlines, and a page for each with the living animal (`game/src/ui/record.ts`). A finished life lies as a fossil on the timeline. `game/src/data/record.ts` lists the places and who can be played there, and `game/src/data/kinship.ts` holds who is related to whom, with the branches that are not certain marked, for an evolution tree later on. Nothing on the screen shows that yet.
 
 - `game/`: the game (Three.js with WebGPU, TypeScript, Vite)
 - `game/src/periods/`: one file per level, loaded only when it is played
@@ -60,6 +62,8 @@ Where WebGPU is missing, the game falls back to WebGL 2. Add `?webgl` to the add
 
 `game/tools/title.cjs` takes pictures of the title page at any time, and `check` with it drags the line, picks places and goes back out. `game/tools/timeline.py` makes its maps. A new place needs an entry in `game/src/data/places.ts`, which puts it on the globe and on the line, and its map from `earth.py`.
 
+`game/tools/record.cjs` takes pictures of the Fossil Record, and `check` with it uses it as a player would. `node tools/cards.cjs`, run in `game`, draws the small pictures of the animals; run it when one is added or changes its look (`cambrian ids=waptia` for a single one).
+
 `game/tools/legacy.cjs` plays the last chapter of every grown animal, or of the ones named after a folder for its pictures (add `calm`, `idle`, `phone` or `quick`).
 
 `game/tools/start.cjs` checks the first moments as every animal (is the first meal in the picture?), the pause menu, and that food is kept. Name a level, a folder for pictures, or `phone` with it.
@@ -86,9 +90,11 @@ In the sea over Sweden, all speeds, how long oxygen lasts, what hunted whom, the
 
 In the sea off Chengjiang, all speeds and colours, how long an animal can stand fresh water, what hunted whom, big swimmers leaving for deeper water in a flood, *Omnidens* lying in wait, its body and *Fuxianhuia* looking after its young are guesses. Where it lay is not settled: the map model puts it at 35.5 N, and rock magnetism at about 13.6 S. The text is in `game/src/data/chengjiang.ts`.
 
-In the sea over Morocco, all speeds and colours, the clouds of food, how fast a net clogs, the young of *Aegirocassis* and its journey, what a blind trilobite felt, why it walked in lines and what hunted it, the body, eyes and paddles of *?Carcinosoma*, and the larger sea scorpion in open water are guesses. The text is in `game/src/data/fezouata.ts`.
+In the sea over Morocco, all speeds and colours, the clouds of food, how fast a net clogs, the young of *Aegirocassis* and its journey, what a blind trilobite felt, why it walked in lines and what hunted it, the body, eyes and paddles of *?Carcinosoma*, and the larger sea scorpion in open water are guesses. For the conodont *Drepanoistodus*, only the teeth are fossils: the body follows a relative with similar teeth, and its eyes, fins, length, prey and enemies are guesses. The text is in `game/src/data/fezouata.ts`.
 
 How the last storm in Ohio looked and how fast its mud came, how far the ice reached and which coasts fell dry afterwards are guesses. The globe lowers the sea by 160 m there, because its map is too coarse to show the 50 to 100 m that the sources give. In the game the mud settles within seconds; the real burial took hours to weeks. The text and sources are in `game/src/data/ohio-burial.ts` and `game/src/data/tours.ts`.
+
+The conodont *Amorphognathus* in Ohio is also known only from its teeth. Its body follows relatives from Scotland and South Africa; its length, its groups, its food and that it was at this spot, rather than close by in Indiana, are guesses.
 
 In the Ohio sea, the height, crowding and colours of the sea lilies and moss animals are guesses, and so are the walking and ploughing speeds of *Isotelus*, the number of its moults, what *Treptoceras* ate and how it caught it, that *Megalograptus* and the giant nautiloid hunted it, how long a new chamber takes to drain (it lasts seconds here), its size when young, the size of the giant in Ohio, and the size and habits of the worms. So are the speeds, lunge, hunger and moults of *Megalograptus*, the size of its young, and that bigger ones came after a freshly moulted one. That *Megalograptus* ate *Isotelus* and its own kind rests on droppings of a close relative. So are what *Ambonychia* held on to, how it and *Carneyella* open and shut, and the graptolites being there at all: they are known from the layer just below. The dark bands of *Isotelus* follow possible traces of pigment in fossils.
 

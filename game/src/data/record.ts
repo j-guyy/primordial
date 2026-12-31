@@ -1,0 +1,31 @@
+import { PERIODS } from '../periods/period.ts';
+import { BURGESS_SHALE, type Creature } from './creatures.ts';
+import { CHENGJIANG } from './chengjiang.ts';
+import { FARAWAY } from './faraway.ts';
+import { FEZOUATA } from './fezouata.ts';
+import { OHIO } from './ohio.ts';
+import { ORSTEN } from './orsten.ts';
+import { PLACES } from './places.ts';
+
+/** One place in the Fossil Record: everything that lived there, and which of it can be played. Kept apart from the levels, so that the title knows it without loading one. */
+export interface Shelf { place: string; creatures: Creature[]; players: string[] }
+/** Oldest first. A new place needs a line here. */
+export const SHELVES: Shelf[] = [
+  { place: 'chengjiang', creatures: CHENGJIANG, players: ['haikouichthys', 'fuxianhuia', 'amplectobelua'] },
+  { place: 'burgess', creatures: BURGESS_SHALE, players: ['olenoides', 'pikaia', 'anomalocaris'] },
+  { place: 'orsten', creatures: ORSTEN, players: ['henningsmoenicaris', 'rehbachiella', 'agnostus'] },
+  { place: 'fezouata', creatures: FEZOUATA, players: ['aegirocassis', 'ampyx', 'carcinosoma'] },
+  { place: 'ohio', creatures: OHIO, players: ['isotelus', 'treptoceras', 'megalograptus'] },
+];
+/** Animals of other seas that no place here holds. Ohio's own cards also tell of Aegirocassis, which can be met in Morocco. */
+export const FAR = FARAWAY.filter((c) => c.id !== 'farAegirocassis');
+export const shelfOf = (id: string): Shelf => SHELVES.find((s) => s.creatures.some((c) => c.id === id))!;
+/** The animals of a place, the ones that can be played first. */
+export const inOrder = (s: Shelf): Creature[] => [...s.players.map((id) => s.creatures.find((c) => c.id === id)!), ...s.creatures.filter((c) => !s.players.includes(c.id))];
+/** "Cambrian, 505 million years ago". */
+export const whenOf = (place: string): string => { const p = PERIODS[PLACES[place].level]; return `${p.name}, ${p.ago}`; };
+
+/** A life worth living next: one from the place that is nearest to being finished, else from the oldest place that is not finished. Nothing when every life is finished. */
+export function next(done: (id: string) => boolean): { place: string; id: string } | null {
+  const left = SHELVES.map((s) => ({ s, todo: s.players.filter((id) => !done(id)) })).filter((x) => x.todo.length), at = left.reduce<(typeof left)[0] | undefined>((a, b) => (a && a.todo.length <= b.todo.length ? a : b), undefined); return at ? { place: at.s.place, id: at.todo[0] } : null;
+}
