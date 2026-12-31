@@ -24,7 +24,7 @@ export class HenningsmoenicarisLife extends TinyLife {
   constructor(sea: Sea<Shallows>, saved: Partial<Saved> | null) {
     super(sea, 'henningsmoenicaris', 25, OARS); this.life = new Life(saved, HENNINGSMOENICARIS_STAGES); this.done = this.life.adult; this.ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 56), this.paint); this.ring.renderOrder = 5; this.ring.visible = false; const thin = new THREE.RingGeometry(0.955, 1, 40); this.hints = [0, 1].map(() => { const m = new THREE.Mesh(thin, this.pale); m.renderOrder = 5; m.visible = false; return m; }); this.root.add(this.art.mesh, this.ring, ...this.hints); this.begin(true);
   }
-  override forage() { return closest(this.player.position, this.sea.community.small.list.filter((t) => t.gone <= 0 && t.y > -900 && this.fits(t))); }
+  override forage() { return this.mark && this.mark.gone <= 0 ? this.mark : closest(this.player.position, this.sea.community.small.list.filter((t) => t.gone <= 0 && t.y > -900 && this.fits(t))); }
   protected override freshest() { return this.life.stage === SHELLS ? closest(this.player.position, this.sea.community.small.list.filter((t) => t.gone <= 0 && t.y > -900 && t.id === 'hesslandona' && this.fits(t))) : null; }
   private get gape(): number { return this.life.stage ? BITE : YOUNG; }
   /** Small enough, or a shelled one that has not shut itself. */
@@ -53,13 +53,13 @@ export class HenningsmoenicarisLife extends TinyLife {
   protected act(dt: number, playing: boolean): void {
     const { life, player, sea } = this, p = player.position, C = sea.community, floor = sea.terrain.height(p.x, p.z), dim = smooth(34, 6, p.y - floor) * 0.9, sees = this.stare.update(dt, player.speed + player.burst + Math.abs(player.velocity.y), Math.max(dim, C.storm.dark)), range = this.reach * 1.9 * (this.keen > 0 ? 1 : sees); if (this.keen > 0) { this.keen -= dt; this.stare.sharp = 1; } this.rest = Math.max(0, this.rest - dt); this.hit2 = Math.max(0, this.hit2 - dt);
     // The nearest thing small enough that is in the picture. It stays with the one it has chosen, unless another is much closer.
-    const wide = Math.max(this.reach * 2.4, 120), looks = life.alive && playing && !sea.controls.paused, seen: { t: Tiny; d: number; k: number }[] = []; if (looks && this.grab <= 0) for (const t of C.small.list) { if (t.gone > 0 || t.held || t.y < -900 || !this.fits(t) || !this.open(t)) continue; const d = Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z); if (d < wide && this.onScreen(this.spot.set(t.x, t.y, t.z))) seen.push({ t, d, k: d * (t === this.mark ? 0.7 : 1) }); }
+    const wide = Math.max(this.reach * 2.4, 120), looks = life.alive && playing && !sea.controls.paused, seen: { t: Tiny; d: number; k: number; hid: boolean }[] = []; if (looks && this.grab <= 0 && !this.lastly) for (const t of C.small.list) { if (t.gone > 0 || t.held || t.y < -900 || !this.fits(t) || !this.open(t)) continue; const d = Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z); if (d < wide && this.onScreen(this.spot.set(t.x, t.y, t.z))) { const hid = this.behind(this.spot); seen.push({ t, d, k: d * (t === this.mark ? 0.7 : 1) * (hid ? 1.8 : 1), hid }); } }
     seen.sort((u, v) => u.k - v.k); const first = seen[0], near = first?.d ?? Infinity; this.mark = first?.t ?? null; if (this.prey && this.prey === this.mark && player.speed + player.burst < 45) this.stare.sharp = Math.min(1, this.stare.sharp + 0.22 * dt); // it keeps its eyes on one that it creeps up to
     if (this.grab <= 0) this.prey = this.rest <= 0 && near < range && this.stare.sharp > (this.prey ? 0.3 : 0.5) ? this.mark : null; this.inReach = !!this.prey && near < this.reach;
     if (this.mark) { // Pale and wide at first, it closes while the eyes measure, then shows whether one dart is enough.
       const q = this.mark, far = clamp(near / this.reach, 0.3, 2.2), sharp = clamp(this.stare.sharp * 2); this.circle(this.ring, q, this.prey ? 1 + Math.max(0, far - 1) * 0.4 : 1.45 - 0.45 * sharp); this.paint.color.set(this.inReach ? 0x9cf0b0 : this.prey ? 0xffc46b : 0xf3ead2); this.paint.opacity = this.prey ? 0.85 : this.rest > 0 ? 0.25 : 0.6; if (this.prey) sea.journal.learn(q.id, 1);
     } else this.ring.visible = false;
-    this.hints.forEach((m, i) => { const o = seen[i + 1]; if (o) this.circle(m, o.t, 1); else m.visible = false; }); this.dry += looks ? dt : 0;
+    const others = seen.filter((o, i) => i > 0 && !o.hid); this.hints.forEach((m, i) => { const o = others[i]; if (o) this.circle(m, o.t, 1); else m.visible = false; }); this.dry += looks ? dt : 0;
     if (this.dry > 6 && !this.mark && looks) { let t: Tiny | null = null, d = Infinity; for (const o of C.small.list) { const e = Math.hypot(o.x - p.x, o.z - p.z); if (o.gone <= 0 && !o.held && o.y > -900 && o.fear <= 0 && e < d && this.fits(o)) { d = e; t = o; } } if (t) t.goal = Math.atan2(p.x - t.x, p.z - t.z); } // out of sight, the nearest happens to drift this way
     if (this.grab > 0) {
       this.grab -= dt; const mouth = new THREE.Vector3(Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), Math.cos(player.yaw) * Math.cos(player.pitch)).multiplyScalar(life.length * 0.38).add(p); const got = C.small.list.find((t) => t.gone <= 0 && this.fits(t) && this.open(t) && Math.hypot(t.x - mouth.x, t.y - mouth.y, t.z - mouth.z) < life.length * (t === this.target ? 0.75 : 0.4) + t.length * 0.5);
@@ -72,6 +72,9 @@ export class HenningsmoenicarisLife extends TinyLife {
     this.effort = damp(this.effort, player.darting ? 1.3 : 0.25 + clamp(player.speed / 25) * 0.7, 8, dt); this.art.set(0, p, life.length, player.yaw, player.pitch, player.phase, life.alive ? this.effort : 0.03, this.grab > 0 || this.hit2 > 0.5 ? 1 : this.stare.sharp * 0.45, clamp(player.turn * 0.05, -0.2, 0.2));
   }
   private effort = 0.4; /** Whether the ring was green when it grabbed, and whether the last grab fell short. */ private near = false; private short = false;
+  private ray = new THREE.Vector3(); private body = new THREE.Vector3();
+  /** Whether its own shield hides that point from the player. */
+  private behind(q: THREE.Vector3): boolean { const r = this.ray.copy(q).sub(this.eye), far = r.length(), b = this.body.copy(this.player.position).sub(this.eye), along = b.dot(r) / far; return along < far && Math.sqrt(Math.max(0, b.lengthSq() - along * along)) < this.life.length * 0.4; }
   /** A ring round one of them, `wide` times as big as it needs to be. */
   private circle(m: THREE.Mesh, t: Tiny, wide: number): void { m.visible = true; m.position.set(t.x, t.y, t.z); m.lookAt(this.eye); m.scale.setScalar((t.length * 0.55 + this.life.length * 0.12) * wide); }
   protected advice(threat: number): string {
