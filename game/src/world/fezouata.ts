@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraViewMatrix, float, mix, mx_fractal_noise_float, normalWorldGeometry, positionWorld, smoothstep, texture, time, uniform, uv, vec3, vec4 } from 'three/tsl';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { abs, attribute, cameraViewMatrix, cos, dFdx, dFdy, exp, float, floor, fract, fwidth, mix, mx_fractal_noise_float, normalWorldGeometry, positionWorld, sign, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { clamp, damp, fbm, lerp, noise2, rng, smooth, wrapAngle } from '../core/noise.ts';
 import { leptomitus } from '../creature/delta.ts';
-import { emptyShell, fezouataFlock } from '../creature/fezouata.ts';
+import { choia, emptyShell, fallenShield, fezouataFlock, pirania, rhopalocystis, shedSkin } from '../creature/fezouata.ts';
 import { Kit, type Flock } from '../creature/kit.ts';
 import type { Company } from '../game/chapter.ts';
 import { Clouds, NODES, type Cloud } from '../game/clouds.ts';
@@ -16,8 +17,9 @@ import type { Obstacle } from './flora.ts';
 import { Lying, plain, type Spot } from './orsten.ts';
 import type { Danger } from './shoal.ts';
 import { Solids, type Bulk } from './solid.ts';
+import { broad, chart, relief, seats, type Zone } from './seabed.ts';
 import { Storm } from './storm.ts';
-import { maskTexture, mudTexture } from './textures.ts';
+import { hashTexture, maskTexture, mudTexture } from './textures.ts';
 import type { Floor, Terrain } from './terrain.ts';
 import { veil, type Climate } from './water.ts';
 
@@ -28,16 +30,40 @@ export const COLD: Climate = {
 };
 /** A plain of fine silt, burrowed all over, with hardly a slope anywhere. */
 function height(x: number, z: number): number {
-  const X = x + 40000, Z = z + 40000, pit = noise2(X / 3.1, Z / 3.1, 14); return (fbm(X / 900, Z / 900, 2, 3) - 0.5) * 22 + (fbm(X / 120, Z / 120, 2, 13) - 0.5) * 5 + (fbm(X / 17, Z / 17, 2, 23) - 0.5) * 1.5 + (fbm(X / 3.4, Z / 3.4, 2, 33) - 0.5) * 0.34 - 0.24 * smooth(0.74, 0.92, pit);
+  const X = x + 40000, Z = z + 40000, pit = noise2(X / 3.1, Z / 3.1, 14); return broad(x, z) + relief(x, z) + (fbm(X / 120, Z / 120, 2, 13) - 0.5) * 5 + (fbm(X / 17, Z / 17, 2, 23) - 0.5) * 1.5 + (fbm(X / 3.4, Z / 3.4, 2, 33) - 0.5) * 0.34 - 0.24 * smooth(0.74, 0.92, pit);
 }
-/** Pale silt that burrowers have turned over, and black mud without oxygen just under it. */
+const SPAN = 21000; let map: THREE.DataTexture | null = null;
+/** The picture of what lies where, shared by both parts of the floor. */
+function zones(): THREE.DataTexture { if (map) return map; const n = 512; map = new THREE.DataTexture(chart(n, SPAN), n, n, THREE.RGBAFormat); map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true; return map; }
+/** Reads a tiling picture so that its tiling never shows: every stretch of ground sees another part of it, and neighbours melt into each other. */
+function loose(t: THREE.Texture, at: any, pick: any): any { const k = pick.mul(9), i = floor(k), f = fract(k), dx = dFdx(at), dy = dFdy(at), part = (q: any) => (texture(t, at.add(vec2(sin(q.mul(3.17)), sin(q.mul(7.31))).mul(0.5))) as any).grad(dx, dy); return mix(part(i), part(i.add(1)), smoothstep(0.25, 0.75, f)); }
+/**
+ * The floor of the Fezouata: pale silt that burrowers have turned over, with black mud without oxygen just under it; storm sand in ripples from
+ * a hand to a metre long; beds of broken shells; darker ground that animals have settled; channels scoured down to stiff mud; and the
+ * furrows of big trilobites that ploughed through it (doi.org/10.1038/srep39728).
+ */
 function mud(size: number): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial(), grain = mudTexture(size), mask = maskTexture(size), p = positionWorld.xz, a = texture(grain, p.div(7.3)), b = texture(grain, p.yx.div(31).add(0.37)), c = texture(grain, p.div(190).add(0.2)), big = texture(mask, p.div(410)), mid = texture(mask, p.yx.div(58).add(0.31));
-  const dug = smoothstep(0.1, 0.8, attribute('dug', 'float')), tone = a.a.mul(0.4).add(b.a.mul(0.35)).add(big.g.mul(0.35)), silt = mix(vec3(0.105, 0.11, 0.09), vec3(0.32, 0.31, 0.245), smoothstep(0.3, 0.9, tone)), film = smoothstep(0.5, 0.74, mid.r.add(a.a.sub(0.5).mul(0.4)));
-  m.colorNode = vec4(mix(mix(silt, silt.mul(vec3(0.66, 0.72, 0.5)), film.mul(0.6)), mix(vec3(0.02, 0.021, 0.022), vec3(0.055, 0.055, 0.052), a.a), dug), 1); m.roughnessNode = mix(float(0.95), float(0.72), dug); m.metalness = 0;
-  const bump = a.xy.sub(0.5).mul(0.8).add(b.xy.sub(0.5).yx.mul(0.75)).add(c.xy.sub(0.5).mul(0.7)); m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
+  const m = new THREE.MeshStandardNodeMaterial(), grain = mudTexture(size), mask = maskTexture(size), hash = hashTexture(size), p = positionWorld.xz as any, pick = (texture(mask, p.div(1370).add(0.13)) as any).g, where = texture(zones(), p.div(SPAN).add(0.5)) as any;
+  const mott = texture(mask, vec2(p.dot(vec2(0.8, 0.6)), p.dot(vec2(-0.6, 0.8))).div(167)) as any, a = mix(vec4(0.5), texture(grain, p.div(7.3)) as any, smoothstep(0.7, 0.2, fwidth(p.x).add(fwidth(p.y)))) as any, b = mix(texture(grain, p.yx.div(31).add(0.37)) as any, texture(grain, vec2(p.dot(vec2(0.77, 0.64)), p.dot(vec2(-0.64, 0.77))).div(47.3)) as any, smoothstep(0.35, 0.65, mott.b)) as any, c = texture(grain, vec2(p.dot(vec2(0.88, 0.47)), p.dot(vec2(-0.47, 0.88))).div(190).add(0.2)) as any, big = loose(mask, p.div(410), pick.mul(0.7).add(0.2)), mid = texture(mask, p.yx.div(58).add(0.31)) as any;
+  // The edges of every zone are ragged, finer than the chart can say.
+  const edge = mott.g.sub(0.5).mul(0.55).add(big.r.sub(0.5).mul(0.35)).add(mid.g.sub(0.5).mul(0.12)), ragged = (v: any) => smoothstep(0.3, 0.7, v.add(edge.mul(v.mul(float(1).sub(v)).mul(4)))), dug = smoothstep(0.1, 0.8, attribute('dug', 'float')) as any, sand = ragged(where.r), bed = ragged(where.g), meadow = ragged(where.b), low = smoothstep(0.15, 0.8, where.a) as any;
+  const tone = a.a.mul(0.4).add(b.a.mul(0.35)).add(big.g.mul(0.35)), silt = mix(vec3(0.105, 0.11, 0.09), vec3(0.32, 0.31, 0.245), smoothstep(0.3, 0.9, tone)) as any, film = smoothstep(0.46, 0.72, mott.r.mul(0.7).add(mid.r.mul(0.3)).add(b.a.sub(0.5).mul(0.35))) as any;
+  // Ripples run across the way the storm waves came. Each length fades out before it would shimmer.
+  const run = p.dot(vec2(0.83, 0.55)), wind = big.g.mul(7).add(pick.mul(26)), wave = (long: number, bend: number) => { const q = run.mul(6.2832 / long).add(wind.mul(bend)), seen = smoothstep(2.2, 0.7, fwidth(q)) as any, crest = float(1).sub(abs(sin(q.mul(0.5))).mul(2)); return { crest: crest.mul(seen), slope: cos(q.mul(0.5)).mul(sign(sin(q.mul(0.5)))).mul(seen) }; };
+  const small = wave(13, 1), wide = wave(105, 0.55), ripple = sand.mul(float(1).sub(dug)), ups = small.crest.mul(0.45).add(wide.crest.mul(0.75)).mul(ripple);
+  // Furrows: winding bands, broken off wherever the noise says that nobody passed.
+  const furrow = (u: any, v: any, seed: number) => { const line = v.add(sin(u.div(173).add(seed)).mul(74)).add(sin(u.div(61).add(seed * 2.7)).mul(17)), k = fract(line.div(640)).sub(0.5).mul(640), there = smoothstep(0.5, 0.58, (texture(mask, vec2(u.div(1900), floor(line.div(640)).mul(0.137).add(seed * 0.31))) as any).g).mul(smoothstep(24, 7, fwidth(k))), pit = exp(k.div(7).pow2().negate()), rim = exp(abs(k).sub(11).div(3.6).pow2().negate()); return { deep: pit.sub(rim.mul(0.45)).mul(there), slope: k.div(12).mul(pit).sub(sign(k).mul(abs(k).sub(11)).div(9).mul(rim).mul(-0.5)).mul(there) }; };
+  const f1 = furrow(p.x.mul(0.94).add(p.y.mul(0.34)), p.y.mul(0.94).sub(p.x.mul(0.34)), 1.3), f2 = furrow(p.y.mul(0.8).sub(p.x.mul(0.6)), p.x.mul(0.8).add(p.y.mul(0.6)), 4.1), soft = float(1).sub(low), trail = f1.deep.add(f2.deep).mul(soft);
+  // Broken shells, thickest in the middle of a bed.
+  const one = texture(hash, p.div(23)) as any, two = texture(hash, vec2(p.dot(vec2(0.8, 0.6)), p.dot(vec2(-0.6, 0.8))).div(14.7).add(0.43)) as any, pile = one.a.max(two.a.mul(0.9)), shell = smoothstep(0.98, 1.05, pile.mul(0.75).add(bed.mul(0.5).add(bed.mul(mott.r.mul(0.75).add(mid.g.mul(0.25))).mul(0.42))).add(a.a.sub(0.5).mul(0.2))).mul(smoothstep(0.1, 0.2, pile)).mul(float(1).sub(dug)) as any;
+  let ground = mix(silt, silt.mul(vec3(0.66, 0.72, 0.5)), film.mul(0.6)) as any; ground = mix(ground, mix(vec3(0.27, 0.245, 0.17), vec3(0.47, 0.43, 0.31), tone), sand.mul(0.85)); ground = mix(ground, ground.mul(vec3(0.58, 0.56, 0.36)), meadow.mul(0.75)); ground = mix(ground, mix(vec3(0.05, 0.055, 0.055), vec3(0.13, 0.135, 0.12), tone), low.mul(0.9));
+  ground = ground.mul(ups.mul(0.28).add(1)).mul(float(1).sub(trail.max(0).mul(0.5))).add(vec3(0.07, 0.066, 0.05).mul(trail.negate().max(0)));
+  const bone = mix(vec3(0.44, 0.39, 0.29), vec3(0.2, 0.17, 0.13), smoothstep(0.35, 0.7, mid.r)).mul(mix(float(0.5), float(1.2), smoothstep(0.2, 0.85, pile))); ground = mix(ground, bone, shell);
+  m.colorNode = vec4(mix(ground, mix(vec3(0.02, 0.021, 0.022), vec3(0.055, 0.055, 0.052), a.a), dug), 1); m.roughnessNode = mix(mix(float(0.95), float(0.66), shell), float(0.72), dug); m.metalness = 0;
+  const rough = a.xy.sub(0.5).mul(0.8).add(b.xy.sub(0.5).yx.mul(0.75)).add(c.xy.sub(0.5).mul(0.7)), flat = mix(rough, one.xy.sub(0.5).mul(1.7), shell).mul(float(1).sub(sand.mul(0.35))), waves = vec2(0.83, 0.55).mul(small.slope.mul(0.34).add(wide.slope.mul(0.3)).mul(ripple)), cut = vec2(-0.34, 0.94).mul(f1.slope).add(vec2(0.8, 0.6).mul(f2.slope)).mul(soft).mul(0.9), bump = flat.add(waves).add(cut);
+  m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
 }
-export const SILT_FLOOR: Floor = { size: 260, cells: 520, deep: 0.9, heap: 0.5, height, material: mud, span: 21000, coarse: 60 };
+export const SILT_FLOOR: Floor = { size: 260, cells: 520, deep: 0.9, heap: 0.5, height, material: mud, span: SPAN, coarse: 60 };
 
 const FOLK: Species[] = [
   { id: 'ampyx', style: 'file', length: [1.6, 2.2], count: 27, high: [0, 0], pace: 2.4, kick: 0, beat: 4, side: 0, groups: 3, lift: 0.02 },
@@ -51,6 +77,8 @@ const FOLK: Species[] = [
   { id: 'babinka', style: 'stand', length: [0.7, 1.5], count: 30, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, lift: 0.08 },
   { id: 'selkirkia', style: 'lie', length: [2, 4], count: 13, high: [0, 0], pace: 0, kick: 0, beat: 5, side: 0 },
   { id: 'rhopalocystis', style: 'stand', length: [2, 3.6], count: 16, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, lift: 0.4 },
+  { id: 'choia', style: 'stand', length: [2.4, 5], count: 9, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, lift: 0.02 },
+  { id: 'pirania', style: 'stand', length: [2, 3.6], count: 9, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, lift: 0.4 },
   { id: 'villebrunaster', style: 'stand', length: [2, 4], count: 8, high: [0, 0], pace: 0, kick: 0, beat: 3, side: 0, lift: 0 },
   { id: 'calvapilosa', style: 'walk', length: [1.5, 7], count: 5, high: [0, 0], pace: 0.5, kick: 0, beat: 6, side: 0, lift: 0 },
   { id: 'plumulites', style: 'walk', length: [1.6, 3], count: 7, high: [0, 0], pace: 1.6, kick: 0, beat: 3, side: 0, lift: 0.02 },
@@ -63,7 +91,7 @@ const DIETS: Record<string, Diet> = {
 const FEZOUATA: Folk = { species: FOLK, diets: DIETS, flock: fezouataFlock, dim: () => 0.5 };
 const BULKS: Record<string, Bulk> = {
   ampyx: { front: 0.5, back: 0.5, wide: 0.32, tall: 0.1 }, asaphellus: { front: 0.5, back: 0.5, wide: 0.3, tall: 0.09 }, anacheirurus: { front: 0.5, back: 0.5, wide: 0.27, tall: 0.09 }, megistaspis: { front: 0.5, back: 0.5, wide: 0.27, tall: 0.09 }, marrellid: { front: 0.4, back: 0.45, wide: 0.24, tall: 0.09 }, setapedites: { front: 0.5, back: 0.4, wide: 0.28, tall: 0.12 }, cephalopod: { front: 0.45, back: 0.5, wide: 0.08, tall: 0.08 },
-  drepanoistodus: { front: 0.5, back: 0.5, wide: 0.065, tall: 0.04 }, babinka: { front: 0.4, back: 0.4, wide: 0.2, tall: 0.3 }, rhopalocystis: { front: 0.14, back: 0.14, wide: 0.14, tall: 0.4 }, calvapilosa: { front: 0.5, back: 0.5, wide: 0.2, tall: 0.12 }, plumulites: { front: 0.5, back: 0.5, wide: 0.17, tall: 0.08 },
+  drepanoistodus: { front: 0.5, back: 0.5, wide: 0.065, tall: 0.04 }, babinka: { front: 0.4, back: 0.4, wide: 0.2, tall: 0.3 }, rhopalocystis: { front: 0.14, back: 0.14, wide: 0.14, tall: 0.4 }, choia: { front: 0.24, back: 0.24, wide: 0.24, tall: 0.07 }, pirania: { front: 0.06, back: 0.06, wide: 0.06, tall: 0.42 }, calvapilosa: { front: 0.5, back: 0.5, wide: 0.2, tall: 0.12 }, plumulites: { front: 0.5, back: 0.5, wide: 0.17, tall: 0.08 },
 };
 
 const FOOD = [0.86, 0.8, 0.36], SILT = [0.36, 0.27, 0.19], TRAIL = 40, MOST = 19;
@@ -153,7 +181,7 @@ export class FezouataCompany implements Company {
     this.crumbs = new Dust(640, { near: this.lens.mul(2), soft: 0.2, fog: false }); this.glints = new Dust(low ? 520 : 900, { near: this.wide, soft: 0.05 }); this.mud = new Dust(low ? 90 : 150, { near: this.wide, soft: 0 }); this.marks = new Dust(90, { near: this.lens.mul(2), soft: 0.12, fog: false, tall: 0.45 }); this.root.add(this.small.root, this.drift.root); this.storm.wait = 150;
   }
   /** Above this a swimmer is clear of a storm's silt. */
-  get top(): number { return this.ground.height(this.me.x, this.me.z) + 30 + 34 * Math.pow(this.scale, 0.8); }
+  get top(): number { return broad(this.me.x, this.me.z) + 30 + 34 * Math.pow(this.scale, 0.8); }
   /** How deep in a storm's silt a height is, 0 to 1. */
   buried(y: number): number { return clamp(this.storm.murk * 2.4) * smooth(this.top, this.top - 5 * this.scale - 4, y); }
   /** The clouds for an animal of this length. The old ones fade away and the new ones begin where it is. */
@@ -178,6 +206,21 @@ export class FezouataCompany implements Company {
   }
 }
 
+/** A patch of many small things as one shape, in cm, so that a whole meadow is cheap to draw. */
+function patch(parts: THREE.BufferGeometry[], count: number, wide: number, size: [number, number], seed: number, up = 0): THREE.BufferGeometry {
+  const r = rng(seed); return mergeGeometries(Array.from({ length: count }, (_, i) => { const a = r() * 6.283, d = Math.sqrt(r()) * wide, s = size[0] + (size[1] - size[0]) * r(), g = parts[i % parts.length].clone().rotateX((r() - 0.5) * 0.3).rotateY(r() * 6.283).scale(s, s, s).translate(Math.cos(a) * d, s * up - 0.1, Math.sin(a) * d); return g; }))!;
+}
+/** What lies and stands all over the wide floor. Only what is near the eye is drawn, and it grows out of the haze as it comes closer. */
+class Strewn {
+  readonly mesh: THREE.InstancedMesh; private last = { x: 1e9, z: 0, reach: 0 }; private terrain: Terrain; private how: Parameters<typeof seats>[2] & { sink: number };
+  constructor(terrain: Terrain, shape: THREE.BufferGeometry, skin: THREE.Material, most: number, how: Parameters<typeof seats>[2] & { sink: number }) { this.terrain = terrain; this.how = how; this.mesh = new THREE.InstancedMesh(shape, skin, most); this.mesh.receiveShadow = this.mesh.castShadow = true; this.mesh.frustumCulled = false; this.mesh.count = 0; }
+  update(eye: { x: number; z: number }, reach: number): void {
+    const L = this.last; if (Math.hypot(eye.x - L.x, eye.z - L.z) < reach * 0.035 && Math.abs(reach - L.reach) < reach * 0.1) return; Object.assign(L, { x: eye.x, z: eye.z, reach }); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = new THREE.Vector3(), s3 = new THREE.Vector3(); let n = 0; const H = this.terrain;
+    for (const s of seats(eye, reach, this.how)) { if (n >= this.mesh.instanceMatrix.count) break; const d = 6, sx = (H.height(s.x + d, s.z) - H.height(s.x - d, s.z)) / (2 * d), sz = (H.height(s.x, s.z + d) - H.height(s.x, s.z - d)) / (2 * d), grow = s.size * smooth(1, 0.8, Math.hypot(s.x - eye.x, s.z - eye.z) / reach); q.setFromEuler(e.set(Math.atan(sz) + s.tilt, 0, -Math.atan(sx) + s.tilt * 0.5)); q.multiply(new THREE.Quaternion().setFromAxisAngle(at.set(0, 1, 0), s.yaw)); m.compose(at.set(s.x, H.height(s.x, s.z) - this.how.sink * grow, s.z), q, s3.setScalar(grow)); this.mesh.setMatrixAt(n++, m); }
+    this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
 export function buildFezouata(terrain: Terrain, density: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: FezouataCompany; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number; warm: number; fall: number } } {
   const group = new THREE.Group(), rand = rng(479), solids = new Solids(), obstacles: Obstacle[] = [], low = density < 1, many = (n: number) => Math.round(n * (low ? 0.6 : 1));
   const strew = (count: number, size: () => number, tilt: number, sink: number, bunch = 0): Spot[] => { const list: Spot[] = []; let cx = 0, cz = 0; for (let i = 0; i < count; i++) { if (!bunch || i % bunch === 0) { const a = rand() * 6.283, r = Math.sqrt(rand()) * (rand() < 0.7 ? 620 : 2600); cx = Math.cos(a) * r; cz = Math.sin(a) * r; } const s = size(), q = bunch ? 3 + rand() * 11 : 0, b = rand() * 6.283; list.push({ x: cx + Math.cos(b) * q, z: cz + Math.sin(b) * q, size: s, yaw: rand() * 6.283, tilt: (rand() - 0.5) * tilt, sink: s * sink }); } return list; };
@@ -189,10 +232,16 @@ export function buildFezouata(terrain: Terrain, density: number): { group: THREE
   const valve = new Kit(0.7); valve.surface(9, 20, (u, v) => { const a = v * 6.2832, r = 0.02 + 0.98 * u; return [Math.sin(a) * 0.52 * r, 0.15 * Math.sqrt(Math.max(0, 1 - r ** 2.4)), Math.cos(a) * 0.45 * r]; }, { color: (u, v) => { const k = 0.62 + 0.38 * u - 0.3 * Math.pow(Math.abs(Math.cos(v * 6.2832 * 14)), 6) * u; return [0.42 * k, 0.37 * k, 0.28 * k]; } });
   const hole = new Kit(0.7); hole.surface(9, 16, (u, v) => { const a = v * 6.2832, r = 0.09 + 0.41 * u, h = 0.2 * Math.exp(-(((r - 0.2) / 0.1) ** 2)) - 0.16 * Math.exp(-((r / 0.13) ** 2)); return [Math.sin(a) * r, h, Math.cos(a) * r]; }, { color: (u) => { const k = smooth(0, 0.3, u); return [0.015 + 0.2 * k, 0.015 + 0.19 * k, 0.014 + 0.145 * k]; } });
   things.push(new Lying(terrain, plain(emptyShell(new Kit(low ? 0.6 : 0.9))), skin, 60, strew(260, () => 2 + rand() * 3, 0.3, -0.06), !low), new Lying(terrain, plain(valve), skin, many(420), strew(4200, () => 0.4 + rand() ** 2 * 0.9, 0.9, 0.02, 8), !low), new Lying(terrain, plain(hole), skin, many(420), strew(4200, () => 0.5 + rand() * 0.9, 0.1, 0, 7), false));
+  // Out on the wide floor, where the giants swim, everything goes on without end: meadows, sponge gardens, drifts of shells, and what the largest animals left behind.
+  const D = low ? 0.34 : 0.5, stalk = plain(rhopalocystis(new Kit(D))), tubes = [plain(leptomitus(new Kit(D), 0.08)), plain(leptomitus(new Kit(D), -0.05))], spiny = plain(pirania(new Kit(D))), disc = plain(choia(new Kit(D))), cone = plain(emptyShell(new Kit(D))), lid = plain(valve), wide: Strewn[] = [], K = low ? 0.5 : 1;
+  const lay = (shape: THREE.BufferGeometry, most: number, sink: number, cell: number, each: number, size: [number, number], likes: (z: Zone) => number, inner?: number, tilt?: number) => { const t = new Strewn(terrain, shape, skin, Math.round(most * K), { cell, each, seed: wide.length * 31 + 7, size, likes, sink, inner, tilt }); wide.push(t); group.add(t.mesh); };
+  lay(patch([stalk], 17, 27, [3, 6], 1, 0.42), 330, 0, 54, 1, [0.8, 1.4], (z) => z.meadow * 0.95 + 0.012); lay(patch([...tubes, tubes[0], spiny], 12, 24, [5, 13], 2), 260, 0, 70, 1, [0.8, 1.5], (z) => z.meadow * 0.7 + 0.03 * (1 - z.scour)); lay(patch([disc], 7, 30, [6, 9.5], 3, 0.02), 130, 0, 110, 1, [0.8, 1.2], (z) => (1 - z.sand) * (1 - z.scour) * (0.12 + 0.4 * z.meadow));
+  lay(patch([cone, cone, lid, lid, lid], 15, 34, [2.4, 6], 4, 0.07), 170, 0, 86, 1, [0.8, 1.4], (z) => z.shells * 0.85); lay(plain(fallenShield(new Kit(low ? 0.6 : 1))), 24, 0.07, 640, 1, [34, 78], (z) => 0.5 + 0.4 * z.scour, 760, 0.16); lay(plain(shedSkin(new Kit(low ? 0.5 : 0.8))), 40, 0.02, 400, 1, [19, 30], (z) => 0.42 - 0.3 * z.scour);
   for (const t of things) group.add(t.mesh); const sheet = new Sheet(), company = new FezouataCompany(terrain, solids, low), S = company.storm; group.add(sheet.mesh, company.painter.group, company.crumbs.mesh, company.glints.mesh, company.marks.mesh, company.mud.mesh); let before = performance.now(), inside = 0, eyeY = 0;
   return { group, obstacles, solids, company,
     update(eye, me) {
       const now = performance.now(), dt = Math.min(0.05, (now - before) / 1000); before = now; eyeY = eye.y; const big = me.scale, blind = veil.on.value; things.forEach((t, i) => t.update(eye, clamp((i < 2 ? 170 : 95) * Math.pow(Math.max(0.4, big), 0.6), 60, i < 2 ? 620 : 260)));
+      wide.forEach((t, i) => t.update(eye, (i < 4 ? 330 : 620) * Math.pow(Math.max(0.6, big / 6), 0.42)));
       company.painter.group.visible = blind < 0.6 && !document.body.classList.contains('held'); if (blind < 0.6) company.painter.update(dt, me.position, company.clouds, company.time, company.nets, big, 420 * Math.pow(Math.max(1, big), 0.65)); company.crumbs.send(); company.glints.send(); company.marks.send(); if (blind < 0.6) company.billow(big); company.mud.send(); sheet.update(eye, big, S.murk * 2 * (1 - blind), company.top);
     },
     weather() { inside = company.buried(eyeY); const open = 1 - veil.on.value; return { murk: clamp(S.murk * 0.12 + inside * 0.44) * open, dark: S.dark * 0.8 * open, roar: S.roar, x: S.x * S.push * 9 * open, z: S.z * S.push * 9 * open, warm: inside * 0.35 * open, fall: 0 }; } };
