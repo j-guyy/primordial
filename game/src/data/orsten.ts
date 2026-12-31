@@ -51,7 +51,7 @@ export const ORSTEN: Creature[] = [
       { text: 'When you play as something else, it sinks to the fluff to feed and rests for long spells. That is our guess.', evidence: 'guess' },
     ],
     known: [
-      { text: 'It had no eyes on its back. Nobody knows how it found its way.', evidence: 'fossil', source: AGN },
+      { text: 'It had no eyes on its back. Small organs on its underside probably sensed light.', evidence: 'inferred', source: AGN },
       { text: 'Its empty shields fill whole layers of the rock. This slice of time is named after it: the Agnostus pisiformis zone.', evidence: 'fossil', source: AGN },
       { text: 'Only very small ones kept their limbs, nine pairs of them. Nothing much over 2 mm did, so the limbs of a big one are drawn after those of the young.', evidence: 'inferred', source: AGN },
       { text: 'Its second name means shaped like a pea.', evidence: 'fossil', source: wiki('Agnostus') },

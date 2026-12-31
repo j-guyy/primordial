@@ -10,6 +10,7 @@
  *   Shell beds also grow thicker, wider and more common (Li and Droser 1999, Paleontological Society Special Publications 9). The groups with hard parts were nearly all there by the end of the Cambrian.
  * Soft animals: fossils from Fezouata in Morocco show that kinds known from the Cambrian lived on wherever the mud could keep them (Van Roy and others, 2010, doi.org/10.1038/nature09038).
  * Missing rock: about 12 million years in Ohio (Caesar Creek guide, core.ac.uk/download/159564173.pdf).
+ * Causes of the extinction: cooling and falling seas, and water short of oxygen in both blows (Liu and others, 2026, doi.org/10.1093/nsr/nwag616; phosphorus: doi.org/10.1038/s41467-026-70701-y).
  * Our guesses: how far the ice reached, which coasts fell dry, and the colours. The map of the shallows is too coarse for 100 m to show, so the picture lowers the sea by 160 m.
  */
 /** One stretch of the way. Each pair goes from the first value to the second. */
@@ -28,7 +29,7 @@ export const AFTER: Leg[] = [
   { long: 7, age: [446, 445.2], over: 'home', words: [[0.6, 'This is the Earth of your last storm. The sea still covers most of what will be North America.']] },
   { long: 11, age: [445.2, 444], over: [-72, -100], ice: [88, 60], words: [[0.6, 'But the Earth is cooling. Around the South Pole, ice grows over the great land of Gondwana.'], [6, 'How far it reached is our guess. Its marks are found today in the Sahara.']] },
   { long: 11, age: [444, 443.4], over: 'home', ice: [60, 60], fall: [0, 160], words: [[0.6, 'So much water is locked up in ice that the sea falls by 50 to 100 metres, perhaps more.'], [6, 'The shallow sea over Ohio drains away. Which coasts fell dry is our guess.']] },
-  { long: 12, age: [443.4, 443], over: 'home', ice: [60, 64], fall: [160, 160], words: [[0.6, 'In two blows, about a million years apart, roughly three quarters or more of the species in the sea die out.'], [6.6, 'Trilobites live on, but far fewer kinds of them.']] },
+  { long: 16, age: [443.4, 443], over: 'home', ice: [60, 64], fall: [160, 160], words: [[0.6, 'In two blows, about a million years apart, roughly three quarters or more of the species in the sea die out.'], [5.8, 'Cold and falling seas were long blamed for it. Newer studies find that the water also ran short of oxygen.'], [11.6, 'Trilobites live on, but far fewer kinds of them.']] },
   { long: 10, age: [443, 431], over: 'home', ice: [64, 95], fall: [160, 0], words: [[0.6, 'The ice melts and the sea comes back. In Ohio, about 12 million years are missing from the rock.'], [5.6, 'The next chapter is the Silurian. Life starts again from those that were left.']] },
 ];
 /** Which leg a moment falls in, and how far along it is, 0 to 1. Null once the way is over. */

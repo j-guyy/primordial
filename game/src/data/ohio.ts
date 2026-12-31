@@ -55,7 +55,7 @@ export const OHIO: Creature[] = [
       { text: 'In the game grown ones plough where the mud is rich and move on when it is worked over. That is our guess.', evidence: 'guess' },
     ],
     known: [
-      { text: 'The largest complete one from Ohio was found while digging at Huffman Dam near Dayton. It is 37 cm long and 25.5 cm wide, and the animal here has the same outline.', evidence: 'fossil', source: WIKI },
+      { text: 'A famous whole one from Ohio was found while digging at Huffman Dam near Dayton. It is 37 cm long and 25.5 cm wide, and the animal here has the same outline.', evidence: 'fossil', source: WIKI },
       { text: 'One fossil from Ohio kept its legs: at least 26 pairs, most of them small ones under the tail.', evidence: 'fossil', source: WIKI },
       { text: 'Two dark strips along the back, dark spines at the corners of the head and a dark patch under each eye may be traces of its real pattern. The colours themselves are not known.', evidence: 'inferred', source: WIKI },
       { text: 'How fast it walked, and how deep its furrows were, are chosen for the game.', evidence: 'guess' },
