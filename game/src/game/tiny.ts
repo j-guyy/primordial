@@ -7,8 +7,8 @@ export const mm = (length: number): string => `${Number((length / 10).toPrecisio
 
 export const HENNINGSMOENICARIS_STAGES: Stage[] = [{ name: 'Very young', length: 6, food: 4 }, { name: 'Young', length: 10, food: 6 }, { name: 'Nearly grown', length: 16, food: 8 }, { name: 'Adult', length: 25, food: 0 }];
 /** Rehbachiella is known from about thirty stages, from 0.16 to 1.7 mm. Six of them are lived here. */
-export const REHBACHIELLA_STAGES: Stage[] = [{ name: 'First larva', length: 1.6, food: 3 }, { name: 'Larva', length: 3, food: 4 }, { name: 'Late larva', length: 4.8, food: 5 }, { name: 'Young', length: 8, food: 6 }, { name: 'Nearly grown', length: 12, food: 8 }, { name: 'Largest known', length: 17, food: 0 }];
-export const AGNOSTUS_STAGES: Stage[] = [{ name: 'Very young', length: 6, food: 4 }, { name: 'Young', length: 12, food: 6 }, { name: 'Growing', length: 25, food: 8 }, { name: 'Nearly grown', length: 50, food: 9 }, { name: 'Adult', length: 100, food: 0 }];
+export const REHBACHIELLA_STAGES: Stage[] = [{ name: 'First larva', length: 1.6, food: 4 }, { name: 'Larva', length: 3, food: 6 }, { name: 'Late larva', length: 4.8, food: 7 }, { name: 'Young', length: 8, food: 6 }, { name: 'Nearly grown', length: 12, food: 8 }, { name: 'Largest known', length: 17, food: 0 }];
+export const AGNOSTUS_STAGES: Stage[] = [{ name: 'Very young', length: 6, food: 7 }, { name: 'Young', length: 12, food: 9 }, { name: 'Growing', length: 25, food: 8 }, { name: 'Nearly grown', length: 50, food: 9 }, { name: 'Adult', length: 100, food: 0 }];
 
 /** The hunters of this place, and the size of prey each goes for. */
 export const HUNTERS: Record<string, Hunting & { most: number; least: number }> = {

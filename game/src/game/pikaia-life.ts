@@ -15,7 +15,7 @@ import { makeFlock } from '../creature/fauna.ts';
 import type { Flock } from '../creature/kit.ts';
 import { Lesson } from './sizes.ts';
 import { Stalker } from './stalker.ts';
-import { clamp, damp } from '../core/noise.ts';
+import { clamp, damp, lerp } from '../core/noise.ts';
 import type { Body } from '../world/apart.ts';
 import { overhead, scorpion, shoal, swimmer, walker } from '../world/bodies.ts';
 
@@ -49,7 +49,7 @@ export class PikaiaLife extends Chapter {
   override forage() { const y = this.player.position.y; return closest(this.player.position, this.food.list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y, z: c.z }))); }
 
   begin(first = false): void {
-    const { life, player, sea } = this; life.restart(); this.stung = 0; this.taken = false; this.fill = 0;
+    const { life, player, sea } = this; life.restart(); this.stung = 0; this.taken = false; this.fill = this.cloud = 0;
     let x = -4, z = 2, yaw = 0.8; if (!first) for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 12 + Math.random() * 270; x = Math.cos(a) * r; z = Math.sin(a) * r; yaw = Math.random() * 6.28; if (!sea.rocks.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 3)) break; }
     player.size = life.length / FULL; sea.terrain.follow(x, z); player.place(x, z, yaw, 2.6); sea.controls.reset(yaw); this.food.lofty = life.stage >= LOFTY ? CLOUDS : 0; this.food.scatter(x, z); this.eaten = false; this.snapper.begin(x, z, 45, (X, Z) => sea.terrain.height(X, Z)); this.was = { x, z }; this.face(); this.shoal.settle(0, x, z, 8, 16, 4); this.shoal.settle(1, x, z, 50, 90, 4); this.overhead.begin(x, z, 95);
     this.crowd.settle(this.crowd.list[0], x, z, 35, 80); this.crowd.settle(this.crowd.list[1], x, z, 16, 40); sea.community.gather(x, z, 11, 78, this.roam.edge); this.closeCard();
@@ -72,8 +72,8 @@ export class PikaiaLife extends Chapter {
 
     // Feeding: only at a slow pace, close to the mud.
     this.mouth.set(Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), Math.cos(player.yaw) * Math.cos(player.pitch)).multiplyScalar(life.length * 0.5).add(player.position);
-    const pace = pikaiaFins.cruise * Math.sqrt(player.size), slow = player.speed < pace * 1.15, got = this.food.update(dt, this.mouth, playing && alive && slow ? (roots ? 0.44 : 0.22) : 0, player.size + 0.35);
-    this.rooting = roots && got > 0; if (this.rooting) { if (life.stage === ROOTS && (this.dug += dt) > 3) this.lesson.used(); if ((this.plume -= dt) < 0) { this.plume = 0.14; sea.silt.puff(this.mouth.x, sea.terrain.height(this.mouth.x, this.mouth.z) + 0.1, this.mouth.z, 0.45); } } if (got > 0 && life.stage === LOFTY && floating > 7) this.lesson.used();
+    const pace = pikaiaFins.cruise * Math.sqrt(player.size), slow = player.speed < pace * 1.15, got = this.food.update(dt, this.mouth, playing && alive && slow ? (roots ? lerp(0.5, 0.05, clamp(this.cloud * 3 - 2)) : 0.22) : 0, player.size + 0.35);
+    this.rooting = roots && got > 0; this.cloud = clamp(this.cloud + (this.rooting ? dt / 3.5 : -dt / 1.6)); if (this.rooting) { if (life.stage === ROOTS && (this.dug += dt) > 3) this.lesson.used(); if ((this.plume -= dt) < 0) { this.plume = 0.14; sea.silt.puff(this.mouth.x, sea.terrain.height(this.mouth.x, this.mouth.z) + 0.1, this.mouth.z, 0.45); } } if (got > 0 && life.stage === LOFTY && floating > 7) this.lesson.used();
     if (got > 0) { this.fill += got; if ((this.nibble -= dt) < 0) { this.nibble = 0.35; sea.sound.step(0.5, 1.8); } while (this.fill >= SLOW) { this.fill -= SLOW; this.fed(); } }
 
     this.shoal.update(dt, [{ x: this.overhead.move.position.x, y: this.overhead.move.position.y, z: this.overhead.move.position.z, speed: this.overhead.move.speed, reach: 24 }], player.position, 4, 65, 105);
@@ -95,7 +95,7 @@ export class PikaiaLife extends Chapter {
     }
     const near = snap > above.level; this.show(dt, near ? snap : above.level, near ? Math.atan2(this.snapper.x - player.position.x, this.snapper.z - player.position.z) : above.angle, got > 0, slow);
   }
-  private rooting = false; private dug = 0; private plume = 0;
+  private rooting = false; /** How thick the mud is that it has stirred up, 0 to 1. In thick mud it finds little food. */ private cloud = 0; private dug = 0; private plume = 0;
 
   /** The Waptia that hunts the smallest Pikaia. Returns how close it is to striking. */
   private stalk(dt: number, wanted: boolean): number {
@@ -130,10 +130,11 @@ export class PikaiaLife extends Chapter {
   private show(dt: number, threat: number, angle: number, eating: boolean, slow: boolean): void {
     const { life, player } = this, { hud, controls } = this.sea;
     hud.text('stage', `${life.now.name}, ${life.length.toFixed(1)} cm`); hud.bar('growth', life.adult ? life.goal : clamp((life.food + this.fill / SLOW) / life.now.food)); hud.flag('growbar', 'ready', false); hud.flag('energy', 'show', false); hud.flag('moult', 'show', false);
-    hud.text('state', this.cover ? 'Hidden among the sponges' : this.murk ? 'Hidden in the mud cloud' : this.herd ? 'Hidden in the herd' : this.hidden ? 'Hidden on the mud' : this.rooting ? 'Rooting: easy to see' : this.stung > 0 ? 'Stung: you cannot dart' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * 45)} s` : eating ? 'Feeding' : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', life.wound > 0 && !this.cover && !this.hidden); hud.flag('state', 'good', this.cover || this.hidden);
+    hud.text('state', this.cover ? 'Hidden among the sponges' : this.murk ? 'Hidden in the mud cloud' : this.herd ? 'Hidden in the herd' : this.hidden ? 'Hidden on the mud' : this.rooting ? (this.cloud > 0.8 ? 'Too much mud: rise a little' : 'Rooting: easy to see') : this.stung > 0 ? 'Stung: you cannot dart' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * 45)} s` : eating ? 'Feeding' : life.adult ? life.task : `Food ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', life.wound > 0 && !this.cover && !this.hidden); hud.flag('state', 'good', this.cover || this.hidden);
     hud.bar('stamina', player.stamina); hud.flag('effort', 'show', player.stamina < 0.98); this.compass(angle, life.alive ? threat : 0);
     if (!controls.enabled) return;
     if (life.eaten === 0) hud.tip(eating || slow ? 'Green specks are food stirred up from the mud. Swim slowly through them, close to the bottom.' : 'Too fast to feed. Slow down in the green specks.');
+    else if (this.rooting && this.cloud > 0.95 && threat < 0.3) hud.tip(`You have stirred up so much mud that you find little food in it. Let go of ${key('E', 'Dive')} for a moment, then root again.`);
     else if (threat === 0) hud.tip(this.lesson.update(dt, life.stage, false)); hud.update(dt);
   }
 }

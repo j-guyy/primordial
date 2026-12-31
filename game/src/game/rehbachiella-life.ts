@@ -23,7 +23,7 @@ export class RehbachiellaLife extends TinyLife {
 
   constructor(sea: Sea<Shallows>, saved: Partial<Saved> | null) {
     super(sea, 'rehbachiella', 17, OARS); this.life = new Life(saved, REHBACHIELLA_STAGES); this.done = this.life.adult;
-    this.high = new Motes(sea.terrain, { count: 16, each: 60, wide: [7, 12], high: [18, 58], flat: 0.7, speck: 0.42, tint: [0.36, 0.55, 0.22], near: 42, far: 150 }, 1280); this.low = new Motes(sea.terrain, { count: 13, each: 90, wide: [17, 27], high: [13, 24], flat: 0.5, speck: 0.9, tint: [0.5, 0.5, 0.2], near: 75, far: 260 }, 1280);
+    this.high = new Motes(sea.terrain, { count: 12, each: 80, wide: [7, 12], high: [18, 58], flat: 0.7, speck: 0.42, tint: [0.36, 0.55, 0.22], near: 42, far: 150 }, 1280); this.low = new Motes(sea.terrain, { count: 13, each: 90, wide: [17, 27], high: [13, 24], flat: 0.5, speck: 0.9, tint: [0.5, 0.5, 0.2], near: 75, far: 260 }, 1280);
     this.bright = new Motes(sea.terrain, { count: 6, each: 80, wide: [9, 14], high: [88, 122], flat: 0.7, speck: 0.6, tint: [0.85, 0.5, 0.1], near: 42, far: 150 }, 1280, rng(41)); this.root.add(this.high.sprite, this.low.sprite, this.bright.sprite); this.begin(true);
   }
   override forage() { const p = this.player.position; return closest(p, (this.sieves ? this.low : this.high).list.filter((c) => c.left > 0).map((c) => ({ x: c.x, y: p.y, z: c.z }))); }

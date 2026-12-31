@@ -49,6 +49,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
   protected abstract settle(x: number, z: number): void;
   private far(): void { const s = this.view.scale; this.roam.far = 105 + s * 62; this.roam.near = 6 + this.life.length * 0.9; }
 
+  /** How deep it has its head in the mud, where there is no oxygen. */ protected digs = 0;
   /** What the keys ask of the body. */ protected abstract steer(dt: number, playing: boolean): Pull;
   /** Feeding, and the picture of the animal. */ protected abstract act(dt: number, playing: boolean): void;
   protected abstract advice(threat: number): string;
@@ -61,7 +62,7 @@ export abstract class TinyLife extends Chapter<Shallows> {
     if (alive) { const want = this.steer(dt, playing); player.update(dt, { ...want, flow: { x: flow.x * light, z: flow.z * light } }, sea.near); if (tumble) { player.yaw += Math.sin(S.clock * 2.7) * 3.2 * S.push * light * dt; player.pitch += Math.sin(S.clock * 3.9) * 1.6 * dt; } } else { player.position.y = Math.max(player.position.y - dt * 4, sea.terrain.height(player.position.x, player.position.z) + life.length * 0.1); player.velocity.set(0, 0, 0); }
     const p = player.position, floor = sea.terrain.height(p.x, p.z), stale = C.stale.at3(p), buried = clamp((floor - (p.y - life.length * 0.1)) / (2 + life.length * 0.06)); this.inFluff = p.y - floor < FLUFF + life.length * 0.05; const cover = C.covered(p, floor) && life.length < 30, still = player.speed + player.burst < player.oars.cruise * Math.sqrt(player.size) * 0.62;
     this.hidden = alive && still && ((this.inFluff && life.length < 34) || cover);
-    if (playing && alive && !sea.calm && this.air.update(dt, { fluff: this.inFluff, stale: stale * this.gasps, mud: buried, tumbling: tumble }, this.tough)) this.suffocate(stale > 0.3, buried > 0.3); if (sea.calm) this.air.level = 1;
+    if (playing && alive && !sea.calm && this.air.update(dt, { fluff: this.inFluff, stale: stale * this.gasps, mud: Math.max(buried, this.digs), tumbling: tumble }, this.tough)) this.suffocate(stale > 0.3, buried > 0.3); if (sea.calm) this.air.level = 1;
     if (playing && alive) {
       if (stale > 0.35 && this.once('stale')) hud.tip('This dark water came out of the mud and has no oxygen in it. Do not stay long: swim up or out of it.', 6);
       if (this.air.level < 0.45 && this.air.falling && this.once('air')) hud.tip('You are running out of oxygen. Rise into clear water to breathe.', 5); if (this.air.level > 0.95) this.told.delete('air');

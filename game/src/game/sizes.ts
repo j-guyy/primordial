@@ -9,7 +9,7 @@ const NEWS: Record<string, (() => string)[]> = {
   ],
   pikaia: [
     () => '',
-    () => `Hold ${key('E', 'Dive')} in the green specks to root in the mud and eat twice as fast. But the mud you stir up shows where you are, and you are big enough for <i>Anomalocaris</i> now.`,
+    () => `Hold ${key('E', 'Dive')} in the green specks to root in the mud and eat twice as fast. Do it in short bursts, before the mud gets too thick. The mud you stir up also shows where you are, and you are big enough for <i>Anomalocaris</i> now.`,
     () => 'You can feed in open water now. Rich golden clouds drift high above the mud and are worth twice as much, but there is nowhere to hide up there.',
   ],
   anomalocaris: [

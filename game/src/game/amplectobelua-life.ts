@@ -12,6 +12,8 @@ import { clamp, damp, lerp } from '../core/noise.ts';
 
 const FULL = 90, FINS: Fins = { cruise: 44, dash: 128, turn: 2.5, climb: 26, keel: 11, ceiling: 86, dashTime: 2.1, rest: 6, bulk: { front: 45, back: 45, wide: 17, tall: 6 } };
 const SOFT = new Set(['yunnanozoon', 'haikouichthys', 'isoxys', 'leanchoilia']), HARD = new Set(['eoredlichia', 'fuxianhuia', 'vetulicola']);
+/** From this size on it can pick up a Fuxianhuia, whose skin was thin. A trilobite stays too hard for it at any size. Both are our guess. */
+const CRAWLERS = 2;
 
 /** The size from which it can hold a Vetulicola by the tail. */
 const TAILS = 1;
@@ -47,7 +49,9 @@ export class AmplectobeluaLife extends DeltaLife {
     player.pace = (1 - 0.3 * life.soft) * (this.held.length ? 0.72 : 1); let up = (i.swim ? 1 : 0) - (i.dig ? 1 : 0); const t = this.nearest(); if (up === 0 && player.dashing && t) up = clamp((t.y + life.length * 0.05 - p.y) / (3 + life.length * 0.08), -1, 1);
     return shed ? { x: 0, z: 0, up: 0, dash: false } : { x: i.x, z: i.z, up, dash: c.dash };
   }
-  private suits(t: Dweller): boolean { return (SOFT.has(t.id) || (t.id === 'vetulicola' && this.life.stage >= TAILS)) && t.gone <= 0 && !t.held; }
+  private suits(t: Dweller): boolean { return (SOFT.has(t.id) || (t.id === 'vetulicola' && this.life.stage >= TAILS) || (t.id === 'fuxianhuia' && this.life.stage >= CRAWLERS)) && t.gone <= 0 && !t.held; }
+  /** Whether the only thing in front of its claws is an animal that it cannot eat. */
+  private armoured(): boolean { const p = this.player.position, y = this.player.yaw, L = this.life.length; let d = 12 + L * 1.1, hard = false; for (const t of this.sea.community.small.list) { if (t.gone > 0 || t.held || !(HARD.has(t.id) || SOFT.has(t.id)) || Math.abs(t.y - p.y) > 6 + L * 0.35) continue; const x = t.x - p.x, z = t.z - p.z, l = Math.hypot(x, z); if (l < d && (x * Math.sin(y) + z * Math.cos(y)) / l > 0.75) { d = l; hard = !this.suits(t) && t.id !== 'vetulicola'; } } return hard; }
   /** Whether it has a Vetulicola by the tail, and not by its stiff front. */
   private behind(t: Dweller): boolean { return t.id !== 'vetulicola' || Math.cos(t.yaw - this.player.yaw) > 0.25; }
   /** The closest thing ahead that is worth a dash. */
@@ -56,7 +60,7 @@ export class AmplectobeluaLife extends DeltaLife {
   protected live(dt: number, playing: boolean): void {
     const { life, player, sea } = this, C = sea.community, p = player.position, s = Math.sin(player.yaw), c = Math.cos(player.yaw), L = life.length;
     if (this.snap > 0 && life.alive) { this.snap -= dt; if (this.snap < 0.4 && !this.struck) { this.struck = this.pinch(); if (this.snap < 0.12) this.struck = true; } if (this.struck && !this.held.length && this.snap < 0.12) C.small.scare(p, L); }
-    this.act = damp(this.act, this.snap > 0 || this.held.length ? 1 : player.dashing ? -0.35 : 0, this.snap > 0 ? 24 : 8, dt); this.state = this.held.length ? 'Holding your catch' : life.energy < 0.3 ? 'Starving' : ''; if (!this.held.length || !playing) return;
+    this.act = damp(this.act, this.snap > 0 || this.held.length ? 1 : player.dashing ? -0.35 : 0, this.snap > 0 ? 24 : 8, dt); this.state = this.held.length ? 'Holding your catch' : this.armoured() ? 'Too hard to eat' : life.energy < 0.3 ? 'Starving' : ''; if (!this.held.length || !playing) return;
     this.eatTime -= dt; const k = clamp(this.eatTime / 0.6, 0.05, 1); this.held.forEach((t, i) => C.small.hold(t, { x: p.x + s * L * 0.74 + c * (i - (this.held.length - 1) / 2) * t.length * 0.4, y: p.y - L * 0.085 + Math.sin(i * 2) * t.length * 0.2, z: p.z + c * L * 0.74 - s * (i - (this.held.length - 1) / 2) * t.length * 0.4 }, k, player.yaw + 1.4 + i * 0.5));
     if (this.eatTime > 0) return; for (const t of this.held) C.small.take(t); this.held.length = 0; sea.journal.learn(this.catchId, 1); sea.journal.learn(this.catchId, 2); this.part += this.worth; life.energy = Math.min(1, life.energy + 0.34 * this.worth); let meal = false; while (this.part >= 0.999) { this.part = Math.max(0, this.part - 1); this.fed(); meal = true; }
     if (!meal && this.once('swarm')) sea.hud.tip('That was only part of a meal for an animal of your size. Dash into the thick of a swarm, and take several at once.', 6); if (life.ready) { sea.sound.cue('find'); sea.hud.tip(this.ripe(), 7); }
@@ -65,7 +69,7 @@ export class AmplectobeluaLife extends DeltaLife {
     const { life, sea, player } = this, C = sea.community, p = player.position, b = { x: p.x, y: p.y, z: p.z, yaw: player.yaw, length: life.length, floor: 0 } as any, ease = 1.12; let first: Dweller | null = null;
     for (const t of C.small.list) if (this.suits(t) && this.behind(t) && inGrasp(b, t.x, t.y, t.z, ease)) { first = t; break; }
     if (first) { const most = handful(life.length, first.length), near = C.small.list.filter((t) => t.id === first!.id && this.suits(t) && this.behind(t) && inGrasp(b, t.x, t.y, t.z, ease * 1.7)).slice(0, most); if (!near.includes(first)) near[0] = first; for (const t of near) { t.held = true; this.held.push(t); } this.catchId = first.id; this.worth = first.id === 'vetulicola' && life.stage === TAILS ? 2 : filling(life.length, first.length, near.length); if (life.stage === TAILS ? first.id === 'vetulicola' : near.length > 1) this.lesson.used(); this.eatTime = 1 + 0.12 * near.length; sea.sound.cue('eat'); sea.journal.learn(first.id, 1); return true; }
-    for (const t of C.small.list) if (HARD.has(t.id) && t.gone <= 0 && inGrasp(b, t.x, t.y, t.z, ease * 1.2)) { this.hit(); sea.sound.cue('crack'); this.cool = 1.8; sea.journal.learn(t.id, 1); sea.hud.tip(t.id === 'vetulicola' && life.stage >= TAILS ? 'Its front is a stiff box, and your claws slip off. Come from behind and take it by the tail.' : `<i>${CREATURES.find((c) => c.id === t.id)!.name}</i> is too well armoured. Your claws slip off. Look for soft swimmers.`, 5); return true; } return false;
+    for (const t of C.small.list) if (HARD.has(t.id) && !(t.id === 'fuxianhuia' && this.suits(t)) && t.gone <= 0 && inGrasp(b, t.x, t.y, t.z, ease * 1.2)) { sea.sound.step(1.6, 0.7); this.cool = 1.2; sea.journal.learn(t.id, 1); sea.hud.tip(t.id === 'vetulicola' && life.stage >= TAILS ? 'Its front is a stiff box, and your claws slip off. Come from behind and take it by the tail.' : `<i>${CREATURES.find((c) => c.id === t.id)!.name}</i> is too hard: your claws slip off its shell. That does not hurt you, but it is no food. Look for soft swimmers.`, 5); return true; } return false;
   }
   private starved(): void { this.release(); this.onSave(); this.over('You starved', '<p>A big swimmer has to eat often. Every dash that misses costs more than it brings in.</p><p>How long <i>Amplectobelua</i> could really go without food is not known.</p><p class="proof"><b class="guess">Our guess</b></p>'); }
   protected override gauge() { return { label: 'Energy', level: this.life.energy, show: !this.sea.calm }; }

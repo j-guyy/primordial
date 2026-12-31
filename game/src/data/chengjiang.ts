@@ -50,7 +50,7 @@ export const CHENGJIANG: Creature[] = [
     intro: 'A giant swimmer. On each front limb, one long spine closes against the tip like a pair of pincers.', toObserve: 'Make your first catch as this animal, or get away from a bigger one.', toUnderstand: 'Grow up as this animal, or watch it as another one.',
     lived: [
       { text: 'Its claws could pinch and hold on, so it was probably a hunter that grabbed its prey.', evidence: 'inferred', source: wiki('Amplectobelua') },
-      { text: 'What it ate is not known. Soft swimmers as its prey, how often it had to eat, and that big ones chased small ones are our guesses.', evidence: 'guess' },
+      { text: 'What it ate is not known. Soft swimmers as its prey, how often it had to eat, that a big one could take a Fuxianhuia, and that big ones chased small ones are our guesses.', evidence: 'guess' },
       { text: 'In a flood it makes for deeper, dimmer water and stays below the fresh water overhead. The floods are read from the rock; how big swimmers coped with them is our guess.', evidence: 'guess' },
       { text: 'It and Omnidens lived in the same sea. That one seized the other when it swam too low is our guess.', evidence: 'guess' },
       { text: 'Its claws kept nearly the same shape from the smallest to the largest, so young and old probably hunted in much the same way.', evidence: 'inferred', source: CLAWS },

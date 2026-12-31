@@ -16,6 +16,9 @@ const kin = (length: number, x = 0, y = 0, z = 0, yaw = 0): Kin => ({ x, y, z, y
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const send = (k: Kin, x: number, y: number, z: number, pace: number) => { k.gx = x; k.gy = y; k.gz = z; k.pace = pace; };
 
+/** How hard it swims, 0 to 1. One that has just stopped wanting to go anywhere still drifts on, and must not beat any faster for it. */
+export const stroke = (k: Kin): number => clamp(k.speed / Math.max(1, k.pace, k.length * 0.4));
+
 /** One moment of an animal that swims to its goal. Those that walk have legs of their own. */
 export function glide(k: Kin, dt: number, sea: Sea): void {
   const x = k.gx - k.x, z = k.gz - k.z, d = Math.hypot(x, z), near = k.length * 0.3, turn = d > near * 0.5 ? wrapAngle(Math.atan2(x, z) - k.yaw) : 0;
@@ -27,7 +30,7 @@ export function glide(k: Kin, dt: number, sea: Sea): void {
     if (way === undefined) k.side = -k.side; else { k.x += Math.sin(way) * v; k.z += Math.cos(way) * v; k.yaw += k.side * 5 * dt; }
   }
   const y = Math.max(k.gy, sea.height(k.x, k.z) + k.length * 0.2), was = k.y; k.y += clamp((y - k.y) * 2, -k.pace * 0.7 - 1, k.pace * 0.7 + 1) * dt; k.pitch = damp(k.pitch, clamp(Math.atan2((k.y - was) / Math.max(dt, 1e-3), Math.max(k.speed, k.pace * 0.4, 1)), -0.6, 0.6), 5, dt);
-  k.phase += dt * (1.5 + (k.speed / Math.max(1, k.pace)) * 5);
+  k.phase += dt * (1.5 + stroke(k) * 5);
 }
 
 export abstract class Legacy {
