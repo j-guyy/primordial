@@ -50,7 +50,7 @@ export class Eusthenodon {
 
   begin(): void {
     const { life, me, world: W } = this; life.restart(); W.welcome(LOW); const S = life.stage; this.news.length = 0; this.coil = this.coiled = this.tired = this.strike = this.rush = this.pitch = this.quiet = this.feel = this.throwing = this.swing = this.left = 0; this.aground = this.flung = false; this.air = 1; this.catching = null; this.held = true; this.spoiled = []; this.pulses = []; this.trunk.live = false;
-    const z = S === 1 ? 260 : S === 2 ? 60 : -60; if (S === 0) me.put(WEED[7].x, WEED[7].z, -1.2, 40, LOW); else me.put(brink(z) + (S === 3 ? LEDGE + 230 : CHANNEL), z, S === 3 ? -HALF : 0, life.now.length, LOW);
+    const z = S === 1 ? 260 : S === 2 ? 60 : -60; if (S === 0) { me.put(WEED[7].x, WEED[7].z, -1.2, 40, LOW); const f = W.arm.fry.near(me); if (f) me.yaw = Math.atan2(f.x - me.x, f.z - me.z); /* it looks at its first meal */ } else me.put(brink(z) + (S === 3 ? LEDGE + 230 : CHANNEL), z, S === 3 ? -HALF : 0, life.now.length, LOW);
     if (S === 2) { W.level = W.goal = FLOODED; } if (S === 3) { this.wins = life.legacy ? 0 : this.wins; W.level = W.goal = FALLS[Math.min(2, this.wins)]; } this.enter();
   }
   /** Sets out who is there for this size. */

@@ -122,10 +122,11 @@ export class Stance {
 export interface Coat { /** Scales along one length of the body. */ scales?: number; roughness?: number; /** Size and strength of the blotches. */ blotch?: [number, number] }
 /** Any number of one kind, in one draw call. */
 export class Herd {
-  readonly mesh: THREE.Mesh; readonly count: number; private data: Float32Array; private wide: number; private map: THREE.DataTexture;
+  /** On the light setting the grain of the skin is laid on once, at a slant, instead of from three sides. */ static light = false;
+  readonly mesh: THREE.Mesh; readonly count: number; private data: Float32Array; private wide: number; private map: THREE.DataTexture; private shape: THREE.InstancedBufferGeometry; private slot: Int32Array; private who: Int32Array; private used = 0; /** Nobody can see one that is farther off than this. */ far = 2600;
   /** One closer to the lens than this share of its length is not drawn. */ room = 0.16;
   constructor(hide: Hide, count: number, coat: Coat = {}) {
-    this.count = count; const n = hide.bones.length, W = (this.wide = n * 3 + 1), g = hide.geometry(); g.instanceCount = count; this.data = new Float32Array(W * count * 4);
+    this.count = count; const n = hide.bones.length, W = (this.wide = n * 3 + 1), g = hide.geometry(); this.shape = g; g.instanceCount = 1; this.slot = new Int32Array(count).fill(-1); this.who = new Int32Array(count); this.data = new Float32Array(W * count * 4);
     const map = (this.map = new THREE.DataTexture(this.data, W, count, THREE.RGBAFormat, THREE.FloatType)); map.minFilter = map.magFilter = THREE.NearestFilter; map.generateMipmaps = false; map.needsUpdate = true;
     const a = (name: string, t: string) => attribute(name, t as 'vec4') as any, row = int(instanceIndex as any), at = (x: any) => textureLoad(map, (ivec2 as any)(x, row)) as any, bones = a('aBones', 'vec4'), share = a('aShare', 'vec4');
     const blend = (r: number) => (['x', 'y', 'z', 'w'] as const).map((k) => at(int(bones[k].add(0.5)).mul(3).add(r)).mul(share[k])).reduce((p, q) => p.add(q)), R = [0, 1, 2].map((r) => (blend(r) as any).toVar()), p = a('position', 'vec3'), q = (vec4 as any)(p, 1), N = a('normal', 'vec3');
@@ -133,7 +134,7 @@ export class Herd {
     const facing = (varying((cameraViewMatrix as any).mul((vec4 as any)(R[0].xyz.dot(N), R[1].xyz.dot(N), R[2].xyz.dot(N), 0)).xyz) as any).normalize(), lit = facing.mul(facing.dot(positionViewDirection).greaterThanEqual(0).select(float(1), float(-1)));
     const paint = varying(a('aColor', 'vec4')) as any, skin = varying(a('aSkin', 'vec4')) as any, here = varying(p) as any, side = (varying(N) as any).abs(), dark = smoothstep(0.075, 0.035, paint.xyz.dot(vec3(0.33))), tex = cuticleTexture(512);
     // The grain is laid on from the side, from above and from the front, whichever a place faces most.
-    const up = smoothstep(0.35, 0.65, side.y.div(side.x.add(side.y).add(side.z).max(1e-3))), ahead = smoothstep(0.45, 0.6, side.z.div(side.x.add(side.y).add(side.z).max(1e-3))), laid = (k: number, by: any) => mix(mix(texture(tex, here.zy.mul(k).add(by)) as any, texture(tex, here.xz.mul(k).add(by)) as any, up), texture(tex, here.xy.mul(k).add(by)) as any, ahead) as any, grain = laid(5, seed), fine = laid(17, 0);
+    const up = smoothstep(0.35, 0.65, side.y.div(side.x.add(side.y).add(side.z).max(1e-3))), ahead = smoothstep(0.45, 0.6, side.z.div(side.x.add(side.y).add(side.z).max(1e-3))), slant = (vec2 as any)(here.z.add(here.y.mul(0.35)), here.y.add(here.x).mul(0.8)), laid = (k: number, by: any) => Herd.light ? texture(tex, slant.mul(k).add(by)) as any : mix(mix(texture(tex, here.zy.mul(k).add(by)) as any, texture(tex, here.xz.mul(k).add(by)) as any, up), texture(tex, here.xy.mul(k).add(by)) as any, ahead) as any, grain = laid(5, seed), fine = laid(17, 0);
     // Rows of round scales, each lying over the one behind it.
     const S = coat.scales ?? 60, s = (vec2 as any)(skin.x.mul(S), skin.y.mul(S * 0.075)), line = s.x.floor(), cx = s.x.fract(), cy = s.y.add(line.mul(0.5)).fract().sub(0.5), far = (vec2 as any)(cx, cy.mul(1.25)).length().div(0.8), over = smoothstep(1, 0.93, far), tile = mix(float(0.1), far.mul(0.5).add(0.45), over), seam = smoothstep(0.75, 0.98, far).mul(smoothstep(1.16, 1, far)), odd = sin(line.mul(12.9).add(s.y.add(line.mul(0.5)).floor().mul(78.2))).mul(0.5).add(0.5);
     // A skull is pitted like the bottom of a thimble, with ridges in between.
@@ -152,8 +153,13 @@ export class Herd {
   }
   /** Shows one animal as it is held now. `wet`: 0 under water, 1 just out of it, 2 dried out. */
   show(i: number, s: Stance, wet = 0): void {
-    s.finish(); const p = s.place, e = Flock.eye, o = i * this.wide * 4, end = o + (this.wide - 1) * 4; watch.see?.(this as never, i, { x: p.x, y: p.y, z: p.z, length: s.length, yaw: Math.atan2(2 * (s.aim.w * s.aim.y + s.aim.x * s.aim.z), 1 - 2 * (s.aim.x ** 2 + s.aim.y ** 2)), pitch: 0, phase: NaN, effort: 0, act: 0, bend: 0, roll: 0 });
-    if (Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z) < s.length * this.room) this.data.fill(0, o, end); else this.data.set(s.rows, o); this.data[end] = wet; this.data[end + 1] = s.length; this.data[end + 2] = (i * 0.37 + 0.13) % 1; this.map.needsUpdate = true;
+    s.finish(); const p = s.place, e = Flock.eye; watch.see?.(this as never, i, { x: p.x, y: p.y, z: p.z, length: s.length, yaw: Math.atan2(2 * (s.aim.w * s.aim.y + s.aim.x * s.aim.z), 1 - 2 * (s.aim.x ** 2 + s.aim.y ** 2)), pitch: 0, phase: NaN, effort: 0, act: 0, bend: 0, roll: 0 });
+    const away = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); if (away < s.length * this.room || (away > Math.min(this.far, s.length * 260) && e.x < 1e5)) { this.hide(i); return; }
+    let at = this.slot[i]; if (at < 0) { at = this.slot[i] = this.used++; this.who[at] = i; this.shape.instanceCount = this.used; } const o = at * this.wide * 4, end = o + (this.wide - 1) * 4;
+    this.data.set(s.rows, o); this.data[end] = wet; this.data[end + 1] = s.length; this.data[end + 2] = (i * 0.37 + 0.13) % 1; this.map.needsUpdate = true;
   }
-  hide(i: number): void { const o = i * this.wide * 4; this.data.fill(0, o, o + this.wide * 4); this.map.needsUpdate = true; }
+  /** The rows of those that are drawn lie side by side, so that nothing is worked out for the others: the last one moves into the gap. */
+  hide(i: number): void {
+    const at = this.slot[i], W = this.wide * 4; if (at < 0) return; const last = --this.used; if (at !== last) { this.data.copyWithin(at * W, last * W, (last + 1) * W); this.slot[(this.who[at] = this.who[last])] = at; } this.slot[i] = -1; this.data.fill(0, last * W, (last + 1) * W); this.shape.instanceCount = Math.max(1, this.used); this.map.needsUpdate = true;
+  }
 }
