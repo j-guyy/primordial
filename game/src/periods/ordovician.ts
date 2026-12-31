@@ -43,7 +43,7 @@ export const ordovician: Period = {
   sandbox: { endocerid: { make: EndoceridFree, stages: STAGES_OF.endocerid, name: 'Endocerid', blurb: 'Two metres of shell, hanging head down. Drift up to smaller nautiloids and close your arms on them.', verb: 'swim' } },
   grow: (terrain, _silt, preset) => buildOhio(terrain, preset.density, preset.texture, EDGE),
   flourish: (renderer, quality, environment) => new Flourish(renderer, quality, environment),
-  ending: (sea, scene, water, renderer, quality, texture, canvas) => { const ending: Ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, texture, scene.environment, canvas, () => ending.inRock, CAESAR_CREEK), OHIO_STORY); return ending; },
+  ending: (sea, scene, water, renderer, quality, texture, canvas) => { const ending: Ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, texture, scene.environment, canvas, () => ending.inRock && !ending.aside, CAESAR_CREEK), OHIO_STORY); return ending; },
   models: (texture) => { const flat = { height: () => 0, dig: () => {} }; return {
     isotelus: () => standing(new Walker(isotelus, flat, () => {}, texture)),
     megalograptus: () => { const w = new SeaScorpion(flat, () => {}, texture), m = standing(w); let t = 0; return { ...m, size: 7.6, live: (dt) => { t += dt; w.reach = Math.max(0, Math.sin(t * 0.55)) ** 6; w.pose2(dt); } }; },

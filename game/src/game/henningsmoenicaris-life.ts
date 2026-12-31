@@ -72,6 +72,6 @@ export class HenningsmoenicarisLife extends TinyLife {
   }
   protected override news(): string { return ' Bigger prey is within your power now.'; }
   protected adult(): void {
-    this.grown(`<p>You are ${mm(this.life.now.length)} long, the size that one broken shield hints at. The complete ones are 1 mm or smaller.</p><p>With an eye on each long stalk, you could see almost all the way round, and judge how far away a thing was. We made you a hunter because of that. Nobody has found your last meal.</p>${this.proof({ text: 'The eyes had fewer than 200 facets each and worked in daylight, probably up near the surface.', evidence: 'inferred', source: ['Schoenemann and others, 2012', 'https://doi.org/10.1098/rspb.2011.1888'] })}`, 'Keep hunting');
+    this.grown(`<p>You are ${mm(this.life.now.length)} long, the size that one broken piece of a body hints at. The complete ones are 1 mm or smaller.</p><p>With an eye on each long stalk, you could see almost all the way round, and judge how far away a thing was. We made you a hunter because of that. Nobody has found your last meal.</p>${this.proof({ text: 'The eyes had fewer than 200 facets each and worked in daylight, probably up near the surface.', evidence: 'inferred', source: ['Schoenemann and others, 2012', 'https://doi.org/10.1098/rspb.2011.1888'] })}`, 'Keep hunting');
   }
 }

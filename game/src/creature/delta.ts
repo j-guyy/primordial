@@ -32,7 +32,7 @@ function haikouichthys(k: Kit): Kit {
     { color: (u, v) => mix3(mix3([0.46, 0.4, 0.3], [0.82, 0.74, 0.58], 0.5 + 0.5 * Math.cos(u * 420)), [0.55, 0.3, 0.2], 0.35 * smooth(0.6, 1, v)), thin: (_, v) => 0.75 + 0.25 * v, side: (u) => 0.012 + 0.085 * ago(u) ** 2 });
   both((s) => {
     k.ball([s * 0.033, 0.025, 0.455], [0.02, 0.026, 0.026], { color: (u) => mix3(EYE, [0.5, 0.42, 0.25], 0.8 * smooth(0.5, 0.62, Math.abs(u - 0.5) + 0.32)), side: 0.012 }, 9, 12);
-    k.ball([s * 0.011, 0.044, 0.468], [0.009, 0.01, 0.011], { color: EYE, side: 0.012 }, 6, 8); // the second, smaller pair
+    k.guess(() => k.ball([s * 0.011, 0.044, 0.468], [0.009, 0.01, 0.011], { color: EYE, side: 0.012 }, 6, 8)); // the second, smaller pair
     for (let i = 0; i < 6; i++) { const z = 0.36 - i * 0.034, t = (0.5 - z) / 0.97; k.tube([[s * wide(t) * 0.86, 0.018, z + 0.012], [s * wide(t) * 0.99, -0.018, z], [s * wide(t) * 0.8, -0.055, z + 0.006]], (q) => 0.0062 * bump(q, 0.06, 0.94), { color: [0.5, 0.2, 0.16], thin: 0.6, side: 0.014 }, 7, 5); }
   });
   k.ball([0, -0.016, 0.508], [0.013, 0.008, 0.012], { color: [0.25, 0.12, 0.1], side: 0.012 }, 5, 7); return k;
@@ -80,7 +80,7 @@ function amplectobelua(k: Kit): Kit {
   spindle(k, 0.5, -0.5, tall, wide, () => 0, { color: (u, v) => { const up = Math.cos(v * TAU), ring = Math.pow(Math.abs(Math.cos(u * Math.PI * 15)), 12) * smooth(0.18, 0.26, u); return mix3(mix3(mix3(under, side, smooth(-0.8, 0, up)), top, smooth(0, 0.7, up)), horn, 0.55 * ring); }, thin: 0.15, lift: (u) => 0.022 * u * u }, 60, 20);
   k.surface(10, cut(k, 20), (u, v) => { const a = v * TAU, r = 0.05 + 0.95 * u; return [Math.sin(a) * 0.066 * r, 0.052 + 0.024 * (1 - r * r) - 0.018 * r * r * Math.abs(Math.sin(a)), 0.42 + Math.cos(a) * 0.082 * r]; }, { color: (u) => mix3(claw, horn, 0.8 * smooth(0.75, 1, u)), thin: 0.08 }); // head plate
   k.ball([0, 0.004, 0.452], [0.082, 0.058, 0.052], { color: (_, v) => mix3(side, under, 0.5 + 0.5 * Math.cos(v * TAU)), thin: 0.1 }, 12, 20); // the front of the head, between the claws
-  k.surface(6, cut(k, 26), (u, v) => { const a = v * TAU, r = lerp(0.012, 0.034, u) * (1 + 0.12 * Math.abs(Math.sin(a * 9))); return [Math.sin(a) * r, -0.05 - 0.012 * u, 0.41 + Math.cos(a) * r]; }, { color: (u) => mix3([0.06, 0.02, 0.02], horn, u) });
+  k.guess(() => k.surface(6, cut(k, 26), (u, v) => { const a = v * TAU, r = lerp(0.012, 0.034, u) * (1 + 0.12 * Math.abs(Math.sin(a * 9))); return [Math.sin(a) * r, -0.05 - 0.012 * u, 0.41 + Math.cos(a) * r]; }, { color: (u) => mix3([0.06, 0.02, 0.02], horn, u) })); // its mouth: only loose plates are known
   both((s) => {
     k.blade([[s * 0.095, 0.02, 0.44], [s * 0.1, -0.03, 0.42]], [[s * 0.078, 0.03, 0.33], [s * 0.092, -0.03, 0.33]], { color: claw, thin: 0.1 }, 0.004, 4, 4);
     k.tube([[s * 0.07, 0.03, 0.43], [s * 0.105, 0.045, 0.44], [s * 0.128, 0.05, 0.445]], point(0.016, 0.9), { color: side }, 5, 7); k.ball([s * 0.146, 0.052, 0.447], [0.028, 0.027, 0.032], { color: (u, v) => mix3(EYE, [0.25, 0.1, 0.04], 0.55 * Math.abs(Math.sin(u * 30) * Math.sin(v * 44))) }, 12, 16);

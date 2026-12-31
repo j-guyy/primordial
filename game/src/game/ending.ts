@@ -12,6 +12,8 @@ import { BURIAL_NOTES, PLACE, PLACE_SOURCE, REMAINS } from '../data/burial.ts';
 import type { Note } from '../data/creatures.ts';
 import type { Life } from './life.ts';
 import { note } from '../ui/guide.ts';
+import { TRUTHS } from '../data/truths.ts';
+import { flipAlive, hearTruth, tellTruth } from '../ui/truth.ts';
 import type { Storm } from '../world/storm.ts';
 import { clamp, smooth } from '../core/noise.ts';
 import type { Truth } from '../data/qujing-burial.ts';
@@ -50,7 +52,7 @@ export class Ending {
     this.story = base;
     $('skip').onclick = () => { if (this.inRock) { this.fossil?.settle(); this.fossilTime = 99; return; } if (this.ready || this.burial.act !== 'years') this.burial.skip(); };
     $('again2').onclick = () => { this.close(); this.onOver(); }; $('stay').onclick = () => { this.close(); this.onBack(); };
-    $('real').onclick = () => this.turn(!this.fossil?.real); $('found').addEventListener('click', (e) => { const t = e.target as HTMLElement, b = t.closest<HTMLElement>('[data-card]'); if (b) this.onCard(b.dataset.card!); if (t.closest('[data-alive]')) this.alive(); });
+    $('real').onclick = () => this.turn(!this.fossil?.real); hearTruth((id) => this.onCard(id), () => flipAlive(this.fossil!));
   }
   /** The words for the animal whose life ends, and the rocks made so far. */ private story: Story; private rocks = new Map<string, FossilScene>();
   private tell(id: string): void { const own = this.base.each?.[id]; this.story = own ? { ...this.base, ...own } : this.base; }
@@ -74,20 +76,18 @@ export class Ending {
     setTimeout(() => go().catch((e) => { console.error(e); this.close(); this.onBack(); }), 120);
   }
   private write(r: Remains): void {
-    this.last = r;     const S = this.story, it = S.remains[r.id], life = this.chapter?.life, story = life ? `<p>${S.told(r, life)}${legacyLine(r.id, life)}</p>` : '';
+    this.last = r; const S = this.story, it = S.remains[r.id], life = this.chapter?.life, story = life ? `<p>${S.told(r, life)}${legacyLine(r.id, life)}</p>` : '';
     $('foundtext').innerHTML = `<h2 tabindex="-1">Your fossil</h2><p class="when"><i>${it.name}</i>. ${S.measure?.(r.length) ?? `${r.length} cm long`}. ${this.fossil!.ruled}.</p>${story}<ul>${[it.note, ...S.notes].map(note).join('')}</ul><p>${S.place} <a href="${S.source[1]}" target="_blank" rel="noopener">${S.source[0]}</a></p><p class="fine">${S.fine}</p>`;
-    $('real').hidden = !S.truth; $('real').textContent = 'What was real?'; $('again2').hidden = this.album; $('stay').textContent = this.album ? 'Close' : 'Back to the sea';
+    $('real').hidden = !this.truth; $('real').textContent = 'What was real?'; $('again2').hidden = this.album; $('stay').textContent = this.album ? 'Close' : 'Back to the sea';
   }
 
   /** Between the fossil in the rock and the animal that turns above it. */
   private turn(real: boolean): void {
-    this.fossil!.turn(real); if (!real) this.write({ ...this.last! }); else {
-      const line = (t: Truth) => note(t).replace('</span></li>', `${t.about && !this.album && this.knows(t.about) ? `<button class="more" data-card="${t.about}">Open its card</button>` : ''}</span></li>`);
-      $('foundtext').innerHTML = `<h2 tabindex="-1">What was real?</h2><p>What fossils show stays solid. What we borrowed or made up fades, and leaves a dotted line.</p><p><button data-alive aria-pressed="false">Show it as you played it</button></p><ul>${this.story.truth!.map(line).join('')}</ul>`; $('real').textContent = 'Back to your fossil';
-    }
+    this.fossil!.turn(real); const T = this.truth; if (!real) this.write({ ...this.last! }); else tellTruth(T!.fades, T!.lines, (id) => !this.album && this.knows(id));
     $('found').scrollTop = 0; $('foundtext').querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }
-  private alive(): void { const f = this.fossil!, b = $('foundtext').querySelector('[data-alive]')!; f.whole = !f.whole; b.textContent = f.whole ? 'Show only what fossils show' : 'Show it as you played it'; b.setAttribute('aria-pressed', String(f.whole)); }
+  /** What was real of this animal, and what falls away from its model. */
+  private get truth(): { fades: string; lines: Truth[] } | undefined { return this.story.truth ? { fades: 'What fossils show stays solid. What we borrowed or made up fades, and leaves a dotted line.', lines: this.story.truth } : TRUTHS[this.last?.id ?? '']; }
   private last: Remains | null = null;
 
   /** The front, as something for every small animal to flee from. */

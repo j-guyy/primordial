@@ -44,7 +44,7 @@ export const FEZOUATA: Creature[] = [
     ],
   },
   {
-    id: 'carcinosoma', name: '?Carcinosoma', full: '?Carcinosoma, no species name yet', kind: 'Sea scorpion, the oldest known so far', size: 'Probably no more than 20 to 30 cm long', lengthCm: 25, ready: true,
+    id: 'carcinosoma', name: '?Carcinosoma', full: '?Carcinosoma aurorae', kind: 'Sea scorpion, the oldest known so far', size: 'Probably no more than 20 to 30 cm long', lengthCm: 25, ready: true,
     intro: 'A hunter known from a handful of pieces. The question mark is the scientists’ own.', toObserve: FED, toUnderstand: GREW,
     lived: [
       { text: 'Its limbs carried long spines, and the base of one had teeth for chewing. It was a hunter.', evidence: 'inferred', source: SCORPION },

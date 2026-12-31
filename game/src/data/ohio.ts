@@ -44,7 +44,7 @@ export const OHIO: Creature[] = [
     toObserve: 'As Isotelus, follow a burrow to its end and eat the worm. As Treptoceras, stay near a grown one. As Megalograptus, catch a young one.', toUnderstand: 'As Isotelus, survive a moult until your new shell has hardened. As Treptoceras, drop on a young one that has rolled up. As Megalograptus, find and eat one that has just moulted.',
     lived: [
       { text: 'It probably ploughed along just under the surface of the mud, with only its eyes and part of its back showing.', evidence: 'inferred', source: WIKI },
-      { text: 'It ate worms and other soft animals. One digging trace from Ohio, the right size and shape for Isotelus, runs into a worm burrow and cuts it off.', evidence: 'fossil', source: WIKI },
+      { text: 'It ate worms and other soft animals. In one digging trace from Ohio, the right size and shape for Isotelus, a worm’s burrow stops just under the head.', evidence: 'inferred', source: WIKI },
       { text: 'Under its head was a hard, forked plate. It may have worked like the claw of a hammer, to pull worms out of the mud.', evidence: 'inferred', source: WIKI },
       { text: 'It could roll up with the head tucked against the tail, which shut its legs and soft underside inside the hard shell. Young ones have been found that way in Warren County, Ohio.', evidence: 'fossil', source: SURVEY },
       { text: 'That rolling up made a hanging nautiloid let go, that it dug in during storms, and that young ones already hunted worms like the adults are our guesses.', evidence: 'guess' },
@@ -88,7 +88,8 @@ export const OHIO: Creature[] = [
     intro: 'An animal with arms and a head like a squid, in a long, straight shell. The shell was divided into chambers, and the animal lived in the last and widest one.',
     toObserve: 'Watch it for a while, or let it drop on you. As Treptoceras, drop on a meal.', toUnderstand: 'As Isotelus, roll up until it lets go, or dodge it twice. As Treptoceras, add a new chamber to your shell.',
     lived: [
-      { text: 'Models of long, straight shells in water hang with the head down. They move well up and down, but only slowly sideways.', evidence: 'inferred', source: PETERMAN },
+      { text: 'Models of a similar long shell hang with the head down in water. They move well up and down, but only slowly sideways.', evidence: 'inferred', source: PETERMAN },
+      { text: 'Treptoceras had mineral weights in its rear chambers, which those models lacked. They may have tipped it more level.', evidence: 'inferred', source: ATLAS },
       { text: 'Animals like it could have sunk onto food on the sea floor from above, and shot upwards to get away.', evidence: 'inferred', source: PETERMAN },
       { text: 'It never moulted. Its shell grew at the wide end, and each time the body moved forward it closed off another chamber behind it.', evidence: 'inferred', source: ATLAS },
       { text: 'In living Nautilus a new chamber starts out full of liquid and is drained through a tube of living tissue that runs through all the chambers. Treptoceras had such a tube too. In the game this takes seconds instead of weeks.', evidence: 'inferred', source: WARD },

@@ -9,7 +9,7 @@ import { Walker, type Anatomy, type Ground, type Puff } from './walker.ts';
 /**
  * Megalograptus, a sea scorpion. The model is 13 units long like the Sidneyia one, and is scaled up in the game, so that both share
  * the walking and the hunting. The squarish head, the body widest at the third segment, the huge spiny front limbs, the paddles and
- * the blades beside the tail spine follow M. ohioensis. Colours are guesses.
+ * the blades beside the tail spine follow M. ohioensis. Its back is known to show black scales on light brown skin; ours is darker, and the rest of the colours are guesses.
  */
 const HALF = 6.5, HEAD = 2.05, HEAD_BACK = HALF - HEAD, BROAD = 7, NARROW = 5, SEG = 0.74, RING = 0.6, TRUNK = HEAD_BACK - BROAD * SEG, END = TRUNK - NARROW * RING;
 const WIDTHS = [1.72, 1.98, 2.12, 2.06, 1.92, 1.7, 1.42, 0.92, 0.84, 0.77, 0.7, 0.64], N = BROAD + NARROW;
