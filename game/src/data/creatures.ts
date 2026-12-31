@@ -3,6 +3,7 @@ import { NEIGHBOURS } from './neighbours.ts';
 import { OHIO } from './ohio.ts';
 import { CHENGJIANG } from './chengjiang.ts';
 import { FEZOUATA } from './fezouata.ts';
+import { QUJING } from './qujing.ts';
 import { ORSTEN } from './orsten.ts';
 
 /** The creature database. Text is data, so a new period only needs a new list. */
@@ -116,6 +117,6 @@ export const BURGESS_SHALE: Creature[] = [
   ...NEIGHBOURS,
 ];
 /** Every period together. The journal keeps them all, whichever level is open. */
-export const CREATURES: Creature[] = [...BURGESS_SHALE, ...CHENGJIANG, ...ORSTEN, ...FEZOUATA, ...OHIO];
+export const CREATURES: Creature[] = [...BURGESS_SHALE, ...CHENGJIANG, ...ORSTEN, ...FEZOUATA, ...OHIO, ...QUJING];
 
 export const EVIDENCE: Record<Evidence, string> = { fossil: 'Fossil evidence', inferred: 'Inferred', guess: 'Our guess' };
