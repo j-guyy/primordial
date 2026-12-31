@@ -1,10 +1,12 @@
 import * as THREE from 'three/webgpu';
 import './style.css';
+import './ui/book.css';
 import './ui/menus.css';
 import type { Chapter, Sea } from './game/chapter.ts';
 import { PERIODS, type PeriodId } from './periods/period.ts';
 import { Journal, LEVELS } from './game/journal.ts';
 import { Guide } from './ui/guide.ts';
+import { tendCards } from './ui/card.ts';
 import { Studio } from './ui/studio.ts';
 import { $, Hud } from './ui/hud.ts';
 import { CREATURES } from './data/creatures.ts';
@@ -66,7 +68,7 @@ const progress = async (text: string, part: number) => { $('status').textContent
 const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? saved; return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
 
 async function main(): Promise<void> {
-  chooseMode();
+  chooseMode(); tendCards();
   const saved = load(), quality = chosenQuality(), preset = PRESETS[quality], canvas = $<HTMLCanvasElement>('view'), manual = params.has('manual');
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
   await renderer.init();
