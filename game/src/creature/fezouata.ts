@@ -140,12 +140,31 @@ function setapedites(k: Kit): Kit {
 /** Babinka: a small clam, wedged upright in the mud with its shell a little open. */
 function babinka(k: Kit): Kit { both((s) => k.half(s, 0.34, 0.5, 0.78, 0.2, 0.035, { color: (u, v) => mix3([0.62, 0.55, 0.42], [0.25, 0.19, 0.13], 0.6 * crease(u, 13, 6) + 0.2 * Math.sin(v * 9)), thin: 0.1, pivot: [0, 0.34, 0], axis: Z, act: s * 0.12 }, 0.12)); k.ball([0, -0.05, 0], [0.1, 0.24, 0.36], { color: [0.7, 0.45, 0.34], thin: 0.6 }, 7, 9); return k; }
 /** Rhopalocystis: a club of many plates on a short stalk, with a crown of thin feeding arms. It stands upright: its length runs up. */
-function rhopalocystis(k: Kit): Kit {
+export function rhopalocystis(k: Kit): Kit {
   const plate: P3 = [0.74, 0.55, 0.32], seam: P3 = [0.26, 0.15, 0.09], r = line([0, 0.045], [0.25, 0.05], [0.6, 0.13], [0.85, 0.15], [1, 0.07]);
   k.surface(cut(k, 44), cut(k, 24), (u, v) => { const a = v * TAU, w = r(u) * (1 + 0.05 * Math.cos(a * 5)); return [Math.sin(a) * w, -0.42 + u * 0.56, Math.cos(a) * w]; }, { color: (u, v) => { const row = Math.floor(u * 11), q = Math.min(Math.abs(Math.sin(u * 11 * Math.PI)), Math.abs(Math.sin((v * 7 + (row % 2) * 0.5) * Math.PI))); return mix3(seam, plate, clamp(q * 2.6)); } });
   for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, c = Math.cos(a), s = Math.sin(a), root: P3 = [s * 0.075, 0.14, c * 0.075]; k.tube([root, [s * 0.13, 0.27, c * 0.13], [s * 0.18, 0.4, c * 0.18], [s * 0.2, 0.5, c * 0.2]], point(0.013, 0.25), { color: (t) => mix3(plate, [0.92, 0.76, 0.5], 0.5 + 0.5 * Math.sin(t * 50)), thin: 0.3, pivot: root, axis: [c, 0, -s], swing: 0.07, lag: i * 0.8, act: -0.35 }, 12, 5); }
   return k;
 }
+/** Choia: a low sponge like a flat hat, held up on long glassy needles that stick out all round its rim. */
+export function choia(k: Kit): Kit {
+  const pale: P3 = [0.82, 0.76, 0.55], dark: P3 = [0.4, 0.33, 0.19]; k.surface(cut(k, 16), cut(k, 40), (u, v) => { const a = v * TAU, r = 0.24 * (0.02 + 0.98 * u) * (1 + 0.05 * Math.sin(a * 7 + 1)); return [Math.sin(a) * r, 0.045 + 0.085 * (1 - u ** 1.7) - 0.03 * u ** 6, Math.cos(a) * r]; }, { color: (u, v) => mix3(mix3(dark, pale, 0.35 + 0.5 * u), dark, 0.6 * Math.pow(Math.abs(Math.sin(v * TAU * 24)), 3) * smooth(0.05, 0.4, u)), thin: 0.35 });
+  const n = Math.max(26, cut(k, 64)); for (let i = 0; i < n; i++) { const a = ((i + 0.4 * Math.sin(i * 5)) / n) * TAU, long = 0.36 + 0.14 * Math.abs(Math.sin(i * 12.9)), s = Math.sin(a), c = Math.cos(a), h = 0.052 + 0.012 * Math.sin(i * 3.1); k.tube([[s * 0.1, h + 0.05, c * 0.1], [s * 0.24, h, c * 0.24], [s * long, h - 0.04, c * long]], point(0.0065 * Math.max(1, 0.75 / k.detail), 0.15), { color: (t) => mix3(pale, [0.95, 0.92, 0.78], t), thin: 0.7 }, 4, 4); } return k;
+}
+/** Pirania: a thin upright tube with thick, blunt spines all over that point outwards and up. */
+export function pirania(k: Kit): Kit {
+  const body: P3 = [0.5, 0.32, 0.2], light: P3 = [0.9, 0.82, 0.6], r = (t: number) => 0.03 + 0.022 * Math.sin(Math.min(1, t * 1.05 + 0.05) * 2.6); k.surface(cut(k, 30), cut(k, 16), (u, v) => { const a = v * TAU, w = r(u) * (1 + 0.06 * Math.sin(u * 60) * Math.sin(v * TAU * 6)); return [Math.sin(a) * w, -0.42 + u * 0.84, Math.cos(a) * w]; }, { color: (u, v) => mix3(body, light, 0.25 + 0.25 * Math.sin(u * 60) * Math.sin(v * TAU * 6)), thin: 0.25 });
+  k.surface(4, cut(k, 14), (u, v) => { const a = v * TAU, w = r(1) * (1 - 0.5 * u); return [Math.sin(a) * w, 0.42 - 0.05 * u, Math.cos(a) * w]; }, { color: (u) => mix3(body, [0.05, 0.03, 0.02], u) });
+  const rows = Math.max(7, cut(k, 13)); for (let i = 0; i < rows; i++) for (let j = 0; j < 6; j++) { const t = 0.12 + 0.82 * (i / (rows - 1)), a = ((j + (i % 2) * 0.5) / 6) * TAU + 0.3 * Math.sin(i * 2), w = r(t), y = -0.42 + t * 0.84, s = Math.sin(a), c = Math.cos(a), long = 0.13 + 0.05 * Math.sin(i * 5 + j * 3); k.tube([[s * w * 0.8, y, c * w * 0.8], [s * (w + long * 0.45), y + long * 0.3, c * (w + long * 0.45)], [s * (w + long * 0.75), y + long * 0.75, c * (w + long * 0.75)]], (q) => 0.0085 * (1 - 0.55 * q), { color: light, thin: 0.3 }, 4, 5); } return k;
+}
+/** The long head shield of a giant filter feeder, shed or left behind, lying hollow side down with one edge broken. It is one unit long. */
+export function fallenShield(k: Kit): Kit {
+  const top: P3 = [0.46, 0.3, 0.17], rim: P3 = [0.17, 0.1, 0.06], wide = (t: number) => 0.235 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, 0.05 + t * 0.95)) ** 0.72), 0.62), high = (u: number, v: number) => { const x = (v - 0.5) * 2, bite = 0.09 * Math.max(0, Math.sin(u * 19) * Math.sin(u * 7 + 1)) * smooth(0.5, 1, x); return { x: x * wide(u) * (1 - bite * 3), y: 0.155 * Math.sqrt(Math.max(0, 1 - Math.abs(x) ** 2.3)) * Math.pow(Math.sin(Math.PI * (0.06 + 0.9 * u)), 0.55) + 0.012 * Math.sin(u * 24 + x * 5) * (1 - Math.abs(x)) }; };
+  const paint = (u: number, v: number): P3 => { const net = Math.pow(Math.abs(Math.sin(u * 21 + Math.sin(v * 13) * 0.9) * Math.sin(v * 17 + Math.sin(u * 15) * 0.8)), 0.35); return mix3(mix3(rim, top, 0.1 + 0.9 * net), [0.17, 0.17, 0.12], 0.75 * smooth(0.55, 1, Math.abs(v - 0.5) * 2) + 0.25 * smooth(0.6, 0.9, Math.sin(u * 9 + v * 11))); };
+  k.surface(cut(k, 84), cut(k, 62), (u, v) => { const q = high(u, v); return [q.x, q.y, 0.5 - u]; }, { color: paint }); k.surface(cut(k, 30), cut(k, 20), (u, v) => { const q = high(u, 1 - v); return [q.x * 0.96, q.y * 0.94 - 0.006, 0.485 - u * 0.97]; }, { color: [0.09, 0.08, 0.06] }); return k;
+}
+/** The skin that a big ploughing trilobite has climbed out of. */
+export const shedSkin = (k: Kit): Kit => megistaspis(k);
 /** Villebrunaster: an early starfish with five blunt arms full of tiny plates and a wide gap down the middle of each. */
 function villebrunaster(k: Kit): Kit {
   const top: P3 = [0.62, 0.3, 0.18], pale: P3 = [0.86, 0.62, 0.38], dark: P3 = [0.2, 0.09, 0.06], out = (a: number) => { const q = Math.abs((((a / TAU) * 5 + 5.5) % 1) - 0.5) * 2; return lerp(0.15, 0.48, Math.pow(1 - q, 1.15)) - 0.06 * Math.pow(1 - q, 14); };
@@ -177,7 +196,7 @@ const MAKE: Record<string, { build(k: Kit): Kit; habit: Habit }> = {
   aegirocassis: { build: (k) => net(aegirocassis(k, false)), habit: SWIM }, pseudoangustidontus: { build: pseudoangustidontus, habit: SWIM }, falciscaris: { build: falciscaris, habit: SWIM },
   ampyx: { build: ampyx, habit: WALKS }, carcinosoma: { build: carcinosoma, habit: { ...WALKS, wave: 4 } }, megistaspis: { build: megistaspis, habit: WALKS }, asaphellus: { build: asaphellus, habit: WALKS }, anacheirurus: { build: anacheirurus, habit: WALKS },
   sagenograptus: { build: sagenograptus, habit: { ...STILL, coat: 0.4 } }, cephalopod: { build: cephalopod, habit: { wave: 0, roughness: 0.36, coat: 0.7 } }, marrellid: { build: marrellid, habit: { wave: 5, roughness: 0.3, coat: 0.9, grain: 0.3 } }, setapedites: { build: setapedites, habit: WALKS }, drepanoistodus: { build: drepanoistodus, habit: EEL },
-  babinka: { build: babinka, habit: STILL }, rhopalocystis: { build: rhopalocystis, habit: STILL }, villebrunaster: { build: villebrunaster, habit: STILL }, selkirkia: { build: selkirkia, habit: { wave: 4, roughness: 0.6, coat: 0.2 } }, calvapilosa: { build: calvapilosa, habit: { wave: 5, roughness: 0.6, coat: 0.25 } }, plumulites: { build: plumulites, habit: { wave: 5, roughness: 0.55, coat: 0.3 } },
+  babinka: { build: babinka, habit: STILL }, rhopalocystis: { build: rhopalocystis, habit: STILL }, choia: { build: choia, habit: { ...STILL, coat: 0.3 } }, pirania: { build: pirania, habit: STILL }, villebrunaster: { build: villebrunaster, habit: STILL }, selkirkia: { build: selkirkia, habit: { wave: 4, roughness: 0.6, coat: 0.2 } }, calvapilosa: { build: calvapilosa, habit: { wave: 5, roughness: 0.6, coat: 0.25 } }, plumulites: { build: plumulites, habit: { wave: 5, roughness: 0.55, coat: 0.3 } },
 };
 export const FEZOUATA_IDS = Object.keys(MAKE);
 export function fezouataFlock(id: string, count: number, detail = 1): Flock { const m = MAKE[id]; return new Flock(count, m.build(new Kit(detail)), m.habit); }

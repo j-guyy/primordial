@@ -6,6 +6,7 @@ const AEGIR = doi('Van Roy and others, 2015', '10.1038/nature14256'), NET = doi(
 const RAKE = doi('A 2025 study of Falciscaris', '10.4202/app.01278.2025'), PLOUGH = doi('Gutiérrez-Marco and others, 2017', '10.1038/srep39728'), MARRELLID = doi('Drage and others, 2023', '10.3389/fevo.2023.1226924'), SETA = doi('Lustri and others, 2024', '10.1038/s41467-024-48013-w'), BORED = doi('Nanglu and others, 2025', '10.1016/j.isci.2025.113721'), SHELL = doi('Nanglu and others, 2023', '10.1038/s42003-023-05377-x'), SELK = doi('Nanglu and Ortega-Hernández, 2024', '10.1098/rsbl.2024.0042'), STAR = doi('Hunter and Ortega-Hernández, 2021', '10.1098/rsbl.2020.0809'), PLUM = doi('Parry and others, 2019', '10.1098/rspb.2019.1247'), HAIR = doi('Vinther and others, 2017', '10.1038/nature21055'), DECAY = doi('Saleh and others, 2024', '10.1038/s41598-024-71622-w');
 const CONES = doi('Lehnert and others, 2016', '10.1016/j.palaeo.2016.03.023'), PANDER = doi('Murdock and Smith, 2021', '10.1002/spp2.1389');
 const LOOK = 'Watch one close by for a while. As <i>Ampyx</i>, touch it.', AGAIN = 'Watch it again as another of the three animals you can play.', FLED = 'Get away from one.', GREW = 'Grow up as this animal, or watch it as another one.', FED = 'Have your first meal as this animal, or watch one close by for a while.';
+const SPONGES: Source = ['Botting, 2007', 'https://doi.org/10.1016/j.geobios.2007.02.006'];
 const COLOUR: Note = { text: 'The living colours are not known. Many fossils here are red and yellow, but that is rust.', evidence: 'guess' };
 
 /** The creature database for the cold sea of the Fezouata Shale, about 478 million years ago. */
@@ -129,6 +130,16 @@ export const FEZOUATA: Creature[] = [
     id: 'rhopalocystis', name: 'Rhopalocystis', full: 'Rhopalocystis', kind: 'Early relative of sea lilies', size: 'About 3 cm tall here', lengthCm: 3.5, ready: true, intro: 'A small bud on a stalk, held up into the current.', toObserve: LOOK, toUnderstand: AGAIN,
     lived: [{ text: 'It stood on the floor and caught food that the water brought.', evidence: 'inferred', source: wiki('Eocrinoidea') }, { text: 'Here it leans the way the water runs, and bends when it is touched. That is our guess.', evidence: 'guess' }],
     known: [{ text: 'It belongs to a group that is now extinct, on the same branch of life as starfish and sea lilies.', evidence: 'inferred', source: wiki('Eocrinoidea') }, COLOUR],
+  },
+  {
+    id: 'choia', name: 'Choia', full: 'Choia', kind: 'Sponge', size: 'About 4 cm across, with its needles', lengthCm: 4, ready: true, intro: 'A sponge like a low hat, with a wide brim of glassy needles.', toObserve: LOOK, toUnderstand: AGAIN,
+    lived: [{ text: 'Its long needles probably held it up off the soft mud, with its top pointing upwards.', evidence: 'inferred', source: SPONGES }, { text: 'It strained tiny food out of the water, as living sponges do.', evidence: 'inferred', source: SPONGES }],
+    known: [{ text: 'Several often lie on one slab. They probably still lie where they lived.', evidence: 'fossil', source: SPONGES }, { text: 'Its needles were up to about 2 cm long.', evidence: 'fossil', source: SPONGES }, COLOUR],
+  },
+  {
+    id: 'pirania', name: 'Pirania', full: 'Pirania', kind: 'Sponge', size: 'About 3 cm tall', lengthCm: 3.4, ready: true, intro: 'A thin upright tube, bristling with blunt spines.', toObserve: LOOK, toUnderstand: AGAIN,
+    lived: [{ text: 'It stood on the mud and strained tiny food out of the water, as living sponges do.', evidence: 'inferred', source: SPONGES }, { text: 'The gardens of sponges on the wide floor are our guess at how thickly they grew. Fossils show that most kinds lived in patches of their own.', evidence: 'guess' }],
+    known: [{ text: 'Its body was only about 3 mm wide, with spines up to 8 mm long.', evidence: 'fossil', source: SPONGES }, { text: 'Its relatives are known from the Burgess Shale, about 30 million years older.', evidence: 'fossil', source: SPONGES }, COLOUR],
   },
   {
     id: 'villebrunaster', name: 'Villebrunaster', full: 'Villebrunaster fezouataensis', kind: 'Early relative of starfish', size: 'About 2 to 4 cm across here', lengthCm: 4, ready: true, intro: 'Five broad arms, from the time when starfish were just beginning.', toObserve: LOOK, toUnderstand: AGAIN,

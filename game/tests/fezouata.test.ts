@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FEZOUATA_IDS, fezouataFlock } from '../src/creature/fezouata.ts';
+import { relief, scour, seats, zone } from '../src/world/seabed.ts';
 import { FEZOUATA } from '../src/data/fezouata.ts';
 import { AEGIROCASSIS_STAGES, after, AGE, AMPYX_STAGES, CARCINOSOMA_STAGES, clean, dateText, EPOCHS, epoch, MENU, PROWLERS, worth } from '../src/game/fezouata.ts';
 import { Stalker } from '../src/game/stalker.ts';
@@ -14,7 +15,7 @@ test('the grown sizes are those of the fossils, and every stage is larger than t
 
 test('every animal here has a model that is sound, and a card', () => {
   for (const id of FEZOUATA_IDS) { const g = fezouataFlock(id, 1, 1).mesh.geometry, p = g.attributes.position.array, n = g.attributes.normal; assert.ok([...p].every(Number.isFinite), id); let bad = 0; for (let i = 0; i < n.count; i++) if (!(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) > 0.5)) bad++; assert.equal(bad, 0, id); }
-  assert.equal(FEZOUATA.length, 19); for (const c of FEZOUATA) assert.ok(FEZOUATA_IDS.includes(c.id), c.id);
+  assert.equal(FEZOUATA.length, 21); for (const c of FEZOUATA) assert.ok(FEZOUATA_IDS.includes(c.id), c.id);
 });
 
 test('nothing hunts the grown ones, and whatever hunters eat lives here', () => {
@@ -29,3 +30,13 @@ test('a hunter catches prey that stays put, and misses most that dodge in time',
 });
 
 test('the years after the storm run from then to today', () => { assert.equal(dateText(0), `${AGE} million years ago`); assert.equal(dateText(1), 'Today'); let last = 1e9; for (let u = 0; u < 0.84; u += 0.01) { const y = parseInt(dateText(u)); assert.ok(y <= last); last = y; } EPOCHS.forEach(([at, text]) => assert.equal(epoch(at + 1e-6), text)); });
+
+test('the wide floor changes from place to place, is quiet where the small ones live, and is the same on every visit', () => {
+  const all = { sand: 0, shells: 0, meadow: 0, scour: 0 }; let n = 0; for (let x = -7000; x <= 7000; x += 350) for (let z = -7000; z <= 7000; z += 350) { const q = zone(x, z); n++; for (const k of Object.keys(all) as (keyof typeof all)[]) { assert.ok(q[k] >= 0 && q[k] <= 1); all[k] += q[k]; } }
+  for (const [k, v] of Object.entries(all)) assert.ok(v / n > 0.05 && v / n < 0.5, `${k} ${v / n}`);
+  for (let a = 0; a < 6.28; a += 0.2) for (const r of [0, 150, 300, 520]) { const x = Math.cos(a) * r, z = Math.sin(a) * r; assert.equal(scour(x, z), 0); assert.ok(Math.abs(relief(x, z)) < 5); }
+  // Whoever swims low must not run into a hill: storms only cut down.
+  for (let x = -7000; x <= 7000; x += 131) assert.ok(relief(x, x * 0.37) < 6);
+  const how = { cell: 74, each: 1, seed: 5, size: [1, 2] as [number, number], likes: () => 0.5 }, key = (s: { x: number; z: number }) => `${s.x} ${s.z}`, a = new Set([...seats({ x: 2000, z: 100 }, 500, how)].map(key)), b = [...seats({ x: 2060, z: 130 }, 400, how)].map(key); assert.ok(b.length > 40); assert.ok(b.every((k) => a.has(k)), 'the same things lie there from wherever they are seen');
+  assert.equal([...seats({ x: 0, z: 0 }, 600, how)].length, 0, 'the middle keeps its own things');
+});
