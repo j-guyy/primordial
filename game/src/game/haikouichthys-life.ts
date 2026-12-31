@@ -25,6 +25,8 @@ export class HaikouichthysLife extends DeltaLife {
     this.after_ = 'The flood is over. It has left thick clouds of food in the water near the river.';
     this.food = new Motes(sea.terrain, { count: 17, each: 80, wide: [3.6, 6.4], high: [4, 15], flat: 0.6, speck: 0.17, tint: [0.62, 0.52, 0.2], near: 22, far: 96 }, 690); this.scraps = new Motes(sea.terrain, { count: 3, each: 70, wide: [3, 4], high: [6, 10], flat: 0.7, speck: 0.2, tint: [0.75, 0.2, 0.12], near: 22, far: 96, rare: true }, 690, rng(77)); this.root.add(this.food.sprite, this.scraps.sprite); this.begin(true);
   }
+  /** Others of its kind let it swim among them. */
+  override get dangers() { const [me, ...rest] = super.dangers; return [{ ...me, kin: this.id }, ...rest]; }
   protected override get start(): number { return 7; }
   /** Red scraps that it can still reach before they are gone, the food that its shoal whirls up, or else the cloud that feeds it soonest: far out in the dim water they are thin. */
   override forage() {
@@ -45,7 +47,7 @@ export class HaikouichthysLife extends DeltaLife {
     const p = this.player.position, c = this.food.list[0], C = this.sea.community, lead = this.life.stage < SHOALS ? null : C.small.quarry(['haikouichthys'], p, 100); if (!lead) { this.gone = true; return; }
     const mates = C.small.list.filter((t) => t.id === 'haikouichthys' && t.group === lead.group && t.gone <= 0), n = mates.length, x = mates.reduce((a, t) => a + t.x, 0) / n, z = mates.reduce((a, t) => a + t.z, 0) / n, y = mates.reduce((a, t) => a + t.y, 0) / n - this.sea.terrain.height(x, z);
     // A shoal never stops whirling up food, so whoever stays in it is never without for long.
-    if (c.left <= 0) { this.gone = true; c.wait = Math.min(c.wait, 0.5); return; } if (!c.young) c.left = Math.min(1, c.left + dt * 0.35); if (this.gone || Math.hypot(c.x - x, c.z - z) > 45) { this.gone = false; this.food.put(c, x, z, y, 6); return; } c.x = damp(c.x, x, 1.6, dt); c.z = damp(c.z, z, 1.6, dt); c.high = damp(c.high, y, 1.6, dt);
+    if (!c.young) c.left = Math.min(1, c.left + dt * 0.22); if (c.left <= 0 || this.gone || Math.hypot(c.x - x, c.z - z) > 45) { this.gone = false; this.food.put(c, x, z, y, 6); return; } c.x = damp(c.x, x, 1.6, dt); c.z = damp(c.z, z, 1.6, dt); c.high = damp(c.high, y, 1.6, dt);
   }
   private gone = true;
   protected override renewed(): void { const p = this.player.position; this.food.bloom(Array.from({ length: 9 }, (_, i) => ({ x: Math.min(p.x, -40) + Math.cos(i * 0.7) * (16 + i * 7), z: p.z + Math.sin(i * 0.7) * (16 + i * 7) })), p); }
