@@ -13,6 +13,7 @@ import { Storm } from './storm.ts';
 import { maskTexture, mudTexture } from './textures.ts';
 import { Tinies } from './tinies.ts';
 import { orsten } from './bodies.ts';
+import { hollow, settled, SOFT } from './wet.ts';
 import type { Floor, Terrain } from './terrain.ts';
 
 /** One unit is a tenth of a millimetre here. The loose fluff on the mud is about a millimetre deep; its depth is our guess. */
@@ -28,7 +29,7 @@ function ooze(size: number): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial(), mud = mudTexture(size), mask = maskTexture(size), p = positionWorld.xz, a = texture(mud, p.div(19)), b = texture(mud, p.yx.div(5.3).add(0.37)), c = texture(mud, p.div(83).add(0.2)), big = texture(mask, p.div(240)), mid = texture(mask, p.yx.div(61).add(0.31));
   const dug = smoothstep(0.3, 3, attribute('dug', 'float')), tone = a.a.mul(0.45).add(b.a.mul(0.35)).add(big.g.mul(0.35)), patch = smoothstep(0.42, 0.6, mid.r.mul(0.6).add(big.r.mul(0.5)).add(a.a.sub(0.5).mul(0.25)));
   const pale = mix(vec3(0.09, 0.078, 0.043), vec3(0.3, 0.25, 0.14), smoothstep(0.3, 0.9, tone)), green = mix(vec3(0.05, 0.062, 0.032), vec3(0.17, 0.19, 0.095), smoothstep(0.35, 0.9, tone)), black = mix(vec3(0.012, 0.012, 0.013), vec3(0.05, 0.047, 0.045), a.a);
-  m.colorNode = vec4(mix(mix(pale, green, patch).mul(c.a.mul(0.5).add(0.72)), black, dug), 1); m.roughnessNode = mix(float(1), float(0.7), dug); m.metalness = 0;
+  m.colorNode = vec4(mix(mix(pale, green, patch).mul(c.a.mul(0.5).add(0.72)), black, dug).mul(hollow(a.b)).mul(hollow(b.b, 0.7)), 1); m.roughnessNode = mix(float(1), float(0.7), dug); m.metalness = 0;
   const bump = a.xy.sub(0.5).mul(1.5).add(b.xy.sub(0.5).yx.mul(1.3)).add(c.xy.sub(0.5).mul(0.7)); m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
 }
 export const ORSTEN_FLOOR: Floor = { size: 640, cells: 512, deep: 9, heap: 3, height, material: ooze, span: 4400, coarse: 16 };
@@ -63,8 +64,9 @@ export function threads(): THREE.Material {
   const big = attribute('grow', 'float') as any, at = positionLocal as any; m.positionNode = at.add((vec3 as any)(slow.add(lean.x.mul(0.7)), lean.length().mul(-0.35), slow.mul(0.7).add(lean.y.mul(0.7))).mul(pull).mul(big));
   const rim = float(1).sub(normalView.dot(positionViewDirection).abs()), c = mix(vec3(0.17, 0.22, 0.1), vec3(0.56, 0.64, 0.38), smoothstep(0, 1, h)).mul(attribute('shade', 'float')); m.colorNode = vec4(c, 1); m.emissiveNode = c.mul(rim.mul(0.3).add(0.05)); return m;
 }
-export const plain = (k: Kit): THREE.BufferGeometry => { const s = k.geometry(), g = new THREE.BufferGeometry(); g.setAttribute('position', s.attributes.position); g.setAttribute('normal', s.attributes.normal); g.setAttribute('tint', s.attributes.aColor); g.setIndex(s.index); return g; };
-function shell(gloss: number): THREE.Material { const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, roughness: 0.42, clearcoat: gloss, clearcoatRoughness: 0.3 }), k = hash(instanceIndex); m.colorNode = vec4((attribute('tint', 'vec4') as any).xyz.mul(k.mul(0.6).add(0.75)), 1); return m; }
+/** A kit's shape without its movement. Its triangles run against its normals, which a flock sorts out by itself, so here they are turned round. */
+export const plain = (k: Kit): THREE.BufferGeometry => { const s = k.geometry(), g = new THREE.BufferGeometry(); g.setAttribute('position', s.attributes.position); g.setAttribute('normal', s.attributes.normal); g.setAttribute('tint', s.attributes.aColor); g.setIndex(Array.from(s.index!.array).reverse()); return g; };
+function shell(): THREE.Material { const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, roughness: 0.46, ior: SOFT }), k = hash(instanceIndex); m.colorNode = vec4((attribute('tint', 'vec4') as any).xyz.mul(k.mul(0.6).add(0.75)), 1); m.colorNode = vec4(settled((m.colorNode as any).xyz, [0.15, 0.135, 0.075], 0.75, 90), 1); return m; }
 /** A dropping: a lumpy rod packed with scraps. */
 function pellet(): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(0.5, 6), p = g.attributes.position as THREE.BufferAttribute;
@@ -145,10 +147,10 @@ export function buildOrsten(terrain: Terrain, density: number, tex: number, edge
   const half = new Kit(0.8); half.surface(9, 20, (u, v) => { const a = v * Math.PI, r = 0.03 + 0.97 * u; return [Math.cos(a) * 0.48 * r, 0.03 + 0.2 * Math.sqrt(Math.max(0, 1 - r ** 2.6)), 0.28 - Math.sin(a) * 0.6 * r]; }, { color: (u, v) => { const k = 0.5 + 0.5 * u - 0.3 * Math.pow(Math.abs(Math.sin(u * 15 + v * 3)), 8); return [0.5 * k, 0.33 * k, 0.18 * k]; } });
   const flake = new THREE.PlaneGeometry(1, 1, 4, 4).rotateX(-Math.PI / 2), fp = flake.attributes.position as THREE.BufferAttribute; for (let i = 0; i < fp.count; i++) { const x = fp.getX(i), z = fp.getZ(i), k = 0.7 + 0.5 * noise2(x * 4 + 30, z * 4 + 30, 8); fp.setXYZ(i, x * k, 0.3 * (noise2(x * 5 + 70, z * 5 + 70, 6) - 0.3), z * k); } flake.computeVertexNormals();
   const scrap = new THREE.MeshStandardNodeMaterial({ roughness: 1, side: THREE.DoubleSide }), k1 = hash(instanceIndex), k2 = hash(instanceIndex.add(77)); scrap.colorNode = vec4(mix(mix(vec3(0.2, 0.17, 0.09), vec3(0.1, 0.12, 0.05), k1), vec3(0.42, 0.33, 0.19), smoothstep(0.7, 1, k2)), 1);
-  const quartz = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.16, clearcoat: 1, flatShading: true }), q = hash(instanceIndex); quartz.colorNode = vec4(mix(vec3(0.42, 0.44, 0.38), vec3(0.62, 0.47, 0.3), smoothstep(0.55, 1, q)), 1);
+  const quartz = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.2, ior: SOFT, flatShading: true }), q = hash(instanceIndex); quartz.colorNode = vec4(mix(vec3(0.42, 0.44, 0.38), vec3(0.62, 0.47, 0.3), smoothstep(0.55, 1, q)), 1);
   const cap = plain(emptyShield(density < 1 ? 0.8 : 1)); cap.translate(0, -0.01, -0.262);
   const many = (n: number) => Math.round(n * (0.4 + 0.6 * density)), sheets = [0, 1, 2].map((i) => new Lying(terrain, tuft(11 + i, density < 1 ? 15 : 30), threads(), many(190), bundles.filter((_, n) => n % 3 === i), density >= 1));
-  const things = [new Lying(terrain, pellet(), dung(tex), many(200), dungs), new Lying(terrain, cap, shell(0.6), many(170), shields), new Lying(terrain, plain(half), shell(0.8), many(170), valves), new Lying(terrain, grain(), quartz, many(900), grains), new Lying(terrain, flake, scrap, many(1500), litter, false), ...sheets];
+  const things = [new Lying(terrain, pellet(), dung(tex), many(200), dungs), new Lying(terrain, cap, shell(), many(170), shields), new Lying(terrain, plain(half), shell(), many(170), valves), new Lying(terrain, grain(), quartz, many(900), grains), new Lying(terrain, flake, scrap, many(1500), litter, false), ...sheets];
   for (const t of things) group.add(t.mesh); const fluff = new Fluff(terrain, density < 1 ? 11 : 22, tex); group.add(fluff.sprite);
   const company = new Shallows(new Stale(terrain), new Tinies(terrain, solids, edge - 30, density < 1 ? 0.62 : 1, density < 1 ? 0.75 : 1), bundles.map((b) => ({ x: b.x, z: b.z, r: b.size * 0.2 + 3, top: b.size }))); const S = company.storm; let bad = 0, before = performance.now();
   return { group, obstacles, solids, company,

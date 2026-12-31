@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { attribute, float, hash, instanceIndex, mix, normalView, positionLocal, positionViewDirection, positionWorld, sin, texture, time, uv, vec3, vec4, cameraViewMatrix, smoothstep, vertexColor } from 'three/tsl';
+import { attribute, float, hash, instanceIndex, mix, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, texture, time, uv, vec3, vec4, cameraViewMatrix, smoothstep, vertexColor } from 'three/tsl';
 import { lerp, rng, smooth } from '../core/noise.ts';
 import { spongeTexture } from './textures.ts';
+import { HIDE, hollow, settled } from './wet.ts';
 import { Solids } from './solid.ts';
 import type { Stem } from './community.ts';
 import type { Terrain } from './terrain.ts';
@@ -160,10 +161,12 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   // No colour is known for any of these sponges, so these are quiet guesses.
   const rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(2), lean = positionLocal.y.max(0).mul(0.012);
   const fibre = (one: [number, number, number], two: [number, number, number], pores: number, fine: number) => {
-    const net = texture(spongeTexture(texSize / 2), uv().mul(fine)), broad = texture(spongeTexture(texSize / 2), uv().mul(0.31)).a, wall = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.72 }), warm = mix(vec3(...one), vec3(...two), hash(instanceIndex));
-    wall.colorNode = vec4(mix(warm.mul(pores), warm, smoothstep(0.15, 0.7, net.a)).mul(mix(float(0.78), float(1.08), broad)), 1);
-    wall.emissiveNode = warm.mul(rim.mul(0.07).add(0.006));
-    wall.normalNode = normalView.add(cameraViewMatrix.mul(vec4(net.x.sub(0.5), net.y.sub(0.5), 0, 0)).xyz.mul(0.9)).normalize();
+    const net = texture(spongeTexture(texSize / 2), uv().mul(fine)), broad = texture(spongeTexture(texSize / 2), uv().mul(0.31)).a, wall = new THREE.MeshStandardNodeMaterial({ roughness: 0.85 }), warm = mix(vec3(...one), vec3(...two), hash(instanceIndex));
+    // Darker and stained towards the foot, paler along the growing rim, with mud where it could settle.
+    const high = (positionGeometry as any).y.div(7).clamp(0, 1), foot = smoothstep(0.75, -0.1, (positionGeometry as any).y), live = mix(warm.mul(vec3(0.62, 0.66, 0.6)), warm.mul(1.18), smoothstep(0, 0.95, high.add(broad.sub(0.5).mul(0.7))));
+    wall.colorNode = vec4(settled(mix(live.mul(pores), live, smoothstep(0.2, 0.62, net.a)).mul(hollow(net.b, 1.6)).mul(mix(float(0.7), float(1.15), broad)), [0.15, 0.128, 0.096], 0.7, 6, foot), 1);
+    wall.emissiveNode = warm.mul(rim.mul(0.05).add(0.004)).mul(high);
+    wall.normalNode = normalView.add(cameraViewMatrix.mul(vec4(net.x.sub(0.5), net.y.sub(0.5), 0, 0)).xyz.mul(1.5)).normalize();
     wall.positionNode = positionLocal.add(vec3(sin(time.mul(0.8).add(positionWorld.x.mul(0.05))).mul(lean), 0, sin(time.mul(0.63).add(2)).mul(lean).mul(0.7))); return wall;
   };
   // Hazelia makes up most of the cover, as it does in the quarry. Vauxia was rare there: a few clumps. Sizes are heights in cm.
@@ -175,8 +178,8 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   for (let v = 0; v < 4; v++) stand(hazelia(500 + v * 7, 1 + (v % 4)), cup, Math.round(150 * lots), 7, 14.5, 1.15, true);
   stand(vauxia(200), twig, Math.round(36 * lots), 6, 7.8, 0.95, true);
 
-  const glass = new THREE.MeshPhysicalNodeMaterial({ color: 0x9a8f72, roughness: 0.35, clearcoat: 0.3 });
-  glass.emissiveNode = vec3(0.32, 0.3, 0.24).mul(rim).mul(0.12);
+  const glass = new THREE.MeshPhysicalNodeMaterial({ color: 0x9a8f72, roughness: 0.4, ior: HIDE });
+  glass.colorNode = vec4(settled(vec3(0.33, 0.28, 0.17), [0.15, 0.128, 0.096], 0.75, 1.7), 1); glass.emissiveNode = vec3(0.32, 0.3, 0.24).mul(rim).mul(0.12);
   scatter(choia(), glass, 460, 30, 5, () => 0.6 + rand() * 0.7, 0.03, 0.12, 160);
 
   const thread = new THREE.MeshStandardNodeMaterial({ roughness: 0.6, side: THREE.DoubleSide });
@@ -190,7 +193,7 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
 
   // Shell hash: broken plates and small cones lying on the mud.
   const chip = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.55, vertexColors: true, side: THREE.DoubleSide });
-  chip.colorNode = vec4(vertexColor().rgb.mul(mix(float(0.35), float(1.1), hash(instanceIndex.add(3)))), 1);
+  chip.colorNode = vec4(settled(vertexColor().rgb.mul(mix(float(0.35), float(1.1), hash(instanceIndex.add(3)))), [0.15, 0.128, 0.096], 0.8, 2.3), 1);
   const paint = (g: THREE.BufferGeometry, r: number, gr: number, b: number) => { const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.set([r, gr, b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
   const plateChip = paint(new THREE.SphereGeometry(0.34, 14, 6, 0, 4.4, 0, 0.9).scale(1, 0.7, 0.75).translate(0, -0.2, 0), 0.4, 0.34, 0.25);
   const cone = paint(new THREE.CylinderGeometry(0.16, 0.012, 1.1, 14, 5, true).scale(1, 1, 0.7).rotateZ(1.5), 0.36, 0.28, 0.2);

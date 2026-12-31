@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { clamp, lerp, smooth } from '../core/noise.ts';
 import { attribute, cameraViewMatrix, cos, cross, float, instanceIndex, mix, normalGeometry, positionGeometry, positionViewDirection, sin, smoothstep, texture, time, varying, vec3, vec4 } from 'three/tsl';
 import { cuticleTexture } from '../world/textures.ts';
+import { EYE, HIDE, hollow } from '../world/wet.ts';
 
 /**
  * A small kit for the animals the player only meets. Each is one mesh, one unit long, head towards +z, and
@@ -148,7 +149,7 @@ export class Flock {
     const sy = sin(pose.x), cy = cos(pose.x), sp = sin(pose.y), cp = cos(pose.y), sr = sin(mood.w), cr = cos(mood.w);
     const forward = (vec3 as any)(sy.mul(cp), sp, cy.mul(cp)), level = (vec3 as any)(cy, 0, sy.negate()), above = cross(forward, level), right = level.mul(cr).add(above.mul(sr)), up = above.mul(cr).sub(level.mul(sr));
     const world = (vx: any, vy: any, vz: any) => right.mul(vx).add(up.mul(vy)).add(forward.mul(vz));
-    const m = new THREE.MeshPhysicalNodeMaterial({ roughness: habit.roughness ?? 0.42, clearcoat: (habit.coat ?? 0.6) * 0.6, clearcoatRoughness: 0.34, side: THREE.DoubleSide });
+    const m = new THREE.MeshPhysicalNodeMaterial({ roughness: habit.roughness ?? 0.42, side: THREE.DoubleSide });
     m.positionNode = place.xyz.add(world(x, y, q.z).mul(place.w));
     const bent = world(n.x, n.y, n.z.sub(slope.mul(move.y.mul(n.x).add(move.z.mul(n.y))))), facing = varying(cameraViewMatrix.mul(vec4(bent, 0)).xyz).normalize();
     const col = varying(paint) as any, at = varying(p) as any, dark = smoothstep(0.075, 0.035, col.xyz.dot(vec3(0.33))); // nearly black parts are eyes and horn, and shine
@@ -158,15 +159,15 @@ export class Flock {
     m.normalNode = lit.add(cameraViewMatrix.mul(vec4(dent.x, 0, dent.y, 0)).xyz).normalize();
     const warp = at.add(sin(at.yzx.mul(17).add(1.3)).mul(0.045)), blotch = sin(warp.x.mul(23).add(warp.y.mul(11))).mul(sin(warp.z.mul(19).add(0.7))).add(sin(warp.z.mul(43).add(warp.x.mul(31))).mul(sin(warp.y.mul(37))).mul(0.5)).mul(0.13);
     const rim = float(1).sub(lit.dot(positionViewDirection).abs()).pow(2), root = varying(mix(float(1), smoothstep(-0.03, 0.09, away), axis.w.abs().greaterThan(0.15).select(float(0.45), float(0)))) as any; // limbs are darker where they leave the body
-    const skin = col.xyz.pow(1.3).mul(blotch.add(1)).mul(mix(float(1), pits.a.mul(1.1).add(0.42), rough * 0.8)).mul((varying(mood.y) as any).add(1)).mul(root);
-    m.roughnessNode = mix(float((habit.roughness ?? 0.42) + 0.14).sub(pits.a.mul(0.22 * rough)), float(0.1), dark); m.clearcoatNode = mix(float((habit.coat ?? 0.6) * 0.55), float(1), dark);
+    const skin = col.xyz.pow(1.3).mul(blotch.add(1)).mul(mix(float(1), pits.a.mul(1.1).add(0.42).mul(hollow(pits.b, 0.6)), rough * 0.8)).mul((varying(mood.y) as any).add(1)).mul(root);
+    m.roughnessNode = mix(float((habit.roughness ?? 0.42) + 0.14).sub(pits.a.mul(0.22 * rough)), float(0.1), dark); m.iorNode = mix(float(HIDE + (habit.coat ?? 0.6) * 0.06), float(EYE), dark);
     // Light from above shines through thin parts seen from below.
     const through = smoothstep(0.15, -0.75, cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.dot(positionViewDirection)).mul(col.w).mul(0.42);
     m.colorNode = vec4(skin, 1); m.emissiveNode = skin.mul(rim.mul(mix(float(0.12), float(0.5), col.w)).add(mix(float(0.02), float(0.15), col.w)).add(through));
     if (habit.scan) {
       // Edges and slopes give off more electrons than flat faces, so they come out bright.
       const edge = float(1).sub(facing.dot(positionViewDirection).abs()), side = facing.dot(vec3(-0.55, 0.6, 0.58)).abs(), grain = sin(at.x.mul(211)).mul(sin(at.z.mul(187))).mul(sin(at.y.mul(233))).mul(0.05), fine = col.xyz.dot(vec3(0.33)).mul(0.22);
-      m.colorNode = vec4(0, 0, 0, 1); m.emissiveNode = vec3(edge.pow(1.7).mul(0.62).add(side.mul(0.26)).add(fine).add(0.05).mul(grain.add(1))); m.envMapIntensity = 0; m.clearcoat = 0; m.roughness = 1;
+      m.colorNode = vec4(0, 0, 0, 1); m.emissiveNode = vec3(edge.pow(1.7).mul(0.62).add(side.mul(0.26)).add(fine).add(0.05).mul(grain.add(1))); m.envMapIntensity = 0; m.iorNode = null; m.roughness = 1;
     }
     if (habit.clear) { m.transparent = true; m.opacityNode = mix(float(0.95), rim.mul(0.62).add(0.13), col.w); }
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = !habit.clear; if (habit.clear) this.mesh.renderOrder = 1; this.mesh.frustumCulled = false;

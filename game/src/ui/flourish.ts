@@ -25,7 +25,7 @@ export class Flourish {
       for (let i = 0; i < n; i++) { let x = 0, z = 0; do { x = (rand() - 0.5) * 300; z = 40 - rand() * 270; } while (Math.hypot(x, z - 62) < near || (Math.abs(x) < near * 0.42 && z > -10)); const k = lerp(size[0], size[1], rand()); spots.push({ x, y: this.ground(x, z) - sink * k, z, size: k, turn: rand() * 6.28, tip: (rand() - 0.5) * tip + (tip > 0.3 && rand() < 0.35 ? Math.PI : 0), at: lerp(from, till, rand() ** 0.8) }); }
       this.crops.push({ mesh, spots, quick }); s.add(mesh);
     };
-    const bone = (colour: number) => new THREE.MeshPhysicalNodeMaterial({ color: colour, roughness: 0.55, clearcoat: 0.3, side: THREE.DoubleSide }), painted = () => new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide });
+    const bone = (colour: number) => new THREE.MeshPhysicalNodeMaterial({ color: colour, roughness: 0.55, side: THREE.DoubleSide }), painted = () => new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide });
     // The colours of the moss animals differ a little from bush to bush through a value that the sea gives each of them.
     const seeded = (g: THREE.BufferGeometry, v: number) => { const n = g.attributes.position.count, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) a[i * 4 + 3] = v; g.setAttribute('root', new THREE.BufferAttribute(a, 4)); return g; };
     crop(plump(), bone(0x9c8a6a), 60, [1.6, 3.2], 0, 0.5, 14, 0.05, 0.9);

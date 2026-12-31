@@ -3,6 +3,7 @@ import { clamp, damp, lerp, smooth } from '../core/noise.ts';
 import { MEGALOGRAPTUS } from '../data/hunters.ts';
 import { assemble, spike, type Plate } from './shell.ts';
 import { sheet } from './sidneyia.ts';
+import { HIDE } from '../world/wet.ts';
 import { Walker, type Anatomy, type Ground, type Puff } from './walker.ts';
 
 /**
@@ -75,7 +76,7 @@ function limbs() {
 export class SeaScorpion extends Walker {
   reach = 0; hold = 0; private r = 0; private h = 0; private arms: { side: number; joints: THREE.Group[] }[] = []; private oars: { side: number; root: THREE.Group; blade: THREE.Group }[] = []; private clock = Math.random() * 9;
   constructor(ground: Ground, puff: Puff, texture: number) {
-    super(megalograptus, ground, puff, texture); const { arm, limb, paddle } = limbs(), m = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.4 }), mesh = (g: THREE.BufferGeometry) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
+    super(megalograptus, ground, puff, texture); const { arm, limb, paddle } = limbs(), m = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.5, ior: HIDE }), mesh = (g: THREE.BufferGeometry) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
     for (const side of [1, -1]) {
       const joints: THREE.Group[] = []; let on: THREE.Object3D = this.head;
       arm.forEach((g, i) => { const j = new THREE.Group(); j.rotation.order = 'YXZ'; if (i) j.position.z = LONG * SHARE[i - 1]; else j.position.set(side * 0.62, 0.16, HEAD - 0.5); j.add(mesh(g)); on.add(j); on = j; joints.push(j); }); this.arms.push({ side, joints });

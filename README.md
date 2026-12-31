@@ -72,6 +72,8 @@ Still to be checked against the original papers: the number of leg pairs under t
 
 The swimmers that row beat their limbs in a wave from the last pair to the first, as [crustaceans alive today do](https://pmc.ncbi.nlm.nih.gov/articles/PMC4183325/). That these older animals did the same is inferred, and the pace, the wave along the flaps of *Anomalocaris* and its relatives, and the fine grain and blotches of the skin are guesses.
 
+Under water, shells and skins shine less than in air, because water bends light almost as much as they do, and distance takes red light first (and blue as well where there is mud or algae). The exact strengths are set by eye. So are the mud lying on shells and sponges, and the trails, droppings and burrow mouths painted on the sea floor.
+
 In the sea over Sweden, all speeds, how long oxygen lasts, what hunted whom, the colours, the size of the food clouds and the unknown long hunter are guesses. Water at that size is thick and small animals are quick, so time there is slowed to about a tenth. The text is in `game/src/data/orsten.ts`.
 
 In the sea off Chengjiang, all speeds and colours, how long an animal can stand fresh water, what hunted whom, big swimmers leaving for deeper water in a flood, *Omnidens* lying in wait, its body and *Fuxianhuia* looking after its young are guesses. Where it lay is not settled: the map model puts it at 35.5 N, and rock magnetism at about 13.6 S. The text is in `game/src/data/chengjiang.ts`.

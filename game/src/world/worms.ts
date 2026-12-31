@@ -4,6 +4,7 @@ import { buildOttoia } from '../creature/ottoia.ts';
 import { clamp, damp, rng } from '../core/noise.ts';
 import type { Terrain } from './terrain.ts';
 import { HOME } from './bounds.ts';
+import { SOFT } from './wet.ts';
 
 export interface Worm { x: number; z: number; yaw: number; length: number; state: 'buried' | 'out' | 'gone'; dug: number; timer: number; left: number; wriggle: number }
 
@@ -11,7 +12,7 @@ const MOTES = 7, SMELL = 34, RANGE = 104;
 
 /** The curled, writhing skin of a worm. `phase` and `effort` can be plain numbers or per-worm values. */
 export function wormMaterial(phase: any, effort: any): THREE.Material {
-  const m = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.25 });
+  const m = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.32, ior: SOFT });
   const s = positionLocal.z, curl = sin(time.mul(1.3).add(phase)).mul(0.5).add(2.1).add(effort.mul(sin(time.mul(5).add(phase)).mul(0.9)));
   // Bend the straight body into an arc, the U shape most fossils lie in, with a travelling wave on top.
   const a = s.mul(curl), side = float(1).sub(cos(a)).div(curl).sub(0.12), along = sin(a).div(curl), wave = sin(s.mul(9).sub(time.mul(effort.mul(5).add(1.5))).add(phase)).mul(effort.mul(0.03).add(0.012));
