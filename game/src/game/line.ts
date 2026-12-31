@@ -1,5 +1,6 @@
 import { swing } from '../core/motion.ts';
 import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
+import { mode } from './mode.ts';
 
 /**
  * How a blind trilobite lives, with nothing drawn: Ampyx on plain silt, with a line of its own kind to join, food to find, black mud without
@@ -77,13 +78,13 @@ export class Blind {
     if ((this.soft -= dt) < 0 && this.line.length) { this.soft = 0.85; const m = this.line[Math.floor(this.r() * this.line.length)]; if (!m.player && m.speed > 0.6) this.ring(m, 0.45, false); }
   }
   private air(dt: number): void {
-    const was = this.breath; this.stale = this.foul(this.me); this.breath = clamp(this.breath + (this.stale > 0.25 && !this.calm ? -this.stale / 9 : 1 / 5) * dt); if (this.stale > 0.25 && !this.sick) { this.sick = true; this.onTell('foul'); } if (this.stale < 0.05) this.sick = false; if (this.breath <= 0 && was > 0) this.onTell('choked');
+    const was = this.breath; this.stale = this.foul(this.me); this.breath = clamp(this.breath + (this.stale > 0.25 && !this.calm ? (-this.stale * mode.air) / 9 : 1 / 5) * dt); if (this.stale > 0.25 && !this.sick) { this.sick = true; this.onTell('foul'); } if (this.stale < 0.05) this.sick = false; if (this.breath <= 0 && was > 0) this.onTell('choked');
   }
   /** How far a place lies from the middle of the lane that is being raked. */
   lane(p: Place): number { const k = this.rake; return k ? Math.abs((p.x - k.x) * Math.cos(k.yaw) - (p.z - k.z) * Math.sin(k.yaw)) : 1e9; }
   private giant(dt: number): void {
     if (!this.raked) return; const k = this.rake, me = this.me;
-    if (!k) { if (this.calm || (this.nextRake -= dt) > 0 || this.hunter.target === me) return; const yaw = this.r() * 6.28; this.rake = { x: me.x + Math.cos(yaw) * (this.r() - 0.5) * 7, z: me.z - Math.sin(yaw) * (this.r() - 0.5) * 7, yaw, wide: 17, clock: -RAKE_WARNING }; this.step2 = 0; this.onTell('rake'); return; }
+    if (!k) { if (this.calm || (this.nextRake -= dt) > 0 || this.hunter.target === me) return; const yaw = this.r() * 6.28; this.rake = { x: me.x + Math.cos(yaw) * (this.r() - 0.5) * 7, z: me.z - Math.sin(yaw) * (this.r() - 0.5) * 7, yaw, wide: 17, clock: -RAKE_WARNING * mode.warn }; this.step2 = 0; this.onTell('rake'); return; }
     const was = k.clock; k.clock += dt; const at = { x: k.x + Math.sin(k.yaw) * RAKE_PACE * k.clock, z: k.z + Math.cos(k.yaw) * RAKE_PACE * k.clock };
     // It can be felt long before it is here: a deep, slow beat that comes from one side.
     if (k.clock < 2 && (this.step2 -= dt) < 0) { this.step2 = lerp(0.42, 1.1, clamp(-k.clock / RAKE_WARNING)); const near = Math.max(-1, k.clock * 0.25), s = RAKE_PACE * near; this.ring({ x: k.x + Math.sin(k.yaw) * s, z: k.z + Math.cos(k.yaw) * s }, 1.6, true); }
@@ -147,14 +148,14 @@ export class Blind {
     if (h.mood === 'roam') {
       // It walks round and closer until it feels feet. Only the two ends of a line stand out from the rest.
       go(this.roam, 4.2); if (h.clock < 0 || apart(h, this.roam) < 4) { h.clock = 9; const a = this.r() * 6.28, w = 12 + this.r() * 16; this.roam = { x: me.x + Math.sin(a) * w, z: me.z + Math.cos(a) * w }; if (d > 90) { const q = 60 / d; h.x = me.x + (h.x - me.x) * q; h.z = me.z + (h.z - me.z) * q; } }
-      if (h.off < 0 && !this.calm) { const ends = [this.line[0], this.line[this.line.length - 1]].filter(Boolean), ok = (m: Member) => m.speed > 0.5 && apart(h, m) < 9 + 13 * Math.min(1, m.speed / HURRY); const heard = [...(i < 0 ? [me] : []), ...ends].filter(ok).sort((a, b) => apart(h, a) - apart(h, b))[0]; if (heard) { h.target = heard; h.mood = 'chase'; h.clock = 14; if (heard === me) this.onTell('chased'); } }
+      if (h.off < 0 && !this.calm) { const ends = [this.line[0], this.line[this.line.length - 1]].filter(Boolean), ok = (m: Member) => m.speed > 0.5 && apart(h, m) < (9 + 13 * Math.min(1, m.speed / HURRY)) * (m === me ? mode.sight : 1); const heard = [...(i < 0 ? [me] : []), ...ends].filter(ok).sort((a, b) => apart(h, a) - apart(h, b))[0]; if (heard) { h.target = heard; h.mood = 'chase'; h.clock = 14; if (heard === me) this.onTell('chased'); } }
     } else if (h.mood === 'chase') {
       const t = h.target!; if (t.speed > 0.35) h.last = { x: t.x, z: t.z }; go(h.last, 6.7, 3); const gone = t.speed < 0.35 && (t === me || this.seed % 2 === 0);
-      /* Whoever is felt from right beside it still gets a moment to stop. */ if (apart(h, t) < 2.9 && (!gone || t !== me) && (t !== me || h.clock < 13.3)) { if (t === me) { this.caught++; this.drop('left'); this.onTell('caught'); leave(34); } else { const n = this.line.indexOf(t); if (n >= 0) this.line.splice(n, 1); else this.strays = this.strays.filter((m) => m !== t); this.goal = null; h.mood = 'eat'; h.clock = 7; this.onTell('snatched'); } }
-      else if (gone && apart(h, h.last) < 3.4) { h.mood = 'search'; h.clock = 3.4; } else if (h.clock < 0) { if (t === me) this.onTell('gone'); leave(16); }
+      /* Whoever is felt from right beside it still gets a moment to stop. */ if (apart(h, t) < 2.9 && (!gone || t !== me) && (t !== me || h.clock < 14 - 0.7 * mode.warn)) { if (t === me) { this.caught++; this.drop('left'); this.onTell('caught'); leave(34 * mode.peace); } else { const n = this.line.indexOf(t); if (n >= 0) this.line.splice(n, 1); else this.strays = this.strays.filter((m) => m !== t); this.goal = null; h.mood = 'eat'; h.clock = 7; this.onTell('snatched'); } }
+      else if (gone && apart(h, h.last) < 3.4) { h.mood = 'search'; h.clock = 3.4; } else if (h.clock < 0) { if (t === me) this.onTell('gone'); leave(16 * mode.peace); }
     } else if (h.mood === 'search') {
       // It has lost the feeling of feet, and gropes round the last place. Any step gives the hider away.
-      const a = this.time * 1.4; go({ x: h.last.x + Math.sin(a) * 4.5, z: h.last.z + Math.cos(a) * 4.5 }, 2.6, 3); const t = h.target!; if (t.speed > 0.7 && apart(h, t) < 9) { h.mood = 'chase'; h.clock = 10; } else if (h.clock < 0) { if (t === me) this.onTell('gone'); leave(i >= 0 ? 34 : 24); }
+      const a = this.time * 1.4; go({ x: h.last.x + Math.sin(a) * 4.5, z: h.last.z + Math.cos(a) * 4.5 }, 2.6, 3); const t = h.target!; if (t.speed > 0.7 && apart(h, t) < 9) { h.mood = 'chase'; h.clock = 10; } else if (h.clock < 0) { if (t === me) this.onTell('gone'); leave((i >= 0 ? 34 : 24) * mode.peace); }
     } else if (h.mood === 'eat') { h.speed = damp(h.speed, 0, 6, dt); if (h.clock < 0) leave(20); } else { go(this.roam, 5); if (h.clock < 0) { h.mood = 'roam'; h.clock = 0; } }
     if ((this.step -= dt * h.speed) < 0 && h.speed > 0.5) { this.step = 3.1; this.ring(h, 1, true); }
     // Danger that has been felt for a while but not yet touched, which can be asked about.

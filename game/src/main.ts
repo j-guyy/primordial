@@ -30,6 +30,7 @@ import { Naturalist } from './game/naturalist.ts';
 import { PRESETS, View, type Quality } from './core/view.ts';
 import { Controls } from './core/controls.ts';
 import { Sound } from './core/audio.ts';
+import { isMode, mode, MODES, setMode, type ModeId } from './game/mode.ts';
 
 const params = new URLSearchParams(location.search);
 const phone = matchMedia('(pointer: coarse)').matches;
@@ -43,6 +44,18 @@ function chosenQuality(): Quality {
 const SAVE = 'primordial.life', BEGUN = 'primordial.begun';
 /** Whether the opening of the whole game has been watched or skipped here. Without storage it never plays by itself, or it would come back on every visit. */
 const begun = (): boolean => { try { return localStorage.getItem(BEGUN) === '1'; } catch { return true; } };
+/** Kept apart from the life, so that it can be picked before any sea is built and outlasts a fresh start. */
+const HARD = 'primordial.mode';
+function chooseMode(): void {
+  let saved: string | null = null; try { saved = localStorage.getItem(HARD); } catch { /* storage can be blocked */ }
+  const asked = params.get('mode'), box = $('mode'), ids = Object.keys(MODES) as ModeId[]; box.querySelector('div')!.innerHTML = ids.map((id) => `<button data-id="${id}">${MODES[id].name}</button>`).join('');
+  const pick = (id: ModeId) => { setMode(id); for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.id === id)); box.querySelector('p')!.textContent = MODES[id].blurb; $('harder').textContent = `Difficulty: ${MODES[id].name.toLowerCase()}`; };
+  const change = (id: ModeId) => { pick(id); try { localStorage.setItem(HARD, id); } catch { /* it still holds for this visit */ } };
+  pick(isMode(asked) ? asked : isMode(saved) ? saved : 'medium');
+  box.onclick = (e) => { const id = (e.target as HTMLElement).closest('button')?.dataset.id; if (isMode(id)) change(id); };
+  $('harder').onclick = () => change(ids[(ids.indexOf(mode.id) + 1) % ids.length]);
+}
+
 const load = (): { life?: any; lives?: any; journal?: any; animal?: string; animals?: any; period?: string; fossils?: any; calm?: boolean; seen?: unknown } => { try { const v = JSON.parse(localStorage.getItem(SAVE) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));
@@ -52,6 +65,7 @@ const progress = async (text: string, part: number) => { $('status').textContent
 const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? saved; return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
 
 async function main(): Promise<void> {
+  chooseMode();
   const saved = load(), quality = chosenQuality(), preset = PRESETS[quality], canvas = $<HTMLCanvasElement>('view'), manual = params.has('manual');
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
   await renderer.init();

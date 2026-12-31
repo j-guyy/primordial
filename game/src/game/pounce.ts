@@ -1,4 +1,5 @@
 import { clamp, lerp } from '../core/noise.ts';
+import { mode } from './mode.ts';
 
 /** The rules of the young sea scorpion's strike that need no graphics. Lengths are cm and times seconds; all of it is chosen for play. */
 /** How long it takes to throw the limbs wide open. */
@@ -27,7 +28,7 @@ export class Grip {
   /** `press` is true only in the moment the key goes down. */
   update(dt: number, press: boolean): void {
     if (this.end) return; this.clock += dt;
-    if (press && this.now) { this.clock = 0; if (--this.left <= 0) this.end = 'still'; } else if (this.clock > BUCK.close + BUCK.window + this.slack) this.end = 'slip';
+    if (press && this.now) { this.clock = 0; if (--this.left <= 0) this.end = 'still'; } else if (this.clock > BUCK.close + BUCK.window * mode.warn + this.slack) this.end = 'slip';
   }
 }
 

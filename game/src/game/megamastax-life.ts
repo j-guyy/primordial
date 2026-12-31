@@ -15,6 +15,7 @@ import { swimmer } from '../world/bodies.ts';
 import type { BayCompany, Hunter } from '../world/qujing.ts';
 import type { Dweller } from '../world/dwellers.ts';
 import { $ } from '../ui/hud.ts';
+import { mode } from './mode.ts';
 
 const FINS: Fins = { cruise: 78, dash: 78, turn: 2.3, climb: 42, keel: 8, ceiling: 190, dashTime: 9, rest: 1, bulk: { front: 46, back: 40, wide: 6.5, tall: 9 } };
 const GUESS = '<p class="proof"><b class="guess">Our guess</b></p>';
@@ -125,7 +126,7 @@ export class MegamastaxLife extends Chapter<BayCompany> {
     if (n > 1) sea.hud.toast(`<b>Swallowed ${NAMES[c.id]}</b> ${life.stage < 3 ? `Counts for ${n}.` : ''}`, 2.4); this.onSave();
   }
   private hunger(dt: number): void {
-    const { life, sea } = this; if (life.stage !== 2 || sea.calm) { life.energy = Math.max(life.energy, 0.7); return; } if (!this.hold) life.energy = Math.max(0, life.energy - dt / STARVE); if (life.energy < 0.3 && this.once('low')) sea.hud.tip('Your big body runs low. Take whatever is close now, even something small.', 5);
+    const { life, sea } = this; if (life.stage !== 2 || sea.calm) { life.energy = Math.max(life.energy, 0.7); return; } if (!this.hold) life.energy = Math.max(0, life.energy - (dt * mode.hunger) / STARVE); if (life.energy < 0.3 && this.once('low')) sea.hud.tip('Your big body runs low. Take whatever is close now, even something small.', 5);
     if (life.energy > 0) { this.empty = 0; return; } this.empty += dt; if (this.empty > 14) { life.die(); this.onSave(); this.after(() => { if (!life.alive) this.card('You have starved', `<p>A body this large needs a lot of food. Long chases that end in nothing cost more than they bring in.</p>${GUESS}`, 'Start again from your last size'); }, 1.6); }
   }
   private bigger(): void {
@@ -177,7 +178,7 @@ export class MegamastaxLife extends Chapter<BayCompany> {
   private show(dt: number, playing: boolean): void {
     const { life, player, sea: { hud } } = this, H = this.hold, K = this.lock, hid = life.stage === 0 && this.sea.community.covered(player.position) > 13, label = $('energy').firstChild!, text = H ? 'Grip' : K ? 'Strength' : life.stage === 2 ? 'Energy' : 'Teeth', value = H ? H.grip : K ? K.share / 2 + 0.5 : life.stage === 2 ? life.energy : this.teeth; if (label.nodeValue !== text) label.nodeValue = text;
     hud.text('stage', `${life.now.name}, ${life.length.toFixed(0)} cm`); hud.bar('growth', life.adult ? life.goal : clamp(life.food / life.now.food)); hud.flag('growbar', 'ready', false); hud.flag('energy', 'show', playing && !life.adult && (!!H || !!K || life.stage === 2 || this.teeth < 0.98)); hud.flag('energy', 'low', value < 0.3); hud.bar('fuel', value); hud.flag('moult', 'show', playing && life.alive);
-    const pulls = (H ?? K)?.rhythm.phase === 'surge'; hud.text('state', pulls ? 'Give way!' : H ? `Swallowing: ${Math.round(H.down * 100)}%` : K ? 'Jaws locked' : this.empty > 0 ? `Starving: ${Math.ceil(14 - this.empty)} s` : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * 45)} s` : hid ? 'Hidden' : life.adult ? life.task : life.stage === 3 ? `Rivals beaten: ${life.food} of ${life.now.food}` : `Food ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', pulls || this.empty > 0 || (life.wound > 0 && !H && !K)); hud.flag('state', 'good', (!!H || !!K) && !pulls || (hid && life.wound <= 0)); hud.flag('effort', 'show', false); if (!playing) return; if (pulls && (life.eaten < 14 || K)) hud.tip(`<b>It pulls!</b> Let go of ${key('F', this.buttons.action)}.`, 0.25); hud.tip(this.advice() || (hud.danger > 0.3 || H || K ? '' : this.lesson.update(dt, life.stage, false))); hud.update(dt);
+    const pulls = (H ?? K)?.rhythm.phase === 'surge'; hud.text('state', pulls ? 'Give way!' : H ? `Swallowing: ${Math.round(H.down * 100)}%` : K ? 'Jaws locked' : this.empty > 0 ? `Starving: ${Math.ceil(14 - this.empty)} s` : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * life.woundTime)} s` : hid ? 'Hidden' : life.adult ? life.task : life.stage === 3 ? `Rivals beaten: ${life.food} of ${life.now.food}` : `Food ${life.food} of ${life.now.food}`); hud.flag('state', 'bad', pulls || this.empty > 0 || (life.wound > 0 && !H && !K)); hud.flag('state', 'good', (!!H || !!K) && !pulls || (hid && life.wound <= 0)); hud.flag('effort', 'show', false); if (!playing) return; if (pulls && (life.eaten < 14 || K)) hud.tip(`<b>It pulls!</b> Let go of ${key('F', this.buttons.action)}.`, 0.25); hud.tip(this.advice() || (hud.danger > 0.3 || H || K ? '' : this.lesson.update(dt, life.stage, false))); hud.update(dt);
   }
   override swept(dt: number, x: number, z: number, speed: number, time: number): void { super.swept(dt, x, z, speed, time); this.draw(); }
 }

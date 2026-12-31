@@ -8,7 +8,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch(), page = await b.newPage({ viewport: { width: 480, height: 270 } }), errors = [];
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(m.text()); });
-  await page.goto(`http://127.0.0.1:${srv.address().port}/?straight&quality=${process.argv[2] || 'low'}`); await page.waitForSelector('body.ready', { timeout: 40000 });
+  await page.goto(`http://127.0.0.1:${srv.address().port}/?mode=${process.env.MODE || 'medium'}&straight&quality=${process.argv[2] || 'low'}`); await page.waitForSelector('body.ready', { timeout: 40000 });
   await page.click('#start');
   const at = () => page.evaluate(() => [...window.primordial.animal.position.toArray(), window.primordial.animal.altitude, window.primordial.animal.digging]);
   // Software rendering is slow, so advance the game clock by hand while real keys are held down.

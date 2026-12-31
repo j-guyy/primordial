@@ -1,4 +1,5 @@
 import { clamp } from '../core/noise.ts';
+import { mode } from './mode.ts';
 
 /** Seconds it crouches before it springs, how long the leap takes, and how high its arm tips get, in its own lengths. All of it is a guess: a sea scorpion that swam could also push off. */
 export const CROUCH = 0.65, LEAP = 0.95, TOP = 1.4;
@@ -15,7 +16,7 @@ export class Spring {
   /** `h` is the height of the prey's arm tips. Moves `body` while it is in the air. Returns true at the moment it has its prey. */
   update(dt: number, after: boolean, body: { x: number; z: number }, prey: { x: number; z: number; h: number; length: number }, length: number): boolean {
     const dx = prey.x - body.x, dz = prey.z - body.z, d = Math.hypot(dx, dz); this.timer -= dt; this.rest -= dt;
-    if (this.state === 'none') { if (after && this.rest <= 0 && d < length * 0.75 && prey.h > length * 0.32 && prey.h < length * TOP) { this.state = 'crouch'; this.timer = CROUCH; } return false; }
+    if (this.state === 'none') { if (after && this.rest <= 0 && d < length * 0.75 && prey.h > length * 0.32 && prey.h < length * TOP) { this.state = 'crouch'; this.timer = CROUCH * mode.warn; } return false; }
     if (this.state === 'crouch') {
       if (!after) this.stop(); else if (this.timer <= 0) { this.state = 'up'; this.timer = LEAP; this.hit = false; this.top = clamp(prey.h - length * 0.3, length * 0.12, length * (TOP - 0.3)); const go = Math.max(0, Math.min(d - length * 0.3, length * 0.5)) / (d || 1); this.to = { x: dx * go, z: dz * go }; } return false;
     }

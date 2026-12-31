@@ -1,6 +1,7 @@
 import { clamp, damp, smooth } from '../core/noise.ts';
 import type { Stage } from './life.ts';
 import type { Hunting } from './stalker.ts';
+import { mode } from './mode.ts';
 
 /** The rules of the muddy delta at Chengjiang, free of graphics. Lengths are cm. The river lies towards -x and deeper water towards +x. */
 export const HAIKOUICHTHYS_STAGES: Stage[] = [{ name: 'Very young', length: 1, food: 7 }, { name: 'Young', length: 1.5, food: 11 }, { name: 'Nearly grown', length: 2, food: 13 }, { name: 'Adult', length: 2.5, food: 0 }];
@@ -64,7 +65,7 @@ export const STANDS = { fresh: 11, stale: 34 }, RECOVER = 7;
 export class Breath {
   level = 1; falling = false;
   /** `spared` is the share of the harm that is kept off, by being dug in. True at the moment it runs out. */
-  update(dt: number, fresh: number, stale: number, spared = 0): boolean { const loss = (fresh / STANDS.fresh + stale / STANDS.stale) * (1 - spared), was = this.level; this.falling = loss > BEARABLE / STANDS.fresh; this.level = clamp(this.level + (this.falling ? -loss : 1 / RECOVER) * dt); return was > 0 && this.level <= 0; }
+  update(dt: number, fresh: number, stale: number, spared = 0): boolean { const loss = (fresh / STANDS.fresh + stale / STANDS.stale) * (1 - spared) * mode.air, was = this.level; this.falling = loss > BEARABLE / STANDS.fresh; this.level = clamp(this.level + (this.falling ? -loss : 1 / RECOVER) * dt); return was > 0 && this.level <= 0; }
 }
 
 /** Mud that has been swept clean, in squares. A flood lays down new mud, and then there is food everywhere again. */
