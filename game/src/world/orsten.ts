@@ -37,7 +37,7 @@ export const ORSTEN_FLOOR: Floor = { size: 640, cells: 512, deep: 9, heap: 3, he
 
 /** How far the threads lean in a surge, and the way it runs. */
 export const lean = uniform(new THREE.Vector2());
-export type Spot = { x: number; z: number; size: number; yaw: number; tilt: number; sink: number };
+export type Spot = { x: number; z: number; size: number; yaw: number; tilt: number; sink: number; /** How it leans, on ground too steep to stand upright on. */ lean?: THREE.Quaternion };
 
 /** Things that always lie in the same place, of which only those near the eye are drawn. */
 export class Lying {
@@ -48,7 +48,7 @@ export class Lying {
   update(eye: THREE.Vector3, reach: number): void {
     if (Math.hypot(eye.x - this.last.x, eye.z - this.last.z) < this.every && Math.abs(reach - this.reach) < 60) return; this.last.copy(eye); this.reach = reach;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), most = this.mesh.instanceMatrix.count; let near = this.spots.filter((s) => Math.hypot(s.x - eye.x, s.z - eye.z) < reach + s.size); if (this.full = reach, near.length > most) near = near.sort((a, b) => Math.hypot(a.x - eye.x, a.z - eye.z) - Math.hypot(b.x - eye.x, b.z - eye.z)).slice(0, most), this.full = near.reduce((d, s) => Math.max(d, Math.hypot(s.x - eye.x, s.z - eye.z)), 0);
-    near.forEach((s, i) => { q.setFromEuler(e.set(s.tilt, s.yaw, s.tilt * 0.6, 'YXZ')); m.compose(new THREE.Vector3(s.x, this.terrain.height(s.x, s.z) - s.sink, s.z), q, new THREE.Vector3().setScalar(s.size)); this.mesh.setMatrixAt(i, m); this.mesh.geometry.attributes.grow?.setX(i, s.size); }); if (this.mesh.geometry.attributes.grow) this.mesh.geometry.attributes.grow.needsUpdate = true; this.mesh.count = near.length; this.mesh.instanceMatrix.needsUpdate = true;
+    near.forEach((s, i) => { q.setFromEuler(e.set(s.tilt, s.yaw, s.tilt * 0.6, 'YXZ')); if (s.lean) q.premultiply(s.lean); m.compose(new THREE.Vector3(s.x, this.terrain.height(s.x, s.z) - s.sink, s.z), q, new THREE.Vector3().setScalar(s.size)); this.mesh.setMatrixAt(i, m); this.mesh.geometry.attributes.grow?.setX(i, s.size); }); if (this.mesh.geometry.attributes.grow) this.mesh.geometry.attributes.grow.needsUpdate = true; this.mesh.count = near.length; this.mesh.instanceMatrix.needsUpdate = true;
   }
 }
 
