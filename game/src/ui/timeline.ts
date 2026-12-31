@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { Globe } from './globe.ts';
 import { $ } from './hud.ts';
 import { FOSSIL } from './record.ts';
-import { AGES, NAMED, HOME, OLDEST, ageAt, along, between, iceAt, nearest, placesIn, spoken, type Land } from '../data/ages.ts';
+import { AGES, NAMED, HOME, OLDEST, ageAt, along, between, iceAt, nearest, placesIn, spoken, yearAt, type Land } from '../data/ages.ts';
 import { PLACES } from '../data/places.ts';
 import { legAt, type Leg } from '../data/tours.ts';
 import type { Teller } from './teller.ts';
@@ -69,15 +69,17 @@ export class Timeline {
     await Promise.race([Promise.all([...new Set(legs.flatMap((l) => l.age.flatMap((t) => this.needed(t))))].map((t) => this.fetch(t)).concat(this.chart(), this.needed(first.age[0]).map((t) => this.make(t)))), new Promise((r) => setTimeout(r, 5000))]);
     this.turn.copy(this.aim()); this.set(); await this.globe.warm(); this.speed = 0; this.showing = true; document.body.classList.add('globe');
     const whole = await new Promise<boolean>((r) => { this.trip = { legs, time: 0, teller, done: () => r(true) }; teller.begin(() => r(false)); });
-    this.trip = null; teller.end(); this.globe.fall.value = 0; this.age = kept.age; this.want = kept.want; this.chosen = kept.chosen; this.showing = kept.showing; this.lean(); if (!kept.showing) document.body.classList.remove('globe'); else { this.settle(this.chosen || nearest(this.want)); this.turn.copy(this.aim()); this.set(); } return whole;
+    this.trip = null; teller.end(); this.globe.fall.value = this.globe.ring.value = 0; this.away = 1; this.age = kept.age; this.want = kept.want; this.chosen = kept.chosen; this.showing = kept.showing; this.lean(); if (!kept.showing) document.body.classList.remove('globe'); else { this.settle(this.chosen || nearest(this.want)); this.turn.copy(this.aim()); this.set(); } return whole;
   }
   private travel(dt: number): void {
     const t = this.trip!; t.time += dt; const here = legAt(t.legs, t.time); if (!here) { t.done(); return; }
     const [i, part] = here, l = t.legs[i], k = smooth(0.04, 0.96, part), mix = (p: [number, number]) => p[0] + (p[1] - p[0]) * k, before = t.legs.slice(0, i).reduce((s, x) => s + x.long, 0); this.age = this.want = mix(l.age); t.teller.tell(this.age, l.words, t.time - before);
     const [lat, lon] = l.over === 'home' ? [along(HOME, this.age)[0] * 0.6, along(HOME, this.age)[1] + 10] : l.over, s = 1 - Math.exp(-1.1 * dt); this.lat += (lat - this.lat) * s; this.lon += (((lon - this.lon) % 360 + 540) % 360 - 180) * s;
     this.turn.slerp(this.aim(), STEADY ? 1 : 1 - Math.exp(-3 * dt)); this.cover = damp(this.cover, 0.35, 1, dt); this.globe.sure.value = 0; this.globe.fall.value = l.fall ? mix(l.fall) : 0; this.globe.near.value = 0; this.stock();
+    const since = t.time - before; this.globe.ring.value = l.ring === undefined ? 0 : (STEADY ? (since > l.ring ? 1 : 0) : smooth(l.ring, l.ring + 6, since)); this.globe.haze.value = 1 - smooth(l.long - 1.6, l.long - 0.2, since); this.away = damp(this.away, l.ring === undefined ? 1 : innerWidth < innerHeight ? 2.05 : 1.75, 0.9, dt);
     this.set(); if (l.ice) this.globe.ice.value.setX(mix(l.ice));
   }
+  /** How many times further off the camera stands, to have room for the ring. */ private away = 1;
   private still = (() => { const t = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType); t.needsUpdate = true; return t; })();
   private stones: Record<string, number> = {};
   /** Lays a fossil on the line, above its place, for every life finished there. */
@@ -91,7 +93,7 @@ export class Timeline {
   /** Writes what this moment was like. */
   private tell(t: number): void {
     const a = ageAt(t), words = spoken(t); this.bar.value = String(Math.round(OLDEST - t)); this.bar.setAttribute('aria-valuetext', `${words}, ${a.name}`); this.bar.style.setProperty('--at', String(1 - t / OLDEST));
-    $('now').innerHTML = Math.round(t) === 0 ? '<b>Today</b>' : `<b>${Math.round(t)}</b> million years ago`; if (this.told === a.name) return; this.told = a.name;
+    $('now').innerHTML = Math.round(t) === 0 ? '<b>Today</b>' : `<b>${Math.round(t)}</b> million years ago${yearAt(t) && `<small>${yearAt(t)}</small>`}`; if (this.told === a.name) return; this.told = a.name;
     $('span').textContent = a.name; $('tale').textContent = a.tale; const here = placesIn(a);
     $('spots').innerHTML = here.length ? `<p>Choose where to go</p>${here.map(([id, p]) => `<button data-id="${id}"><b>${p.name}<em>${/what is now ([^.]+)/.exec(p.scene)?.[1] ?? ''}</em>${this.stones[id] ? `<i class="laid" title="Lives finished here: ${this.stones[id]}">${FOSSIL.repeat(this.stones[id])}</i>` : ''}</b><span>${p.scene}</span></button>`).join('')}`
       : `<p>There is nowhere to land here yet. You can visit:</p><div>${[...new Map(Object.values(PLACES).map((p): [string, number] => [ageAt(p.million).name, p.million]).reverse())].reverse().map(([name, at]) => `<button data-at="${at}">${name}</button>`).join('')}</div>`;
@@ -172,7 +174,7 @@ export class Timeline {
     if (pair) { const key = `${pair[0]} ${pair[1]}`; g.blend.value = pair[2]; if (key !== this.pair) { this.pair = key; g.map.value = this.sheets.get(pair[0]); g.later.value = this.sheets.get(pair[1]); g.drift.value = this.drift(pair[0], pair[1]) ?? this.still; } }
     g.ice.value.set(...iceAt(this.age)); g.cover.value = this.cover;
     const back = new THREE.Vector3(0, 0, 1).applyQuaternion(this.turn), up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.turn), x = this.axes, inside = (v: THREE.Vector3) => new THREE.Vector3(v.dot(new THREE.Vector3(...x.east)), v.dot(new THREE.Vector3(...x.up)), v.dot(new THREE.Vector3(...x.south)));
-    const height = camera(0, far, 0).height, at = inside(back).multiplyScalar(EARTH + height); at.y -= EARTH;
+    const height = (camera(0, far, 0).height + EARTH) * this.away - EARTH, at = inside(back).multiplyScalar(EARTH + height); at.y -= EARTH;
     // The light keeps its place beside the camera, where it will be when the way down begins.
     const p = PLACES[this.anchor], eye = camera(0, far, p.side).at, b = new THREE.Vector3(eye[0], eye[1] + EARTH, eye[2]).normalize(), r = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, -1), b).normalize(), u = new THREE.Vector3().crossVectors(b, r);
     this.sun.set(MORNING.dot(r), MORNING.dot(u), MORNING.dot(b)); g.sun.value.copy(inside(this.sun.clone().applyQuaternion(this.turn)));

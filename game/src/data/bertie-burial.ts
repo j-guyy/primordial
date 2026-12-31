@@ -23,6 +23,8 @@ export const BERTIE_NOTES: Note[] = [
   { text: 'It is a fossil of you, and it was never you. A fossil is not always a death. Of 655 specimens from this lagoon, only one was judged to be an animal that had died.', evidence: 'fossil', source: SKINS },
   { text: 'How to tell: empty skins are often split at the front, bent, or lie in rows that a current made. That so many lie together may mean that crowds came here to moult.', evidence: 'inferred', source: SKINS },
   { text: 'That a storm brought the mud that covered yours is our guess.', evidence: 'guess' },
+  { text: 'The first <i>Eurypterus</i> known to science was found near here in 1818, and was taken for a catfish. Seven years later James De Kay saw that it was an arthropod, and gave it its name.', evidence: 'fossil', source: ['Linda Hall Library', 'https://www.lindahall.org/about/news/scientist-of-the-day/james-ellsworth-de-kay/'] },
+  { text: 'Salty Silurian seas left thick beds of salt under New York. People still dig it up to melt the ice on winter roads, and pump it out as brine to make table salt.', evidence: 'fossil', source: ['State of New York', 'https://dec.ny.gov/sites/default/files/2026-08/salt26.pdf'] },
 ];
 export const BERTIE_REMAINS: Record<string, { name: string; note: Note }> = { eurypterus: { name: 'Eurypterus remipes', note: { text: 'Only a thin dark film is left, but it shows every ring of the body, both paddles, and the eyes.', evidence: 'fossil', source: SKINS } } };
 export const BERTIE_PLACE = 'The rock is a fine grey dolomite from Passage Gulf, near Utica in New York. <i>Eurypterus</i> is so common in rocks like this that it became the state fossil.';

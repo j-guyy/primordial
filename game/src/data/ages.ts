@@ -6,6 +6,9 @@
  * First land plants about 470 million years ago (spores), Pangaea from about 335 to 175: Wikipedia, "Timeline of plant evolution" and "Pangaea".
  * Ice of the Carboniferous and Permian about 360 to 260 million years ago, Antarctica from about 35: Earle, Physical Geology.
  *
+ * Oldest wildfires: charcoal about 430 million years old, from Wales and Poland (eurekalert.org/news-releases/955967).
+ * Days in a year: 400 to 420, counted in growth lines of fossils 350 to 520 million years old. The counts are rough (Williams 2000, Reviews of Geophysics 38, doi.org/10.1029/1999RG900016).
+ *
  * Our guesses: the colours, where it was green, and how far the ice reached. The ice of the late Ordovician is put in for its last few million years only.
  */
 import LANDS from './lands.json' with { type: 'json' };
@@ -17,7 +20,7 @@ export interface Age { name: string; from: number; to: number; color: string; ta
 export const AGES: Age[] = [
   { name: 'Cambrian', from: 538.8, to: 486.85, color: '#5f8a5a', tale: 'Most of the big groups of animals appear, and nearly all of them live in the sea. The land is bare rock and sand.' },
   { name: 'Ordovician', from: 486.85, to: 443.1, color: '#2f8f7f', tale: 'High, warm seas cover much of the continents and fill with shells. The first small plants reach the land. It ends in an ice age and a mass extinction.' },
-  { name: 'Silurian', from: 443.1, to: 419.62, color: '#7fae9f', tale: 'Life recovers in warm seas, and fish with jaws spread. On land, small plants with veins stand up along the water.' },
+  { name: 'Silurian', from: 443.1, to: 419.62, color: '#7fae9f', tale: 'Life recovers in warm seas, and fish with jaws spread. On land, small plants with veins stand up along the water. The oldest known traces of wildfire are from this time.' },
   { name: 'Devonian', from: 419.62, to: 358.86, color: '#b98a4a', tale: 'Fish of every kind fill the seas. The first forests grow, and animals with four legs appear.' },
   { name: 'Carboniferous', from: 358.86, to: 298.9, color: '#5d8f93', tale: 'Swamp forests grow that will become coal. The lands are joining into one, Pangaea, and ice spreads over the south.' },
   { name: 'Permian', from: 298.9, to: 251.902, color: '#b4573d', tale: 'Nearly all the land is one continent, Pangaea. It ends with the worst mass extinction known, which killed most kinds of animals in the sea.' },
@@ -30,6 +33,9 @@ export const AGES: Age[] = [
 ];
 export const ageAt = (t: number): Age => AGES.find((a) => t > a.to) ?? AGES[AGES.length - 1];
 export const spoken = (t: number): string => Math.round(t) === 0 ? 'Today' : `${Math.round(t)} million years ago`;
+
+/** How long a year was, for the times it has been counted for. */
+export const yearAt = (t: number): string => t >= 350 && t <= 520 ? 'Days were shorter: about 400 to 420 in a year' : '';
 
 /** Places that can be visited in this period, and the one nearest in time to a moment. */
 export const placesIn = (a: Age): [string, Place][] => Object.entries(PLACES).filter(([, p]) => p.million <= a.from && p.million > a.to);
