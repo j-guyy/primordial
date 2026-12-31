@@ -53,13 +53,16 @@ const FOLK: Species[] = [
   { id: 'aquilonifer', style: 'walk', length: [8.5, 9.8], count: 3, high: [0, 0], pace: 5, kick: 0, beat: 4, side: 0, lift: STAND.aquilonifer },
   { id: 'sollasina', style: 'walk', length: [12, 15], count: 3, high: [0, 0], pace: 2.6, kick: 0, beat: 6, side: 0, lift: STAND.sollasina },
   { id: 'tanazios', style: 'walk', length: [24, 30], count: 2, high: [0, 0], pace: 9, kick: 0, beat: 5, side: 0, lift: STAND.tanazios },
+  { id: 'platyceras', style: 'walk', length: [3.4, 5], count: 16, high: [0, 0], pace: 1.1, kick: 0, beat: 7, side: 0, lift: STAND.platyceras },
+  // Only there for those who hunt them.
+  { id: 'pauline2', style: 'zip', length: [8, 10.2], count: 9, high: [6, 22], pace: 5, kick: 17, beat: 1.7, side: 0 },
 ];
 const DIETS: Record<string, Diet> = {
   rhamphoverritor0: { lasts: 60, fills: 10, range: 40, wakes: 200, rests: 6 }, nymphatelina: { lasts: 70, fills: 14, range: 60, wakes: 220, rests: 8 }, offacolus: { lasts: 55, fills: 12, range: 40, wakes: 190, rests: 9 }, kenostrychus: { lasts: 80, fills: 18, range: 50, wakes: 230, rests: 10 },
-  aquilonifer: { lasts: 80, fills: 14, range: 60, wakes: 230, rests: 10 }, sollasina: { lasts: 90, fills: 22, range: 40, wakes: 260, rests: 10 }, tanazios: { lasts: 90, fills: 16, range: 90, wakes: 260, rests: 10 },
+  aquilonifer: { lasts: 80, fills: 14, range: 60, wakes: 230, rests: 10 }, sollasina: { lasts: 90, fills: 22, range: 40, wakes: 260, rests: 10 }, tanazios: { lasts: 90, fills: 16, range: 90, wakes: 260, rests: 10 }, platyceras: { lasts: 90, fills: 30, range: 26, wakes: 260, rests: 12 }, pauline2: { lasts: 70, fills: 14, range: 60, wakes: 220, rests: 8 },
 };
-const REEFFOLK: Folk = { species: FOLK, diets: DIETS, flock: herefordshireFlock, dim: () => 0.5 }, PAGE: Record<string, string> = { rhamphoverritor0: 'rhamphoverritor' };
-const BULKS: Record<string, Bulk> = { rhamphoverritor0: { front: 0.5, back: 0.4, wide: 0.14, tall: 0.2 }, nymphatelina: { front: 0.5, back: 0.5, wide: 0.2, tall: 0.26 }, offacolus: { front: 0.5, back: 0.45, wide: 0.24, tall: 0.18 }, kenostrychus: { front: 0.5, back: 0.5, wide: 0.13, tall: 0.05 }, aquilonifer: { front: 0.5, back: 0.5, wide: 0.24, tall: 0.12 }, sollasina: { front: 0.6, back: 0.6, wide: 0.6, tall: 0.3 }, tanazios: { front: 0.5, back: 0.5, wide: 0.17, tall: 0.07 } };
+const REEFFOLK: Folk = { species: FOLK, diets: DIETS, flock: herefordshireFlock, dim: () => 0.5 }, PAGE: Record<string, string> = { rhamphoverritor0: 'rhamphoverritor', pauline2: 'pauline' };
+const BULKS: Record<string, Bulk> = { rhamphoverritor0: { front: 0.5, back: 0.4, wide: 0.14, tall: 0.2 }, nymphatelina: { front: 0.5, back: 0.5, wide: 0.2, tall: 0.26 }, offacolus: { front: 0.5, back: 0.45, wide: 0.24, tall: 0.18 }, kenostrychus: { front: 0.5, back: 0.5, wide: 0.13, tall: 0.05 }, aquilonifer: { front: 0.5, back: 0.5, wide: 0.24, tall: 0.12 }, sollasina: { front: 0.6, back: 0.6, wide: 0.6, tall: 0.3 }, tanazios: { front: 0.5, back: 0.5, wide: 0.17, tall: 0.07 }, platyceras: { front: 0.5, back: 0.4, wide: 0.36, tall: 0.3 }, pauline2: { front: 0.5, back: 0.5, wide: 0.24, tall: 0.28 } };
 /** Whom the sea spider takes besides the player. Living ones suck soft animals dry; what this one ate is not known. */
 const MENU = ['rhamphoverritor0', 'nymphatelina', 'offacolus', 'kenostrychus'];
 
@@ -73,6 +76,7 @@ const EATEN = 5, PREY = 3; export const GOLD = 2;
 export class ReefCompany implements Company {
   readonly root = new THREE.Group(); readonly small: Dwellers; readonly stir = new Stir(24); readonly hunter = new Hanger(); readonly crumbs: Crumb[] = []; readonly dead: Dead[] = []; readonly sparks: Sparks; readonly news: Told[] = []; readonly drift: { x: number; y: number; z: number; yaw: number; length: number }[] = [];
   /** The player as the hunter may find it, and what it feeds on now: crumbs, larvae or dead worms. */ me: Game | null = null; eats = 0; scale = 1; /** How bright the lens sees the player's own surroundings. */ dim = 1; lens = new THREE.Vector3();
+  /** Whether seed shrimps of the kind of Pauline are about, for whoever is not one. */ paulines = false; /** Those that have gone dark, and for how long yet. */ readonly hush = new Map<any, number>(); /** Others that the life being played has brought along. */ guests: () => Iterable<Local> = () => [];
   /** Few triangles and few sparks. */ readonly low: boolean; readonly reef: Reef; private ground: Terrain; private art: Flock; private worms: Flock; private colony: Flock; private flakes: THREE.InstancedMesh; private clock = 0; private held: { t: any; left: number } | null = null; private at = new THREE.Vector3(); private rate: number; private leftover = 0;
   constructor(terrain: Terrain, solids: Solids, reef: Reef, low: boolean) {
     this.ground = terrain; this.reef = reef; this.low = low; this.rate = low ? 0.55 : 1; this.small = new Dwellers(terrain, solids, low ? 0.42 : 1, low ? 0.75 : 1, rng(430), REEFFOLK); this.root.add(this.small.root); this.sparks = new Sparks(low ? 900 : 2200); this.root.add(this.sparks.mesh);
@@ -89,7 +93,7 @@ export class ReefCompany implements Company {
   /** The height at which long legs clear what stands here. */
   readonly over = (x: number, z: number): number => { let h = this.floor(x, z); for (const c of this.reef.colonies) { const d = Math.hypot(c.x - x, c.z - z) - c.r; if (d < 7) h = Math.max(h, lerp(bed(c.x, c.z) + c.h * 0.9, h, clamp(d / 7))); } return h; };
   sheltered(p: { x: number; y: number; z: number }): number { return among(this.reef, p, this.floor(p.x, p.z)); }
-  *all(): Generator<Local> { for (const t of this.small.locals()) yield PAGE[t.id] ? { ...t, id: PAGE[t.id] } : t; const h = this.hunter; if (h.glow > 0.3) yield { id: 'haliestes', x: h.x, y: h.y, z: h.z, length: h.length }; for (const g of this.drift) yield { id: 'graptolite', x: g.x, y: g.y, z: g.z, length: g.length }; }
+  *all(): Generator<Local> { for (const t of this.small.locals()) yield PAGE[t.id] ? { ...t, id: PAGE[t.id] } : t; const h = this.hunter; if (h.glow > 0.3) yield { id: 'haliestes', x: h.x, y: h.y, z: h.z, length: h.length }; for (const g of this.drift) yield { id: 'graptolite', x: g.x, y: g.y, z: g.z, length: g.length }; yield* this.guests(); }
   stinging() { return null; }
   *outlines(): Generator<Body> {
     for (const t of this.small.list) if (!away(t)) yield wanderer(t, BULKS[t.id], { floor: FOLK[t.kind].style === 'walk' }); const h = this.hunter, L = h.length;
@@ -122,15 +126,22 @@ export class ReefCompany implements Company {
   /** The nearest crumb. */
   crumb(p: { x: number; y: number; z: number }, reach = 1e9): Crumb | null { let best: Crumb | null = null, d = reach; for (const c of this.crumbs) { if (!c.here) continue; const k = Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z); if (k < d) { d = k; best = c; } } return best; }
   take(c: Crumb): void { c.here = false; c.wait = 38 + Math.random() * 25; for (let i = 0; i < 6; i++) this.sparks.add(c.x, c.y, c.z, (Math.random() - 0.5) * 6, Math.random() * 4, (Math.random() - 0.5) * 6, 0.4, GOLD, 1, 0.9); }
+  /** Whether a place lies in a gap between corals that is too tight for a long shell. */
+  wedged(p: { x: number; y: number; z: number }, wide: number): boolean { const ways: number[] = []; for (const c of this.reef.colonies) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d - c.r < wide && p.y < bed(c.x, c.z) + c.h * 0.95) ways.push(Math.atan2(c.x - p.x, c.z - p.z)); } return ways.some((a) => ways.some((b) => Math.cos(a - b) < -0.25)); }
+  /** The nearest such gap. */
+  gap(p: { x: number; z: number }): { x: number; y: number; z: number } | null { if (!this.gaps.length) { const L = this.reef.colonies; for (let i = 0; i < L.length; i++) for (let k = 0; k < i; k++) { const a = L[i], b = L[k], d = Math.hypot(a.x - b.x, a.z - b.z), g = d - a.r - b.r; if (g < 7 || g > 17 || Math.min(a.h, b.h) < 11) continue; const t = (a.r + g / 2) / d, x = lerp(a.x, b.x, t), z = lerp(a.z, b.z, t); this.gaps.push({ x, y: bed(x, z) + 6, z }); } } let best = null, d = 1e9; for (const g of this.gaps) { const k = Math.hypot(g.x - p.x, g.z - p.z); if (k < d) { d = k; best = g; } } return best; } private gaps: { x: number; y: number; z: number }[] = [];
+  /** How far a straight line at this height runs before coral stops it. */
+  readonly clearTo = (x: number, y: number, z: number, yaw: number, far: number): number => { const s = Math.sin(yaw), c = Math.cos(yaw); let best = far; for (const k of this.reef.colonies) { if (y > bed(k.x, k.z) + k.h) continue; const on = (k.x - x) * s + (k.z - z) * c, off = Math.abs((k.x - x) * c - (k.z - z) * s); if (off < k.r * 0.9 && on > -k.r * 0.5) best = Math.min(best, Math.max(0, on - Math.sqrt(k.r * k.r - off * off))); } if (this.floor(x + s * far, z + c * far) > y) best = 0; return best; };
   worm(p: { x: number; z: number }): Dead | null { let best: Dead | null = null, d = 1e9; for (const w of this.dead) { if (w.left <= 0) continue; const k = Math.hypot(w.x - p.x, w.z - p.z); if (k < d) { d = k; best = w; } } return best; }
 
   update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void {
     this.clock += dt; this.at.copy(me); const h = this.hunter, L = h.length;
     for (const [t, left] of this.dazed) { if (left <= dt || t.gone > 0) this.dazed.delete(t); else { this.dazed.set(t, left - dt); t.speed *= Math.exp(-6 * dt); t.timer = Math.max(t.timer, 0.2); t.stroke = 4.7; } }
+    for (const [t, left] of this.hush) if (left <= dt || t.gone > 0) this.hush.delete(t); else this.hush.set(t, left - dt); if (!this.paulines) for (const t of this.small.list) if (t.id === 'pauline2') t.gone = 9;
     this.small.update(dt, me, [...dangers, { x: h.x, y: h.y, z: h.z, speed: h.speed, reach: h.after ? L * 1.6 : L }], near, far, edge);
     // Whoever moves shines, each in its own way.
     for (const t of this.small.list) {
-      if (t.gone > 0 || t.held) continue; const d = Math.hypot(t.x - me.x, t.z - me.z); if (d > far) continue; const go = clamp(t.speed / (t.id === 'rhamphoverritor0' ? 9 : 11)), larva = t.id === 'rhamphoverritor0', hue = larva && this.eats === 1 ? PREY : 0; if (go < 0.1) continue;
+      if (t.gone > 0 || t.held || this.hush.has(t)) continue; const d = Math.hypot(t.x - me.x, t.z - me.z); if (d > far) continue; const go = clamp(t.speed / (t.id === 'rhamphoverritor0' ? 9 : 11)), larva = t.id === 'rhamphoverritor0', hue = larva && this.eats === 1 ? PREY : 0; if (go < 0.1) continue;
       const big = t.length > 10; this.trail(dt, t, t.length * (big ? 0.3 : 0.2), (larva ? 13 : t.id === 'sollasina' ? 11 : 7) * go * (t.fear > 0 ? 2.4 : 1), hue, 0.75, 0.2 + t.length * 0.016, larva ? 2.8 : big ? 3.4 : 1.8);
       if (d < 150 && go > 0.3) this.stir.add(t.x, t.y, t.z, (big ? 0.3 : 0.26) * go * (t.fear > 0 ? 1.9 : 1), 5 + t.length * 0.45, t, hue);
     }

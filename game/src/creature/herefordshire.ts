@@ -1,6 +1,7 @@
 import { clamp, lerp, smooth } from '../core/noise.ts';
+import { treptoceras } from './treptoceras.ts';
 import { add, banded, bump, cut, EYE, joints, knee, line, mix3, point, STAND, TAU, valves, X, Y, Z } from './herefordshire-parts.ts';
-import { bdellacoma, carimersa, dalmanites, emo, protaster, punk, rhamphoverritorLarva, rhamphoverritorSettled, thanahita, xylokorys } from './herefordshire-rare.ts';
+import { bdellacoma, carimersa, dalmanites, emo, platyceras, protaster, punk, rhamphoverritorLarva, rhamphoverritorSettled, thanahita, xylokorys } from './herefordshire-rare.ts';
 import { both, Flock, Kit, type Habit, type P3, type Part } from './kit.ts';
 
 /**
@@ -263,7 +264,7 @@ const MAKE: Record<string, { build: (k: Kit) => Kit; habit: Habit; /** Its sides
   sollasina: { build: sollasina, habit: { gait: 'walk', roughness: 0.55, coat: 0.3, crawl: 0.5, tuck: 0.4 } },
   offacolus: { build: offacolus, habit: { gait: 'walk', roughness: 0.34, coat: 0.7 } }, tanazios: { build: tanazios, habit: { gait: 'walk', wave: 5, roughness: 0.34, coat: 0.7 } }, kenostrychus: { build: kenostrychus, habit: { gait: 'walk', wave: 8, roughness: 0.3, coat: 0.9, grain: 0.4 } },
   graptolite: { build: monograptid, habit: { roughness: 0.4, coat: 0.6 } }, carduispongia: { build: carduispongia, habit: { roughness: 0.7, coat: 0.2 } },
-  carimersa: { build: carimersa, habit: { roughness: 0.32, coat: 0.8 } }, xylokorys: { build: xylokorys, habit: { gait: 'walk', roughness: 0.4, coat: 0.6 } },
+  carimersa: { build: (k) => carimersa(k), habit: { roughness: 0.32, coat: 0.8 } }, carimersa1: { build: (k) => carimersa(k, true), habit: { roughness: 0.32, coat: 0.8 } }, platyceras: { build: platyceras, habit: { gait: 'walk', roughness: 0.4, coat: 0.6 } }, nautiloid: { build: (k) => treptoceras(k, true), habit: { roughness: 0.55, coat: 0.25 } }, xylokorys: { build: xylokorys, habit: { gait: 'walk', roughness: 0.4, coat: 0.6 } },
   rhamphoverritor0: { build: rhamphoverritorLarva, habit: { roughness: 0.24, coat: 1, grain: 0.35, clear: true, tuck: 1 }, glassy: true }, rhamphoverritor1: { build: rhamphoverritorSettled, habit: { roughness: 0.6, coat: 0.3, tuck: 0.75 } },
   thanahita: { build: thanahita, habit: { gait: 'walk', wave: 5, roughness: 0.36, coat: 0.8, grain: 0.5 } }, punk: { build: punk, habit: { gait: 'walk', wave: 9, roughness: 0.34, coat: 0.9, grain: 0.5 } }, emo: { build: emo, habit: { gait: 'walk', wave: 7, roughness: 0.34, coat: 0.9, grain: 0.5 } },
   dalmanites: { build: dalmanites, habit: { gait: 'walk', roughness: 0.4, coat: 0.6 } }, bdellacoma: { build: bdellacoma, habit: { gait: 'walk', crawl: true, roughness: 0.6, coat: 0.3 } }, protaster: { build: protaster, habit: { gait: 'walk', crawl: 0.2, roughness: 0.55, coat: 0.3 } },

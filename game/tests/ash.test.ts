@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AGE, dateText, epoch, EPOCHS, GRIND, GRINDING, NOTES, PAULINE_TRUTH } from '../src/data/herefordshire-burial.ts';
+import { AGE, dateText, epoch, EPOCHS, GRIND, BURIALS, CARIMERSA_TRUTH, GRINDING, NOTES, PAULINE_TRUTH } from '../src/data/herefordshire-burial.ts';
 import { REEF_ANIMALS } from '../src/data/herefordshire-reef.ts';
 
 test('the years under the ash run from the first days to 1990', () => {
@@ -12,4 +12,8 @@ test('what was real of Pauline: evidence has a source, and the light is called a
   for (const kind of ['fossil', 'inferred', 'guess']) assert.ok(PAULINE_TRUTH.some((l) => l.evidence === kind)); assert.ok(PAULINE_TRUTH.some((l) => l.about === 'pauline')); assert.ok(PAULINE_TRUTH.some((l) => l.evidence === 'guess' && /^The light/.test(l.text)));
   for (const l of [...PAULINE_TRUTH, ...NOTES]) { if (l.evidence !== 'guess') assert.match(l.source?.[1] ?? '', /^https:/, l.text); assert.doesNotMatch(l.text, /—|undefined/); }
   for (const l of PAULINE_TRUTH) if (l.about) assert.ok(REEF_ANIMALS.some((c) => c.id === l.about), l.about);
+});
+test('every animal that can be played in the reef has its own last screens', () => {
+  assert.deepEqual(Object.keys(BURIALS), ['pauline', 'carimersa']); for (const kind of ['fossil', 'inferred', 'guess']) assert.ok(CARIMERSA_TRUTH.some((l) => l.evidence === kind));
+  for (const [id, b] of Object.entries(BURIALS)) { assert.ok(b.truth.some((l) => l.about === id)); assert.ok(b.remains.note.source); assert.match(b.grinding[1][1], id === 'pauline' ? /500/ : /1,000/); for (const l of [...b.truth, ...b.notes]) { if (l.evidence !== 'guess') assert.match(l.source?.[1] ?? '', /^https:/, l.text); assert.doesNotMatch(l.text, /—|undefined/); if ('about' in l && l.about) assert.ok(REEF_ANIMALS.some((c) => c.id === l.about), String(l.about)); } }
 });

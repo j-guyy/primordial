@@ -4,7 +4,7 @@ import type { Truth } from './qujing-burial.ts';
 
 /** What the ash of Herefordshire does to an animal, how it was found, and what was real of the life. No graphics here. */
 type Source = [string, string];
-const PAPER: Source = ['Siveter and others, 2013', 'https://doi.org/10.1098/rspb.2012.2664'], TOLD: Source = ['The finders, in American Scientist', 'https://www.americanscientist.org/article/how-herman-hollerith-counted-america-and-the-world'], WHIPS: Source = ['Siveter and others, 2017', 'https://doi.org/10.1098/rspb.2017.0279'], LIGHT: Source = ['Ellis, Goodheart and others, 2023', 'https://doi.org/10.1093/sysbio/syac057'], OTHER: Source = ['Siveter and others, 2024', 'https://doi.org/10.1098/rsbl.2024.0097'];
+const PAPER: Source = ['Siveter and others, 2013', 'https://doi.org/10.1098/rspb.2012.2664'], TOLD: Source = ['The finders, in American Scientist', 'https://www.americanscientist.org/article/how-herman-hollerith-counted-america-and-the-world'], WHIPS: Source = ['Siveter and others, 2017', 'https://doi.org/10.1098/rspb.2017.0279'], LIGHT: Source = ['Ellis, Goodheart and others, 2023', 'https://doi.org/10.1093/sysbio/syac057'], HUNTER: Source = ['Briggs and others, 2023', 'https://doi.org/10.1098/rsos.230661'], SNAIL: Source = ['Sutton and others, 2006', 'https://doi.org/10.1098/rspb.2005.3403'], LISTED: Source = ['Wikipedia, Coalbrookdale Formation', 'https://en.wikipedia.org/wiki/Coalbrookdale_Formation'], OTHER: Source = ['Siveter and others, 2024', 'https://doi.org/10.1098/rsbl.2024.0097'];
 /** How long the ash falls, how long the years last, and how long the grinding takes, in seconds. */
 export const FALL = 11, YEARS = 21, GRIND = 13;
 /** Years ago. The rock is given as about 430 million years old in the newer papers, and as 425 million in older ones. */
@@ -21,7 +21,8 @@ export const EPOCHS: [number, string][] = [
 export const epoch = (part: number): string => EPOCHS.filter(([at]) => at <= part).pop()![1];
 export const dateText = (part: number): string => (part >= 0.84 ? '1990' : part < 0.17 ? 'The first days' : `${Math.max(1, Math.round(AGE * (1 - smooth(0.4, 0.86, clamp(part)))))} million years ago`);
 /** Said while the stone is ground away, by the second at which it appears. */
-export const GRINDING: [number, string][] = [[0, '<b>One of these stones is yours</b> Ordinary X-rays cannot tell the crystal from the rock. So the stone is ground away, a fiftieth of a millimetre at a time.'], [6.6, '<b>A photograph of every layer</b> For an animal of your size, that makes about 500 of them.'], [GRIND - 1.2, '<b>The stone is dust now</b> Only the pictures are left. Stacked up, they make you whole again.'], [GRIND + 4.2, '']];
+const grinding = (step: string, layers: string): [number, string][] => [[0, `<b>One of these stones is yours</b> Ordinary X-rays cannot tell the crystal from the rock. So the stone is ground away, ${step} of a millimetre at a time.`], [6.6, `<b>A photograph of every layer</b> For an animal of your size, that makes about ${layers} of them.`], [GRIND - 1.2, '<b>The stone is dust now</b> Only the pictures are left. Stacked up, they make you whole again.'], [GRIND + 4.2, '']];
+export const GRINDING = grinding('a fiftieth', '500');
 
 export const REMAINS = { name: 'Pauline avibella', note: { text: 'Only two have been found, 6.4 and 10.2 mm long. Shell, limbs, gills, eyes and gut were all kept.', evidence: 'fossil', source: PAPER } as Note };
 export const NOTES: Note[] = [
@@ -30,7 +31,7 @@ export const NOTES: Note[] = [
   { text: 'Whether the ash fell on living animals, or a current along the sea floor brought it later, is not certain. The game shows a cloud of it.', evidence: 'inferred', source: TOLD },
   { text: 'That every grain left a thread of light as it fell is our guess.', evidence: 'guess' },
 ];
-export const PLACE = 'The stones, from the size of a cherry to that of a grapefruit, lie in soft, cream-coloured ash in Herefordshire, near the border of Wales. <i>Pauline</i> was named by David Siveter for his late wife.';
+export const PLACE = 'The stones, from the size of a cherry to that of a grapefruit, lie in soft, cream-coloured ash in Herefordshire, near the border of Wales.';
 export const PLACE_SOURCE = TOLD;
 
 export const PAULINE_FADES = 'Nearly all of your body is known, so it stays. What goes is your colour, and the light.';
@@ -51,3 +52,27 @@ export const PAULINE_TRUTH: Truth[] = [
   { text: 'Five kinds of seed shrimp from this ash belong to your group. A sixth, described in 2024, comes from another one.', evidence: 'fossil', source: OTHER },
   ...REEF_TRUTH,
 ];
+
+export const CARIMERSA_TRUTH: Truth[] = [
+  { text: 'Your eyes on their stalks, your two feelers that split in three, your flat limbs with toothed bases, and your raised tail end with its long spine.', evidence: 'fossil', source: HUNTER, about: 'carimersa' },
+  { text: 'Your full size, about 30 mm without the spine. It is the length of the only fossil.', evidence: 'fossil', source: HUNTER },
+  { text: 'How long your spine was. Its end lay outside the stone and was lost, so we drew the rest.', evidence: 'guess' },
+  { text: 'What you ate. A cluster of radiolarians and two small snails lay between your limbs, which is unlikely to be chance. Your toothed limbs could have crushed them.', evidence: 'inferred', source: HUNTER },
+  { text: 'That you swam, on and above the sea floor. Your flat limbs point to it.', evidence: 'inferred', source: HUNTER },
+  { text: 'That you hunted seed shrimps and <i>Offacolus</i>, glided in the dark, and struck at what your feelers touched. The feelers were probably for sensing, but nothing shows how you hunted.', evidence: 'guess', about: 'offacolus' },
+  { text: 'The light. No fossil shows that anything in this sea shone, and the only study of when seed shrimps began to shine puts it long after you.', evidence: 'guess', source: LIGHT },
+  { text: 'The snail. One was found here with its soft body in stone. Others of its family lived on sea lilies, and we let it crawl on the mud.', evidence: 'inferred', source: SNAIL, about: 'platyceras' },
+  { text: 'The long, dark shell. Relatives of <i>Nautilus</i> are listed from this ash, but none has been described. Its shape, its size, its shining eyes and how it hunts are made up.', evidence: 'guess', source: LISTED, about: 'nautiloid' },
+  { text: 'The cloud of falling lights, and that others of your kind came to it. Your smaller sizes and your colours too.', evidence: 'guess' },
+  ...REEF_TRUTH,
+];
+/** What the last screens say of each animal that can be played, which model is cut into slices, and how. */
+export interface Burial { model: string; remains: { name: string; note: Note }; notes: Note[]; place: string; from: Source; fades: string; truth: Truth[]; grinding: [number, string][] }
+export const BURIALS: Record<string, Burial> = {
+  pauline: { model: 'pauline2', remains: REMAINS, notes: NOTES, place: `${PLACE} <i>Pauline</i> was named by David Siveter for his late wife.`, from: PLACE_SOURCE, fades: PAULINE_FADES, truth: PAULINE_TRUTH, grinding: GRINDING },
+  carimersa: {
+    model: 'carimersa1', remains: { name: 'Carimersa neptuni', note: { text: 'Only one has been found. The end of its tail spine lay outside the stone, and is lost.', evidence: 'fossil', source: HUNTER } },
+    notes: [{ text: 'Between its limbs lay a cluster of radiolarians and two small snails. It is the first find from this ash that ties a hunter to what it ate. Look for them under your model.', evidence: 'fossil', source: HUNTER }, ...NOTES], place: PLACE, from: PLACE_SOURCE,
+    fades: 'Nearly all of your body is known, and so are the shells between your limbs. What goes is your colour, and the light.', truth: CARIMERSA_TRUTH, grinding: grinding('a thirtieth', '1,000'),
+  },
+};
