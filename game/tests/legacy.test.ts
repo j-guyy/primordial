@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { rng } from '../src/core/noise.ts';
 import { LEGACIES, legacyLine } from '../src/data/legacies.ts';
 import { Life } from '../src/game/life.ts';
-import { Duel, glide, stroke, HITS, HOLLOWS, MOULTS, Moulting, Rolling, NESTS, Nesting, Schooling, type Legacy, type Me, type News, type Sea } from '../src/game/legacy.ts';
+import { Duel, glide, stroke, HITS, HOLLOWS, MOULTS, Moulting, Rolling, NESTS, RESTS, Upstream, Nesting, Schooling, type Legacy, type Me, type News, type Sea } from '../src/game/legacy.ts';
 
 const water = (seed: number, calm = false, rock = false): Sea => ({ height: () => 0, free: (x, z, r) => !rock || Math.hypot(((x + 1050) % 60) - 30, ((z + 1050) % 60) - 30) > 4 + r, edge: 600, calm, rand: rng(seed) });
 /** Plays it with a player who goes where `where` says, at a cruise. */
@@ -31,7 +31,7 @@ test('a slow layer is not kept busy by thieves', () => {
 test('eggs that nobody guards are dug up, and can be laid again', () => {
   const sea = water(3), me = start(8), q = new Nesting(sea, 5, me, 14), { news } = play(q, me, sea, 5, (n) => (n.mark?.label === 'Egg thief' ? null : n.mark), 200); assert.ok(news.includes('robbed')); assert.ok(news.filter((n) => n === 'laid').length > 1);
 });
-for (const [name, length, pace, hunter] of [['Pikaia', 5.5, 4.4, 12], ['Haikouichthys', 2.5, 17, 9]] as const) test(`${name} can gather a school and watch over it`, () => {
+for (const [name, length, pace, hunter] of [['Pikaia', 5.5, 4.4, 12]] as const) test(`${name} can gather a school and watch over it`, () => {
   for (let seed = 1; seed < 9; seed++) { const sea = water(seed, false, seed % 2 === 0), me = start(length), q = new Schooling(sea, pace, me, hunter, [0.7, 1], length * 0.5), { time, news } = play(q, me, sea, pace, follow); assert.ok(q.done, `seed ${seed}: ${q.task}`); assert.ok(q.joined.length >= 6, `${q.joined.length}`); assert.ok(news.includes('saved')); assert.ok(time > 40 && time < 300, `${time}`); }
 });
 test('a school that nobody watches loses some of its own', () => {
@@ -53,6 +53,16 @@ for (const [who, late] of [['a quick player', 0.2], ['a slow player', 0.8]] as c
 });
 test('neither staying shut, nor walking, nor holding on is enough to get through the storm', () => {
   for (const k of ['shut', 'walk', 'dig'] as const) { const sea = water(2); (sea as { edge: number }).edge = 1300; const me = start(100), q = new Rolling(sea, 42, me, [0.3, 0.8]); play(q, me, sea, 42, roller(0.2, () => k), 240); assert.ok(!q.done, `${k}: ${q.task}`); }
+});
+/** Goes when the water eases and rests behind the sponges, with bursts that need calm water to come back. */
+const climber = (late: number, how: 'wait' | 'walk' | 'burst' = 'wait') => { const seen: { at: number; strong: boolean }[] = []; let t = 0, breath = 1; return (q: Legacy, me: Me) => {
+  const u = q as Upstream; t += 1 / 30; seen.push({ at: t, strong: u.strong }); while (seen.length > 1 && seen[1].at <= t - late) seen.shift(); me.y = 3; if (u.lee) breath = Math.min(1, breath + 1 / 30 / 2.2); if (how === 'wait' && u.lee && seen[0].strong) return null;
+  if (how !== 'walk' && breath > 0.02 && !u.lee) { breath -= 1 / 30 / 1.6; me.x += Math.sin(u.way) * 37 / 30; me.z += Math.cos(u.way) * 37 / 30; } return u.mark; }; };
+for (const [who, late] of [['a quick player', 0.2], ['a slow player', 0.8]] as const) test(`Haikouichthys can swim up the current, played by ${who}`, () => {
+  for (let seed = 1; seed < 9; seed++) { const sea = water(seed, false, seed % 2 === 0), me = start(2.5), q = new Upstream(sea, 17, me, -1.57), { time } = play(q, me, sea, 17, climber(late)); assert.ok(q.done, `seed ${seed}: ${q.task}`); assert.ok(time > 35 && time < 220, `${time}`); }
+});
+test('swimming on without a rest does not get it up the current', () => {
+  for (const how of ['walk', 'burst'] as const) { const sea = water(2), me = start(2.5), q = new Upstream(sea, 17, me, -1.57); play(q, me, sea, 17, climber(0.2, how), 200); assert.ok(!q.done, `${how}: ${q.task}`); } assert.ok(RESTS > 5);
 });
 test('it takes the right moment to get out of a skin, and stillness to get away', () => {
   const sea = water(2), a = start(17); let q = new Moulting(sea, 28, a, 15); const m = moulter(0.2); play(q, a, sea, 28, (g, me) => { const to = m(g, me); me.hold = true; return to; }, 120); assert.equal(q.moults, 0);
