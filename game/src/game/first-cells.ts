@@ -86,7 +86,7 @@ export class FirstCells {
   get task(): { text: string; part: number; count: string; ready: boolean } {
     const m = this.me, n = `${this.splits} of ${SPLITS[this.step]}`;
     if (this.step === 0) { const ready = m.skin >= THREAD; return { text: ready ? 'You are a long thread now. Let the fast water tear you in two.' : 'Touch the golden drops of fat to grow.', part: clamp(m.skin / THREAD), count: `Divided ${n}`, ready }; }
-    if (this.step === 1) { const ready = m.skin >= THREAD && m.chains >= CHAINS; return { text: m.chains < CHAINS ? `Catch the coloured chains: ${m.chains} of ${CHAINS}.` : ready ? 'Now the fast water. Each half keeps a copy of the chains.' : 'Press against bubbles with fewer chains, and take their fat.', part: m.chains < CHAINS ? m.chains / CHAINS : clamp(m.skin / THREAD), count: `Divided ${n}`, ready }; }
+    if (this.step === 1) { const ready = m.skin >= THREAD && m.chains >= CHAINS; return { text: m.chains < CHAINS ? `Catch the coloured chains: ${m.chains} of ${CHAINS}.` : ready ? 'Now the fast water. Each half keeps a copy of the chains.' : 'Press against golden bubbles and take their fat. Keep off red ones: they have more chains.', part: m.chains < CHAINS ? m.chains / CHAINS : clamp(m.skin / THREAD), count: `Divided ${n}`, ready }; }
     const ready = !this.free && m.fuel >= 1; return { text: this.free ? 'The way up is open. Leave the vent.' : ready ? 'You are full. Divide!' : 'Stay in the glow where hydrogen seeps in. Keep off the spiky viruses.', part: this.free ? 1 : clamp(m.fuel), count: this.free ? 'A living line' : `Divided ${n}`, ready };
   }
   /** The nearest thing worth going to. */

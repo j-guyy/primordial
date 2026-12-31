@@ -2,7 +2,7 @@ import type * as THREE from 'three/webgpu';
 import type { Sound } from '../core/audio.ts';
 import type { Quality } from '../core/view.ts';
 import { smooth } from '../core/noise.ts';
-import { FILM, FILM_WORDS, REAL, said, STEPS, yearAt, YEARS, YEARS_WORDS } from '../data/origins.ts';
+import { FILM, FILM_WORDS, FIRST, REAL, said, STEPS, yearAt, YEARS, YEARS_WORDS } from '../data/origins.ts';
 import { FirstCells, type Happening } from '../game/first-cells.ts';
 import { CellView } from './cells.ts';
 import { Genesis } from './genesis.ts';
@@ -21,7 +21,7 @@ export class Origins {
 
   /** Makes everything ready, then plays, and resolves when the title page may come. */
   async play(): Promise<void> {
-    document.body.classList.add('origins'); this.listen(); this.say('', ''); await this.genesis.warm(); document.body.classList.add('begun'); $('oskip').focus({ preventScroll: true }); 
+    document.body.classList.add('origins'); this.listen(); this.say('', ''); await this.genesis.warm(); document.body.classList.add('begun'); this.canvas.focus({ preventScroll: true }); // not a button, or the first press of Space would skip it all
     const end = new Promise<void>((r) => { this.done = r; }); this.go('film'); this.ready = this.build().catch((e) => { console.warn('The first cells could not be shown.', e); this.finish(); }); await end;
   }
   /** The level is made while the film runs. */
@@ -37,8 +37,8 @@ export class Origins {
   private hear(): void { if (this.heard) return; this.heard = true; this.sound.start(); $('osound').setAttribute('aria-pressed', String(!this.sound.muted)); } private heard = false;
 
   private go(act: Act): void {
-    this.act = act; this.time = 0; this.said = ''; const b = document.body.classList; b.remove('ofilm', 'ocells', 'oyears', 'oreal'); b.add(`o${act}`); this.say('', ''); $('oskip').textContent = act === 'film' ? 'Skip film' : 'Skip'; $('oall').hidden = act !== 'film'; $('osplit').hidden = true; this.sound.rumble(0);
-    if (act === 'film') this.genesis.set('film', 0); if (act === 'cells') { if (this.cells) this.enter(0); else { this.veil(1, 0); this.say('One moment', ''); void this.ready.then(() => { if (this.act === 'cells') this.enter(0); }); } this.canvas.focus({ preventScroll: true }); } if (act === 'years') { $('oskip').focus({ preventScroll: true }); this.genesis.set('years', 0); this.veil(1, 0); this.veil(0, 1.6); }
+    this.act = act; this.time = 0; this.said = ''; const b = document.body.classList; b.remove('ofilm', 'ocells', 'oyears', 'oreal'); b.add(`o${act}`); this.say('', ''); $('oskip').textContent = act === 'film' ? 'Skip to the cells' : 'Skip'; $('oall').hidden = act !== 'film'; $('osplit').hidden = true; this.sound.rumble(0);
+    if (act === 'film') this.genesis.set('film', 0); if (act === 'cells') { if (this.cells) this.enter(0); else { this.veil(1, 0); this.say('One moment', ''); void this.ready.then(() => { if (this.act === 'cells') this.enter(0); }); } this.canvas.focus({ preventScroll: true }); } if (act === 'years') { $('ofirst').innerHTML = FIRST.map(([, id]) => `<img src="${import.meta.env.BASE_URL}animals/${id}.webp" alt="">`).join(''); this.canvas.focus({ preventScroll: true }); this.genesis.set('years', 0); this.veil(1, 0); this.veil(0, 1.6); }
     if (act === 'real') { $('ofacts').innerHTML = REAL.map(([sure, tag, text]) => `<li>${text}<span class="proof ${sure}"><b>${tag}</b></span></li>`).join(''); $('oskip').hidden = true; $('onext').focus({ preventScroll: true }); }
   }
   /** On to the next part. */
@@ -61,7 +61,7 @@ export class Origins {
     if (this.act === 'film') {
       this.genesis.set('film', t); const w = FILM_WORDS.filter(([at]) => at <= t).pop(); this.say(w?.[1] ?? '', w?.[2] ?? ''); this.sound.rumble(this.genesis.roar); if (t < FILM - 1.4) this.veil(0, 0); else this.veil(smooth(FILM - 1.4, FILM - 0.1, t), 0); if (t >= FILM) this.go('cells');
     } else if (this.act === 'years') {
-      this.genesis.set('years', t); const w = YEARS_WORDS.filter(([at]) => at <= t).pop(); this.say(said(yearAt(t)), w?.[1] ?? ''); if (t >= YEARS) this.go('real');
+      this.genesis.set('years', t); const w = YEARS_WORDS.filter(([at]) => at <= t).pop(); this.say(said(yearAt(t)), w?.[1] ?? ''); [...$('ofirst').children].forEach((e, i) => e.classList.toggle('on', t >= FIRST[i][0])); if (t >= YEARS) this.go('real');
     } else if (this.act === 'real') this.genesis.set('years', YEARS + t);
     else if (this.act === 'cells') this.live(dt);
     this.sound.update(dt, { digging: 0, swimming: this.act === 'cells' ? Math.min(0.6, Math.hypot(this.game.me.vx, this.game.me.vy) / 20) : 0, threat: 0, size: 1 });

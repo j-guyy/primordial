@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { abs, attribute, cameraPosition, cameraViewMatrix, cos, dot, exp, float, fract, hash, instanceIndex, instancedDynamicBufferAttribute, length, max, mix, normalGeometry, normalize, positionGeometry, positionWorld, pow, reflect, screenUV, sin, smoothstep, texture, time, uniform, uniformArray, uv, vec3, vec4 } from 'three/tsl';
 import { View, type Quality } from '../core/view.ts';
 import { clamp, damp, fbm, lerp, noise2, rng, smooth } from '../core/noise.ts';
-import { FirstCells, MOUTH, rock, ROOMS, type Cell } from '../game/first-cells.ts';
+import { CHAINS, FirstCells, MOUTH, rock, ROOMS, type Cell } from '../game/first-cells.ts';
 import { softNoise } from './globe.ts';
 
 const CELLS = 24, BITS = 44, SEEPS = 5, GERMS = 8, LINKS = 26;
@@ -17,7 +17,7 @@ export class CellView {
     for (let i = 0; i < p.count; i++) {
       if (i % 64 === 0 && performance.now() - since > 5) { await new Promise((r) => setTimeout(r, 8)); since = performance.now(); }
       const x = p.getX(i), y = p.getY(i), d = rock(x, y), up = smooth(-3.2, 2.6, d), foam = 1 - Math.abs(2 * fbm(x * 0.16 + 60, y * 0.16 + 60, 4, 31) - 1), lump = fbm(x * 0.5 + 70, y * 0.5 + 70, 3, 44), away = smooth(MOUTH - 30, MOUTH + 6, y) * smooth(0, 6, -d);
-      p.setZ(i, -13 + 18 * up ** 1.15 + (foam - 0.6) * 5.5 * (0.35 + up) + (lump - 0.5) * 3.2 - away * 60 - smooth(4, 26, d) * 3 * noise2(x * 0.09 + 50, y * 0.09 + 50, 3)); deep[i] = d;
+      p.setZ(i, -13 + 18 * up ** 1.15 + (foam - 0.6) * 4 * (0.35 + up) + (lump - 0.5) * 3.2 - away * 60 - smooth(4, 26, d) * 3 * noise2(x * 0.09 + 50, y * 0.09 + 50, 3)); deep[i] = d;
     }
     g.computeVertexNormals(); g.setAttribute('deep', new THREE.BufferAttribute(deep, 1)); return new CellView(renderer, quality, g);
   }
@@ -34,11 +34,11 @@ export class CellView {
   private walls(g: THREE.BufferGeometry): THREE.Mesh {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.62, metalness: 0 }), q = positionWorld as any, n1 = texture(softNoise(), q.xy.mul(0.021)) as any, n2 = texture(softNoise(), q.xy.add(q.z.mul(0.6)).mul(0.083)) as any, n3 = texture(softNoise(), q.xy.add(q.z).mul(0.31)) as any;
     // Black iron sulphide, green rust and pale carbonate, with crystals of fool's gold.
-    const height = smoothstep(-15, 4, q.z), dark = vec3(0.035, 0.04, 0.038), green = vec3(0.028, 0.085, 0.072), pale = vec3(0.23, 0.205, 0.165), rust = vec3(0.17, 0.07, 0.03), vein = smoothstep(0.52, 0.66, n1.r.mul(0.5).add(n2.g.mul(0.5))), gold = smoothstep(0.69, 0.74, n3.r).mul(smoothstep(0.45, 0.6, n2.r));
-    const base = mix(mix(dark, green, smoothstep(0.38, 0.62, n1.g)), pale, vein.mul(smoothstep(0.15, 0.75, height))).toVar(), stained = mix(base, rust, smoothstep(0.55, 0.7, n2.g).mul(0.55)); m.colorNode = vec4(mix(stained, vec3(0.75, 0.52, 0.2), gold).mul(n3.g.mul(0.9).add(0.55)).mul(height.mul(0.86).add(0.14)).mul(smoothstep(16, 1.5, attribute('deep', 'float')).mul(0.72).add(0.28)), 1);
-    m.roughnessNode = mix(float(0.7), float(0.2), gold); m.metalnessNode = gold.mul(0.9); m.normalNode = (cameraViewMatrix as any).mul(vec4(normalize(normalGeometry.add(vec3(n2.b.sub(0.5).add(n3.b.sub(0.5)).mul(-1.6), n2.a.sub(0.5).add(n3.a.sub(0.5)).mul(-1.6), 0) as any)), 0)).xyz.normalize();
+    const height = smoothstep(-15, 4, q.z), dark = vec3(0.035, 0.04, 0.038), green = vec3(0.028, 0.085, 0.072), pale = vec3(0.135, 0.125, 0.1), rust = vec3(0.105, 0.05, 0.028), vein = smoothstep(0.52, 0.66, n1.r.mul(0.5).add(n2.g.mul(0.5))), gold = smoothstep(0.69, 0.74, n3.r).mul(smoothstep(0.45, 0.6, n2.r));
+    const base = mix(mix(dark, green, smoothstep(0.38, 0.62, n1.g)), pale, vein.mul(smoothstep(0.15, 0.75, height))).toVar(), stained = mix(base, rust, smoothstep(0.55, 0.7, n2.g).mul(0.55)); m.colorNode = vec4(mix(stained, vec3(0.75, 0.52, 0.2), gold).mul(n3.g.mul(0.6).add(0.6)).mul(height.mul(0.86).add(0.14)).mul(smoothstep(9, 0.5, attribute('deep', 'float')).mul(0.8).add(0.2)), 1);
+    m.roughnessNode = mix(float(0.7), float(0.2), gold); m.metalnessNode = gold.mul(0.9); m.normalNode = (cameraViewMatrix as any).mul(vec4(normalize(normalGeometry.add(vec3(n2.b.sub(0.5).add(n3.b.sub(0.5)).mul(-1), n2.a.sub(0.5).add(n3.a.sub(0.5)).mul(-1), 0) as any)), 0)).xyz.normalize();
     // Where hydrogen seeps in, the rock itself glows.
-    let glow: any = float(0); for (let i = 0; i < SEEPS; i++) { const e = this.seeps.element(i) as any; glow = glow.add(exp(length(q.xy.sub(e.xy)).mul(-0.42)).mul(e.z)); } m.emissiveNode = vec3(1, 0.42, 0.12).mul(glow).mul(n2.r.mul(1.2).add(0.1)).mul(0.9);
+    let glow: any = float(0); for (let i = 0; i < SEEPS; i++) { const e = this.seeps.element(i) as any; glow = glow.add(exp(length(q.xy.sub(e.xy)).mul(-0.42)).mul(e.z)); } m.emissiveNode = vec3(1, 0.42, 0.12).mul(glow).mul(n2.r.mul(1.2).add(0.1)).mul(sin(time.mul(1.7)).mul(0.25).add(1.7));
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; return mesh;
   }
 
@@ -84,8 +84,8 @@ export class CellView {
   }
   /** Hydrogen, as beads of light that rise out of the rock. */
   private plumes(count: number): THREE.InstancedMesh {
-    const id = instanceIndex.toFloat(), which = (instanceIndex as any).mod(SEEPS), e = (this.seeps as any).element(which), l = (this.lean as any).element(which), k = hash(id), k2 = hash(id.add(500)), part = fract(time.mul(k.mul(0.12).add(0.13)).add(k2)), side = k2.sub(0.5).mul(part.mul(7).add(1.6)), far = part.mul(7.5), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), size = k.mul(0.2).add(0.09).mul(smoothstep(0, 0.1, part)).mul(smoothstep(1, 0.6, part)).mul(e.z.mul(0.9).add(0.1));
-    m.positionNode = (positionGeometry as any).mul(size).add(vec3(e.x.add(l.x.mul(far)).sub(l.y.mul(side)).add(sin(part.mul(8).add(k.mul(20))).mul(0.3)), e.y.add(l.y.mul(far)).add(l.x.mul(side)), k.mul(5).sub(2.5))); const r = length(uv().sub(0.5)).mul(2); m.colorNode = vec4(vec3(1, 0.66, 0.28).mul(smoothstep(1, 0.1, r)).mul(1.1), 1);
+    const id = instanceIndex.toFloat(), which = (instanceIndex as any).mod(SEEPS), e = (this.seeps as any).element(which), l = (this.lean as any).element(which), k = hash(id), k2 = hash(id.add(500)), part = fract(time.mul(k.mul(0.12).add(0.13)).add(k2)), side = k2.sub(0.5).mul(part.mul(7).add(1.6)), far = part.mul(7.5), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), size = k.mul(0.26).add(0.13).mul(smoothstep(0, 0.1, part)).mul(smoothstep(1, 0.6, part)).mul(e.z.mul(0.9).add(0.1));
+    m.positionNode = (positionGeometry as any).mul(size).add(vec3(e.x.add(l.x.mul(far)).sub(l.y.mul(side)).add(sin(part.mul(8).add(k.mul(20))).mul(0.3)), e.y.add(l.y.mul(far)).add(l.x.mul(side)), k.mul(5).sub(2.5))); const r = length(uv().sub(0.5)).mul(2); m.colorNode = vec4(vec3(1, 0.66, 0.28).mul(smoothstep(1, 0.1, r)).mul(1.5), 1);
     const mesh = still(new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), m, count)); mesh.renderOrder = 2; return mesh;
   }
   private motes(count: number): THREE.InstancedMesh {
@@ -102,7 +102,7 @@ export class CellView {
   update(dt: number, g: FirstCells, steer: { x: number; y: number }): void {
     const m = g.me, S = this.skin.array as Float32Array, F = this.shape.array as Float32Array, C = this.look.array as Float32Array, K = this.link.array as Float32Array, all: (Cell | null)[] = [m, ...g.cells]; let links = 0; const link = (x: number, y: number, z: number, r: number) => { if (links < CELLS * LINKS) K.set([x, y, z, r], links++ * 4); };
     for (let i = 0; i < CELLS; i++) {
-      const c = all[i]; if (!c) { C[i * 4 + 3] = 0; S.set([0, -999, 0, 0], i * 4); continue; } const me = c === m, pop = c.gone ? 1 + c.gone * 0.5 : lerp(0.75, 1, smooth(0, 0.7, c.born)), z = me ? 0.4 : (c.id % 5 - 2) * 0.5, t = g.time + c.id * 3.7; S.set([c.x, c.y, z, c.r * pop], i * 4); F.set([c.turn, c.long, 0.34 + (c.id % 7) * 0.02, t], i * 4); C.set([me ? 1 : c.mine ? 0.55 : 0, c.living ? 1 : 0, clamp(c.ill), (1 - clamp(c.gone)) * (me ? 1 : 0.8)], i * 4); if (c.gone) continue;
+      const c = all[i]; if (!c) { C[i * 4 + 3] = 0; S.set([0, -999, 0, 0], i * 4); continue; } const me = c === m, pop = c.gone ? 1 + c.gone * 0.5 : lerp(0.75, 1, smooth(0, 0.7, c.born)), z = me ? 0.4 : (c.id % 5 - 2) * 0.5, t = g.time + c.id * 3.7; S.set([c.x, c.y, z, c.r * pop], i * 4); F.set([c.turn, c.long, 0.34 + (c.id % 7) * 0.02, t], i * 4); const sort = !me && g.step === 1 && m.chains >= CHAINS ? Math.sign(c.chains - m.chains) : 0; /* who can be drained, and who drains you */ C.set([me ? 1 : g.step === 1 ? sort < 0 ? 0.8 : 0 : c.mine ? 0.55 : 0, c.living ? 1 : 0, Math.max(clamp(c.ill), sort > 0 ? 0.8 : 0), (1 - clamp(c.gone)) * (me ? 1 : 0.8)], i * 4); if (c.gone) continue;
       // Its chains lie coiled inside: a loop for each of the first few, one great ring in a living cell.
       const n = Math.min(LINKS - 2, c.living ? 24 : c.chains * 4), cs = Math.cos(c.turn), sn = Math.sin(c.turn); for (let k = 0; k < n; k++) { const a = c.living ? k / n * 6.283 : k * 0.75, w = c.living ? 0.42 + 0.1 * Math.sin(a * 5 + t) : 0.2 + 0.32 * Math.abs(Math.sin(k * 1.7)), x = (Math.cos(a + t * 0.25) * w) * (1 + c.long * 1.9), y = Math.sin(a + t * 0.25) * w * 0.85 + Math.sin(x * 1.1 + t * 1.3) * c.long * 0.34; link(c.x + (x * cs - y * sn) * c.r, c.y + (x * sn + y * cs) * c.r, z + Math.sin(a * 3 + c.id) * 0.3 * c.r, c.living ? 0.13 : 0.16); }
     }
@@ -115,10 +115,11 @@ export class CellView {
     // The picture shows the same height of water on any screen, and a little more to the front.
     const w = innerWidth, h = innerHeight, tall = w < h, c = this.camera; this.wide = damp(this.wide, (g.step === 2 ? 40 : 35) * (tall ? 1.22 : 1) + this.pulse, 2, dt); this.pulse = damp(this.pulse, 0, 1.5, dt); c.aspect = w / h; c.updateProjectionMatrix(); const back = this.wide / 2 / Math.tan(c.fov * Math.PI / 360), k = 1 - Math.exp(-2.6 * dt);
     this.eye.x += (m.x + steer.x * 2.5 - this.eye.x) * k; this.eye.y += (m.y + steer.y * 2.5 - this.eye.y) * k; this.eye.z = back; c.position.set(this.eye.x + Math.sin(g.time * 0.2) * 1.4, this.eye.y - 3 + Math.cos(g.time * 0.17), back); c.lookAt(this.eye.x, this.eye.y, 0); c.updateMatrixWorld(); this.middle.value.set(this.eye.x, this.eye.y); this.halo.position.set(m.x, m.y, -1); this.halo.rotation.z = m.turn; this.halo.scale.set(m.r * (3.2 + m.long * 2.6), m.r * 3.1, 1); this.lamp.position.set(m.x - 4, m.y + 5, 11); this.view.focus.value = back; this.view.scale.value = 2.6;
-    const a: any = g.aim, high = this.wide / 2, dx = a ? a.x - m.x : 0, dy = a ? a.y - m.y : 0, far = Math.hypot(dx, dy), seen = !!a && Math.abs(a.x - this.eye.x) < high * c.aspect * 0.86 && Math.abs(a.y - this.eye.y) < high * 0.82, want = a && (!seen || g.task.ready || g.free) && far > 5 ? 1 : 0; this.aimed = damp(this.aimed, want, 5, dt); this.needle.visible = this.aimed > 0.03; if (a) { const q = Math.atan2(dy, dx), r = 5.2 + m.r * m.long * 1.6 + Math.sin(g.time * 4) * 0.25; this.needle.position.set(m.x + Math.cos(q) * r, m.y + Math.sin(q) * r, 2); this.needle.rotation.z = q; } (this.needle.material as THREE.MeshBasicNodeMaterial).opacity = this.aimed * 0.9; this.needle.scale.setScalar(0.85);
+    const a: any = g.aim, high = this.wide / 2, dx = a ? a.x - m.x : 0, dy = a ? a.y - m.y : 0, far = Math.hypot(dx, dy), seen = !!a && Math.abs(a.x - this.eye.x) < high * c.aspect * 0.86 && Math.abs(a.y - this.eye.y) < high * 0.82, want = a && (((!seen || g.task.ready || g.free) && far > 5) || (this.fresh > 0 && far > 3)) ? 1 : 0; this.fresh -= dt; this.aimed = damp(this.aimed, want, 5, dt); this.needle.visible = this.aimed > 0.03; if (a) { const q = Math.atan2(dy, dx), r = 5.2 + m.r * m.long * 1.6 + Math.sin(g.time * 4) * 0.25; this.needle.position.set(m.x + Math.cos(q) * r, m.y + Math.sin(q) * r, 2); this.needle.rotation.z = q; } (this.needle.material as THREE.MeshBasicNodeMaterial).opacity = this.aimed * 0.9; this.needle.scale.setScalar(0.85);
   }
   /** Jumps to where the player is now, for the start of a step. */
-  jump(g: FirstCells): void { this.eye.x = g.me.x; this.eye.y = g.me.y; this.wide = 24; }
+  jump(g: FirstCells): void { this.eye.x = g.me.x; this.eye.y = g.me.y; this.wide = 24; this.fresh = 12; }
+  /** Time left in which the arrow shows even what is in the picture, at the start of a step. */ private fresh = 0;
   /** Steps back for a moment, when something good happens. */
   swell(): void { this.pulse = 7; }
   /** The point of the water under a point of the screen, seen from the player. */

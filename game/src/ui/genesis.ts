@@ -21,7 +21,7 @@ function blobs(s: number): THREE.Vector4[] {
   const put = (offset: [number, number], to: THREE.Vector3, r0: number, r: number) => { const p = back.clone().add(new THREE.Vector3(offset[0], offset[1], 0)).lerp(to, join); out.push(new THREE.Vector4(p.x, p.y, p.z, lerp(r0, r, join))); };
   put([0, 0], round(lerp(1.42, 0.35, smooth(0.3, 4.5, s)), 0.785 + 0.5 * smooth(0, 4, s)), THEIA, 0.5);
   for (const f of [0.28, 0.52, 0.76]) { const fall = smooth(5 + f * 2, 11 + f * 3, s); put([-0.1 * f, 0.1 * f], round(lerp(lerp(1, far, f ** 0.9), 0.6, fall), turn - (1 - f) * 1.15 * smooth(0, 4, s)), 0.3, lerp(0.3, 0.13, smooth(1, 6, s)) * (1 - 0.8 * fall)); }
-  const up = 1.35 + 0.75 * Math.sin(clamp(s / 8.6) * Math.PI) - 0.9 * smooth(6.5, 9.5, s); put([0, 0.05], round(up, 0.785 + 1.35 * smooth(0, 9, s)), 0.35, 0.29);
+  const up = 1.35 + 0.75 * Math.sin(clamp(s / 8.6) * Math.PI) - 0.9 * smooth(6.5, 9.5, s); put([0, 0.05], round(up, 0.785 + 1.35 * smooth(0, 9, s)), 0.35, 0.13);
   put([-0.12, 0.12], round(far, turn), 0.27, lerp(0.24, MOON, smooth(4, 9, s))); return out;
 }
 
@@ -30,13 +30,13 @@ interface Look { heat: number; steam: number; sea: number; haze: number; ice: nu
 const mixLook = (list: [number, Look][], t: number): Look => { let i = 1; while (i < list.length - 1 && list[i][0] < t) i++; const [a, x] = list[i - 1], [b, y] = list[i], k = smooth(a, b, t); return Object.fromEntries(Object.keys(x).map((n) => [n, lerp(x[n as keyof Look], y[n as keyof Look], k)])) as unknown as Look; };
 const look = (heat: number, steam: number, sea: number, haze: number, ice = 0, land = 0, green = 0, cloud = 0): Look => ({ heat, steam, sea, haze, ice, land, green, cloud });
 const YOUNG: [number, Look][] = [[0, look(0.3, 0, 0, 0.2)], [TOUCH, look(0.34, 0, 0, 0.25)], [TOUCH + 5, look(1.12, 0, 0, 0.5)], [35, look(1.02, 0, 0, 0.6)], [42, look(0.5, 0.75, 0, 0.9)], [45, look(0.36, 1, 0, 1)], [48, look(0.2, 0.95, 1, 1)], [53, look(0.05, 0.3, 1, 0.9, 0, 0.03, 0.55, 0.6)], [FILM, look(0.03, 0.2, 1, 0.85, 0, 0.04, 0.6, 0.6)]];
-const GROWN: [number, Look][] = [[0, look(0.03, 0.15, 1, 0.9, 0, 0.05, 0.6, 0.6)], [8, look(0, 0.05, 1, 0.75, 0, 0.16, 1, 0.55)], [14, look(0, 0, 1, 0.1, 0.05, 0.26, 0.5, 0.6)], [19.6, look(0, 0, 1, 0, 0.1, 0.32, 0.1, 0.62)], [21.6, look(0, 0, 1, 0, 1, 0.32, 0, 0.25)], [22.6, look(0, 0, 1, 0, 0.35, 0.32, 0, 0.6)], [23.8, look(0, 0, 1, 0, 1, 0.32, 0, 0.25)], [25.2, look(0, 0, 1, 0, 1, 0.32, 0, 0.3)], [28, look(0, 0, 1, 0, 0.08, 0.34, 0.1, 0.65)], [YEARS, look(0, 0, 1, 0, 0.02, 0.34, 0, 0.62)]];
+const GROWN: [number, Look][] = [[0, look(0.03, 0.15, 1, 0.9, 0, 0.05, 0.6, 0.6)], [6.2, look(0, 0.05, 1, 0.75, 0, 0.16, 1, 0.55)], [10.8, look(0, 0, 1, 0.1, 0.05, 0.26, 0.5, 0.6)], [15.1, look(0, 0, 1, 0, 0.1, 0.32, 0.1, 0.62)], [16.6, look(0, 0, 1, 0, 1, 0.32, 0, 0.25)], [17.7, look(0, 0, 1, 0, 1, 0.32, 0, 0.25)], [18.4, look(0, 0, 1, 0, 0.35, 0.32, 0, 0.6)], [18.9, look(0, 0, 1, 0, 1, 0.32, 0, 0.25)], [19.4, look(0, 0, 1, 0, 1, 0.32, 0, 0.3)], [21.5, look(0, 0, 1, 0, 0.08, 0.34, 0.1, 0.65)], [YEARS, look(0, 0, 1, 0, 0.02, 0.34, 0, 0.62)]];
 
 type Shot = [t: number, at: [number, number, number], to: [number, number, number]];
 const FLIGHT: Shot[] = [[0, [-5.6, 0.7, 2.7], [2.4, 0.75, 0]], [8.6, [-4.3, 1.3, 5.6], [1.4, 0.7, 0]], [14.4, [0.4, 1.0, 7.4], [0.75, 0.55, 0]], [18, [0.9, 1.5, 6.8], [0.2, 0.75, 0]], [24, [-0.9, 2.6, 10.2], [-0.5, 0.2, 0]], [31, [-3.0, 1.8, 9.6], [-1.1, 0, 0]], [37, [-2.2, 0.9, 8.2], [-0.9, 0, 0]], [41, [-1.2, 0.5, 5.6], [0.3, 0, 0]], [46, [-0.6, 0.4, 4.6], [0.35, 0, 0]], [DIVE - 3, [0, 0.5, 4], [0.3, 0.05, 0]], [FILM, [-0.32, 0.36, 1.06], [-0.1, 0.1, 0]]];
 /** On a tall screen the camera starts farther behind the Earth, so that Theia is in the picture as well. */
 const TALL: Shot[] = [[0, [-4.79, 1.84, 2.1], [8, 1.25, 0.33]], [8.6, [-6.33, 1.86, 3.38], [8, 1.1, 0.26]], ...FLIGHT.slice(2)];
-const DRIFT: Shot[] = [[0, [-0.4, 0.4, 1.5], [0.1, 0.1, 0]], [5, [-1.5, 0.5, 4.2], [-0.42, 0, 0]], [YEARS, [-0.4, 0.35, 4.7], [-0.62, 0, 0]]];
+const DRIFT: Shot[] = [[0, [-0.4, 0.4, 1.5], [0.1, 0.1, 0]], [5, [-1.5, 0.5, 4.2], [-0.42, 0, 0]], [14, [-0.9, 0.35, 4.4], [-0.6, 0, 0]], [18, [-0.5, 0.3, 3.5], [-0.5, 0, 0]], [23, [-0.4, 0.35, 4.7], [-0.62, 0, 0]], [YEARS, [-0.3, 0.3, 4.1], [-0.6, 0, 0]]];
 const along = (list: Shot[], t: number): [THREE.Vector3, THREE.Vector3] => {
   let i = 1; while (i < list.length - 1 && list[i][0] < t) i++; const p = [list[Math.max(0, i - 2)], list[i - 1], list[i], list[Math.min(list.length - 1, i + 1)]], h = p[2][0] - p[1][0], u = clamp((t - p[1][0]) / h), a = new THREE.Vector3(), b = new THREE.Vector3();
   // A smooth curve through the shots, whatever the time between them.
@@ -87,7 +87,7 @@ export class Genesis {
         const day = max(dot(nn, sun), 0).toVar(), dayside = smoothstep(-0.12, 0.3, dot(n, sun)).toVar();
         // Heat: what the whole body has, and what the impact brings, which runs round the Earth from where they touched.
         const angle = dot(normalize(p), hit).clamp(-1, 1).acos(), lead = front.sub(angle), wave = smoothstep(-0.12, 0.35, lead), rim = exp(pow(lead.sub(0.05).div(0.13), 2).negate()).mul(smoothstep(0, 0.4, front)).mul(smoothstep(3.6, 1.6, front));
-        const own = mix(float(0.42), E.heat, wave).add(rim.mul(0.55)), warm = mix(own, moonHeat, other).add(exp(max(a, b).mul(-16)).mul(glowing).mul(0.5)).toVar();
+        const own = mix(float(0.42), E.heat, wave).add(rim.mul(1.05)), torn = moonHeat.mul(mix(float(1), float(1.2).sub(smoothstep(0.1, 2.3, a).mul(0.5)).sub(rough.sub(0.5).mul(0.5)), glowing)).add(exp(max(a, 0).mul(-3)).mul(glowing).mul(0.35)), warm = mix(own, torn, other).add(exp(max(a, b).mul(-16)).mul(glowing).mul(0.5)).toVar();
         // Dark crust floats on it: a skin with glowing cracks when it is cool, a few rafts when it is hot.
         const ridge = pow(float(1).sub(abs(mid.g.sub(0.5).mul(2).add(fine.r.sub(0.5).mul(0.5)))), 13), hair = pow(float(1).sub(abs(fine.g.sub(0.5).mul(2).add(tiny.g.sub(0.5).mul(0.5)))), 11), open = smoothstep(rough.sub(0.05), rough.add(0.09), warm.mul(0.54)).toVar();
         const lava = fire(warm.mul(rough.mul(0.65).add(0.62)).clamp(0, 1.7)).mul(open).add(fire(warm.mul(1.6).clamp(0, 1.05)).mul(ridge.mul(0.85).add(hair.mul(0.4))).mul(smoothstep(0.06, 0.4, warm)));
@@ -97,7 +97,7 @@ export class Genesis {
         const relief = wide.r.mul(0.62).add(mid.r.mul(0.26)).add(fine.r.mul(0.12)), dry = smoothstep(-0.008, 0.012, relief.sub(float(0.68).sub(E.land.mul(0.44)))).toVar(), shelf = smoothstep(-0.1, 0, relief.sub(float(0.68).sub(E.land.mul(0.44))));
         const lat = abs(m.y).add(rough.sub(0.5).mul(0.22)), frozen = smoothstep(0, 0.05, lat.sub(mix(float(1.12), float(-0.2), E.ice))).toVar();
         const deep = mix(vec3(0.007, 0.03, 0.075), vec3(0.012, 0.075, 0.058), E.green), shoal = mix(vec3(0.03, 0.15, 0.2), vec3(0.06, 0.19, 0.1), E.green), rust = mix(vec3(0.09, 0.052, 0.038), vec3(0.31, 0.215, 0.14), smoothstep(0.32, 0.68, rough)), white = mix(vec3(0.27, 0.36, 0.42), vec3(0.55, 0.6, 0.64), smoothstep(0.3, 0.55, rough)).sub(hair.mul(0.22));
-        const glint = pow(max(dot(reflect(d, normalize(n.add(vec3(tiny.b.sub(0.5), tiny.a.sub(0.5), 0).mul(0.05)))), sun), 0), 90).mul(1.2).mul(dry.oneMinus()).mul(frozen.oneMinus()), sea = mix(mix(deep, shoal, shelf.mul(0.6)), rust, dry), top = mix(sea, white, frozen).mul(max(dot(mix(n, nn, max(dry, frozen).mul(0.8)), sun), 0).mul(1.7).add(0.006)).add(vec3(1, 0.86, 0.66).mul(glint));
+        const glint = pow(max(dot(reflect(d, normalize(n.add(vec3(tiny.b.sub(0.5), tiny.a.sub(0.5), 0).mul(0.03)))), sun), 0), 22).mul(0.13).mul(dry.oneMinus()).mul(frozen.oneMinus()), sea = mix(mix(deep, shoal, shelf.mul(0.6)), rust, dry), top = mix(sea, white, frozen).mul(max(dot(mix(n, nn, max(dry, frozen).mul(0.8)), sun), 0).mul(1.7).add(0.006)).add(vec3(1, 0.86, 0.66).mul(glint));
         const vents = fire(float(1.0)).mul(smoothstep(0.7, 0.78, rough)).mul(dry).mul(E.heat.mul(10).min(1)), sheet = tri(ground.add(vec3(time.mul(0.0025), 0, 0)), m, 0.42, 0.5), curl = tri(ground.add(sheet.xyz.mul(0.22)), m, 1.5, 0.2);
         const wet = mix(bare, mix(top, top.add(vents), frozen.oneMinus()).toVar(), E.sea.mul(other.oneMinus())).toVar();
         const over = sheet.r.mul(0.6).add(curl.g.mul(0.4)), clouds = smoothstep(0.49, 0.7, over).mul(E.cloud).mul(0.92), lid = smoothstep(float(0.72).sub(E.steam.mul(0.6)), float(0.95).sub(E.steam.mul(0.6)), over).mul(E.steam.min(1)), under = fire(E.heat.mul(1.25)).mul(0.3).mul(lid);
@@ -153,7 +153,7 @@ export class Genesis {
   set(which: 'film' | 'years', time: number): void {
     const film = which === 'film', s = film ? beat(time) : 60, l = mixLook(film ? YOUNG : GROWN, time); for (const n of Object.keys(l) as (keyof Look)[]) this.earth[n].value = l[n];
     const list = this.balls.array as THREE.Vector4[], now = film ? blobs(s) : [];
-    if (film) { now.forEach((b, i) => list[i].copy(b)); this.thread.value = 0.62 * smooth(0.2, 1.5, s) * (1 - smooth(4, 9.5, s)); this.ragged.value = 0.34 * smooth(0, 1.5, s) * (1 - smooth(9, 16, s)); this.melt.value = s < 0 ? 0.02 : lerp(0.02, 0.26, smooth(0, 1.2, s)) * (1 - 0.85 * smooth(8, 14, s)); if (s > 14) for (let i = 0; i < 5; i++) list[i].set(0, 0, 0, 0.3); }
+    if (film) { now.forEach((b, i) => list[i].copy(b)); this.thread.value = 0.5 * smooth(0.2, 1.5, s) * (1 - smooth(4, 9.5, s)); this.ragged.value = 0.34 * smooth(0, 1.5, s) * (1 - smooth(9, 16, s)); this.melt.value = s < 0 ? 0.02 : lerp(0.02, 0.26, smooth(0, 1.2, s)) * (1 - 0.85 * smooth(8, 14, s)); if (s > 14) for (let i = 0; i < 5; i++) list[i].set(0, 0, 0, 0.3); }
     else { this.thread.value = this.ragged.value = 0; const a = 2.2 + time * 0.05, far = 7 + time * 0.12; for (let i = 0; i < 5; i++) list[i].set(0, 0, 0, 0.3); list[5].set(Math.cos(a) * far, 0.9, Math.sin(a) * far, MOON); this.melt.value = 0.02; }
     if (film && time > 42.5) list[5].set(lerp(7, 2.1, smooth(42.5, 56, time)), 1.25, -3.6, MOON); // round again, behind the Earth
     // Each settles back into a clean ball in time: the pieces inside the Earth stop pulling at its surface.
