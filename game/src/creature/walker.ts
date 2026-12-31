@@ -103,6 +103,7 @@ export class Walker {
 
   /** The head plate and the last one, for whatever is fastened to them. */
   get head(): THREE.Object3D { return this.plates[0].mesh; }
+  /** Its feelers and gills, which hardly any fossil keeps. */ get uncertain(): THREE.Object3D[] { return [this.gills, ...this.feelers.map((f) => f.mesh)]; }
   get tail(): THREE.Object3D { return this.plates[this.plates.length - 1].mesh; }
 
   private shellMaterial(size: number): THREE.Material {

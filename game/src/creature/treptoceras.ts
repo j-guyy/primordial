@@ -21,6 +21,7 @@ export function treptoceras(k: Kit, giant = false): Kit {
     return mix3(mix3(mix3(pale, tan, smooth(-0.4, 0.7, Math.cos(a))), brown, band * 0.86), brown, line + 0.3 * smooth(0.62, 0.9, wear)); } });
   // The rim, and the soft body that fills the opening.
   k.surface(6, sides, (u, v) => { const a = v * Math.PI * 2, R = r(1) * (1 - 0.1 * u); return [Math.sin(a) * R, Math.cos(a) * R * 0.96, MOUTH - 0.05 * u]; }, { color: brown });
+  k.guess(() => {
   k.ball([0, 0, MOUTH + 0.005], [WIDE * 0.86, WIDE * 0.82, 0.055], { color: (u, v) => mix3(flesh, dark, 0.5 * noise2(u * 14, v * 18, 5)), thin: 0.2 }, 18, 26);
   both((s) => { k.ball([s * WIDE * 0.78, 0.004, MOUTH + 0.022], [0.015, 0.019, 0.019], { color: pale }, 10, 14); k.ball([s * WIDE * 0.98, 0.004, MOUTH + 0.024], [0.0085, 0.013, 0.013], { color: [0.015, 0.012, 0.012] }, 10, 12); });
   // The funnel it squirts water from, under the head.
@@ -30,6 +31,7 @@ export function treptoceras(k: Kit, giant = false): Kit {
     // Held in a loose, open bunch; `act` spreads them wide for a catch and curls the tips in.
     k.tube([root, [x * (WIDE * 0.85), y * WIDE * 0.85, MOUTH + L * 0.38], [x * WIDE * 1.15, y * WIDE * 1.15, MOUTH + L * 0.72], [x * WIDE * 0.95, y * WIDE * 0.95, MOUTH + L]], (t) => 0.0145 * Math.pow(1 - t * 0.93, 0.75) * Math.sqrt(1 - t ** 10), { color: (t, v) => mix3(mix3(flesh, dark, 0.35 + 0.35 * Math.sin(t * 40)), pale, 0.4 * smooth(0.6, 1, Math.cos((v - 0.25) * 6.28)) + 0.25 * t), thin: (t) => 0.25 + 0.5 * t, pivot: root, axis: out, swing: (t) => 0.13 * t, lag: i * 1.9, act: (t) => 0.95 * clamp(t * 2.2) - 1.5 * t * t }, 26, 9);
   }
+  });
   return k;
 }
 /** The giant straight shell, an endocerid. Its shape and head follow the same plan as Treptoceras. */

@@ -27,16 +27,42 @@ export function edges(g: THREE.BufferGeometry, step = 0.0125): THREE.Vector3[] {
   for (const e of seen.values()) if (e) for (const q of [e[0], e[0].clone().lerp(e[1], 0.5), e[1]]) if (out.every((o) => o.distanceToSquared(q) > step * step)) out.push(q); return out;
 }
 
-/** A model that can lose what is made up: its colours drain away, and its fins thin out to a dotted line. */
+/** Points spread evenly over a surface, about `step` apart: what is left of a part that is made up. */
+export function* scatter(points: Iterable<THREE.Vector3>, step: number): Generator<THREE.Vector3> {
+  const taken = new Map<string, THREE.Vector3[]>(), at = (v: number) => Math.floor(v / step);
+  for (const p of points) {
+    const [a, b, c] = [at(p.x), at(p.y), at(p.z)]; let free = true;
+    for (let i = -1; i <= 1 && free; i++) for (let j = -1; j <= 1 && free; j++) for (let k = -1; k <= 1 && free; k++) if (taken.get(`${a + i},${b + j},${c + k}`)?.some((q) => q.distanceToSquared(p) < step * step)) free = false;
+    if (!free) continue; const id = `${a},${b},${c}`, q = p.clone(); (taken.get(id) ?? taken.set(id, []).get(id)!).push(q); yield q;
+  }
+}
+/** Grains that go one by one as `bare` rises, so that a part thins out instead of vanishing. */
+export const stays = (bare: any): any => fract(sin((screenCoordinate as any).x.floor().mul(12.9898).add((screenCoordinate as any).y.floor().mul(78.233))).mul(43758.5453)).greaterThan(bare);
+/** The glowing dots that a made-up part leaves behind, for a model of length 1. */
+export function dotted(at: THREE.Vector3[], bare: any, size = 0.0036): THREE.InstancedMesh {
+  const ink = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); ink.colorNode = vec4(1, 0.4, 0.05, 1); ink.opacityNode = float(bare) as any;
+  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(size, at.length > 900 ? 5 : 8, at.length > 900 ? 4 : 6), ink, Math.max(1, at.length)), o = new THREE.Matrix4(); at.forEach((p, i) => dots.setMatrixAt(i, o.makeTranslation(p.x, p.y, p.z))); if (!at.length) dots.count = 0; dots.frustumCulled = false; return dots;
+}
+
+/** How a model is told what in it is made up: the parts its maker marked with `guess`, except where `kept` says that a fossil shows them after all. */
+export interface Marked { kept?: (p: THREE.Vector3) => boolean }
+/** A model that can lose what is made up: its colours drain away, and its fins, or whatever is marked in it, thin out to a dotted line. */
 export class Known {
-  readonly group = new THREE.Group(); private bare = uniform(0); private dots: THREE.InstancedMesh; private ink: THREE.MeshBasicNodeMaterial;
-  constructor(private flock: Flock) {
-    const m = flock.mesh.material as THREE.MeshPhysicalNodeMaterial, col = varying(attribute('aColor', 'vec4') as any) as any, skin = col.w.greaterThan(SKIN), grey = m.colorNode as any, light = grey.xyz.dot(vec3(0.3, 0.5, 0.2));
-    m.colorNode = (vec4 as any)(mix(grey.xyz, (vec3 as any)(0.62, 0.56, 0.45).mul(light.mul(2.1).add(0.18)), this.bare as any), 1);
-    const speck = fract(sin((screenCoordinate as any).x.floor().mul(12.9898).add((screenCoordinate as any).y.floor().mul(78.233))).mul(43758.5453)); (m as any).maskNode = skin.not().or(speck.greaterThan(this.bare as any));
-    const at = edges(flock.mesh.geometry); this.ink = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); this.ink.colorNode = vec4(1, 0.62, 0.2, 1); this.ink.opacityNode = float(this.bare as any) as any;
-    this.dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0034, 8, 6), this.ink, at.length); const o = new THREE.Matrix4(); at.forEach((p, i) => this.dots.setMatrixAt(i, o.makeTranslation(p.x, p.y, p.z))); this.dots.frustumCulled = false; this.group.add(flock.mesh, this.dots);
+  readonly group = new THREE.Group(); private bare = uniform(0); private dots: THREE.InstancedMesh;
+  constructor(private flock: Flock, marked?: Marked) {
+    const m = flock.mesh.material as THREE.MeshPhysicalNodeMaterial, col = varying(attribute('aColor', 'vec4') as any) as any, grey = m.colorNode as any, light = grey.xyz.dot(vec3(0.3, 0.5, 0.2));
+    let skin = col.w.greaterThan(SKIN); flock.exact.add(0);
+    if (marked) { mark(flock.mesh.geometry, marked.kept); skin = (varying(attribute('aMade', 'float') as any) as any).greaterThan(0.5); m.emissiveNode = (m.emissiveNode as any).mul((this.bare as any).mul(0.75).oneMinus()); }
+    m.colorNode = (vec4 as any)(mix(grey.xyz, (vec3 as any)(0.62, 0.56, 0.45).mul(light.mul(2.1).add(0.18)), this.bare as any), 1); (m as any).maskNode = skin.not().or(stays(this.bare));
+    this.dots = dotted(marked ? [...scatter(madeUp(flock.mesh.geometry), 0.016)] : edges(flock.mesh.geometry), this.bare); this.group.add(flock.mesh, this.dots);
   }
   /** `bare`: 0 for the whole animal as it was played, 1 for what fossils show. */
   set(at: { x: number; y: number; z: number }, size: number, yaw: number, bare: number): void { this.flock.room = 0; this.flock.set(0, at, size, yaw, 0, 0, 0); this.dots.position.set(at.x, at.y, at.z); this.dots.rotation.y = yaw; this.dots.scale.setScalar(size); this.dots.visible = bare > 0.02; this.bare.value = bare; }
 }
+/** Hands the marks to the graphics card. They share a buffer with the grain of the skin, as graphics cards promise only eight. */
+function mark(g: THREE.BufferGeometry, kept?: (p: THREE.Vector3) => boolean): void {
+  const made = g.userData.made as number[], skin = g.attributes.aSkin, p = g.attributes.position, v = new THREE.Vector3(), all = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { if (made[i] && kept?.(v.fromBufferAttribute(p, i))) made[i] = 0; all.set([skin.getX(i), skin.getY(i), made[i]], i * 3); }
+  const b = new THREE.InterleavedBuffer(all, 3); g.setAttribute('aSkin', new THREE.InterleavedBufferAttribute(b, 2, 0)); g.setAttribute('aMade', new THREE.InterleavedBufferAttribute(b, 1, 2));
+}
+function* madeUp(g: THREE.BufferGeometry): Generator<THREE.Vector3> { const made = g.userData.made as number[], v = new THREE.Vector3(); for (let i = 0; i < made.length; i++) if (made[i]) yield v.fromBufferAttribute(g.attributes.position, i); }

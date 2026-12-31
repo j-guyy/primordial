@@ -63,5 +63,5 @@ export const cambrian: Period = {
     return { ...flora, company: new Community(terrain, flora.obstacles, flora.solids, flora.stem, silt.puff, high ? 1 : 0.55, high ? 1 : 0.7) };
   },
   models,
-  ending: (sea, scene, water, renderer, quality, texture, canvas) => { const ending: Ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, texture, scene.environment, canvas, () => ending.inRock)); return ending; },
+  ending: (sea, scene, water, renderer, quality, texture, canvas) => { const ending: Ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, texture, scene.environment, canvas, () => ending.inRock && !ending.aside)); return ending; },
 };

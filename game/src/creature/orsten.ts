@@ -37,8 +37,9 @@ function henningsmoenicaris(k: Kit): Kit {
   rings(k, -0.08, -0.34, 3, (t) => lerp(0.075, 0.045, t), (t) => lerp(0.02, -0.01, t), { color: (t) => mix3(AMBER, PALE, t), thin: 0.25, lift: 0.01 });
   both((s) => {
     const root: P3 = [s * 0.035, -0.02, 0.33], eye: P3 = [s * 0.15, 0.03, 0.6], sway = { pivot: root, axis: Y, swing: s * 0.05, act: s * -0.22 }; // the stalks swing together when it stares
+    k.guess(() => { // found loose, and only thought to be its own
     k.tube([root, [s * 0.075, -0.01, 0.44], eye], (t) => lerp(0.017, 0.028, t), { color: PALE, thin: 0.4, ...sway }, 9, 7);
-    k.ball(eye, [0.066, 0.062, 0.075], { color: (u, v) => mix3(EYE, [0.3, 0.12, 0.05], 0.5 * Math.pow(Math.abs(Math.sin(u * 26) * Math.sin(v * 38)), 0.5)), ...sway }, 14, 18);
+    k.ball(eye, [0.066, 0.062, 0.075], { color: (u, v) => mix3(EYE, [0.3, 0.12, 0.05], 0.5 * Math.pow(Math.abs(Math.sin(u * 26) * Math.sin(v * 38)), 0.5)), ...sway }, 14, 18); });
     k.tube([[s * 0.05, -0.05, 0.3], [s * 0.13, -0.09, 0.42], [s * 0.17, -0.17, 0.5]], point(0.014, 0.3), { color: PALE, thin: 0.4, pivot: [s * 0.05, -0.05, 0.3], axis: X, swing: 0.25, act: -0.7 }, 8, 6);
     for (let i = 0; i < 4; i++) limb(k, s, 0.22 - i * 0.085, -0.045, 0.06, 0.2 - Math.abs(i - 1.2) * 0.012, i * 0.7, 0.5);
     for (let i = 0; i < 3; i++) limb(k, s, -0.11 - i * 0.075, -0.03, 0.045, 0.14 - i * 0.03, 3 + i * 0.7, 0.42, 3, 0.008);
@@ -89,6 +90,7 @@ function agnostus(k: Kit): Kit {
   const hinge: P3 = [0, 0.015, -0.03], fold = { pivot: hinge, axis: X, act: SHUT }, half = { pivot: hinge, axis: X, act: SHUT * 0.5 }, soft: P3 = [0.6, 0.42, 0.27];
   agnostusShield(k, 1); agnostusShield(k, -1, fold);
   for (const [z, o] of [[0.022, {}], [-0.022, half]] as const) k.surface(5, 14, (u, v) => { const x = (v - 0.5) * 0.36, a = Math.abs(v - 0.5) * 2; return [x, 0.012 + 0.07 * Math.sqrt(Math.max(0, 1 - a ** 2.5)) + 0.012 * Math.sin(u * Math.PI) + (a < 0.42 ? 0.014 : 0), z + (0.5 - u) * 0.05]; }, { color: (_u, v) => mix3([0.42, 0.27, 0.13], [0.13, 0.085, 0.05], Math.abs(Math.abs(v - 0.5) - 0.21) < 0.04 ? 0.6 : 0), ...o });
+  k.guess(() => { // the soft parts of a grown one, drawn after the young
   k.tube([[0, 0.02, 0.36], [0, 0.03, 0.15], [0, 0.025, 0.02]], (t) => 0.075 * Math.pow(Math.sin(Math.PI * clamp(0.15 + t * 0.8)), 0.6), { color: soft, thin: 0.3 }, 8, 9, 0.6);
   k.tube([[0, 0.02, -0.06], [0, 0.03, -0.2], [0, 0.02, -0.36]], (t) => 0.06 * Math.pow(Math.sin(Math.PI * clamp(0.15 + t * 0.8)), 0.6), { color: soft, thin: 0.3, ...fold }, 8, 9, 0.6);
   both((s) => {
@@ -96,7 +98,7 @@ function agnostus(k: Kit): Kit {
     // The outer branches of the second and third head limbs do the swimming.
     for (let i = 0; i < 2; i++) { const hip: P3 = [s * 0.055, 0.0, 0.26 - i * 0.055], L = 0.27 - i * 0.03, o = { pivot: hip, axis: Y, swing: s * 0.5, act: s * -1.1, lag: i * 0.5 }; k.tube([hip, [s * 0.15, -0.045, hip[2] + 0.02], [s * (0.055 + L), -0.05, hip[2] - 0.03]], point(0.014, 0.3), { color: soft, thin: 0.4, ...o }, 8, 6); for (let b = 0; b < 5; b++) { const x = s * lerp(0.15, 0.05 + L, b / 4); k.tube([[x, -0.047, hip[2]], [x + s * 0.02, -0.06, hip[2] - 0.05], [x + s * 0.03, -0.08, hip[2] - 0.1]], point(0.0035, 0.4), { color: PALE, thin: 1, ...o }, 4, 3); } }
     for (let i = 0; i < 6; i++) { const z = i < 1 ? 0.14 : 0.07 - i * 0.062, hip: P3 = [s * 0.045, 0.0, z], L = 0.14 - i * 0.014, tail = i > 1, o = tail ? { ...fold } : { pivot: hip, axis: X, swing: 0.42, lag: 1 + i * 0.7 }; k.tube([hip, [s * 0.09, -0.035, z + 0.01], [s * 0.11, -0.03 - L * 0.55, z + 0.015]], point(0.0105, 0.3), { color: soft, thin: 0.35, ...o }, 6, 5); k.ball([s * 0.1, -0.03, z - 0.012], [0.02, 0.008, 0.016], { color: PALE, thin: 0.6, ...o }, 5, 6); }
-  }); return k;
+  }); }); return k;
 }
 
 /** Hesslandona: two valves joined along the back, with a small spine at each end of the hinge, and paddles that keep the water moving between them. */
