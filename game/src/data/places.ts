@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520 and 445 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480 and 445 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -11,6 +11,8 @@
  *
  * Chengjiang: this model puts it at 35.5 N. Rock magnetism puts it at about 13.6 S (doi.org/10.1029/2026JB035049), so the words on the way down say that it is not settled.
  * Its depth only colours the water; no source gives one that all agree on.
+ *
+ * Fezouata: this model puts it at about 75 S; others give 65 to 74 S, so the words say that estimates differ. Its depth is estimated at 30 to 150 m; 70 is used.
  *
  * Our guesses: the colours of the land, the clouds, the fine shape of every coast, and the time of day.
  */
@@ -63,6 +65,16 @@ export const PLACES: Record<string, Place> = {
       [4.2, 'The glowing line is the coast of today’s Europe. Only part of it was one land then, called Baltica, far in the south.'],
       [9.2, 'We are going to a shallow sea that covers it, over what is now Sweden. Storms reach the bottom.'],
       [12.8, 'The mud down there is black and has almost no air in it. The life we are looking for is mostly about the size of a grain of sand.'],
+    ],
+  },
+  fezouata: {
+    map: 'fezouata.png', age: 'About 478 million years ago', name: 'The Fezouata sea', today: 'Today: stony desert near Zagora in southern Morocco', level: 'fezouata', million: 478, scene: 'A cold sea near the South Pole, home to giants and to blind walkers in line, in what is now Morocco.', lat: -74.94, lon: 107.26, depth: 70, side: 1.2, water: ['#5fa3a8', '#0c2f36'],
+    lands: [{ name: 'Gondwana', lat: -50, lon: 80 }, { name: 'Laurentia', lat: -12, lon: -55 }, { name: 'Baltica', lat: -45, lon: 0 }, { name: 'Siberia', lat: 2, lon: 5 }],
+    words: [
+      [0.5, 'This is the Earth early in the Ordovician. The land is still bare, and life in the sea is about to multiply.'],
+      [4.2, 'The glowing line is the coast of today’s Africa. It lay in the far south, at the edge of a great land, Gondwana.'],
+      [9.2, 'We are going close to the South Pole. How close is not settled: estimates run from 65 to 75 degrees south.'],
+      [12.8, 'It is summer, so the sun does not set. In this cold sea lives one of the largest animals of its time.'],
     ],
   },
   ohio: {

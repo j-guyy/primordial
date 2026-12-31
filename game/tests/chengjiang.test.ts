@@ -46,7 +46,7 @@ test('a hunter catches prey that stays put and misses prey that darts aside', ()
 test('a bigger hunter takes more at once, and one small fish is not a meal for it', () => { assert.equal(handful(10, 4), 1); assert.ok(handful(90, 4) >= 4); assert.equal(filling(10, 3, 1), 1); assert.ok(filling(90, 4, 1) < 0.4 && filling(90, 4, 5) === 1); });
 
 test('the models are sound, light, and never drawn black', () => {
-  assert.equal(DELTA.length, 13);
+  assert.equal(DELTA.length, 15);
   for (const id of DELTA) for (const detail of [1, 0.55]) { const k = buildDelta(id, detail), g = k.geometry(), p = g.attributes.position.array, n = g.attributes.normal; assert.ok([...p].every(Number.isFinite), id); assert.ok(k.triangles < 13000, `${id} ${k.triangles}`); let bad = 0; for (let i = 0; i < n.count; i++) if (!(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) > 0.5)) bad++; assert.equal(bad, 0, id); }
 });
 
@@ -54,7 +54,7 @@ test('the count of years runs from the flood to today', () => {
   assert.equal(EPOCHS[0][0], 0); assert.equal(epoch(0), EPOCHS[0][1]); assert.equal(epoch(1), EPOCHS.at(-1)![1]); assert.equal(dateText(0), `${AGE} million years ago`); assert.equal(dateText(0.85), '1984'); assert.equal(dateText(1), 'Today');
 });
 
-test('what scientists argue about is marked as a guess', () => { const f = CHENGJIANG.find((c) => c.id === 'fuxianhuia')!; assert.ok([...f.lived, ...f.known].some((n) => /young/.test(n.text) && n.evidence === 'guess')); assert.equal(CHENGJIANG.length, 13); });
+test('what scientists argue about is marked as a guess', () => { const f = CHENGJIANG.find((c) => c.id === 'fuxianhuia')!; assert.ok([...f.lived, ...f.known].some((n) => /young/.test(n.text) && n.evidence === 'guess')); assert.equal(CHENGJIANG.length, 15); });
 
 test('Omnidens never pops in or out: it rises, snaps once, waits, and sinks back slowly', () => {
   const a = new Ambush(); let snaps = 0, up = 0, most = 0; const run = (s: number) => { for (let t = 0; t < s; t += 1 / 60) { if (a.update(1 / 60)) { snaps++; assert.equal(a.up, 1); } most = Math.max(most, Math.abs(a.up - up)); up = a.up; } };

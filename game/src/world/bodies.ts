@@ -10,7 +10,7 @@ import type { Overhead } from '../game/overhead.ts';
 import type { Body, Place } from './apart.ts';
 import { GRIP } from '../creature/fauna.ts';
 import { BULK, type Community } from './community.ts';
-import { DWELLERS, type Dwellers } from './dwellers.ts';
+import type { Dwellers } from './dwellers.ts';
 import type { Lurkers } from './chengjiang.ts';
 import type { Residents } from './residents.ts';
 import type { Shoal } from './shoal.ts';
@@ -26,8 +26,8 @@ const after = (t: { need?: Need<any> | null }): More => (t.need?.doing === 'hunt
 /** Whom a walking hunter is after, if that is not the player. Every catch is known by what moves it about. */
 const dish = (h: Appetite<Partial<{ bug: Place; grazer: { body: Walker }; loner: Place; walker: { body: Walker } }> & { x: number; z: number; length: number }> | undefined): Place | null => { const t = h?.after; return t ? t.bug ?? t.loner ?? (t.grazer ?? t.walker)?.body.position ?? null : null; };
 /** One of the small animals of a place, which wanders towards a `goal`. */
-const wanderer = (t: { x: number; y: number; z: number; yaw: number; pitch: number; length: number; goal: number; need?: Need<any> }, b: Bulk, more: More = {}): Body => ({ at: t, x: t.x, y: t.y, z: t.z, yaw: t.yaw, pitch: t.pitch, ...shape(b, t.length), turn: (by) => { t.yaw += by; t.goal += by; }, ...after(t), ...more });
-const away = (t: { gone?: number; alive?: boolean; held?: boolean }) => (t.gone ?? 0) > 0 || t.alive === false || t.held === true;
+export const wanderer = (t: { x: number; y: number; z: number; yaw: number; pitch: number; length: number; goal: number; need?: Need<any> }, b: Bulk, more: More = {}): Body => ({ at: t, x: t.x, y: t.y, z: t.z, yaw: t.yaw, pitch: t.pitch, ...shape(b, t.length), turn: (by) => { t.yaw += by; t.goal += by; }, ...after(t), ...more });
+export const away = (t: { gone?: number; alive?: boolean; held?: boolean }) => (t.gone ?? 0) > 0 || t.alive === false || t.held === true;
 
 export function walker(w: Walker, more: More = {}): Body {
   const A = w.anatomy, S = w.size, wide = A.width * 0.8 * S, half = A.half * S * (w.rolled > 0.5 ? 0.5 : 1), swims = w.altitude > 0.6 * S;
@@ -39,7 +39,7 @@ export const darter = (m: Darter, length: number, more: More = {}): Body => ({ a
 /** Whether prey is still in front of a hunter's mouth. One that was missed is pushed aside by its body like anybody else. */
 const ahead = (m: { x: number; z: number; yaw: number }, prey: Place, length: number): boolean => (prey.x - m.x) * Math.sin(m.yaw) + (prey.z - m.z) * Math.cos(m.yaw) > length * 0.3;
 
-const STALKERS: Record<string, Bulk> = { isoxys: { front: 0.5, back: 0.5, wide: 0.12, tall: 0.16 }, amplectobelua: { front: 0.5, back: 0.5, wide: 0.19, tall: 0.067 }, cambropachycope: { front: 0.5, back: 0.5, wide: 0.14, tall: 0.12 }, shadow: { front: 0.5, back: 0.5, wide: 0.055, tall: 0.04 } };
+const STALKERS: Record<string, Bulk> = { falciscaris: { front: 0.5, back: 0.5, wide: 0.17, tall: 0.07 }, scorpion: { front: 0.5, back: 0.5, wide: 0.16, tall: 0.06 }, elder: { front: 0.5, back: 0.5, wide: 0.16, tall: 0.06 }, isoxys: { front: 0.5, back: 0.5, wide: 0.12, tall: 0.16 }, amplectobelua: { front: 0.5, back: 0.5, wide: 0.19, tall: 0.067 }, cambropachycope: { front: 0.5, back: 0.5, wide: 0.14, tall: 0.12 }, shadow: { front: 0.5, back: 0.5, wide: 0.055, tall: 0.04 } };
 /** A hunter that stares and darts. It passes nobody by but its own `prey`, and only while it darts. */
 export function stalker(id: string, m: Stalker, length: number, prey: Place | null, more: More = {}): Body {
   return { at: m, x: m.x, y: m.y, z: m.z, yaw: m.yaw, pitch: m.pitch, ...shape(STALKERS[id] ?? { front: 0.5, back: 0.5, wide: 0.16, tall: 0.14 }, length), touches: prey && m.mood !== 'roam' && m.mood !== 'notice' && ahead(m, prey, length) ? [prey] : [], turn: m.mood === 'roam' ? (by) => { m.yaw += by; m.lead(m.yaw + Math.sign(by) * 0.4, 0.4); } : undefined, ...more };
@@ -71,9 +71,9 @@ export function* cambrian(c: Community): Generator<Body> {
 /** Chengjiang. */
 const DELTA: Record<string, Bulk> = {
   yunnanozoon: { front: 0.5, back: 0.5, wide: 0.07, tall: 0.12 }, haikouichthys: { front: 0.5, back: 0.5, wide: 0.065, tall: 0.09 }, isoxys: STALKERS.isoxys, leanchoilia: { front: 0.5, back: 0.5, wide: 0.13, tall: 0.09 },
-  eoredlichia: { front: 0.5, back: 0.5, wide: 0.29, tall: 0.08 }, fuxianhuia: { front: 0.5, back: 0.5, wide: 0.16, tall: 0.06 }, kunmingella: { front: 0.5, back: 0.5, wide: 0.25, tall: 0.3 }, diandongia: { front: 0.3, back: 0.3, wide: 0.3, tall: 0.42 }, herpetogaster: { front: 0.24, back: 0.24, wide: 0.24, tall: 0.42 } };
+  eoredlichia: { front: 0.5, back: 0.5, wide: 0.29, tall: 0.08 }, fuxianhuia: { front: 0.5, back: 0.5, wide: 0.16, tall: 0.06 }, kunmingella: { front: 0.5, back: 0.5, wide: 0.25, tall: 0.3 }, diandongia: { front: 0.3, back: 0.3, wide: 0.3, tall: 0.42 }, vetulicola: { front: 0.5, back: 0.5, wide: 0.085, tall: 0.15 }, microdictyon: { front: 0.5, back: 0.5, wide: 0.075, tall: 0.1 }, herpetogaster: { front: 0.24, back: 0.24, wide: 0.24, tall: 0.42 } };
 export function* chengjiang(d: Dwellers, lurkers: Lurkers): Generator<Body> {
-  for (const t of d.list) { const style = DWELLERS[t.kind].style; if (away(t) || style === 'lie') continue; yield wanderer(t, DELTA[t.id], { floor: style === 'walk' || style === 'stand', rooted: style === 'stand' }); }
+  for (const t of d.list) { const style = d.folk.species[t.kind].style; if (away(t) || style === 'lie') continue; yield wanderer(t, DELTA[t.id], { floor: style === 'walk' || style === 'stand', rooted: style === 'stand' }); }
   // Only the back of an Omnidens: whatever comes near the ring of teeth is its business.
   for (const o of lurkers.list) if (o.mind.up > 0.3) yield { at: o, x: o.x, y: o.y + o.length * 0.02, z: o.z, yaw: o.yaw, pitch: 0, ...shape({ front: 0.3, back: 0.48, wide: 0.11, tall: 0.075 }, o.length), rooted: true, floor: true };
 }
