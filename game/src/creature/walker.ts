@@ -7,6 +7,7 @@ import { buildGill, buildPodomere, type Plate } from './shell.ts';
 import { watch } from '../core/watch.ts';
 import { LEG_SEGMENTS, solveLeg } from './chain.ts';
 import type { Lumps, Solids } from '../world/solid.ts';
+import { jointed, wholeOf } from '../core/thrift.ts';
 
 const SWING = 0.36, WAVE = 0.13;
 
@@ -99,6 +100,7 @@ export class Walker {
       this.feelers.push(new Feeler(soft, new THREE.Vector3(s * f.root[0], f.root[1], f.root[2]), new THREE.Vector3(s * f.dir[0], f.dir[1], f.dir[2]), f.length, f.radius, s, f.rings));
     }
     for (const f of this.feelers) this.group.add(f.mesh);
+    jointed(this.group, this.body, Math.max(2 * A.half, A.half + Math.max(0, ...A.feelers.map((f) => f.length))), A.half);
   }
 
   /** The head plate and the last one, for whatever is fastened to them. */
@@ -266,7 +268,7 @@ export class Walker {
   shed(material: THREE.Material): THREE.Group {
     const g = new THREE.Group(); g.position.copy(this.body.position); g.quaternion.copy(this.body.quaternion); g.scale.copy(this.body.scale);
     this.plates.forEach((p, i) => {
-      const m = new THREE.Mesh((p.mesh.children[0] as THREE.Mesh).geometry, material); m.castShadow = m.receiveShadow = true;
+      const m = new THREE.Mesh(wholeOf(p.mesh.children[0] as THREE.Mesh), material); m.castShadow = m.receiveShadow = true;
       // The head comes loose first and tips forwards, which is how the animal gets out.
       m.position.copy(p.mesh.position); m.rotation.copy(p.mesh.rotation); if (i === 0) { m.position.y += 0.25; m.position.z += 0.35; m.rotation.x -= 0.5; } else m.position.y -= 0.3;
       g.add(m);

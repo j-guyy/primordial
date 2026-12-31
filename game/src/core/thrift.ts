@@ -13,11 +13,12 @@ const SLACK = 1.1, STEPS = [0.012, 0.03, 0.07];
 class Sight {
   readonly eye = new THREE.Vector3(); /** Everything closer than this is kept, as its shadow may fall into the picture. */ near = 40; /** Dots of the screen per unit of size, at a distance of 1. */ dots = 1000;
   /** Draws everything whole, for tools/cost.cjs to compare with. */ whole = false;
-  private frustum = new THREE.Frustum(); private m = new THREE.Matrix4(); private ball = new THREE.Sphere(); private all = new Set<Thrifty>();
-  add(t: Thrifty): void { this.all.add(t); }
+  private frustum = new THREE.Frustum(); private m = new THREE.Matrix4(); private ball = new THREE.Sphere(); private all = new Set<WeakRef<Thrifty>>(); private kept = new WeakMap<THREE.Mesh, Thrifty[]>();
+  /** Known only as long as its mesh is: an animal that was built for one picture is forgotten with it. */
+  add(t: Thrifty): void { this.all.add(new WeakRef(t)); const k = this.kept.get(t.mesh); if (k) k.push(t); else this.kept.set(t.mesh, [t]); }
   look(scene: THREE.Scene, camera: THREE.PerspectiveCamera, high: number): void {
     camera.updateMatrixWorld(); this.eye.setFromMatrixPosition(camera.matrixWorld); this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth); this.dots = (camera.projectionMatrix.elements[5] * high) / 2;
-    for (const t of this.all) { let o: THREE.Object3D | null = t.mesh, on = true; for (; o.parent; o = o.parent) on &&= o.visible; if (on && o === scene) t.thin(); }
+    for (const ref of this.all) { const t = ref.deref(); if (!t) { this.all.delete(ref); continue; } let o: THREE.Object3D | null = t.mesh, on = true; for (; o.parent; o = o.parent) on &&= o.visible; if (on && o === scene) t.thin(); }
   }
   /** How fine something here has to be, from 0 for whole, or -1 if it is out of view. `size` is how big the unit of its shape is, `far` how many units it reaches from this point. */
   judge(x: number, y: number, z: number, size: number, far: number): number {
@@ -94,5 +95,22 @@ export function bed(mesh: THREE.InstancedMesh, /** Lists that go along with the 
       const to = n[k]++, a = m.instanceMatrix.array; for (let q = 0; q < 16; q++) a[to * 16 + q] = kept[o + q]; along.forEach((name, j) => { const S = sizes[j], t = m.geometry.attributes[name].array; for (let q = 0; q < S; q++) t[to * S + q] = keptAlong[j][i * S + q]; });
     }
     meshes.forEach((m, k) => { m.count = n[k]; if (k) m.visible = n[k] > 0; if (n[k]) { m.instanceMatrix.needsUpdate = true; for (const name of along) m.geometry.attributes[name].needsUpdate = true; } }); version = mesh.instanceMatrix.version;
+  } });
+}
+
+const wholes = new WeakMap<object, THREE.BufferGeometry>();
+/** The shape of a mesh before it was made simpler. */ export const wholeOf = (m: THREE.Mesh): THREE.BufferGeometry => wholes.get(m) ?? m.geometry;
+/** One jointed animal made of many meshes: none is drawn while it is out of view, and each is as fine as it needs to be. `reach` is how far it stretches from `at`, feelers and all, `half` how far its body does. Shapes that are written anew all the time are left whole. */
+export function jointed(group: THREE.Object3D, at: THREE.Object3D, reach: number, half: number): void {
+  const parts: { mesh: THREE.Mesh; shapes: THREE.BufferGeometry[]; far: number; still: boolean }[] = []; let first: THREE.Mesh | null = null;
+  group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !first) first = o as THREE.Mesh; }); if (!first) return;
+  sight.add({ mesh: first, thin() {
+    if (!parts.length) group.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const g = mesh.geometry; wholes.set(mesh, g); const still = (g.attributes.position as THREE.BufferAttribute).usage === THREE.StaticDrawUsage; parts.push({ mesh, shapes: [g], far: still ? extent(g) : 0, still }); });
+    const p = at.position, size = at.scale.x, seen = sight.judge(p.x, p.y, p.z, size, reach) >= 0, d = Math.max(0, p.distanceTo(sight.eye) - size * half);
+    for (const q of parts) {
+      q.mesh.layers.mask = seen ? 1 : 0; if (!seen || !q.still) continue; let big = size; const crowd = q.mesh as THREE.InstancedMesh;
+      if (crowd.isInstancedMesh) { const a = crowd.instanceMatrix.array; big = 0; for (let i = 0; i < crowd.count * 16; i += 16) big = Math.max(big, Math.hypot(a[i], a[i + 1], a[i + 2]), Math.hypot(a[i + 4], a[i + 5], a[i + 6]), Math.hypot(a[i + 8], a[i + 9], a[i + 10])); if (!(big > 0)) continue; }
+      const k = sight.fine(d, big * q.far); q.mesh.geometry = q.shapes[k] ??= simpler(q.shapes[0], k);
+    }
   } });
 }

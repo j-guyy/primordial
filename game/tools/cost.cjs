@@ -20,11 +20,11 @@ const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/htm
         P.render(); await settle(); await turn(); P.step(1 / 60, 1); P.render(); await settle();
         // Shadows are not drawn in every picture, so the counts are an average.
         const N = 8, sum = { calls: 0, triangles: 0, shadowCalls: 0, shadow: 0 }, by = {}, was = I.update.bind(I);
-        I.update = (o, count, times) => { const c = I.currentCall, dark = c?.scene?.isScene && c.camera !== P.camera, t = o.isMesh || o.isSprite ? times * count / 3 : 0; sum[dark ? 'shadowCalls' : 'calls'] += 1 / N; sum[dark ? 'shadow' : 'triangles'] += t / N; const k = `${dark ? 'shadow ' : ''}${o.name || o.material?.type || o.type} ${o.geometry?.id ?? ''}`; by[k] = (by[k] ?? 0) + t / N; return was(o, count, times); };
+        I.update = (o, count, times) => { const c = I.currentCall, dark = c?.scene?.isScene && c.camera !== P.camera, t = o.isMesh || o.isSprite ? times * count / 3 : 0; sum[dark ? 'shadowCalls' : 'calls'] += 1 / N; sum[dark ? 'shadow' : 'triangles'] += t / N; const k = `${dark ? 'shadow ' : ''}${o.name || o.material?.type || o.type} x${times} of ${Math.round(count / 3)}`; by[k] = (by[k] ?? 0) + t / N; return was(o, count, times); };
         for (let i = 0; i < N; i++) { await turn(); P.step(1 / 60, 1); P.render(); await settle(); } I.update = was;
         const times = []; for (let i = 0; i < 12; i++) { await turn(); P.step(1 / 60, 1); await settle(); const t = performance.now(); P.render(); await settle(); times.push(performance.now() - t); }
         times.sort((a, b) => a - b); const out = Object.fromEntries(Object.entries(sum).map(([k, v]) => [k, Math.round(v)])); out.ms = Math.round((times[0] + times[1] + times[2]) / 3); // the quickest ones: the rest had to share the machine
-        out.by = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, v]) => `${Math.round(v / 1000)}k ${k}`); return out;
+        out.by = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 24).map(([k, v]) => `${Math.round(v / 1000)}k ${k}`); return out;
       }, ALL[l]);
       out[l] = m; const o = before[l], show = (k) => `${k} ${m[k]}${o ? ` (was ${o[k]})` : ''}`; console.log(l.padEnd(11), ['calls', 'triangles', 'shadowCalls', 'shadow', 'ms'].map(show).join('  ')); if (args.includes('detail')) console.log('   ' + m.by.join('\n   '));
       if (args.includes('same')) {
