@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attribute, cameraViewMatrix, float, fwidth, hash, instanceIndex, instancedBufferAttribute, mix, normalLocal, normalView, normalWorldGeometry, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { clamp, damp, fbm, noise2, rng, smooth } from '../core/noise.ts';
 import { emptyShield } from '../creature/orsten.ts';
@@ -69,16 +69,16 @@ export function tuft(seed: number, strands: number, bends = 15): THREE.BufferGeo
 }
 /** One thread. It remembers how thick it is and how many cells of its row have passed at each point. */
 function strand(way: THREE.Curve<THREE.Vector3>, bends: number, thick: number, pale: number): THREE.BufferGeometry {
-  const g = new THREE.TubeGeometry(way, bends, thick, 4), n = g.attributes.position.count, cells = way.getLength() / (thick * 2.6), row = g.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < n; i++) row.setXY(i, row.getX(i) * cells, thick);
+  const g = new THREE.TubeGeometry(way, bends, thick, 4), n = g.attributes.position.count, cells = way.getLength() / (thick * 1.5), row = g.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < n; i++) row.setXY(i, row.getX(i) * cells, thick);
   g.setAttribute('shade', new THREE.BufferAttribute(new Float32Array(n).fill(pale), 1)); return g;
 }
 /** Threads that creep over the mud in loose loops, one unit across. How they lie is our guess. */
-export function tangle(seed: number, strands: number): THREE.BufferGeometry {
+export function tangle(seed: number, strands: number, bends = 20): THREE.BufferGeometry {
   const rand = rng(seed), parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < strands; i++) {
     let a = rand() * 6.28, x = (rand() - 0.5) * 0.5, z = (rand() - 0.5) * 0.5, turn = (rand() - 0.5) * 1.4; const at: THREE.Vector3[] = [], high = 0.03 + rand() ** 3 * 0.16;
     for (let k = 0; k < 7; k++) { at.push(new THREE.Vector3(x, k % 6 ? 0.004 + high * rand() : -0.02, z)); x += Math.cos(a) * 0.12; z += Math.sin(a) * 0.12; a += turn + (rand() - 0.5) * 0.9; }
-    parts.push(strand(new THREE.CatmullRomCurve3(at), 20, 0.0035 + rand() * 0.0035, 0.55 + rand() * 0.7));
+    parts.push(strand(new THREE.CatmullRomCurve3(at), bends, 0.0035 + rand() * 0.0035, 0.55 + rand() * 0.7));
   }
   return mergeGeometries(parts);
 }
@@ -90,18 +90,19 @@ export function threads(lying = false): THREE.Material {
   const wide = uv().y.mul(big), near = at.sub(cameraEye).length(), slim = near.mul(0.011).min(wide).sub(wide);
   m.positionNode = at.add((normalLocal as any).mul(slim)).add((vec3 as any)(slow.add(lean.x.mul(0.7)), lean.length().mul(-0.35), slow.mul(0.7).add(lean.y.mul(0.7))).mul(pull).mul(big));
   // A row of flat cells, one behind the other: dark where two meet, as long as they are big enough on the screen to tell apart.
-  const cell = uv().x, wall = cell.fract().sub(0.5).abs().mul(2), seen = smoothstep(0.5, 0.18, fwidth(cell)), joint = smoothstep(0.62, 0.96, wall).mul(seen);
-  const rim = float(1).sub(normalView.dot(positionViewDirection).abs()), tone = attribute('shade', 'float') as any, c = mix(vec3(0.1, 0.13, 0.05), mix(vec3(0.4, 0.5, 0.2), vec3(0.62, 0.6, 0.36), smoothstep(0.85, 1.2, tone)), lying ? float(0.62) : smoothstep(0, 0.9, h)).mul(tone).mul(joint.mul(0.62).oneMinus());
+  const cell = uv().x, wall = cell.fract().sub(0.5).abs().mul(2), seen = smoothstep(0.5, 0.18, fwidth(cell)), joint = smoothstep(0.45, 1, wall).mul(seen);
+  const rim = float(1).sub(normalView.dot(positionViewDirection).abs()), tone = attribute('shade', 'float') as any, c = mix(vec3(0.1, 0.13, 0.05), mix(vec3(0.4, 0.5, 0.2), vec3(0.62, 0.6, 0.36), smoothstep(0.85, 1.2, tone)), lying ? float(0.62) : smoothstep(0, 0.9, h)).mul(tone).mul(joint.mul(0.45).oneMinus());
   m.colorNode = vec4(c, 1); m.emissiveNode = c.mul(rim.mul(0.34).add(0.06)); return m;
 }
 /** A kit's shape without its movement. Its triangles run against its normals, which a flock sorts out by itself, so here they are turned round. */
 export const plain = (k: Kit): THREE.BufferGeometry => { const s = k.geometry(), g = new THREE.BufferGeometry(); g.setAttribute('position', s.attributes.position); g.setAttribute('normal', s.attributes.normal); g.setAttribute('tint', s.attributes.aColor); g.setIndex(Array.from(s.index!.array).reverse()); return g; };
-function shell(): THREE.Material { const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, roughness: 0.46, ior: SOFT }), k = hash(instanceIndex); m.colorNode = vec4((attribute('tint', 'vec4') as any).xyz.mul(k.mul(0.6).add(0.75)), 1); m.colorNode = vec4(settled((m.colorNode as any).xyz, [0.15, 0.135, 0.075], 0.75, 90), 1); return m; }
+/** An empty shell, cracked and stained by the mud it lies on. */
+function shell(size: number): THREE.Material { const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, roughness: 0.46, ior: SOFT }), k = hash(instanceIndex); const w = texture(mudTexture(size), positionWorld.xz.add(positionWorld.y.mul(0.6)).div(27)); m.colorNode = vec4((attribute('tint', 'vec4') as any).xyz.mul(k.mul(0.5).add(0.72)).mul(hollow(w.b, 0.9)).mul(w.a.mul(0.9).add(0.5)), 1); m.colorNode = vec4(settled((m.colorNode as any).xyz, [0.15, 0.135, 0.075], 0.75, 90), 1); return m; }
 /** A dropping: a lumpy rod packed with scraps. */
 function pellet(): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(0.5, 6), p = g.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + 0.3 * (noise2(x * 5 + 40, y * 5 + z * 3 + 40, 4) - 0.5) + 0.16 * (noise2(x * 14 + 90, z * 14 + y * 9 + 90, 5) - 0.5); p.setXYZ(i, x * 0.62 * n, y * 0.58 * n, z * 1.05 * n); }
-  g.computeVertexNormals(); return g;
+  g.deleteAttribute('normal'); g.deleteAttribute('uv'); const whole = mergeVertices(g, 1e-4); whole.computeVertexNormals(); return whole;
 }
 function dung(size: number): THREE.Material { const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.9 }), a = texture(mudTexture(size), positionWorld.xz.add(positionWorld.y.mul(0.7)).div(9)), k = hash(instanceIndex); m.colorNode = vec4(mix(vec3(0.045, 0.036, 0.02), vec3(0.24, 0.17, 0.085), a.a.mul(0.8).add(k.mul(0.25))), 1); return m; }
 /** A grain of quartz silt, clear and sharp-edged. */
@@ -179,8 +180,8 @@ export function buildOrsten(terrain: Terrain, density: number, tex: number, edge
   const quartz = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.2, ior: SOFT, flatShading: true }), q = hash(instanceIndex); quartz.colorNode = vec4(mix(vec3(0.42, 0.44, 0.38), vec3(0.62, 0.47, 0.3), smoothstep(0.55, 1, q)), 1);
   const cap = plain(emptyShield(density < 1 ? 0.8 : 1)); cap.translate(0, -0.01, -0.262);
   const many = (n: number) => Math.round(n * (0.4 + 0.6 * density)), sheets = [0, 1, 2].map((i) => new Lying(terrain, tuft(11 + i, density < 1 ? 15 : 30, density < 1 ? 11 : 15), threads(), many(190), bundles.filter((_, n) => n % 3 === i), density >= 1));
-  const things = [new Lying(terrain, pellet(), dung(tex), many(200), dungs), new Lying(terrain, cap, shell(), many(170), shields), new Lying(terrain, plain(half), shell(), many(170), valves), new Lying(terrain, grain(), quartz, many(900), grains), new Lying(terrain, flake, scrap, many(1500), litter, false), ...sheets];
-  const creeping = new Lying(terrain, tangle(41, density < 1 ? 7 : 14), threads(true), many(420), spots(3600, () => 14 + rand() ** 2 * 26, 0.05, 0.004, 8), false); creeping.flat = true; things.push(creeping);
+  const things = [new Lying(terrain, pellet(), dung(tex), many(200), dungs), new Lying(terrain, cap, shell(tex), many(170), shields), new Lying(terrain, plain(half), shell(tex), many(170), valves), new Lying(terrain, grain(), quartz, many(900), grains), new Lying(terrain, flake, scrap, many(1500), litter, false), ...sheets];
+  const creeping = new Lying(terrain, tangle(41, density < 1 ? 7 : 14, density < 1 ? 13 : 20), threads(true), many(420), spots(3600, () => 14 + rand() ** 2 * 26, 0.05, 0.004, 8), false); creeping.flat = true; things.push(creeping);
   for (const t of things) group.add(t.mesh); const fluff = new Fluff(terrain, density < 1 ? 11 : 22, tex); group.add(fluff.sprite);
   const company = new Shallows(new Stale(terrain), new Tinies(terrain, solids, edge - 30, density < 1 ? 0.62 : 1, density < 1 ? 0.75 : 1), bundles.map((b) => ({ x: b.x, z: b.z, r: b.size * 0.2 + 3, top: b.size }))), garden = new Garden(terrain); garden.note('oscillatoriopsis', bundles); const S = company.storm; let bad = 0, before = performance.now();
   return { group, obstacles, solids, company, garden,
