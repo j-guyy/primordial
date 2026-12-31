@@ -275,7 +275,7 @@ async function main(): Promise<void> {
   if (title) title.hold = true; await renderer.compileAsync(scene, camera); view.render(); if (title) title.hold = false;
   await progress('', 1); document.body.classList.add('ready');
   // With the keyboard, Enter starts at once and Escape goes back to the globe.
-  if ([document.body, canvas].includes(document.activeElement as HTMLElement)) $('start').focus({ preventScroll: true });
+  if (!phone && [document.body, canvas].includes(document.activeElement as HTMLElement)) $('start').focus({ preventScroll: true });
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !BUSY.some((c) => document.body.classList.contains(c)) && !record.open && !guide.open && !ending?.running) $('back').click(); }, true);
   let diving = false; const dive = async () => { diving = true; sound.start(); await descent.prepare(period.place).catch(() => { /* play says so */ }); space(true); await descent.play(period.place); if (period.tiny) { const l = play.life; await shrink.prepare(period.tiny(play.id, l.stage), l.now.length / 10, PLACES[period.place].water); await shrink.play(); } title?.close(); space(false); flown = true; seen.add(period.place); store(); sound.wind(0); controls.sink = 1; diving = false; };
   const enter = () => { document.body.classList.add('playing'); controls.enabled = true; const m = play.life.eaten < 2 ? play.forage() : null, p = play.player.position; if (m) controls.turnTo(Math.atan2(m.x - p.x, m.z - p.z)); journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };

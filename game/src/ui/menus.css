@@ -57,3 +57,5 @@ body:not(.ready):not(.failed) #enter { min-height: 23rem; }
 @media (max-aspect-ratio: 1/1) and (max-width: 380px) { .exploring h1 { font-size: 25px; top: 18px; } #collection { font-size: 15px; } #collection small { font-size: 12px; } }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) { .ready #go { flex-wrap: wrap-reverse; } }
 @media (max-aspect-ratio: 1/1) { .globe:not(.exploring) #names .land { display: none; } } @media (max-aspect-ratio: 1/1) and (max-height: 740px) { .globe:not(.exploring) #names { display: none; } }
+/* On a phone held upright the way back to the sea comes first, above what may be a long text. */
+@media (max-width: 699px) { #menuways { display: contents; } #menu > div > *, #menuways > * { order: 3; } #menutitle { order: 0; } #resume { order: 1; } #howto { order: 2; } }
