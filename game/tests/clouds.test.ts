@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { begin, Clouds, Feeder, NODES, Straight, type Cloud } from '../src/trials/feeding-sim.ts';
+import { begin, Clouds, Feeder, NODES, Straight, type Cloud } from '../src/game/clouds.ts';
 
 /** A player who sees only as far as the haze lets them: rides each cloud from end to end, and opens the net only inside. */
 export function steer(length: number, seed: number, seconds = 180): { me: Feeder; straight: Straight; wait: number } {

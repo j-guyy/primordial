@@ -1,0 +1,16 @@
+import * as THREE from 'three/webgpu';
+import { fezouataFlock } from '../creature/fezouata.ts';
+import type { Model } from '../ui/studio.ts';
+
+interface How { y?: number; mid?: number; pitch?: number; effort?: number; act?: (t: number) => number; beat?: number; size?: number; long?: number; yaw?: number }
+/** One animal on the turntable. All are shown at about one size: the real one is in the text beside them. */
+const turning = (id: string, how: How = {}) => (): Model => { const f = fezouataFlock(id, 1, 2), group = new THREE.Group(), y = how.y ?? 2.4; let t = 0; group.add(f.mesh); return { group, size: how.size ?? 4.4, mid: how.mid ?? y, live: (dt) => { t += dt; f.set(0, { x: 0, y, z: 0 }, how.long ?? 8, how.yaw ?? 0, how.pitch ?? 0.04, t * (how.beat ?? 5), how.effort ?? 0.6, how.act?.(t) ?? 0, 0, 0); } }; };
+const now = (t: number, pace: number) => Math.min(1, Math.max(0, Math.sin(t * pace) * 2.4 - 0.9)), on = { y: 0.5, mid: 0.8, pitch: 0 };
+
+export const fezouataModels = (): Record<string, () => Model> => ({
+  aegirocassis: turning('aegirocassis', { beat: 2.4, act: (t) => 0.5 + 0.5 * Math.sin(t * 0.5) }), ampyx: turning('ampyx', { ...on, long: 3.6, size: 5 }), carcinosoma: turning('carcinosoma', { ...on, y: 0.9, mid: 1.2, long: 7, act: (t) => now(t, 0.6) }),
+  falciscaris: turning('falciscaris', { beat: 2.6, act: (t) => now(t, 0.5), long: 7.4 }), pseudoangustidontus: turning('pseudoangustidontus', { beat: 2.6, act: (t) => 0.5 + 0.5 * Math.sin(t * 0.5) }), megistaspis: turning('megistaspis', { ...on, y: 0.4, long: 6.6, size: 4.8 }),
+  asaphellus: turning('asaphellus', { ...on, y: 0.4, long: 6.8 }), anacheirurus: turning('anacheirurus', { ...on, y: 0.4, long: 6.8 }), sagenograptus: turning('sagenograptus', { effort: 0.3, beat: 2 }), cephalopod: turning('cephalopod', { effort: 0.4, act: (t) => now(t, 1.1) }), marrellid: turning('marrellid', { long: 6.6 }),
+  setapedites: turning('setapedites', { ...on, long: 6 }), babinka: turning('babinka', { y: 1.8, mid: 1.9, long: 5, effort: 0, act: (t) => 0.5 + 0.5 * Math.sin(t * 0.8) }), rhopalocystis: turning('rhopalocystis', { y: 2.9, mid: 3.1, long: 6, pitch: 0, effort: 0.4, act: (t) => 0.4 + 0.4 * Math.sin(t * 0.7) }),
+  villebrunaster: turning('villebrunaster', { y: 0.2, mid: 0.5, pitch: 0, long: 6, effort: 0 }), selkirkia: turning('selkirkia', { effort: 0.5, beat: 1.6 }), calvapilosa: turning('calvapilosa', { ...on, y: 0, effort: 0.3, beat: 1.5 }), plumulites: turning('plumulites', { ...on, y: 0.2, beat: 3 }),
+});

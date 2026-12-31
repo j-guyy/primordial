@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Blind, GAP, type Told } from '../src/trials/blind-sim.ts';
+import { Blind, GAP, type Told } from '../src/game/line.ts';
 
 type Want = { x: number; z: number; hurry: boolean; still: boolean };
 const at = (a: { x: number; z: number }, b: { x: number; z: number }, on = {}): Want => { const x = b.x - a.x, z = b.z - a.z, l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l, hurry: false, still: false, ...on }; };
