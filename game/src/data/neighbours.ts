@@ -11,6 +11,7 @@ const guess = (text: string): Note => ({ text, evidence: 'guess' });
 
 const OVATION: Source = ['Caron and Aria, 2017', 'https://doi.org/10.1186/s12862-016-0858-y'], ARMS: Source = ['Royal Ontario Museum', 'https://www.rom.on.ca/blogs/three-cheers-burgess-shale-newest-oddball-animal-worm-waving-arms'];
 const BANFF: Source = ['Caron, 2005', 'https://www.cambridge.org/core/journals/earth-and-environmental-science-transactions-of-royal-society-of-edinburgh/article/abs/banffia-constricta-a-putative-vetulicolid-from-the-middle-cambrian-burgess-shale/BE8BE09A5025A6535DBFB1E2A78E4E82'];
+const NERVE: Source = ['Vinther and others, 2025', 'https://doi.org/10.1126/sciadv.adu6990'], SQUID: Source = ['University of Bristol', 'https://www.bristol.ac.uk/news/2025/july/ancient-squid-mystery-solved.html'];
 const MOON: [string, string] = ['Moon and others, 2023', 'https://doi.org/10.1098/rspb.2022.2490'];
 export const NEIGHBOURS: Creature[] = [
   {
@@ -42,6 +43,22 @@ export const NEIGHBOURS: Creature[] = [
       { text: 'It is common: nearly 1,900 specimens were available for a study in 2018.', evidence: 'fossil', source: WAPTIA },
       { text: 'Behind its feelers it had jaws, a pair of small mouth limbs, and four pairs of clawed limbs for grabbing food. Then came six pairs of feathery limbs for swimming. The long rear end has no limbs at all.', evidence: 'fossil', source: WAPTIA },
       { text: 'Family: despite its looks it was not a shrimp. It was an early arthropod with jaws, perhaps a distant relative of crustaceans and insects.', evidence: 'inferred', source: WAPTIA },
+    ],
+  },
+  {
+    id: 'nectocaris', name: 'Nectocaris', full: 'Nectocaris pteryx', kind: 'Swimming hunter, probably a relative of arrow worms', size: 'Up to 7.2 cm long with its tentacles', lengthCm: 7.2, ready: true, toObserve: CATCH, toUnderstand: AGAIN,
+    intro: 'A flat, kite-shaped swimmer with two tentacles and big eyes. It looks like a squid, and for years many thought it was related to them.',
+    lived: [
+      { text: 'It swam mainly by moving the wide fins along its sides.', evidence: 'inferred', source: ROM('nectocaris-pteryx') },
+      { text: 'It probably caught small prey, or picked up dead animals, with its two bendy tentacles.', evidence: 'inferred', source: ROM('nectocaris-pteryx') },
+      { text: 'A close relative from Greenland was found with the shields of Isoxys, a swimming arthropod, in its gut.', evidence: 'fossil', source: SQUID },
+      guess('Its colours, and hunting Marrella and tiny Liangshanella, are chosen for the game. So is meeting it here so often: most of its fossils come from another quarry nearby, and only two from the main one.'),
+    ],
+    known: [
+      { text: 'About 90 fossils are known.', evidence: 'fossil', source: ROM('nectocaris-pteryx') },
+      { text: 'Its two eyes, on short stalks, worked like a camera, as ours do.', evidence: 'inferred', source: ROM('nectocaris-pteryx') },
+      { text: 'A mistake put right: in 2010 it was described as an early relative of squid. In 2025 its Greenland relative turned out to have a nerve centre on its belly that is otherwise known only from arrow worms and their fossil relatives.', evidence: 'inferred', source: NERVE },
+      { text: 'Still argued about: what the funnel under its head was for. It may have sucked in prey, or squirted out water. In the game it does not swim by jet.', evidence: 'inferred', source: NERVE },
     ],
   },
   {
