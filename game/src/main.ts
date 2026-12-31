@@ -66,7 +66,7 @@ const breathe = () => new Promise((r) => setTimeout(r, 0));
 const progress = async (text: string, part: number) => { $('status').textContent = text; $('bar').style.width = `${part * 100}%`; await breathe(); await breathe(); };
 
 /** The level to open: the one asked for in the address, else the one played last. */
-const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? (saved === 'herefordshire' ? undefined : saved); return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
+const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? (saved === 'gogo' ? undefined : saved); return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
 
 async function main(): Promise<void> {
   chooseMode();
@@ -114,7 +114,7 @@ async function main(): Promise<void> {
   $('beginning').onclick = () => { keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from', 'as', 'place', 'film']) to.searchParams.delete(k); to.searchParams.set('beginning', ''); location.href = to.href; };
 
   // The title is the Earth through time, and the sea is only built once a place is chosen. An address that names a period goes straight to its sea.
-  let title: Timeline | null = null, era = chosenPeriod(saved.period); const lately = () => Object.entries(PLACES).find(([, p]) => p.level === era)![0], home = () => (chart.visitable(lately()) ? lately() : SHELVES.filter((s) => chart.visitable(s.place)).at(-1)!.place);
+  let title: Timeline | null = null, era = chosenPeriod(saved.period); const lately = () => Object.entries(PLACES).find(([, p]) => p.level === era)?.[0] ?? 'burgess', home = () => (chart.visitable(lately()) ? lately() : SHELVES.filter((s) => chart.visitable(s.place)).at(-1)!.place);
   /** Another place is another sea, so the page starts afresh and only ever holds one of them. */
   let keep = () => { /* nothing to save yet */ }; const travel = (id: string, from = '') => { if (PLACES[id].level === era) return; keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from', 'as', 'film']) to.searchParams.delete(k); to.searchParams.set('place', id); if (wish) to.searchParams.set('as', wish); if (from) to.searchParams.set('from', from); location.href = to.href; };
   /** The film before a period, on a page of its own, because it needs the graphics card to itself. It ends on the title, at that period. */
@@ -168,7 +168,7 @@ async function main(): Promise<void> {
   const lives: Record<string, any> = saved.lives && typeof saved.lives === 'object' ? { ...saved.lives } : saved.life ? { olenoides: saved.life } : {};
   const sea: Sea<any> = { community, terrain, silt, rocks: growth.obstacles, near: within(period.near.edge, period.near.current), far: within(period.far.edge, period.far.current), solids: growth.solids, controls, hud, sound, journal, texture: preset.texture / 2, calm: saved.calm === true,
     clear: (b) => { const A = b.anatomy, S = b.size, p = b.position; for (let i = 0; i < 20; i++) { const r = growth.solids.brace(p, b.yaw, A.half * S, A.width * S, p.y - 0.6 * S, p.y + 1.1 * S); if (r.fits) { b.yaw = r.yaw; b.place(p.x, p.z, b.yaw); return true; } b.yaw = r.yaw; } return false; } };
-  const KNOWN = CREATURES, KINDS = { ...period.kinds, ...period.sandbox }, FREE = Object.keys(period.sandbox ?? {}), made = new Map<string, Chapter<any>>(); let steps = 0;
+  const KNOWN = [...CREATURES, ...(period.rough ? period.creatures : [])], KINDS = { ...period.kinds, ...period.sandbox }, FREE = Object.keys(period.sandbox ?? {}), made = new Map<string, Chapter<any>>(); let steps = 0;
   /** An animal of the sandbox is only open once it is fully understood. */
   const may = (id: string) => Object.hasOwn(period.kinds, id) || (FREE.includes(id) && journal.of(id) === 3);
   const guide = new Guide(journal, period.creatures, period.faraway); reading = () => guide.open; if (!ready.has(era)) { ready.add(era); studio.add(period.models(preset.texture / 2), scene.environment); }
@@ -176,7 +176,7 @@ async function main(): Promise<void> {
   const animals: Record<string, string> = saved.animals && typeof saved.animals === 'object' ? { ...saved.animals } : saved.animal ? { cambrian: saved.animal } : {};
   /** Places whose opening has been watched. */
   const seen = new Set<string>(Array.isArray(saved.seen) ? saved.seen : []);
-  const store = () => { for (const [id, c] of made) if (!c.free) lives[id] = c.life.save(); try { localStorage.setItem(SAVE, JSON.stringify({ lives, journal: journal.save(), fossils, calm: sea.calm, seen: [...seen], period: era, animals: play.free ? animals : (animals[era] = play.id, animals) })); } catch { /* playing without saving still works */ } };
+  const store = () => { for (const [id, c] of made) if (!c.free) lives[id] = c.life.save(); try { localStorage.setItem(SAVE, JSON.stringify({ lives, journal: journal.save(), fossils, calm: sea.calm, seen: [...seen], period: period.rough ? saved.period : era, animals: play.free ? animals : (animals[era] = play.id, animals) })); } catch { /* playing without saving still works */ } };
   const probe2 = new THREE.Vector3(), probe = new THREE.Vector3(), onScreen = (p: THREE.Vector3) => { probe.copy(p).project(camera); return Math.abs(probe.x) < 0.95 && Math.abs(probe.y) < 0.95 && probe.z < 1; };
   // Once everybody has moved, those that would overlap are eased apart.
   const apart = new Apart(), height = (x: number, z: number) => terrain.height(x, z), bodies = function* () { const held = new Set<unknown>(play.clasped); for (const b of community.outlines(height)) if (!held.has(b.at)) yield b; for (const b of play.outlines()) if (!held.has(b.at)) yield b; if (play.epilogue) yield* play.epilogue.bodies(); };
@@ -230,7 +230,7 @@ async function main(): Promise<void> {
   $('quality').onclick = () => { const next = quality === 'high' ? 'low' : 'high'; if (!asked) { asked = true; $('quality').textContent = `Reload with ${next === 'high' ? 'high' : 'light'} graphics? Your life is saved.`; return; } store(); try { localStorage.setItem('primordial.quality', next); location.reload(); } catch { location.search = `?quality=${next}`; } };
 
   // The zoom from the ancient Earth down to this sea. It opens a level the first time, then the first new life of each visit, and can be asked for again.
-  const descent = new Descent(renderer, quality); let flown = params.has('straight'); if (period.unlit) { water.lampOn = false; $('lamp').setAttribute('aria-pressed', 'false'); }
+  const descent = new Descent(renderer, quality); let flown = params.has('straight') || !!period.rough; if (period.rough) $('journey').hidden = $('back').hidden = true; if (period.unlit) { water.lampOn = false; $('lamp').setAttribute('aria-pressed', 'false'); }
   descent.onHeight = (km) => sound.wind(km > 60 ? 0.02 : 0.9 / (1 + km / 9));
   const shrink = new Shrink(renderer, quality, () => scene.environment); let adrift = false;
   let blooming: Flourish | null = null, bloomed = 0, bloomOver = () => { /* set while it plays */ };
@@ -292,7 +292,7 @@ async function main(): Promise<void> {
   // Back out to the whole Earth.
   keep = store; let roamed = !!title;
   $('back').onclick = async () => { if (diving || descent.busy) return; if (title && roamed) { space(true); title.open(''); } else { title = earth(); roamed = true; space(true); await title.begin(period.place, 'look'); } $('when').focus({ preventScroll: true }); };
-  void descent.prepare(period.place).catch(() => { /* Start tries again */ });
+  if (!period.rough) void descent.prepare(period.place).catch(() => { /* Start tries again */ });
   $('change').onclick = () => { pause(false); store(); play.leave(); controls.enabled = false; document.body.classList.remove('playing', 'card'); if (!play.life.alive) play.begin(); $('fresh').hidden = false; describe(); $('start').focus(); };
 
   const draw = (dt: number) => { if (record.open) { if (record.staged && !title?.hold) studio.render(dt); } else if (descent.running) descent.render(); else if (shrink.running) shrink.render(); else if (blooming) blooming.render(); else if (title?.showing) title.render(); else if (ending?.inRock && !ending.aside) ending.render(dt); else if (ending?.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };
