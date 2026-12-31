@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
-import { BELL, makeFlock, makeShells } from '../creature/fauna.ts';
+import { BELL, GRIP, makeFlock, makeShells } from '../creature/fauna.ts';
 import type { Flock } from '../creature/kit.ts';
-import { clamp, damp, wrapAngle } from '../core/noise.ts';
+import { clamp, damp, noise2, wrapAngle } from '../core/noise.ts';
 import { Shoal, sheltered, towards, type Danger, type Fish, type Style } from './shoal.ts';
 import type { Terrain } from './terrain.ts';
 import { HOME } from './bounds.ts';
@@ -12,7 +12,7 @@ import type { Body } from './apart.ts';
 import { cambrian } from './bodies.ts';
 
 /** Sizes are typical adults in cm, kept within the range of the fossils. */
-export const SIZE: Record<string, number> = { marrella: 2, waptia: 5, metaspriggina: 6, opabinia: 6, sanctacaris: 8, hallucigenia: 2.6, wiwaxia: 3.6, haplophrentis: 3, canadaspis: 5, cambroraster: 22, burgessomedusa: 15, liangshanella: 0.32, elrathina: 2 };
+export const SIZE: Record<string, number> = { marrella: 2, waptia: 5, metaspriggina: 6, opabinia: 6, sanctacaris: 8, hallucigenia: 2.6, ovatiovermis: 2.7, wiwaxia: 3.6, haplophrentis: 3, canadaspis: 5, cambroraster: 22, burgessomedusa: 15, liangshanella: 0.32, elrathina: 2 };
 /** Thick shell or stiff spines: ruinous for the thin limbs of Anomalocaris. */
 export const ARMOURED = new Set(['hallucigenia', 'wiwaxia', 'haplophrentis', 'cambroraster', 'elrathina']);
 // How many of each there are is a guess, chosen so that the sea feels alive; Metaspriggina was very rare at the main quarry.
@@ -22,15 +22,16 @@ const SWARMS: Record<string, { count: number; groups: number; style: Style }> = 
   metaspriggina: { count: 6, groups: 2, style: { cruise: 5, flee: 13, dart: 22, low: 4, band: 6, spread: 6, full: 6, beat: 1.5, bulk: { front: 0.5, back: 0.5, wide: 0.045, tall: 0.07 }, diet: { lasts: 80, fills: 18, range: 45, wakes: 240, rests: 10 }, mud: false } },
   canadaspis: { count: 18, groups: 2, style: { cruise: 1.7, flee: 7, dart: 14, low: 0.95, band: 0.5, spread: 11, full: 5, beat: 2.2, bulk: { front: 0.55, back: 0.52, wide: 0.1, tall: 0.12 }, diet: { lasts: 60, fills: 14, range: 32, wakes: 200, rests: 18 }, mud: true } }, // herds just off the mud
 };
-const LONERS: Record<string, number> = { opabinia: 2, sanctacaris: 1, hallucigenia: 5, wiwaxia: 5, haplophrentis: 6, cambroraster: 1, burgessomedusa: 2, elrathina: 6, liangshanella: 60 };
+const LONERS: Record<string, number> = { opabinia: 2, sanctacaris: 1, hallucigenia: 5, ovatiovermis: 3, wiwaxia: 5, haplophrentis: 6, cambroraster: 1, burgessomedusa: 2, elrathina: 6, liangshanella: 60 };
 /**
  * How the others live. What is known: Sidneyia had small trilobites like Elrathina in its gut, Waptia and Sanctacaris had limbs for catching soft prey, Cambroraster
- * raked or sieved the mud, and Hallucigenia is found beside sponges. The rest, and every number, is our guess.
+ * raked or sieved the mud, Hallucigenia is found beside sponges, and Ovatiovermis had limbs for sieving the water. The rest, and every number, is our guess.
  */
 const DIETS: Record<string, Diet> = {
   opabinia: { lasts: 70, fills: 16, range: 30, hunts: ['liangshanella'], sight: 16, chase: 7, wakes: 200, rests: 14 },
   sanctacaris: { lasts: 85, fills: 1, range: 0, hunts: ['marrella', 'waptia'], sight: 34, chase: 9, wakes: 160, rests: 12 },
   hallucigenia: { lasts: 120, fills: 26, range: 40, wakes: 260, rests: 20 },
+  ovatiovermis: { lasts: 90, fills: 30, range: 1, wakes: 220, rests: 18 },
   wiwaxia: { lasts: 130, fills: 34, range: 16, wakes: 300, rests: 16 },
   haplophrentis: { lasts: 60, fills: 30, range: 1, wakes: 90, rests: 14 },
   cambroraster: { lasts: 90, fills: 22, range: 60, wakes: 400, rests: 8 },
@@ -49,8 +50,10 @@ const CROWD = 11, MANY = 4;
 /** How long a cloud of raked-up mud hides whatever is in it, in seconds, and how wide it gets. */
 const MURK = 7, CLOUD = 5;
 
+/** On the side of a sponge an Ovatiovermis reaches up as well as out: how far it folds even when it is at ease. */
+const LEANS = 0.35;
 /** The shapes of the others, for a length of 1. */
-export const BULK: Record<string, Bulk> = { opabinia: { front: 0.82, back: 0.5, wide: 0.16, tall: 0.08 }, sanctacaris: { front: 0.56, back: 0.5, wide: 0.2, tall: 0.09 }, hallucigenia: { front: 0.45, back: 0.45, wide: 0.09, tall: 0.08 }, wiwaxia: { front: 0.45, back: 0.5, wide: 0.3, tall: 0.25 }, haplophrentis: { front: 0.42, back: 0.5, wide: 0.28, tall: 0.1 }, cambroraster: { front: 0.5, back: 0.5, wide: 0.36, tall: 0.09 }, burgessomedusa: { front: 0.18, back: 0.18, wide: 0.18, tall: 0.18 }, elrathina: { front: 0.5, back: 0.5, wide: 0.26, tall: 0.1 } };
+export const BULK: Record<string, Bulk> = { opabinia: { front: 0.82, back: 0.5, wide: 0.16, tall: 0.08 }, sanctacaris: { front: 0.56, back: 0.5, wide: 0.2, tall: 0.09 }, hallucigenia: { front: 0.45, back: 0.45, wide: 0.09, tall: 0.08 }, ovatiovermis: { front: 0.5, back: 0.3, wide: 0.2, tall: 0.1 }, wiwaxia: { front: 0.45, back: 0.5, wide: 0.3, tall: 0.25 }, haplophrentis: { front: 0.42, back: 0.5, wide: 0.28, tall: 0.1 }, cambroraster: { front: 0.5, back: 0.5, wide: 0.36, tall: 0.09 }, burgessomedusa: { front: 0.18, back: 0.18, wide: 0.18, tall: 0.18 }, elrathina: { front: 0.5, back: 0.5, wide: 0.26, tall: 0.1 } };
 /** Cambroraster as a set of balls, for a length of 1: across, along and radius. */
 const PLATE: [number, number, number][] = [[0, 0.4, 0.07], [0, 0.25, 0.085], [0, 0.1, 0.085], [0, -0.05, 0.07], [0, -0.2, 0.055], [0, -0.35, 0.045], ...[-1, 1].flatMap((s): [number, number, number][] => [[s * 0.14, 0.36, 0.07], [s * 0.13, 0.22, 0.08], [s * 0.13, 0.08, 0.07], [s * 0.25, 0.26, 0.065], [s * 0.25, 0.12, 0.065], [s * 0.25, -0.02, 0.055], [s * 0.3, 0.05, 0.055], [s * 0.29, -0.14, 0.045]])];
 
@@ -72,6 +75,8 @@ export class Community {
   };
   /** Food for Hallucigenia: it feeds at sponges, not on the mud. */
   private stand: Food = { cell: 2, at: () => 0.8, eat: (_x, _z, bite) => bite, best: (p, range) => { let to = { x: p.x, z: p.z }, d = range; for (const o of this.stones) { const l = Math.hypot(o.x - p.x, o.z - p.z); if (l < d && l > 0.1) { d = l; to = { x: o.x + ((p.x - o.x) / l) * (o.r + 1.4), z: o.z + ((p.z - o.z) / l) * (o.r + 1.4) }; } } return to; } };
+  /** Food for Ovatiovermis: clouds of tiny things that the current carries past. It waits for them where it is. */
+  private stream: Food = { cell: 2, at: (x, z) => clamp((noise2((x - this.clock * 0.9 + 9000) / 16, (z + 9000) / 16, 57) - 0.25) * 2), eat: (x, z, bite) => bite * this.stream.at(x, z), best: (p) => ({ x: p.x, z: p.z }) }; private clock = 0;
   private shoalOf(f: Fish): Shoal { return this.swarms.find((s) => s.id === f.id)!.shoal; }
   /** The closest of these kinds within reach that nobody holds and that is not down among the stems. */
   quarry(kinds: string[], p: { x: number; y: number; z: number }, reach: number): Fish | Loner | null {
@@ -101,26 +106,32 @@ export class Community {
     const first = l.id === 'liangshanella' && l.i % PATCH ? this.loners.find((o) => o.id === l.id && o.i === l.i - (l.i % PATCH)) : null;
     if (first) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * PATCH_WIDE; l.x = first.x + Math.cos(a) * r; l.z = first.z + Math.sin(a) * r; l.yaw = l.goal = Math.random() * 6.28; l.y = this.terrain.height(l.x, l.z); l.pitch = 0; return; }
     if (l.id === 'hallucigenia' && l.i % 5 < 2 && this.climb(l, x, z, near, far)) return; // some are on sponges: a few fossils lie beside Vauxia
+    if (l.id === 'ovatiovermis' && this.rocks.length) { if (!this.climb(l, x, z, near, far)) l.gone = 2; return; } // it needs something hard to hold on to, and tries again if there is no room
     for (let k = 0; k < 20; k++) { const a = towards(way), r = near + Math.random() * (far - near), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, d = Math.max(1, Math.hypot(X, Z) / this.edge); l.x = X / d; l.z = Z / d; if (!this.rocks.some((o) => Math.hypot(o.x - l.x, o.z - l.z) < o.wide + (l.id === 'cambroraster' ? l.length * 0.5 : l.id === 'burgessomedusa' ? 4 : l.length))) break; }
     l.yaw = l.goal = Math.random() * 6.28; l.y = this.terrain.height(l.x, l.z) + (l.id === 'sanctacaris' ? 5 : l.id === 'opabinia' ? 3 : l.id === 'cambroraster' ? 2.2 : l.id === 'burgessomedusa' ? 12 : 0); l.pitch = 0;
   }
-  /** Puts a Hallucigenia on the side of a sponge and works out a line for it to climb along. */
+  /** Puts a Hallucigenia or an Ovatiovermis on the side of a sponge and works out a line for it to climb along. Ovatiovermis takes Hazelia, the commonest sponge where it was found, and sits well above the mud. */
   private climb(l: Loner, x: number, z: number, near: number, far: number): boolean {
-    const all = this.rocks.filter((o) => { const d = Math.hypot(o.x - x, o.z - z); return d > near && d < far; }), thin = all.filter((o) => o.slim);
+    const all = this.rocks.filter((o) => { const d = Math.hypot(o.x - x, o.z - z); return d > near && d < far; }), stands = l.id === 'ovatiovermis', thin = all.filter((o) => o.slim !== stands);
     for (let k = 0; k < 8 && all.length; k++) {
-      const from = k < 4 && thin.length ? thin : all, o = from[Math.floor(Math.random() * from.length)], a = Math.random() * 6.28, low = this.terrain.height(o.x, o.z) + 0.9 + Math.random() * 1.2, path: Loner['path'] = [];
+      const from = k < 4 && thin.length ? thin : all, o = from[Math.floor(Math.random() * from.length)], a = Math.random() * 6.28, low = this.terrain.height(o.x, o.z) + (stands ? 1.2 + Math.random() * Math.max(0.5, o.h * 0.75 - 2.4) : 0.9 + Math.random() * 1.2), path: Loner['path'] = [];
       for (let i = 0; i < 6; i++) { const p = this.stem(o, a, low + i * 0.4), last = path[path.length - 1]; if (!p || (last && Math.hypot(p.x - last.x, p.z - last.z) > 0.42)) break; path.push({ x: p.x, y: p.y, z: p.z, yaw: a + Math.PI }); }
       if (path.length < 3 || this.loners.some((n) => n !== l && n.gone <= 0 && n.path.length > 0 && Math.hypot(n.path[0].x - path[0].x, n.path[0].z - path[0].z) < l.length * 1.6)) continue; l.path = path; // not where another one climbs
       // Only where there is room for its body between the branches, all the way along.
-      let room = true; for (let t = 0; t <= path.length - 1 && room; t += 0.25) { const q = this.perch(l, t); for (const lean of [-0.12, 0.12]) if (this.solids.depth(q, q.yaw, Math.PI / 2 - q.lean + lean, l.length, BULK.hallucigenia) > 0.02) room = false; } if (!room) { l.path = []; continue; }
+      let room = true; for (let t = 0; t <= path.length - 1 && room; t += 0.25) { if (stands) { this.plant(l, this.perch(l, t, 0), LEANS); if (this.solids.depth(l, l.yaw, l.pitch + GRIP.rise, l.length, BULK.ovatiovermis) > 0.12) room = false; continue; } const q = this.perch(l, t); for (const lean of [-0.12, 0.12]) if (this.solids.depth(q, q.yaw, Math.PI / 2 - q.lean + lean, l.length, BULK.hallucigenia) > 0.02) room = false; } if (!room) { l.path = []; continue; }
       l.along = Math.random() * (path.length - 1); l.way = 1; return true;
     }
     return false;
   }
 
   /** Where a climbing animal's body is at some point of its line, standing on its legs, and how the surface leans there. */
-  private perch(l: Loner, along: number): { x: number; y: number; z: number; yaw: number; lean: number } {
-    const i = Math.min(l.path.length - 2, Math.floor(along)), t = along - i, a = l.path[i], b = l.path[i + 1], out = 0.215 * l.length, s = Math.sin(a.yaw), c = Math.cos(a.yaw);
+  /** Stands an Ovatiovermis on a spot, `down` (0 to 1) of the way folded flat against it. It turns about the claws it holds on with. */
+  private plant(l: Loner, q: { x: number; y: number; z: number; yaw: number; lean: number }, down: number, turn = 0): void {
+    l.yaw = q.yaw + turn; l.pitch = Math.PI / 2 - q.lean - down * 0.85; const s = Math.sin(l.yaw), c = Math.cos(l.yaw), sp = Math.sin(l.pitch), cp = Math.cos(l.pitch), y = GRIP.y * l.length, z = GRIP.z * l.length;
+    l.x = q.x - (z * cp - y * sp) * s; l.y = q.y - (y * cp + z * sp); l.z = q.z - (z * cp - y * sp) * c;
+  }
+  private perch(l: Loner, along: number, out = 0.215 * l.length): { x: number; y: number; z: number; yaw: number; lean: number } {
+    const i = Math.min(l.path.length - 2, Math.floor(along)), t = along - i, a = l.path[i], b = l.path[i + 1], s = Math.sin(a.yaw), c = Math.cos(a.yaw);
     return { x: a.x + (b.x - a.x) * t - s * out, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t - c * out, yaw: a.yaw, lean: clamp(Math.atan2((b.x - a.x) * s + (b.z - a.z) * c, b.y - a.y), -0.5, 0.5) };
   }
 
@@ -130,17 +141,17 @@ export class Community {
     if (this.fresh) this.gather(me.x, me.z, near, far, edge); this.edge = edge; this.stray = far * 0.7;
     const back = far * 0.7, off = far * 1.1; // whatever was left behind turns up again too far away to be seen arriving, and ahead of a player on the move
     const dx = me.x - this.last.x, dz = me.z - this.last.z, jump = Math.hypot(dx, dz) > 20; this.last = { x: me.x, z: me.z }; this.pace.x = jump ? 0 : damp(this.pace.x, dx / Math.max(dt, 1e-3), 0.4, dt); this.pace.z = jump ? 0 : damp(this.pace.z, dz / Math.max(dt, 1e-3), 0.4, dt); const way = Math.hypot(this.pace.x, this.pace.z) > 1.5 ? Math.atan2(this.pace.z, this.pace.x) : NaN;
-    this.pasture.update(dt); const wary = [...dangers, ...this.hazards]; for (const c of this.clouds) c.age += dt; if (this.clouds[0]?.age > MURK) this.clouds.shift();
+    this.clock += dt; this.pasture.update(dt); const wary = [...dangers, ...this.hazards]; for (const c of this.clouds) c.age += dt; if (this.clouds[0]?.age > MURK) this.clouds.shift();
     for (const { id, shoal } of this.swarms) { shoal.range = edge; shoal.update(dt, wary, me, SIZE[id], back, off, way); }
     for (const l of this.loners) {
       if (l.held) continue; if (l.gone > 0) { l.gone -= dt; if (l.gone <= 0) this.settle(l, me.x, me.z, back, off, way); else { this.art[l.id].set(l.i, l, 0, 0, 0, 0, 0); continue; } }
       if (Math.hypot(l.x - me.x, l.z - me.z) > far * 1.5) this.settle(l, me.x, me.z, back, off, way);
       let scare: Danger | null = null; for (const d of dangers) if (Math.hypot(l.x - d.x, l.y - d.y, l.z - d.z) < d.reach * (d.speed > 14 ? 1 : 0.6 * l.need.nerve)) scare = d;
       if (scare && l.id !== 'cambroraster' && l.id !== 'burgessomedusa') { const had = l.need.startle(); if (had) had.held = false; }
-      const follows = l.id === 'liangshanella' && l.i % PATCH > 0; if (!follows) { const ate = l.need.update(dt, l, DIETS[l.id], l.id === 'hallucigenia' ? { pasture: this.stand } : this.web); if (ate) this.web.take(ate); }
+      const follows = l.id === 'liangshanella' && l.i % PATCH > 0; if (!follows) { const ate = l.need.update(dt, l, DIETS[l.id], l.id === 'hallucigenia' ? { pasture: this.stand } : l.id === 'ovatiovermis' ? { pasture: this.stream } : this.web); if (ate) this.web.take(ate); }
       if (l.id === 'cambroraster') { this.rake(l, dt, me, dangers); continue; } if (l.id === 'burgessomedusa') { this.hang(l, dt, me); continue; }
       if (l.id === 'liangshanella') { this.scuttle(l, dt, me, scare); continue; }
-      this[l.id === 'opabinia' || l.id === 'sanctacaris' ? 'swim' : l.id === 'haplophrentis' ? 'sit' : 'crawl'](l, dt, me, scare);
+      this[l.id === 'opabinia' || l.id === 'sanctacaris' ? 'swim' : l.id === 'haplophrentis' ? 'sit' : l.id === 'ovatiovermis' ? 'reach' : 'crawl'](l, dt, me, scare);
     }
   }
 
@@ -256,6 +267,17 @@ export class Community {
   }
   private sit(l: Loner, dt: number, me: { x: number; y: number; z: number }, scare: Danger | null): void { // shuts its lid when anything comes close, then opens slowly
     const close = scare || Math.hypot(l.x - me.x, l.y - me.y, l.z - me.z) < 3.2; l.act = damp(l.act, close ? 1 : l.need.doing === 'rest' ? 0.9 : 0, close ? 14 : 0.9, dt); l.phase += dt * 2.2; this.ground(l, 0.08); this.art[l.id].set(l.i, l, l.length, l.yaw, l.pitch + 0.13, l.phase, 1, l.act);
+  }
+  /** Ovatiovermis: stands on its back legs and combs the water with its front limbs. It folds flat when anything comes close, and only creeps on when the water brings nothing. */
+  private reach(l: Loner, dt: number, me: { x: number; y: number; z: number }, scare: Danger | null): void {
+    const N = l.need, open = l.path.length ? LEANS : 0; l.timer -= dt; if (scare || Math.hypot(l.x - me.x, l.y - me.y, l.z - me.z) < 3.6) { l.mood = 'flee'; l.timer = 2 + Math.random() * 2; } else if (l.timer <= 0) l.mood = 'stop';
+    const shy = l.mood === 'flee', down = shy ? 1 : N.doing === 'rest' ? 0.6 : 0, feeds = N.doing === 'feed' && !shy; l.act = damp(l.act, down, shy ? 9 : 0.9, dt); l.phase += dt * (feeds ? 2.2 : 1.1) * (1 - 0.8 * l.act);
+    // It draws its limbs past its mouth now and then while it feeds.
+    const wipe = feeds ? 0.55 * Math.max(0, Math.sin(l.phase * 0.31 + l.i)) ** 10 : 0, turn = Math.sin(l.phase * 0.23 + l.i * 2) * 0.22 * (1 - l.act), end = l.path.length - 1; let q;
+    if (end > 0) { l.speed = damp(l.speed, feeds && this.stream.at(l.x, l.z) < 0.12 ? 0.1 : 0, 2, dt); l.along += (l.way * l.speed * dt) / 0.4; if (l.along > end || l.along < 0) { l.along = clamp(l.along, 0, end); l.way *= -1; } q = this.perch(l, l.along, 0); }
+    else q = { x: l.x, y: 0, z: l.z, yaw: l.goal, lean: Math.PI / 2 };
+    this.plant(l, q, open + (1 - open) * l.act, turn); if (end <= 0) { l.x = q.x; l.z = q.z; l.y = this.terrain.height(l.x, l.z) - (GRIP.y * Math.cos(l.pitch) + GRIP.z * Math.sin(l.pitch)) * l.length; }
+    this.art[l.id].set(l.i, l, l.length, l.yaw, l.pitch, l.phase, (feeds ? 1 : 0.55) * (1 - 0.8 * l.act), Math.max(l.act, wipe));
   }
   private ground(l: Loner, height: number): void { const s = Math.sin(l.yaw) * l.length * 0.4, c = Math.cos(l.yaw) * l.length * 0.4, a = this.terrain.height(l.x + s, l.z + c), b = this.terrain.height(l.x - s, l.z - c); l.y = (a + b) / 2 + height * l.length; l.pitch = Math.atan2(a - b, l.length * 0.8); }
 
