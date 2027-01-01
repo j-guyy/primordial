@@ -34,12 +34,29 @@ const theriodont = (): Plan => {
     skin: { back: [0.1, 0.082, 0.062], side: [0.215, 0.17, 0.115], belly: [0.42, 0.35, 0.25], dark: [0.03, 0.025, 0.02], bars: 0.4, scales: 0, skull: 0.1 }, supple: 0.7, stride: 0.34,
   };
 };
-export type RiftKind = 'coelurosauravus' | 'youngcoelurosauravus' | 'theriodont';
-const PLAN: Record<RiftKind, () => Plan> = { coelurosauravus: () => coelurosauravus(0), youngcoelurosauravus: () => coelurosauravus(1), theriodont };
-export const RIFT_COAT: Record<RiftKind, Coat> = { coelurosauravus: { scales: 170, blotch: [26, 0.34], roughness: 0.58, rim: 0.2 }, youngcoelurosauravus: { scales: 120, blotch: [22, 0.34], roughness: 0.56, rim: 0.2 }, theriodont: { blotch: [15, 0.3], roughness: 0.66, rim: 0.12 } };
+/**
+ * Hovasaurus boulei, up to about 90 cm long, and Thadeosaurus colcanapi, about 60: two close relatives. Hovasaurus had a tail more than twice as long as the rest of it, as deep as an oar with its tall spines above and below,
+ * heavy, swollen ribs and a small head; Thadeosaurus kept a slim body, long toes and a rounder tail. Good skulls are missing in both, so their faces follow relatives. `y` is 1 for a young one.
+ */
+const tangasaur = (y: number, diver: boolean): Plan => {
+  const H = diver ? 0.428 : 0.405, chest = diver ? 0.375 : 0.34, hip = diver ? 0.2 : 0.14, J = H + 0.008, big = lerp(1, 1.3, y), fat = diver ? 1 : 0.84, slim = diver ? 1 : 1.12; return {
+    neck: H, chest, hip, jaw: J, low: diver ? -0.045 : -0.064,
+    wide: line([-0.5, 0.001], [-0.3, 0.0045], [-0.1, 0.0085], [hip - 0.05, 0.0135], [hip, 0.0215 * fat], [lerp(hip, chest, 0.5), 0.0345 * fat], [chest - 0.01, 0.0285 * fat], [chest + 0.025, 0.0145 * big * fat], [H, 0.0155 * big], [H + 0.02, 0.0158 * big], [0.462, 0.0108 * big], [0.486, 0.0066 * big], [0.496, 0.0042], [0.5, 0.0016]),
+    up: line(...(diver ? [[-0.5, 0.0015], [-0.47, 0.013], [-0.38, 0.026], [-0.2, 0.0375], [-0.02, 0.0405], [0.07, 0.031]] : [[-0.5, 0.0015], [-0.3, 0.01], [-0.1, 0.0155]]) as [number, number][], [hip - 0.05, diver ? 0.019 : 0.0165], [hip, 0.019], [lerp(hip, chest, 0.5), 0.024 * fat], [chest, 0.0195 * fat], [chest + 0.03, 0.0128 * big], [H, 0.0138 * big], [H + 0.022, 0.0148 * big], [0.462, 0.011 * big], [0.486, 0.0062 * big], [0.496, 0.0042], [0.5, 0.0016]),
+    down: line(...(diver ? [[-0.5, 0.0015], [-0.47, 0.011], [-0.38, 0.021], [-0.2, 0.031], [-0.02, 0.034], [0.07, 0.027]] : [[-0.5, 0.0015], [-0.3, 0.009], [-0.1, 0.0145]]) as [number, number][], [hip - 0.05, diver ? 0.018 : 0.0165], [hip, 0.02], [lerp(hip, chest, 0.5), 0.027 * fat], [chest, 0.021 * fat], [chest + 0.03, 0.0125 * big], [H, 0.0116 * big], [0.45, 0.0102 * big], [0.486, 0.0058 * big], [0.5, 0.0015]),
+    mid: line([-0.5, diver ? 0 : -0.03], [-0.2, diver ? 0 : -0.016], [hip, 0], [chest, 0.002], [H, 0.009], [0.5, 0.003]), box: line([-0.2, diver ? 1.25 : 2], [0.05, diver ? 1.3 : 2], [0.2, 2.15], [H, 2.2], [0.5, 2.3]), lip: (z) => 0.003 - 0.002 * smooth(J, 0.5, z),
+    eye: { at: [0.0118 * big, 0.0168 * lerp(1, 1.18, y), 0.455], r: lerp(0.0052, 0.0078, y), look: [0.92, 0.3, 0.22], iris: [0.66, 0.5, 0.16] }, nostril: [0.0042, 0.0085, 0.492], teeth: row(16, J + 0.008, 0.496, (t) => 0.0017 * wiggle(t * 16), 0.3), row: 0.86,
+    arm: { root: [0.0255 * fat, -0.006, chest - 0.006], joint: [0.052 * slim, -0.016, chest - 0.022], end: [0.064 * slim, diver ? -0.038 : -0.055, chest + 0.008], thick: [0.0112, 0.0086, 0.0064], foot: { long: 0.022 * slim, wide: 0.0082, toes: [0.55, 0.78, 0.96, 1.05, 0.72], way: 0.35, claw: 0.0052 } },
+    leg: { root: [0.0185 * fat, -0.006, hip], joint: [0.055 * slim, -0.014, hip + 0.022], end: [0.066 * slim, diver ? -0.038 : -0.055, hip - 0.012], thick: [0.0135, 0.0098, 0.0068], foot: { long: 0.034 * slim, wide: diver ? 0.0125 : 0.0088, toes: [0.46, 0.7, 0.92, 1.12, 0.84], way: 0.5, claw: 0.0055 } },
+    skin: diver ? { back: [0.13, 0.125, 0.06], side: [0.34, 0.31, 0.15], belly: [0.78, 0.7, 0.44], dark: [0.04, 0.04, 0.022], bars: 0.85, scales: 0.75, skull: 0.4 } : { back: [0.24, 0.16, 0.085], side: [0.42, 0.3, 0.16], belly: [0.76, 0.66, 0.46], dark: [0.075, 0.045, 0.025], bars: 0.8, scales: 0.85, skull: 0.35 }, supple: diver ? 1.15 : 1.3, stride: diver ? 0.1 : 0.21,
+  };
+};
+export type RiftKind = 'coelurosauravus' | 'youngcoelurosauravus' | 'theriodont' | 'hovasaurus' | 'younghovasaurus' | 'thadeosaurus' | 'youngthadeosaurus';
+const PLAN: Record<RiftKind, () => Plan> = { coelurosauravus: () => coelurosauravus(0), youngcoelurosauravus: () => coelurosauravus(1), theriodont, hovasaurus: () => tangasaur(0, true), younghovasaurus: () => tangasaur(1, true), thadeosaurus: () => tangasaur(0, false), youngthadeosaurus: () => tangasaur(1, false) };
+export const RIFT_COAT: Record<RiftKind, Coat> = { coelurosauravus: { scales: 170, blotch: [26, 0.34], roughness: 0.58, rim: 0.2 }, youngcoelurosauravus: { scales: 120, blotch: [22, 0.34], roughness: 0.56, rim: 0.2 }, theriodont: { blotch: [15, 0.3], roughness: 0.66, rim: 0.12 }, hovasaurus: { scales: 190, blotch: [24, 0.36], roughness: 0.44, rim: 0.2 }, younghovasaurus: { scales: 130, blotch: [18, 0.36], roughness: 0.42, rim: 0.2 }, thadeosaurus: { scales: 200, blotch: [26, 0.34], roughness: 0.6, rim: 0.16 }, youngthadeosaurus: { scales: 140, blotch: [20, 0.34], roughness: 0.58, rim: 0.16 } };
 export class RiftHide extends BeastHide {
   constructor(kind: RiftKind, detail = 1) {
-    super(PLAN[kind](), detail); if (kind === 'theriodont') return; const P = this.plan, head = this.id('head'), y = kind === 'coelurosauravus' ? 1 : 0.55, H = P.neck, W = P.wide(H + 0.02), C = P.skin;
+    super(PLAN[kind](), detail); if (!kind.endsWith('coelurosauravus')) return; const P = this.plan, head = this.id('head'), y = kind === 'coelurosauravus' ? 1 : 0.55, H = P.neck, W = P.wide(H + 0.02), C = P.skin;
     // The crest: a wing of bone behind each cheek, with five hollow horns along its edge. Its parietal, in the middle, is rough but bears none.
     const edge = (u: number): P3 => [W * lerp(0.62, 1.22, Math.sin(u * 1.9)) * lerp(0.9, 1, y), P.mid(H) + lerp(0.021, -0.012, u) * lerp(1.1, 1, y), H + 0.008 - 0.026 * y * Math.sin(0.5 + u * 2.1)]; both((q) => {
       this.sheet(10, 4, (u, v) => { const e = edge(u), z = H + 0.022; return [q * lerp(W * 0.8 * (0.6 + 0.4 * Math.sin(0.4 + u * 2)), e[0], v), lerp(P.mid(H) + lerp(0.017, -0.006, u), e[1], v), lerp(z, e[2], v)]; }, (u, v) => ({ color: mix3(mix3(C.back, C.dark, 0.4), [0.56, 0.27, 0.1], 0.75 * smooth(0.35, 0.95, v) * (0.65 + 0.35 * Math.sin(u * 30))), thin: 0.1, bone: 0.5 }), head);
