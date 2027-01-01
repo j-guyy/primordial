@@ -1,6 +1,8 @@
 import { DUDLEY_ANIMALS } from '../data/dudley.ts';
 import { LEPIDASTER_STAGES, REEFS_EDGE } from '../game/dudley.ts';
 import { LepidasterLife } from '../game/lepidaster-life.ts';
+import { DUDLEY_STORY } from '../game/dudley-rock.ts';
+import { StumpEnding } from '../game/stump-ending.ts';
 import { buildReef, NOON, REEF_FLOOR } from '../world/dudley.ts';
 import { dudleyModels } from './dudley-models.ts';
 import type { Period } from './period.ts';
@@ -15,4 +17,5 @@ export const dudley: Period = {
   kinds: { lepidaster: { make: LepidasterLife, stages: LEPIDASTER_STAGES, name: 'Lepidaster', blurb: 'The oldest starfish known with so many arms. A swell rocks the whole reef: move with it, pounce when it rests, and climb sea lilies to step from crown to crown.', verb: 'climb' } },
   grow: (terrain, _silt, preset) => buildReef(terrain, preset.density, preset.texture),
   models: () => dudleyModels(),
+  ending: (sea, scene, water, renderer, quality, texture, canvas) => new StumpEnding(sea, water, renderer, quality, texture, canvas, scene, DUDLEY_STORY),
 };

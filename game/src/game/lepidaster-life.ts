@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { clamp, damp, lerp } from '../core/noise.ts';
+import { clamp, damp, lerp, smooth } from '../core/noise.ts';
 import { Star, type Hold } from '../creature/star.ts';
 import { LEGACIES } from '../data/legacies.ts';
 import { note } from '../ui/guide.ts';
@@ -80,7 +80,18 @@ export class LepidasterLife extends Chapter<ReefCompany> {
     for (const { lily: l, share } of near) { const dx = l.x - lily.x, dz = l.z - lily.z, d = Math.hypot(dx, dz), k = ((dx * wx + dz * wz) / d) * (steer ? 2 : 1.1) + (l === this.next ? 1.3 : 0) + share * 0.5 + (l === this.target ? 0.25 : 0); if (k > s) { s = k; best = l; } } return best;
   }
 
+  /** The end: flat at the foot of the reef, until a cloud of mud lifts it, turns it over and sets it down on its back. */ private laid: { x: number; z: number; part: number } | null = null;
+  override lie(part: number): void {
+    const C = this.sea.community, r = this.star.root, p = this.player.position; if (part < 0) { this.laid = null; r.position.set(0, 0, 0); r.rotation.set(0, 0, 0); this.star.jump(); C.swell.power = 1; return; }
+    if (!this.laid) { this.closeCard(); this.endEvening(); let x = START.x, z = START.z; for (let i = 0; i < 400; i++) { const a = i * 2.4, d = Math.sqrt(i) * 6, u = START.x + Math.cos(a) * d, w = START.z + Math.sin(a) * d; if (C.layout.lilies.every((l) => [0, 12, 24, 36].every((k) => Math.hypot(l.x - u - Math.sin(0.75) * k, l.z - w - Math.cos(0.75) * k) > 15)) && C.walk.near(u, w).every((c) => Math.hypot(c.x - u, c.z - w) > c.r + 12)) { x = u; z = w; break; } } this.laid = { x, z, part: 0 }; p.set(x, 0, z); this.sea.terrain.follow(x, z); p.y = C.walk.height(x, z); this.mode = 'ground'; this.lily = null; this.star.jump(); for (const h of C.hunters) h.onMe = false; C.gather(x, z, 90, this.roam.far, this.roam.edge); }
+    this.laid.part = part; C.swell.power = lerp(1, 2.6, clamp(part * 1.8)); if (part > 0.45 && Math.random() < 0.5) C.stir({ x: this.laid.x + (Math.random() - 0.5) * 40, y: p.y + 2, z: this.laid.z + (Math.random() - 0.5) * 40 }, 2);
+  }
+  /** Carried and turned about its own middle. */
+  private tossed(dt: number): void { const q = this.laid!, C = this.sea.community, p = this.player.position, L = this.life.length, k = smooth(0.6, 0.86, q.part), r = this.star.root, a = k * Math.PI, up = Math.sin(a) * L * 0.5 + k * L * 0.07; p.y = C.walk.height(q.x, q.z); this.player.speed = 0; this.star.pose(dt, p, L, this.arms, { ground: (x, z) => C.walk.height(x, z) }, { way: this.way, pace: 0, hump: 0, flat: 1 - smooth(0.58, 0.66, q.part), limp: smooth(0.58, 0.7, q.part) }); r.rotation.set(0, 0, -a); r.position.set(p.x - Math.cos(a) * p.x - Math.sin(a) * p.y + k * L * 0.9, p.y + Math.sin(a) * p.x - Math.cos(a) * p.y + up, 0); }
+  /** The last look at it, from low over the sand. */
+  frame(camera: THREE.PerspectiveCamera, part: number): void { const q = this.laid; if (!q) return; const L = this.life.length, a = 0.5 + 0.5 * part, d = L * lerp(3.1, 2.2, part) * Math.max(1, 1.2 / camera.aspect), y = this.player.position.y, k = smooth(0.6, 0.86, part) * L * 0.9; camera.position.set(q.x + k + Math.sin(a) * d, y + d * lerp(0.42, 0.55, part), q.z + Math.cos(a) * d); camera.lookAt(q.x + k, y + L * (0.1 + 0.3 * Math.sin(Math.PI * smooth(0.6, 0.86, part))), q.z); camera.updateMatrixWorld(); }
   update(dt: number): void {
+    if (this.laid) { this.tossed(dt); return; }
     const { life, player: q, sea, arms } = this, { controls, community: C } = sea, p = q.position, playing = controls.enabled && !this.dim, able = playing && life.alive, L = life.length; if (playing) life.update(dt); this.clock += dt; this.cool = Math.max(0, this.cool - dt); arms.update(playing ? dt : 0);
     const i = able ? controls.read() : { x: 0, z: 0, swim: false, dig: false }, F = able && controls.holding('KeyF', 'moult'), hit = F && !this.pressed, leap = !!i.swim && !this.leapt; this.pressed = F; this.leapt = !!i.swim; const m = Math.min(1, Math.hypot(i.x, i.z)), held = this.caught > 0;
     this.flat = damp(this.flat, i.dig && !held && !this.pry ? 1 : 0, 9, dt); this.hump = damp(this.hump, this.pry ? 1 : 0, this.pry ? 5 : 1.6, dt); if (this.stamina <= 0.02) this.blown = true; else if (this.stamina > 0.35) this.blown = false; this.hurry = able && controls.dash && m > 0.2 && !this.blown && !i.dig; this.stamina = clamp(this.stamina + dt * (this.hurry ? -0.3 : 0.16)); if (able && this.hump < 0.5) this.idle = m > 0.1 || F ? 0 : this.idle + dt;
