@@ -6,16 +6,20 @@ type Source = [string, string];
 const THESIS: Source = ['Herringshaw, doctoral thesis', 'https://core.ac.uk/download/77852.pdf'], BLOG: Source = ['Echinoblog, on Forbes and Herringshaw', 'http://echinoblog.blogspot.com/2010/04/the-worlds-oldest-multi-armed-starfish.html'], COUNCIL: Source = ['Dudley Council, Wren’s Nest', 'https://dudley.gov.uk/things-to-do/nature-reserves/wrens-nest-national-nature-reserve/geology-of-wrens-nest-national-nature-reserve'];
 const HILL: Source = ['Geoscientist, 2017', 'https://geolsoc.org.uk/Geoscientist/Archive/August-2017/Wrens-Nest-at-60'], ROCK: Source = ['Geoguide, Wren’s Nest', 'https://geoguide.scottishgeologytrust.org/page/1716.pdf'], SUN: Source = ['Animal Diversity Web', 'https://animaldiversity.org/accounts/Pycnopodia_helianthoides/'], BOATS: Source = ['Deposits, Dudley Canal and Caverns', 'https://depositsmag.com/2026/08/10/geology-museums-of-britain-dudley-canal-and-caverns/'], NEST: Source = ['Wikipedia, Wren’s Nest', 'https://en.wikipedia.org/wiki/Wren%27s_Nest'], SPAR: Source = ['Wooster Geologists', 'https://woostergeologists.scotblogs.wooster.edu/2013/11/03/woosters-fossils-of-the-week-very-common-orthocerid-nautiloids-from-the-siluro-devonian-of-morocco/'], FAMILY: Source = ['Wikipedia, Phragmoceratidae', 'https://en.wikipedia.org/wiki/Phragmoceratidae'];
 const MANDA: Source = ['Manda, 2008', 'http://www.geology.cz/bulletin/contents/art2008.01.039'], BANDS: Source = ['Manda and Turek, 2011', 'https://doi.org/10.3140/bull.geosci.1240'], MODEL: Source = ['Peterman and others, 2019', 'https://palaeo-electronica.org/content/2019/2521-cephalopod-hydrostatics'], NAUTILUS: Source = ['Live Science', 'https://www.livescience.com/56313-animal-sex-nautilus.html'], LILIES: Source = ['Watkins and Hurst, 1977', 'https://cambridge.org/core/journals/paleobiology/article/community-relations-of-silurian-crinoids-at-dudley-england/5CF3B1D63CCEFF32E5F5D40448574D91'];
+const ASH: Source = ['Ray and others, 2010', 'https://doi.org/10.1017/S0016756809990197'], DATE: Source = ['Cramer and others, 2012', 'https://nora.nerc.ac.uk/id/eprint/19855'], WIKI: Source = ['Wikipedia, Calymene blumenbachii', 'https://en.wikipedia.org/wiki/Calymene_blumenbachii'], BUG: Source = ['Deposits, Calymene', 'https://depositsmag.com/2026/11/11/the-weird-and-wonderful-of-the-silurian-part-1-calymene-blumenbachii-and-its-relevance-to-science-and-the-black-country/'], ARMS: Source = ['Heraldry of the World', 'https://www.heraldry-wiki.com/wiki/Dudley'], CREST: Source = ['Scientific American', 'https://www.scientificamerican.com/blog/symbiartic/the-dudley-bug/'], OPEN: Source = ['The Open University', 'https://www.open.edu/openlearn/science-maths-technology/science/geology/life-the-palaeozoic/content-section-4.1'], BLINDS: Source = ['Losso and others, 2023', 'https://doi.org/10.1098/rspb.2023.2212'], STONE: Source = ['Mineral Auctions, a specimen from Wren’s Nest', 'https://mineralauctions.com/items/important-trilobite-dudley-bug-silurian-classic-locale-65950'];
 /** Seconds: the last rest, the years, and when the words come up beside the open slab. */
 export const REST = 12, YEARS = 26, TOLD = 6.8, DUDLEY_AGE = 428, FOLDED = 300;
 /** When each part of the years begins. The pictures in `hill-years.ts` follow the same marks. */
 export const MARKS = { layers: 0.15, fold: 0.34, mine: 0.56, shop: 0.79 };
 /** The same for the shell of Phragmoceras, in `shell-years.ts`. */
 export const SHELL_MARKS = { inside: 0.19, canal: 0.57, yard: 0.79 };
+/** The same for Calymene, in `ball-years.ts`. */
+export const BALL_MARKS = { hill: 0.25, roll: 0.55, badge: 0.77 };
+const ballDate = (part: number): string => (part >= BALL_MARKS.badge ? '1957' : part >= BALL_MARKS.roll ? 'The eighteenth century' : part < 0.07 ? 'The first days' : `${Math.max(1, Math.round(DUDLEY_AGE * (1 - smooth(0.12, BALL_MARKS.roll - 0.05, clamp(part)))))} million years ago`);
 const shellDate = (part: number): string => (part >= SHELL_MARKS.canal ? 'The years around 1800' : part < SHELL_MARKS.inside ? 'The first weeks' : `${Math.max(1, Math.round(DUDLEY_AGE * (1 - smooth(SHELL_MARKS.inside + 0.03, SHELL_MARKS.canal, clamp(part)))))} million years ago`);
-export const dateText = (part: number, id = 'lepidaster'): string => id === 'phragmoceras' ? shellDate(part) : (part >= MARKS.shop ? 'About 1850' : part >= MARKS.mine + 0.07 ? 'The years around 1800' : part < MARKS.layers ? 'The first hours' : `${Math.max(1, Math.round(part < MARKS.fold ? DUDLEY_AGE - (DUDLEY_AGE - FOLDED) * smooth(MARKS.layers + 0.04, MARKS.fold + 0.02, part) : FOLDED * (1 - smooth(MARKS.fold + 0.12, MARKS.mine + 0.07, clamp(part)))))} million years ago`);
+export const dateText = (part: number, id = 'lepidaster'): string => id === 'phragmoceras' ? shellDate(part) : id === 'calymene' ? ballDate(part) : (part >= MARKS.shop ? 'About 1850' : part >= MARKS.mine + 0.07 ? 'The years around 1800' : part < MARKS.layers ? 'The first hours' : `${Math.max(1, Math.round(part < MARKS.fold ? DUDLEY_AGE - (DUDLEY_AGE - FOLDED) * smooth(MARKS.layers + 0.04, MARKS.fold + 0.02, part) : FOLDED * (1 - smooth(MARKS.fold + 0.12, MARKS.mine + 0.07, clamp(part)))))} million years ago`);
 export const PLACE = 'The rock is limestone from Dudley in England, like that of the old quarries and mines at Castle Hill and Wren’s Nest.', PLACE_SOURCE: Source = HILL;
-export const BURIALS: Record<'lepidaster' | 'phragmoceras', Burial> = {
+export const BURIALS: Record<'lepidaster' | 'phragmoceras' | 'calymene', Burial> = {
   lepidaster: {
     title: 'Upside down in the limestone', done: 'and gave your eggs to the swell', first: 'Days later the swell grows once more, and this time it does not stop. You lie flat at the foot of the reef.', then: 'A cloud of mud comes down the slope. It lifts you, and turns you over.',
     epochs: [
@@ -80,5 +84,35 @@ export const BURIALS: Record<'lepidaster' | 'phragmoceras', Burial> = {
       { text: 'Your size, and how you died.', evidence: 'guess' },
     ],
   },
+  calymene: {
+    title: 'The ball in the stone', done: 'and reached the last reef that still stood', first: 'You have reached the top, and there is nowhere higher to go. Ash sinks without an end. You do what you have always done: you roll up.', then: 'This time there is no good moment to open again.',
+    epochs: [
+      [0, 'Ash and mud cover you while you are still tightly shut.'], [0.07, 'One bed of ash, then lime, then ash again. This sea lay within reach of volcanoes.'], [0.17, 'The reef, the ash and you become one stone.'],
+      [BALL_MARKS.hill, 'The sea is long gone, and its floor has become a hill. Rain wears it away, a grain at a time.'], [0.41, 'Something round comes to light.'],
+      [BALL_MARKS.roll, 'You are rolling again.'], [0.67, 'Dudley, England. A quarryman’s boot is in the way.'], [0.71, 'He has seen many like you. His people call you a locust, or a bug.'],
+      [BALL_MARKS.badge, 'The bug of Dudley becomes its badge. In 1957 the town is granted arms with a trilobite on them.'], [0.89, 'It stands between an anchor and a miner’s lamp.'],
+    ],
+    splitting: [[0, '<b>A lump of limestone</b> A tap with a hammer opens it around you.'], [2.4, '<b>Shut for 428 million years</b> Your tail is still tucked under the edge of your head. Beside you lies an empty shell that another one shed.'], [TOLD, '']],
+    remains: { name: 'Calymene blumenbachii', size: '5.3 cm long when stretched out', note: { text: 'You are found stretched out, and also rolled up tight. A trilobite that is still rolled up was probably covered in one go, before it could open or fall apart.', evidence: 'inferred', source: BUG } },
+    notes: [
+      { text: 'Quarrymen in the eighteenth century called your kind the Dudley bug or the Dudley locust.', evidence: 'fossil', source: WIKI },
+      { text: 'The arms that the town was granted in 1957 show you.', evidence: 'fossil', source: ARMS }, { text: 'You lie there between an anchor and a miner’s lamp. The carving in the film is our own, and not a copy.', evidence: 'fossil', source: CREST },
+      { text: 'Ten beds of volcanic ash, 4 to 20 cm thick, are known from this limestone.', evidence: 'fossil', source: ASH }, { text: 'Crystals in the ash at Wren’s Nest give its age: 427.9 million years, give or take 0.7.', evidence: 'fossil', source: DATE },
+      { text: 'That a lump fell from the hill and rolled to a boot is our story.', evidence: 'guess' },
+    ],
+    fades: 'Your shell is known from many fossils. Your colours go, and with them your legs and feelers: those of your relatives are known, yours are not.',
+    truth: [
+      { text: 'Your shell with its thick nose, its small high eyes and its thirteen rings, and how tightly it closed.', evidence: 'fossil', source: BUG, about: 'calymene' },
+      { text: 'Your size. One from Wren’s Nest is 5.3 cm long.', evidence: 'fossil', source: STONE },
+      { text: 'How you rolled up. In a relative whose underside is preserved, the plates on the belly slid past each other, and wedge-shaped legs fitted together.', evidence: 'inferred', source: BLINDS },
+      { text: 'Leaving your old shell behind as you grew. Most trilobite fossils are such empty shells, and yours had lines along which it opened.', evidence: 'fossil', source: OPEN },
+      { text: 'Your food: small living things and scraps on the sea floor. No meal of yours is known. Scraping green film from the reef is made up.', evidence: 'inferred', source: OPEN },
+      { text: 'Phragmoceras and Dawsonoceras in the same rock. That they hunted you is made up.', evidence: 'fossil', source: ROCK, about: 'dawsonoceras' },
+      { text: 'Rolling on purpose. You could close into a ball, but no fossil shows one rolling down a slope or riding the swell.', evidence: 'guess' },
+      { text: 'Driving others from a dead animal by rolling into them.', evidence: 'guess' },
+      { text: 'Ash that smothered the reefs. The ash beds are real. The breaks in reef growth are put down to a deepening sea, not to ash.', evidence: 'guess' },
+      { text: 'How you died, and when.', evidence: 'guess' },
+    ],
+  },
 };
-export const epoch = (id: string, part: number): string => BURIALS[id as 'lepidaster' | 'phragmoceras'].epochs.filter(([at]) => at <= part).pop()![1];
+export const epoch = (id: string, part: number): string => BURIALS[id as keyof typeof BURIALS].epochs.filter(([at]) => at <= part).pop()![1];
