@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { TIDE } from '../world/tide.ts';
 import { clamp, damp, smooth, wrapAngle } from '../core/noise.ts';
 import { Herd } from '../creature/flesh.ts';
 import { Beast, BeastHide, type BeastKind } from '../creature/redbed-beasts.ts';
@@ -30,7 +31,7 @@ export class DimetrodonLife extends Chapter<RedbedCompany> {
     this.rest.lie(part, { x: m.x, z: m.z, yaw: m.yaw, length: this.life.length }, this.sea.community);
   }
   override swept(): void { /* the river does that: see `RedRest.update` */ }
-  override leave(): void { super.leave(); this.sea.sound.plain(); }
+  override leave(): void { super.leave(); this.sea.sound.plain(); TIDE.murk.value = 1; }
   private get body() { return this.bodies[this.life.length < 165 ? 0 : 1]; }
   get view() { const m = this.game.me; return { position: this.player.position, yaw: this.player.yaw, scale: this.life.length / 9.5, steps: this.steps, weight: 1 + smooth(40, 300, m.L) * 1.6, digging: this.digs ? 0.8 : 0, swimming: 0, foot: 1 }; }
   private get digs(): boolean { const D = this.game; return D.stage === 1 && !D.held && D.dens.some((d) => d.state === 'shut' && d.bare > 0.02 && near(d, D.mouth) < D.me.L * 0.4) && this.sea.controls.holding('KeyE', 'dig'); }

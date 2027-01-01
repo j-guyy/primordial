@@ -39,7 +39,7 @@ export const TEXAS_REMAINS: Record<Pool, { name: string; note: Note }> = { dimet
 export const TEXAS_PLACE: Record<Pool, string> = { dimetrodon: 'The rock is a red mudstone from a ranch near Seymour in Texas, today a dry scrubland of low red hills.', diplocaulus: 'The rock is a red mudstone from a ranch near Seymour in Texas. The layers with the burrows hold more clay than those round them.', orthacanthus: 'The rock is a red mudstone from a ranch near Seymour in Texas, hundreds of kilometers from any sea of today.' };
 export const TEXAS_PROOF: Record<Pool, [string, string]> = { dimetrodon: ['The report from the dig', DIG[1]], diplocaulus: ['The report on the burrows', BURROWS[1]], orthacanthus: ['The study of the spines', RIVERS[1]] };
 
-const PLANTS = guess('Which plants stood at this very spot. Seed plants with fern-like leaves, among them <i>Comia</i>, and conifers are known from rocks of this age in the region. There was no grass yet, and no flower.');
+const PLANTS = guess('Which plants stood at this very spot. Seed plants with fern-like leaves, among them <i>Comia</i>, and conifers are known from rocks of this age in the region. There was no grass yet, and no flower. Stoneworts are old plants of fresh water. That they, and mussels, lived in this river is ours.');
 export const TEXAS_TRUTH: Record<Pool, Truth[]> = { dimetrodon: [
   fossil('Your shape: long spines on your back, two kinds of teeth, and a deep, narrow skull.', SAIL, 'dimetrodon'),
   likely('That you were no dinosaur, but a distant relative of the line that led to mammals, and so to us.', SAIL),
