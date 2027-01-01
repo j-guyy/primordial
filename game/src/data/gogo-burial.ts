@@ -4,6 +4,7 @@ import type { Truth } from './qujing-burial.ts';
 
 /** What the mud of the Gogo basin does to a fish, how it is found and freed from its stone, and what was real of each life. No graphics here. */
 type Source = [string, string];
+const PREY: Source = ['Long, 1991', 'https://museum.wa.gov.au/research/records-supplements/records/arthrodire-predation-oncychodus-pisces-crossopterygii-late-devo'], TUSKS: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/Onychodus'];
 const BIRTH: Source = ['Long and others, 2008', 'https://doi.org/10.1038/nature06966'], REVIEW: Source = ['Trinajstic and others, 2022', 'https://doi.org/10.1144/jgs2021-105'], MUSEUM: Source = ['Western Australian Museum', 'https://museum.wa.gov.au/explore/articles/gogo-fish'], JAWS: Source = ['Mitchell and others, 2026', 'https://doi.org/10.1038/s41598-026-57261-3'], MATER: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/Materpiscis'];
 /** How long it sinks, how long the years last, and when the stone is open and when it has dissolved, in seconds. */
 export const SINK = 12, YEARS = 20, STRIKES = [1.4, 2.5, 3.6], SPLIT = 3.6, BATH = 7.4, FREED = 16.5;
@@ -14,6 +15,7 @@ export interface Stone {
   name: string; /** Said in the sea as the end comes, and a moment later. */ first: string; then: string; /** The first lines of the years. */ still: string; /** What lies inside it. */ inside: string;
   note: Note; fades: string; truth: Truth[];
   /** Everything behind this place along the body is flesh, and gone: 0.5 is the snout and -0.5 the tip of the tail. */ flesh?: number;
+  /** Where one side is taken away to show what lies inside, from and to along the body. */ cut?: [number, number];
   /** Other animals inside it, in lengths of the body. */ cargo: { id: string; long: number; at: [number, number, number]; yaw: number }[];
 }
 export const STONES: Record<string, Stone> = {
@@ -32,6 +34,23 @@ export const STONES: Record<string, Stone> = {
       { text: 'The swim with the male, the thickets, the birth with the tail first, and the eye at the edge. No fossil shows any of it.', evidence: 'guess' },
       { text: '<i>Kimberleyichthys</i> had jaws fit to break armour. That it hunted mothers like you is our guess.', evidence: 'guess', source: JAWS, about: 'kimberleyichthys' },
       { text: 'How your life ended. Nobody knows what killed the fish that lie in this mud.', evidence: 'guess' },
+    ],
+  },
+  onychodus: {
+    name: 'Onychodus jandemarrai', first: 'Another season, and another armoured fish half as long as you are. This time you cannot breathe past it.', then: 'You can neither swallow it nor spit it out. You sink down the wall, into the mud of the basin.',
+    still: 'Black mud without a breath of oxygen. Nothing lives here that could pull the two of you apart.', inside: 'There is a second fish inside you, and it faces the same way. One of your sides is left away here, so that you can see it.',
+    note: { text: 'One of this kind was found with an armoured fish of about 31 cm inside its head. It faced the same way as its eater, which was at least 60 cm long.', evidence: 'fossil', source: PREY },
+    fades: 'Your skull, your tusks, your scales and your last meal are known. Your colours and the outline of your fins go.',
+    cargo: [{ id: 'incisoscutum', long: 0.5, at: [0.004, -0.004, 0.2], yaw: 0.02 }], cut: [-0.05, 0.42],
+    truth: [
+      { text: 'The fish inside your head. A fossil shows an armoured fish of about 31 cm there, facing the same way as its eater.', evidence: 'fossil', source: PREY, about: 'onychodus' },
+      { text: 'The whorl of tusks at the tip of your lower jaw.', evidence: 'fossil', source: TUSKS },
+      { text: 'Your length. It was worked out from the size of a jaw: at least 60 cm.', evidence: 'inferred', source: PREY },
+      { text: 'That it was swallowed whole, and that its eater choked on it. This is what the scientist who described the fossil suggested.', evidence: 'inferred', source: PREY },
+      { text: 'That you lay in wait in the reef. The same scientist suggested it, while others place your kind in open water. Nobody has settled it.', evidence: 'inferred', source: TUSKS },
+      { text: 'What kind of armoured fish it was is not known. We used <i>Incisoscutum</i>, which grew to about that size.', evidence: 'guess', about: 'incisoscutum' },
+      { text: 'The holes, the fish that learn to avoid them, and the fight for the best one. No fossil shows any of it.', evidence: 'guess' },
+      { text: 'The poisoned water. Traces in the mud show that it reached up into the light. That it climbed the reef like a tide is our guess.', evidence: 'guess', source: REVIEW },
     ],
   },
 };

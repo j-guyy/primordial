@@ -37,7 +37,7 @@ export class AustroptyctodusLife extends Chapter<WallCompany> {
   *outlines(): Generator<Body> { if (this.life.alive) yield swimmer(this.player, { player: true }); }
 
   begin(first = false): void {
-    const { life, player, sea } = this, C = sea.community, T = C.tide, small = life.stage === 0; life.restart(); this.breath.left = 1; this.finish = -1; this.noise = this.snack = this.jaw = 0; player.size = life.now.length / FULL; this.labour = this.push = false; this.laid = -1; C.watcher = null; this.nest = this.taken = null;
+    const { life, player, sea } = this, C = sea.community, T = C.tide, small = life.stage === 0; life.restart(); this.breath.left = 1; this.finish = -1; this.noise = this.snack = this.jaw = 0; player.size = life.now.length / FULL; for (const l of C.lurkers) l.idle = false; this.labour = this.push = false; this.laid = -1; C.watcher = null; this.nest = this.taken = null;
     // A new start always has clean water around it, and the poison just about to climb. A newborn starts among the stems where it was born.
     const t = C.wall.thickets[0], at = small ? this.among(t) : first ? START : this.quiet(player.position.x), { x, z } = at; T.level = first || small ? -262 : -300; T.begin('low', first || small ? 7 : 5); sea.terrain.follow(x, z); player.place(x, z, 0, 8 + life.now.length * 0.6); C.quarry = null; C.gather(x, z, this.roam.near, this.roam.far, this.roam.edge); this.grazers.gather(at); this.parting = small && !life.eaten ? 9 : 0;
     if (life.stage === WED) { life.food = 0; this.suitor.place(x + 130, T.level); } if (life.stage === LABOR) life.food = this.birth.born; this.face(this.forage() ?? { x, z: z + 100 }); this.closeCard();
