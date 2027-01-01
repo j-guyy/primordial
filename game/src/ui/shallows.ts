@@ -34,6 +34,21 @@ function net(seed: number, fine: number): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
+/** How high the water stands along the first green shore. */
+const SHORE = -0.35;
+/** Small plants of the end of the Silurian, one unit tall: 0 forks evenly and carries round spore cases at its tips, as Cooksonia did; 1 the same but taller and with more forks; 2 carries its spore cases along the sides of the stem, as the zosterophylls did. No leaves and no true roots. */
+function sprig(kind: 0 | 1 | 2, seed: number, fine: number): THREE.BufferGeometry {
+  const rand = rng(seed * 91), pos: number[] = [], col: number[] = [], idx: number[] = [], sides = fine < 1 ? 4 : 6;
+  const ring = (p: THREE.Vector3, r: number, c: number[]) => { for (let k = 0; k < sides; k++) { const a = k / sides * 6.2832; pos.push(p.x + Math.cos(a) * r, p.y, p.z + Math.sin(a) * r); col.push(...c); } }, tie = () => { const n = pos.length / 3; for (let k = 0; k < sides; k++) { const a = n - 2 * sides + k, b = n - 2 * sides + (k + 1) % sides; idx.push(a, a + sides, b, b, a + sides, b + sides); } };
+  const green = (y: number) => [lerp(0.045, 0.13, y), lerp(0.085, 0.24, y), lerp(0.02, 0.05, y)], pod = [0.2, 0.17, 0.05], cap = (p: THREE.Vector3, r: number) => { for (let j = 0; j <= 4; j++) { const a = -Math.PI / 2 + j / 4 * Math.PI; ring(new THREE.Vector3(p.x, p.y + Math.sin(a) * r * 0.85, p.z), Math.max(0.001, Math.cos(a) * r), pod); if (j) tie(); } };
+  const grow = (from: THREE.Vector3, lean: number, way: number, long: number, r: number, forks: number): void => {
+    const p = from.clone(), n = 5; ring(p, r, green(p.y)); for (let i = 1; i <= n; i++) { const l = lean * (1 - 0.55 * i / n); p.add(new THREE.Vector3(Math.sin(l) * Math.cos(way), Math.cos(l), Math.sin(l) * Math.sin(way)).multiplyScalar(long / n)); ring(p, r * (1 - 0.16 * i / n), green(clamp(p.y))); tie(); if (kind === 2 && forks < 2 && i > 1) for (const s of [0, Math.PI]) cap(new THREE.Vector3(p.x + Math.cos(way + 1.57 + s) * r * 2, p.y, p.z + Math.sin(way + 1.57 + s) * r * 2), 0.015); }
+    if (!forks) { if (kind !== 2) cap(p.clone().add(new THREE.Vector3(0, 0.02, 0)), kind ? 0.019 : 0.032); return; } const w = way + 1.2 + rand() * 0.8; for (const s of [0, Math.PI]) grow(p, 0.42 + rand() * 0.2, w + s, long * (0.68 + rand() * 0.16), r * 0.82, forks - 1);
+  };
+  const stems = kind === 0 ? 3 : kind === 1 ? 2 : 4; for (let i = 0; i < stems; i++) { const a = i / stems * 6.28 + rand(); grow(new THREE.Vector3(Math.cos(a) * 0.09, 0, Math.sin(a) * 0.09), 0.1 + rand() * 0.2, a, (kind === 1 ? 0.34 : 0.42) * (0.75 + rand() * 0.3), kind ? 0.013 : 0.02, kind === 1 ? 3 : kind === 0 ? 2 : 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+
 /**
  * Looks at the sea floor for the films between two periods: bad water creeping over a Cambrian shelf, the first nets that drift, a sea that drains away, and life coming back.
  * What the scenes rest on, and what we made up in them, is in data/passages.ts.
@@ -50,7 +65,8 @@ export class Shallows {
     const s = new Shallows(renderer, quality), high = quality === 'high', was = renderer.toneMappingExposure, n = high ? 280 : 170, ground = await layGround(n); s.scene.add(ground); s.mud(ground); await pause();
     if (sights.includes('smother') || sights.includes('nets')) { await s.cambrian(high); await s.roll(high); }
     if (sights.includes('ebb')) await s.meadow(high, n);
-    if (sights.includes('return')) await s.recovery(high);
+    if (sights.includes('return') || sights.includes('jaws')) await s.recovery(high);
+    if (sights.includes('stems')) { if (!s.sheet) await s.surface(n); s.sets.stems = [s.sheet!]; await s.shore(high); }
     const p = PRESETS[quality]; s.water = new Water(s.scene, renderer, p.shadow / (high ? 1 : 2), SHALLOW, p.texture / 2); renderer.toneMappingExposure = was; s.haze(); s.snow = marineSnow(high ? 1100 : 400, SHALLOW.snow); s.scene.add(s.snow.mesh); await pause();
     await texturesReady(); s.view = new View(renderer, s.scene, s.camera, quality); s.view.scale.value = 2.2;
     // Everything is shown once in the dark, so that nothing stops when its turn comes.
@@ -107,10 +123,14 @@ export class Shallows {
   private async meadow(high: boolean, n: number): Promise<void> {
     const tex = high ? 512 : 256, fine = high ? 1 : 0.6, bone = (c: number) => new THREE.MeshPhysicalNodeMaterial({ color: c, roughness: 0.55, side: THREE.DoubleSide }), painted = () => new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide });
     const seeded = (g: THREE.BufferGeometry, v: number) => { const k = g.attributes.position.count, a = new Float32Array(k * 4); for (let i = 0; i < k; i++) a[i * 4 + 3] = v; g.setAttribute('root', new THREE.BufferAttribute(a, 4)); return g; }, put = (c: Crop) => { this.own('ebb', c.mesh); return c; };
-    const shells = [this.crop(plump(), bone(0x9c8a6a), this.spread(70, [0.7, 1.5], 9)), this.crop(valve(), bone(0xc9b993), this.spread(420, [0.8, 1.9], 6)), this.crop(valve(0.45), bone(0x8f816a), this.spread(420, [0.7, 1.6], 6))]; shells.forEach((c) => put(c)); this.sets.return = shells.map((c) => c.mesh); await pause();
+    const shells = [this.crop(plump(), bone(0x9c8a6a), this.spread(70, [0.7, 1.5], 9)), this.crop(valve(), bone(0xc9b993), this.spread(420, [0.8, 1.9], 6)), this.crop(valve(0.45), bone(0x8f816a), this.spread(420, [0.7, 1.6], 6))]; shells.forEach((c) => put(c)); (this.sets.return ??= []).push(...shells.map((c) => c.mesh)); await pause();
     for (let i = 0; i < 3; i++) { put(this.crop(seeded(thicket(60 + i * 7, fine), 0.2 + i * 0.3), mossy(tex, i % 2 ? [0.4, 0.19, 0.2] : [0.5, 0.25, 0.12], i % 2 ? [0.34, 0.27, 0.3] : [0.5, 0.36, 0.17]), this.spread(20, [0.35, 0.85], 20))); await pause(); }
     for (let i = 0; i < 2; i++) put(this.crop(horn(40 + i), painted(), this.spread(26, [0.4, 0.9], 12))); await pause();
     for (let i = 0; i < 3; i++) { const spots = this.spread(26, [0.42, 0.8], 21, 110); spots.unshift({ x: [-8.5, 8.2, -2.6][i], z: [6, 2, -9][i], size: [0.62, 0.7, 0.8][i], turn: i * 2, at: 0, fall: 0.3 + i * 0.2 }); put(this.crop(lily(20 + i, fine, i === 1), painted(), spots, 24)); await pause(); }
+    await this.surface(n);
+  }
+  /** The top of the sea, seen from below and from above. */
+  private async surface(n: number): Promise<void> {
     // The surface follows the same squares as the ground and knows how deep the water is over each, so that it ends in a soft edge on the mud.
     const g = new THREE.PlaneGeometry(2, 2, n, n).rotateX(-Math.PI / 2), p = g.attributes.position as THREE.BufferAttribute, bed = new Float32Array(p.count), far = (v: number) => Math.sign(v) * (Math.abs(v) * 26 + Math.abs(v) ** 4 * 270); for (let i = 0; i < p.count; i++) { const x = far(p.getX(i)), z = far(p.getZ(i)); bed[i] = floorAt(x, z); p.setXYZ(i, x, 0, z); } g.setAttribute('bed', new THREE.BufferAttribute(bed, 1));
     const m = new THREE.MeshPhysicalNodeMaterial({ transparent: true, side: THREE.DoubleSide, roughness: 0.1, depthWrite: false }), noise = softNoise(), q = (positionWorld as any).xz, a = texture(noise, q.mul(0.03).add(vec2(time.mul(0.012), time.mul(0.006)))) as any, b = texture(noise, q.mul(0.11).add(vec2(time.mul(-0.02), time.mul(0.013)))) as any, deep = this.sea.sub(attribute('bed', 'float') as any), below = smoothstep(0.1, -0.1, faceDirection as any), glint = smoothstep(0.52, 0.72, a.g.mul(0.55).add(b.r.mul(0.5))), foam = smoothstep(0.5, 0.1, deep).mul(smoothstep(0, 0.08, deep)).mul(smoothstep(0.42, 0.6, b.g));
@@ -123,6 +143,21 @@ export class Shallows {
     const skin = coralSkin(high ? 512 : 256, false), put = (form: 'bush' | 'fence' | 'dome', seed: number, count: number, size: [number, number]) => { const spots = this.spread(count, size, 17, 100); const c = this.crop(coral(form, seed, high ? 1 : 0), skin, spots); this.corals.push(c); this.own('return', c.mesh); return c; };
     const [b] = [put('bush', 3, 26, [2.6, 5.6]), put('bush', 8, 22, [2.2, 4.6]), put('fence', 5, 24, [2.4, 5.2]), put('dome', 7, 30, [1.6, 4.6])]; b.spots[0] = { x: -9, z: 6, size: 5, turn: 1, at: 0.1, fall: 0 }; this.corals[2].spots[0] = { x: 9.5, z: 3, size: 5, turn: 0.4, at: 0.25, fall: 0 }; this.corals[3].spots[0] = { x: -3.4, z: 13, size: 2.2, turn: 0, at: 0.4, fall: 0 }; await pause();
     for (const [id, count] of [['spinyfish', high ? 16 : 10], ['guiyu', 3], ['entelognathus', 1], ['dunyu', 2]] as const) { this.fish[id] = qujingFlock(id, count, high ? 1 : 0.7); this.own('return', this.fish[id].mesh); await pause(); }
+    this.sets.jaws = this.sets.return!.filter((o) => o !== this.last);
+  }
+
+  /** The first green on land: stands of bare forking stems on wet mud, at the edge of the water. */
+  private greens: Crop[] = [];
+  private async shore(high: boolean): Promise<void> {
+    const skin = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.5, sheen: 0.2 }); skin.emissiveNode = (attribute('color', 'vec3') as any).mul(0.16); const rand = this.rand;
+    const beds = Array.from({ length: 34 }, (_, i) => (i < 6 ? [[-9, 5, 4.5], [9, 2, 5], [-3, -7, 6], [4, 11, 2.6], [15, -14, 8], [-17, -12, 8]][i] : [(rand() - 0.5) * 120, 4 - rand() * 90, 4 + rand() * 8]) as number[]);
+    for (const [k, count, size] of [[0, 620, [2.2, 4.2]], [1, 460, [3, 5.6]], [2, 300, [4.6, 8.4]]] as [0 | 1 | 2, number, [number, number]][]) {
+      const n = Math.round(count * (high ? 1 : 0.45)), spots: Spot[] = []; for (let tries = 0; spots.length < n && tries < n * 30; tries++) { const b = beds[Math.floor(rand() ** 1.15 * beds.length)], a = rand() * 6.28, f = Math.sqrt(rand()) * b[2], x = b[0] + Math.sin(a) * f, z = b[1] + Math.cos(a) * f; if (floorAt(x, z) < SHORE + 0.15 || Math.hypot(x, z - 28) < 17) continue; spots.push({ x, z, size: lerp(size[0], size[1], rand()), turn: rand() * 6.28, at: clamp(k * 0.32 + rand() * 0.34 - (1 - f / b[2]) * 0.1), fall: rand() }); }
+      const c = this.crop(sprig(k, 5 + k, high ? 1 : 0.6), skin, spots); this.crops.pop(); this.greens.push(c); this.own('stems', c.mesh); await pause();
+    }
+  }
+  private sprout(t: number): void {
+    const o = this.o; for (const { mesh, spots } of this.greens) { spots.forEach((s, i) => { const at = 2 + s.at * 14, k = smooth(at, at + 4, t), wind = Math.sin(this.clock * 1.3 + s.x * 0.22 + s.z * 0.1) * 0.05 + Math.sin(this.clock * 2.9 + s.turn) * 0.02, h = Math.max(1e-4, s.size * k); o.position.set(s.x, floorAt(s.x, s.z) - 0.06 * h, s.z); o.rotation.set(wind + (s.fall - 0.5) * 0.24, s.turn, wind * 0.6, 'YXZ'); o.scale.set(h * (0.7 + 0.3 * k), h, h * (0.7 + 0.3 * k)); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }); mesh.instanceMatrix.needsUpdate = true; }
   }
 
   /** Goes on with one look. `t` is in seconds from its start, and `long` is how long it lasts. */
@@ -138,6 +173,10 @@ export class Shallows {
     } else if (sight === 'ebb') {
       const fall = smooth(2.5, 9.5, t) * 0.62 + smooth(6, 19, t) * 0.38, sea = lerp(64, -1.9, fall); this.sea.value = sea; this.dry.value = smooth(12, 20, t); at.set(lerp(-9, 5, k), lerp(12.5, 9, smooth(0.3, 0.9, part)), lerp(38, 30, k)); to.set(lerp(3, -1, k), lerp(9, 3.2, smooth(0.25, 0.8, part)), -6); const out = smooth(at.y + 1.4, at.y - 0.6, sea); this.air.value = out; cloudy = out; focus = 34; this.stand(sea);
       this.sheet!.position.y = sea;
+    } else if (sight === 'stems') {
+      this.air.value = 1; cloudy = 1; const sea = SHORE + Math.sin(t * 0.5) * 0.05; this.sea.value = sea; this.sheet!.position.y = sea; at.set(lerp(-7, 5, k), lerp(5, 7.2, k), lerp(29, 25, k)); to.set(lerp(-2, 1, k), lerp(1.6, 2.6, k), -2); focus = 26; this.sprout(t);
+    } else if (sight === 'jaws') {
+      this.thick.value = 0; at.set(lerp(-7, 6, k), lerp(7, 9, k), lerp(28, 25, k)); to.set(lerp(1, -0.6, k), lerp(5, 6.4, k), 0); focus = 25; this.stand(400, 99); this.grow(99); this.swim(t + 15.5);
     } else {
       const over = smooth(9, 15.5, t); this.front.value = 70; this.thick.value = 0.04 * (1 - over); this.top.value = lerp(30, 3, over); dark = 0.3 * (1 - over); cloudy = 1 - over;
       at.set(lerp(8, -5, k), lerp(6.4, 9.6, k), lerp(29, 25, k)); to.set(lerp(-2, 0.8, k), lerp(2.5, 6.4, smooth(0.3, 0.7, part)), 0); focus = 25; this.stand(400, t); this.grow(t); this.swim(t);

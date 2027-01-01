@@ -271,4 +271,31 @@ export const HOWTO: Record<string, HowTo> = {
   hallucigenia: { hide: 'Nothing hunts you.', sizes: [], grown: 'Walk up to a sponge and press {act} to climb it. Push towards the sponge to go up. You do not grow, and you cannot starve.' },
   omnidens: { hide: 'Nothing hunts you.', sizes: [], grown: 'Press {dig} to sink into the mud, and wait until something swims over your mouth. Then press {act}. You do not grow, and you cannot starve.' },
   endocerid: { hide: 'Nothing hunts you.', sizes: [], grown: 'Drift towards a smaller nautiloid, level with its shell. When your arms are beside it, press {act}. You do not grow, and you cannot starve.' },
+  ichthyostega: {
+    hide: 'Young, get into the weed and hold {dig} until it gives up. Later, get out on the mud: nothing from the river can follow you far.', grown: LAST,
+    bars: { Skin: 'It dries while you are out on the mud, and water wets it again. If it stays empty for a few seconds you die, so go from pool to pool.' },
+    sizes: [
+      { goal: 'Creep up on small fish with {dig}', eat: 'Small fish stand in the weed. Hold {dig} to creep up on one, and press {act} once it is right at your snout.', again: 'Fast swimmers scare them off. Pick one fish, let go of {dash}, hold {dig} all the way, and press {act} only when you touch it.', danger: '<i>Holoptychius</i>, a big fish with fangs that searches the weed.' },
+      { goal: 'Haul yourself to fish cut off in hollows', eat: 'Fish are trapped in the hollows of the plain. Crawl over the mud to one: press {swim} each time the two rings meet, to push with both arms. In the water, press {act} to snap.', again: 'Follow the arrow over the mud. Press {swim} on the beat and not faster, and every push carries you farther. An empty hollow is not worth waiting at: go on to the next.', danger: '<i>Eusthenodon</i> in the river, and your skin, which dries out on the mud.' },
+      { goal: 'Drive lungfish into the shallows', eat: 'Lungfish graze at the edge of the river. Rush at one from the deep side with {dash}, so that it flees into water too shallow to swim in, then press {act} while it thrashes.', again: 'Get between the lungfish and the deep water first. Then rush at it with {dash} toward the mud, and snap with {act}.', danger: '<i>Eusthenodon</i>, which strikes from the deep water. Do not stay at the edge for long.' },
+    ],
+  },
+  eusthenodon: {
+    hide: 'Young, get into the weed and stop there. Later, go down to the floor and hold {dig} until it has passed.', grown: LAST,
+    bars: { Strength: 'You lose it while you lie on the mud. Wriggle left and right to get back into the river before it is empty.' },
+    sizes: [
+      { goal: 'Strike through a shoal: hold {act}, let go', eat: 'Swim slowly up to a shoal of small fish. Hold {act} to draw yourself together, steer at the middle, and let go to dart through it.', again: 'Start close, with the shoal right in front of you. Hold {act} only until you are drawn together, then let go at once: held too long, your muscles tire.', danger: '<i>Holoptychius</i>, a bigger fish with fangs.' },
+      { goal: 'Lie still on the floor and ambush fish', eat: 'Follow the arm out into the deep channel and lie down on its floor. Hold {dig} to keep still. When a fish swims into the ring and it turns gold, press {act}.', again: 'After a strike the others shun the place. Swim a few lengths on, hold {dig} again, and turn to where the fish come from before you press {act}.', danger: 'A full-grown <i>Eusthenodon</i>, which eats its own kind.' },
+      { goal: 'Feel for fish in the brown flood', eat: 'You cannot see in the flood, but you can feel. Hold {dig} to hang still until pale rings show where fish move. Turn to one within two lengths and press {act}.', again: 'Your own swimming drowns everything out, so stop and hold {dig} first. Aim a little ahead of the pale ring, as the fish swims on.', danger: 'Tree trunks that come down with the flood. Their rings are red and wide.' },
+    ],
+  },
+  acanthostega: {
+    hide: 'Hold on to a stem or a root with {dig}, or get back among the others of your school.', grown: LAST,
+    bars: { Air: 'The warm water holds little oxygen. Go up with {swim} and take a breath.', Grip: 'Your hands tire while you hold on. Let go when the water is calm, and they rest.' },
+    sizes: [
+      { goal: 'Hold on to a stem and snap at shrimps', eat: 'Swim to a dead stem in the weed and hold {dig} to grip it. Shrimps drift past: reach for one, and press {act} when the ring at your snout turns gold.', again: 'If no shrimps come past, this is the wrong stem. Let go, follow the arrow to the next one, grip it with {dig}, and wait for the gold ring.', danger: '<i>Holoptychius</i>, which hunts in the weed. It does not notice what holds still on a stem.' },
+      { goal: 'Hunt with your school, and breathe with it', eat: 'Your school stirs up young fish as it goes. Stay close to it, come at a fish from behind, and press {act} to snap.', again: 'Swim back to the others first: the fish are where they are. Then chase one from behind and press {act} once it is right at your snout.', danger: '<i>Holoptychius</i>, which picks out whoever is alone. You also run out of air.' },
+      { goal: 'Go upstream from root to root', eat: 'Swim for the next roots while the river is calm. When a surge comes, hold on with {dig}. Fish shelter behind the roots: press {act} to snap one.', again: 'Follow the arrow to roots farther up, as each place feeds you only once. Cross in the lull, and hold {dig} at the roots before the next surge.', danger: 'The surges, and the logs that come down with them. Keep the roots between you and a log.' },
+    ],
+  },
 };

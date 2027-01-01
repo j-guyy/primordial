@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430 and 425 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420 and 360 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -19,6 +19,9 @@
  *
  * Herefordshire: the map for 430 million years ago, with England and Wales moved as one block. It has an island there, where the rocks show a sea floor below the light, 100 to 200 m deep, so the depth is set by hand
  * (the finders, in American Scientist; the address is with the ending, in herefordshire-burial.ts).
+ *
+ * East Greenland: the map for 360 million years ago puts it at 1.5 S. A study of these rocks puts it at 15 S (Marshall and others, 2020, doi.org/10.1007/s12549-020-00448-x, after Torsvik and Cocks), about 1000 km from the sea, so the words say that it is not settled. The coarse map has high
+ * mountains there, the remains of the Caledonian range; the river plain lay in a basin among them, so its depth is set by hand and only colours the water.
  *
  * Shells and soft bodies in the Ordovician: the sources are in tours.ts.
  *
@@ -133,6 +136,15 @@ export const PLACES: Record<string, Place> = {
       [4.2, 'The glowing line is the coast of today’s North America. It has just run into northern Europe, and mountains are rising where they met.'],
       [9.2, 'We are going south of the equator, to a dry coast. In lagoons there, so much sea water dried up that thick layers of salt were left.'],
       [12.8, 'The water ahead of us is shallow, pale and sometimes very salty. Few animals can live in it. Sea scorpions can.'],
+    ],
+  },  greenland: {
+    map: 'greenland.png', age: 'About 360 million years ago', name: 'East Greenland', today: 'Today: bare red mountains by the fjords of East Greenland', level: 'greenland', million: 360, scene: 'A red river plain that floods and dries, where the first animals with legs meet a giant fish, in what is now Greenland.', lat: -1.54, lon: -3.74, depth: 3, side: 1.2, water: ['#a08a58', '#33261a'],
+    lands: [{ name: 'Laurussia', lat: -12, lon: -22 }, { name: 'Gondwana', lat: -52, lon: 20 }],
+    words: [
+      [0.5, 'This is the Earth near the end of the Devonian. The land is green now, and the first forests stand along the rivers.'],
+      [4.2, 'The glowing line is the coast of today’s Greenland. It lay in the tropics then, in the middle of a great land.'],
+      [9.2, 'This map puts our spot just south of the equator. A study of the rocks says 15° south, so that is not settled.'],
+      [12.8, 'We are going to a river plain between mountains. It floods and dries out, and fish with lungs and animals with legs live in it.'],
     ],
   },
 };

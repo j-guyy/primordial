@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Kit } from '../src/creature/kit.ts';
-import { ballweed, beds, brushweed, Garden, needledisc, netweed, ON_SHOW, sheetmound, stalklily, thornbag, threadweed, tubebush, finsponge } from '../src/world/garden.ts';
+import { ballweed, beds, brushweed, Garden, needledisc, netweed, ON_SHOW, shaped, sheetmound, stalklily, thornbag, threadweed, tubebush, finsponge } from '../src/world/garden.ts';
 import * as pages from '../src/data/rooted.ts';
 
 const ROOTED = Object.values(pages).filter((c): c is any => typeof c === 'object' && 'id' in c);
@@ -24,4 +24,8 @@ test('the database hears only of plants that are near and have a page', () => {
 });
 test('each plant with a page has a model, and its page says what is known and what is a guess', () => {
   assert.equal(ROOTED.length, 21); for (const c of ROOTED) { assert.ok(ON_SHOW[c.id] || ['vauxia', 'hazelia', 'canadachoia', 'marpolia', 'batostoma', 'cyphotrypa', 'grewingkia', 'glyptocrinus', 'oscillatoriopsis', 'fezouatatube'].includes(c.id), c.id); assert.ok([...c.lived, ...c.known].some((f: any) => f.evidence === 'fossil') && [...c.lived, ...c.known].some((f: any) => f.evidence !== 'fossil'), c.id); }
+});
+test('a shape that is planted twice keeps a list of sizes for each planting', () => {
+  const shape = shaped(threadweed(new Kit(0.3), 1)), g = new Garden({ height: () => 0 } as any), spot = (x: number) => ({ x, z: 0, size: 5, yaw: 0, tilt: 0, sink: 0 }); g.add([shape], {} as any, 15, [spot(0)]).add([shape], {} as any, 10, [spot(9)]);
+  const [a, b] = g.group.children as any[]; assert.equal(a.geometry.attributes.grow.count, 15); assert.equal(b.geometry.attributes.grow.count, 10);
 });
