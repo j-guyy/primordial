@@ -12,9 +12,11 @@ export const shore = (x: number): number => 300 * Math.sin(x / 1300 + 1.1) + 110
 export const inland = (x: number, z: number): number => shore(x) - z;
 /** The bed of the stream: where it runs, for each place inland. */
 export const stream = (z: number): number => DELTA.x - 120 + 260 * Math.sin(z / 900) + 70 * Math.sin(z / 260);
+/** Between two mountains on the far side the valley is open, and the sun goes down there. */
+const gap = (x: number, z: number): number => 1 - 0.88 * Math.exp(-(((Math.atan2(x, Math.max(z, 1)) + 0.35) / 0.2) ** 2)) * smooth(4000, 12000, z);
 export function land(x: number, z: number): number {
   const X = x + 30000, Z = z + 30000, d = inland(x, z), bumps = (fbm(X / 340, Z / 340, 3, 5) - 0.5) * 70 + (fbm(X / 80, Z / 80, 2, 9) - 0.5) * 12, side = smooth(9000, 26000, Math.abs(x)), peak = 0.35 + 1.2 * fbm(X / 3800, Z / 3800, 4, 21);
-  if (d < 0) { const o = -d, far = Math.max(smooth(13000, 30000, z), side * smooth(300, 6000, o) * 0.8); return Math.max(-900, -4 - 0.11 * o - 260 * smooth(600, 3200, o)) * (1 - smooth(0, 0.06, far)) + bumps * 0.2 * smooth(0, 200, o) * (1 - far) + far ** 1.3 * 9000 * peak; }
+  if (d < 0) { const o = -d, far = Math.max(smooth(13000, 30000, z), side * smooth(300, 6000, o) * 0.8); return Math.max(-900, -4 - 0.11 * o - 260 * smooth(600, 3200, o)) * (1 - smooth(0, 0.06, far)) + bumps * 0.2 * smooth(0, 200, o) * (1 - far) + far ** 1.3 * 9000 * peak * gap(x, z); }
   const bed = Math.abs(x - stream(z)), wide = lerp(150, 90, smooth(0, 1500, d)), cut = smooth(wide * 2.4, wide * 0.5, bed) * smooth(4200, 3000, d);
   const wall = smooth(3400, 17000, d) ** 1.3 * 11500 * peak + smooth(3600, 9000, d) * (fbm(X / 800, Z / 800, 3, 23) - 0.5) * 1700, bank = 22 * smooth(0, 120, d) + 230 * smooth(60, 3000, d) + bumps * smooth(20, 420, d) + wall - 3;
   return lerp(bank, Math.min(bank, -7 + 0.02 * d * smooth(300, 1500, d)), cut);

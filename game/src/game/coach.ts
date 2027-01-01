@@ -89,7 +89,7 @@ const OWN: Record<string, string> = {
   'dickinsonia Energy': 'Hunger: it falls all the time. Clean prints fill it.', 'dickinsonia Grip': 'Holding on and hurrying tire you. Let go between two pulls.',
   'sinohelicoprion Run': 'The time left for the next clean cut in a row.',
   'thadeosaurus Warmth': 'Cold makes you slow. Lie in the sun for a moment.', 'hovasaurus Breath': 'One breath for each dive. Hold on for the surface to fill it.', 'hovasaurus Foul water': 'Poison from the deep. Rest where the water is clear.',
-  'coelurosauravus Height': 'You are getting low. Land on a stem and climb.', 'diplocaulus Air': 'No air while you dig. Let go and rest.', 'diplocaulus Depth': 'Not deep enough yet. Dig on when nobody is near.', 'diplocaulus Hold': 'You are pressing it into the mud. Do not let go.', 'diplocaulus Mud soaks': 'The rain is soaking down to you. Wait.', 'orthacanthus Breath': 'A dash or a bite costs breath. Glide to the deep middle.', 'orthacanthus River': 'The water between the pools. At the end nobody can cross.',
+  'meganeurites Height': 'The giant sees you against the sky up here. Get lower than it.', 'coelurosauravus Height': 'You are getting low. Land on a stem and climb.', 'diplocaulus Air': 'No air while you dig. Let go and rest.', 'diplocaulus Depth': 'Not deep enough yet. Dig on when nobody is near.', 'diplocaulus Hold': 'You are pressing it into the mud. Do not let go.', 'diplocaulus Mud soaks': 'The rain is soaking down to you. Wait.', 'orthacanthus Breath': 'A dash or a bite costs breath. Glide to the deep middle.', 'orthacanthus River': 'The water between the pools. At the end nobody can cross.',
   'daptocephalus Water': 'How much water is left in you. Drink before it is empty.', 'daptocephalus Weight': 'How much weight is behind you. Hit when the bar is full.',
   'inostrancevia They notice': 'They notice you. Stop and lie flat.', 'inostrancevia Your grip': 'It is shaking you off. Steer towards the arrow.', 'inostrancevia Your kill': 'This is the meat that is left.', 'inostrancevia It notices': 'It heard you. Lie flat.', 'inostrancevia Its strength': 'Your bites are working. Wait for the next opening.',
   'lystrosaurus Heat': 'You are getting hot. Find shade, or go down into a gully.', 'lystrosaurus Flood': 'The river is up. Stay on the bank.', 'lystrosaurus The night': 'The door holds. Stay between it and the hunter.',
@@ -105,7 +105,7 @@ export const why = (id: string, label: string): string => OWN[`${id} ${label}`] 
 /** Those that fall all the time, or many times a minute: explained at first, and then only when they are low. */
 const STEADY = new Set(['Energy', 'Shell', 'Stored food', 'Mouth', 'Moist', 'Noise', 'Grip', 'Water', 'Strength megamastax', 'Leap', 'Height']);
 /** Explained only when it is low, as it falls all through the life and the words would never go. */
-const LATE = new Set(['crussolum Water', 'sprout Water']), /** At Rhynie lines take room that the small ground needs: the note about a new size goes sooner. */ BRIEF = new Set(['rhyniella', 'palaeocharinus', 'crussolum']);
+const LATE = new Set(['meganeurites Height', 'crussolum Water', 'sprout Water']), /** At Rhynie lines take room that the small ground needs: the note about a new size goes sooner. */ BRIEF = new Set(['rhyniella', 'palaeocharinus', 'crussolum']);
 /** Seconds without a meal before it is said again how to get one, and how long until the next time. */
 export const STUCK = 35, AGAIN = 40;
 

@@ -405,6 +405,13 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Take <i>Diplocaulus</i> from behind', eat: 'Each one turns its horns to you. Swim round it faster than it can turn, and press {act} at its tail.', again: 'When your breath is low, glide down to the deep middle and wait. Then come back, and swim round the next one.', danger: 'The foul water. Without breath you choke.' },
     ],
   },
+  meganeurites: {
+    hide: 'Get lower than the giant, close over the water or the ground. Against the dark it cannot make you out. In among the thickets it has no room for its wings.', bars: { Height: 'How high you fly. It falls when you sink, and that is often good: whoever is above you sees you poorly, and whoever is below you sees you well.' }, grown: 'You do not need to grow any more. Go on flying over the lake, and stay lower than the giant.',
+    sizes: [
+      { goal: 'Snatch small insects out of the air', eat: 'Follow the arrow to a swarm, fly in a little lower than the insects, and press {act} when the ring is gold.', again: 'If you miss, fly on straight, and turn in a wide curve. Your wings cannot turn sharply.', danger: 'A griffenfly twice as wide as you. It hunts whoever flies higher than itself.' },
+      { goal: 'Catch large sap-suckers from below', eat: 'Come from behind and below, press {act} when the ring is gold, and carry your prey to a stem. Hold {act} there to land and eat.', again: 'If its ring turns red, it has nearly seen you. Sink with {dig} and come again from farther below.', danger: 'The giant again. With heavy prey you are slow, so look for the nearest stem.' },
+    ],
+  },
   coelurosauravus: {
     hide: 'Get off the ground. Nothing that hunts here can climb: up a stem, a little above its head, you are out of reach.', bars: { Height: 'How high you are. Height is distance: the higher you start, the farther you glide. Climbing wins it back.' }, grown: 'You do not need to grow any more. Climb high at the edge of the cove, leap with {swim}, and glide across the water three times.',
     sizes: [
