@@ -1,0 +1,16 @@
+import * as THREE from 'three/webgpu';
+import { cameraPosition, float, positionWorld, screenCoordinate, smoothstep, uniform } from 'three/tsl';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type N = any;
+
+/** What stands between the lens and the animal: `part` is how far it has been thinned out, 0 to 1. */
+export const veil = { part: uniform(0), at: uniform(new THREE.Vector3()), wide: uniform(1) };
+
+/** Thins out something that may stand in front of the animal, in a round window about it, so that the player never loses sight of it. Shadows stay whole. */
+export function parts(m: THREE.NodeMaterial): void {
+  const line = (veil.at as N).sub(cameraPosition) as N, far = line.length() as N, way = line.div(far) as N, off = (positionWorld as N).sub(cameraPosition) as N, deep = off.dot(way) as N, aside = off.sub(way.mul(deep)).length().mul(far).div(deep.max(1e-3)) as N;
+  const k = smoothstep(veil.wide.mul(1.9) as N, veil.wide.mul(1.1) as N, aside).mul(smoothstep(far.sub(veil.wide.mul(0.15)), far.sub(veil.wide.mul(0.7)), deep)).mul(veil.part).mul(0.88) as N;
+  const s = screenCoordinate as N, grain = s.x.floor().mul(0.06711056).add(s.y.floor().mul(0.00583715)).fract().mul(52.9829189).fract() as N;
+  (m as N).maskNode = k.lessThanEqual(grain.max(0.002)); (m as N).maskShadowNode = (float(1) as N).greaterThan(0);
+}

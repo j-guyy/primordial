@@ -55,9 +55,10 @@ export abstract class Chapter<C extends Company = Community> {
   abstract readonly buttons: { swim: string; dig: string; action: string; dash: string };
   abstract readonly keys: string;
   /** Set by the main loop: where the camera is, and whether a point is in the picture. */
-  eye = new THREE.Vector3(); onScreen: (p: THREE.Vector3) => boolean = () => true; onSave: () => void = () => {};
+  eye = new THREE.Vector3(); /** Which way the camera looks, and the tangents of half its angles to the side and up. */ readonly picture = { way: new THREE.Vector3(0, 0, 1), wide: 1, tall: 0.5 }; onScreen: (p: THREE.Vector3) => boolean = () => true; onSave: () => void = () => {};
   /** How much wider than usual this animal sees, for one with eyes on more sides. */ readonly sweep: number = 1;
   /** Young that are still with it, for its fossil. */ get young(): number { return 0; }
+  /** What the player can see from there, for rules that keep everybody from coming or going in plain sight. */ protected get lens() { const { eye: e, picture: g } = this; return { x: e.x, y: e.y, z: e.z, way: [g.way.x, g.way.y, g.way.z] as [number, number, number], wide: g.wide, tall: g.tall }; }
   protected told = new Set<string>();
 
   constructor(protected sea: Sea<C>) {}
@@ -70,7 +71,9 @@ export abstract class Chapter<C extends Company = Community> {
   /** What is new at this size, and the way to it until the player has tried it. */ protected readonly lesson: Lesson | null = null; newFood(): Spot | null { return !this.free && this.lesson?.open ? this.freshest() : null; } /** Whether it is still being told what is new. */ get telling(): boolean { return !!this.lesson?.telling; } protected freshest(): Spot | null { return this.forage(); }
   /** Which way the river is, if there is one. */ readonly river: number | null = null;
   /** Another place far off that it is making for, and what to call it. */ aim: { way: number; label: string } | null = null;
-  /** The way out of water that harms it, or is about to. It comes before every other arrow. */ haven: { way: number; label: string } | null = null;
+  /** The way out of water that harms it, or is about to. It comes before every other arrow. */ haven: { way: number; label: string; /** The label says where the danger is, so nothing is added about where the way out lies. */ plain?: boolean } | null = null;
+  /** Where somebody is, as the player sees it. */
+  protected where(o: { x: number; z: number }, above = false): string { if (above) return 'Danger above you'; const p = this.player.position, a = -wrapAngle(Math.atan2(o.x - p.x, o.z - p.z) - this.sea.controls.yaw - Math.PI), f = Math.abs(a); return f < 0.8 ? 'Danger ahead' : f > 2.3 ? 'Danger behind you' : `Danger on the ${a > 0 ? 'right' : 'left'}`; }
   /** Whether it can see. The database of one that cannot is filled by touch, which its own life looks after. */ readonly sees: boolean = true;
   /** Turns a new start towards its nearest meal, so that the first hint is about something in the picture. */
   protected face(m: { x: number; z: number } | null = this.forage()): void { const p = this.player; if (!m) return; p.yaw = Math.atan2(m.x - p.position.x, m.z - p.position.z) + LEAN; this.sea.controls.reset(p.yaw); }
