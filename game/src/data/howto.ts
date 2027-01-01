@@ -232,7 +232,7 @@ export const HOWTO: Record<string, HowTo> = {
     ],
   },
   rhyniella: {
-    hide: 'You cannot hide. Your fork is your way out: press {swim} to leap. In a crowd of your own kind, hold {dig} and nobody touches you.', bars: { Fork: 'The fork under your tail. It snaps down to throw you, and then has to fold up again. Leap only when you have to. It is not your food.' }, grown: LAST,
+    hide: 'You cannot hide. Your fork is your way out: press {swim} to leap. In a crowd of your own kind, hold {dig} and nobody touches you.', bars: { Leap: 'When it is full, you can leap. After each leap the fork under your tail has to fold up again. Leap only when you have to. It is not your food.' }, grown: LAST,
     sizes: [
       { goal: 'Graze on slime', eat: 'Green slime grows on wet ground. Walk onto it and stand still until you have eaten.', again: 'Follow the arrow to green slime, and let go of all keys on it. It is used up after two meals.', danger: 'Cousins of spiders that drop from stems. Leap out of the red ring.' },
       { goal: 'Climb for spores', eat: 'Spores stick to some stems. Walk up against the stem to climb it, go slowly to the spores, and hold still to eat.', again: 'Climb without {dash}, and rest when the stem shows red rings. At the gold ring, let go of all keys.', danger: '<i>Palaeocharinus</i> sits higher up on the same stem and feels you walk. When it comes down, leap off with {swim}.' },
