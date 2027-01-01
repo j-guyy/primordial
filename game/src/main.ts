@@ -285,7 +285,7 @@ async function main(): Promise<void> {
   // What a fossil leads on to: the next period once it is open, and before that the next place of the Ordovician. While the next one is shut, it says what is left to do.
   let opened: string | null = null;
   lead = () => {
-    const onward = $('onward'), gate = $('gate'), to = ending && after(periodOf(period.place)), way = (text: string, go: () => void) => { onward.hidden = false; onward.textContent = text; onward.onclick = go; }; onward.hidden = gate.hidden = true; if (!to) return;
+    const onward = $('onward'), gate = $('gate'), to = ending && !period.rough && after(periodOf(period.place)), way = (text: string, go: () => void) => { onward.hidden = false; onward.textContent = text; onward.onclick = go; }; onward.hidden = gate.hidden = true; if (!to) return;
     const { left, of } = chart.missing(to), won = chart.won(to), todo = [...left].sort((a, b) => Number(b.place === period.place) - Number(a.place === period.place)).slice(0, 3).map((x) => `<i>${nameOf(x.id)}</i> in ${PLACES[x.place].name}`);
     if (won) { gate.hidden = opened !== to; gate.textContent = `You have finished every life so far. The ${to} is open.`; } else { gate.hidden = false; gate.innerHTML = `${of - left.length} of ${of} lives finished on the way to the ${to}. Still to come: ${todo.join(', ')}${left.length > 3 ? ` and ${left.length - 3} more` : ''}.`; }
     if (era === 'fezouata' && !won) way('Go on to Iowa, 14 million years later', () => travel('iowa', period.place)); else if (era === 'iowa' && !won) way('Go on to Ohio, 18 million years later', () => travel('ohio', period.place)); else if (chart.open(to)) way(opened === to ? `See how the ${to} begins` : `Go on to the ${to}`, () => show(to));
