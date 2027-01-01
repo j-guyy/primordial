@@ -48,8 +48,9 @@ export function dotted(at: THREE.Vector3[], bare: any, size = 0.0036): THREE.Ins
 export interface Marked { kept?: (p: THREE.Vector3) => boolean; /** More that no fossil shows, such as flesh. */ lost?: (p: THREE.Vector3) => boolean; /** What is taken away to show what lies inside. It leaves no dots. */ cut?: (p: THREE.Vector3) => boolean; /** How far apart the dots lie. */ step?: number }
 /** A model that can lose what is made up: its colours drain away, and its fins, or whatever is marked in it, thin out to a dotted line. */
 export class Known {
-  readonly group = new THREE.Group(); private bare = uniform(0); private dots: THREE.InstancedMesh;
-  constructor(private flock: Flock, marked?: Marked) {
+  readonly group = new THREE.Group(); private bare = uniform(0); private dots: THREE.InstancedMesh; private flock: Flock;
+  constructor(flock: Flock, marked?: Marked) {
+    this.flock = flock;
     const m = flock.mesh.material as THREE.MeshPhysicalNodeMaterial, col = varying(attribute('aColor', 'vec4') as any) as any, grey = m.colorNode as any, light = grey.xyz.dot(vec3(0.3, 0.5, 0.2));
     let skin = col.w.greaterThan(SKIN); flock.exact.add(0);
     if (marked) { mark(flock.mesh.geometry, marked.kept, marked.lost, marked.cut); skin = (varying(attribute('aMade', 'float') as any) as any).greaterThan(0.5); m.emissiveNode = (m.emissiveNode as any).mul((this.bare as any).mul(0.75).oneMinus()); }

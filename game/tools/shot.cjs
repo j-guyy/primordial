@@ -221,7 +221,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
 };
 (async () => {
   const [out = '/tmp/shots', ...rest] = process.argv.slice(2), gl = rest.includes('webgl');
-  const names = rest.filter((x) => !['webgl', 'low', 'phone', 'x2', 'ordovician', 'orsten', 'chengjiang', 'fezouata', 'iowa', 'qujing', 'bertie'].includes(x)), root = path.join(__dirname, '..');
+  const names = rest.filter((x) => !['webgl', 'low', 'phone', 'x2', 'ordovician', 'orsten', 'chengjiang', 'fezouata', 'iowa', 'qujing', 'bertie', 'greenland'].includes(x)), root = path.join(__dirname, '..');
   // A tiny static server for the built game, so several runs can go side by side.
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
   const srv = http.createServer((q, r) => {
@@ -235,7 +235,7 @@ seaclimb: { js: "P.choose('olenoides');P.play.life.grace=99;P.play.dangers;", ca
     const page = await b.newPage({ viewport: rest.includes('phone') ? { width: 390, height: 780 } : { width: 1200, height: 700 }, deviceScaleFactor: rest.includes('x2') ? 2 : 1, hasTouch: rest.includes('phone'), isMobile: rest.includes('phone') });
     page.on('console', (m) => { if (m.type() !== "log") console.log(m.type(), m.text().slice(0, 700)); });
     page.on('pageerror', (e) => console.log('pageerror', (e.stack||e.message).slice(0, 300)));
-    await page.goto(`http://127.0.0.1:${port}/?manual&quality=${rest.includes('low') ? 'low' : 'high'}${gl ? '&webgl' : ''}${['ordovician', 'orsten', 'chengjiang', 'fezouata', 'iowa', 'qujing', 'bertie'].filter((x) => rest.includes(x)).map((x) => '&period=' + x)}`);
+    await page.goto(`http://127.0.0.1:${port}/?manual&quality=${rest.includes('low') ? 'low' : 'high'}${gl ? '&webgl' : ''}${['ordovician', 'orsten', 'chengjiang', 'fezouata', 'iowa', 'qujing', 'bertie', 'greenland'].filter((x) => rest.includes(x)).map((x) => '&period=' + x)}`);
     await page.waitForSelector('body.ready, body.failed', { timeout: 280000 });
     console.log('backend', await page.evaluate(() => window.primordial?.backend));
     for (const n of names.length ? names : Object.keys(scenes)) {

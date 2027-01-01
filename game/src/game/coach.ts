@@ -79,12 +79,14 @@ export const sizeOf = (id: string, stage: number): Size | null => HOWTO[id]?.siz
 export interface Bars { stage: number; food: number; growth: number; moulting: boolean; /** The second bar, if it is on the screen. */ fuel: { label: string; level: number; low: boolean } | null; stamina: number }
 /** Why the second bar falls, in a few words, by its name. */
 const FALLS: Record<string, string> = {
+  'Her hold': 'Dashes and sharp turns shake her loose.',
   Energy: 'Hunger: it falls all the time. Every catch fills it.', 'Stored food': 'Your body burns this all the time. Clouds fill it.', Noise: 'Your tail is loud. Hold still to be quiet.',
   Moist: 'You are drying out. Get wet again.', Water: 'The sea is running off. Get back to the deep.', 'Calm crowd': 'They feel you row. Glide in.', Cover: 'You are near the rim. Push into the middle.',
   Flashes: 'Every flash uses one. Every fourth meal gives one back.', Teeth: 'Fangs broken on something hard. They grow back.', Grip: 'Let go while it pulls.', Mouth: 'Swallowing: this becomes food.', Heat: 'The water is too warm. Climb out of it.', Shell: 'The shell is cracking. Keep biting.',
 };
 /** Where the same bar means different things. */
 const OWN: Record<string, string> = {
+  'ichthyostega Skin': 'Your skin is drying out. Get into water.', 'eusthenodon Strength': 'Out of the water you weaken. Wriggle back in.', 'acanthostega Air': 'Little oxygen down here. Go up for a breath.', 'acanthostega Grip': 'Your hands tire. Let go when it is calm.',
   'ampyx Oxygen': 'Black mud has no oxygen. Get out of it.', Oxygen: 'No oxygen here. Rise into clear water.', 'eurypterus Strength': 'The salt wears you out. Go down into the deep.', 'entelognathus Strength': 'Each hit takes some. Eat to get over it.',
   Breath: 'No oxygen under the haze. Rise above it.', Threads: 'Let go for a moment to clean your limbs.', 'falcatus Breath': 'No oxygen in the milky water. Swim up through it.', 'austroptyctodus Breath': 'No oxygen in the poison. Swim up out of it.', 'onychodus Breath': 'Gulping and poison both cost breath. Let go, or swim up.', 'eastmanosteus Breath': 'No oxygen in the poison. Swim up out of it.', 'pentecopterus Grip': 'Push the other way when it pulls.', 'megamastax Strength': 'Let go while it jerks, push while it rests.', Strength: 'This water harms you. Follow the blue arrow.',
 };

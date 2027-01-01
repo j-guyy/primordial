@@ -10,14 +10,14 @@ import { mode } from './mode.ts';
  * weed drifted as rafts, and every number below that is not the length of a body, is our guess. The sinking milky layer follows one published model, which others dispute.
  */
 export const GULCH = 600, SURFACE = 100, LOW = -78, FULL = 26;
-export const FALCATUS_STAGES: Stage[] = [{ name: 'Pup', length: 8, food: 16 }, { name: 'Half grown', length: 14, food: 17 }, { name: 'Nearly grown', length: 20, food: 7 }, { name: 'Male with a spine', length: FULL, food: 0 }];
+export const FALCATUS_STAGES: Stage[] = [{ name: 'Pup', length: 8, food: 16 }, { name: 'Half grown', length: 14, food: 17 }, { name: 'Nearly grown', length: 20, food: 7 }, { name: 'Male with a spine', length: FULL, food: 4 }, { name: 'Chosen', length: FULL, food: 0 }], /** The size at which he has to be chosen. */ WED = 3;
 type P = { x: number; y: number; z: number };
 
 /** How far down the slope a place lies: 0 in the shallows, 1 in the basin. */
 export const down = (x: number, z: number): number => smooth(170, -230, z + 38 * Math.sin(x / 150 + 0.6) + 20 * Math.sin(x / 61));
 /** Limy mud: rippled and lumpy in the shallows, nearly smooth in the basin. */
 export function bed(x: number, z: number): number {
-  const X = x + 20000, Z = z + 20000, d = down(x, z); return LOW * d + (fbm(X / 230, Z / 230, 2, 3) - 0.5) * lerp(22, 12, d) + ((fbm(X / 64, Z / 64, 2, 13) - 0.5) * 9 + (fbm(X / 13, Z / 13, 2, 23) - 0.5) * 1.8) * lerp(1, 0.35, d) + (fbm(X / 3.6, Z / 3.6, 2, 33) - 0.5) * 0.4;
+  const X = x + 20000, Z = z + 20000, d = down(x, z); return LOW * d + (fbm(X / 230, Z / 230, 2, 3) - 0.5) * lerp(22, 12, d) + ((fbm(X / 64, Z / 64, 2, 13) - 0.5) * 9 + (fbm(X / 13, Z / 13, 2, 23) - 0.5) * 1.8) * lerp(1, 0.6, d) + (fbm(X / 3.6, Z / 3.6, 2, 33) - 0.5) * 0.4;
 }
 export const START = { x: 20, z: 190 };
 

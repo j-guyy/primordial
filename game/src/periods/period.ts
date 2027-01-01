@@ -15,7 +15,7 @@ import type { Floor, Terrain } from '../world/terrain.ts';
 import type { Climate, Silt, Water } from '../world/water.ts';
 
 /** An animal that can be played, and what the title says about it. */
-export interface Kind { make: new (sea: any, saved: any) => Chapter<any>; stages: Stage[]; name: string; blurb: string; verb: 'walk' | 'swim' }
+export interface Kind { make: new (sea: any, saved: any) => Chapter<any>; stages: Stage[]; name: string; blurb: string; verb: 'walk' | 'swim' | 'move' }
 /** `edge` in cm, `current` in cm/s; the current has to be faster than the animal. */
 export interface Edge { edge: number; current: number }
 /** The end of a life, from the last moments in the sea to the fossil. */
@@ -32,7 +32,7 @@ export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: 
 export interface Period {
   id: PeriodId;
   /** Where on the ancient Earth it lies, for the way down from space. */
-  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'rhynie' | 'gogo' | 'beargulch';
+  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch';
   /** A first piece of a level, to try out: it has no place on the globe yet and opens only by its address. */ rough?: boolean;
   /** It starts with the lamp off, as its dark is part of the game. */ unlit?: boolean;
   where: string; sea: string; growing: string;
@@ -57,7 +57,7 @@ export interface Period {
   ending?(sea: Sea<any>, scene: THREE.Scene, water: Water, renderer: THREE.WebGPURenderer, quality: Quality, texture: number, canvas: HTMLElement): Finale;
 }
 
-export type PeriodId = 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'rhynie' | 'gogo' | 'beargulch';
+export type PeriodId = 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch';
 /** Every level, oldest first, with what the title needs before any of it is loaded. */
 export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Promise<Period> }> = {
   // Three places share the Cambrian, and each carries its period's name.
@@ -70,6 +70,7 @@ export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Prom
   herefordshire: { name: 'Silurian', ago: '430 million years ago', load: async () => (await import('./herefordshire.ts')).herefordshire },
   qujing: { name: 'Silurian', ago: '423 million years ago', load: async () => (await import('./qujing.ts')).qujing },
   bertie: { name: 'Silurian', ago: '420 million years ago', load: async () => (await import('./bertie.ts')).bertie },
+  greenland: { name: 'Devonian', ago: '360 million years ago', load: async () => (await import('./greenland.ts')).greenland },
   rhynie: { name: 'Devonian', ago: '407 million years ago', load: async () => (await import('./rhynie.ts')).rhynieLevel },
   gogo: { name: 'Devonian', ago: '380 million years ago', load: async () => (await import('./gogo.ts')).gogo },
   beargulch: { name: 'Carboniferous', ago: '326 million years ago', load: async () => (await import('./bear-gulch.ts')).bearGulch },

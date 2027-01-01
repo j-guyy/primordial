@@ -10,10 +10,10 @@ export class Blanket {
   readonly group = new THREE.Group(); private layer: THREE.Mesh; private rows = 96; private at = new THREE.Vector3(Infinity, 0, 0); private wide = 0; private deep = 0;
   private centre = uniform(new THREE.Vector3()); private flow = uniform(new THREE.Vector3()); private size = uniform(1); private thick = uniform(0);
 
-  constructor(detail: number, private ground: { height(x: number, z: number): number }) {
+  constructor(detail: number, private ground: { height(x: number, z: number): number }, tone: [[number, number, number], [number, number, number]] = [[0.115, 0.1, 0.07], [0.25, 0.225, 0.165]]) {
     this.rows = Math.round(48 + 48 * detail); const g = new THREE.PlaneGeometry(2, 2, this.rows, this.rows).rotateX(-Math.PI / 2); g.setAttribute('bump', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }), p = (positionWorld as any).div(this.size), grain = (mx_noise_float(p.mul(2.4)) as any).mul(0.5).add((mx_noise_float(p.mul(9)) as any).mul(0.3)).add((mx_noise_float(p.mul(34)) as any).mul(0.2));
-    m.colorNode = vec4(mix(vec3(0.115, 0.1, 0.07), vec3(0.25, 0.225, 0.165), smoothstep(-0.4, 0.5, grain.add((attribute('bump', 'float') as any).mul(0.5)))), 1);
+    m.colorNode = vec4(mix(vec3(...tone[0]), vec3(...tone[1]), smoothstep(-0.4, 0.5, grain.add((attribute('bump', 'float') as any).mul(0.5)))), 1);
     this.layer = new THREE.Mesh(g, m); this.layer.frustumCulled = false; this.layer.receiveShadow = true; this.group.add(this.layer);
 
     // Flakes and soft clots, wrapped around the camera like the specks that always drift there.
