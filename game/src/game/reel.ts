@@ -9,7 +9,7 @@ import { bed, LOW, SURFACE } from './rafts.ts';
  * How it fed, whom it hid from, how its young lived and the swarm itself are our guess, and so is every number here but the grown length.
  */
 export const TYPH_FULL = 9, /** The size of the last chapter. */ PASS = 3, NEED = 10;
-export const TYPHLOESUS_STAGES: Stage[] = [{ name: 'Drifter', length: 1.5, food: 26 }, { name: 'Young', length: 4, food: 8 }, { name: 'Half grown', length: 6.5, food: 8 }, { name: 'Full grown', length: TYPH_FULL, food: NEED }, { name: 'Full to the brim', length: TYPH_FULL, food: 0 }];
+export const TYPHLOESUS_STAGES: Stage[] = [{ name: 'Drifter', length: 1.5, food: 18 }, { name: 'Young', length: 4, food: 8 }, { name: 'Half grown', length: 6.5, food: 8 }, { name: 'Full grown', length: TYPH_FULL, food: NEED }, { name: 'Full to the brim', length: TYPH_FULL, food: 0 }];
 export interface P { x: number; y: number; z: number }
 const gap = (a: P, b: P): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), TAU = Math.PI * 2;
 /** The middle of the part of the bay where it lives: over the slope and the basin, in open water. */ export const MID = { x: 0, z: -140 };

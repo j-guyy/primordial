@@ -37,7 +37,7 @@ export abstract class BayLife extends Chapter<GulchCompany> {
 
   protected listen(able: boolean): void {
     const { sea, player, life } = this, C = sea.community, { hud, sound, journal } = sea, p = player.position; C.tipped.length = 0;
-    for (const n of C.told.splice(0)) { if (!able) continue; if (n === 'rain') { sound.cue('danger'); hud.toast('<b>Heavy rain</b> Cloudy water without oxygen gathers at the surface.', 4.5); } if (n === 'sinks') { sound.cue('danger'); hud.tip(this.once('sinks') ? 'The milky water is sinking. Do not flee down! Hold your breath and swim up, straight through it.' : 'It sinks. Up, straight through it!', 5); } }
+    for (const n of C.told.splice(0)) { if (!able) continue; if (n === 'rain') { sound.cue('danger'); hud.toast('<b>Heavy rain</b> It washes mud into the bay, and a milky layer gathers at the surface.', 4.5); } if (n === 'sinks') { sound.cue('danger'); hud.tip(this.once('sinks') ? 'The milky water is sinking. Do not flee down! Hold your breath and swim up, straight through it.' : 'It sinks. Up, straight through it!', 5); } }
     for (const n of C.news.splice(0)) {
       const id = n.who, seen = !!n.at && this.onScreen(new THREE.Vector3(n.at.x, n.at.y, n.at.z)); if (n.what === 'caught' && seen) { journal.learn(id, 1); journal.learn(id, 2); } if (!able) continue;
       switch (n.what) {

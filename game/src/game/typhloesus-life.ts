@@ -70,7 +70,7 @@ export class TyphloesusLife extends BayLife {
   }
   /** The first size: currents carry it along, and it steers from speck to speck. */
   private drift(dt: number, able: boolean, me: Spot & { length: number; k: number; a: number }): void {
-    const { life, sea } = this; this.specks.update(dt, me); const s = able ? this.specks.eat(this.mouth, 0.75 + life.length * 0.3) : null; if (s) { this.gulp = 1; this.ate(1); if (life.eaten === 1) sea.hud.tip('Got it. They come in strings that wind from side to side. Steer along.', 4); }
+    const { life, sea } = this; this.specks.update(dt, me); const s = able ? this.specks.eat(this.mouth, 1.05 + life.length * 0.3) : null; if (s) { this.gulp = 1; this.ate(1); if (life.eaten === 1) sea.hud.tip('Got it. They come in strings that wind from side to side. Steer along.', 4); }
     const n = this.sitters.update(dt, me, able && life.grace <= 0); if (!n) return; if (n.what === 'aim') { sea.sound.cue('danger'); sea.journal.learn('kalops', 1); sea.hud.tip(this.once('sitter') ? `<i>Kalops</i> stands in the current and waits for drifters. ${touch ? 'Use' : 'Press'} ${key('Shift', this.buttons.dash)} and dash past, well to the side!` : 'It has seen you. Dash aside!', 2.5); } else if (n.what === 'miss') { if (this.once('sitter miss')) sea.hud.tip('It missed. It needs a while before it snaps again.', 3); } else this.struck('kalops' as HunterId, n.who);
   }
   /** One that comes now and then, lines up and rushes. At the swarm it rushes through the thick of it. */
@@ -106,8 +106,8 @@ export class TyphloesusLife extends BayLife {
 
   /** The ending: it sinks, folds up, and lies down on its side. `share` runs from 0 to 1, and below 0 it is over. */
   override lie(share: number): void {
-    const { player: q, life, sea, o } = this, L = life.length, p = q.position; if (share < 0) { if (this.laid >= 0) { this.laid = -1; this.begin(); } return; } if (this.laid < 0) { this.finish = -1; this.letGo(); this.rusher.rest(1e9); Object.assign(o, { x: p.x, y: Math.max(p.y, sea.terrain.height(p.x, p.z) + 30), z: p.z, yaw: q.yaw }); } const step = clamp(share - Math.max(0, this.laid), 0, 0.05) * 14; this.laid = share;
-    const ground = sea.terrain.height(p.x, p.z) + L * 0.09, down = smooth(0.04, 0.72, share), v = 9 * (1 - smooth(0.2, 0.7, share)); q.yaw += step * 0.35 * Math.sin(share * 17); p.x += Math.sin(q.yaw) * v * step; p.z += Math.cos(q.yaw) * v * step; p.y = Math.max(ground, lerp(o.y, ground, down) + 1.5 * Math.sin(share * 26) * (1 - down)); q.pitch = -0.35 * Math.sin(Math.PI * smooth(0.05, 0.75, share)); q.speed = v; q.phase += step * 3 * (1 - smooth(0.4, 0.8, share)); this.fold = 0.55 * smooth(0.5, 0.9, share); this.still = smooth(0.55, 0.85, share); this.draw(step);
+    const { player: q, life, sea, o } = this, L = life.length, p = q.position; if (share < 0) { if (this.laid >= 0) { this.laid = -1; this.begin(); } return; } if (this.laid < 0) { this.finish = -1; this.letGo(); this.rusher.rest(1e9); Object.assign(o, { x: p.x, y: Math.max(p.y, sea.terrain.height(p.x, p.z) + 30), z: p.z, yaw: sea.community.openWay(p, 50, q.yaw) }); } const step = clamp(share - Math.max(0, this.laid), 0, 0.05) * 14; this.laid = share;
+    const ground = sea.terrain.height(p.x, p.z) + L * 0.09, down = smooth(0.04, 0.72, share), gone = 50 * smooth(0, 0.68, share), v = 9 * (1 - smooth(0.2, 0.7, share)), turn = o.yaw + 0.3 * Math.sin(share * 17) - q.yaw; q.yaw += clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -1.2, 1.2) * Math.min(1, step * 1.6); p.x = o.x + Math.sin(o.yaw) * gone; p.z = o.z + Math.cos(o.yaw) * gone; p.y = Math.max(ground, lerp(o.y, ground, down) + 1.5 * Math.sin(share * 26) * (1 - down)); q.pitch = -0.35 * Math.sin(Math.PI * smooth(0.05, 0.75, share)); q.speed = v; q.phase += step * 3 * (1 - smooth(0.4, 0.8, share)); this.fold = 0.55 * smooth(0.5, 0.9, share); this.still = smooth(0.55, 0.85, share); this.draw(step);
   }
 
   private draw(dt: number): void {

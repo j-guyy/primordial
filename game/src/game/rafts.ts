@@ -15,9 +15,9 @@ type P = { x: number; y: number; z: number };
 
 /** How far down the slope a place lies: 0 in the shallows, 1 in the basin. */
 export const down = (x: number, z: number): number => smooth(170, -230, z + 38 * Math.sin(x / 150 + 0.6) + 20 * Math.sin(x / 61));
-/** Limy mud: rippled and lumpy in the shallows, nearly smooth in the basin. */
+/** Limy mud: rippled and lumpy in the shallows, low mounds and hollows in the basin. */
 export function bed(x: number, z: number): number {
-  const X = x + 20000, Z = z + 20000, d = down(x, z); return LOW * d + (fbm(X / 230, Z / 230, 2, 3) - 0.5) * lerp(22, 12, d) + ((fbm(X / 64, Z / 64, 2, 13) - 0.5) * 9 + (fbm(X / 13, Z / 13, 2, 23) - 0.5) * 1.8) * lerp(1, 0.6, d) + (fbm(X / 3.6, Z / 3.6, 2, 33) - 0.5) * 0.4;
+  const X = x + 20000, Z = z + 20000, d = down(x, z); return LOW * d + (fbm(X / 230, Z / 230, 2, 3) - 0.5) * lerp(22, 12, d) + ((fbm(X / 64, Z / 64, 2, 13) - 0.5) * 9 + (fbm(X / 13, Z / 13, 2, 23) - 0.5) * 1.8) * lerp(1, 0.6, d) + (fbm(X / 3.6, Z / 3.6, 2, 33) - 0.5) * 0.4 + smooth(0.5, 0.78, fbm(X / 31, Z / 31, 2, 43)) * 5 * smooth(0.35, 0.8, d);
 }
 export const START = { x: 20, z: 190 };
 
@@ -84,13 +84,13 @@ export interface Fish extends P { length: number; yaw: number; pitch: number; sp
 interface School extends P { raft: Raft | null; rest: number; fear: number; way: number }
 /** Small fish that go from shade to shade. They see a hunter coming a long way off over open water, but hardly notice one that hangs in the shade itself. */
 export class Shoals {
-  readonly fish: Fish[] = []; readonly schools: School[]; private rand: () => number; private clock = 0;
+  readonly fish: Fish[] = []; readonly schools: School[]; private rand: () => number; private clock = 0; /** After some misses in a row they flee less fast and come back sooner. */ eager = false;
   constructor(schools = 2, each = 8, rand: () => number = Math.random) { this.rand = rand; this.schools = Array.from({ length: schools }, () => ({ x: 0, y: 40, z: 0, raft: null, rest: 0, fear: 0, way: 0 })); for (let i = 0; i < schools * each; i++) this.fish.push({ x: 0, y: 0, z: 0, length: lerp(6.5, 9, rand()), yaw: 0, pitch: 0, speed: 0, turn: 0, phase: rand() * 9, gone: 0, held: false, off: { x: (rand() - 0.5) * 26, y: (rand() - 0.5) * 13, z: (rand() - 0.5) * 26 }, school: i % schools }); }
   gather(rafts: Rafts): void { this.schools.forEach((s, i) => { s.raft = rafts.list[(3 + i * 3) % rafts.list.length]; s.rest = 4 + i * 5; s.fear = 0; Object.assign(s, { x: s.raft.x, y: s.raft.y - hangs(s.raft) - 6, z: s.raft.z }); }); for (const f of this.fish) { const s = this.schools[f.school]; Object.assign(f, { x: s.x + f.off.x, y: s.y + f.off.y, z: s.z + f.off.z, yaw: this.rand() * 6, gone: 0, held: false, speed: 12 }); } }
   /** The next raft to rest under: near this one, near the player's part of the sea, and often just the one where somebody waits unseen. */
   private next(s: School, rafts: Rafts, me: P, lurk: Raft | null): void { if (lurk && lurk !== s.raft && this.rand() < 0.62) { s.raft = lurk; return; } const all = rafts.list.filter((r) => r !== s.raft && Math.hypot(r.x - me.x, r.z - me.z) < 300 && Math.hypot(r.x - me.x, r.z - me.z) > (s.fear > 0 ? 120 : 40)).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z)); s.raft = all[Math.floor(this.rand() * Math.min(3, all.length))] ?? s.raft; }
   /** Scares a school away from a place. */
-  scare(k: number, from: P): void { const s = this.schools[k]; if (s.fear <= 0.6) s.way = Math.atan2(s.x - from.x, s.z - from.z); s.fear = 1.7; s.rest = 0; }
+  scare(k: number, from: P): void { const s = this.schools[k]; if (s.fear <= 0.6) s.way = Math.atan2(s.x - from.x, s.z - from.z); s.fear = this.eager ? 1.1 : 1.7; s.rest = 0; }
   update(dt: number, me: P & { /** How far off they notice the player. */ wary: number; lurk: Raft | null }, rafts: Rafts, floor: (x: number, z: number) => number, big: P[] = []): void {
     this.clock += dt;
     this.schools.forEach((s, k) => {
@@ -100,13 +100,13 @@ export class Shoals {
       // A school that is not in flight makes for the shade where somebody hangs unseen, one school at a time.
       if (me.lurk && s.fear <= 0 && s.raft !== me.lurk && s.rest >= 0 && !this.schools.some((o) => o !== s && o.raft === me.lurk) && !this.schools.some((o) => o !== s && o.fear <= 0 && Math.hypot(o.x - me.x, o.z - me.z) < d - 1)) { s.raft = me.lurk; s.rest = 0; }
       const r = s.raft; if (!r) return; const dx = r.x - s.x, dz = r.z - s.z, far = Math.hypot(dx, dz), y = r.y - hangs(r) - 7;
-      if (s.fear > 0) { s.x += Math.sin(s.way) * 74 * dt; s.z += Math.cos(s.way) * 74 * dt; } else if (far > r.r * 0.3) { const v = Math.min(r === me.lurk ? 52 : 36, far * 1.5) * dt / far; s.x += dx * v; s.z += dz * v; s.y += clamp(y - s.y, -16 * dt, 16 * dt); if (far < r.r) s.rest = Math.max(s.rest, 0) + dt; } else { s.x += dx * dt; s.z += dz * dt; s.y = damp(s.y, y, 1, dt); s.rest += dt; if (s.rest > 9 || r.over > 0) { s.rest = 0; this.next(s, rafts, me, me.lurk); } }
+      if (s.fear > 0) { s.x += Math.sin(s.way) * 74 * dt; s.z += Math.cos(s.way) * 74 * dt; } else if (far > r.r * 0.3) { const v = Math.min(r === me.lurk ? (this.eager ? 84 : 52) : 36, far * 1.5) * dt / far; s.x += dx * v; s.z += dz * v; s.y += clamp(y - s.y, -16 * dt, 16 * dt); if (far < r.r) s.rest = Math.max(s.rest, 0) + dt; } else { s.x += dx * dt; s.z += dz * dt; s.y = damp(s.y, y, 1, dt); s.rest += dt; if (s.rest > 9 || r.over > 0) { s.rest = 0; this.next(s, rafts, me, me.lurk); } }
       if (Math.hypot(s.x, s.z) > GULCH * 0.9) s.way = Math.atan2(-s.x, -s.z); s.y = clamp(s.y, floor(s.x, s.z) + 12, SURFACE - 16);
     });
     for (const f of this.fish) {
       if (f.held) continue; const s = this.schools[f.school]; if (f.gone > 0) { f.gone -= dt; if (f.gone <= 0) { if (Math.hypot(s.x - me.x, s.z - me.z) < 190) f.gone = 2; else Object.assign(f, { x: s.x + f.off.x, y: s.y + f.off.y, z: s.z + f.off.z }); } continue; }
       // At rest the school turns slowly under the weed, each on its own round.
-      const rest = s.rest > 0 ? 1 : 0, a = this.clock * 0.55 * (f.school % 2 ? 1 : -1), c = Math.cos(a * rest), n = Math.sin(a * rest), gx = s.x + f.off.x * c - f.off.z * n + 3 * Math.sin(this.clock * 0.7 + f.phase), gy = s.y + f.off.y + 2 * Math.sin(this.clock * 0.5 + f.length * 9), gz = s.z + f.off.x * n + f.off.z * c, dx = gx - f.x, dy = gy - f.y, dz = gz - f.z, d = Math.hypot(dx, dz), want = s.fear > 1 ? s.way + 0.4 * Math.sin(f.length * 30) : d > 2 ? Math.atan2(dx, dz) : f.yaw, off = wrapAngle(want - f.yaw), v = s.fear > 0 ? 92 : clamp(d * 1.7, 7, 58) * Math.max(0.35, Math.cos(off));
+      const rest = s.rest > 0 ? 1 : 0, a = this.clock * 0.55 * (f.school % 2 ? 1 : -1), c = Math.cos(a * rest), n = Math.sin(a * rest), gx = s.x + f.off.x * c - f.off.z * n + 3 * Math.sin(this.clock * 0.7 + f.phase), gy = s.y + f.off.y + 2 * Math.sin(this.clock * 0.5 + f.length * 9), gz = s.z + f.off.x * n + f.off.z * c, dx = gx - f.x, dy = gy - f.y, dz = gz - f.z, d = Math.hypot(dx, dz), want = s.fear > 1 ? s.way + 0.4 * Math.sin(f.length * 30) : d > 2 ? Math.atan2(dx, dz) : f.yaw, off = wrapAngle(want - f.yaw), v = s.fear > 0 ? (this.eager ? 62 : 92) : clamp(d * 1.7, 7, 58) * Math.max(0.35, Math.cos(off));
       f.turn = damp(f.turn, clamp(off * 4, -4.5, 4.5), 9, dt); f.yaw += f.turn * dt; f.speed = damp(f.speed, v, s.fear > 0 ? 4.5 : 3, dt); f.x += Math.sin(f.yaw) * f.speed * dt; f.z += Math.cos(f.yaw) * f.speed * dt; const up = clamp(dy * 1.5, -22, 22); f.y = Math.max(floor(f.x, f.z) + 4, f.y + up * dt); f.pitch = damp(f.pitch, clamp(Math.atan2(up, Math.max(18, f.speed)), -0.5, 0.5), 5, dt); f.phase += dt * (3 + f.speed * 0.2);
     }
   }

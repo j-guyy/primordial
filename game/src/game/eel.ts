@@ -109,19 +109,19 @@ export interface Caller extends P { id: 'harpagofututor' | 'falcatusmale'; lengt
 export interface Lurk { head: P; length: number; /** Seconds without moving. */ still: number; speed: number; shown: number }
 /** They come to look at stems and at whatever lives on them, also near somebody who has kept still for a moment. The larger ones first look whether a tail sticks out. */
 export class Callers {
-  readonly list: Caller[] = []; private rand: () => number; private stands: readonly Thicket[]; private clock = 0; /** Which kind comes now, or none. */ kind: Caller['id'] | null = null; /** Somebody has turned away because of the tail. */ warned = 0;
+  readonly list: Caller[] = []; private rand: () => number; private stands: readonly Thicket[]; private clock = 0; /** Which kind comes now, or none. */ kind: Caller['id'] | null = null; /** Somebody has turned away because of the tail. */ warned = 0; /** After a few misses in a row more of them come, and closer, so that nobody waits long for the next try. */ eager = false;
   constructor(stands: readonly Thicket[], count = 5, rand: () => number = Math.random) { this.rand = rand; this.stands = stands; for (let i = 0; i < count; i++) this.list.push({ id: 'harpagofututor', x: 0, y: -999, z: 0, length: 14, yaw: 0, pitch: 0, speed: 0, turn: 0, phase: rand() * 9, fear: 0, gone: 1, held: false, left: 0, goal: { x: 0, y: 0, z: 0 }, near: false, seed: rand() }); }
   private high(c: Caller): number { return c.id === 'harpagofututor' ? lerp(8, 16, c.seed) : lerp(20, 36, c.seed); }
   private put(c: Caller, me: P, near: number, far: number): void { c.id = this.kind ?? c.id; c.length = c.id === 'harpagofututor' ? lerp(12, 17, c.seed) : lerp(22, 27, c.seed); let x = 0, z = 0; for (let k = 0; k < 30; k++) { const a = this.rand() * 6.283, d = lerp(near, far, this.rand()); x = me.x + Math.sin(a) * d; z = me.z + Math.cos(a) * d; if (Math.hypot(x, z) < GULCH * 0.9) break; } Object.assign(c, { x, z, y: bed(x, z) + this.high(c), gone: 0, held: false, fear: 0, near: false, speed: 10, turn: 0, left: 0, yaw: Math.atan2(me.x - x, me.z - z) }); this.next(c, me, 0); }
   gather(me: P, kind: Caller['id'] | null): void { this.kind = kind; this.list.forEach((c, i) => { c.held = false; if (kind) this.put(c, me, 60 + i * 24, 90 + i * 30); else { c.gone = 1e9; c.y = -999; } }); }
   /** Where to next: past somebody who keeps still, or to another place among the sponges nearby. */
   private next(c: Caller, me: P, lure: number): void {
-    c.near = lure > 0 && this.list.filter((o) => o !== c && o.near && o.gone <= 0 && o.fear <= 0).length < 2; let x = 0, z = 0, y = 0;
-    if (c.near) { const a = Math.atan2(c.x - me.x, c.z - me.z) + (this.rand() - 0.5) * 1.5, d = lure * lerp(0.4, 1.15, this.rand()); x = me.x + Math.sin(a) * d; z = me.z + Math.cos(a) * d; y = me.y + (this.rand() - 0.4) * lure * 0.5; c.left = 1.5 + this.rand() * 1.5; }
+    c.near = lure > 0 && this.list.filter((o) => o !== c && o.near && o.gone <= 0 && o.fear <= 0).length < (this.eager ? 3 : 2); let x = 0, z = 0, y = 0;
+    if (c.near) { const a = Math.atan2(c.x - me.x, c.z - me.z) + (this.rand() - 0.5) * 1.5, d = lure * lerp(0.4, this.eager ? 0.8 : 1.15, this.rand()); x = me.x + Math.sin(a) * d; z = me.z + Math.cos(a) * d; y = me.y + (this.rand() - 0.4) * lure * 0.5; c.left = 1.5 + this.rand() * 1.5; }
     else { const all = [...this.stands].sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z)).slice(0, 3), t = all[Math.floor(this.rand() * all.length)], a = this.rand() * 6.283, d = Math.sqrt(this.rand()) * t.r * 1.1; x = t.x + Math.sin(a) * d; z = t.z + Math.cos(a) * d; y = bed(x, z) + this.high(c); c.left = 0.8 + this.rand() * 2; }
     c.goal = { x, y: Math.max(bed(x, z) + 4, y), z };
   }
-  scare(from: P, r: number): void { for (const c of this.list) if (c.gone <= 0 && !c.held && gap(c, from) < r) { c.fear = 2.2; c.near = false; c.yaw += clamp(wrapAngle(Math.atan2(c.x - from.x, c.z - from.z) - c.yaw), -1.2, 1.2); } }
+  scare(from: P, r: number): void { for (const c of this.list) if (c.gone <= 0 && !c.held && gap(c, from) < r) { c.fear = this.eager ? 1 : 2.2; c.near = false; c.yaw += clamp(wrapAngle(Math.atan2(c.x - from.x, c.z - from.z) - c.yaw), -1.2, 1.2); } }
   closest(m: P, far: number): Caller | null { let best: Caller | null = null, d = far; for (const c of this.list) { if (c.gone > 0 || c.held) continue; const k = gap(c, m); if (k < d) { d = k; best = c; } } return best; }
   take(c: Caller): void { c.held = false; c.gone = 3 + this.rand() * 3; c.y = -999; }
   update(dt: number, me: Lurk, blocked: (p: P) => number): void {
@@ -131,7 +131,7 @@ export class Callers {
       const d = gap(c, h), big = c.id === 'falcatusmale', spots = big && me.shown > 0.06 && d < 78; if (Math.hypot(c.x - h.x, c.z - h.z) > 300) { this.put(c, h, 190, 230); continue; }
       if (c.fear <= 0 && ((!calm && d < (26 + me.length * 0.35) * (0.55 + me.speed / 60)) || spots)) { if (spots && calm) this.warned = 3; c.fear = 1.8; c.near = false; }
       c.fear = Math.max(0, c.fear - dt); const gx = c.goal.x - c.x, gy = c.goal.y - c.y, gz = c.goal.z - c.z, far = Math.hypot(gx, gz);
-      if (c.fear <= 0) { if (calm && !c.near && d < 260 && !(big && me.shown > 0.06) && this.list.filter((o) => o.near && o.gone <= 0).length < 2) this.next(c, h, lure); else if (far < 7) { if ((c.left -= dt) <= 0) this.next(c, h, calm && (!c.near || this.rand() < 0.3) ? lure : 0); } }
+      if (c.fear <= 0) { if (calm && !c.near && d < 260 && !(big && me.shown > 0.06) && this.list.filter((o) => o.near && o.gone <= 0).length < (this.eager ? 3 : 2)) this.next(c, h, lure); else if (far < 7) { if ((c.left -= dt) <= 0) this.next(c, h, calm && (!c.near || this.rand() < 0.3) ? lure : 0); } }
       let want = c.fear > 0.1 ? Math.atan2(c.x - h.x, c.z - h.z) + 0.5 * Math.sin(c.seed * 40) : far > 5 ? Math.atan2(gx, gz) : c.yaw + 0.8 * Math.sin(this.clock * 0.9 + c.seed * 20);
       const ahead = { x: c.x + Math.sin(c.yaw) * (c.length * 0.5 + 5), y: c.y, z: c.z + Math.cos(c.yaw) * (c.length * 0.5 + 5) }, hit = blocked(ahead); if (hit) want = c.yaw + hit * 1.3;
       const top = (big ? 30 : 22) * (c.near && far > 40 ? 2 : 1), v = c.fear > 0 ? 82 : far > 5 ? top * clamp(far / 26, 0.4, 1) : 6, off = wrapAngle(want - c.yaw); c.turn = damp(c.turn, clamp(off * 4, -3.6, 3.6), 8, dt); c.yaw += c.turn * dt; c.speed = damp(c.speed, v * Math.max(0.35, Math.cos(off)), c.fear > 0 ? 6 : 2.5, dt);

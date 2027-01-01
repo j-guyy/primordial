@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import * as THREE from 'three/webgpu';
 import test from 'node:test';
 import { rng } from '../src/core/noise.ts';
 import { bed, layOut } from '../src/game/rafts.ts';
 import { Callers, Clingers, Coil, DIVES, Dives, hug, reach, stem, Trail } from '../src/game/eel.ts';
+import { unbroken } from '../src/creature/kit.ts';
 
 const { stands, sponges } = layOut(), DT = 1 / 30, N = 30, dist = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const long = (j: { x: number; y: number; z: number }[]) => j.slice(1).reduce((n, p, i) => n + dist(p, j[i]), 0);
@@ -43,4 +45,12 @@ test('a body never folds sharper than it may, also when the head sinks straight 
   const t = new Trail(), L = 100, h = { x: 0, y: 120, z: 0 }; t.place(h, 0, L); let j: { x: number; y: number; z: number }[] = [];
   for (let i = 0; i < 90; i++) { h.y -= 1; t.follow(h, L); j = t.joints(30, L, j); t.supple(j, L, { x: 0, y: -1, z: 1 }, 0.34); for (let k = 2; k < 30; k++) { const a = [j[k].x - j[k - 1].x, j[k].y - j[k - 1].y, j[k].z - j[k - 1].z], b = [j[k - 1].x - j[k - 2].x, j[k - 1].y - j[k - 2].y, j[k - 1].z - j[k - 2].z], c = (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) * Math.hypot(...b)); assert.ok(Math.acos(Math.min(1, c)) < 0.35); } }
   assert.ok(j[29].y > h.y + 20, 'the tail is still on its way down');
+});
+
+test('a long body never flips over along its length, also where it stands upright', () => {
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), n = 30, sides = Array.from({ length: n }, () => v(0, 0, 0));
+  for (let t = 0; t < 120; t++) { // it swims level, tips over, stands on its head and goes past upright
+    const down = Math.min(2.1, t * 0.03), line = [v(0, 0, 0)]; for (let i = 1; i < n; i++) { const a = down * Math.max(0, 1 - i / 18), yaw = 0.4 * Math.sin(i * 0.3 + t * 0.05), p = line[i - 1]; line.push(v(p.x - Math.sin(yaw) * Math.cos(a), p.y + Math.sin(a), p.z - Math.cos(yaw) * Math.cos(a))); }
+    unbroken(line, sides); for (let i = 1; i < n; i++) assert.ok(sides[i].dot(sides[i - 1]) > 0.7, `${t} ${i} ${sides[i].dot(sides[i - 1])}`); if (t < 5) for (const s of sides) assert.ok(Math.abs(s.y) < 0.05);
+  }
 });

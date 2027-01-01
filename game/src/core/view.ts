@@ -39,7 +39,8 @@ export class View {
       shade.radius = this.scale.mul(1.1) as any; shade.resolutionScale = 0.5;
       // Far off, the water between hides the shade in corners as it hides everything else.
       const near = shot.getViewZNode().div(this.scale.max(1).pow(0.65)).mul(0.014).exp(), lit = colour.mul(vec4(vec3(mix(float(1), shade.getTextureNode().r, near.mul(0.95))), 1));
-      image = dof(lit as any, shot.getViewZNode(), this.focus, this.scale.mul(this.keen), 1.7);
+      // One pixel that is not a number would spread into a black square when it is blurred.
+      image = dof(vec4(lit.rgb.max(0).min(64), 1) as any, shot.getViewZNode(), this.focus, this.scale.mul(this.keen), 1.7);
     } else image = shot.getTextureNode('output');
     image = image.add(bloom(image, 0.22, 0.65, 0.75));
     const grey = dot(image.rgb, vec3(0.2126, 0.7152, 0.0722));

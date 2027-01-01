@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380 and 360 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360 and 325 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -30,6 +30,9 @@
  * at Comrie, Turnell 1985, close to a great fault that may have turned them). Studies of Rhynie itself say 25 S (Wellman 2018, doi.org/10.1098/rstb.2016.0491) and 28 S. Two other plate models, Merdith 2021 and Golonka, give 21 and 7 S.
  * It lay in a small valley among worn-down mountains, with a river flowing north and an old lava flow (Wellman 2018). The coarse map only has the edge of the mountains, so the valley is drawn by hand, in ui/globe.ts.
  * The oldest land community kept so well: Edwards and others, 2018 (doi.org/10.1098/rstb.2016.0489).
+ *
+ * Bear Gulch: the map for 325 million years ago, the nearest to its 326. The model puts it at 4.4 N; the scientists who describe the site say 10 to 12 N, so the words say that it is not settled. The coarse map has open sea 100 m deep there,
+ * where the rocks show a bay at most about 30 m deep, so the depth is set by hand and only colours the water.
  *
  * Shells and soft bodies in the Ordovician: the sources are in tours.ts.
  *
@@ -178,6 +181,16 @@ export const SOON: Record<string, Place> = {
       [4.2, 'The glowing line is the coast of today’s Britain. Two old lands had collided here, and mountains still stood along the seam.'],
       [9.2, 'The map puts our spot 25° south of the equator. Magnetism in old Scottish lava says nearly the same. An older study says 16°.'],
       [12.8, 'We are going to a valley of hot springs. Their water turned to stone the oldest life on land that we know in fine detail.'],
+    ],
+  },
+  beargulch: {
+    map: 'beargulch.png', age: 'About 326 million years ago', name: 'Bear Gulch', today: 'Today: dry ranch country in central Montana', level: 'beargulch', million: 326, scene: 'A warm, sunlit bay full of strange sharks, where milky water sinks after the rain, in what is now Montana.', lat: 4.35, lon: -36.34, depth: 20, side: -1.1, water: ['#7cc4ae', '#12403c'],
+    lands: [{ name: 'Pangaea, still coming together', lat: -14, lon: -12 }, { name: 'Siberia', lat: 46, lon: 30 }],
+    words: [
+      [0.5, 'This is the Earth of the Carboniferous. Forests grow in the warm swamps, and ice is spreading over the far south.'],
+      [4.2, 'The glowing line is the coast of today’s North America. Shallow seas covered much of its west.'],
+      [9.2, 'This map puts our spot 4° north of the equator. Those who dig there say 10 to 12°, so that is not settled.'],
+      [12.8, 'We are going to a small, warm bay. Its lime mud kept whole sharks and fish, some with their last meal inside.'],
     ],
   },
 };

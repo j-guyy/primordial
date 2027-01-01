@@ -21,7 +21,7 @@ export interface Rock {
   drawn: Record<string, number>; /** Animals that lie on their side, and those that left only a faint film. */ sideways: Set<string>; soft: Set<string>; relief: Record<string, number>;
   face: [Tone, Tone]; edge: [Tone, Tone]; stain: Tone; film: [Tone, Tone]; /** Its colours for one animal, where they differ. */ films?: Record<string, [Tone, Tone]>; /** How metallic the film is. */ shine: number; floor: [Tone, Tone]; /** Green hills, and not mountains with snow. */ hills: boolean; /** Bare, stony desert instead of green. */ dry?: boolean; /** How high those hills are, 1 for steep ones. */ rise?: number; /** How dark a stain the fluids of decay left, 0 to 1. */ halo?: number;
   /** The slab came out of the ground in two pieces, broken along this line; the right one arrives later. */ join?: number;
-  /** The animal can be lifted out of the rock, to show what of it is known. */ turns?: boolean; /** Leans a flat one towards whoever looks at it. */ lean?: number | Record<string, number>; /** How long it is drawn then, where that is not the usual length. */ span?: Record<string, number>;
+  /** The animal can be lifted out of the rock, to show what of it is known. */ turns?: boolean; /** A long, thin one only swings to and fro there: end-on there is nothing to see. */ sways?: boolean; /** More warm light on what the sun does not reach. */ warm?: number; /** Leans a flat one towards whoever looks at it. */ lean?: number | Record<string, number>; /** How long it is drawn then, where that is not the usual length. */ span?: Record<string, number>;
   /** What turns above the rock on the last screen, where it is not one of the fish of Qujing. */ known?(id: string, high: boolean, texture: number): Turning;
   /** Lays the animals out, to be pressed flat. */ press?(scene: THREE.Scene, remains: Remains, size: number, texture: number): void;
 }
@@ -199,7 +199,7 @@ export class FossilScene {
     // Late sun, low across the slab, so that it rakes over the relief and glints off the film.
     const sun = new THREE.DirectionalLight(0xffeacb, 5.2 * strong); sun.position.set(-34, 19, 3); sun.castShadow = true; sun.shadow.mapSize.setScalar(high ? 2048 : 1024); sun.shadow.radius = 3; sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.0004; const c = sun.shadow.camera; c.left = c.bottom = -17; c.right = c.top = 17; c.near = 5; c.far = 80; s.add(sun);
     // Light thrown back by the sunlit ledge, so that the half in the shade can be read.
-    const back = new THREE.DirectionalLight(0xffe6cc, 1.5 * strong); back.position.set(5, 5, 20); s.add(back);
+    const back = new THREE.DirectionalLight(this.rock.warm ? 0xffd9ae : 0xffe6cc, 1.5 * strong * (this.rock.warm ?? 1)); back.position.set(5, 5, 20); s.add(back);
   }
 
   private place(dt: number): void {
@@ -213,7 +213,7 @@ export class FossilScene {
     if (this.rock.join !== undefined) { const u = smooth(10.6, 14.1, t), far = 1 - u; this.mate.visible = t > 10.4; this.mate.position.set(far * 11, 0.02 + Math.sin(Math.min(1, u * 1.02) * Math.PI) * 1.5 + far * 1.2, far * 4); this.mate.rotation.set(far * 0.25, -far * 0.7, -far * 0.3); }
     if (this.known) {
       this.lit = damp(this.lit, this.real ? 1 : 0, 2.2, dt); const l = this.lit; this.known.group.visible = l > 0.01; this.spin += dt * 0.42 * l; this.bare = this.whole ? damp(this.bare, 0, 3, dt) : Math.min(1, this.bare + dt * 0.42);
-      if (l > 0.01) { const up = (this.lean ? 4.7 : 3.4) * l; this.known.group.position.y = up; this.known.group.rotation.x = this.lean; this.known.set({ x: 0, y: 0, z: 0 }, (this.rock.span?.[this.who] ?? 8.6) * smooth(0, 0.35, l), Math.PI / 2 + this.spin, smooth(0, 1, this.bare)); const p2 = lerp(this.pitch, clamp(this.pitch - 0.82, 0.05, 1.2), l), D = near * 0.92; cam.position.lerp(new THREE.Vector3(Math.sin(this.yaw) * Math.cos(p2) * D, up + Math.sin(p2) * D, Math.cos(this.yaw) * Math.cos(p2) * D), l); cam.lookAt(0, lerp(0, up - 0.1, l), -0.3 * (1 - l)); }
+      if (l > 0.01) { const up = (this.lean ? 4.7 : 3.4) * l; this.known.group.position.y = up; this.known.group.rotation.x = this.lean; this.known.set({ x: 0, y: 0, z: 0 }, (this.rock.span?.[this.who] ?? 8.6) * smooth(0, 0.35, l), Math.PI / 2 + (this.rock.sways ? 0.8 * Math.sin(this.spin) : this.spin), smooth(0, 1, this.bare)); const p2 = lerp(this.pitch, clamp(this.pitch - 0.82, 0.05, 1.2), l), D = near * 0.92; cam.position.lerp(new THREE.Vector3(Math.sin(this.yaw) * Math.cos(p2) * D, up + Math.sin(p2) * D, Math.cos(this.yaw) * Math.cos(p2) * D), l); cam.lookAt(0, lerp(0, up - 0.1, l), -0.3 * (1 - l)); }
     }
     if (this.view) { this.view.focus.value = damp(this.view.focus.value, d * 0.98, 6, dt); this.view.scale.value = lerp(2.4, 1.2, crane); }
   }

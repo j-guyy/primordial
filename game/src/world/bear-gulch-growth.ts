@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, float, mix, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, texture, time, vec3, vec4 } from 'three/tsl';
+import { attribute, float, mix, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, screenCoordinate, sin, smoothstep, texture, time, varying, vec3, vec4 } from 'three/tsl';
 import { clamp, lerp, rng, smooth } from '../core/noise.ts';
 import { Kit, type P3 } from '../creature/kit.ts';
 import { bed, type Raft, type Rafts, type Sponge } from '../game/rafts.ts';
@@ -32,16 +32,29 @@ export const settlersModel = (): Model => shown([[spinyshells, 2.4, -0.9, 0.9], 
 
 /** Every sponge in the bay, of which those around the eye are drawn: in full close by, and more simply from afar. */
 export class Sponges {
-  readonly group = new THREE.Group(); private batches: { near: THREE.InstancedMesh; far: THREE.InstancedMesh; list: (Sponge & { y: number })[] }[] = []; private last = new THREE.Vector3(1e9, 0, 0); private low: boolean;
+  readonly group = new THREE.Group(); private batches: { near: THREE.InstancedMesh; far: THREE.InstancedMesh; list: (Sponge & { y: number })[] }[] = []; private last = new THREE.Vector3(1e9, 0, 0); private low: boolean; /** How far each sponge has thinned out, and which of them are drawn in full, in their order. */ private gone = new Map<Sponge, number>(); private close: Sponge[][] = [];
   constructor(list: Sponge[], size: number, low: boolean) {
-    this.low = low; const skin = reefSkin(size, true, 4.2), seeds = low ? [3, 12] : [3, 12, 27];
-    seeds.forEach((seed, i) => { const make = (fine: number, most: number) => { const g = plain(arborispongia(new Kit(fine ? 1 : 0.8), seed, fine)); g.setAttribute('hue', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); const m = new THREE.InstancedMesh(g, skin, most); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = !!fine || !low; m.count = 0; this.group.add(m); return m; }; this.batches.push({ near: make(1, low ? 14 : 30), far: make(0, 170), list: list.filter((_, n) => n % seeds.length === i).map((s) => ({ ...s, y: bed(s.x, s.z) })) }); });
+    // One that stands between the lens and the animal goes as a whole. Thinned out only where it is in the way, a sponge looked like torn cloth.
+    this.low = low; const skin = reefSkin(size, true, 4.2), dots = (screenCoordinate as any).x.mul(0.06711056).add((screenCoordinate as any).y.mul(0.00583715)).fract().mul(52.9829189).fract(); skin.maskNode = (skin.maskNode as any).and((varying(attribute('gone', 'float') as any) as any).mul(1.02).lessThan(dots.add(0.015)));
+    const seeds = low ? [3, 12] : [3, 12, 27];
+    seeds.forEach((seed, i) => { const make = (fine: number, most: number) => { const g = plain(arborispongia(new Kit(fine ? 1 : 0.8), seed, fine)); for (const n of ['hue', 'gone']) g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); const m = new THREE.InstancedMesh(g, skin, most); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = !!fine || !low; m.count = 0; this.group.add(m); return m; }; this.batches.push({ near: make(1, low ? 14 : 30), far: make(0, 170), list: list.filter((_, n) => n % seeds.length === i).map((s) => ({ ...s, y: bed(s.x, s.z) })) }); });
   }
-  update(eye: THREE.Vector3): void {
+  /** `wide` is how much room round the animal has to stay clear. */
+  update(eye: THREE.Vector3, at: THREE.Vector3, wide: number): void { this.place(eye); this.clear(eye, at, wide); }
+  private clear(eye: THREE.Vector3, at: THREE.Vector3, wide: number): void {
+    const dx = at.x - eye.x, dy = at.y - eye.y, dz = at.z - eye.z, flat = dx * dx + dz * dz; this.batches.forEach((b, i) => {
+      const hide = b.near.geometry.attributes.gone as THREE.BufferAttribute; (this.close[i] ?? []).forEach((s, n) => {
+        // Where the line from the lens to the animal passes this sponge, and whether it does so lower than its top. The one it winds round, or lies under, stays.
+        const t = clamp(((s.x - eye.x) * dx + (s.z - eye.z) * dz) / Math.max(1, flat), 0, 1), off = Math.hypot(s.x - eye.x - dx * t, s.z - eye.z - dz * t), high = eye.y + dy * t - bed(s.x, s.z), own = Math.hypot(s.x - at.x, s.z - at.z) < 5 + s.h * 0.16, want = !own && t < 0.97 && off < s.h * 0.34 + wide * 0.5 && high < s.h * 1.05 + wide ? 1 : 0, was = this.gone.get(s) ?? 0, now = was + clamp(want - was, -0.07, 0.07);
+        if (now > 0) this.gone.set(s, now); else this.gone.delete(s); if (hide.getX(n) !== now) { hide.setX(n, now); hide.needsUpdate = true; }
+      });
+    });
+  }
+  private place(eye: THREE.Vector3): void {
     if (this.last.distanceTo(eye) < 9) return; this.last.copy(eye); const reach = this.low ? 380 : 520, M = new THREE.Matrix4(), at = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), size = new THREE.Vector3();
-    for (const b of this.batches) {
-      const close = b.list.map((s) => ({ s, d: Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z) })).filter((e) => e.d < reach).sort((x, y) => x.d - y.d); let n = 0, f = 0;
-      for (const { s, d } of close) { const m = d < 130 && n < b.near.instanceMatrix.count ? b.near : b.far, i = m === b.near ? n++ : f++; if (i >= m.instanceMatrix.count) break; m.setMatrixAt(i, M.compose(at.set(s.x, s.y, s.z), q.setFromAxisAngle(up, s.yaw), size.set(s.h * 0.92, s.h, s.h * 0.92))); (m.geometry.attributes.hue as THREE.BufferAttribute).setX(i, s.tone < 0.42 ? s.tone * 0.3 : s.tone < 0.56 ? 0.27 : 0.5 + s.tone * 0.22); }
+    for (const [k, b] of this.batches.entries()) {
+      const close = b.list.map((s) => ({ s, d: Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z) })).filter((e) => e.d < reach).sort((x, y) => x.d - y.d); let n = 0, f = 0; const mine: Sponge[] = (this.close[k] = []);
+      for (const { s, d } of close) { const m = d < 130 && n < b.near.instanceMatrix.count ? b.near : b.far, i = m === b.near ? (mine.push(s), n++) : f++; if (i >= m.instanceMatrix.count) break; m.setMatrixAt(i, M.compose(at.set(s.x, s.y, s.z), q.setFromAxisAngle(up, s.yaw), size.set(s.h * 0.92, s.h, s.h * 0.92))); (m.geometry.attributes.hue as THREE.BufferAttribute).setX(i, s.tone < 0.42 ? s.tone * 0.3 : s.tone < 0.56 ? 0.27 : 0.5 + s.tone * 0.22); }
       for (const [m, count] of [[b.near, n], [b.far, Math.min(f, b.far.instanceMatrix.count)]] as const) { m.count = count; m.visible = count > 0; m.instanceMatrix.needsUpdate = m.geometry.attributes.hue.needsUpdate = true; }
     }
   }
