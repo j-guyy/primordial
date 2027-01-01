@@ -49,6 +49,11 @@ export const LEGACIES: Record<string, Tale> = {
     news: {},
     title: 'The night of calling', done: '<p>Somebody of your kind has come out of the dark, pool by pool, to the sound of your voice. The hunter has gone. Soon there will be eggs in quiet water.</p>',
     proof: [{ text: 'A small rod of bone in its ear sits as it does in frogs. Many take it for a sign that it heard sounds in the air, but this is still argued over.', evidence: 'inferred', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Dendrerpeton'] }, guess('That it called at all is our guess. No voice leaves a fossil. Frogs, its distant relatives, call from pools at night, and some hunters find them by it.'), guess('That <i>Calligenethlon</i> hunted by night, and came to a call, we made up.')], fossil: 'Before the end, you called from pool to pool through a whole night, until somebody came.',
+  },  arthropleura: {
+    button: 'Leave the river', about: 'Upstream it has been raining for days, and the river stands high between its banks. Higher ground lies on the other side of the forest. Floods leave jams of driftwood across the way, and nobody here is as strong as you.',
+    news: {},
+    title: 'The flood', done: '<p>Brown water fills the forest behind you, but it comes no higher. You have broken a way through every jam.</p>',
+    proof: [{ text: 'Floods came over this land season after season, and buried whole forests standing up.', evidence: 'inferred', source: ['Calder and others, 2026', 'https://doi.org/10.1016/j.pgeola.2026.101177'] }, { text: 'Trails show that <i>Arthropleura</i> walked on dry ground and in shallow water.', evidence: 'inferred', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Arthropleura'] }, guess('That it held on against waves and broke through driftwood, and that smaller animals followed it, we made up.')], fossil: 'Before the end, you broke through the jams of a flood and led others to higher ground.',
   },
   pauline: {
     button: 'Go to the lights', about: 'Far above the mud, small lights blink in the dark. They are your own kind. Rise to them, call, and answer when they call back.',

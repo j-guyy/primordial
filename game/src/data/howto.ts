@@ -273,6 +273,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Lie in wait for young <i>Hylonomus</i>', eat: 'They run from anyone they see. Lie down in ferns or a pool with {dig}, listen, and let one walk past. Press {swim} when a golden ring lies round it.', again: 'Follow the arrow to ferns or a pool near one of them. Then do not move. Sooner or later one comes by.', danger: '<i>Calligenethlon</i>. You no longer fit under a fallen trunk. Ferns and pools hide you while you lie still.' },
     ],
   },
+  arthropleura: {
+    hide: 'You do not hide for long. Hold {swim} to clamp down: your plates then cover everything but your head. Turn your head away from whoever bites. As a hatchling you are too soft for that, so get under a slab of bark.', bars: { Breath: 'Running, pushing and holding your breath under water use it up. Walk, and it comes back. It is not your food.' }, grown: LAST,
+    sizes: [
+      { goal: 'Plough through rotting leaves', eat: 'Walk into a heap of rotting leaves, hold {dig}, and keep moving. Your mouth fills as long as the leaves under it are fresh.', again: 'Where you have been, nothing is left. Steer to what is still fresh. While you chew, walk on without {dig}.', danger: 'Scorpions feel you dig. When the ring round your head is full, get under a slab of bark and stay there.' },
+      { goal: 'Plough through larger heaps', eat: 'Walk into a heap, hold {dig}, and steer through what is still fresh.', again: 'Do not empty a heap in one go. Somebody feels you dig, and the ring round your head shows how close they are to coming.', danger: '<i>Dendrerpeton</i>. Hold {swim} and turn your head away from it. After three bites on your plates it gives up.' },
+      { goal: 'Break open rotten trunks', eat: 'Leaves no longer fill you. Find the pale, soft place in a fallen trunk, and run into it with {dash}. Then plough through what spills out with {dig}.', again: 'It takes a few blows. Each needs room for a run, so step back in between.', danger: '<i>Calligenethlon</i>. Hold {swim} and keep your head away from it. While it reels from a bite on your plates, you can run into it.' },
+    ],
+  },
   hylonomus: {
     hide: 'Run with {dash} through a narrow doorway or under a fallen trunk. Nothing that hunts you fits in there. Ferns hide you too while you keep still.', bars: { Breath: 'You cannot breathe well while you run, so it falls. Walk or stand still, and it comes back. It is not your food.' }, grown: LAST,
     sizes: [
