@@ -1,4 +1,4 @@
-import { clamp, lerp, rng } from '../core/noise.ts';
+import { clamp, lerp, rng, smooth } from '../core/noise.ts';
 import type { Kit, P3 } from '../creature/kit.ts';
 import { crown } from './texas-plants.ts';
 
@@ -23,4 +23,34 @@ export function trizygia(k: Kit, seed: number): Kit {
 export function meat(k: Kit): Kit {
   k.surface(14, 16, (u, v) => { const a = u * Math.PI, b = v * TAU, w = 1 + 0.22 * Math.sin(b * 3 + a * 2) + 0.12 * Math.sin(b * 7 + 1); return [Math.sin(a) * Math.cos(b) * 0.34 * w, 0.14 + Math.sin(a) * Math.sin(b) * 0.17 * w, Math.cos(a) * 0.48]; }, { color: (u, v) => { const s = Math.sin(v * 19 + u * 7) * Math.sin(u * 23), fat = s > 0.72; return fat ? [0.36, 0.22, 0.15] : mix3([0.07, 0.01, 0.008], [0.2, 0.03, 0.02], 0.5 + 0.5 * Math.sin(v * 31 + u * 4)); } });
   k.tube([[0.05, 0.14, 0.2], [0.02, 0.15, 0.42], [0.07, 0.12, 0.58]], (t) => 0.045 * (1 - 0.3 * t), { color: [0.5, 0.4, 0.29] }, 8, 8); return k;
+}
+/** A narrow leaf that rises from `c`, goes out towards `a` and hangs over at its tip. */
+function strap(k: Kit, c: P3, a: number, long: number, wide: number, rise: number, hang: number, low: P3, high: P3, n = 5): void { const s = Math.sin(a), q = Math.cos(a); k.surface(k.detail < 0.6 ? 3 : n, 2, (u, v) => { const w = (v * 2 - 1) * wide * Math.sin(Math.PI * clamp(0.16 + 0.84 * u)) ** 0.7, d = long * u; return [c[0] + s * d + q * w, c[1] + rise * u - hang * u * u + Math.abs(w) * 0.5, c[2] + q * d - s * w]; }, { color: (u) => mix3(low, high, u), thin: 0.6 }); }
+/** A green shoot that has just come up: a few soft, pale leaves round a curled tip. Its kind is made up. One unit high. */
+export function shoot(k: Kit, seed: number): Kit {
+  const r = rng(seed * 17 + 5), n = k.detail < 0.6 ? 7 : 12; for (let i = 0; i < n; i++) { const a = i * 2.399 + r() * 0.4, t = i / n, k0 = 0.85 + 0.3 * r(); strap(k, [Math.sin(a) * 0.05, -0.03, Math.cos(a) * 0.05], a, lerp(0.55, 0.2, t), 0.1, lerp(0.75, 1.05, t), lerp(0.42, 0.06, t), [0.12 * k0, 0.26 * k0, 0.04], [0.42 * k0, 0.66 * k0, 0.13]); } return k;
+}
+/** What lies under a dry stump: a thick, jointed root with thin ones hanging from it. One unit long. */
+export function tuber(k: Kit, seed: number): Kit {
+  const r = rng(seed * 23 + 1), skin: P3 = [0.34, 0.2, 0.1], flesh: P3 = [0.78, 0.6, 0.36]; for (let i = 0; i < 3; i++) { const a = i * 2.2 + r(), at = (t: number): P3 => [Math.sin(a + 0.5 * t) * (t - 0.3) * 0.6, 0.1 + 0.07 * Math.sin(t * 5 + i), Math.cos(a + 0.5 * t) * (t - 0.3) * 0.6]; k.tube([at(0), at(0.35), at(0.7), at(1)], (t) => 0.105 * (1 - 0.55 * t) * (1 - 0.24 * Math.max(0, Math.cos(t * TAU * 5)) ** 6), { color: (u, v = 0) => mix3(mix3(skin, flesh, 0.5 + 0.4 * Math.sin(v * TAU + i)), [0.1, 0.05, 0.02], 0.7 * Math.max(0, Math.cos(u * TAU * 5)) ** 10) }, 20, 9); for (let j = 0; j < 6; j++) { const c = at(0.15 + 0.14 * j), b = a + (j % 2 ? 1.4 : -1.4) + r() * 0.5; k.tube([c, [c[0] + Math.sin(b) * 0.12, c[1] - 0.02, c[2] + Math.cos(b) * 0.12], [c[0] + Math.sin(b) * 0.22, 0, c[2] + Math.cos(b) * 0.22]], (t) => 0.011 * (1.2 - t), { color: skin }, 4, 3); } } return k;
+}
+/** A low, round cushion of a small clubmoss relative: hundreds of short, pointed leaves. Only the spores of its kind are known from here. About one unit across. */
+export function cushion(k: Kit, seed: number): Kit {
+  const r = rng(seed * 31 + 7), heads = k.detail < 0.6 ? 7 : 13, each = k.detail < 0.6 ? 9 : 17; k.surface(8, 14, (u, v) => { const a = v * TAU, q = 0.44 * Math.sin(u * 1.57); return [Math.sin(a) * q, 0.2 * Math.cos(u * 1.57) - 0.02, Math.cos(a) * q]; }, { color: [0.05, 0.085, 0.025] });
+  for (let h = 0; h < heads; h++) { const b = h * 2.399, d = 0.4 * Math.sqrt(h / heads), c: P3 = [Math.sin(b) * d, 0.2 * Math.cos(d * 3.2), Math.cos(b) * d], k0 = 0.8 + 0.35 * r(); for (let i = 0; i < each; i++) { const a = i * 2.399 + h, t = i / each, l = lerp(0.19, 0.07, t); strap(k, c, a, l, 0.021, lerp(0.05, 0.17, t), lerp(0.05, 0, t), [0.1 * k0, 0.21 * k0, 0.05], [0.36 * k0, 0.55 * k0, 0.14], 3); } } return k;
+}
+/** A clubmoss of the time after the dying, like Pleuromeia from other parts of the world: one bare stem without branches, a head of long leaves and a cone. One unit high. */
+export function clubmoss(k: Kit, seed: number): Kit {
+  const r = rng(seed * 37 + 9), lean = (r() - 0.5) * 0.2, H = 0.62, at = (t: number): P3 => [lean * t * t, H * t - 0.03, lean * 0.6 * t]; k.tube([at(0), at(0.5), at(1)], (t) => 0.034 * (1 - 0.3 * t) * (1 + 0.5 * (1 - t) ** 6), { color: (u, v = 0) => mix3([0.2, 0.17, 0.085], [0.08, 0.065, 0.035], 0.5 + 0.5 * Math.sin(v * TAU * 5 + u * 60) * Math.cos(u * 70)) }, k.detail < 0.6 ? 6 : 12, 8);
+  const n = k.detail < 0.6 ? 14 : 30; for (let i = 0; i < n; i++) { const t = i / n, c = at(0.72 + 0.28 * t), a = i * 2.399 + r() * 0.3, k0 = 0.8 + 0.35 * r(); strap(k, c, a, lerp(0.34, 0.14, t), 0.017, lerp(0.06, 0.34, t), lerp(0.3, 0.06, t), [0.09 * k0, 0.15 * k0, 0.045], [0.3 * k0, 0.38 * k0, 0.12], 6); } const c = at(1); k.tube([c, [c[0], c[1] + 0.14, c[2]], [c[0], c[1] + 0.27, c[2]]], (t) => 0.036 * Math.sin(Math.PI * clamp(0.18 + 0.82 * t)) ** 0.7, { color: (u, v = 0) => mix3([0.4, 0.33, 0.13], [0.16, 0.13, 0.05], 0.5 + 0.5 * Math.sin(u * 44 + Math.round(v * 9) * 3.1)) }, 12, 9); return k;
+}
+/** The way into a burrow: a mound of dug-out earth with a dark opening towards +z. The mound is one unit wide to each side. */
+export function burrow(k: Kit, seed: number): Kit {
+  const r = rng(seed * 41 + 3), p = r() * 6, low: P3 = [0.2, 0.115, 0.07], high: P3 = [0.43, 0.28, 0.185], lump = (x: number, z: number) => 0.012 * Math.sin(x * 51 + p * 2) * Math.sin(z * 47 + p) + 0.008 * Math.sin(x * 83 - z * 71) + 0.035 * Math.sin(x * 9 + p) * Math.sin(z * 8 + 1) + 0.016 * Math.sin(x * 23 + z * 17 + p), ridge = (x: number, z: number) => { const e = Math.hypot(x, z * 1.05); return 0.5 * Math.max(0, 1 - e * e) ** 1.4; }, way = (x: number, z: number) => Math.exp(-((x / 0.34) ** 4)) * smooth(-0.1, 0.06, z);
+  k.surface(k.detail < 0.6 ? 14 : 40, k.detail < 0.6 ? 20 : 64, (u, v) => { const a = v * TAU, far = u * (1 + u * (0.09 * Math.sin(a * 5 + p) + 0.06 * Math.sin(a * 11 + p * 3))), x = Math.sin(a) * far, z = Math.cos(a) * far, h = ridge(x, z); return [x, lerp(h + lump(x, z) * Math.min(1, h * 6), -0.03, way(x, z)) - 0.03 * u ** 6, z]; }, { color: (u, v) => { const a = v * TAU, x = Math.sin(a) * u, z = Math.cos(a) * u; return mix3(mix3(low, high, clamp(0.55 + 5 * lump(x, z))), [0.1, 0.055, 0.035], 0.8 * way(x, z) * smooth(0.75, 0.1, z)); } });
+  // The opening itself, as dark as what lies behind it, and its rim of packed earth.
+  k.surface(6, 18, (u, v) => { const a = (v - 0.5) * Math.PI, w = 0.345 * u; return [Math.sin(a) * w, Math.cos(a) * w * 1.18 - 0.02, 0.015 + 0.03 * u]; }, { color: (u) => mix3([0.006, 0.004, 0.003], [0.035, 0.02, 0.013], u ** 5) });
+  const rim = (t: number): P3 => { const a = (t - 0.5) * Math.PI * 1.06; return [Math.sin(a) * 0.375, Math.cos(a) * 0.43 - 0.02, 0.06 + 0.02 * Math.sin(t * 17 + p)]; }; k.tube(Array.from({ length: 9 }, (_, i) => rim(i / 8)), (t) => 0.062 * (1 + 0.22 * Math.sin(t * 31 + p)), { color: (u, v = 0) => mix3(low, high, 0.4 + 0.3 * Math.sin(u * 40 + v * 9)) }, k.detail < 0.6 ? 14 : 30, 8);
+  // Clods that rolled down.
+  for (let i = 0, n = k.detail < 0.6 ? 9 : 34; i < n; i++) { const a = r() * TAU, d = 0.5 + 0.72 * Math.sqrt(r()), x = Math.sin(a) * d, z = Math.cos(a) * d; if (Math.abs(x) < 0.36 && z > 0) continue; const s = 0.018 + 0.05 * r() ** 2, y = ridge(x, z) + s * 0.35, t = 0.75 + 0.45 * r(); k.surface(5, 7, (u, v) => { const b = u * Math.PI, c = v * TAU, q = s * (1 + 0.24 * Math.sin(c * 3 + i) * Math.sin(b * 2 + i)); return [x + Math.sin(b) * Math.sin(c) * q, y + Math.cos(b) * q * 0.75, z + Math.sin(b) * Math.cos(c) * q]; }, { color: () => mix3([low[0] * t, low[1] * t, low[2] * t], high, 0.45) }); } return k;
 }

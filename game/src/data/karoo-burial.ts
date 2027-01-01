@@ -4,9 +4,10 @@ import type { Truth } from './qujing-burial.ts';
 
 /** What the mudstone of Nooitgedacht teaches, and the years between the last pool and today. No graphics here. Checked in January 2027. */
 const BED: [string, string] = ['Botha and others, 2020', 'https://nationalmuseum.co.za/wp-content/uploads/2019/02/Botha-et-al-2020-PTB-paper.pdf'], KAMM: [string, string] = ['Kammerer and others, 2023', 'https://doi.org/10.1016/j.cub.2023.04.007'], BONE: [string, string] = ['Botha, 2024', 'https://doi.org/10.1111/joa.14201'], BENDEL: [string, string] = ['Bendel and others, 2023', 'https://doi.org/10.7717/peerj.15378'], TEETH: [string, string] = ['Kermack, 1956', 'https://www.scilit.com/publications/b80cbf3444c34410898e47d590a2f159'], RAIN: [string, string] = ['Gulbranson and others, 2022', 'https://par.nsf.gov/servlets/purl/10506568'], LEAF: [string, string] = ['Gastaldo and others, 2020', 'https://doi.org/10.1038/s41467-020-15243-7'];
+const SKIN: [string, string] = ['Smith and others, 2022', 'https://doi.org/10.1016/j.palaeo.2022.111207'], DEN: [string, string] = ['Botha-Brink, 2017', 'https://doi.org/10.1080/02724634.2017.1365080'], YOUNG: [string, string] = ['Botha, 2020', 'https://doi.org/10.7717/peerj.10408'];
 const fossil = (text: string, source: [string, string], about?: string): Truth => ({ text, evidence: 'fossil', source, ...(about ? { about } : {}) }), likely = (text: string, source: [string, string], about?: string): Truth => ({ text, evidence: 'inferred', source, ...(about ? { about } : {}) }), guess = (text: string, about?: string): Truth => ({ text, evidence: 'guess', ...(about ? { about } : {}) });
 
-export type Vale = 'inostrancevia';
+export type Vale = 'inostrancevia' | 'lystrosaurus';
 export const KAROO_AGE = 252e6, FIND = 0.8;
 const EPOCHS: [number, string][] = [[0, 'Mud covers two hunters. Moving water has pushed your loose bones towards the other one.'], [0.14, 'Above you the dying goes on. Most kinds of animals on land disappear, and even more in the sea.'], [0.3, 'But not everything is over. <i>Lystrosaurus</i> walks over the mud that you lie in, and distant relatives of yours are still there. One of their lines leads to us.'], [0.48, 'The mud turns to stone, under layers that grow kilometers thick.'], [0.64, 'The great southern continent breaks apart. Rivers cut into the stone, and leave steep hills.'], [FIND, 'On a farm in South Africa, a skull with saber teeth comes out of a hillside. In 2023, researchers see that it belongs to a kind that was only known from Russia.']];
 export const karooEpoch = (part: number): string => EPOCHS.filter(([at]) => at <= part).pop()![1];
@@ -21,7 +22,7 @@ export const KAROO_NOTES: Note[] = [
   { text: 'It lies about 13 meters below the layer that marks the great dying. The last <i>Daptocephalus</i> here lies one meter above it.', evidence: 'fossil', source: BED },
   { text: 'That you starved, that the two of you lay down at the same pool, and that a flood covered you, is our guess.', evidence: 'guess' },
 ];
-export const KAROO_REMAINS: Record<Vale, { name: string; note: Note }> = { inostrancevia: { name: 'Inostrancevia', note: { text: 'Your skull, your backbone as far as the hips, parts of your ribs, your shoulders and breastbone, one thigh bone in its place, and loose bones of an arm and a leg. Your tail and your feet are missing.', evidence: 'fossil', source: BED } } };
+export const KAROO_REMAINS: Record<Vale, { name: string; note: Note }> = { inostrancevia: { name: 'Inostrancevia', note: { text: 'Your skull, your backbone as far as the hips, parts of your ribs, your shoulders and breastbone, one thigh bone in its place, and loose bones of an arm and a leg. Your tail and your feet are missing.', evidence: 'fossil', source: BED } }, lystrosaurus: { name: 'Lystrosaurus', note: { text: 'You, whole, on your belly with your legs spread out. Your skin dried onto your bones before the mud came, and its bumps are still there.', evidence: 'fossil', source: SKIN } } };
 export const KAROO_PLACE = 'The rock is a brown and grey-green mudstone from a hill near Bethulie in South Africa.', KAROO_PROOF: [string, string] = ['The study of the hill and its fossils', BED[1]];
 
 export const KAROO_TRUTH: Record<Vale, Truth[]> = { inostrancevia: [
@@ -43,4 +44,32 @@ export const KAROO_TRUTH: Record<Vale, Truth[]> = { inostrancevia: [
   guess('That the plain was as bare as this, and how fast it all went. In the game it takes one life. In truth it took many thousands of years.'),
   guess('The silence. There were no birds yet, and no insect that lived here is known to have sung.'),
   guess('Your colors, your bare skin, your speed, and your end.'),
+], lystrosaurus: [
+  fossil('You. No animal on land is found as often in the rocks from after the great dying.', YOUNG, 'lystrosaurus'),
+  likely('That your line got smaller. But most finds are of young ones, and that so many died young explains it better than dwarfs do.', YOUNG, 'lystrosaurus'),
+  guess('That one line runs from the first to the last of the three that you played. The early and the later kinds were cousins, and how they descend from each other is not settled.', 'lystrosaurus'),
+  fossil('Your bumpy skin. It is known from dried-out bodies of later ones, found elsewhere in this region.', SKIN),
+  fossil('The burrow. A young one of your kind lay whole inside one, elsewhere in this region. On this farm, a burrow half a meter wide held bones of young ones.', DEN),
+  guess('That holes led from one to the other, and that you stood at the door for a whole night.'),
+  guess('That you dug for roots, and ate shoots and cushions. Your beak and your tusks leave many ways of feeding open.'),
+  fossil('<i>Moschorhinus</i> lived here before and after the dying, and was the top hunter for a while.', KAMM, 'moschorhinus'),
+  guess('That it took your young, and that your tusks kept it off.', 'moschorhinus'),
+  fossil('<i>Proterosuchus</i>. It turns up in this region just after the dying.', ['Smith and Botha, 2005', 'https://sciencepress.mnhn.fr/en/periodiques/comptes-rendus-palevol/4/fasc6-7/recovery-terrestrial-vertebrate-diversity-south-african-karoo-basin-after-end-permian-extinction'], 'proterosuchus'),
+  guess('That it lay in the river and waited for you. How much of its life it spent in water is disputed.', 'proterosuchus'),
+  likely('The wide, sandy river. Broad sheets of sand lie above the layer of the dying.', BED),
+  likely('The heat and the drought. Groups of young ones seem to have died in dry years.', SKIN),
+  likely('Others disagree about the drought. They find no sign that the whole region dried up.', RAIN),
+  likely('The clubmosses and ferns of the later time are known here from spores. What they looked like is borrowed from elsewhere.', LEAF, 'clubmoss'),
+  guess('Your colors, your speed, your warning looks, and your end.'),
 ] };
+const LYS_EPOCHS: [number, string][] = [[0, 'Sand and mud cover you. In the burrows on the bank, others of your kind are still alive.'], [0.12, 'For a while there are more of you than of any other large animal. Your kind walks over Africa, India, China, Russia and Antarctica, which all hang together.'], [0.28, 'Then your kind ends too. But the small ones that lived beside you go on, and from some of them come the mammals. From relatives of the reptile in the river come the dinosaurs.'], [0.5, 'The mud turns to stone, and the land that you walked over breaks into pieces.'], [FIND, 'People find your kind on continents that lie an ocean apart. It is one of the proofs that the continents have moved.']];
+export const lystroEpoch = (part: number): string => LYS_EPOCHS.filter(([at]) => at <= part).pop()![1];
+export const lystroDate = (part: number): string => (part >= 0.97 ? 'Today' : `${Math.max(1, Math.round((KAROO_AGE * (1 - smooth(0, FIND + 0.14, clamp(part)))) / 1e6))} million years ago`);
+/** Its last days, by the share of that time that has passed. */
+export const LYSTRO_LYING: [number, string][] = [[0, 'You live to be old. Your young have young of their own.'], [0.2, 'Then a dry year comes, and the river stops. You walk until you cannot any more.'], [0.45, 'You lie down on your belly, with your legs to the sides.'], [0.66, 'Under the sun your skin dries onto your bones. Nobody comes to eat.'], [0.86, 'Far away in the hills it begins to rain.']];
+export const LYSTRO_NOTES: Note[] = [
+  { text: 'Bodies like this were found in one layer elsewhere in the Karoo: on their bellies, legs spread out, with skin. Many lay close together.', evidence: 'fossil', source: SKIN },
+  { text: 'They seem to have died in a drought and dried out before they were buried. Most of them were young.', evidence: 'inferred', source: SKIN },
+  { text: 'On the hill where you lived, the later ones are mostly known from bones without skin.', evidence: 'fossil', source: BED },
+  { text: 'That you lived to be old is our gift to you. Few of your kind did.', evidence: 'guess' },
+];
