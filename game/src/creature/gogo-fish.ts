@@ -16,6 +16,7 @@ export const flow = (...p: [number, number][]): Fn => {
 };
 
 export interface Fish {
+  /** 0 to 1: how far the rays of its fins are hidden under smooth skin. */ silky?: number;
   /** Heights above and below the line of the mouth, half the width, and the height of that line. */ top: Fn; bot: Fn; wide: Fn; mid: Fn; long: number; /** How far back the snout is rounded off. */ blunt: number;
   /** Where the jaw joint is, where the gill cover ends, how far the lower jaw drops, how far the snout rises, and how high the roof of the mouth is. */ jaw: number; gill: number; open: number; raise: number; roof: number; /** How far the snout reaches beyond the lower jaw. */ over?: number;
   /** Rows of scales from gill cover to tail, and scales around. */ rows: number; round: number; slant?: number; /** Diamond scales, not round ones. */ diamond?: boolean; edge: number; /** Points along and across one scale: 3 for an animal that fills the screen. */ mesh?: number; sway: Fn; /** A shark: no gill cover, so no edge behind the head. */ sleek?: boolean; /** No scales: smooth skin, or plates of bone that `skull` paints and `carve` shapes all the way back. */ bare?: boolean;
@@ -90,9 +91,9 @@ export function pore(k: Kit, f: Fish, t: number, a: number, long: number, wide: 
 export interface Web { rays: number; root: (s: number) => P3; way: (s: number) => P3; reach: Fn; tint: (s: number, v: number) => P3; across?: P3; cup?: number; o?: Partial<Part>; rows?: number }
 /** The rayed part of a fin: thin skin over fine jointed rays that fork half way out. */
 export function web(k: Kit, f: Fish, w: Web): void {
-  const per = Math.round(2 * k.detail), n = per >= 2 ? w.rays * per : Math.max(8, Math.round(w.rays * 0.6)), N = w.across ?? X, ray = (s: number, v: number) => (per < 2 ? 0.5 : 0.5 + 0.5 * Math.cos(s * w.rays * TAU) * (1 - 0.35 * smooth(0.5, 0.8, v)));
-  put(k, f, n, many(k, w.rows ?? 4, 3), (s, v) => { const L = w.reach(s) * v; return add(add(w.root(s), w.way(s), L * (1 + 0.035 * (ray(s, 0) - 1) * v)), N, (w.cup ?? 0) * Math.sin(v * 2.2) * w.reach(s) + 0.0011 * (ray(s, v) - 0.5) * (1 - 0.7 * v)); },
-    { color: (s, v) => { const c = w.tint(s, v), r = ray(s, v), joint = 1 - 0.14 * Math.pow(Math.abs(Math.sin(v * 24)), 6); return mix3(times(c, 0.52), times(c, 1.18 * joint), r); }, thin: (_, v) => 0.25 + 0.55 * v, ...w.o });
+  const per = Math.round(2 * k.detail), n = per >= 2 ? w.rays * per : Math.max(8, Math.round(w.rays * 0.6)), N = w.across ?? X, q = f.silky ?? 0, ray = (s: number, v: number) => (per < 2 ? 0.5 : 0.5 + 0.5 * Math.cos(s * w.rays * TAU) * (1 - 0.35 * smooth(0.5, 0.8, v)));
+  put(k, f, n, many(k, w.rows ?? 4, 3), (s, v) => { const L = w.reach(s) * v; return add(add(w.root(s), w.way(s), L * (1 + 0.035 * (1 - 0.85 * q) * (ray(s, 0) - 1) * v + q * 0.03 * Math.sin(s * 23 + 1.3) * Math.sin(s * 9.7) * v)), N, (w.cup ?? 0) * Math.sin(v * 2.2) * w.reach(s) + 0.0011 * (1 - 0.6 * q) * (ray(s, v) - 0.5) * (1 - 0.7 * v)); },
+    { color: (s, v) => { const c = w.tint(s, v), r = ray(s, v), joint = 1 - 0.14 * Math.pow(Math.abs(Math.sin(v * 24)), 6); return mix3(times(c, lerp(0.52, 0.8 + 0.1 * Math.sin(s * 31) * Math.sin(s * 13.7), q)), times(c, lerp(1.18, 1.03, q) * (1 - (1 - joint) * (1 - q))), r); }, thin: (_, v) => 0.25 + 0.55 * v, ...w.o });
 }
 export interface Limb { at: P3; out: P3; back: P3; /** Length, half width and half thickness of the fleshy part. */ long: number; wide: number; thick: number; rays: number; /** Angles of the first and last ray from the way out. */ fan: [number, number]; reach: Fn; flesh: (u: number, q: number) => P3; tint: (s: number, v: number) => P3; swing?: number; lag?: number; cup?: number; rough?: number }
 /** A fleshy fin: a scaly arm of muscle, and rays round its edge. */

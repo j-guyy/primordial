@@ -3,6 +3,7 @@ import { BURGESS_SHALE, type Creature } from './creatures.ts';
 import { GULCH_ANIMALS } from './bear-gulch.ts';
 import { BERTIE } from './bertie.ts';
 import { CHENGJIANG } from './chengjiang.ts';
+import { SHALE_ANIMALS } from './cleveland.ts';
 import { FARAWAY } from './faraway.ts';
 import { FEZOUATA } from './fezouata.ts';
 import { GOGO_ANIMALS } from './gogo.ts';
@@ -14,8 +15,10 @@ import { ORSTEN } from './orsten.ts';
 import { PLACES } from './places.ts';
 import { QUJING } from './qujing.ts';
 import { POOL_ANIMALS } from './texas.ts';
+import { KAROO_ANIMALS } from './karoo.ts';
 import { RIFT_ANIMALS } from './madagascar.ts';
 import { FOREST_ANIMALS } from './joggins.ts';
+import { TIDE_ANIMALS } from './garnett.ts';
 import { RHYNIE_ANIMALS } from './rhynie.ts';
 import { MORE_RHYNIE } from './rhynie-more.ts';
 
@@ -34,11 +37,14 @@ export const SHELVES: Shelf[] = [
   { place: 'bertie', creatures: BERTIE, players: ['eurypterus', 'acutiramus', 'proscorpius'], free: [] },
   { place: 'rhynie', creatures: [...RHYNIE_ANIMALS, ...MORE_RHYNIE], players: ['palaeocharinus', 'rhyniella', 'crussolum'], free: [] },
   { place: 'gogo', creatures: GOGO_ANIMALS, players: ['austroptyctodus', 'onychodus', 'eastmanosteus'], free: [] },
+  { place: 'cleveland', creatures: SHALE_ANIMALS, players: ['dunkleosteus', 'cladoselache'], free: [] },
   { place: 'greenland', creatures: PLAIN_ANIMALS, players: ['ichthyostega', 'acanthostega', 'eusthenodon'], free: [] },
   { place: 'beargulch', creatures: GULCH_ANIMALS, players: ['falcatus', 'thrinacodus', 'typhloesus'], free: [] },
   { place: 'joggins', creatures: FOREST_ANIMALS, players: ['hylonomus', 'dendrerpeton', 'arthropleura'], free: [] },
+  { place: 'garnett', creatures: TIDE_ANIMALS, players: ['petrolacosaurus', 'haptodus', 'ianthasaurus'], free: [] },
   { place: 'texas', creatures: POOL_ANIMALS, players: ['dimetrodon', 'diplocaulus', 'orthacanthus'], free: [] },
   { place: 'madagascar', creatures: RIFT_ANIMALS, players: ['coelurosauravus', 'hovasaurus', 'thadeosaurus'], free: [] },
+  { place: 'karoo', creatures: KAROO_ANIMALS, players: ['inostrancevia', 'daptocephalus', 'lystrosaurus'], free: [] },
 ];
 /** Animals of other seas that no place here holds. Ohio's own cards also tell of Aegirocassis and Pentecopterus, which can be met in Morocco and Iowa. */
 export const FAR = FARAWAY.filter((c) => c.id !== 'farAegirocassis' && c.id !== 'farPentecopterus');
