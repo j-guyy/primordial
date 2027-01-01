@@ -13,7 +13,7 @@ const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** The opening of a level: the whole Earth as it was, then a fall through the clouds to the very spot. It knows nothing about the animals. */
 export class Descent {
-  private globe: Globe | null = null; private place: Place | null = null; private loaded = ''; private time = 0; private done: (() => void) | null = null; private axes = frame(0, 0); private said = -1; private tags: { el: HTMLElement; at: Vec }[] = [];
+  private globe: Globe | null = null; private place: Place | null = null; private loaded = ''; private warming: Promise<void> = Promise.resolve(); private time = 0; private done: (() => void) | null = null; private axes = frame(0, 0); private said = -1; private tags: { el: HTMLElement; at: Vec }[] = [];
   /** Told how high the camera is, in km, for the sound. */
   onHeight: (km: number) => void = () => {};
 
@@ -24,17 +24,17 @@ export class Descent {
 
   /** Fetches the map and builds the globe ahead of time, so that Start does not wait. */
   async prepare(id: string): Promise<void> {
-    const place = PLACES[id] ?? SOON[id]; if (this.loaded === id) return;
+    const place = PLACES[id] ?? SOON[id]; if (this.loaded === id) return this.warming; /* somebody else may have asked first, and it has to be ready */
     const map = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}earth/${place.map}`);
     map.colorSpace = THREE.NoColorSpace; map.generateMipmaps = false; map.minFilter = map.magFilter = THREE.LinearFilter; map.wrapS = THREE.RepeatWrapping;
-    this.globe ??= new Globe(this.renderer, this.detail); this.globe.map.value = map; this.globe.depth.value = place.depth; this.globe.ice.value.set(...iceAt(place.million)); this.axes = frame(place.lat, place.lon); this.place = place; this.loaded = id; this.set(0); await this.globe.warm();
+    this.globe ??= new Globe(this.renderer, this.detail, false, place.ground); this.globe.map.value = map; this.globe.depth.value = place.depth; this.globe.ice.value.set(...iceAt(place.million)); this.axes = frame(place.lat, place.lon); this.place = place; this.loaded = id; this.set(0); await (this.warming = this.globe.warm());
   }
 
   /** Plays the opening, and resolves at the moment the sea should appear. If the map cannot be had, the level simply begins. */
   async play(id: string): Promise<void> {
     if (this.busy) return; document.body.classList.add('descent');
     try { await this.prepare(id); } catch (e) { console.warn('The opening could not be shown.', e); document.body.classList.remove('descent'); return; }
-    const p = this.place!; this.time = 0; this.said = -1; $('era').textContent = p.age; $('spot').querySelector('b')!.textContent = p.name; $('spot').querySelector('span')!.textContent = p.today; $('telling').textContent = ''; $('splash').style.background = `linear-gradient(${p.water.join(', ')})`;
+    const p = this.place!; this.time = 0; this.said = -1; $('era').textContent = p.age; $('spot').querySelector('b')!.textContent = p.name; $('spot').querySelector('span')!.textContent = p.today; $('telling').textContent = ''; if (p.ground) $('source').textContent = 'Map: Scotese and Wright 2018, CC BY 4.0, with coasts roughened. Colours, clouds and the lie of the valley are a guess.'; $('splash').style.background = `linear-gradient(${p.water.join(', ')})`;
     for (const t of this.tags) t.el.remove(); this.tags = p.lands.map((l) => { const el = document.createElement('span'); el.className = 'land'; el.textContent = l.name; $('sky').append(el); return { el, at: onGlobe(l.lat, l.lon) }; });
     document.body.classList.add('falling'); $('dive').focus({ preventScroll: true });
     await new Promise<void>((r) => { this.done = r; });
