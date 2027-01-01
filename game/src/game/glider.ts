@@ -29,12 +29,12 @@ export interface Prowler { x: number; z: number; yaw: number; speed: number; tur
 export interface Lurker { x: number; z: number; yaw: number; speed: number; L: number; on: boolean; near: number }
 
 export class Glider {
-  readonly life: Life; readonly rand = rng(Math.floor(Math.random() * 1e9)); calm = false; clock = 0; news: Say[] = [];
+  readonly life: Life; readonly rand: () => number; /** How many flew off in a row: each time the next one lets you come a little closer, so that nobody hunts in vain for minutes. */ private fled = 0; /** What it has been after for how long, and what it lets go for a while because it got nowhere. */ private after: Bug | null = null; private since = 0; private shun: Bug | null = null; private shy = 0; calm = false; clock = 0; news: Say[] = [];
   readonly me = { x: 0, y: 0, z: 0, yaw: 0, /** Path up above 0. */ pitch: 0, bank: 0, speed: 0, /** How far the wings are open. */ open: 0, flare: 0, L: 13, still: 0 };
   state: 'cling' | 'air' | 'fall' | 'ground' | 'swim' = 'cling'; tree: Tree | null = null; h = 0; a = 0; /** Which way its head points on the stem: 0 up, and round to either side. */ facing = 0; private side = 1; private left: Tree | null = null; aloft = 0; private swing = 0; private held = 0; fell = 0; /** Seconds that it can't do anything. */ dazed = 0; stamina = 1; private wet = 0;
   /** Where the trees are, for whoever steers it: a player's eyes know that. */ readonly lie = { stem, thick, around, TREES, TOP };
   bugs: Bug[] = []; rivals: Rival[] = []; prowler!: Prowler; lurker!: Lurker; crossed = 0; storm: Storm | null = null; /** From which side of the cove it has started. */ private bank: -1 | 1 = -1; snap = 0; landings = 0; /** How high above the ground it was when it leapt. */ best = 0;
-  constructor(life: Life) { this.life = life; this.begin(); }
+  constructor(life: Life, seed = Math.floor(Math.random() * 1e9)) { this.life = life; this.rand = rng(seed); this.begin(); }
   get stage(): number { return this.life.stage; } get wing() { return WINGS[this.stage]; }
 
   /** All trees stand again. */ mend(): void { for (const t of this.storm?.down ?? []) t.fall = undefined; this.storm = null; }
@@ -136,16 +136,16 @@ export class Glider {
   reach(b: Bug): number { const p = this.mouth; return Math.hypot(b.x - p.x, b.y - p.y, b.z - p.z); }
   get span(): number { return this.me.L * (this.state === 'air' ? 2.3 : 0.95) + 3; }
   private feed(dt: number, s: Steer): void {
-    const { life, me: m, rand: r } = this; if (s.bite) this.snap = 1; let got: Bug | null = null, d = Infinity;
+    const { life, me: m, rand: r } = this; this.shy -= dt; const now = this.target(); if (now === this.after) { this.since += dt; if (this.since > 16 && now) { this.shun = now; this.shy = 24; this.since = 0; } } else { this.after = now; if (now !== this.shun) this.since = 0; } if (s.bite) this.snap = 1; let got: Bug | null = null, d = Infinity;
     this.bugs.forEach((b, i) => { if (b.gone > 0) { b.gone -= dt; if (b.gone <= 0) { if (b.kind === 'sits') this.perch(i); else this.swarm(i, true); } return; }
       if (b.kind === 'flies') { b.flit += dt * b.fast; const t = b.flit, x = b.cx + Math.sin(t * 1.3 + b.seed * 9) * b.wide, z = b.cz + Math.sin(t * 0.9 + b.seed * 4) * b.wide, y = b.cy + 34 * Math.sin(t * 2.1 + b.seed * 7) + 9 * Math.sin(t * 7); if (Math.hypot(x - b.x, z - b.z) > 0.02) b.yaw = Math.atan2(x - b.x, z - b.z); b.x = x; b.y = y; b.z = z; if (Math.hypot(b.cx - m.x, b.cz - m.z) > 3200) this.swarm(i, true); }
       else if (b.flit > 0) { b.flit -= dt; b.y += 90 * dt; b.x += Math.sin(b.yaw) * 120 * dt; b.z += Math.cos(b.yaw) * 120 * dt; if (b.flit <= 0) b.gone = 3; return; }
-      else { const q = Math.sin(this.clock * 0.7 + b.seed * 40); if (q > 0.6) { b.h = clamp(b.h + 2.2 * dt * Math.cos(b.yaw), b.tree!.tall * 0.15, b.tree!.tall * 0.7); b.a += (1.6 * dt * Math.sin(b.yaw)) / thick(b.tree!, b.h); this.settle(b); } if (this.tree === b.tree && this.reach(b) < m.L * 1.5 && m.speed > this.wing.climb * 1.25) { b.flit = 1.4; this.say('bolted'); return; } }
+      else { const q = Math.sin(this.clock * 0.7 + b.seed * 40); if (q > 0.6) { b.h = clamp(b.h + 2.2 * dt * Math.cos(b.yaw), b.tree!.tall * 0.15, b.tree!.tall * 0.7); b.a += (1.6 * dt * Math.sin(b.yaw)) / thick(b.tree!, b.h); this.settle(b); } if (this.tree === b.tree && this.reach(b) < m.L * 1.5 * (1 - 0.15 * Math.min(this.fled, 5)) && m.speed > this.wing.climb * 1.25) { b.flit = 1.4; this.fled++; this.say('bolted'); return; } }
       const k = this.reach(b); if (k < d) { d = k; got = b; } });
-    if (!life.alive || !got) return; const b = got as Bug, near = this.state === 'air' && d < m.L * 0.75 + b.L * 0.5; if ((s.bite && d < this.span || near) && (this.state === 'cling' || this.state === 'air')) { b.gone = b.kind === 'sits' ? 4 : 2; this.snap = 1; life.eat(); this.news.push('ate'); } else if (s.bite) this.news.push('missed'); void r;
+    if (!life.alive || !got) return; const b = got as Bug, near = this.state === 'air' && d < m.L * 0.75 + b.L * 0.5; if ((s.bite && d < this.span || near) && (this.state === 'cling' || this.state === 'air')) { b.gone = b.kind === 'sits' ? 4 : 2; this.snap = 1; this.fled = 0; life.eat(); this.news.push('ate'); } else if (s.bite) this.news.push('missed'); void r;
   }
-  /** What to eat next: the nearest insect, and in the air one that lies ahead. */
-  target(): Bug | null { const m = this.me; let best: Bug | null = null, d = Infinity; for (const b of this.bugs) { if (b.gone > 0 || b.flit > 0 && b.kind === 'sits') continue; const k = Math.hypot(b.x - m.x, b.z - m.z), off = Math.abs(wrapAngle(Math.atan2(b.x - m.x, b.z - m.z) - m.yaw)), w = k + Math.max(0, b.y - m.y) * 1.5 + (this.state === 'air' ? off * 500 : 0); if (w < d) { d = w; best = b; } } return best; }
+  /** What to eat next: the nearest insect, and in the air one that lies ahead. It stays with one for a while, or the arrow would swing to and fro between two trees for ever. */
+  target(): Bug | null { const m = this.me; let best: Bug | null = null, d = Infinity; for (const b of this.bugs) { if (b.gone > 0 || b.flit > 0 && b.kind === 'sits') continue; const k = Math.hypot(b.x - m.x, b.z - m.z), off = Math.abs(wrapAngle(Math.atan2(b.x - m.x, b.z - m.z) - m.yaw)), w = k + Math.max(0, b.y - m.y) * 1.5 + (this.state === 'air' ? off * 500 : 0) + (b === this.shun && this.shy > 0 ? 1600 : b === this.after ? -450 : 0); if (w < d) { d = w; best = b; } } return best; }
 
   private sit(q: Rival): void { const c = stem(q.tree, q.h), w = thick(q.tree, q.h); q.x = c.x + Math.sin(q.a) * w; q.y = c.y; q.z = c.z + Math.cos(q.a) * w; q.yaw = q.a + Math.PI; }
   /** The other grown ones live their own lives, and each drives the player off its own tree. */
