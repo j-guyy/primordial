@@ -32,7 +32,7 @@ export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: 
 export interface Period {
   id: PeriodId;
   /** Where on the ancient Earth it lies, for the way down from space. */
-  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'garnett' | 'texas' | 'madagascar' | 'karoo' | 'cairo' | 'southchina' | 'zapla';
+  place: 'burgess' | 'nilpena' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'dudley' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'garnett' | 'texas' | 'madagascar' | 'karoo' | 'cairo' | 'southchina' | 'zapla';
   /** A first piece of a level, to try out: it has no place on the globe yet and opens only by its address. */ rough?: boolean;
   /** It starts with the lamp off, as its dark is part of the game. */ unlit?: boolean;
   where: string; sea: string; growing: string;
@@ -58,9 +58,10 @@ export interface Period {
   ending?(sea: Sea<any>, scene: THREE.Scene, water: Water, renderer: THREE.WebGPURenderer, quality: Quality, texture: number, canvas: HTMLElement): Finale;
 }
 
-export type PeriodId = 'zapla' | 'cairo' | 'garnett' | 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'texas' | 'madagascar' | 'karoo' | 'southchina';
+export type PeriodId = 'zapla' | 'nilpena' | 'cairo' | 'garnett' | 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'dudley' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'texas' | 'madagascar' | 'karoo' | 'southchina';
 /** Every level, oldest first, with what the title needs before any of it is loaded. */
 export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Promise<Period> }> = {
+  nilpena: { name: 'Ediacaran', ago: '555 million years ago', load: async () => (await import('./nilpena.ts')).nilpena },
   // Three places share the Cambrian, and each carries its period's name.
   chengjiang: { name: 'Cambrian', ago: '518 million years ago', load: async () => (await import('./chengjiang.ts')).chengjiang },
   cambrian: { name: 'Cambrian', ago: '505 million years ago', load: async () => (await import('./cambrian.ts')).cambrian },
@@ -70,6 +71,7 @@ export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Prom
   iowa: { name: 'Ordovician', ago: '464 million years ago', load: async () => (await import('./iowa.ts')).iowa },
   ordovician: { name: 'Ordovician', ago: '446 million years ago', load: async () => (await import('./ordovician.ts')).ordovician },
   herefordshire: { name: 'Silurian', ago: '430 million years ago', load: async () => (await import('./herefordshire.ts')).herefordshire },
+  dudley: { name: 'Silurian', ago: '428 million years ago', load: async () => (await import('./dudley.ts')).dudley },
   qujing: { name: 'Silurian', ago: '423 million years ago', load: async () => (await import('./qujing.ts')).qujing },
   bertie: { name: 'Silurian', ago: '420 million years ago', load: async () => (await import('./bertie.ts')).bertie },
   cairo: { name: 'Devonian', ago: '385 million years ago', load: async () => (await import('./cairo.ts')).cairo },
