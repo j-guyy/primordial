@@ -21,7 +21,7 @@ const hylonomus = (y: number): Plan => { const H = lerp(0.5 - 0.135, 0.5 - 0.17,
   mid: line([-0.5, -0.036], [-0.25, -0.022], [hip - 0.05, -0.002], [hip + 0.08, 0], [s, 0.004], [H, 0.016], [H + 0.05, 0.02], [0.5, 0.013]),
   eye: { x: hw * 0.83, z: H + lerp(0.066, 0.083, y), r: lerp(0.0118, 0.0168, y) },
   arm: { root: [0.028, -0.006, s - 0.012], joint: [0.073, 0.001, s - 0.032], end: [0.088, -0.05, s + 0.004], thick: [0.0112, 0.0085, 0.0058], toes: [0.55, 0.78, 1, 1.05, 0.68], foot: 0.034 }, leg: { root: [0.022, -0.006, hip], joint: [0.073, 0.004, hip + 0.03], end: [0.092, -0.05, hip - 0.012], thick: [0.0142, 0.01, 0.0064], toes: [0.48, 0.72, 0.98, 1.22, 0.78], foot: 0.042 },
-  skin: { back: [0.33, 0.2, 0.095], side: [0.46, 0.31, 0.155], belly: [0.74, 0.64, 0.45], dark: [0.07, 0.045, 0.028], stripe: 1, spots: 0.35 } }; };
+  skin: { back: [0.49, 0.31, 0.14], side: [0.64, 0.45, 0.23], belly: [0.84, 0.74, 0.54], dark: [0.07, 0.045, 0.028], stripe: 1, spots: 0.35 } }; };
 /** Dendrerpeton: a broad flat skull with a notch behind for an ear, big eyes, a stout body, four fingers and a shorter tail. */
 const grown = (): Plan => { const H = 0.5 - 0.2, s = H - 0.055, hip = -0.07; return {
   neck: H, hip, jaw: H + 0.012, box: 2.35, ride: 0.074, claws: false, notch: true, teeth: [20, 0.0074], scales: 70,
@@ -52,7 +52,7 @@ const calligenethlon = (): Plan => { const H = 0.5 - 0.15, s = H - 0.06, hip = -
   arm: { root: [0.034, -0.014, s - 0.008], joint: [0.072, -0.008, s - 0.026], end: [0.084, -0.046, s + 0.004], thick: [0.0135, 0.0105, 0.0078], toes: [0.7, 0.95, 1.05, 0.95, 0.65], foot: 0.029 }, leg: { root: [0.027, -0.012, hip], joint: [0.07, -0.004, hip + 0.022], end: [0.084, -0.046, hip - 0.01], thick: [0.0155, 0.0115, 0.0084], toes: [0.6, 0.85, 1.02, 1.05, 0.7], foot: 0.033 },
   skin: { back: [0.075, 0.068, 0.052], side: [0.2, 0.165, 0.105], belly: [0.56, 0.45, 0.29], dark: [0.022, 0.02, 0.017], stripe: 0.25, spots: 0.75 } }; };
 const PLAN: Record<WalkerKind, (y: number) => Plan> = { hylonomus, dendrerpeton, calligenethlon };
-export const SKIN = { hylonomus: { scales: 120, blotch: [26, 0.22] as [number, number], roughness: 0.5 }, dendrerpeton: { scales: 84, blotch: [19, 0.4] as [number, number], roughness: 0.34 }, calligenethlon: { scales: 110, blotch: [15, 0.35] as [number, number], roughness: 0.38 } };
+export const SKIN = { hylonomus: { scales: 120, blotch: [26, 0.22] as [number, number], roughness: 0.5, rim: 0.55 }, dendrerpeton: { scales: 84, blotch: [19, 0.4] as [number, number], roughness: 0.34 }, calligenethlon: { scales: 110, blotch: [15, 0.35] as [number, number], roughness: 0.38 } };
 const CHAIN = ['tail6', 'tail5', 'tail4', 'tail3', 'tail2', 'tail1', 'hip', 'loin', 'chest', 'neck'] as const;
 
 export class WalkerHide extends Hide {

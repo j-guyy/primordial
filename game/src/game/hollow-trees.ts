@@ -2,9 +2,10 @@ import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import { DENS, denAt, dryness, FERNS, footing, height, holeOf, keepOut, logOver, LOGS, onPath, PERCHES, porch, sandy, shore, TREES, WOOD, type Den, type Flat } from './coal-forest.ts';
 import type { Life, Stage } from './life.ts';
 import { mode } from './mode.ts';
+import { Way } from './ways.ts';
 
 /** The rules of Hylonomus's life at Joggins, in cm and seconds. No graphics here. */
-export const HYLONOMUS_STAGES: Stage[] = [{ name: 'Hatchling', length: 7, food: 7 }, { name: 'Young', length: 12, food: 4 }, { name: 'Nearly grown', length: 17.5, food: 6 }, { name: 'Adult', length: 22, food: 0 }];
+export const HYLONOMUS_STAGES: Stage[] = [{ name: 'Hatchling', length: 7, food: 7 }, { name: 'Young', length: 12, food: 3 }, { name: 'Nearly grown', length: 17.5, food: 6 }, { name: 'Adult', length: 22, food: 0 }];
 export const LEAP = 0.24, /** How long it takes to fall asleep in a den. */ SLEEP = 2.2, SPRAYED = 3.4, /** How long a hunter warns before it strikes. */ WARN = 0.55;
 /** An insect of any size. Small ones sit in the litter; the large winged ones have a few perches and come back to them. */
 export interface Insect { winged: boolean; x: number; y: number; z: number; yaw: number; size: number; alarm: number; /** Seconds of flight left, and from where to where. */ fly: number; flight: number; from: [number, number, number]; to: [number, number, number]; gone: number; perch: number; sit: number; seed: number; tired: number }
@@ -60,6 +61,9 @@ export class HollowTrees {
     const { life } = this, p = this.me; if (life.adult || life.ready) return null; const inside = this.den; if (inside) { const q = porch(inside, 14); return { x: q.x, y: footing(q.x, q.z), z: q.z, label: 'Way out' }; } let best: { x: number; y: number; z: number; label: string } | null = null, d = Infinity; const take = (x: number, y: number, z: number, label: string) => { const q = seg(x, z, p.x, p.z) + (blocked(p, { x, z }) ? 70 : 0); if (q < d) { d = q; best = { x, y, z, label }; } };
     if (life.stage === 1) { for (const m of this.millipedes) if (m.gone <= 0) take(m.x, footing(m.x, m.z), m.z, 'Millipede'); } else for (const b of this.insects) if (b.gone <= 0 && b.winged === (life.stage === 2)) { const t = b.fly > 0 ? b.to : [b.x, b.y, b.z]; take(t[0], t[1], t[2], b.winged ? 'Winged insect' : 'Insect'); } return best;
   }
+  private road: Way | null = null;
+  /** The next point on the way to a place, round whatever trunk stands before it. `via` says that it is only a point on the way. */
+  route<T extends { x: number; z: number; y?: number }>(f: T): T & { via?: boolean } { if (!blocked(this.me, f)) return f; const q = (this.road ??= new Way(-14)).next(this.me, f); return q.x === f.x && q.z === f.z ? f : { ...f, x: q.x, z: q.z, ...(f.y === undefined ? {} : { y: footing(q.x, q.z) }), via: true }; }
   /** The nearest den with a narrow doorway, and the nearest way out of sight. */
   get bed(): Flat { const m = this.me, d = DENS.filter((o) => !o.taken).reduce((a, b) => (seg(a.x, a.z, m.x, m.z) < seg(b.x, b.z, m.x, m.z) ? a : b)); return this.toward(d); }
   /** The next point on the way into a den: round its wall to the front, and then straight in. */
@@ -103,7 +107,7 @@ export class HollowTrees {
   }
   protected bite(): void {
     const q = this.mouth, { life, L, me: m } = this, t = this.target; if (t?.kind === 'insect' && t.who) { const b = t.who as Insect; if (seg(b.x, b.z, q.x, q.z) < L * 0.14 + b.size * 0.4 && b.fly <= 0) { b.gone = 14; m.chew = 0.35; this.target = null; this.caught = true; this.feed(b.winged === (life.stage === 2) ? 1 : 0.34, b.winged ? 'winged' : 'insect'); } return; }
-    if (life.stage > 0) for (const b of this.millipedes) { if (b.gone > 0 || b.coil > 0) continue; if (seg(b.x, b.z, q.x, q.z) < L * 0.1 + 1.3) { this.target = null; this.caught = true; b.hurt++; if (b.hurt > 1) { b.gone = 22; m.chew = 0.8; this.feed(life.stage === 1 ? 1 : 0.5, 'millipede'); } else { b.quick = 2.6; b.yaw += this.r() < 0.5 ? 1.5 : -1.5; this.news.push('held'); } return; }
+    if (life.stage > 0) for (const b of this.millipedes) { if (b.gone > 0 || b.coil > 0) continue; if (seg(b.x, b.z, q.x, q.z) < L * 0.12 + 1.7) { this.target = null; this.caught = true; b.hurt++; if (b.hurt > 1) { b.gone = 22; m.chew = 0.8; this.feed(life.stage === 1 ? 1 : 0.5, 'millipede'); } else { b.quick = 2.6; b.yaw += this.r() < 0.5 ? 1.5 : -1.5; this.news.push('held'); } return; }
       if (this.body(b).slice(3).some((s) => seg(s.x, s.z, q.x, q.z) < L * 0.09 + 0.9) && m.leap < LEAP * 0.5) { this.target = null; this.caught = true; b.coil = 4.5; b.hurt = 0; m.sprayed = SPRAYED; m.breath = Math.min(m.breath, 0.3); this.news.push('sprayed'); return; } }
   }
   protected feed(worth: number, what: string): void { this.life.eat(worth); this.news.push('caught', what); if (this.life.ready) this.news.push('ready'); }
@@ -133,7 +137,7 @@ export class HollowTrees {
   }
   protected crawlers(dt: number): void {
     for (const m of this.millipedes) {
-      if (m.gone > 0) { if ((m.gone -= dt) <= 0) { m.gone = 0; m.hurt = 0; m.coil = m.roll = 0; Object.assign(m, this.place(this.me, 130, 420)); this.lay(m); } continue; } m.coil = Math.max(0, m.coil - dt); m.quick = Math.max(0, m.quick - dt); m.roll = damp(m.roll, m.coil > 0 ? 1 : 0, 5, dt); if (m.coil > 0 || m.roll > 0.15) continue; if (m.quick <= 0 && m.hurt > 0 && seg(m.x, m.z, this.me.x, this.me.z) > 60) m.hurt = 0;
+      if (m.gone > 0) { if ((m.gone -= dt) <= 0) { m.gone = 0; m.hurt = 0; m.coil = m.roll = 0; Object.assign(m, this.place(this.me, 130, 420)); this.lay(m); } continue; } m.coil = Math.max(0, m.coil - dt); m.quick = Math.max(0, m.quick - dt); m.roll = damp(m.roll, m.coil > 0 ? 1 : 0, 5, dt); if (m.coil > 0 || m.roll > 0.15) continue; if (m.quick <= 0 && m.hurt > 0 && seg(m.x, m.z, this.me.x, this.me.z) > 170) m.hurt = 0;
       if ((m.think -= dt) < 0) { m.think = 1 + this.r() * 2; m.way = (this.r() - 0.5) * 1.3; } const v = m.quick > 0 ? 9 : 3.4; m.yaw += (m.way + 0.5 * Math.sin(this.clock * 1.4 + m.seed)) * dt * (m.quick > 0 ? 1.6 : 1); const p = { x: m.x + Math.sin(m.yaw) * v * dt, z: m.z + Math.cos(m.yaw) * v * dt }; if (keepOut(p, 2.4, false) || height(p.x, p.z) < 1.2 || Math.hypot(p.x, p.z) > WOOD - 30 || shore(p.z) - p.x < 20) m.yaw += 2.2 * dt * (m.seed % 2 ? 1 : -1) * 2; if (height(p.x, p.z) > 0.6) { m.x = p.x; m.z = p.z; }
       // The trail keeps a point every half centimetre, with the head always in front of it.
       m.trail[0] = { x: m.x, z: m.z }; if (seg(m.trail[1].x, m.trail[1].z, m.x, m.z) >= 0.5) { m.trail.unshift({ x: m.x, z: m.z }); m.trail.length = 40; }

@@ -68,7 +68,7 @@ export class Controls {
   /** How high the rocks stand, where there are any that the lens has to rise over. */ over: ((x: number, z: number) => number) | null = null;
   /** Steps back, so many times as far, to show something far larger than the animal. */ back = 1;
   /** How far the animal may run ahead of the picture, in units of `scale`, for one that leaps many times its own length. */ leash = Infinity;
-  /** Whether something solid stands in this place, within so much room of it, for a lens that moves among stems. */ solid: ((x: number, y: number, z: number, room: number) => boolean) | null = null; private shut = 0;
+  /** Whether something solid stands in this place, within so much room of it, for a lens that moves among stems. */ solid: ((x: number, y: number, z: number, room: number) => boolean) | null = null; /** How close the lens may come, as a share of its usual distance, where something solid stays in the way. */ close = 0.74; private shut = 0;
   /** Tips the camera gently, unless the player has just moved it. */
   tilt(pitch: number, dt: number): void { if (this.idle > 1.6) this.pitch = damp(this.pitch, clamp(pitch, this.under, 1.25), 1.1, dt); }
   /** Swings the camera round until it looks this way, unless the player takes over. */
@@ -123,7 +123,7 @@ export class Controls {
   private slid = 1;
   private squeeze(at: THREE.Vector3, dt: number, ground: Ground): void {
     const { solid, look, scale: k } = this; if (!solid) { veil.part.value = 0; return; }
-    const way = at.clone().sub(look), far = way.length(), least = Math.min(1, Math.max(0.74, (7 * k) / far)), N = 28, hit = (t: number, room: number) => solid(look.x + way.x * t, look.y + way.y * t, look.z + way.z * t, room);
+    const way = at.clone().sub(look), far = way.length(), least = Math.min(1, Math.max(this.close, ((this.close < 0.7 ? 5 : 7) * k) / far)), N = 28, hit = (t: number, room: number) => solid(look.x + way.x * t, look.y + way.y * t, look.z + way.z * t, room);
     let open = 1, across = false; for (let i = 1; i <= N; i++) { const t = (i / N) * 0.97 + 0.03, d = t * far; if (d < 1.2 * k) continue; if (hit(t, 0.12 * k)) { across = true; if (t > least) { open = Math.max(least, t - (1.1 * k) / far); break; } } }
     this.shut = across ? Math.min(1, this.shut + dt) : Math.max(0, this.shut - dt * 2);
     // What only passes by is thinned out; what stays makes the lens come closer.

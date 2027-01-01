@@ -102,6 +102,7 @@ export abstract class Chapter<C extends Company = Community> {
   private second(text: string, act: () => void): void { $('stayon').textContent = text; $('stayon').hidden = false; $('stayon').onclick = act; }
 
   /** The last chapter of a grown animal, while it lasts and after. */ epilogue: Last | null = null; /** Seconds until it starts; a life that was saved fully grown gets a moment to look round. */ private wait = NaN;
+  /** In a last chapter that this life runs by itself. */ get concluding(): boolean { return false; }
   /** Where to go now, in the last chapter. */ get errand(): Mark | null { return this.life.alive && !this.life.legacy ? this.epilogue?.game.mark ?? null : null; }
   /** What the last chapter needs to know about the player. */
   protected me(): Me { const p = this.player, q = p.position; return { x: q.x, y: q.y, z: q.z, yaw: p.yaw, length: this.life.now.length, low: p.altitude < 0.4, hold: this.sea.controls.holding('KeyE', 'dig') }; }
