@@ -86,8 +86,8 @@ const AUSTRO: Crusher = {
 
 // ---- The hunters with blades for teeth -------------------------------------------------------------------------------------------------------------
 
-interface Hunter { /** Length of the skull and of all the armour, as shares of the whole. */ neck: number; shield: number; jaw: number; deep: number; wide: number; slim: number; snout?: number; /** A soft, ringed nose over the mouth. */ nose?: boolean; eye: number; eyeAt: [number, number]; open: number; back: P3; flank: P3; belly: P3; bone: P3; iris: P3; pattern: (t: number, x: number, a: number) => [P3, number]; knobs: number; upper: Fn; lower: Fn; blade: number; fin: Web['tint']; fork: number; dorsal: number; sway: number }
-function arthrodire(k: Kit, o: Hunter): Kit {
+export interface Hunter { /** How far smooth skin hides the rays of its fins. */ silky?: number; /** Its own tail instead of the borrowed one, for a fish of the open sea; `rise` is how far the body turns up into it. */ tail?: (k: Kit, f: Fish) => void; rise?: number; /** How far the snout lifts as the jaw drops. */ lift?: number; /** Where the back fin starts, and how long its root is. */ back1?: [number, number]; arm?: [number, number]; /** Length of the skull and of all the armour, as shares of the whole. */ neck: number; shield: number; jaw: number; deep: number; wide: number; slim: number; snout?: number; /** A soft, ringed nose over the mouth. */ nose?: boolean; eye: number; eyeAt: [number, number]; open: number; back: P3; flank: P3; belly: P3; bone: P3; iris: P3; pattern: (t: number, x: number, a: number) => [P3, number]; knobs: number; upper: Fn; lower: Fn; blade: number; fin: Web['tint']; fork: number; dorsal: number; sway: number }
+export function arthrodire(k: Kit, o: Hunter): Kit {
   const N = o.neck, S = o.shield, J = o.jaw, D = o.deep, W = o.wide, m = (N + S) / 2, e = o.eyeAt[0], A: Armour = {
     neck: N, knobs: o.knobs, step: 0.035, end: (x) => S + 0.062 * bump(x, 0.13) - 0.05 * bump(x - 0.45, 0.17) + 0.045 * smooth(0.72, 0.92, x),
     seams: (t, x) => { const h = t / N; return Math.max(
@@ -95,11 +95,11 @@ function arthrodire(k: Kit, o: Hunter): Kit {
       bump(x - 0.24 + 0.35 * (t - N), 0.013) * smooth(N, N + 0.01, t), bump(t - m - 0.03 * Math.sin(x * 9), 0.0032) * between(x, 0.22, 0.64), bump(x - 0.63, 0.013) * smooth(N, N + 0.01, t), bump(t - m + 0.02, 0.0032) * between(x, 0.64, 1)); },
     grooves: (t, x) => { const h = t / N; return Math.max(bump(x - 0.23 - 0.08 * Math.cos(h * 7), 0.009) * between(h, 0.45, 0.97), bump(t - N * (0.86 - 0.55 * Math.max(0, x - 0.05)), 0.0024) * between(x, 0.04, 0.24), bump(x - 0.4 - 0.05 * Math.sin(t * 30), 0.009) * between(t, N + 0.015, S - 0.05)); },
   };
-  const n = o.snout ?? 0, r = (t: number, size: number) => size * (n ? 1 - 0.0 * t : 1), f: Fish = {
+  const n = o.snout ?? 0, r = (t: number, size: number) => size * (n ? 1 - 0.0 * t : 1), f: Fish = { silky: o.silky,
     top: flow([0, r(0, D * 0.26)], ...(n ? [[n * 0.5, D * 0.2], [n, D * 0.27]] as [number, number][] : [[N * 0.12, D * 0.5]] as [number, number][]), [lerp(n, N, 0.45), D * 0.78], [N, D], [m, D * 1.06], [S + 0.03, D * 0.94], [0.62, D * 0.52 * o.slim], [0.8, D * 0.29 * o.slim], [1, 0.0035]),
     bot: flow([0, D * 0.24], ...(n ? [[n * 0.5, D * 0.12], [n, D * 0.2]] as [number, number][] : [[N * 0.12, D * 0.38]] as [number, number][]), [lerp(n, N, 0.45), D * 0.6], [N, D * 0.8], [m, D * 0.86], [S + 0.03, D * 0.74], [0.62, D * 0.42 * o.slim], [0.8, D * 0.23 * o.slim], [1, 0.0035]),
-    wide: flow([0, n ? D * 0.2 : W * 0.45], ...(n ? [[n * 0.5, D * 0.19], [n, W * 0.4]] as [number, number][] : [[N * 0.12, W * 0.62]] as [number, number][]), [lerp(n, N, 0.45), W * 0.88], [N, W], [m, W], [S, W * 0.86], [0.6, W * 0.45 * o.slim], [0.8, W * 0.2 * o.slim], [1, 0.003]), mid: flow([0, -D * 0.22], [J, -D * 0.3], [N, -D * 0.12], [S, 0], [0.8, 0.004], [0.88, 0.02], [1, 0.115]),
-    long: 0.965, blunt: n ? 0.012 : N * 0.24, jaw: J, gill: N, open: o.open, raise: 0.3, roof: 0.45, over: n || undefined, rows: 52, round: 26, edge: 0, bare: true, sway: (t) => 0.003 + o.sway * smooth(S - 0.1, 1.08, t) ** 1.45,
+    wide: flow([0, n ? D * 0.2 : W * 0.45], ...(n ? [[n * 0.5, D * 0.19], [n, W * 0.4]] as [number, number][] : [[N * 0.12, W * 0.62]] as [number, number][]), [lerp(n, N, 0.45), W * 0.88], [N, W], [m, W], [S, W * 0.86], [0.6, W * 0.45 * o.slim], [0.8, W * 0.2 * o.slim], [1, 0.003]), mid: flow([0, -D * 0.22], [J, -D * 0.3], [N, -D * 0.12], [S, 0], [0.8, 0.004], [0.88, 0.02 * (o.rise ?? 1)], [1, 0.115 * (o.rise ?? 1)]),
+    long: 0.965, blunt: n ? 0.012 : N * 0.24, jaw: J, gill: N, open: o.open, raise: o.lift ?? 0.3, roof: 0.45, over: n || undefined, rows: 52, round: 26, edge: 0, bare: true, sway: (t) => 0.003 + o.sway * smooth(S - 0.1, 1.08, t) ** 1.45,
     skin: (t, a) => { const x = Math.abs(a) * 2, b = a * taper(t), net = fbm(t * 13 + 2, b * 9 + 7, 3, 71), fine = fbm(t * 70, b * 44, 2, 74); let c = mix3(mix3(o.back, o.flank, smooth(0.16, 0.52, x + 0.32 * (net - 0.5))), o.belly, smooth(0.54, 0.8, x + 0.12 * (net - 0.5))); const [q, w] = o.pattern(t, x, b); c = mix3(c, q, w); return times(c, 0.84 + 0.32 * fine); },
     skull: paintOn(A, o.bone), carve: carveOn(A),
   };
@@ -110,13 +110,13 @@ function arthrodire(k: Kit, o: Hunter): Kit {
   blades(k, f, J * 0.74, o.upper, o.lower, o.blade);
   // No fin under the tail: a related hunter known with its outline, Amazichthys, shows none (doi.org/10.3389/fevo.2022.969158).
   k.guess(() => {
-    sail(k, f, S + 0.05, S + 0.05 + 0.15, 1, leaf(o.dorsal, 0.3, 0.32), [0.6, 1.1], 20, o.fin); fork(k, f, 0.835, o.fork, 34, o.fin);
-    fins(k, f, S - 0.075, 0.36, { long: 0.15, wide: 0.07, rays: 24, tint: o.fin, droop: 0.42, rear: 0.36, swing: 0.16 }); fins(k, f, 0.6, 0.42, { long: 0.07, wide: 0.045, rays: 13, tint: o.fin, droop: 0.6, rear: 0.45, swing: 0.12, lag: 1.4 });
+    const b = o.back1 ?? [S + 0.05, 0.15], arm = o.arm ?? [0.15, 0.07]; sail(k, f, b[0], b[0] + b[1], 1, leaf(o.dorsal, 0.3, 0.32), [0.6, 1.1], 20, o.fin); if (o.tail) o.tail(k, f); else fork(k, f, 0.835, o.fork, 34, o.fin);
+    fins(k, f, S - 0.075, 0.36, { long: arm[0], wide: arm[1], rays: 24, tint: o.fin, droop: 0.42, rear: 0.36, swing: 0.16 }); fins(k, f, 0.6, 0.42, { long: 0.07, wide: 0.045, rays: 13, tint: o.fin, droop: 0.6, rear: 0.45, swing: 0.12, lag: 1.4 });
   }); return k;
 }
 /** A fang in front and a cutting edge behind, for slicing. The lower fang (`at`) shuts behind the upper one. */
-const slicer = (fang: number, edge: number, at = 0.05): Fn => (u) => fang * bump(u - at, 0.062) - 0.004 * bump(u - at - 0.17, 0.03) + edge * (0.6 + 0.4 * Math.sin(u * 7 + 1)) * smooth(0.1, 0.24, u) * smooth(1, 0.8, u) + 0.002;
-const two = (a: P3, b: P3, edge: P3): Web['tint'] => (s, v) => mix3(mix3(a, b, smooth(0.42, 0.62, fbm(s * 5 + 1, v * 3 + 4, 2, 81) + 0.2 * v)), edge, 0.45 * smooth(0.88, 1, v));
+export const slicer = (fang: number, edge: number, at = 0.05): Fn => (u) => fang * bump(u - at, 0.062) - 0.004 * bump(u - at - 0.17, 0.03) + edge * (0.6 + 0.4 * Math.sin(u * 7 + 1)) * smooth(0.1, 0.24, u) * smooth(1, 0.8, u) + 0.002;
+export const two = (a: P3, b: P3, edge: P3): Web['tint'] => (s, v) => mix3(mix3(a, b, smooth(0.42, 0.62, fbm(s * 5 + 1, v * 3 + 4, 2, 81) + 0.2 * v)), edge, 0.45 * smooth(0.88, 1, v));
 
 /**
  * Eastmanosteus calliaspis, among the largest armoured hunters here. Known: skull and trunk armour with knobs on them, blades of bone for teeth, a neck joint that lifts the head as the jaw drops, traces of
