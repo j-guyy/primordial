@@ -6,7 +6,7 @@ import { Beast } from '../creature/redbed-beasts.ts';
 import { $ } from '../ui/hud.ts';
 import type { Body } from '../world/apart.ts';
 import type { KarooCompany } from '../world/karoo.ts';
-import { KarooRest } from '../world/karoo-rest.ts';
+import { flattest, KarooRest } from '../world/karoo-rest.ts';
 import { near } from './basin.ts';
 import { Chapter, key, touch, type Sea, type Spot } from './chapter.ts';
 import { Inostrancevia, INOSTRANCEVIA_STAGES, type Say } from './inostrancevia.ts';
@@ -28,12 +28,8 @@ export class InostranceviaLife extends Chapter<KarooCompany> {
   }
   /** Dead beside the pool, with the other hunter next to it: see `karoo-rest.ts`. */ private rest: KarooRest;
   override lie(part: number): void {
-    this.finish = -1; const G = this.game, m = G.me, T = G.trail; if (part >= 0 && !this.rest.on) { T.prey.gone = 1e9; if (G.stage === 3) Object.assign(m, this.level(m)); m.y = this.sea.terrain.height(m.x, m.z); m.speed = m.low = 0; this.player.position.set(m.x, m.y, m.z); }
+    this.finish = -1; const G = this.game, m = G.me, T = G.trail; if (part >= 0 && !this.rest.on) { T.prey.gone = 1e9; if (G.stage === 3) Object.assign(m, flattest((x, z) => this.sea.terrain.height(x, z), POOL, G.valley.level)); m.y = this.sea.terrain.height(m.x, m.z); m.speed = m.low = 0; this.player.position.set(m.x, m.y, m.z); }
     this.rest.lie(part, { x: m.x, z: m.z, yaw: m.yaw, length: this.life.length }, this.sea.community);
-  }
-  /** The flattest dry sand close to the pool, with room for two. */
-  private level(m: { x: number; z: number }): { x: number; z: number } {
-    const g = (x: number, z: number) => this.sea.terrain.height(x, z), V = this.game.valley; let best = { x: m.x, z: m.z }, least = 1e9; for (let i = 0; i < 260; i++) { const a = i * 2.4, d = 42 * Math.sqrt(i), x = POOL.x + Math.sin(a) * d, z = POOL.z + Math.cos(a) * d; let lo = 1e9, hi = -1e9; for (let k = 0; k < 17; k++) { const b = k * 1.3, e = k ? 60 + (k % 3) * 55 : 0, y = g(x + Math.sin(b) * e, z + Math.cos(b) * e); lo = Math.min(lo, y); hi = Math.max(hi, y); } if (lo < V.level + 3) continue; const bad = hi - lo + d * 0.02; if (bad < least) { least = bad; best = { x, z }; } } return best;
   }
   override leave(): void { super.leave(); this.sea.sound.plain(); }
   private get body() { return this.bodies[this.life.length < 130 ? 0 : 1]; }
