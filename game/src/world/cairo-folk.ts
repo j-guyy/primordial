@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { clamp, damp, lerp, rng, wrapAngle } from '../core/noise.ts';
-import { cairoFlock } from '../creature/cairo-fish.ts';
+import { cairoFlock, stripedFish } from '../creature/cairo-fish.ts';
 import type { Flock } from '../creature/kit.ts';
 import { BANKS, riverMid, RIVER } from '../game/cairo-map.ts';
 import { keepOut } from '../game/drowned-wood.ts';
@@ -16,9 +16,11 @@ interface One { x: number; y: number; z: number; yaw: number; speed: number; tur
 interface Band { kin: boolean; x: number; z: number; goal: Spot; rest: number; list: One[]; fright: number; on: boolean }
 /** How far off a band comes and goes: behind what the water lets one see. */ const FAR = { pool: 190, river: 330, wood: 400, way: 330 };
 export class CairoFolk {
-  readonly root = new THREE.Group(); private small: Flock; private kin: Flock; readonly bands: Band[] = []; private was = ''; private r = rng(3859); private clock = 0;
+  readonly root = new THREE.Group(); private small: Flock; private kin: Flock; readonly striped: Flock; readonly bands: Band[] = []; private was = ''; private r = rng(3859); private clock = 0;
   constructor(private ground: (x: number, z: number) => number, low: boolean) {
-    const shoal = low ? 7 : 11; for (let i = 0; i < 4; i++) this.bands.push(this.band(false, shoal)); for (let i = 0; i < 2; i++) this.bands.push(this.band(true, 3)); const D = low ? 0.45 : 1; this.small = cairoFlock('cairo-acanthodian', shoal * 4, D); this.kin = cairoFlock('groenlandaspis', 6, low ? 0.5 : 1.2); this.root.add(this.small.mesh, this.kin.mesh);
+    const shoal = low ? 7 : 11; for (let i = 0; i < 4; i++) this.bands.push(this.band(false, shoal)); for (let i = 0; i < 2; i++) this.bands.push(this.band(true, 3)); const D = low ? 0.45 : 1; this.small = cairoFlock('cairo-acanthodian', shoal * 4, D); this.kin = cairoFlock('groenlandaspis', 5, low ? 0.5 : 1.2);
+    this.striped = stripedFish(low ? 1 : 2);
+    this.root.add(this.small.mesh, this.kin.mesh, this.striped.mesh);
   }
   private band(kin: boolean, n: number): Band { return { kin, x: 0, z: 0, goal: { x: 0, z: 0 }, rest: 0, fright: 0, on: false, list: Array.from({ length: n }, () => ({ x: 0, y: 0, z: 0, yaw: 0, speed: 0, turn: 0, length: 1, beat: this.r() * 9, seed: this.r() * 6.28, here: 0 })) }; }
   /** Whether a fish may be here: in water deep enough, and where the player can see it. */
@@ -27,10 +29,12 @@ export class CairoFolk {
     for (let i = 0; i < 12; i++) { const a = me.yaw + (this.r() - 0.5) * ahead, d = lerp(near, far, this.r()), p = { x: me.x + Math.sin(a) * d, z: me.z + Math.cos(a) * d }; if (river) p.x = riverMid(p.z) + (this.r() - 0.5) * (RIVER.half * 1.2); if (this.wet(p.x, p.z, level, L) && !BANKS.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < t.r + 12)) return p; } return null;
   }
   update(dt: number, R: Groenlandaspis): void {
-    const me = R.me, where = R.way ? 'way' : R.place, river = where === 'river', far = FAR[where], on = R.ebb === null; this.root.visible = on; if (!on) return; this.clock += dt; const fresh = where !== this.was; this.was = where; this.deep = me.y; const first = fresh || Math.hypot(me.x - this.at.x, me.z - this.at.z) > 200; this.at = { x: me.x, z: me.z };
+    const me = R.me, where = R.way ? 'way' : R.place, river = where === 'river', far = FAR[where], on = R.ebb === null; // Keep the marked fish in the scene for the closing shot. The chapter poses it then.
+    this.small.mesh.visible = this.kin.mesh.visible = on;
+    if (!on) return; this.clock += dt; const fresh = where !== this.was; this.was = where; this.deep = me.y; const first = fresh || Math.hypot(me.x - this.at.x, me.z - this.at.z) > 200; this.at = { x: me.x, z: me.z };
     const hunter = R.way ? R.way.shark : where === 'wood' ? R.shark : where === 'pool' ? R.pool.hunter : R.river.nearest(me);
     const k = where === 'pool' ? 0.45 : 1; let a = 0, b = 0; for (const [n, B] of this.bands.entries()) {
-      const L = B.kin ? me.L : where === 'pool' ? 3.4 : 8, size = (i: number) => L * (B.kin ? [1.05, 0.85, 1.2][i % 3] : 0.8 + 0.4 * ((i * 0.37) % 1));
+      const L = B.kin ? me.L : where === 'pool' ? 3.4 : 8, size = (i: number) => L * (B.kin ? [1, 0.85, 1.2][i % 3] : 0.8 + 0.4 * ((i * 0.37) % 1));
       if (first || !B.on || Math.hypot(B.x - me.x, B.z - me.z) > far + 40) {
         const p = first ? this.pick(me, (60 + n * 22) * k, (130 + n * 30) * k, R.level, L, n % 4 ? 3.4 : 1.1, river) : this.pick(me, far * 0.82, far, R.level, L, 2.4, river); B.on = !!p; if (p) { B.x = p.x; B.z = p.z; B.goal = { ...p }; B.rest = 0; B.fright = 0; B.list.forEach((f, i) => { f.length = size(i); const q = this.slot(B, f, i); f.x = q.x; f.z = q.z; f.y = this.high(B, f, R.level); f.yaw = this.r() * 6.28; f.speed = 0; f.here = first ? 1 : 0; }); }
       }
@@ -44,7 +48,9 @@ export class CairoFolk {
           const dry = !this.wet(x, z, R.level, f.length * 0.6); if (!dry) { f.x = x; f.z = z; } else f.yaw += 2.4 * dt; f.y = damp(f.y, this.high(B, f, R.level), 2.5, dt); f.here = damp(f.here, dry || !this.wet(f.x, f.z, R.level, 0) ? 0 : 1, 1.6, dt); f.beat += dt * (3.4 + (f.speed / f.length) * 5);
         });
       }
-      for (const f of B.list) { const nose = B.kin && B.rest > 0 ? 0.32 : 0.03, l = B.on ? f.length * f.here : 0, flock = B.kin ? this.kin : this.small, i = B.kin ? b++ : a++; if (fresh || first) flock.moved(i); flock.set(i, f, l < 0.2 ? 0 : l, f.yaw, nose, f.beat, Math.min(1.4, 0.4 + (f.speed / f.length) * 0.35), 0, f.turn * 0.22, f.turn * 0.08); }
+      for (const f of B.list) { const nose = B.kin && B.rest > 0 ? 0.32 : 0.03, l = B.on ? f.length * f.here : 0, slot = B.kin ? b++ : -1;
+        const flock = slot < 0 ? this.small : slot === 0 ? this.striped : this.kin;
+        const i = slot < 0 ? a++ : Math.max(0, slot - 1); if (fresh || first) flock.moved(i); flock.set(i, f, l < 0.2 ? 0 : l, f.yaw, nose, f.beat, Math.min(1.4, 0.4 + (f.speed / f.length) * 0.35), 0, f.turn * 0.22, f.turn * 0.08); }
     }
   }
   private at: Spot = { x: 1e9, z: 0 }; /** How deep the player swims: shoals keep near that, so that they are in view. */ private deep = 0;

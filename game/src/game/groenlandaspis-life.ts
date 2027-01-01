@@ -126,9 +126,15 @@ export class GroenlandaspisLife extends Chapter<CairoCompany> {
   /** A ring round what to do next: the branch over it, or the next place in the river. */
   /** The last look back: the water is gone from the wood, and one of its kind lies between the roots. */
   override lie(part: number): void {
-    const { rules: R, sea } = this, m = R.me; if (part < 0) { this.rest = null; R.ebb = null; R.way = null; R.settle(); R.shark.forget(); this.placed(); return; }
-    if (!this.rest) { this.rest = { ...LAST, yaw: 2.3 }; this.closeCard(); this.ring.hide(); TIDE.murk.value = 1; R.way = null; sea.terrain.follow(LAST.x, LAST.z); sea.community.rules = R; } const q = this.rest, g = bed(q.x, q.z), t = clamp(part / 0.72), L = this.life.length; R.ebb = g + lerp(26, -7, t * t * (3 - 2 * t)); Object.assign(m, { x: q.x, z: q.z, y: g + L * 0.12, yaw: q.yaw, speed: 0, turn: 0 }); this.beat += 0.16 * (1 - part);
-    this.player.position.set(m.x, m.y, m.z); this.player.yaw = m.yaw; const tip = clamp((g + L * 0.34 - R.level) / (L * 0.34)); this.body.exact.add(0); this.body.set(0, { x: m.x, y: lerp(g + L * 0.16, g + L * 0.075, tip), z: m.z }, L, m.yaw + 0.05 * Math.sin(this.beat * 2) * (1 - part), 0, this.beat, lerp(0.7, 0, clamp(part * 1.25)), 0.25 + 0.25 * Math.sin(this.beat * 1.4) * (1 - part), 0, 0.95 * tip);
+    const { rules: R, sea } = this, m = R.me; if (part < 0) {
+      this.body.mesh.visible = true; sea.community.striped.exact.delete(0); sea.community.striped.moved(0);
+      this.rest = null; R.ebb = null; R.way = null; R.settle(); R.shark.forget(); this.placed(); return; }
+    if (!this.rest) {
+      this.body.mesh.visible = false; sea.community.striped.exact.add(0);
+      this.rest = { ...LAST, yaw: 2.3 }; this.closeCard(); this.ring.hide(); TIDE.murk.value = 1; R.way = null; sea.terrain.follow(LAST.x, LAST.z); sea.community.rules = R; } const q = this.rest, g = bed(q.x, q.z), t = clamp(part / 0.72), L = this.life.length; R.ebb = g + lerp(26, -7, t * t * (3 - 2 * t)); Object.assign(m, { x: q.x, z: q.z, y: g + L * 0.12, yaw: q.yaw, speed: 0, turn: 0 });
+    // Integrate the slowing tail beat over film time, independent of frame rate.
+    const pulse = 32 * part * (2 - part);
+    this.player.position.set(m.x, m.y, m.z); this.player.yaw = m.yaw; const tip = clamp((g + L * 0.34 - R.level) / (L * 0.34)); sea.community.striped.set(0, { x: m.x, y: lerp(g + L * 0.16, g + L * 0.075, tip), z: m.z }, L, m.yaw + 0.05 * Math.sin(pulse * 2) * (1 - part), 0, pulse, lerp(0.7, 0, clamp(part * 1.25)), 0.25 + 0.25 * Math.sin(pulse * 1.4) * (1 - part), 0, 0.95 * tip);
   }
   frame(camera: THREE.PerspectiveCamera, part: number): void { const q = this.rest; if (!q) return; const y = bed(q.x, q.z), a = lerp(3.3, 4, part), wide = Math.max(1, 1.25 / camera.aspect), d = lerp(150, 66, clamp(part * 1.15)) * wide; camera.position.set(q.x + Math.sin(a) * d, y + lerp(74, 30, clamp(part * 1.15)) * wide, q.z + Math.cos(a) * d); camera.lookAt(q.x, y + lerp(18, 4, part), q.z); camera.updateMatrixWorld(); }
   private marks(on: boolean): void {
