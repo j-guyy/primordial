@@ -86,6 +86,7 @@ const FALLS: Record<string, string> = {
 };
 /** Where the same bar means different things. */
 const OWN: Record<string, string> = {
+  'dimetrodon Coming out': 'It pulls itself back in. Let go, then pull again.', 'dimetrodon Scent': 'You are losing the scent. Go back to the tracks.', 'dimetrodon Its strength': 'Your bites are working. Follow it.', 'dimetrodon Sail': 'Turn your side to it and keep still.', 'dimetrodon Footing': 'Too deep: the flood lifts you. Step back.',
   'ichthyostega Skin': 'Your skin is drying out. Get into water.', 'eusthenodon Strength': 'Out of the water you weaken. Wriggle back in.', 'acanthostega Air': 'Little oxygen down here. Go up for a breath.', 'acanthostega Grip': 'Your hands tire. Let go when it is calm.',
   'rhyniella Leap': 'Wait: you can leap again when this is full.', 'crussolum Water': 'The open ground dries you out. Find dark, wet ground.',
   'ampyx Oxygen': 'Black mud has no oxygen. Get out of it.', Oxygen: 'No oxygen here. Rise into clear water.', 'eurypterus Strength': 'The salt wears you out. Go down into the deep.', 'entelognathus Strength': 'Each hit takes some. Eat to get over it.',

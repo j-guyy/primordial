@@ -71,6 +71,15 @@ export class Sound {
   /** Wind on the mountain, for the rock scene, where the sea is silent. */
   wind(level: number): void { this.rock = level > 0; if (!this.ctx) return; const t = this.ctx.currentTime; this.air.gain.gain.setTargetAtTime(level * 0.5, t, 0.8); this.bed.gain.gain.setTargetAtTime(level > 0 ? 0 : 0.8, t, 0.8); }
 
+  private open: { wind: number; dry: number } | null = null; private gust = 0; private wing = 6;
+  /** An open plain in place of the sea: `wind` is how hard it blows and `dry` how much the mud cracks, each 0 to 1. Without a word, the sea again. */
+  plain(wind?: number, dry = 0): void { const was = this.open; this.open = wind === undefined ? null : { wind, dry }; if (!this.ctx || (!was && !this.open)) return; const t = this.ctx.currentTime; if (!this.open) { this.air.gain.gain.setTargetAtTime(0, t, 0.8); this.bed.gain.gain.setTargetAtTime(0.8, t, 0.8); } else if (!was) this.bed.gain.gain.setTargetAtTime(0.16, t, 0.8); }
+  /** Wings of an insect going by. None is heard to sing: no insect is known to have done so this early. */
+  private whirr(level: number): void {
+    const c = this.ctx!, t = c.currentTime, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), beat = c.createOscillator(), deep = c.createGain(), v = c.createGain(), p = c.createStereoPanner(), from = Math.random() < 0.5 ? -1 : 1, long = 0.7 + Math.random() * 0.9; n.buffer = this.grit; n.loop = true; f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 900; f.Q.value = 1.4; beat.frequency.setValueAtTime(34 + Math.random() * 12, t); beat.type = 'triangle'; deep.gain.value = 0.5; v.gain.value = 0.5; beat.connect(deep).connect(v.gain);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(level, t + long * 0.45); g.gain.linearRampToValueAtTime(0.0001, t + long); p.pan.setValueAtTime(from * 0.9, t); p.pan.linearRampToValueAtTime(-from * 0.9, t + long); n.connect(f).connect(v).connect(g).connect(p).connect(this.master); n.start(t, Math.random() * 5); beat.start(t); n.stop(t + long + 0.05); beat.stop(t + long + 0.05);
+  }
+
   /** Slow, open chords with long rests: a hint of music that never tells you what to feel. */
   private play(size: number): void {
     const c = this.ctx!, t = c.currentTime, root = this.rock ? 110 : 82.4 * (size > 1.6 ? 0.75 : 1), steps = this.rock ? [1, 1.5, 2, 2.5, 3] : [1, 1.5, 1.782, 2.25, 2.67];
@@ -83,6 +92,10 @@ export class Sound {
     if (t > this.next) this.play(s.size); if (this.rock) return;
     this.dig.gain.gain.setTargetAtTime(s.digging * 0.8, t, 0.08); this.bed.filter.frequency.setTargetAtTime(210 + s.swimming * 200, t, 0.3);
     this.rush.gain.gain.setTargetAtTime(s.swimming * 0.55, t, 0.15); this.rush.filter.frequency.setTargetAtTime((300 + s.swimming * 500) / Math.sqrt(Math.max(0.5, s.size)), t, 0.2);
+    if (this.open) { // gusts that come and go, mud that cracks as it dries, and wings
+      const { wind, dry } = this.open; this.gust += dt; const k = 0.5 + 0.3 * Math.sin(this.gust * 0.31) + 0.2 * Math.sin(this.gust * 0.83 + 1); this.air.gain.gain.setTargetAtTime(wind * k * 0.5, t, 0.5); this.air.filter.frequency.setTargetAtTime(380 + 420 * k, t, 0.6);
+      if ((this.wing -= dt) < 0) { this.wing = 7 + Math.random() * 16; this.whirr(0.5); } if ((this.crackle -= dt) < 0) { this.crackle = 1.5 + Math.random() * (3 + 9 * (1 - dry)); const side = Math.random() * 2 - 1, n = 1 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) setTimeout(() => this.step(dry * (0.15 + Math.random() * 0.3), 1.9 + Math.random() * 0.8, side), i * (30 + Math.random() * 90)); }
+    }
     // Small lives going on out of sight.
     if ((this.crackle -= dt) < 0) { this.crackle = 0.6 + Math.random() * 4; const side = Math.random() * 2 - 1, k = 0.05 + Math.random() * 0.12, n = 1 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) setTimeout(() => this.step(k, 1.4 + Math.random(), side), i * (45 + Math.random() * 40)); }
     // A pulse that quickens as a hunter closes in.

@@ -10,7 +10,7 @@ import { EYE, line } from './greenland-limbed.ts';
  */
 const TAU = Math.PI * 2, mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const end = (t: number) => Math.sqrt(clamp((1 - t) / 0.14));
-export type FishKind = 'eusthenodon' | 'holoptychius' | 'oervigia' | 'remigolepis';
+export type FishKind = 'eusthenodon' | 'holoptychius' | 'oervigia' | 'remigolepis' | 'orthacanthus';
 /** An upright fin with its foot between two places along z. `up` 1 is on the back. */
 interface Sail { up: 1 | -1; from: number; to: number; high: number; lean: number }
 /** A pair of fins with a fleshy stem: where it leaves the body, which way it points and how long and wide it is. */
@@ -18,7 +18,7 @@ interface Oar { z: number; low: number; out: P3; stem: number; long: number; wid
 interface Plan {
   head: number; wide(z: number): number; up(z: number): number; down(z: number): number; mid(z: number): number; box?(z: number): number;
   eye: { z: number; high: number; r: number; flat?: number }; jaw?: { at: number; lip: number; teeth: number; long: number; fang: number; gape: number }; sails: Sail[]; oars: Oar[]; tail: { from: number; top(t: number): number; low(t: number): number; lean: number };
-  scales: number; bend: number; armour?: { end: number; arm: number }; skin: { back: P3; side: P3; belly: P3; dark: P3; fin: P3; spots: number };
+  scales: number; bend: number; armour?: { end: number; arm: number }; /** A shark: slits over its gills, no scales, and a spine on the back of its head. */ shark?: { spine: number }; skin: { back: P3; side: P3; belly: P3; dark: P3; fin: P3; spots: number };
 }
 const PLAN: Record<FishKind, Plan> = {
   // A long fish that waits and strikes: its fins sit far back, so that one beat throws it forwards.
@@ -53,6 +53,14 @@ const PLAN: Record<FishKind, Plan> = {
     eye: { z: 0.415, high: 0.9, r: 0.0115, flat: 1 }, sails: [], oars: [], tail: { from: -0.3, top: (t) => 0.022 * smooth(0, 0.3, t) * (1 - 0.6 * smooth(0.7, 1, t)) * end(t), low: (t) => 0.1 * smooth(0, 0.4, t) * (1 - 0.82 * smooth(0.45, 1, t)) * end(t), lean: 0.7 }, scales: 0, bend: 1.25, armour: { end: -0.035, arm: 0.2 },
     skin: { back: [0.2, 0.13, 0.075], side: [0.42, 0.29, 0.16], belly: [0.7, 0.58, 0.4], dark: [0.07, 0.045, 0.03], fin: [0.36, 0.22, 0.12], spots: 0.5 },
   },
+  // A river shark of Texas, long after the others: a fin all along its back, a pointed tail, and a barbed spine behind its head.
+  orthacanthus: {
+    head: 0.33, wide: line([-0.5, 0.002], [-0.4, 0.007], [-0.25, 0.018], [-0.05, 0.036], [0.12, 0.048], [0.26, 0.052], [0.35, 0.055], [0.42, 0.051], [0.465, 0.04], [0.489, 0.025], [0.5, 0.008]), up: line([-0.5, 0.003], [-0.4, 0.01], [-0.25, 0.027], [-0.05, 0.047], [0.15, 0.056], [0.3, 0.049], [0.4, 0.037], [0.46, 0.026], [0.49, 0.014], [0.5, 0.005]), down: line([-0.5, 0.003], [-0.4, 0.01], [-0.25, 0.025], [-0.05, 0.045], [0.15, 0.053], [0.3, 0.046], [0.42, 0.034], [0.475, 0.023], [0.491, 0.013], [0.5, 0.005]), mid: line([-0.5, 0.012], [-0.3, 0.002], [0.2, 0], [0.5, -0.008]), box: line([-0.1, 2], [0.3, 2.2], [0.42, 2.5], [0.5, 2.4]),
+    eye: { z: 0.437, high: 0.5, r: 0.0075 }, jaw: { at: 0.372, lip: 0.34, teeth: 15, long: 0.0055, fang: 0.0085, gape: 0.55 }, sails: [{ up: 1, from: 0.27, to: -0.37, high: 0.05, lean: 0.55 }, { up: -1, from: -0.13, to: -0.175, high: 0.05, lean: 1 }, { up: -1, from: -0.2, to: -0.24, high: 0.044, lean: 1 }],
+    oars: [{ z: 0.285, low: 0.62, out: [0.72, -0.34, -0.6], stem: 0.085, long: 0.135, wide: 0.033 }, { z: -0.03, low: 0.8, out: [0.5, -0.5, -0.7], stem: 0.05, long: 0.085, wide: 0.024 }],
+    tail: { from: -0.385, top: (t) => 0.024 * smooth(0, 0.3, t) * end(t), low: (t) => 0.021 * smooth(0, 0.35, t) * end(t), lean: 0.7 }, scales: 0, bend: 1.3, shark: { spine: 0.13 },
+    skin: { back: [0.13, 0.11, 0.07], side: [0.33, 0.27, 0.16], belly: [0.72, 0.64, 0.47], dark: [0.05, 0.042, 0.03], fin: [0.24, 0.18, 0.1], spots: 0.55 },
+  },
 };
 const CHAIN = [0.12, 0.01, -0.09, -0.18, -0.265, -0.34, -0.41, -0.465];
 export class FishHide extends Hide {
@@ -64,10 +72,11 @@ export class FishHide extends Hide {
     const a0 = Math.asin(clamp(E.high)), eye = (q: number): P3 => [q * P.wide(E.z) * Math.cos(a0) * (E.flat ? 0.5 : 0.93), P.mid(E.z) + P.up(E.z) * E.high * (E.flat ? 1.04 : 0.93), E.z];
     const body = new Solid().add(trunk, along); both((q) => { const [x, y, z] = eye(q); body.add(egg([x * 0.97, y - E.r * 0.2, z], [E.r * 1.35, E.r * 1.25, E.r * 1.6]), along, 0.016); body.carve(egg([x + q * E.r * (E.flat ? 0.1 : 0.45), y + E.r * (E.flat ? 0.6 : 0.25), z], [E.r * 1.02, E.r * 1.02, E.r * 1.06]), 0.003); if (!A) body.carve(egg([q * P.wide(0.474) * 0.8, P.mid(0.474) + P.up(0.474) * 0.42, 0.474], [0.0026, 0.0026, 0.0034]), 0.003); });
     // A cover of bone over the gills, with a fold behind it.
-    const lid = (x: number, y: number, z: number) => z - (P.head - 0.02 - 6 * (y - P.mid(P.head) + 0.012) ** 2); if (!A) body.carve((x, y, z) => Math.max(Math.abs(lid(x, y, z)) - 0.0018, -(trunk(x, y, z) + 0.006), y - P.mid(z) - P.up(z) * 0.55), 0.007);
+    const lid = (x: number, y: number, z: number) => z - (P.head - 0.02 - 6 * (y - P.mid(P.head) + 0.012) ** 2); if (P.shark) for (let i = 0; i < 5; i++) body.carve((x, y, z) => Math.max(Math.abs(z - P.head + 0.006 + i * 0.0125 + 2.2 * (y - P.mid(z)) ** 2) - 0.0014, -(trunk(x, y, z) + 0.0055), Math.abs(y - P.mid(z) + 0.006) - P.down(z) * (0.6 - 0.05 * i)), 0.004);
+    else if (!A) body.carve((x, y, z) => Math.max(Math.abs(lid(x, y, z)) - 0.0018, -(trunk(x, y, z) + 0.006), y - P.mid(z) - P.up(z) * 0.55), 0.007);
     // Plates of the armour meet in fine seams, and the shield ends in an open rim round the tail.
     const plates = (x: number, y: number, z: number) => { const ax = Math.abs(x), up = (y - P.mid(z)) / (y > P.mid(z) ? P.up(z) : P.down(z)), g = (d: number, w = 0.0016) => Math.exp(-((d / w) ** 2)), h = (z - P.head) / (0.5 - P.head), roof = P.wide(z) * 0.62; return Math.max(up > 0 ? Math.max(g(ax) * smooth(0.75, 0.6, h), g(ax - roof) * smooth(0.85, 0.7, h), ax < roof ? Math.max(g(h * 0.2 - 0.075 - ax * 0.25), g(h * 0.2 - 0.022)) : 0) : 0, up < 0.62 && up > -0.45 ? g((h - 0.27 - 0.5 * (up - 0.1) ** 2) * 0.2) : 0, up < -0.5 ? Math.max(g(ax), g(ax - P.wide(z) * 0.42)) * smooth(0.95, 0.8, h) : 0); };
-    const seams = (x: number, y: number, z: number) => { if (!A) return z > P.head - 0.03 ? plates(x, y, z) : 0; const ax = Math.abs(x), up = (y - P.mid(z)) / P.up(z), g = (d: number, w = 0.0022) => Math.exp(-((d / w) ** 2)); return Math.max(g(z - 0.325 - ax * 0.25), z < 0.325 && up > 0 ? Math.max(g(ax - 0.04 - 0.02 * Math.sin((z - 0.02) * 12)) * (z > A.end ? 1 : 0), ax < 0.045 ? g(z - 0.13 - ax * 0.6) : g(z - 0.16 + (ax - 0.045) * 0.8)) : 0, up < 0.12 ? g(y - P.mid(z) + 0.012) : 0, z > 0.325 && up > 0 ? Math.max(g(Math.hypot(ax / 1.9, z - 0.408) - 0.021, 0.0018), g(ax - 0.018) * smooth(0.396, 0.385, z), g(ax - 0.062) * 0.7) : 0); };
+    const seams = (x: number, y: number, z: number) => { if (P.shark) return 0; if (!A) return z > P.head - 0.03 ? plates(x, y, z) : 0; const ax = Math.abs(x), up = (y - P.mid(z)) / P.up(z), g = (d: number, w = 0.0022) => Math.exp(-((d / w) ** 2)); return Math.max(g(z - 0.325 - ax * 0.25), z < 0.325 && up > 0 ? Math.max(g(ax - 0.04 - 0.02 * Math.sin((z - 0.02) * 12)) * (z > A.end ? 1 : 0), ax < 0.045 ? g(z - 0.13 - ax * 0.6) : g(z - 0.16 + (ax - 0.045) * 0.8)) : 0, up < 0.12 ? g(y - P.mid(z) + 0.012) : 0, z > 0.325 && up > 0 ? Math.max(g(Math.hypot(ax / 1.9, z - 0.408) - 0.021, 0.0018), g(ax - 0.018) * smooth(0.396, 0.385, z), g(ax - 0.062) * 0.7) : 0); };
     if (A) both((q) => body.carve(rod([0, P.mid(0.488) - 0.016, 0.491], [q * 0.03, P.mid(0.488) - 0.02, 0.474], 0.0028, 0.0022), 0.004)); // a small mouth, low on the snout
     if (A) { const inner: Solid['at'] = (x, y, z) => { const c = clamp(z, -0.5, 0.5); return trunk(x / 0.86, P.mid(c) + (y - P.mid(c)) / 0.86, z); }; body.lumps[0].d = (x, y, z) => { const t = smooth(A.end + 0.006, A.end - 0.004, z); return lerp(trunk(x, y, z) + 0.0011 * seams(x, y, z), inner(x, y, z), t); }; }
     const lip = (z: number) => P.mid(z) - P.down(z) * (J ? lerp(J.lip * 1.6, J.lip * 0.4, smooth(J.at, 0.48, z)) : 0.3), hinge = J ? this.bone('jaw', this.id('head'), [0, lip(J.at), J.at]) : 0;
@@ -82,7 +91,7 @@ export class FishHide extends Hide {
       const spot = smooth(0.35, 0.75, Math.sin(z * 71 + 2.2 * Math.sin(y * 60)) * Math.sin(y * 74 + 1.7 * Math.sin(z * 43)) + 0.25 * Math.sin(z * 23)) * C.spots; let c = mix3(mix3(C.belly, C.side, smooth(-0.85, -0.2, up + wave)), C.back, smooth(-0.05, 0.75, up + wave)); c = mix3(c, C.dark, 0.72 * spot * smooth(-0.35, 0.15, up)); c = mix3(c, mix3(C.side, C.back, 0.4), 0.7 * fin);
       if (!A) { const lat = Math.exp(-(((y - P.mid(z) - P.up(z) * 0.08) / 0.0022) ** 2)) * (1 - isHead) * (1 - fin); c = mix3(c, C.dark, 0.4 * lat); }
       c = mix3(c, C.dark, isHead * 0.75 * seams(x, y, z)); const inside = J && z > J.at - 0.01 ? smooth(-0.0022, -0.005, trunk(x, y, z)) * (Math.hypot(Math.abs(x) - Math.abs(eye(1)[0]), y - eye(1)[1], z - E.z) > E.r * 1.7 ? 1 : 0) : 0; c = mix3(c, mix3([0.5, 0.25, 0.2], [0.2, 0.085, 0.07], smooth(0.46, J?.at ?? 0, z)), inside);
-      return { color: c, thin: 0.05 + 0.12 * fin, scales: A ? 0 : (1 - isHead) * (1 - 0.35 * fin), bone: inside > 0.3 ? -inside : isHead * (A ? 1 : 0.95) };
+      return { color: c, thin: 0.05 + 0.12 * fin, scales: A || P.shark ? 0 : (1 - isHead) * (1 - 0.35 * fin), bone: inside > 0.3 ? -inside : P.shark ? 0 : isHead * (A ? 1 : 0.95) };
     };
     const cell = 0.0044 / Math.sqrt(detail), fine = 0.0032 / Math.sqrt(detail), lo: P3 = [-0.24, -0.22, -0.506], hi: P3 = [0.24, 0.17, 0.506];
     if (J) {
@@ -97,6 +106,8 @@ export class FishHide extends Hide {
       if (J && !tiny) for (let i = 0; i < J.teeth; i++) { const t = (i + 0.5) / J.teeth, zz = J.at + 0.022 + (0.488 - J.at - 0.024) * t, xx = P.wide(zz) * 0.88, big = i === J.teeth - 2 || i === J.teeth - 6 ? 1 : 0, long = J.long * (0.7 + 0.4 * Math.abs(Math.sin(i * 2.4))), f = big ? J.fang : long; this.tooth([q * xx * (big ? 0.84 : 1), lip(zz) + 0.0014, zz], [q * xx * (big ? 0.84 : 0.98), lip(zz) - f, zz - f * 0.22], big ? 0.0029 : 0.0014, 0); this.tooth([q * xx * (big ? 0.76 : 0.92), lip(zz + 0.004) - 0.0014, zz + 0.004], [q * xx * (big ? 0.76 : 0.92), lip(zz) + f * 0.85, zz], big ? 0.0027 : 0.0013, hinge); }
     });
     if (kind === 'holoptychius' && !tiny) both((q) => { for (let i = 0; i < 4; i++) { const zz = 0.478 - i * 0.005; this.tooth([q * 0.008, lip(zz) - 0.002, zz], [q * 0.0075, lip(zz) + 0.0125 - i * 0.002, zz - 0.004], 0.0021, hinge); } });
+    if (P.shark) { const long = P.shark.spine, z0 = P.head + 0.035, y0 = P.mid(z0) + P.up(z0) * 0.9, at = (u: number): P3 => [0, y0 + long * 0.42 * u, z0 - long * 0.9 * u]; this.sheet(14, 8, (u, v) => { const a = v * TAU, r = 0.0042 * (1 - u) ** 0.6, [x, y, zz] = at(u); return [x + Math.cos(a) * r, y + Math.sin(a) * r, zz]; }, (u) => ({ color: mix3([0.5, 0.42, 0.28], [0.74, 0.66, 0.48], u) }), 0);
+      if (!tiny) for (let i = 0; i < 9; i++) both((q) => { const p = at(0.42 + i * 0.06), r = 0.0042 * (0.58 - i * 0.06) ** 0.6; this.tooth([q * r * 0.7, p[1] - r * 0.4, p[2]], [q * (r + 0.0035), p[1] - r * 1.1, p[2] + 0.006], 0.0011, 0); }); }
     // A thick, scaled foot under every upright fin.
     for (const s of P.sails) this.sheet(26, 7, (u, v) => { const z = lerp(s.from, s.to, u), h = s.high * Math.sqrt(clamp(u / 0.3) * (2 - clamp(u / 0.3))) ** 0.7 * Math.pow(clamp(1 - u), s.from - s.to > 0.15 ? 0.5 : 0.42) * 1.08 * v, foot = P.mid(z) + s.up * (s.up > 0 ? P.up(z) : P.down(z)) * 0.88; return [0, foot + s.up * h, z - h * s.lean]; }, (u, v) => web(u, v, 34 * (s.from - s.to) / 0.09), along);
     // Fins with a stem: rays fan out all round it, longer behind.
