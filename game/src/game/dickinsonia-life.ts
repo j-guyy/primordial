@@ -25,7 +25,8 @@ export class DickinsoniaLife extends Chapter<MatCompany> {
     super(sea); const low = sea.texture <= 512; this.shade = Object.assign(document.createElement('div'), { className: 'parched' }); document.body.append(this.shade); this.life = new Life(saved, DICKINSONIA_STAGES); this.rules = new Quilted(this.life); this.body = new Quilts(1, low ? 60 : 96, low ? 18 : 28, sea.texture); this.root.add(this.body.mesh, ...this.lines.map((l) => l.mesh)); this.begin(true);
   }
   /** In the last chapter, until the storm lets go of it. */ private get flying(): Glide | null { const G = this.rules.glide; return G && (G.phase === 'lift' || G.phase === 'fly') ? G : null; }
-  get view() { return { position: this.player.position, yaw: this.player.yaw, scale: 1.35 * (this.life.length / 8) ** 0.85, steps: 0, weight: 0, digging: 0, swimming: 0, foot: 0.3 }; }
+  /** In the last flight the eye comes closer. */ private near = 1;
+  get view() { return { position: this.player.position, yaw: this.player.yaw, scale: 1.35 * (this.life.length / 8) ** 0.85 * this.near, steps: 0, weight: 0, digging: 0, swimming: 0, foot: 0.3 }; }
   get dangers() { return []; } *outlines(): Generator<Body> { /* the rules keep everybody apart */ }
   override leave(): void { super.leave(); this.dim = false; this.shade.classList.remove('show'); this.shade.remove(); this.sea.controls.led = this.sea.controls.bushy = false; }
 
@@ -46,7 +47,7 @@ export class DickinsoniaLife extends Chapter<MatCompany> {
     const { rules: R, sea, player: p, life } = this, { controls } = sea, reading = document.body.classList.contains('card'), playing = controls.enabled && !reading && !this.dim, i = controls.read(), m = R.me, G = this.flying, deep = life.length < 15 && thicketsBy(m.x, m.z).some((t) => Math.hypot(t.x - m.x, t.z - m.z) < t.r + 9); sea.community.rules = R;
     if (!(reading && life.alive) && !this.dim) R.update(dt, playing ? { x: i.x, z: i.z, run: controls.dash, hold: i.dig, feed: controls.holding('Space', 'swim') } : { x: 0, z: 0, run: false, hold: false, feed: false }, playing && !sea.calm);
     const e = 1 - Math.exp(-20 * dt), g = sea.terrain.height(m.x, m.z); p.position.x += (m.x - p.position.x) * e; p.position.z += (m.z - p.position.z) * e; p.position.y = damp(p.position.y, g + life.length * 0.05 + (G ? G.y : 0), 8, dt); p.yaw = m.yaw; p.altitude = 0; if (G && playing) { controls.yaw = damp(controls.yaw, this.heading, 3, dt); controls.pitch = damp(controls.pitch, 0.3, 2, dt); } else if (playing && life.alive) controls.tilt(deep ? 1.05 : 0.62, dt);
-    controls.bushy = deep;
+    controls.bushy = deep; this.near = damp(this.near, R.glide && R.glide.phase !== 'row' && R.glide.phase !== 'over' ? 0.76 : 1, 1.2, dt);
     if (R.glide) { for (const n of R.glide.news.splice(0)) this.ride(n); if (R.glide.gone) { R.glide.gone = false; this.dark(() => this.begin(), 0.5); } } for (const n of R.news.splice(0)) this.tell(n);
     // The warning arc shows where the water comes from.
     const S = R.sky, near = S.mode === 'warn' ? 0.3 + 0.35 * clamp(1 - S.t / 4) : S.mode === 'blow' ? (R.lee() || (i.dig && R.facing > 0.55) ? 0.35 : 0.75) : 0; this.compass(S.way + Math.PI, playing && life.alive && !R.glide ? near : 0); if (!R.glide && life.adult && !life.legacy && playing && (this.offer -= dt) <= 0) this.over(); this.draw(dt, playing); this.show(dt, playing, i.dig);
