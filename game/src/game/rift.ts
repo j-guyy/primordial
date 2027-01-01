@@ -19,12 +19,12 @@ export function rift(x: number, z: number): number {
 
 export type Wood = 'glossopteris' | 'conifer' | 'young';
 /** A tree that can be climbed. Its stem is straight and leans a little: `ax` and `az` are how far it goes sideways for each unit up. */
-export interface Tree { i: number; x: number; z: number; foot: number; tall: number; ax: number; az: number; yaw: number; kind: Wood }
+export interface Tree { i: number; x: number; z: number; foot: number; tall: number; ax: number; az: number; yaw: number; kind: Wood; /** In the storm: how far it has come down, in radians, and which way. Nothing else leans like that. */ fall?: number; way?: number }
 /** Half the width of the stem, as a share of the height of the tree, by the share of the way up. The pictures use the same numbers. */
 export const girth = (t: number): number => 0.0175 * (1 - 0.78 * clamp(t)) + 0.009 * Math.exp(-Math.max(0, t) * 34);
 export const thick = (t: Tree, h: number): number => t.tall * girth(h / t.tall);
 /** The middle of the stem at a height above its foot. */
-export const stem = (t: Tree, h: number): { x: number; y: number; z: number } => ({ x: t.x + t.ax * h, y: t.foot + h, z: t.z + t.az * h });
+export const stem = (t: Tree, h: number): { x: number; y: number; z: number } => { if (!t.fall) return { x: t.x + t.ax * h, y: t.foot + h, z: t.z + t.az * h }; const s = Math.sin(t.fall) * h, c = Math.cos(t.fall) * h; return { x: t.x + t.ax * c + Math.sin(t.way!) * s, y: t.foot + c, z: t.z + t.az * c + Math.cos(t.way!) * s }; };
 /** How high the stem can be climbed: above that there are only twigs. */ export const TOP = 0.84;
 /** Where the smallest ones live: a thicket of young trees close to the water. */ export const NURSERY = { x: -1500, z: -820, r: 640 };
 /** The bounds of the woods that can be reached. */ export const LAND = { west: -4200, east: 7600, deep: 3500 };
