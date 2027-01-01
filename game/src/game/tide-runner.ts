@@ -13,17 +13,17 @@ export type BugKind = 'stuck' | 'dance' | 'drink' | 'bark';
 export interface Bug { kind: BugKind; x: number; y: number; z: number; yaw: number; size: number; gone: number; /** Seconds in the air, out of reach. */ up: number; seed: number; /** What it dances over, drinks at or sits on. */ home: number; /** How near it is to getting away. */ alarm: number; sit: number; /** Where on the trunk. */ turn: number; tired: number }
 /** What a snap can go for. */ export interface Target { x: number; y: number; z: number; size: number }
 export type Mood = 'roam' | 'stalk' | 'aim' | 'strike' | 'rest' | 'bogged';
-export interface Beast { kind: 'haptodus' | 'ophiacodon'; x: number; z: number; yaw: number; length: number; speed: number; mood: Mood; timer: number; off: number; goal: Flat; prey: 'me' | 'kin' | null; who: Kin | null; jaw: number; mark: Flat; lost: number; fed: number; sunk: number; /** Its head: 1 is down at its food, -1 up and looking round. */ head?: number }
+export interface Beast { kind: 'haptodus' | 'ophiacodon'; x: number; z: number; yaw: number; length: number; speed: number; mood: Mood; timer: number; off: number; goal: Flat; prey: 'me' | 'kin' | null; who: Kin | null; jaw: number; mark: Flat; lost: number; fed: number; sunk: number; /** Its head: 1 is down at its food, -1 up and looking round. */ head?: number; /** How far somebody's raised sail has worn it down. */ nerve?: number; /** How often it has struck in vain. */ tries?: number }
 /** Another Petrolacosaurus with a life of its own. It knows when the water comes. */
 export interface Kin { x: number; z: number; yaw: number; speed: number; length: number; goal: Flat; rest: number; fear: number; home: boolean; gone: number; snap: number; sunk: number }
 /** A footprint, until the tide takes it. */ export interface Print { x: number; z: number; yaw: number; size: number; deep: number; t: number }
-export interface Order { x: number; z: number; run: boolean; creep: boolean; snap: boolean }
+export interface Order { x: number; z: number; run: boolean; creep: boolean; snap: boolean; /** Turns its side to somebody. */ show?: boolean }
 const seg = (a: number, b: number, x: number, z: number): number => Math.hypot(a - x, b - z), face = (a: Flat, b: Flat): number => Math.atan2(b.x - a.x, b.z - a.z);
 const PRINTS = 900, /** Every place where swarms dance. Those of the last chapter come after the usual ones. */ SWARMS = [...DANCES, ...FEASTS];
 
 export class TideRunner {
   readonly me = { x: 0, z: 0, y: 0, yaw: 1.5, speed: 0, breath: 1, puffed: false, /** How far its feet have gone into the mud, 0 to 1. */ sunk: 0, stuck: false, /** Seconds left of a strike with the neck, and of the pause after it. */ snap: 0, rest: 0, still: 0, /** In water too deep to stand in. */ afloat: false, swept: 0, settle: 0, aim: 0, up: 0 };
-  bugs: Bug[] = []; beasts: Beast[] = []; kin: Kin[] = []; readonly prints: Print[] = []; /** Counts up with every new print, for whoever draws them. */ printed = 0; readonly news: string[] = []; calm = false; clock = 0; /** How many tides have gone by. */ tides = 0.93; level = -13; word: TideWord = 'falling'; r = rng(11); life: Life; protected target: Target | null = null; private trod = new WeakMap<object, Flat>(); protected wake = -1e9; private nib = 0; private carried = -99;
+  bugs: Bug[] = []; beasts: Beast[] = []; kin: Kin[] = []; /** Grown Ianthasaurus, slow walkers of the wood, which turn their side to a hunter that comes close. */ sails: Kin[] = []; readonly prints: Print[] = []; /** Counts up with every new print, for whoever draws them. */ printed = 0; readonly news: string[] = []; calm = false; clock = 0; /** How many tides have gone by. */ tides = 0.93; level = -13; word: TideWord = 'falling'; r = rng(11); life: Life; protected target: Target | null = null; private trod = new WeakMap<object, Flat>(); protected wake = -1e9; private nib = 0; private carried = -99;
   constructor(life: Life) { this.life = life; this.populate(); this.tide(0); }
   get L(): number { return this.life.length; } /** Half its width. */ get w(): number { return this.L * 0.055; } get hold(): number { return HOLD[this.life.stage]; }
   /** How fast it walks and runs, how long it can run, how long it rests after a snap, and how fast a hunter comes. */ get pace(): { walk: number; run: number; wind: number; pause: number; chase: number; creep: number } { const L = this.L; return { walk: 2.3 * L + 14, run: 5.6 * L + 42, wind: 5.2, pause: 0.3, chase: 3.5 * L + 62, creep: 1.05 * L + 4 }; } /** Whether it goes straight over any mud. */ protected get light(): boolean { return this.life.stage === 0; }
@@ -38,9 +38,21 @@ export class TideRunner {
   place(near: Flat | null, lo: number, hi: number, where: 'wood' | 'bank' | 'flat' = 'wood'): Flat { for (let i = 0; i < 90; i++) { const a = this.r() * 6.283, d = near ? lerp(lo, hi, this.r()) : Math.sqrt(this.r()) * (LAND - 80), x = (near?.x ?? 0) + Math.sin(a) * d, z = (near?.z ?? 0) + Math.cos(a) * d, u = out(x, z); if (Math.hypot(x, z) > LAND - 60 || (where === 'wood' ? u > -70 : where === 'bank' ? u < -60 || u > BANK - 15 : u < BANK + 20 || u > CHANNEL - 130)) continue; const q = { x, z }; if (!keepOut(q, 7, false)) return q; } const z = clamp(near?.z ?? 0, -900, 900) + (this.r() - 0.5) * 200, p = { x: brow(z) + (where === 'flat' ? 260 : where === 'bank' ? 30 : -190), z }; keepOut(p, 8, false); return p; }
   protected populate(): void {
     const r = this.r, bug = (kind: BugKind, home: number, size: number): void => { this.bugs.push({ kind, x: 0, y: 0, z: 0, yaw: r() * 6.28, size, gone: 0, up: 0, seed: r() * 100, home, alarm: 0, sit: 2 + r() * 6, turn: r() * 6.28, tired: 0 }); };
-    for (let i = 0; i < 40; i++) bug('stuck', i, 2 + r() * 0.5); for (let d = 0; d < DANCES.length; d++) for (let i = 0; i < 5; i++) bug('dance', d, 2.2 + r() * 0.5); for (let i = 0; i < 17; i++) bug('drink', (i * 2) % DRINKS.length, 5.2 + r() * 0.8); for (let i = 0; i < 26; i++) bug('bark', (i * 3) % TREES.length, 2.6 + r() * 0.7);
+    for (let i = 0; i < 40; i++) bug('stuck', i, 2 + r() * 0.5); for (let d = 0; d < DANCES.length; d++) for (let i = 0; i < 5; i++) bug('dance', d, 2.2 + r() * 0.5); for (let i = 0; i < 17; i++) bug('drink', (i * 2) % DRINKS.length, 2.6 + r() * 0.4); for (let i = 0; i < 26; i++) bug('bark', (i * 3) % TREES.length, 2.6 + r() * 0.7);
     for (const b of this.bugs) this.put(b); for (let i = 0; i < 3; i++) this.beasts.push(this.beast('haptodus', this.place(null, 0, 0), 84 + i * 7)); this.beasts.push(this.beast('ophiacodon', this.place({ x: -300, z: 500 }, 0, 500, 'bank'), 175));
     for (let i = 0; i < 7; i++) { const p = this.place(null, 0, 0); this.kin.push({ ...p, yaw: r() * 6, speed: 0, length: [22, 31, 38, 47, 54, 58, 60][i], goal: this.place(p, 60, 300), rest: r() * 3, fear: 0, home: true, gone: 0, snap: 0, sunk: 0 }); }
+  }
+  /** The sail-backs have dice of their own, so that they change nothing for anybody else. */ private dice = rng(77);
+  /** Puts the first of them into the wood. */ settle(): void {
+    if (!this.sails.length) for (const z of [-180, 380]) { const p = { x: brow(z) - 230, z }; keepOut(p, 9, false); this.sails.push({ ...p, yaw: z, speed: 0, length: z < 0 ? 75 : 66, goal: p, rest: 1, fear: 0, home: true, gone: 0, snap: 0, sunk: 0 }); }
+  }
+  private sailors(dt: number): void {
+    this.settle();
+    for (const k of this.sails) {
+      if (k.rest > 1e3) continue; k.rest -= dt; k.snap = Math.max(0, k.snap - dt); const h = this.beasts.find((b) => b.mood !== 'bogged' && seg(b.x, b.z, k.x, k.z) < 210); if (h) { const a = wrapAngle(face(k, h) + Math.PI / 2 - k.yaw), b = Math.abs(a) > Math.PI / 2 ? wrapAngle(a + Math.PI) : a; k.yaw = wrapAngle(k.yaw + clamp(b, -2.2 * dt, 2.2 * dt)); k.speed = damp(k.speed, 0, 8, dt); continue; }
+      if (seg(k.goal.x, k.goal.z, k.x, k.z) < 15) { if (k.rest > 0) { k.speed = damp(k.speed, 0, 7, dt); continue; } k.rest = 2.5 + this.dice() * 4; k.snap = 0.3; for (let i = 0; i < 20; i++) { const a = this.dice() * 6.283, q = { x: k.x + Math.sin(a) * (90 + this.dice() * 200), z: k.z + Math.cos(a) * (90 + this.dice() * 200) }; if (out(q.x, q.z) < -45 && out(q.x, q.z) > -700 && Math.hypot(q.x, q.z) < LAND - 90 && !keepOut({ ...q }, 10, false)) { k.goal = q; break; } } }
+      k.speed = damp(k.speed, 62, 5, dt); this.drive(k, k.goal, dt, k.length * 0.07, 2.6); this.tread(k, k.x, k.z, k.yaw, k.length, 0);
+    }
   }
   protected beast(kind: Beast['kind'], p: Flat, length: number): Beast { return { kind, ...p, yaw: this.r() * 6, length, speed: 0, mood: 'roam', timer: 0, off: 8, goal: p, prey: null, who: null, jaw: 0, mark: p, lost: 0, fed: 15 + this.r() * 30, sunk: 0 }; }
   /** Sets an insect down where its kind is found. */
@@ -59,7 +71,7 @@ export class TideRunner {
   /** What this size eats now: the best one to go for, and what to call it. */
   food(): { x: number; y: number; z: number; label: string } | null {
     const { life, me: m } = this; if (life.adult || life.ready) return null; let best: { x: number; y: number; z: number; label: string } | null = null, d = Infinity; const take = (x: number, y: number, z: number, label: string, more = 0) => { const q = seg(x, z, m.x, m.z) + more; if (q < d) { d = q; best = { x, y, z, label }; } }, flat = this.dry && (this.word !== 'low' || this.left > 7);
-    if (flat) for (const b of this.bugs) { if (b.gone > 0 || b.kind !== (['stuck', 'dance', 'drink'] as const)[life.stage]) continue; if (b.kind === 'dance') { const h = SWARMS[b.home]; if (this.wetAt(h.x, h.z) < 0) take(h.x, height(h.x, h.z) + this.high * 0.6, h.z, 'Swarm'); } else if (this.wetAt(b.x, b.z) < 0 && (b.kind !== 'drink' || b.sit > 1.5 || b.up > 0)) take(b.x, b.y, b.z, b.kind === 'stuck' ? 'Stuck insect' : 'Large insect', b.up > 0 ? 200 : 0); }
+    if (flat) for (const b of this.bugs) { if (b.gone > 0 || b.kind !== (['stuck', 'dance', 'drink'] as const)[life.stage]) continue; if (b.kind === 'dance') { const h = SWARMS[b.home]; if (this.wetAt(h.x, h.z) < 0) take(h.x, height(h.x, h.z) + this.high * 0.6, h.z, 'Swarm'); } else if (this.wetAt(b.x, b.z) < 0 && (b.kind !== 'drink' || b.sit > 1.5 || b.up > 0)) take(b.x, b.y, b.z, b.kind === 'stuck' ? 'Stuck insect' : 'Long-tailed insect', b.up > 0 ? 200 : 0); }
     else for (const b of this.bugs) if (b.kind === 'bark' && b.gone <= 0 && out(b.x, b.z) < 0) take(b.x, b.y, b.z, 'Cockroach', b.tired > 0.5 ? 0 : 30); return best;
   }
   /** Where to walk for a place on the flat: along the firm strips for whoever is too heavy to go straight there. */
@@ -84,7 +96,7 @@ export class TideRunner {
   protected stand(x: number, z: number): number { return Math.max(height(x, z), this.level - this.L * 0.055); }
 
   update(dt: number, o: Order, playing: boolean): void {
-    this.clock += dt; const { life, me: m } = this; life.update(dt); this.tide(dt); this.move(dt, life.alive ? o : { x: 0, z: 0, run: false, creep: false, snap: false }); this.insects(dt); this.family(dt); this.hunt(dt, playing && life.alive && !this.calm && !this.peace);
+    this.clock += dt; const { life, me: m } = this; life.update(dt); this.tide(dt); this.move(dt, life.alive ? o : { x: 0, z: 0, run: false, creep: false, snap: false }); this.insects(dt); this.family(dt); this.sailors(dt); this.hunt(dt, playing && life.alive && !this.calm && !this.peace);
     if (life.ready && life.alive && this.safe && m.speed < this.L * 0.6) { m.settle += dt / SETTLE; if (m.settle >= 1) { m.settle = 0; life.grow(); this.news.push('grown'); } } else m.settle = Math.max(0, m.settle - dt);
   }
   /** The lowest tide of the year, in the last chapter. */ spring: SpringTide | null = null;
@@ -167,6 +179,7 @@ export class TideRunner {
   get danger(): { level: number; who: Beast | null } { let level = 0, who: Beast | null = null; for (const h of this.beasts) { const v = h.prey !== 'me' ? 0 : h.mood === 'stalk' ? 0.55 : h.mood === 'aim' || h.mood === 'strike' ? 1 : 0; if (v > level) { level = v; who = h; } } return { level, who }; }
   /** The large one does not trouble with hatchlings. */ protected eats(h: Beast): boolean { return h.kind === 'haptodus' || this.life.stage > 0; }
   /** Whether this hunter is busy with something of its own, in another life than this one. */ protected errand(_h: Beast, _dt: number, _able: boolean): boolean { return false; }
+  /** How easily somebody is seen from where this hunter stands. */ protected shown(_h: Beast): number { return 1; }
   protected hunt(dt: number, able: boolean): void {
     const { me: m, life, L } = this, busy = this.beasts.some((h) => h.prey === 'me'); for (const h of this.beasts) {
       h.off -= dt; h.timer -= dt; h.fed -= dt; const S = h.length, big = h.kind === 'ophiacodon', hold = big ? 0.1 : 0.2, u = out(h.x, h.z), head = { x: h.x + Math.sin(h.yaw) * S * 0.42, z: h.z + Math.cos(h.yaw) * S * 0.42 }, d = seg(h.x, h.z, m.x, m.z), close = seg(head.x, head.z, m.x, m.z), deep = this.wetAt(h.x, h.z) > S * 0.06, s = soft(h.x, h.z); h.jaw = damp(h.jaw, h.mood === 'aim' || h.mood === 'strike' ? 1 : 0, 12, dt);
@@ -174,7 +187,7 @@ export class TideRunner {
       if (this.errand(h, dt, able)) { if (h.speed > S * 0.15) this.tread(h, h.x, h.z, h.yaw, S, h.sunk); continue; } if (h.prey === 'me' && (!able || life.grace > 0)) this.leave(h, '', 3); const back = { x: brow(h.z) - 20, z: h.z };
       if (h.mood === 'bogged') { h.speed = damp(h.speed, h.timer > 2.2 ? 0 : 16, 4, dt); h.sunk = h.timer > 2.2 ? Math.max(0.72, h.sunk) : Math.max(0, h.sunk - 0.35 * dt); this.drive(h, back, dt, S * 0.07, 1.2); if (h.timer < 0 && h.sunk < 0.3) { h.mood = 'roam'; h.goal = this.place(h, 100, 400, big ? 'bank' : 'wood'); } }
       else if (h.mood === 'roam') {
-        const ahead = Math.abs(wrapAngle(face(h, m) - h.yaw)), sees = able && !busy && life.grace <= 0 && h.off <= 0 && this.eats(h) && !this.hidden && !m.afloat && d < (big ? 330 : 280) * mode.sight && (ahead < 1.2 || d < 90 || (m.speed > 4 * L && d < 190)); if (sees) { h.prey = 'me'; h.mood = 'stalk'; h.timer = 11; h.lost = 0; this.news.push(big ? 'seen:ophiacodon' : 'seen:haptodus'); continue; }
+        const ahead = Math.abs(wrapAngle(face(h, m) - h.yaw)), sees = able && !busy && life.grace <= 0 && h.off <= 0 && this.eats(h) && !this.hidden && !m.afloat && d < (big ? 330 : 280) * mode.sight * this.shown(h) && (ahead < 1.2 || d < 90 || (m.speed > 4 * L && d < 190)); if (sees) { h.prey = 'me'; h.mood = 'stalk'; h.timer = 11; h.lost = 0; this.news.push(big ? 'seen:ophiacodon' : 'seen:haptodus'); continue; }
         if (h.fed <= 0 && !h.who) { const k = this.kin.find((q) => q.gone <= 0 && (big || q.length < 50) && seg(q.x, q.z, h.x, h.z) < 300 && soft(q.x, q.z) < 0.3); if (k) { h.who = k; h.prey = 'kin'; h.timer = 9; } else h.fed = 4; }
         if (h.who) { const k = h.who, c = seg(head.x, head.z, k.x, k.z); if (c < S * 0.14 && k.gone <= 0) { k.gone = 40; h.who = null; h.prey = null; h.fed = 60; h.mood = 'rest'; h.timer = 5; continue; } if (h.timer < 0 || k.gone > 0) { h.who = null; h.prey = null; h.fed = 18 + this.r() * 20; h.goal = this.place(h, 90, 400, big ? 'bank' : 'wood'); } }
         // The large one walks along the edge of the water as it rises, where everybody comes back from the flat.
@@ -190,7 +203,7 @@ export class TideRunner {
     }
   }
   leave(h: Beast, why: string, off: number): void { h.prey = null; h.mood = 'roam'; h.off = off * mode.peace; h.fed = Math.min(h.fed, 5); h.goal = this.place(h, 250, 600, h.kind === 'ophiacodon' ? 'bank' : 'wood'); if (why) this.news.push(why); }
-  protected bitten(h: Beast): void { const r = this.life.bite(); h.mood = 'rest'; h.timer = 2; h.prey = null; if (r === 'safe') return; for (const o of this.beasts) o.off = Math.max(o.off, 14 * mode.peace); h.off = 24 * mode.peace; this.news.push(`${r}:${h.kind}`); }
+  bitten(h: Beast): void { const r = this.life.bite(); h.mood = 'rest'; h.timer = 2; h.prey = null; if (r === 'safe') return; for (const o of this.beasts) o.off = Math.max(o.off, 14 * mode.peace); h.off = 24 * mode.peace; this.news.push(`${r}:${h.kind}`); }
 }
 
 /** Ways over the flat for somebody who sinks, on a grid of squares. */

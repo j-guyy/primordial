@@ -59,7 +59,7 @@ export interface Place {
   lat: number; lon: number;
   /** Depth in metres that the water near the spot is coloured by, where the level knows better than the coarse map; 0 to follow the map, and below 0 for land that high. */
   depth: number;
-  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, over a red plain with a dry river, and through dust, over a swamp forest, and through its mist, or over a lake between steep walls. */ ground?: boolean | 'red' | 'wood' | 'lake';
+  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, over a red plain with a dry river, and through dust, over a swamp forest, and through its mist, over a lake between steep walls, or over mud by the sea. */ ground?: boolean | 'red' | 'wood' | 'lake' | 'shore';
   /** Which side the camera swings in from, in radians: 0 is from the south, positive from the east. */
   side: number;
   /** Colours just under the surface, above and below, for the moment of going in. On dry land, those of steam over warm ground. */
@@ -218,6 +218,16 @@ export const PLACES: Record<string, Place> = {
       [5.2, 'The glowing line is the coast of today’s North America. Our spot lies on its eastern side, close to new mountains.'],
       [9.2, 'It is about 9° south of the equator here, warm all year. Forests like this one turned into much of the world’s coal.'],
       [13, 'We are going to a river plain that floods and burns. Its trees were buried standing, some with animals inside.'],
+    ],
+  },
+  garnett: {
+    map: 'garnett.png', age: 'About 304 million years ago', name: 'Garnett', today: 'Today: a quarry near Garnett, Kansas', level: 'garnett', million: 304, scene: 'A wood of early conifers by a shore of soft mud, where a small runner and animals with sails hunt between the tides, in what is now Kansas.', lat: -2.92, lon: -27.69, depth: -30, ground: 'shore', side: -1.15, water: ['#d8c69c', '#7c6a48'],
+    lands: [{ name: 'Pangaea', lat: -24, lon: -4 }, { name: 'Siberia', lat: 50, lon: 34 }],
+    words: [
+      [0.5, 'This is the Earth near the end of the Carboniferous. Nearly all land is joining into one, and ice covers much of the south.'],
+      [5.2, 'The glowing line is the coast of today’s North America. A shallow sea came and went over its middle.'],
+      [9.2, 'It is about 3° south of the equator here. The great swamp forests are drying out, and conifers spread on drier ground.'],
+      [13, 'We are going to a shore in what is now Kansas. Its fine mud kept whole skeletons of some of the oldest relatives of reptiles and mammals.'],
     ],
   },
   texas: {
