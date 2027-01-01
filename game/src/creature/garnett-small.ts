@@ -22,5 +22,7 @@ export class Roaches {
   begin(): void { this.n = 0; }
   /** On bark that faces `turn`, with its head up and a little to one side. */
   show(x: number, y: number, z: number, turn: number, size: number, lean: number): void { if (this.n >= this.mesh.instanceMatrix.count) return; this.y.set(Math.sin(turn), 0, Math.cos(turn)); this.z.set(Math.cos(turn) * Math.sin(lean), Math.cos(lean), -Math.sin(turn) * Math.sin(lean)); this.x.crossVectors(this.y, this.z); this.q.setFromRotationMatrix(this.R.makeBasis(this.x, this.y, this.z)); this.mesh.setMatrixAt(this.n++, this.M.compose(this.at.set(x, y, z), this.q, this.s.setScalar(size))); }
+  /** On the ground. */
+  flat(x: number, y: number, z: number, yaw: number, size: number): void { if (this.n >= this.mesh.instanceMatrix.count) return; this.q.setFromAxisAngle(this.y.set(0, 1, 0), yaw); this.mesh.setMatrixAt(this.n++, this.M.compose(this.at.set(x, y, z), this.q, this.s.setScalar(size))); }
   end(): void { this.mesh.count = this.n; this.mesh.visible = this.n > 0; this.mesh.instanceMatrix.needsUpdate = true; }
 }
