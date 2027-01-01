@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360 and 325 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360, 325 and 280 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -16,6 +16,9 @@
  *
  * Qujing: the map for 425 million years ago; another model puts it at about 2 S, so the words say that it is not settled. The coarse map has low land there, so the depth is set by hand, and only
  * colours the water: the study of the rocks says below low tide, and gives no metres.
+ *
+ * Texas: the map for 280 million years ago. The bones at Craddock are some 283 to 274 million years old; 280 lies within that and has a map of its own. The coarse map has shallow sea there, where the rocks show a
+ * river plain near a coast, so the height is set by hand, and the last stretch of the way down, over the plain, is drawn in ui/globe.ts.
  *
  * Herefordshire: the map for 430 million years ago, with England and Wales moved as one block. It has an island there, where the rocks show a sea floor below the light, 100 to 200 m deep, so the depth is set by hand
  * (the finders, in American Scientist; the address is with the ending, in herefordshire-burial.ts).
@@ -47,9 +50,9 @@ export interface Place {
   level: PeriodId; million: number; scene: string;
   /** Where the spot lay then, in degrees. */
   lat: number; lon: number;
-  /** Depth in metres that the water near the spot is coloured by, where the level knows better than the coarse map; 0 to follow the map. */
+  /** Depth in metres that the water near the spot is coloured by, where the level knows better than the coarse map; 0 to follow the map, and below 0 for land that high. */
   depth: number;
-  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water. */ ground?: boolean;
+  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, or over a red plain with a dry river, and through dust. */ ground?: boolean | 'red';
   /** Which side the camera swings in from, in radians: 0 is from the south, positive from the east. */
   side: number;
   /** Colours just under the surface, above and below, for the moment of going in. On dry land, those of steam over warm ground. */
@@ -188,6 +191,16 @@ export const PLACES: Record<string, Place> = {
       [4.2, 'The glowing line is the coast of today’s North America. Shallow seas covered much of its west.'],
       [9.2, 'This map puts our spot 4° north of the equator. Those who dig there say 10 to 12°, so that is not settled.'],
       [12.8, 'We are going to a small, warm bay. Its lime mud kept whole sharks and fish, some with their last meal inside.'],
+    ],
+  },
+  texas: {
+    map: 'texas.png', age: 'About 280 million years ago', name: 'The last pool', today: 'Today: ranch country in north Texas', level: 'texas', million: 280, scene: 'A river that is drying up under a hard sun, where hunters with sails dig for what hides in the mud, in what is now Texas.', lat: 1.94, lon: -28.84, depth: -30, ground: 'red', side: -1.2, water: ['#d9ac84', '#8a4a30'],
+    lands: [{ name: 'Pangaea', lat: -18, lon: -8 }, { name: 'Siberia', lat: 52, lon: 38 }],
+    words: [
+      [0.5, 'This is the Earth of the early Permian. Nearly all the land is one continent now, Pangaea, and ice still lies in the south.'],
+      [5.6, 'The glowing line is the coast of today’s North America, deep inside the joined lands.'],
+      [9.2, 'Our spot lies close to the equator. The rocks are not dated exactly: 283 to 274 million years old.'],
+      [13.2, 'We are going to a river that is running dry. Around its last pool, everybody hunts everybody.'],
     ],
   },
 };

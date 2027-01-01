@@ -23,6 +23,7 @@ function crown(k: Kit, seed: number, fronds: number, foot: number, o: Parameters
 }
 /** Comia craddockii: fronds of up to about 40 cm with strap-shaped leaflets. */ export const comia = (k: Kit, seed: number, fronds = 13): Kit => crown(k, seed, fronds, 0, { pairs: 12, wide: 0.27, lobes: 0, fat: 0.15, dry: 0 }, 0.74);
 /** Auritifolia: large leaves, divided twice. Here it is a shrub on a short stem. */ export const auritifolia = (k: Kit, seed: number, fronds = 12): Kit => crown(k, seed, fronds, 0.34, { pairs: 8, wide: 0.34, lobes: 2, fat: 0.28, dry: 0 }, 0.6);
+/** A tree fern like those that took over the coal swamps, a Psaronius: a stem thick with roots and a crown of large fronds. For the film that leads to the Permian. */ export const treefern = (k: Kit, seed: number): Kit => crown(k, seed, 15, 0.56, { pairs: 15, wide: 0.24, lobes: 2, fat: 0.24, dry: 0 }, 0.44);
 /** Taeniopteris: undivided leaves like long tongues, each with a strong midrib. */
 export function taeniopteris(k: Kit, seed: number, leaves = 13): Kit {
   const r = rng(seed * 19 + 3); for (let i = 0; i < leaves; i++) { const a = i * 2.399 + r() * 0.4, age = (i + 0.5) / leaves, tall = lerp(1, 0.4, age) * (0.9 + 0.15 * r()), out = lerp(0.12, 0.6, age), s = Math.sin(a), c = Math.cos(a), tone = mix3(mix3(DARK, LIT, 0.35 + 0.65 * r()), DRY, age > 0.8 && r() < 0.6 ? 0.85 : 0.06);

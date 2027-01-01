@@ -17,6 +17,11 @@
  *   Backboned animals lost over half of their diversity, in the sea and in fresh water; few sharks, ray-finned fish and limbed animals had lived before, and they filled the world after it (Sallan and Coates 2010, doi.org/10.1073/pnas.0914000107). Relatives of rat fish rose most (Schnetz and others 2024, doi.org/10.1017/pab.2024.1).
  *   Dunkleosteus, the best-known armoured fish: about 3.4 m, at most about 4.1 (Engelman 2023, doi.org/10.3390/d15030318). Sea lilies multiplied once fish that cracked shells were fewer (Sallan and others 2011, doi.org/10.1073/pnas.1100631108).
  *   Volcanoes, a lack of oxygen, cold, a thinner ozone layer and even an exploding star have all been proposed as the cause (doi.org/10.1038/s41598-021-85043-6, doi.org/10.1126/sciadv.aba0768, doi.org/10.1073/pnas.2013774117).
+ * End of the Carboniferous. No great dying in the sea marks it. From about 307 million years ago the wet tropics of Europe and North America dried out in waves, and tree ferns took over from scale trees (en.wikipedia.org/wiki/Carboniferous_rainforest_collapse,
+ *   which also has the forests of China living on to the end of the Permian). It went gradually, from west to east, and egg-laying animals fit for dry land spread from western Pangaea (Pardo and others 2019, doi.org/10.1038/s41559-018-0776-z).
+ *   Four-legged animals lost diversity and recovered slowly in the early Permian, while their communities grew more alike, not more separate, as had been thought (Dunne and others 2018, doi.org/10.1098/rspb.2017.2730). How much their number changed
+ *   depends on how well each time has been searched (Dunne and others 2023, doi.org/10.1038/s41559-023-02128-3). The coal took so much carbon from the air that the Earth came close to freezing over, in a climate model (Feulner 2017, doi.org/10.1073/pnas.1712062114).
+ *   Scale trees of 30 m: en.wikipedia.org/wiki/Lepidodendron. Dimetrodon and Edaphosaurus both lived in the early Permian (their pages there); the ones shown are those of our level in Texas.
  * Dates of the periods: ages.ts. Sea level, ice and their colours on the globe: tours.ts.
  *
  * Our guesses: how the bad water looked and how fast it came, how the drained sea floor looked, which animals stand in each picture, and all colours and speeds.
@@ -24,7 +29,7 @@
 import type { Leg } from './tours.ts';
 
 /** What can be seen from close by. */
-export type Sight = 'smother' | 'nets' | 'ebb' | 'return' | 'jaws' | 'stems' | 'armour' | 'heirs';
+export type Sight = 'smother' | 'nets' | 'ebb' | 'return' | 'jaws' | 'stems' | 'armour' | 'heirs' | 'coal' | 'sails';
 /** A part of a film: the Earth going through time, or a look at the sea floor. */
 export type Part = { earth: Leg[] } | { sight: Sight; long: number; age: [number, number]; words: [number, string][] };
 export interface Passage { /** The period that it leads to. */ opens: string; name: string; parts: Part[]; /** The last screen: a heading, and what to say under it. */ facts: [string, string][] }
@@ -77,6 +82,18 @@ export const PASSAGES: Passage[] = [
     ['New', 'Sharks, relatives of rat fish and ray-finned fish take over the sea, and sea lilies grow in meadows. Animals with legs spread on land.'],
     ['Still debated', 'The cause. Water without oxygen and cold are seen in the rocks. What set them off may have been volcanoes, and even an exploding star has been proposed.'],
     ['Our guess', 'How fast the bad water came and how it looked. The armoured fish are older relatives from Australia, and the later fish are ones known from about 326 million years ago.'],
+  ] },
+  { opens: 'Permian', name: 'The end of the Carboniferous', parts: [
+    { earth: [{ long: 13, age: [318, 307], over: 'home', words: [[0.6, 'Along the equator lie swamp forests that reach across whole continents. Their dead wood is turning into coal.'], [6.8, 'No great disaster ends this time. But the forests are about to lose their water.']] }] },
+    { sight: 'coal', long: 29, age: [307, 302], words: [[0.6, 'Scale trees stand in the warm swamps, some of them 30 metres tall.'], [6.6, 'Then the tropics grow drier, in waves. Swamp after swamp drains, first in the west and later in the east.'], [14, 'Here most of the scale trees vanish. Tree ferns take their place where it stays wet, and conifers spread on dry ground.'], [22.4, 'In China, forests like the old ones live on for another 50 million years.']] },
+    { earth: [{ long: 18, age: [302, 298], over: [-58, -20], words: [[0.6, 'Coal keeps its carbon out of the air, and that cools the Earth. Thick ice lies over the south.'], [6.4, 'One study works out that the whole planet came close to freezing over.'], [11.6, 'Nearly all the land has joined into one continent, Pangaea. Much of it lies far from any sea.']] }] },
+    { sight: 'sails', long: 26, age: [298, 288], words: [[0.6, 'In the west of Pangaea the ground is red now, and for part of the year no rain falls.'], [7, 'Some animals lay eggs that do not need water. They were here before, and now the dry land is theirs.'], [14.4, 'A few carry tall sails on their backs. They look like dinosaurs, but they are closer relatives of ours.']] },
+    { earth: [{ long: 13, age: [288, 280], over: 'home', words: [[0.6, 'This is the Permian. Large plant-eaters walk the land for the first time, and large hunters follow them.'], [6, 'It will end, far in the future, with the worst dying of all.']] }] },
+  ], facts: [
+    ['Lost', 'Most of the coal swamps of Europe and North America, with nearly all of their scale trees. Four-legged animals seem to have lost many kinds too, but how many is not certain.'],
+    ['New', 'Conifers and other seed plants cover more and more of the land. Egg-laying animals grow large, and some become the first big plant-eaters.'],
+    ['Still debated', 'Why it grew dry: ice that came and went, less carbon dioxide, or new mountains. It was once thought that the shrinking forests cut animals off from each other. A count from 2018 finds the opposite.'],
+    ['Our guess', 'The speed, as this took millions of years, and how the trees went. The animals with sails are the ones from our river in Texas, which lived somewhat later.'],
   ] },
 ];
 export const passageTo = (period: string): Passage | undefined => PASSAGES.find((p) => p.opens === period);
