@@ -106,20 +106,20 @@ const TARNS: [number, number, number][] = [[-0.03, -0.045, 0.016], [0.07, -0.13,
  * The swamp forest that the fall into Joggins ends over: crowns of scale trees with gaps and black pools between them, and a muddy river with pale banks.
  * A wet plain with rivers and standing forests is read from the rocks. Where each thing lay and how close the crowns stood is our guess.
  */
-function coalForest(n2: (p: any) => any) {
+function coalForest(n2: (p: any) => any, flood = false) {
   const V = (x: number, y: number, z: number): any => vec3(x, y, z);
   const valley = (g: any, d: any, sun: any, light: any, above: any, near: any): any => {
     const broad = n2(g.div(5.7)).toVar(), mid = n2(g.div(0.51)).toVar(), small = n2(g.div(0.071)).toVar(), fine = n2(g.div(0.0087)).toVar(), dot1 = n2(g.div(0.0013)).toVar();
-    const wind = (k: any): any => sin(k.mul(1.9)).mul(0.4).add(sin(k.mul(4.9).add(1)).mul(0.13)), off = abs(g.x.sub(0.42).add(wind(g.y))).add(mid.r.sub(0.5).mul(0.05)).add(small.r.sub(0.5).mul(0.012)).toVar(), river = smoothstep(0.085, 0.079, off), bank = smoothstep(0.125, 0.09, off.add(small.g.sub(0.5).mul(0.05)));
+    const wind = (k: any): any => sin(k.mul(1.9)).mul(0.4).add(sin(k.mul(4.9).add(1)).mul(0.13)), off = abs(g.x.sub(0.42).add(wind(g.y))).add(mid.r.sub(0.5).mul(0.05)).add(small.r.sub(0.5).mul(0.012)).toVar(), river = flood ? smoothstep(0.14, 0.128, off) : smoothstep(0.085, 0.079, off), bank = flood ? smoothstep(0.155, 0.125, off.add(small.g.sub(0.5).mul(0.05))) : smoothstep(0.125, 0.09, off.add(small.g.sub(0.5).mul(0.05)));
     let r: any = float(99); for (const [x, z, w] of TARNS) r = min(r, length(g.sub(vec2(x, z)).mul(vec2(1, 1.5))).div(w)); r = r.mul(small.r.sub(0.5).mul(0.9).add(fine.g.sub(0.5).mul(0.3)).add(1)).toVar();
     const turned = vec2(g.x.mul(0.83).add(g.y.mul(0.56)), g.y.mul(0.83).sub(g.x.mul(0.56))), patch = n2(turned.div(0.83)).toVar(), loose = n2(turned.div(0.193)).toVar(), marsh = smoothstep(0.6, 0.66, patch.g.mul(0.5).add(broad.r.mul(0.25)).add(loose.r.mul(0.25))), bent = turned.add(sin(turned.yx.mul(37)).mul(0.006)).add(sin(turned.yx.mul(91).add(2)).mul(0.0022)), big = crowns(bent, 0.0125, 0.3).toVar(), less = crowns(vec2(bent.x.mul(0.6).sub(bent.y.mul(0.8)), bent.x.mul(0.8).add(bent.y.mul(0.6))), 0.0085, 7.7).toVar(), low = crowns(bent.yx.add(3), 0.0062, 2.1).toVar(), open = max(max(bank, smoothstep(1.7, 1.1, r)), marsh.mul(0.9)).toVar();
     const under = (select(less.x.greaterThan(low.x.mul(0.7)), less, low.mul(vec4(0.7, 1, 1, 1))) as any).toVar(), top = (select(big.x.greaterThan(under.x.mul(0.8)), big, under.mul(vec4(0.8, 1, 1, 1))) as any).toVar(), crown = smoothstep(0.08, 0.2, top.x).mul(smoothstep(0.35, 0.65, open.add(top.w.sub(0.5).mul(0.3))).oneMinus()).toVar();
     const floor1 = mix(V(0.05, 0.042, 0.022), V(0.085, 0.1, 0.03), smoothstep(0.42, 0.6, fine.r.mul(0.5).add(small.g.mul(0.5)))), reeds = mix(V(0.1, 0.13, 0.035), V(0.19, 0.2, 0.07), fine.g.mul(0.5).add(dot1.r.mul(0.5))), sand = V(0.34, 0.265, 0.17).mul(fine.g.mul(0.5).add(dot1.r.mul(0.3)).add(0.55));
     const leaf = mix(mix(V(0.028, 0.056, 0.014), V(0.095, 0.135, 0.032), top.w), V(0.15, 0.18, 0.055), dot1.g.mul(0.6).add(fine.g.mul(0.4)).sub(0.35).mul(1.6).clamp(0, 1).mul(0.6)).mul(top.x.mul(0.75).add(0.42)), ground0 = mix(mix(floor1, reeds, marsh), sand, bank.mul(0.9));
-    const dry = mix(ground0, leaf, crown), pool = smoothstep(1.05, 0.95, r), wet = max(river, max(pool, smoothstep(0.62, 0.64, loose.b.mul(0.5).add(patch.g.mul(0.5))).mul(marsh).mul(0.85))).mul(crown.oneMinus()).toVar();
+    const dry = mix(ground0, leaf, crown), pool = smoothstep(1.05, 0.95, r), wet = (flood ? max(river, /* the water stands between the trees, but for a few low rises */ smoothstep(0.66, 0.6, broad.g.mul(0.5).add(mid.g.mul(0.3)).add(small.r.mul(0.2)))).mul(crown.oneMinus()) : max(river, max(pool, smoothstep(0.62, 0.64, loose.b.mul(0.5).add(patch.g.mul(0.5))).mul(marsh).mul(0.85))).mul(crown.oneMinus())).toVar();
     const lean = broad.ba.sub(0.5).mul(0.4).add(small.ba.sub(0.5).mul(0.3)).sub(top.yz.mul(crown).mul(0.55)).add(dot1.ba.sub(0.5).mul(crown.add(0.3)).mul(near)), up = normalize(vec3(lean.x.negate(), 1, lean.y.negate()));
     const ground = dry.mul(max(dot(up, sun), 0).mul(1.75).add(0.14)).mul(light), flat = normalize(vec3(fine.b.sub(0.5).mul(0.04), 1, fine.a.sub(0.5).mul(0.04))), back = reflect(d, flat), shine = pow(float(1).sub(max(dot(flat, d.negate()), 0)), 5).mul(0.94).add(0.03);
-    const deep = mix(V(0.018, 0.013, 0.008), V(0.16, 0.115, 0.06), river); return mix(ground, deep.mul(light).mul(0.8).add(above.mul(shine)).add(light.mul(pow(max(dot(back, sun), 0), 420).mul(0.7))), wet);
+    const deep = mix(V(0.018, 0.013, 0.008), V(0.16, 0.115, 0.06), flood ? float(0.8).add(river.mul(0.2)) : river); return mix(ground, deep.mul(light).mul(0.8).add(above.mul(shine)).add(light.mul(pow(max(dot(back, sun), 0), 420).mul(0.7))), wet);
   };
   /** Mountains far off, and mist that hangs over the trees. */
   const around = (out: any, _at: any, d: any, high: any, _reach: any, _hit: any): any => {
@@ -239,7 +239,7 @@ function dyingValley(n2: (p: any) => any) {
  * The map holds the height of the land and the depth of the sea in red, and in green the distance to
  * the coast of today's North America, carried back with its old plate. Blue says how much grows on the land.
  *
- * Where the way down ends on dry land, `springs` draws the valley there, for 'red' the plain with the dry river, for 'wood' the swamp forest, for 'shore' the mud and the wood by the sea, for 'lake' the deep lake between its walls, for 'dust' the valley that is drying out, and for 'mud' the bare flat by the sea.
+ * Where the way down ends on dry land, `springs` draws the valley there, for 'red' the plain with the dry river, for 'wood' the swamp forest, for 'flood' a forest under the water of a river, for 'shore' the mud and the wood by the sea, for 'lake' the deep lake between its walls, for 'dust' the valley that is drying out, and for 'mud' the bare flat by the sea.
  *
  * A `wide` globe is the one on the title. It is only seen from space, but from every side, and it can stand between two maps.
  * There, every point is looked up where its block of the Earth lay on either map, so that the lands slide instead of fading.
@@ -254,7 +254,7 @@ export class Globe {
   readonly map: any; /** For a wide globe, the next map in time, and how far towards it we are. */ readonly later: any; readonly blend = uniform(0); /** For a wide globe, the turn of every block from the first map to the next, and how far the fine shape of the ground is the one that the way down has, 0 to 1. */ readonly drift: any; readonly near = uniform(0);
   private bake: { scene: THREE.Scene; target: THREE.RenderTarget } | null = null; private mesh: THREE.Mesh; private look = new THREE.Vector3(); private shift: [number, number] = [0, 0];
 
-  constructor(private renderer: THREE.WebGPURenderer, detail: 'high' | 'low', wide = false, springs: boolean | 'red' | 'wood' | 'lake' | 'shore' | 'dust' | 'mud' = false) {
+  constructor(private renderer: THREE.WebGPURenderer, detail: 'high' | 'low', wide = false, springs: boolean | 'red' | 'wood' | 'flood' | 'lake' | 'shore' | 'dust' | 'mud' = false) {
     const map = this.map = texture(blank()), later = this.later = texture(blank()), still = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType), noise = softNoise(), R = EARTH, layers = detail === 'high' ? 5 : 3;
     const { at, high, sun, trace } = this; still.needsUpdate = true; this.drift = texture(still);
     // Where two of these hold the same map while the shader is made, three would make them one for good, and the globe would leap from map to map.
@@ -269,7 +269,7 @@ export class Globe {
     const both = (v: any, f: (c: any) => any): any => wide ? mix(f(flat(v)), f(behind(v)), smoothstep(0.12, -0.3, v.y.add(R).div(length(v.add(vec3(0, R, 0)))))) : f(flat(v));
     // The detail that the maps lack: how rough the coasts are, how the colour of the soil varies, and the slopes of small hills.
     const grain = (g: any) => vec4(n2(g.div(1500)).r.sub(0.5).add(n2(g.div(330)).g.sub(0.5).mul(0.6)).add(n2(g.div(70)).r.sub(0.5).mul(0.35)).add(wide ? float(0) : n2(g.div(13)).g.sub(0.5).mul(0.2)), n2(g.div(2600)).g.mul(0.6).add(n2(g.div(520)).r.mul(0.28)).add(n2(g.div(90)).g.mul(0.12)), n2(g.div(330)).ba.sub(0.5).add(n2(g.div(70)).ba.sub(0.5)));
-    const valley = springs === 'red' ? redPlain(n2) : springs === 'wood' ? coalForest(n2) : springs === 'lake' ? riftLake(n2) : springs === 'shore' ? tideShore(n2) : springs === 'dust' ? dyingValley(n2) : springs === 'mud' ? bareFlat(n2) : hotSprings(n2);
+    const valley = springs === 'red' ? redPlain(n2) : springs === 'wood' ? coalForest(n2) : springs === 'flood' ? coalForest(n2, true) : springs === 'lake' ? riftLake(n2) : springs === 'shore' ? tideShore(n2) : springs === 'dust' ? dyingValley(n2) : springs === 'mud' ? bareFlat(n2) : hotSprings(n2);
     const sheets = wide ? this.prepare(grain, (n) => both(n.mul(R).sub(vec3(0, R, 0)), grain)) : null;
 
     const shade = Fn(() => {

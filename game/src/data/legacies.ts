@@ -86,6 +86,12 @@ export const LEGACIES: Record<string, Tale> = {
     title: 'The closing island', done: '<p>The sand lies dry again, and a long line of footprints leads from it to the trees. They are yours. You have eaten well on an island that was not yours.</p>',
     proof: [{ text: 'Footprints of land animals in drying mud were found in this very rock, in two kinds. So somebody did walk over the flat while it lay open. Who made them is not settled.', evidence: 'fossil', source: ['Wehrbein, 2017', 'https://esirc.emporia.edu/handle/123456789/3564'] }, { text: 'The teeth of your kind were pointed, and had no cutting edges. That fits a hunter of small animals.', evidence: 'inferred', source: ['Huttenlocker and others, 2021', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8672069'] }, guess('The island, the animals shut in on it, and that you hunted under the nose of a larger hunter, we made up. So is how high the water came.')], fossil: 'Before the end, you shared a sinking island with a hunter twice your size, and ate first.',
   },
+  groenlandaspis: {
+    button: 'Follow the water out', about: 'The rain has stopped, and the flood begins to run off. Soon the wood will fall dry, pool by pool. There is a way back to deep water, along the lowest ground between the trees. But one pool after another is shut behind a sill of mud and roots.',
+    news: {},
+    title: 'Out with the last of the water', done: '<p>Behind you the forest stands on wet mud again. In the pools between its roots, others are still swimming in circles. They came in with the same flood, and found no way out.</p>',
+    proof: [{ text: 'At Cairo, fish lie on the floor of the forest, between the large roots of two trees that stood side by side. They were probably trapped there as a flood ran off.', evidence: 'fossil', source: ['Khudadad and others, 2021', 'https://doi.org/10.1371/journal.pone.0255565'] }, guess('The way out, its sills and its dead ends, and how fast the water fell, we made up.'), guess('That a shark hunted along the last deep gully is made up as well.')], fossil: 'Before the end, you followed the falling water out of the forest.',
+  },
   petrolacosaurus: {
     button: 'Wait for the lowest tide', about: 'A few times a year the sea draws back farther than ever. Then even the bed of the channel lies bare, and swarms rise on bars of sand that nobody has walked on for months. But the water always comes back.',
     news: {},
