@@ -54,13 +54,13 @@ export class Logs {
 
 // ---- Schools of small fish ------------------------------------------------------------------------------------------------------------------------
 export interface Fish extends Swim { gone: number; held: boolean; off: P; seed: number; school: School; /** It was near the jaws when they shut, and darts off by itself. */ flash: number; way: number }
-export interface School extends Swim { fear: number; /** Packed into a ball, 0 to 1. */ pack: number; wait: number; goal: P; list: Fish[]; /** Seconds since it was last frightened. */ calm: number }
+export interface School extends Swim { fear: number; /** Packed into a ball, 0 to 1. */ pack: number; /** How much room that ball takes, for a very large one. */ swell: number; /** Held in place by the life being played: it neither flees nor wanders. */ held: boolean; wait: number; goal: P; list: Fish[]; /** Seconds since it was last frightened. */ calm: number; seed: number }
 /** How far apart they keep, and how fast a frightened school is. */
 const ROOM = 15, RUN = 54;
 export class Schools {
   readonly list: School[]; private rand: () => number; private clock = 0; /** After some misses in a row they notice less and flee less far. */ eager = false;
   constructor(count = 3, each = 40, rand: () => number = Math.random) {
-    this.rand = rand; this.list = Array.from({ length: count }, () => ({ ...swim(8), fear: 0, pack: 0, wait: 0, calm: 9, goal: { x: 0, y: 0, z: 0 }, list: [] as Fish[] })); for (const s of this.list) for (let i = 0; i < each; i++) { const a = rand() * 6.283, u = rand() * 2 - 1, r = Math.cbrt(rand()), q = Math.sqrt(1 - u * u); s.list.push({ ...swim(lerp(1.15, 1.75, rand())), gone: 0, held: false, off: { x: Math.cos(a) * q * r, y: u * r * 0.55, z: Math.sin(a) * q * r * 1.25 }, seed: rand() * 9, school: s, flash: 0, way: 0 }); }
+    this.rand = rand; this.list = Array.from({ length: count }, () => ({ ...swim(8), fear: 0, pack: 0, swell: 1, held: false, wait: 0, calm: 9, seed: rand() * 9, goal: { x: 0, y: 0, z: 0 }, list: [] as Fish[] })); for (const s of this.list) for (let i = 0; i < each; i++) { const a = rand() * 6.283, u = rand() * 2 - 1, r = Math.cbrt(rand()), q = Math.sqrt(1 - u * u); s.list.push({ ...swim(lerp(1.15, 1.75, rand())), gone: 0, held: false, off: { x: Math.cos(a) * q * r, y: u * r * 0.55, z: Math.sin(a) * q * r * 1.25 }, seed: rand() * 9, school: s, flash: 0, way: 0 }); }
   }
   *all(): Generator<Fish> { for (const s of this.list) yield* s.list; }
   private aim(s: School, me: P, near: number, far: number): void { const a = this.rand() * 6.283, d = lerp(near, far, this.rand()); let x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d; const k = Math.hypot(x, z) / (SEA * 0.85); if (k > 1) { x /= k; z /= k; } s.goal = { x, y: lerp(6, 82, this.rand()), z }; s.wait = 9 + this.rand() * 8; }
@@ -75,14 +75,14 @@ export class Schools {
   update(dt: number, me: P, fears: readonly Feared[], far: number, lid = LID): void {
     this.clock += dt;
     for (const s of this.list) {
-      for (const w of fears) { const wary = (26 + w.length * 1.5 + w.speed * 0.22) * (this.eager ? 0.72 : 1); if (notices(s, w, wary)) this.scare(s, w); } const was = s.fear; s.fear = Math.max(0, s.fear - dt); s.calm += dt; if (was > 0 && s.fear <= 0) this.aim(s, me, 30, 150);
+      if (!s.held) for (const w of fears) { const wary = (26 + w.length * 1.5 + w.speed * 0.22) * (this.eager ? 0.72 : 1); if (notices(s, w, wary)) this.scare(s, w); } const was = s.fear; s.fear = Math.max(0, s.fear - dt); s.calm += dt; if (was > 0 && s.fear <= 0) this.aim(s, me, 30, 150);
       const dx = s.goal.x - s.x, dz = s.goal.z - s.z; if ((s.wait -= dt) < 0 || Math.hypot(dx, dz) < 14) this.aim(s, me, 20, 150); if (Math.hypot(s.x - me.x, s.z - me.z) > far * 1.1) { const a = this.rand() * 6.283; s.x = me.x + Math.cos(a) * far; s.z = me.z + Math.sin(a) * far; this.aim(s, me, 20, 100); for (const f of s.list) if (!f.held) this.put(f); }
-      const run = s.fear > 0; steer(s, dt, run ? s.yaw : Math.atan2(dx, dz), clamp(run ? s.y + 10 : s.goal.y, lid + 24, SURFACE - 22), run ? RUN * (this.eager ? 0.72 : 1) * smooth(0, 0.7, s.fear) + 16 : 15, 0.55, 3); if (Math.hypot(s.x, s.z) > SEA) s.yaw = Math.atan2(-s.x, -s.z);
-      const sn = Math.sin(s.yaw), c = Math.cos(s.yaw), wide = ROOM * lerp(run ? 0.82 : 1, 0.5, s.pack);
+      const run = s.fear > 0; if (s.held) { s.fear = 0; s.speed = 6; } else steer(s, dt, run ? s.yaw : Math.atan2(dx, dz), clamp(run ? s.y + 10 : s.goal.y, lid + 24, SURFACE - 22), run ? RUN * (this.eager ? 0.72 : 1) * smooth(0, 0.7, s.fear) + 16 : 15, 0.55, 3); if (Math.hypot(s.x, s.z) > SEA) s.yaw = Math.atan2(-s.x, -s.z);
+      const sn = Math.sin(s.yaw), c = Math.cos(s.yaw), wide = ROOM * lerp(run ? 0.82 : 1, 0.5 * s.swell, s.pack);
       for (const f of s.list) {
         if (f.held) continue; if (f.gone > 0) { if ((f.gone -= dt) <= 0) { if (Math.hypot(s.x - me.x, s.z - me.z) < 170) f.gone = 2; else this.put(f); } continue; }
         // Each keeps its place in the school, and the school breathes and turns like one body.
-        const w = this.clock * 0.8 + f.seed, spin = s.pack * this.clock * 1.5, cs = Math.cos(spin), ss = Math.sin(spin), ox = f.off.x * cs - f.off.z * ss, oz = f.off.x * ss + f.off.z * cs, gx = s.x + (ox * c + oz * sn) * wide + 1.3 * Math.sin(w), gy = s.y + f.off.y * wide * (1 + s.pack * 0.7) + 1.1 * Math.sin(w * 0.8 + 2), gz = s.z + (oz * c - ox * sn) * wide, ax = gx - f.x, az = gz - f.z, d = Math.hypot(ax, az);
+        const w = this.clock * 0.8 + f.seed, spin = s.pack * this.clock * (1.5 / s.swell) * (s.seed > 4.5 ? 1 : -1), cs = Math.cos(spin), ss = Math.sin(spin), ox = f.off.x * cs - f.off.z * ss, oz = f.off.x * ss + f.off.z * cs, gx = s.x + (ox * c + oz * sn) * wide + 1.3 * Math.sin(w), gy = s.y + f.off.y * wide * (1 + s.pack * 0.7) + 1.1 * Math.sin(w * 0.8 + 2), gz = s.z + (oz * c - ox * sn) * wide, ax = gx - f.x, az = gz - f.z, d = Math.hypot(ax, az);
         if (f.flash > 0) { f.flash -= dt; steer(f, dt, f.way, f.y + 6 * Math.sin(f.seed * 7), 46, 9, 9); } else { const lead = d < 2.5 ? s.yaw + s.pack * 1.57 : Math.atan2(ax + sn * s.speed * 0.45, az + c * s.speed * 0.45), off = Math.cos(wrapAngle(Math.atan2(ax, az) - s.yaw)); steer(f, dt, lead, gy, clamp(s.speed + s.pack * 12 + (d > 1 ? d * 1.5 * Math.max(-0.5, off) : 0), 5, 74), 5, 8); } f.y = clamp(f.y, lid + 5, SURFACE - 4);
       }
     }
@@ -98,10 +98,10 @@ export const KINDS: Habit[] = [
   { id: 'stethacanthus', count: 2, length: [13, 15], high: [0, 70], pace: 20, dart: 88, tired: 40, wary: 50, blind: 0.5, turn: 1.3 },
 ];
 export type Mood = 'cruise' | 'dart' | 'tired' | 'limp' | 'stunned';
-export interface Loner extends Swim { id: string; how: Habit; slot: number; mood: Mood; left: number; gone: number; held: boolean; goal: P; seed: number; /** How often it has been bitten. */ hurt: number; way: number }
+export interface Loner extends Swim { id: string; how: Habit; slot: number; mood: Mood; left: number; gone: number; held: boolean; goal: P; seed: number; /** Steered by the life being played. */ led: boolean; /** How often it has been bitten. */ hurt: number; way: number }
 export class Loners {
   readonly list: Loner[] = []; private rand: () => number; private clock = 0;
-  constructor(kinds: readonly Habit[] = KINDS, share = 1, rand: () => number = Math.random) { this.rand = rand; for (const how of kinds) for (let i = 0; i < Math.max(1, Math.round(how.count * share)); i++) this.list.push({ ...swim(lerp(...how.length, rand())), id: how.id, how, slot: i, mood: 'cruise', left: 0, gone: 0, held: false, goal: { x: 0, y: 0, z: 0 }, seed: rand() * 9, hurt: 0, way: 0 }); }
+  constructor(kinds: readonly Habit[] = KINDS, share = 1, rand: () => number = Math.random) { this.rand = rand; for (const how of kinds) for (let i = 0; i < Math.max(1, Math.round(how.count * share)); i++) this.list.push({ ...swim(lerp(...how.length, rand())), id: how.id, how, slot: i, mood: 'cruise', left: 0, gone: 0, held: false, goal: { x: 0, y: 0, z: 0 }, seed: rand() * 9, led: false, hurt: 0, way: 0 }); }
   private aim(t: Loner, me: P, wide: number): void { const a = this.rand() * 6.283, d = wide * Math.sqrt(this.rand()); let x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d; const k = Math.hypot(x, z) / (SEA * 0.92); if (k > 1) { x /= k; z /= k; } t.goal = { x, y: lerp(...t.how.high, this.rand()), z }; }
   private put(t: Loner, me: P, near: number, far: number): void { const a = this.rand() * 6.283, d = lerp(near, far, this.rand()); Object.assign(t, { x: me.x + Math.cos(a) * d, z: me.z + Math.sin(a) * d, y: lerp(...t.how.high, this.rand()), yaw: this.rand() * 6.283, speed: t.how.pace, turn: 0, vy: 0, pitch: 0, mood: 'cruise', hurt: 0, gone: 0, held: false }); this.aim(t, me, 170); }
   gather(me: P, near: number, far: number): void { this.list.forEach((t) => this.put(t, me, t.slot < 2 ? near * 0.8 : near, t.slot < 2 ? near * 1.5 : far)); }
@@ -114,7 +114,7 @@ export class Loners {
   nearest(p: P, reach: number, ok: (t: Loner) => boolean): Loner | null { let best: Loner | null = null, d = reach; for (const t of this.list) { if (t.gone > 0 || t.held || !ok(t)) continue; const k = gap(t, p); if (k < d) { d = k; best = t; } } return best; }
   update(dt: number, me: P, fears: readonly Feared[], far: number, lid = LID): void {
     this.clock += dt; for (const t of this.list) {
-      if (t.held) continue; if (t.gone > 0) { if ((t.gone -= dt) <= 0) this.put(t, me, far * 0.92, far * 1.1); continue; } if (Math.hypot(t.x - me.x, t.z - me.z) > far * 1.2) { this.put(t, me, far * 0.95, far * 1.1); continue; }
+      if (t.held || t.led) continue; if (t.gone > 0) { if ((t.gone -= dt) <= 0) this.put(t, me, far * 0.92, far * 1.1); continue; } if (Math.hypot(t.x - me.x, t.z - me.z) > far * 1.2) { this.put(t, me, far * 0.95, far * 1.1); continue; }
       const H = t.how, k = Math.sqrt(t.length / ((H.length[0] + H.length[1]) / 2)); t.left -= dt; if (t.mood === 'cruise' || (t.mood === 'dart' && t.left < 0.5)) for (const w of fears) if (w !== (t as unknown) && w.length > t.length * 1.25 && this.sees(t, w)) { this.startle(t, w); break; }
       if (t.mood === 'cruise') { if (Math.hypot(t.goal.x - t.x, t.goal.z - t.z) < 16) this.aim(t, me, 190); steer(t, dt, Math.atan2(t.goal.x - t.x, t.goal.z - t.z) + 0.22 * Math.sin(this.clock * 0.5 + t.seed), t.goal.y, H.pace * k, H.turn * 0.45, 3); }
       else if (t.mood === 'dart') { steer(t, dt, t.way + 0.7 * Math.sin(this.clock * 3.4 + t.seed), t.y + 12 * Math.sin(t.seed * 5), H.dart * k, H.turn * 1.7, 7); if (t.left < 0) { t.mood = 'tired'; t.left = 6; } }
@@ -136,11 +136,11 @@ export type Act = 'cruise' | 'stalk' | 'windup' | 'charge' | 'glide' | 'feed' | 
 export type Event = 'rears' | 'bite' | 'miss' | 'quit';
 /** One large hunter of the open water. It follows from below, rears back for a moment, and rushes straight at where its prey is then. Whoever moves aside is missed. */
 export class Hunter implements Swim {
-  x = 0; y = 0; z = 0; yaw = 0; pitch = 0; turn = 0; speed = 0; vy = 0; phase = 0; length: number; act: Act = 'cruise'; goal: P = { x: 0, y: 20, z: 0 }; jaw = 0; left = 0; tries = 0; lost = 0; readonly how: Build; private aim = { way: 0, y: 0 };
+  x = 0; y = 0; z = 0; yaw = 0; pitch = 0; turn = 0; speed = 0; vy = 0; phase = 0; length: number; act: Act = 'cruise'; goal: P = { x: 0, y: 20, z: 0 }; jaw = 0; left = 0; tries = 0; lost = 0; /** How long it has been after this one. It gives up in the end. */ spent = 0; readonly how: Build; private aim = { way: 0, y: 0 };
   constructor(how: Build, length = how.length) { this.how = how; this.length = length; }
-  place(x: number, y: number, z: number, yaw: number): void { Object.assign(this, { x, y, z, yaw, pitch: 0, turn: 0, vy: 0, speed: this.how.cruise, act: 'cruise', tries: 0, lost: 0, jaw: 0 }); }
+  place(x: number, y: number, z: number, yaw: number): void { Object.assign(this, { x, y, z, yaw, pitch: 0, turn: 0, vy: 0, speed: this.how.cruise, act: 'cruise', tries: 0, lost: 0, spent: 0, jaw: 0 }); }
   get mouth(): P { return mouthOf(this); }
-  calm(): void { if (this.act !== 'feed' && this.act !== 'flee') this.act = 'cruise'; this.tries = this.lost = 0; }
+  calm(): void { if (this.act !== 'feed' && this.act !== 'flee') this.act = 'cruise'; this.tries = this.lost = this.spent = 0; }
   feed(s: number): void { this.act = 'feed'; this.left = s; } flee(from: P, s = 3): void { this.act = 'flee'; this.left = s; this.aim.way = Math.atan2(this.x - from.x, this.z - from.z); }
   /** How close it is to biting, 0 to 1. */
   level(t: P): number { return this.act === 'charge' ? 1 : this.act === 'windup' ? 0.85 : this.act === 'stalk' ? lerp(0.62, 0.3, clamp(gap(this, t) / this.how.sight)) : this.act === 'glide' ? 0.4 : 0; }
@@ -155,7 +155,7 @@ export class Hunter implements Swim {
       const near = d < L * 0.8; if (!gone && !near) this.aim.way = wrapAngle(this.aim.way + clamp(wrapAngle(way - this.aim.way), -0.55 * dt, 0.55 * dt)); this.aim.y += clamp(t.y - this.aim.y, -14 * dt, 14 * dt); go(this.aim.way, this.aim.y + (this.aim.y - this.y) * 0.8, H.charge, H.turn * 2, 6); jaw(0.95, 9);
       if (!gone && gap(this.mouth, t) < H.reach + t.length * 0.3) { this.act = 'glide'; this.left = 1.6; this.jaw = 0.1; return 'bite'; } if (this.left < 0) { this.act = 'glide'; this.left = 1.7; this.tries++; return this.tries >= H.rushes ? 'quit' : 'miss'; } return null;
     }
-    this.lost = gone ? this.lost + dt : Math.max(0, this.lost - dt * 2); if (this.lost > 2.4 || d > H.sight * 1.7) { this.calm(); return 'quit'; }
+    this.lost = gone ? this.lost + dt : Math.max(0, this.lost - dt * 2); this.spent += dt; if (this.lost > 2.4 || (this.spent > 26 && this.act !== 'windup') || d > H.sight * 1.7) { this.calm(); return 'quit'; }
     if (this.act === 'glide') { go(this.yaw + 0.3, this.y + 4, H.stalk * 0.8, H.turn * 0.6); jaw(0.05); if (this.left < 0) this.act = 'stalk'; return null; }
     if (this.act === 'windup') { go(this.aim.way, this.aim.y, 9, H.turn * 2.4, 4); if (this.left > locked(0.2, H.windup)) this.aim = { way, y: t.y }; jaw(0.55, 5); if (gone) { this.act = 'stalk'; return null; } if (this.left < 0) { this.act = 'charge'; this.left = (d + L * 0.8) / H.charge + 0.35; } return null; }
     this.act = 'stalk'; const close = L * 0.9 + 16; if (gone) { const a = way + (flat < 46 ? 1.7 : 0.9); go(a, t.y - 16, H.cruise * 1.1); jaw(0.05); return null; } go(way, t.y - clamp(flat * 0.3 - 8, 0, 34), H.stalk * (flat < close ? 0.6 : 1)); jaw(0.08, 3);
@@ -177,9 +177,12 @@ export class Swarms {
   constructor(count = 4, each = 30, rand: () => number = Math.random) { this.rand = rand; this.list = Array.from({ length: count }, () => ({ x: 0, y: 0, z: 0, way: rand() * 6.283, fear: 0, seed: rand() * 9, list: [] as Mite[] })); for (const s of this.list) for (let i = 0; i < each; i++) { const a = rand() * 6.283, r = Math.sqrt(rand()); s.list.push({ ...swim(lerp(0.5, 0.85, rand())), gone: 0, off: { x: Math.cos(a) * r * 17, y: (rand() - 0.5) * 9, z: Math.sin(a) * r * 17 }, seed: rand() * 9, swarm: s }); } }
   private put(s: Swarm, me: P, near: number, far: number): void { const a = this.rand() * 6.283, d = lerp(near, far, this.rand()); s.x = me.x + Math.cos(a) * d; s.z = me.z + Math.sin(a) * d; s.y = LID + 13 + this.rand() * 9; s.fear = 0; for (const m of s.list) Object.assign(m, { x: s.x + m.off.x, y: s.y + m.off.y, z: s.z + m.off.z, yaw: this.rand() * 6.283, gone: 0 }); }
   gather(me: P, far: number): void { this.list.forEach((s, i) => this.put(s, me, 50 + i * 50, 90 + (far * 0.7 * i) / this.list.length)); }
+  /** When something comes at them, a swarm drops into the dead water for a moment. */
+  nearest(p: P, reach: number): Mite | null { let best: Mite | null = null, d = reach; for (const m of this.all()) { const k = m.gone > 0 ? 1e9 : gap(m, p); if (k < d) { d = k; best = m; } } return best; }
+  take(m: Mite): void { m.gone = 16 + this.rand() * 12; }
   *all(): Generator<Mite> { for (const s of this.list) yield* s.list; }
   update(dt: number, me: P, fears: readonly Feared[], far: number, lid = LID): void {
-    this.clock += dt; for (const s of this.list) { if (Math.hypot(s.x - me.x, s.z - me.z) > far) this.put(s, me, far * 0.8, far * 0.97); s.way += 0.15 * Math.sin(this.clock * 0.2 + s.seed) * dt; s.x += Math.sin(s.way) * 2.4 * dt; s.z += Math.cos(s.way) * 2.4 * dt; s.y = damp(s.y, lid + 15 + 4 * Math.sin(this.clock * 0.13 + s.seed), 0.5, dt); s.fear = Math.max(0, s.fear - dt); for (const w of fears) if (w.speed > 12 && gap(s, w) < 24 + w.length * 0.5) s.fear = 1.2;
-      for (const m of s.list) { if (m.gone > 0) { if ((m.gone -= dt) <= 0) Object.assign(m, { x: s.x + m.off.x * 1.6, y: lid - 4, z: s.z + m.off.z * 1.6 }); else continue; } const a = this.clock * 0.35 + m.seed * 0.3, c = Math.cos(a), n = Math.sin(a), k = s.fear > 0 ? 1.7 : 1, gx = s.x + (m.off.x * c - m.off.z * n) * k, gz = s.z + (m.off.x * n + m.off.z * c) * k, gy = s.y + m.off.y * k + 1.5 * Math.sin(this.clock * 1.3 + m.seed * 4), d = Math.hypot(gx - m.x, gz - m.z); steer(m, dt, d > 1 ? Math.atan2(gx - m.x, gz - m.z) : m.yaw, gy, clamp(d * (s.fear > 0 ? 3 : 1.6), 3, s.fear > 0 ? 34 : 12), 5, 7); } }
+    this.clock += dt; for (const s of this.list) { if (Math.hypot(s.x - me.x, s.z - me.z) > far) this.put(s, me, far * 0.8, far * 0.97); s.way += 0.15 * Math.sin(this.clock * 0.2 + s.seed) * dt; s.x += Math.sin(s.way) * 2.4 * dt; s.z += Math.cos(s.way) * 2.4 * dt; s.y = damp(s.y, lid + 15 + 4 * Math.sin(this.clock * 0.13 + s.seed), 0.5, dt); s.fear = Math.max(0, s.fear - dt); for (const w of fears) if (w.speed > 12 && gap(s, w) < 24 + w.length * 0.5) s.fear = Math.max(s.fear, 1.4);
+      for (const m of s.list) { if (m.gone > 0) { if ((m.gone -= dt) <= 0) Object.assign(m, { x: s.x + m.off.x * 1.6, y: lid - 4, z: s.z + m.off.z * 1.6 }); else continue; } const a = this.clock * 0.35 + m.seed * 0.3, c = Math.cos(a), n = Math.sin(a), k = s.fear > 0 ? 1.7 : 1, gx = s.x + (m.off.x * c - m.off.z * n) * k, gz = s.z + (m.off.x * n + m.off.z * c) * k, gy = s.y - 27 * Math.min(1, s.fear) + m.off.y * k + 1.5 * Math.sin(this.clock * 1.3 + m.seed * 4), d = Math.hypot(gx - m.x, gz - m.z); steer(m, dt, d > 1 ? Math.atan2(gx - m.x, gz - m.z) : m.yaw, gy, clamp(d * (s.fear > 0 ? 3 : 1.6), 3, s.fear > 0 ? 24 : 12), 5, 7); } }
   }
 }
