@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { sight } from '../core/thrift.ts';
-import { attribute, cameraViewMatrix, dFdx, dFdy, float, instanceIndex, int, ivec2, mix, positionView, positionViewDirection, sin, smoothstep, texture, textureLoad, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraViewMatrix, dFdx, dFdy, float, instanceIndex, int, ivec2, mix, positionView, positionViewDirection, positionWorld, sin, smoothstep, texture, textureLoad, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { clamp } from '../core/noise.ts';
 import { cuticleTexture } from '../world/textures.ts';
 import { EYE, SOFT, hollow } from '../world/wet.ts';
@@ -121,10 +121,10 @@ export class Stance {
   corner(i: number, to: P3 = [0, 0, 0]): P3 { const { data: d } = this.hide.raw, o = i * WIDE; for (let r = 0; r < 3; r++) { let s = 0; for (let k = 0; k < 4; k++) { const w = d[o + 14 + k]; if (w) { const q = d[o + 10 + k] * 12 + r * 4; s += w * (this.rows[q] * d[o] + this.rows[q + 1] * d[o + 1] + this.rows[q + 2] * d[o + 2] + this.rows[q + 3]); } } to[r] = s; } return to; }
 }
 
-export interface Coat { /** How much its outline catches the light, to part it from murky water. */ rim?: number; /** Light of its own, so that it can be made out in deep shade. */ lift?: number; /** Scales along one length of the body. */ scales?: number; roughness?: number; /** Size and strength of the blotches. */ blotch?: [number, number] }
+export interface Coat { /** How much its outline catches the light, to part it from murky water. */ rim?: number; /** Light of its own, so that it can be made out in deep shade. */ lift?: number; /** Scales along one length of the body. */ scales?: number; /** How strongly bare hide is creased, 0 to 1. */ hide?: number; /** It goes into water: below `Herd.line` it is dark and wet. */ wades?: boolean; roughness?: number; /** Size and strength of the blotches. */ blotch?: [number, number] }
 /** Any number of one kind, in one draw call. */
 export class Herd {
-  /** On the light setting the grain of the skin is laid on once, at a slant, instead of from three sides. */ static light = false;
+  /** On the light setting the grain of the skin is laid on once, at a slant, instead of from three sides. */ static light = false; /** How high the water stands, for coats that wade. */ static readonly line = uniform(-1e9);
   readonly mesh: THREE.Mesh; readonly count: number; private data: Float32Array; private wide: number; private map: THREE.DataTexture; private shape: THREE.InstancedBufferGeometry; private slot: Int32Array; private who: Int32Array; private used = 0; /** Nobody can see one that is farther off than this. */ far = 2600;
   /** One closer to the lens than this share of its length is not drawn. */ room = 0.16; /** The player's own animal is drawn wherever it is. */ own = false;
   constructor(hide: Hide, count: number, coat: Coat = {}) {
@@ -141,16 +141,19 @@ export class Herd {
     const S = coat.scales ?? 60, s = (vec2 as any)(skin.x.mul(S), skin.y.mul(S * 0.075)), line = s.x.floor(), cx = s.x.fract(), cy = s.y.add(line.mul(0.5)).fract().sub(0.5), far = (vec2 as any)(cx, cy.mul(1.25)).length().div(0.8), over = smoothstep(1, 0.93, far), tile = mix(float(0.1), far.mul(0.5).add(0.45), over), seam = smoothstep(0.75, 0.98, far).mul(smoothstep(1.16, 1, far)), odd = sin(line.mul(12.9).add(s.y.add(line.mul(0.5)).floor().mul(78.2))).mul(0.5).add(0.5);
     // A skull is pitted like the bottom of a thimble, with ridges in between.
     const pitted = smoothstep(0.6, 0.2, laid(11, 0.37).a) as any;
-    const pit = skin.w.max(0), smoothed = skin.w.min(0).add(1).mul(pit.mul(-0.6).add(1)), high = grain.a.mul(0.2).add(fine.a.mul(0.05)).mul(smoothed).add(tile.mul(skin.z).mul(0.5)).sub(pitted.mul(pit).mul(0.05)).mul(paint.w.mul(0.6).oneMinus()).mul(dark.oneMinus()), size = varying(at(int(n * 3)).y) as any;
+    // Bare hide: a net of fine creases, and longer folds that run round the body and the limbs.
+    const worn = coat.hide ?? 0, vein = (v: any, w: number) => smoothstep(w, 0, v.sub(0.5).abs()) as any, folds = worn ? (vein(sin(here.z.mul(88).add(here.y.mul(21)).add(grain.a.mul(7))).mul(0.5).add(0.5), 0.13).mul(smoothstep(0.42, 0.62, laid(2.3, 0.6).a)) as any) : float(0), crease = worn ? (vein(grain.a, 0.05).mul(0.6).add(vein(fine.a, 0.05).mul(0.22)).max(folds).mul(worn) as any) : float(0);
+    const pit = skin.w.max(0), smoothed = skin.w.min(0).add(1).mul(pit.mul(-0.6).add(1)), high = grain.a.mul(0.2).add(fine.a.mul(0.05)).mul(smoothed).add(tile.mul(skin.z).mul(0.5)).sub(pitted.mul(pit).mul(0.05)).sub(crease.mul(0.3)).mul(paint.w.mul(0.6).oneMinus()).mul(dark.oneMinus()), size = varying(at(int(n * 3)).y) as any;
     const px = dFdx(positionView), py = dFdy(positionView), r1 = py.cross(lit), r2 = lit.cross(px), det = px.dot(r1), steep = px.length().max(py.length()).mul(0.55), calm = smoothstep(0.55, 0.12, px.length().max(py.length()).mul(S).div(size.max(1e-3))), /* scales smaller than a point would only glitter */ rise = (d: any) => d.mul(size.mul(0.0075)).mul(calm.mul(0.85).add(0.15)).clamp(steep.negate(), steep), bump = r1.mul(rise(dFdx(high))).add(r2.mul(rise(dFdy(high)))).mul(det.sign()); // no slope steeper than this, or the edges of scales glitter
     m.normalNode = lit.mul(det.abs()).sub(bump).normalize();
     const [span, strong] = coat.blotch ?? [16, 0.3], w = here.mul(span).add(seed.mul(30)), cloud = sin(w.x.mul(1.7).add(sin(w.z.mul(1.3)).mul(1.6))).mul(sin(w.z.mul(1.9).add(sin(w.y.mul(1.7)).mul(1.5)))).add(sin(w.z.mul(4.1).add(w.x.mul(3.3))).mul(sin(w.x.mul(4.7).sub(w.y.mul(3)))).mul(0.5));
-    const col = paint.xyz.pow(1.2).mul(cloud.mul(strong).add(1)).mul(mix(float(1), grain.a.mul(0.5).add(0.74).mul(hollow(fine.b, 0.45)), smoothed)).mul(mix(float(1), odd.mul(0.28).add(0.88).mul(seam.mul(0.6).oneMinus()), skin.z)).mul(mix(float(1), pitted.mul(-0.4).add(1.12), pit)).mul(seed.sub(0.5).mul(0.24).add(1)), colour = mix(col, paint.xyz.pow(1.2), dark) as any;
+    const col = paint.xyz.pow(1.2).mul(cloud.mul(strong).add(1)).mul(mix(float(1), grain.a.mul(0.5).add(0.74).mul(hollow(fine.b, 0.45)), smoothed)).mul(crease.mul(-0.42).add(1)).mul(mix(float(1), odd.mul(0.28).add(0.88).mul(seam.mul(0.6).oneMinus()), skin.z)).mul(mix(float(1), pitted.mul(-0.4).add(1.12), pit)).mul(seed.sub(0.5).mul(0.24).add(1)), colour = mix(col, paint.xyz.pow(1.2), dark) as any;
     const rim = float(1).sub(lit.dot(positionViewDirection).abs()).pow(2) as any, through = smoothstep(0.15, -0.75, (cameraViewMatrix as any).mul(vec4(0, 1, 0, 0)).xyz.dot(positionViewDirection)).mul(paint.w).mul(0.42);
     // In air a wet skin shines; as it dries it goes dull and pale. `wet` is 0 under water, 1 just out of it and above 1 when it has dried.
     const shine = smoothstep(0, 0.4, wet).mul(smoothstep(2, 1.2, wet)), dry = smoothstep(1.1, 2, wet), rough = float(coat.roughness ?? 0.46).sub(grain.a.mul(0.08)).add(0.17).add(skin.w.min(0).mul(0.2));
     m.roughnessNode = mix(mix(rough, rough.mul(0.85), shine).add(dry.mul(0.35)).min(1), float(0.08), dark); m.iorNode = mix(mix(float(SOFT), float(1.42), smoothstep(0, 0.4, wet)), float(EYE), dark);
-    const last = mix(colour, colour.mul(0.55).add(colour.dot(vec3(0.33)).mul(0.62).add(0.045)), dry.mul(0.65)) as any; m.colorNode = (vec4 as any)(last, 1); m.emissiveNode = last.mul(rim.mul(mix(float(coat.rim ?? 0.1), float(0.45), paint.w)).add(mix(float(0.015 + (coat.lift ?? 0)), float(0.14), paint.w)).add(through));
+    const soaked = (coat.wades ? (size as any).mul(0.05).add(Herd.line as any).sub((positionWorld as any).y).add(grain.a.sub(0.5).mul(size.mul(0.03))).div(size.mul(0.03).max(1e-3)).clamp(0, 1) : float(0)) as any, edge = (coat.wades ? smoothstep(size.mul(0.006), 0, (positionWorld as any).y.sub(Herd.line as any).sub(size.mul(0.003)).abs()) : float(0)) as any; if (coat.wades) m.roughnessNode = mix(m.roughnessNode as any, float(0.2), soaked.mul(dark.oneMinus())) as any;
+    const last = mix(colour, colour.mul(0.55).add(colour.dot(vec3(0.33)).mul(0.62).add(0.045)), dry.mul(0.65)) as any; m.colorNode = (vec4 as any)(coat.wades ? mix(last.mul(soaked.mul(-0.55).add(1)), vec3(0.55, 0.5, 0.4), edge.mul(0.55)) : last, 1); m.emissiveNode = last.mul(rim.mul(mix(float(coat.rim ?? 0.1), float(0.45), paint.w)).add(mix(float(0.015 + (coat.lift ?? 0)), float(0.14), paint.w)).add(through));
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
   }
   /** Shows one animal as it is held now. `wet`: 0 under water, 1 just out of it, 2 dried out. */
