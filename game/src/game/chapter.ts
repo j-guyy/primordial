@@ -99,7 +99,7 @@ export abstract class Chapter<C extends Company = Community> {
     const pass = () => { this.closeCard(); this.onEnd(); }, more = hasLast(this.id) && !this.life.legacy; this.card('Fully grown', more ? `${html}<p>${LEGACIES[this.id].about}</p>` : `${html}<p>When you are ready, let time pass and see what becomes of you.</p>`, more ? LEGACIES[this.id].button : 'Let time pass'); this.wait = 0.5;
     this.second(more ? 'Let time pass' : stay, more ? pass : () => this.closeCard()); $('again').onclick = more ? () => this.closeCard() : pass;
   }
-  private second(text: string, act: () => void): void { $('stayon').textContent = text; $('stayon').hidden = false; $('stayon').onclick = act; }
+  protected second(text: string, act: () => void): void { $('stayon').textContent = text; $('stayon').hidden = false; $('stayon').onclick = act; }
 
   /** The last chapter of a grown animal, while it lasts and after. */ epilogue: Last | null = null; /** Seconds until it starts; a life that was saved fully grown gets a moment to look round. */ private wait = NaN;
   /** In a last chapter that this life runs by itself. */ get concluding(): boolean { return false; }

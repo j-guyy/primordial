@@ -48,9 +48,9 @@ const endothiodon = (): Plan => {
     eye: { at: [0.061, 0.07, 0.356], r: 0.0118, look: [0.88, 0.32, 0.34], iris: [0.36, 0.22, 0.07] }, nostril: [0.022, 0.03, 0.47], beak: 0.44, arm: stout(t.arm, 1.06), leg: stout(t.leg, 1.04),
     skin: { back: [0.13, 0.115, 0.095], side: [0.26, 0.232, 0.19], belly: [0.4, 0.36, 0.29], dark: [0.095, 0.085, 0.07], bars: 0.25, scales: 0, skull: 0.2 }, supple: 0.45, stride: 0.29 };
 };
-export type NuweveldKind = 'diictodon' | 'newbornDiictodon' | 'gorgonops' | 'charassognathus' | 'endothiodon';
-const PLAN: Record<NuweveldKind, () => Plan> = { diictodon: () => diictodon(0), newbornDiictodon: () => diictodon(1), gorgonops, charassognathus, endothiodon };
-export const NUWEVELD_COAT: Record<NuweveldKind, Coat> = { diictodon: { hide: 0.9, dust: 0.35, blotch: [13, 0.3], roughness: 0.72, rim: 0.16 }, newbornDiictodon: { hide: 0.7, dust: 0.2, blotch: [9, 0.2], roughness: 0.62, rim: 0.24 }, gorgonops: { hide: 0.9, wades: true, blotch: [17, 0.34], roughness: 0.62, rim: 0.18 }, charassognathus: { hide: 0.9, blotch: [18, 0.34], roughness: 0.66, rim: 0.2 }, endothiodon: { hide: 0.9, wades: true, blotch: [12, 0.26], roughness: 0.76, rim: 0.12 } };
+export type NuweveldKind = 'diictodon' | 'youngDiictodon' | 'newbornDiictodon' | 'gorgonops' | 'charassognathus' | 'endothiodon';
+const PLAN: Record<NuweveldKind, () => Plan> = { diictodon: () => diictodon(0), youngDiictodon: () => diictodon(0.5), newbornDiictodon: () => diictodon(1), gorgonops, charassognathus, endothiodon };
+export const NUWEVELD_COAT: Record<NuweveldKind, Coat> = { diictodon: { hide: 0.9, dust: 0.35, blotch: [13, 0.3], roughness: 0.72, rim: 0.16 }, youngDiictodon: { hide: 0.8, dust: 0.3, blotch: [11, 0.26], roughness: 0.68, rim: 0.2 }, newbornDiictodon: { hide: 0.7, dust: 0.2, blotch: [9, 0.2], roughness: 0.62, rim: 0.24 }, gorgonops: { hide: 0.9, wades: true, blotch: [17, 0.34], roughness: 0.62, rim: 0.18 }, charassognathus: { hide: 0.9, blotch: [18, 0.34], roughness: 0.66, rim: 0.2 }, endothiodon: { hide: 0.9, wades: true, blotch: [12, 0.26], roughness: 0.76, rim: 0.12 } };
 export class NuweveldHide extends BeastHide {
   constructor(kind: NuweveldKind, detail = 1, /** Only grown males of Diictodon are known to have large tusks; some had none. */ tusks = true) {
     super({ ...PLAN[kind](), paws: true }, detail); if (kind !== 'diictodon' || !tusks) return; const P = this.plan, head = this.id('head'), z = 0.424, long = 0.03, thick = 0.0078, top: P3 = [P.wide(z) * 0.74, P.lip(z) + 0.02, z];

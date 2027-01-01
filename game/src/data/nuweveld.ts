@@ -1,0 +1,17 @@
+import type { Creature, Note } from './creatures.ts';
+
+/** The database of the burrow town at Leeukloof on the Nuweveld: what each animal does in the game, beside what is known of it. Checked against the papers in January 2027. */
+const g = (text: string): Note => ({ text, evidence: 'guess' }), f = (text: string, source: [string, string]): Note => ({ text, evidence: 'fossil', source }), i = (text: string, source: [string, string]): Note => ({ text, evidence: 'inferred', source });
+const SMITH: [string, string] = ['Smith and Evans, 1995', 'https://core.ac.uk/download/39674996.pdf'], NEST: [string, string] = ['Smith and others, 2021', 'https://www.sciencedirect.com/science/article/abs/pii/S0031018221000961'], DENS: [string, string] = ['Ray and Chinsamy, 2003', 'https://doi.org/10.1111/1475-4983.00292'], GORG: [string, string] = ['Bendel and others, 2023', 'https://doi.org/10.7717/peerj.15378'];
+const COLOUR = g('Its colors are made up, and so is its bare skin. No skin of it has ever been found.');
+export const NUWEVELD_ANIMALS: Creature[] = [
+  { id: 'diictodon', name: 'Diictodon', full: 'Diictodon feliceps', kind: 'Burrowing plant eater', size: 'About 45 cm long, with a skull of about 9 cm', lengthCm: 45, ready: true, intro: 'A long, low plant eater with a beak, which lived in burrows that it dug itself. It is an early relative of mammals.', toObserve: 'Eat a few sprouts.', toUnderstand: 'Dig a home of your own.',
+    lived: [f('It lived in burrows that went down at a slant, about half a meter deep. Some were found with the animal still curled up inside.', SMITH), f('In one burrow lay a grown one with a tiny arm bone of a newborn. In another place, a grown one with tusks lay on top of a baby.', NEST), g('That young ones ate what a parent scratched free is our guess.')],
+    known: [i('Strong, short arms and broad hands helped it to dig.', DENS), COLOUR] },
+  { id: 'gorgonops', name: 'Gorgonops', full: 'Gorgonops torvus', kind: 'Saber-toothed hunter', size: 'Skull about 30 cm, body about 98 kg', lengthCm: 178, ready: true, intro: 'The big hunter of this river bank, with long saber teeth.', toObserve: 'See it from close by, and get away.', toUnderstand: 'Watch it for a while.',
+    lived: [i('It grabbed its prey with strong forelegs before it bit.', GORG), g('That it listened for animals under the ground and dug at their doors is our guess.')], known: [i('One skeleton from near here belonged to an animal of about 98 kg.', GORG), COLOUR] },
+  { id: 'charassognathus', name: 'Charassognathus', full: 'Charassognathus gracilis', kind: 'Early cynodont', size: 'Skull about 5 cm. Its length is a guess', lengthCm: 31, ready: true, intro: 'One of the oldest known cynodonts, the branch that all mammals belong to.', toObserve: 'See it come out of the horsetails.', toUnderstand: 'Watch it for a while.',
+    lived: [g('That it took newborn <i>Diictodon</i> is our guess.')], known: [f('Only a skull and a few other bones have been found. The rest of its body is borrowed from later cynodonts.', ['Botha and others, 2007', 'https://zenodo.org/record/5429120']), COLOUR] },
+  { id: 'endothiodon', name: 'Endothiodon', full: 'Endothiodon bathystoma', kind: 'Large plant eater', size: 'About 1.5 to 2 m long', lengthCm: 172, ready: true, intro: 'A heavy plant eater with a beak and rows of teeth far back in its mouth.', toObserve: 'Find it on the flat by the lake.', toUnderstand: 'Stay near it for a while.',
+    lived: [g('That it walked alone is our guess.')], known: [COLOUR] },
+];
