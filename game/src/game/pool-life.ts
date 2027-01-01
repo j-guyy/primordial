@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { TIDE } from '../world/tide.ts';
 import { clamp, smooth } from '../core/noise.ts';
 import { $ } from '../ui/hud.ts';
 import type { Body } from '../world/apart.ts';
@@ -22,7 +23,7 @@ export abstract class PoolLife<N extends string, G extends Swimming<N>> extends 
   get view() { const m = this.game.me; return { position: this.player.position, yaw: this.player.yaw, scale: this.life.length / 9.5, steps: this.steps, weight: 1.2, digging: 0, swimming: Math.min(1, m.speed / m.L), foot: 1 }; }
   *outlines(): Generator<Body> { /* the rules keep everybody apart */ }
   override swept(): void { /* the river does that */ }
-  override leave(): void { super.leave(); this.sea.sound.plain(); }
+  override leave(): void { super.leave(); this.sea.sound.plain(); TIDE.murk.value = 1; }
   begin(first = false): void {
     const { game: D, sea, player: p, life } = this; sea.community.game = D; D.calm = sea.calm; D.begin(); const m = D.me; sea.terrain.follow(m.x, m.z); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; this.jaw = 0; this.finish = -1; this.placed(); sea.community.gather(); sea.controls.reset(m.yaw); sea.controls.pitch = this.pitch[life.stage]; this.closeCard(); this.after(() => this.brief(), first ? 0.6 : 1.2);
   }

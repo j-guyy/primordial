@@ -81,7 +81,7 @@ export class Life {
       this.length = stages[this.stage].length;
     }
   }
-  /** Deaths since it last grew. Each one after the first buys it a longer safe start, so that nobody is stuck at one size for good. */ private falls = 0;
+  /** Deaths since it last grew. Each one after the first buys it a longer safe start, so that nobody is stuck at one size for good. */ falls = 0;
   get now(): Stage { return this.stages[this.stage]; }
   get adult(): boolean { return this.stage === this.stages.length - 1; }
   get full(): number { return this.adult ? this.goal : clamp(this.food / this.now.food); }
@@ -128,7 +128,7 @@ export class Life {
   }
 
   /** How many of its meals it still has after a restart: half of them once it has died, or as the difficulty has it. */
-  get kept(): number { return this.alive ? this.food : Math.floor(this.food * mode.kept); }
+  get kept(): number { return this.alive || this.falls >= this.spared ? this.food : Math.floor(this.food * mode.kept); } /** After this many deaths at one size no food is lost any more. */ spared = Infinity;
   /** Back to the last moult: same size, with only part of the food if it died, and a little time to get going. */
   restart(): void { this.food = this.kept; this.alive = true; this.soft = this.wound = this.moulting = this.wear = 0; this.energy = 1; this.grace = 12 * mode.peace + 10 * clamp(this.falls - 1, 0, 4); this.length = this.now.length; }
   save(): Saved { return { stage: this.stage, scar: this.scar, deaths: this.deaths, eaten: this.eaten, food: this.kept, legacy: this.legacy }; }
