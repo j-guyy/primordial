@@ -30,7 +30,7 @@ export class Roamer {
   ease(dt: number): void { this.jaw = Math.max(0, this.jaw - dt * 2.6); this.shake = Math.max(0, this.shake - dt * 1.4); this.look = damp(this.look, 0, 2, dt); this.nod = damp(this.nod, 0, 2, dt); this.dig = damp(this.dig, 0, 3, dt); this.crouch = damp(this.crouch, 0, 2, dt); }
 }
 /** A river shark: cruises the deep water, and goes up into the shallows for whatever moves there. */
-export interface Shark { x: number; y: number; z: number; yaw: number; L: number; speed: number; turn: number; jaw: number; mood: 'cruise' | 'hunt' | 'aim' | 'rush' | 'away'; timer: number; off: number; pool: number; lane: number; aim: Spot; prey: Roamer | null; bit: boolean; /** The mark of a finished finale: carried off by somebody. */ gone: number }
+export interface Shark { x: number; y: number; z: number; yaw: number; L: number; speed: number; turn: number; jaw: number; mood: 'cruise' | 'hunt' | 'aim' | 'rush' | 'away'; timer: number; off: number; pool: number; lane: number; aim: Spot; prey: Roamer | null; bit: boolean; /** The mark of a finished finale: carried off by somebody. */ gone: number; /** Seconds since it could last get at the player. */ lain?: number }
 export type Told = { who: 'dimetrodon' | 'orthacanthus' | 'varanosaurus'; what: 'seen' | 'aims' | 'bite' | 'miss' | 'lost' };
 
 /** A hunter on land that looks for the player, runs it down, and loses it again when it hides or gets away. */

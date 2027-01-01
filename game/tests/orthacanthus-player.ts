@@ -1,0 +1,26 @@
+import { Orthacanthus, ORTHACANTHUS_STAGES, type Tell } from '../src/game/orthacanthus.ts';
+import { STILL, type Wish } from '../src/game/dimetrodon.ts';
+import { Life } from '../src/game/life.ts';
+import { wrapAngle } from '../src/core/noise.ts';
+import { DT, mind, type How } from './last-pool-player.ts';
+
+/** What a player of this kind would press now. It uses nothing from outside, so that tools/texas.cjs can run it inside the real game. */
+export function thinkShark(D: Orthacanthus, how: How, c: ReturnType<typeof mind>): Wish {
+  const m = D.me, B = D.basin, k: Wish = { x: 0, z: 0, run: false, hold: false, bite: false }, go = (q: { x: number; z: number }) => { const d = Math.hypot(q.x - m.x, q.z - m.z) || 1; k.x = (q.x - m.x) / d; k.z = (q.z - m.z) / d; return d; }, bite = () => { if (c.t - c.snapped > 0.7) { k.bite = true; c.snapped = c.t; } };
+  if (how === 'hold') { k.z = 1; k.run = true; k.hold = true; return k; } if (how === 'mash') { k.x = Math.sin(c.t / 5); k.z = Math.cos(c.t / 5); k.hold = Math.floor(c.t * 2) % 2 === 0; if (Math.floor(c.t * 3) !== Math.floor((c.t - c.DT) * 3)) k.bite = true; return k; }
+  const aim = D.target(), q = D.mouth, S = D.stage, off = aim ? Math.abs(c.wrap(Math.atan2(aim.x - m.x, aim.z - m.z) - m.yaw)) : 9;
+  const shallow = (need: number) => { let best = { x: m.x, z: m.z }, far = 1e9; for (let i = 0; i < 16; i++) for (const r of [30, 70, 120]) { const x = m.x + Math.sin(i * 0.393) * r, z = m.z + Math.cos(i * 0.393) * r, d = B.depth(x, z); if (Math.abs(d - need) + r * 0.02 < far) { far = Math.abs(d - need) + r * 0.02; best = { x, z }; } } return best; };
+  if (S === 0) { const e = D.elder!; if (e.mood !== 'cruise' && how !== 'careless') { if (m.depth > 18 || m.depth < 15.5) go(shallow(17)); k.run = m.depth > 18; } else if (aim) { const d = go(aim); k.run = d > 60 && m.stamina > 0.4; if (how !== 'careless' && m.depth < 15.5 && d > 40) go(shallow(20)); if (d < m.L * 1.35 && off < 0.35) bite(); } }
+  else if (S === 1) { const s = B.sharks.find((s) => !s.prey && (s.mood === 'hunt' || s.mood === 'aim' || s.mood === 'rush')), p = D.pool(); if (m.dry > 0.4) { const deep = shallow(60); go(deep); k.run = true; } else if (s && how !== 'careless' && Math.hypot(s.x - m.x, s.z - m.z) < 420) { k.x = (m.x - s.x); k.z = (m.z - s.z); const d = Math.hypot(k.x, k.z); k.x /= d; k.z /= d; if (s.mood !== 'hunt') { const t = k.x; k.x = -k.z; k.z = t; } k.run = true; const w = Math.atan2(k.x, k.z); for (let i = 0; i < 9; i++) { const a = w + Math.ceil(i / 2) * 0.4 * (i % 2 ? 1 : -1); if (B.depth(m.x + Math.sin(a) * 90, m.z + Math.cos(a) * 90) > 20) { k.x = Math.sin(a); k.z = Math.cos(a); break; } } }
+    else if (p && (D.left(p) === 0 || how === 'careful' && B.level < 18)) go(D.way(0)); else if (aim) { const d = go(aim); k.run = d < 300 && d > 60 && m.stamina > 0.3; if (d < m.L * 1.2 && off < 0.3) bite(); } }
+  else if (S === 2) { if (D.air < 0.34 && how !== 'careless') c.side = -1; if (D.air > 0.85) c.side = 1; if (c.side < 0) { if (m.depth < 135) go(shallow(200)); } else if (aim) { const a = aim as unknown as { yaw: number; L: number; x: number; z: number }, to = Math.atan2(m.x - a.x, m.z - a.z), face = c.wrap(to - a.yaw), d = Math.hypot(m.x - a.x, m.z - a.z); if (Math.abs(face) > 1.3 || how === 'careless') { go(a); if (d < m.L * 1.05 && off < 0.4) bite(); } else { const s = c.slow.x > 0 ? 1 : -1, b = to + s * 0.75, R = m.L * 0.78; go({ x: a.x + Math.sin(b) * R, z: a.z + Math.cos(b) * R }); k.run = d < m.L * 1.6; } } }
+  else { const g = D.ahead; k.z = 1; const b = g?.body; if (b && how !== 'careless') { const dz = b.z - m.z; let best = m.x, v = -1e9; for (let x = m.x - 400; x <= m.x + 400; x += 40) { const dd = Math.min(B.depth(x, m.z + 120), B.depth(x, b.z), 60), s = Math.min(Math.abs(x - b.x), 330) + dd * 5 - Math.abs(x - m.x) * 0.15; if (s > v) { v = s; best = x; } } k.x = Math.max(-1, Math.min(1, (best - m.x) / 80)); k.z = 0.5; if (dz > 250 && dz < 560 && (g.watch || g.timer < 2.6)) k.hold = true; else if (dz < 560) { k.run = true; k.z = 1; k.x *= 0.5; } } for (const o of D.logs) { if (o.z < m.z && o.z > m.z - 380 && Math.abs(o.x - m.x) < 190) { k.x = Math.sign(m.x - o.x) || 1; k.z = 0.2; } } }
+  if (how === 'clumsy') { c.react += c.DT; if (c.react > 0.28) { c.react = 0; c.slow = { ...k }; } else { k.x = c.slow.x; k.z = c.slow.z; k.hold = c.slow.hold; k.run = c.slow.run; } if (Math.floor(c.t) % 19 === 0) { k.x = k.z = 0; } }
+  return k;
+}
+/** Plays from one size until the next, or through the finale, and tells how it went. */
+export function playShark(stage: number, how: How, seed = 1, most = 300) {
+  const life = new Life({ stage }, ORTHACANTHUS_STAGES), D = new Orthacanthus(life, undefined, seed); D.begin(); let t = 0, deaths = 0, wait = 0; const c = mind(), said: Partial<Record<Tell, number>> = {}; c.wrap = wrapAngle;
+  while (t < most && life.stage === stage && !life.legacy) { t += DT; for (const n of D.news) said[n] = (said[n] ?? 0) + 1; D.news.length = 0; if (!life.alive) { D.update(DT, STILL); if ((wait += DT) > 1.6) { wait = 0; deaths++; D.begin(); } continue; } c.t = t; D.update(DT, thinkShark(D, how, c)); }
+  return { t: Math.round(t), deaths, done: life.stage > stage || !!life.legacy, food: life.food, said, D };
+}
