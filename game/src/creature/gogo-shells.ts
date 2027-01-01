@@ -232,5 +232,5 @@ export function lampshell(k: Kit): Kit {
 const ROW: Habit = { gait: 'row', wave: 4, roughness: 0.28, coat: 0.9, grain: 0.35 }, SHELL: Habit = { gait: 'walk', wave: 4, roughness: 0.36, coat: 0.8, grain: 0.3 };
 export const shells: Record<string, Make> = {
   montecaris: { build: montecaris, habit: ROW, beat: 5, effort: 0.7 }, concavicaris: { build: concavicaris, habit: { ...ROW, roughness: 0.2, grain: 0.15 }, beat: 6, long: 7 }, ostracod: { build: ostracod, habit: { ...ROW, grain: 0.3 }, beat: 7, long: 6 },
-  goniatite: { build: goniatite, habit: { ...SHELL, roughness: 0.26 }, beat: 1.6, long: 7, pitch: 0 }, nautiloid: { build: nautiloid, habit: SHELL, beat: 1.6, pitch: 0 }, snail: { build: snail, habit: { ...SHELL, tuck: 0.96 }, beat: 1, long: 6.5, pitch: 0 }, lampshell: { build: lampshell, habit: { ...SHELL, roughness: 0.5, grain: 0.6 }, beat: 1, long: 6, pitch: 0 },
+  goniatite: { build: goniatite, habit: { ...SHELL, roughness: 0.26 }, beat: 1.6, long: 7, pitch: 0 }, gogonautiloid: { build: nautiloid, habit: SHELL, beat: 1.6, pitch: 0 }, snail: { build: snail, habit: { ...SHELL, tuck: 0.96 }, beat: 1, long: 6.5, pitch: 0 }, lampshell: { build: lampshell, habit: { ...SHELL, roughness: 0.5, grain: 0.6 }, beat: 1, long: 6, pitch: 0 },
 };
