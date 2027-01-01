@@ -1,5 +1,5 @@
 import { clamp, damp, lerp, rng, wrapAngle } from '../core/noise.ts';
-import { ARM_END, armZ, brink, Flood, FULL, HOLLOWS, ICHTHYOSTEGA_STAGES, LOW, plain, type Bed, type Hands } from './flood.ts';
+import { ARM_END, armAt, armZ, brink, Flood, FULL, HOLLOWS, ICHTHYOSTEGA_STAGES, LOW, plain, type Bed, type Hands } from './flood.ts';
 import { Life, type Stage } from './life.ts';
 import { lenient, mode } from './mode.ts';
 import { Lurker, School, Swimmer, WEED, type Mate } from './shallows.ts';
@@ -51,14 +51,14 @@ export class Acanthostega {
   get level(): number { return this.world.level; }
   private get S(): number { return this.life.stage; }
 
-  private begun = -1;
+  private begun = -1; /** Free again after the last pool: the river is high, and it can go where it likes. */ free = false;
   begin(): void {
     this.begun = this.S;
-    const { life, me, world: W } = this, S = this.S; life.restart(); W.welcome(S === 2 ? FULL : S === 3 ? LEVELS[Math.min(4, this.breaths)] : LOW); this.news.length = 0; this.aims = 0; this.grip = null; this.hold = null; this.strength = this.air = 1; this.gasping = false; this.under = 0; this.veils = []; this.shrimps = []; this.mates = []; this.log.live = false; this.hidden = false; this.stirring = false; const k = W.arm.lurker; k.path = this.usual; k.sight = 5; k.place(1); k.off = 14 * mode.peace;
+    const { life, me, world: W } = this, S = this.S; life.restart(); W.welcome(S === 2 || (S === 3 && this.free) ? FULL : S === 3 ? LEVELS[Math.min(4, this.breaths)] : LOW); this.news.length = 0; this.aims = 0; this.grip = null; this.hold = null; this.strength = this.air = 1; this.gasping = false; this.under = 0; this.veils = []; this.shrimps = []; this.mates = []; this.log.live = false; this.hidden = false; this.stirring = false; const k = W.arm.lurker; k.path = this.usual; k.sight = 5; k.place(1); k.off = (S === 3 && this.free ? 3 : 14) * mode.peace;
     if (S === 0) { this.patch = 5; const s = STEMS[this.patch * 3]; me.put(s.x + 14, s.z + 6, -1.4, 8, LOW); me.pace = 2.1; this.clouds = 0; this.stream(75); W.arm.bits.length = 0; }
     if (S === 1) { const A = W.arm.school; me.put(A.x + 40, A.z, -1.5, 25, LOW); me.pace = 1.35; A.next = 15; A.up = false; k.path = (t) => { const a = t * 6.283; return { x: A.x + Math.sin(a) * 190, z: armZ(clamp(A.x, ARM_END, 470)) + Math.cos(a) * 95 }; }; k.sight = 6; k.off = 8; W.arm.fry.wary = [1.2, 0.35]; }
     if (S === 2) { this.at = clamp(Math.floor(life.food), 0, ROOTS.length - 1); const from = this.at ? ROOTS[this.at - 1] : { x: brink(720) + 90, z: 715 }; me.put(from.x - 44, from.z + 30, Math.PI, 45, FULL); me.pace = 1.5; this.phase = 'lull'; this.timer = 5; this.surge = 0; this.surges = 0; this.roots = ROOTS.map((r, i) => ({ ...r, fish: { x: r.x, y: 0, z: r.z, yaw: Math.PI, length: 15, gone: i < this.at, side: i % 2 ? 1 : -1, beat: i } })); this.mates = Array.from({ length: 4 }, (_, i) => ({ x: from.x - 20 + i * 24, y: 0, z: from.z + 60 + i * 26, yaw: Math.PI, turn: 0, speed: 0, length: 38 + i * 3, seed: i * 1.7, air: 1, rise: 0, climb: 0 })); W.goal = FULL; }
-    if (S === 3) { me.put(POOL.x + 40, POOL.z + 60, -2, 55, W.level); me.pace = 1.25; W.den = 5; W.kin.put(HOLLOWS[5].x, HOLLOWS[5].z, 0, 88); W.prey = W.prey.filter((p) => p.pool !== 3); this.pool(); }
+    if (S === 3 && this.free) { me.put(brink(470) + 90, 470, Math.PI, 55, FULL); me.pace = 1.45; W.goal = FULL; this.stage = 'rest'; this.school = null; } else if (S === 3) { me.put(POOL.x + 40, POOL.z + 60, -2, 55, W.level); me.pace = 1.25; W.den = 5; W.kin.put(HOLLOWS[5].x, HOLLOWS[5].z, 0, 88); W.prey = W.prey.filter((p) => p.pool !== 3); this.pool(); }
   }
   private readonly usual = (t: number): { x: number; z: number } => { const x = lerp(ARM_END + 70, brink(1000) + 40, t); return { x, z: armZ(x) }; };
   private pool(): void { const s = this.school = new School(this.bed, 6, 48, () => this.spot(), 31); s.next = s.every = 1e9; s.stay = 5; s.still = true; this.great.place(0.6); this.great.off = 9; this.great.sight = 2.8; this.great.length = 118; this.stage = 'rest'; this.left = 5; this.spokes = Array(SPOKES).fill(false); this.pick(); s.x = this.place.x; s.z = this.place.z; }
@@ -69,7 +69,7 @@ export class Acanthostega {
   update(dt: number, q: Asks, playing = true): void {
     const { life, me } = this; this.clock += dt; me.L = life.length; if (playing) life.update(dt); const on = playing && life.alive, h = on ? q : REST; this.tired = Math.max(0, this.tired - dt); const snap = h.snap && this.tired <= 0; if (on && snap) this.aims = 0.24;
     if (this.S !== this.begun) this.begin(); /* a saved life, put straight into another size */
-    if (this.S === 0) this.cling(dt, h, snap, on); else if (this.S === 1) this.breathe(dt, h, snap, on); else if (this.S === 2) this.climb(dt, h, snap, on); else this.shield(dt, h, snap, on);
+    if (this.S === 0) this.cling(dt, h, snap, on); else if (this.S === 1) this.breathe(dt, h, snap, on); else if (this.S === 2) this.climb(dt, h, snap, on); else if (this.free) this.wander(dt, h, snap, on); else this.shield(dt, h, snap, on);
     if (on && this.S < 3 && life.grow()) { this.news.push('grown'); this.begin(); }
   }
   private bitten(b: 'safe' | 'hurt' | 'dead', yaw: number): void { if (b === 'safe') return; this.news.push(b === 'dead' ? 'bitten' : 'hurt'); this.me.rush = this.me.L * 5; this.me.yaw = yaw + 1.5; this.grip = null; }
@@ -140,8 +140,7 @@ export class Acanthostega {
   private shield(dt: number, h: Asks, snap: boolean, on: boolean): void {
     const { me, world: W, life, great: G } = this, L = me.L, S = this.school!; W.goal = LEVELS[Math.min(4, this.breaths)]; W.host(dt, me);
     this.stirring = on && h.hold && Math.hypot(h.x, h.z) > 0.2 && me.speed > L * 0.45 && me.stamina > 0.02; me.update(dt, { x: h.x, z: h.z, push: false, snap, dash: h.dash && !h.hold, rise: h.rise, sink: h.hold }, this.level, h.hold ? 0.92 : 1, { x: 0, z: 0 }, 0.12); if (this.stirring) me.stamina = Math.max(0, me.stamina - dt * (1 / 3.6 + 1 / 9)); const dx = me.x - POOL.x, dz = me.z - POOL.z, d = Math.hypot(dx, dz), far = POOL.r * 0.86; if (d > far) { me.x = POOL.x + (dx / d) * far; me.z = POOL.z + (dz / d) * far; }
-    // Its tail sweeps the soft bed up behind it. The mud spreads, thins and settles.
-    if (this.stirring && (this.stirred -= dt) <= 0) { this.stirred = 0.3; this.veils.push({ x: me.x - Math.sin(me.yaw) * L * 0.4, z: me.z - Math.cos(me.yaw) * L * 0.4, age: 0, r: 16 }); } for (const v of this.veils) { v.age += dt; v.r = 16 + 18 * clamp(v.age / 2.2); } const hang = HANG * lenient(); this.veils = this.veils.filter((v) => v.age < hang && !(G.mood === 'rush' && Math.hypot(v.x - G.x, v.z - G.z) < 26));
+    this.silt(dt); this.veils = this.veils.filter((v) => !(G.mood === 'rush' && Math.hypot(v.x - G.x, v.z - G.z) < 26));
     this.spokes = Array.from({ length: SPOKES }, (_, i) => { const a = (i / SPOKES) * 6.283, x = this.place.x + Math.sin(a) * RING, z = this.place.z + Math.cos(a) * RING; return this.veils.some((v) => Math.hypot(v.x - x, v.z - z) < 38) || this.level - this.bed(x, z) < 8; }); const safe = this.covered >= NEED; if (safe && !this.ringed && this.stage === 'call') { this.ringed = true; this.news.push('ringed'); }
     if (on && !this.calm) this.left -= dt; else if (on) this.left -= dt; const S_ = this.stage; S.x = damp(S.x, this.place.x, S_ === 'rest' ? 0.2 : 0.7, dt); S.z = damp(S.z, this.place.z, S_ === 'rest' ? 0.2 : 0.7, dt);
     if (this.left <= 0) {
@@ -157,5 +156,16 @@ export class Acanthostega {
     if (this.aims > 0 && (this.aims -= dt) <= 0) this.tired = 0.5;
   }
   private hunting = false;
+
+  // ---- After the last pool: in the river again.
+  private wander(dt: number, h: Asks, snap: boolean, on: boolean): void {
+    const { me, world: W, life } = this, L = me.L; W.goal = FULL; this.stirring = on && h.hold && Math.hypot(h.x, h.z) > 0.2 && me.speed > L * 0.45 && me.stamina > 0.02; me.update(dt, { x: h.x, z: h.z, push: false, snap, dash: h.dash && !h.hold, rise: h.rise, sink: h.hold }, this.level, h.hold ? 0.92 : 1); if (this.stirring) me.stamina = Math.max(0, me.stamina - dt * (1 / 3.6 + 1 / 9)); me.z = clamp(me.z, -700, 1180); me.x = clamp(me.x, me.z > 800 ? ARM_END : -420, brink(me.z) + 300);
+    if (!h.rise && !h.hold && on) me.y = damp(me.y, this.bed(me.x, me.z) + 16, 0.9, dt); for (const r of ROOTS) { const dx = me.x - r.x, dz = me.z - r.z, d = Math.hypot(dx, dz) || 1, R = ROOT_WIDE + L * 0.2; if (d < R) { me.x += (dx / d) * (R - d); me.z += (dz / d) * (R - d); } }
+    this.silt(dt); this.hidden = this.veiled(me.x, me.z) && !this.stirring; const inArm = me.z > 700 && armAt(me.x, me.z) < 1.3; this.tell(W.host(dt, me, { seen: on && inArm && life.grace <= 0 && !this.calm, hidden: this.hidden, safe: false, soft: false }), W.arm.lurker.yaw); this.aims = 0;
+  }
+  /** Its tail sweeps the soft bed up behind it. The mud spreads, thins and settles. */
+  private silt(dt: number): void {
+    const { me } = this, L = me.L; if (this.stirring && (this.stirred -= dt) <= 0) { this.stirred = 0.3; this.veils.push({ x: me.x - Math.sin(me.yaw) * L * 0.4, z: me.z - Math.cos(me.yaw) * L * 0.4, age: 0, r: 16 }); } for (const v of this.veils) { v.age += dt; v.r = 16 + 18 * clamp(v.age / 2.2); } const hang = HANG * lenient(); this.veils = this.veils.filter((v) => v.age < hang);
+  }
 }
 export type { Hands };

@@ -1,14 +1,17 @@
 import { clamp, damp as ease, lerp, smooth, wrapAngle } from '../core/noise.ts';
 import type { Life, Stage } from './life.ts';
 import { mode } from './mode.ts';
+import { Film, meadow, POND } from './film.ts';
 import { damp, DAY, FLAT, ground, height, LOW, rainAt, salty, seaAt, sunAt, sunny, THREADS } from './mudflat.ts';
+import { Sowing } from './sowing.ts';
 
 /** Lengths are mm: of a packet of spores, and then of the whole green patch. Only the packet is known from fossils. */
 export const SPROUT_STAGES: Stage[] = [
   { name: 'Spore packet', length: 0.05, food: 1 },
   { name: 'Sprout', length: 0.5, food: 15 },
   { name: 'Green patch', length: 5, food: 3 },
-  { name: 'Spreading', length: 30, food: 0 },
+  { name: 'Ripe plant', length: 30, food: 3 },
+  { name: 'With spore cases', length: 30, food: 0 },
 ];
 /** Seconds of growth at its best that one point takes, and a bud. */ const POINT = 2.1, BUD = 6.5;
 /** How far a raindrop throws a piece, and how long that flies. Splash cups of living mosses reach 15 cm. */ export const THROW = 46, FLIGHT = 1;
@@ -39,8 +42,29 @@ export class Sprout {
   get living(): number { return this.patches.filter((p) => p.alive).length; }
   private fresh(x: number, z: number): boolean { return Math.hypot(x, z) < FLAT && this.green[at(x, z)] === 0; }
 
+  /** The swim of its cells to the eggs, and its last day on the wind. */ film: Film | null = null; sow: Sowing | null = null;
+  /** The green has spread over the top of a plate. `whole` also covers the middle, where the film was. */
+  private spread(whole: boolean): void {
+    const m = meadow(), old = this.lobes.length; if (!this.patches.length) this.patches.push({ id: 0, x: m.x, y: m.y, z: m.z, alive: true, under: 0 }); this.here = 0; const from = this.clock; for (let i = -10; i <= 10; i++) for (let k = -10; k <= 10; k++) { const x = (i + (k % 2 ? 0.5 : 0)) * 3.2 + 1.3 * (this.random() - 0.5), z = k * 2.8 + 1.3 * (this.random() - 0.5), d = Math.hypot(x, z); if (d > 31 + 3 * Math.sin(Math.atan2(x, z) * 3) || (d < POND + 1.5 && !whole)) continue; this.lay(m.x + x, m.z + z, 2.5 + 0.9 * this.random(), this.random() * 6.283, 0); }
+    // Where the spore cases stand the green is young, and lies flat.
+    if (whole) { this.lobes = this.lobes.filter((l, i) => i < old || Math.hypot(l.x - m.x, l.z - m.z) > 9.5); for (let i = -8; i <= 8; i++) for (let k = -9; k <= 9; k++) { const x = (i + (k % 2 ? 0.5 : 0)) * 1.35 + 0.5 * (this.random() - 0.5), z = k * 1.2 + 0.5 * (this.random() - 0.5); if (Math.hypot(x, z) < 10) this.lay(m.x + x, m.z + z, 0.95 + 0.35 * this.random(), this.random() * 6.283, 0); } } for (let i = old; i < this.lobes.length; i++) this.lobes[i].born = from - 9;
+  }
+  /** The last two sizes have rules of their own. */
+  private late(dt: number, o: Order): void {
+    const { me, life } = this; if (this.film) {
+      const F = this.film, c = F.me; F.update(dt, o.x, o.z, this.calm); this.days += dt / 400; if (this.days % 1 > 0.74) this.days -= 0.12; this.sun = sunAt(this.days); this.rain = 0.25 + 0.5 * F.rain; this.wet = 1; me.x = F.at.x + c.x; me.z = F.at.z + c.z; me.y = F.at.y + F.water(c.x, c.z); me.yaw = c.yaw; me.r = 0.1; me.speed = c.speed; me.water = F.share; me.light = 0; me.curl = 0;
+      if (this.news.includes('met')) { life.eat(); if (life.ready) this.news.push('sown'); } if (this.news.includes('none') && life.alive) { life.die(); this.news.push('dead:film'); } return;
+    }
+    const S = this.sow!, c = S.me; S.sunWay = this.sun; S.update(dt, { x: o.x, z: o.z, burst: o.burst }, this.calm); this.days = S.days; this.sun = sunAt(this.days); this.rain = 0; this.wet = Math.max(0, this.wet - dt / 20); me.x = c.x; me.y = c.y; me.z = c.z; me.yaw = c.yaw; me.r = 0.3; me.speed = c.speed; me.water = S.wind; me.curl = 0;
+    S.sites.forEach((q, i) => { const most = S.phase === 'green' ? 95 : 30, id = 1000 + i; if (q.lost) { if (q.grown < 1e6) { q.grown = 1e6; for (const l of this.lobes) if (l.patch === id) this.wither(l); } return; } for (let n = 0; n < (S.phase === 'green' ? 1 : 3) && q.grown < most && q.grown < q.t * 14; n++) { q.grown++; this.creepOn(q, id); } });
+  }
+  /** The last evening: the green of the first patch turns brown from its rim inwards, and its last spores leave. */
+  fade(part: number, dt: number): void { const S = this.sow!, m = meadow(), old = this.lobes.filter((l) => l.patch === 0 && !l.sick); this.clock += dt; for (const l of old) if (Math.hypot(l.x - m.x, l.z - m.z) > 30 * (1 - smooth(0.02, 0.5, part)) + 6 * this.random()) this.wither(l); S.drifts(part, dt); this.days = S.days; this.sun = sunAt(this.days); this.rain = this.wet = 0; Object.assign(this.me, { x: S.me.x, y: S.me.y, z: S.me.z }); }
+  /** One more flap on a place that spores have reached: on along the damp of its crack. */
+  private creepOn(q: { x: number; z: number; way: number; grown: number }, id: number): void { const own = this.lobes.filter((l) => l.patch === id), from = own.length ? own[Math.floor(own.length * (0.35 + 0.65 * this.random()))] : q; for (let i = 0; i < 9; i++) { const a = this.random() * 6.283, x = from.x + Math.sin(a) * 2.9, z = from.z + Math.cos(a) * 2.9; if (own.length && (ground(x, z) > -2 || Math.hypot(x, z) > FLAT - 4 || salty(x, z) > 0.1 || own.some((l) => Math.hypot(l.x - x, l.y - ground(x, z), l.z - z) < 1.5))) continue; this.lay(x, z, 2 + 1.6 * this.random(), a, id); return; } }
+
   begin(): void {
-    const { life, me, spore } = this; this.news.length = 0; this.flight = null; this.drops.length = 0; this.lock = this.wilt = this.help = this.bank = 0; me.water = 1; me.curl = 0; this.rain = 0; this.seek.t = 0; this.seek.spot = this.seek.shade = null;
+    const { life, me, spore } = this; this.news.length = 0; this.film = null; this.sow = null; if (life.stage >= 3) { this.flight = null; this.drops.length = 0; this.level = LOW; this.word = 'out'; this.wilt = this.help = 0; if (!this.lobes.some((l) => l.patch === 0 && Math.hypot(l.x - meadow().x, l.z - meadow().z) < 32 && l.r > 2.5) || life.stage === 4) { if (this.lobes.length > 1100 || this.lobes.some((l) => l.patch >= 1000)) this.clear(); this.spread(life.stage === 4); } if (life.stage === 3) { this.days = 0.62; this.film = new Film(life.food, this.news, this.random); } else { this.sow = new Sowing(this.news, this.random); this.sow.done = life.legacy > 0; this.days = this.sow.days; } this.sun = sunAt(this.days); this.late(1e-4, IDLE); return; } this.flight = null; this.drops.length = 0; this.lock = this.wilt = this.help = this.bank = 0; me.water = 1; me.curl = 0; this.rain = 0; this.seek.t = 0; this.seek.spot = this.seek.shade = null;
     if (life.stage === 0) { this.clear(); this.days = 0.1; this.sun = sunAt(this.days); Object.assign(spore, { aloft: true, vx: 0, vy: 0, vz: 0, left: PACKET, opening: 0, lift: 0 }); const q = this.nursery(0), a = this.random() * 6.283; Object.assign(me, { x: clamp(q.x + Math.cos(a) * 46, -FLAT + 30, FLAT - 30), z: clamp(q.z + Math.sin(a) * 46, -FLAT + 30, FLAT - 30), y: 34, r: 0.05 }); return; }
     // Carries on from the oldest patch that is still green, or from a new one where the last was lost.
     const old = this.patches.find((p) => p.alive) ?? null, size = life.stage; if (size === 1 || !old) { this.clear(); this.days = 0.1; const q = this.nursery(size); this.root(q.x, q.z); } else this.move(old); this.bud = Math.min(this.bud, 0.5); this.sun = sunAt(this.days); this.tideless(); me.r = this.radius();
@@ -67,6 +91,7 @@ export class Sprout {
 
   update(dt: number, o: Order, playing = true): void {
     const { life, me } = this; if (!life.alive) return; if (!playing) o = { ...IDLE, way: o.way }; this.clock += dt; life.update(dt); this.lock = Math.max(0, this.lock - dt);
+    if (this.film || this.sow) { this.late(dt, o); return; }
     // Curled up, it waits, and the hours run past.
     const curl = o.curl && life.stage > 0 && !this.flight; me.curl = ease(me.curl, curl ? 1 : 0, 6, dt); const fast = 1 + 4.5 * (curl ? me.curl : 0), t = dt * fast, was = this.night; this.days += t / DAY; this.sun = sunAt(this.days); this.tideless();
     const r = life.stage ? rainAt(this.days) : 0; if (r > 0.2 && this.rain <= 0.2) this.news.push('rain'); if (r < 0.2 && this.rain >= 0.2) this.news.push('clears'); this.rain = r; this.wet = Math.max(r, this.wet - t / 16 * (0.3 + this.heat)); if (this.night !== was && life.stage) this.news.push(was ? 'dawn' : 'night');
@@ -129,7 +154,7 @@ export class Sprout {
   private soar(dt: number): void {
     const f = this.flight!, { me, life } = this; f.t = Math.min(1, f.t + dt / FLIGHT); me.x = lerp(f.from[0], f.to[0], f.t); me.z = lerp(f.from[2], f.to[2], f.t); me.y = lerp(f.from[1], f.to[1], f.t) + 84 * f.t * (1 - f.t); me.yaw = Math.atan2(f.to[0] - f.from[0], f.to[2] - f.from[2]); for (const q of this.drops) q.t -= dt; if (f.t < 1) return; this.flight = null;
     if (!f.good) { this.news.push(salty(me.x, me.z) > 0.1 ? 'lost:salt' : this.patches.some((p) => p.alive && Math.hypot(p.x - me.x, p.z - me.z) < 20) ? 'lost:near' : Math.hypot(me.x, me.z) > FLAT - 8 ? 'lost:edge' : 'lost:dry'); me.x = f.from[0]; me.z = f.from[2]; me.y = f.from[1]; this.bud = 0.5; return; }
-    this.root(me.x, me.z); life.grace = Math.max(life.grace, 5); life.eat(); this.bud = 0.35; this.news.push('founded'); if (life.ready) { life.grow(); this.news.push('adult'); }
+    this.root(me.x, me.z); life.grace = Math.max(life.grace, 5); life.eat(); this.bud = 0.35; this.news.push('founded'); if (life.ready) { life.grow(); this.news.push('fertile'); }
   }
 
   /** Other sprouts: they look for the same light, drink, brown and start again. */
