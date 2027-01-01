@@ -185,6 +185,13 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Beat three rivals over the channel', eat: 'You need no more food. Rush at each rival with {act}, best from the side. With jaws locked, hold {act} to push, and let go the moment it jerks.', again: 'Follow the arrow to the channel, where rivals come. Hold {act} while the rival rests, and give way while it pulls.', danger: 'Rivals of your own kind.' },
     ],
   },
+  austroptyctodus: {
+    hide: 'Slip in among the stems of a thicket, or drop into the poison, where hunters will not follow. Mind your breath there.', bars: { Breath: 'The breath you hold in the poison. It runs out in there and comes back in clean water above. It is not your food.' }, grown: LAST,
+    sizes: [
+      { goal: 'Swim through the golden clouds', eat: 'The golden clouds are seed shrimps. Swim through them with your mouth ahead. They bunch up tight just above the poison while it climbs.', again: 'Follow the arrow to a golden cloud, and use {swim} and {dig} to get level with it. You eat by touching them.', danger: 'The violet poison, and <i>Mcnamaraspis</i> in open water.' },
+      { goal: 'Crack the shells that the poison leaves', eat: 'When the poison drains, follow its edge down. Press {act} to take a dazed shell, then {act} again to crack it. Let your jaws close between bites.', again: 'Follow the arrow to a dazed shell; one that is awake holds on too tight. Carry it into a thicket, where small fish cannot steal from you as easily, and bite slowly with {act}.', danger: '<i>Mcnamaraspis</i>, which hears shells crack, and <i>Onychodus</i> in the dark holes.' },
+    ],
+  },
   eurypterus: {
     hide: 'Press {dig} beside a big empty skin, a crack in a mound or a big one of your kind. In the open, step aside when a hunter shoots forward.', bars: { Strength: 'It falls in the salty shallows and comes back in deep water. It is not your food.', Cover: 'How many others are between you and the open water. Push into the middle of the crowd to fill it.' }, grown: LAST,
     sizes: [

@@ -179,7 +179,7 @@ async function main(): Promise<void> {
   /** Stops the sea and opens the menu. Nothing to stop while a card, the database or the ending is on the screen. */
   let halted = false; const pause = (on: boolean) => {
     if (on === halted || (on && (!controls.enabled || guide.open || ending?.running || document.body.classList.contains('card')))) return;
-    halted = controls.paused = on; document.body.classList.toggle('paused', on); $('menu').inert = !on; $('hud').inert = on; unsure(); if (on) { $('howto').innerHTML = page(play.id, CREATURES.find((x) => x.id === play.id)!.name, play.life.stage, play.buttons, phone, sea.calm); store(); $('resume').focus(); } else canvas.focus();
+    halted = controls.paused = on; document.body.classList.toggle('paused', on); $('menu').inert = !on; $('hud').inert = on; unsure(); if (on) { $('howto').innerHTML = page(play.id, KNOWN.find((x) => x.id === play.id)!.name, play.life.stage, play.buttons, phone, sea.calm); store(); $('resume').focus(); } else canvas.focus();
   };
 
   const hud = new Hud(), coach = new Coach(); sound.onCue = (kind) => { if (kind === 'danger' || kind === 'crack') hud.warn(); };
