@@ -22,7 +22,7 @@ export class Perched {
   /** How much the player has to fear one of them, 0 to 1, and from where. */
   threat = 0; from: { x: number; z: number } = { x: 0, z: 0 }; /** Where one is about to come down, and how soon, 1 to 0. */ mark: { x: number; z: number; left: number } | null = null;
   update(dt: number, playing: boolean): void {
-    const { T } = this, me = T.body.p, small = T.life.stage === 0, open = playing && T.life.alive && !T.calm && small && T.body.stem === null && !T.hidden && T.life.grace <= 0 && !T.catch; this.threat = 0; this.mark = null;
+    const { T } = this, me = T.body.p, small = T.perils.kin, open = playing && T.life.alive && !T.calm && small && T.body.stem === null && !T.hidden && T.life.grace <= 0 && !T.catch; this.threat = 0; this.mark = null;
     for (const k of this.list) {
       if (k.stem < 0) { if ((k.t -= dt) < 0) { k.t = 2; this.settle(k, 50, 110); } continue; } k.t -= dt; k.peace -= dt; const f = T.footing.stems.hold(k.stem, 0).middle, d = Math.hypot(me[0] - f[0], me[2] - f[2]), warn = KIN.warn * mode.warn;
       if (k.mood === 'wait') {
@@ -89,7 +89,7 @@ export class Stalking {
   readonly it: Giant; private readonly T: Thicket; private readonly r: () => number;
   constructor(T: Thicket, r: () => number) { this.T = T; this.r = r; this.it = { x: 300, y: 0, z: 300, yaw: 0, length: 14.5, speed: 0, mood: 'roam', t: 0, to: { x: 0, z: 0 }, peace: 16, noise: 0, climb: 0, stem: -1, up: [1, 0, 0] }; }
   begin(): void { const p = this.T.body.p, a = this.r() * TAU; Object.assign(this.it, { x: p[0] + Math.cos(a) * 105, z: p[2] + Math.sin(a) * 105, mood: 'roam', t: 0, peace: 16 * mode.peace, noise: 0, climb: 0, speed: 0 }); this.it.to = { x: this.it.x, z: this.it.z }; this.it.y = this.T.floor(this.it.x, this.it.z); }
-  get active(): boolean { return this.T.life.stage === 2; }
+  get active(): boolean { return this.T.perils.giant; }
   get threat(): number { const m = this.it.mood; return m === 'lunge' ? 1 : m === 'listen' ? 0.75 : m === 'come' ? 0.6 : 0; }
   /** Whether it listens for steps now. */ get listening(): boolean { return this.it.mood === 'come' || this.it.mood === 'listen'; }
   update(dt: number, playing: boolean): void {
