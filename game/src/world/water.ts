@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, color, exp, float, Fn, If, Loop, output, uniformArray, instancedBufferAttribute, mix, normalWorldGeometry, positionLocal, positionWorld, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4, sin, mod } from 'three/tsl';
+import { sight } from '../core/thrift.ts';
 import { damp, lerp, rng } from '../core/noise.ts';
 import { maskTexture, rippleTexture } from './textures.ts';
 import { Shade } from './shade.ts';
@@ -200,6 +201,7 @@ export class Water {
     this.lamp.color.set(LAMP).lerp(MOONLIT, night); this.lamp.intensity = (1 + 1.5 * pit.used.value) * (1 - v) * light * (1 - 0.35 * night) * this.level * 6.2 * W.lamp * Math.pow(Math.max(8 * scale, this.lamp.position.distanceTo(focus)), 1.1);
     // Under a moon the shadows go deep and blue, so that whatever its light falls on stands out.
     this.scene.environmentIntensity = lerp(W.fill * light * (1 - 0.45 * night), 0.7, v); this.sky.intensity = lerp(W.skylight * light * (1 - 0.5 * night), 1.25, v); if (night > 0 || this.blue) { this.blue = night > 0; this.sky.color.set(W.sky).lerp(MOONLIT, night * 0.7); this.sky.groundColor.set(W.bounce).lerp(NIGHT_MUD, night); } if (W.veil) { this.sky.color.set(W.sky).lerp(PALE_SKY, v); this.sky.groundColor.set(W.bounce).lerp(PALE_MUD, v); this.sun.color.set(W.sun).lerp(PALE_SUN, v); }
+    sight.near = Math.max(15, 26 * scale); // whatever is this close is drawn also behind the lens, for the sake of its shadow
   }
 }
 

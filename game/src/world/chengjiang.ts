@@ -1,3 +1,4 @@
+import { bed as inView } from '../core/thrift.ts';
 import * as THREE from 'three/webgpu';
 import { beds, Garden, needledisc, rooted, shaped, thornbag, threadweed } from './garden.ts';
 import { attribute, cameraPosition, cameraViewMatrix, float, instancedBufferAttribute, mix, mod, mx_fractal_noise_float, normalWorldGeometry, positionWorld, sin, smoothstep, texture, time, uniform, uv, vec3, vec4 } from 'three/tsl';
@@ -118,7 +119,7 @@ export function buildChengjiang(terrain: Terrain, density: number, _tex: number,
   const pits: Spot[] = []; for (const s of strew(1300, -1, () => 0.9 + rand() * 1.3, 0.1, -0.02, 6)) { pits.push(s, { ...s, x: s.x + Math.sin(s.yaw) * (3 + s.size * 1.5), z: s.z + Math.cos(s.yaw) * (3 + s.size * 1.5), size: s.size * 0.85 }); }
   const valve = new Kit(0.7); valve.surface(9, 20, (u, v) => { const a = v * 6.2832, r = 0.02 + 0.98 * u; return [Math.sin(a) * 0.46 * r, 0.16 * Math.sqrt(Math.max(0, 1 - r ** 2.4)), Math.cos(a) * 0.5 * r]; }, { color: (u) => { const k = 0.6 + 0.4 * u - 0.3 * Math.pow(Math.abs(Math.cos(u * 24)), 8); return [0.44 * k, 0.34 * k, 0.21 * k]; } });
   things.push(new Lying(terrain, plain(hole), skin, many(420), pits, false), new Lying(terrain, plain(valve), skin, many(760), strew(11000, -1, () => 0.35 + rand() ** 2 * 0.7, 0.9, 0.02, 9), !low));
-  for (const t of things) group.add(t.mesh); const lid = new Lid(), rain = new Rain(low ? 500 : 1300); group.add(lid.mesh, rain.sprite);
+  for (const t of things) { group.add(t.mesh); if (t.mesh.material === skin) inView(t.mesh); } const lid = new Lid(), rain = new Rain(low ? 500 : 1300); group.add(lid.mesh, rain.sprite);
   // More of what fossils show beside them: bare, curling threads of Sinocylindra, thickest in the light near the river; bags set with thorny stars; and low discs with needles all round.
   const HATCH = { x: -170, z: 0 }, garden = new Garden(terrain), bed = [0.2, 0.17, 0.11] as [number, number, number], built = low ? 0.6 : 1, shade = (keep: (dim: number) => number, near = 900) => (r: () => number): [number, number] | null => { const a = r() * 6.283, d = Math.sqrt(r()) * (r() < 0.75 ? near : 2300), x = Math.cos(a) * d, z = Math.sin(a) * d; return r() < keep(dimness(x)) ? [x, z] : null; };
   const curls = beds(5181, { clumps: many(330), each: [3, 9], apart: 9, size: [2.2, 5.2], at: (r, i) => (i < 5 ? [HATCH.x + [8, -10, 14, -16, 3][i], HATCH.z + [7, 9, -9, -7, 18][i]] : shade((d) => 1 - 0.72 * d)(r)) });

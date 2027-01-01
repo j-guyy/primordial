@@ -1,3 +1,5 @@
+import { clamp } from '../core/noise.ts';
+
 /**
  * Leg pose. A leg is a chain of segments that all bend the same way, as a walking limb does.
  * We find the one bend that makes the chain span the hip-to-foot distance, so the pose is
@@ -19,17 +21,18 @@ function trace(bend: number, length: number, out: Float32Array): void {
   }
 }
 
+/** The bend for each share of its length that a leg spans, worked out once: a sea full of legs asks for thousands of them a second. */
+const FINE = 4096, BENDS = new Float64Array(FINE + 1), end = LEG_SEGMENTS.length * 2, probe = new Float32Array(end + 2);
+for (let i = 0; i <= FINE; i++) {
+  let lo = 0, hi = 0.75;
+  for (let k = 0; k < 24; k++) { const mid = (lo + hi) / 2; trace(mid, 1, probe); if (Math.hypot(probe[end], probe[end + 1]) > i / FINE) lo = mid; else hi = mid; }
+  BENDS[i] = (lo + hi) / 2;
+}
+
 /** Writes 8 joints (x, y) from hip (0,0) to foot (dx, dy). Over-long reaches are clamped. */
 export function solveLeg(dx: number, dy: number, length: number, out: Float32Array): void {
-  const want = Math.min(Math.hypot(dx, dy), length * 0.995);
-  const end = LEG_SEGMENTS.length * 2;
-  let lo = 0, hi = 0.75;
-  for (let k = 0; k < 18; k++) {
-    const mid = (lo + hi) / 2;
-    trace(mid, length, out);
-    if (Math.hypot(out[end], out[end + 1]) > want) lo = mid; else hi = mid;
-  }
-  trace((lo + hi) / 2, length, out);
+  const share = clamp(Math.sqrt(dx * dx + dy * dy) / length, 0, 0.995) * FINE, k = Math.floor(share);
+  trace(BENDS[k] + (BENDS[k + 1] - BENDS[k]) * (share - k), length, out);
   const turn = Math.atan2(dy, dx) - Math.atan2(out[end + 1], out[end]);
   const c = Math.cos(turn), s = Math.sin(turn);
   for (let i = 0; i <= LEG_SEGMENTS.length; i++) {

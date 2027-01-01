@@ -26,7 +26,7 @@ export class OrstenEnding implements Finale {
     $('real').onclick = () => this.turn(!this.scope?.real); hearTruth((id) => this.onCard(id), () => flipAlive(this.scope!));
   }
   /** Between the fossil under the microscope and the animal that turns in the light. */
-  private turn(real: boolean): void { this.scope!.turn(real); document.body.classList.toggle('scoped', !real); if (!real) this.write(this.last!); else { const T = TRUTHS[this.last!.id]; tellTruth(T.fades, T.lines, (id) => !this.album && this.knows(id)); } $('found').scrollTop = 0; $('foundtext').querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }); }
+  private turn(real: boolean): void { this.scope!.turn(real); document.body.classList.toggle('scoped', !real); if (!real) this.write(this.last!); else { const T = TRUTHS[this.last!.id]; tellTruth(T.fades, T.lines, (id) => !this.album && this.knows(id)); } $('foundtext').scrollTop = 0; $('foundtext').querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }); }
   get running(): boolean { return this.act !== 'none'; }
   get inRock(): boolean { return this.act === 'reveal'; }
   get inDark(): boolean { return this.act === 'years'; }
