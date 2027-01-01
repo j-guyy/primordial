@@ -6,6 +6,7 @@ import { rng } from '../src/core/noise.ts';
 import { REEF_ANIMALS } from '../src/data/south-china.ts';
 import { aside, bed, Coils, CTENACANTH, EDGE, gape, layOut, RIVAL, solid, SOFT, START } from '../src/game/reef-edge.ts';
 import { PERMIAN } from '../src/world/south-china-reef.ts';
+import { southChinaModels } from '../src/periods/south-china-models.ts';
 import { live } from './cutter-player.ts';
 
 const reef = layOut();
@@ -27,7 +28,7 @@ test('the tall sponges stand apart from the start, with ways in that only a slim
 });
 test('nothing hard stands where a life begins', () => { const y = bed(START.x, START.z) + 45; for (const c of reef.colonies) { if (SOFT.has(c.form)) continue; const s = solid(c); for (let i = 0; i < s.length; i += 4) assert.ok(Math.hypot(s[i] - START.x, s[i + 1] - y, s[i + 2] - START.z) > s[i + 3] + 20, `${c.form} at ${c.x | 0} ${c.z | 0}`); } });
 test('every entry says what fossils show and what is a guess, with sources', () => {
-  for (const c of REEF_ANIMALS) { assert.ok(c.known.length >= 2 && c.lived.length >= 2, c.id); for (const n of c.known) assert.ok(n.evidence !== 'guess' && n.source, `${c.id}: ${n.text}`); assert.ok(c.lived.some((n) => n.evidence === 'guess'), c.id); assert.ok(REEF_FOLK[c.id], `${c.id} has a body`); }
+  for (const c of REEF_ANIMALS) { assert.ok(c.known.length >= 2 && c.lived.length >= 2, c.id); for (const n of c.known) assert.ok(n.evidence !== 'guess' && n.source, `${c.id}: ${n.text}`); assert.ok(c.lived.some((n) => n.evidence === 'guess'), c.id); assert.ok(southChinaModels()[c.id], `${c.id} has a body`); }
 });
 test('animals and sponges are whole, with sound normals, on both settings', () => {
   const whole = (id: string, g: { getAttribute(n: string): any }) => { const p = g.getAttribute('position'), n = g.getAttribute('normal'); assert.ok(p.count > 30, id); let bad = 0; for (let i = 0; i < p.count; i++) { assert.ok(Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i)), id); if (Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) > 0.02) bad++; } assert.ok(bad <= p.count * 0.01, `${id}: ${bad} of ${p.count}`); };

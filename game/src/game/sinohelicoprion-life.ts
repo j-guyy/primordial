@@ -123,6 +123,7 @@ export class SinohelicoprionLife extends Chapter<ReefCompany> {
   }
   /** Its last glide: down the slope, to the softest place without sponges, where it comes to rest on its side. */
   override lie(share: number): void {
+    if (share >= 0) for (const to of [1, 2, 3] as const) this.sea.journal.learn('claraia', to); // it is in the film that follows
     const { player: q, life, sea, from: o } = this, p = q.position, L = life.length, ground = (x: number, z: number) => sea.terrain.height(x, z); if (share < 0) { if (this.laid >= 0) { this.laid = -1; this.begin(); } return; }
     if (this.laid < 0) {
       this.finish = -1; Object.assign(o, { x: p.x, z: p.z, yaw: q.yaw, go: 120, way: q.yaw }); let best = -1e9; for (let i = 0; i < 24; i++) for (const go of [110, 150, 190, 230]) { const way = (i / 24) * Math.PI * 2, x = p.x + Math.sin(way) * go, z = p.z + Math.cos(way) * go; if (Math.hypot(x, z) > EDGE * 0.9) continue; const drop = p.y - ground(x, z), steep = Math.hypot(ground(x + 20, z) - ground(x - 20, z), ground(x, z + 20) - ground(x, z - 20)) / 40, room = sea.solids.near({ x, z }, L * 0.62).length, v = -6 * room - 9 * steep - 1.3 * Math.abs(wrapAngle(way - q.yaw)) - 0.01 * Math.max(0, drop - 90) - 0.05 * Math.max(0, 20 - drop) - 0.004 * go; if (v > best) { best = v; o.way = way; o.go = go; } }

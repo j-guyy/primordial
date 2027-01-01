@@ -2,6 +2,7 @@ import { fbm, lerp, smooth } from '../core/noise.ts';
 import { twoTone } from './bear-gulch.ts';
 import { carved, foil } from './carved.ts';
 import { amorphognathus, SWIM } from './conodonts.ts';
+import { PROETID_CURL, pseudophillipsia } from './proetid.ts';
 import { fins, fork } from './gogo-armoured.ts';
 import { add, arms, bump, eye, flow, hinge, keel, leaf, many, matt, mix3, put, rudder, sail, sheer, taper, TAU, teeth, times, tip, trunk, unit, X, zAt, type Fish } from './gogo-fish.ts';
 import { squid } from './gogo-shells.ts';
@@ -139,6 +140,7 @@ export const REEF_FOLK: Record<string, Make> = {
   sinohelicoprion: { build: sinohelicoprion, habit: { wave: 4.4, ...hide }, beat: 4 }, ctenacanth: { build: ctenacanth, habit: { wave: 4.6, ...hide, roughness: 0.42 }, beat: 3 }, changxingia: { build: changxingia, habit: { wave: 4, ...hide, roughness: 0.4 }, beat: 2.4 },
   /* Of Clarkina only the teeth are known. The body is that of its relatives whose soft parts were kept. */ clarkina: { build: (k) => amorphognathus(k), habit: { ...SWIM, wave: 9 }, beat: 6 },
   sinoplatysomus: { build: sinoplatysomus, habit: { wave: 5, roughness: 0.26, coat: 0.8, grain: 0.2 }, beat: 6 }, pseudotirolites: { build: (k) => pseudotirolites(k), habit: shell, beat: 1.6, pitch: 0 }, nautilid: { build: nautilid, habit: { ...shell, roughness: 0.22 }, beat: 1.4, pitch: 0 },
+  pseudophillipsia: { build: pseudophillipsia, habit: { wave: 0, roughness: 0.4, coat: 0.5, grain: 0.3, curl: PROETID_CURL }, beat: 7, pitch: 0 },
 };
 export const reefFlock = (id: string, count: number, detail = 1): Flock => { const m = REEF_FOLK[id]; return new Flock(count, m.build(new Kit(detail)), m.habit); };
 
@@ -150,4 +152,4 @@ export const toothRow = (f: Flock, row = true): Flock => { const made = f.mesh.g
 /** Where that row lies on a body of length 1, its middle. */
 export const ROW = { y: -0.0035, z: 0.436 };
 /** Claraia, a clam as thin as a leaf that lay flat on the mud: a round valve with fine rings and rays, one unit wide. */
-export const claraia = (count: number, detail = 1): Flock => new Flock(count, new Kit(detail).surface(18, 30, (u, v) => { const a = v * TAU, r = 0.5 * u * (1 - 0.13 * smooth(0.9, 1, Math.cos(a))), h = 0.13 * (1 - u * u) ** 0.8 + 0.004 * Math.sin(u * 44) * u; return [Math.sin(a) * r, h, Math.cos(a) * r + 0.06 * (1 - u)]; }, { color: (u, v) => mix3([0.3, 0.2, 0.14], [0.86, 0.74, 0.56], 0.35 + 0.3 * Math.sin(u * 44) + 0.18 * Math.sin(v * TAU * 20) * u) }), shell);
+export const claraia = (count: number, detail = 1): Flock => new Flock(count, new Kit(detail).surface(18, detail > 1 ? 72 : 30, (u, v) => { const a = v * TAU, r = 0.5 * u * (1 - 0.13 * smooth(0.9, 1, Math.cos(a))), h = 0.13 * (1 - u * u) ** 0.8 + 0.004 * Math.sin(u * 44) * u; return [Math.sin(a) * r, h, Math.cos(a) * r + 0.06 * (1 - u)]; }, { color: (u, v) => mix3([0.3, 0.2, 0.14], [0.86, 0.74, 0.56], 0.35 + 0.3 * Math.sin(u * 44) + 0.18 * Math.sin(v * TAU * 20) * u) }), shell);
