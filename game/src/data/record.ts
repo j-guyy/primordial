@@ -22,7 +22,7 @@ export const SHELVES: Shelf[] = [
   { place: 'fezouata', creatures: FEZOUATA, players: ['aegirocassis', 'ampyx', 'carcinosoma'], free: [] },
   { place: 'iowa', creatures: IOWA, players: ['iowagnathus', 'pentecopterus'], free: [] },
   { place: 'ohio', creatures: OHIO, players: ['isotelus', 'treptoceras', 'megalograptus'], free: ['endocerid'] },
-  { place: 'herefordshire', creatures: REEF_ANIMALS, players: ['pauline'], free: [] },
+  { place: 'herefordshire', creatures: REEF_ANIMALS, players: ['pauline', 'carimersa'], free: [] },
   { place: 'qujing', creatures: QUJING, players: ['entelognathus', 'dunyu', 'megamastax'], free: [] },
   { place: 'bertie', creatures: BERTIE, players: ['eurypterus', 'acutiramus', 'proscorpius'], free: [] },
   { place: 'greenland', creatures: PLAIN_ANIMALS, players: ['ichthyostega', 'acanthostega', 'eusthenodon'], free: [] },

@@ -12,7 +12,7 @@ export const bump = (d: number, w: number) => Math.exp(-((d / w) ** 2));
 /** An outline through a few points: share of the way along, and the size there. */
 export const line = (...p: [number, number][]) => (t: number): number => { for (let i = 1; i < p.length; i++) if (t <= p[i][0] || i === p.length - 1) { const u = clamp((t - p[i - 1][0]) / (p[i][0] - p[i - 1][0])); return lerp(p[i - 1][1], p[i][1], u * u * (3 - 2 * u)); } return 0; };
 /** How far below its middle the feet of each walking animal are, as a share of its length: put its middle this high above the mud. */
-export const STAND = { haliestes: 0.6, aquilonifer: 0.155, sollasina: 0.3, offacolus: 0.21, tanazios: 0.084, kenostrychus: 0.046, carimersa: 0.16, xylokorys: 0.15, thanahita: 0.17, punk: 0.094, emo: 0.112, dalmanites: 0.085, bdellacoma: 0.085, protaster: 0.03 };
+export const STAND = { haliestes: 0.6, aquilonifer: 0.155, sollasina: 0.3, offacolus: 0.21, tanazios: 0.084, kenostrychus: 0.046, carimersa: 0.16, xylokorys: 0.15, thanahita: 0.17, punk: 0.094, emo: 0.112, dalmanites: 0.085, bdellacoma: 0.085, protaster: 0.03, platyceras: 0.02 };
 /** Drawn in at every joint, so that a limb looks like a chain of pieces. */
 export const joints = (r: (t: number) => number, n: number, deep = 0.3) => (t: number) => r(t) * (1 - deep * Math.pow(Math.abs(Math.cos(t * n * Math.PI)), 8));
 /** Paint for such a limb, darker at each joint. */

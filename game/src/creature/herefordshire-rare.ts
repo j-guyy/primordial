@@ -9,7 +9,7 @@ export function plate(k: Kit, z0: number, z1: number, w: number, h: number, back
   k.surface(4, cut(k, nv), (u, v) => { const a = (v - 0.5) * 2, m = Math.abs(a); return [a * w * (1 - 0.04 * u), y + h * Math.sqrt(Math.max(0, 1 - m ** flat)) + 0.004 * Math.sin(u * Math.PI) - 0.004 * u, lerp(z0, z1, u) - back * m ** 1.7]; }, { color });
 }
 /** Carimersa neptuni: a swimmer with a half-moon head, eyes on stalks, a whip of three lashes on each side, and a tail end that is held up. */
-export function carimersa(k: Kit): Kit {
+export function carimersa(k: Kit, fed = false): Kit {
   const shell: P3 = [0.2, 0.34, 0.5], dark: P3 = [0.05, 0.09, 0.17], pale: P3 = [0.72, 0.84, 0.86], gold: P3 = [0.88, 0.66, 0.36];
   k.surface(cut(k, 22), cut(k, 30), (u, v) => { const a = (v - 0.5) * 2, z = lerp(0.5, 0.19, u), w = 0.21 * Math.sqrt(Math.max(1e-4, 1 - ((z - 0.19) / 0.311) ** 2.1)), m = Math.abs(a); return [a * w, 0.075 * Math.sqrt(Math.max(0, 1 - m ** 2.2)) * Math.sqrt(smooth(0.51, 0.24, z)) + 0.014 * bump(a, 0.28) * smooth(0.48, 0.34, z), z - 0.02 * m ** 3 * u]; }, { color: (u, v) => mix3(mix3(shell, pale, 0.45 * smooth(0.88, 1, Math.abs(v - 0.5) * 2) + 0.4 * smooth(0.1, 0, u)), dark, 0.5 * bump(Math.abs(v - 0.5) - 0.15, 0.03) + 0.5 * smooth(0.93, 1, u)) });
   k.ball([0, -0.015, 0.31], [0.1, 0.035, 0.13], { color: mix3(shell, pale, 0.4) }, 8, 10);
@@ -31,7 +31,18 @@ export function carimersa(k: Kit): Kit {
       k.blade([[s * 0.06 * L, -0.012, z + 0.012], [s * 0.06 * L, -0.012, z - 0.022]], [[s * (0.08 + 0.12 * L), -0.045, z - 0.03], [s * (0.07 + 0.11 * L), -0.055, z - 0.1 * L - 0.01]], { color: (u) => mix3(gold, [0.98, 0.9, 0.76], u), thin: 0.75, ...w, swing: 0.55 }, 0.008, 6, 6, 0.7);
       if (k.detail > 0.8) for (let b = 0; b < 6; b++) { const t = b / 5, f: P3 = [s * lerp(0.08, 0.075 + 0.1 * L, t), -0.05, z - lerp(0.03, 0.085 * L, t)]; k.tube([f, add(f, [s * 0.01, -0.012, -0.02]), add(f, [s * 0.012, -0.016, -0.045])], point(0.0018, 0.4), { color: pale, thin: 0.9, ...w, swing: 0.55 }, 3, 3); }
     }
-  }); return k;
+  });
+  // What it had caught, still between its limbs: about fifteen round radiolarians and two small snails. They are drawn larger than they were.
+  if (fed) { for (let i = 0; i < 15; i++) k.ball([0.05 * Math.sin(i * 2.4), -0.085 - 0.028 * Math.sin(i * 1.7) ** 2, 0.17 - i * 0.0135], [0.014, 0.014, 0.014], { color: [0.98, 0.86, 0.5] }, 7, 9); for (const [z, r] of [[0.12, 0.03], [0.0, 0.021]]) k.surface(18, 10, (u, v) => { const t = u * 9, q = r * (0.16 + 0.84 * u) * 0.5, R = r * u * 0.62, g = v * TAU; return [Math.cos(t) * (R + Math.cos(g) * q), -0.13 + (1 - u) * r * 0.8 + Math.sin(g) * q, z + Math.sin(t) * (R + Math.cos(g) * q)]; }, { color: [0.9, 0.6, 0.4] }); }
+  return k;
+}
+/** A small snail of the cap-shaped kind that is often found on sea lilies: an open horn that widens fast, over a broad foot. One unit long, standing on y = 0. */
+export function platyceras(k: Kit): Kit {
+  const shell: P3 = [0.62, 0.46, 0.32], dark: P3 = [0.24, 0.13, 0.1], flesh: P3 = [0.66, 0.42, 0.36];
+  // One tube that widens fast as it coils down from a small tip, so that the last turn is nearly the whole shell.
+  k.surface(cut(k, 64), cut(k, 30), (u, v) => { const t = 0.03 + 0.97 * u, f = (1 - t) * 1.55 * TAU, q = v * TAU, far = 0.15 * t ** 1.5, r = 0.35 * t ** 1.75 * (1 + 0.035 * Math.sin(u * 70) * t + 0.03 * Math.cos(q * 5) * t), out = far + Math.cos(q) * r; return [0.2 * (1 - t) ** 0.8 * t ** 0.3 + Math.sin(q) * r * 0.95, Math.max(0.05, 0.08 + 0.36 * (1 - t) + Math.sin(f) * out * 1.05), -0.1 - 0.16 * (1 - t) + Math.cos(f) * out * 1.15]; }, { color: (u, v) => mix3(mix3(dark, shell, 0.45 + 0.55 * u), dark, 0.4 * Math.max(0, Math.sin(u * 70)) * u + 0.3 * bump(Math.sin(v * TAU * 3), 0.25)) });
+  k.ball([0, 0.06, 0.02], [0.3, 0.065, 0.42], { color: flesh, thin: 0.3, pivot: [0, 0.05, 0], axis: X, lift: 0.02 }, 12, 18); k.ball([0, 0.1, 0.4], [0.1, 0.07, 0.12], { color: flesh, thin: 0.3 }, 8, 12);
+  both((s) => { const r: P3 = [s * 0.05, 0.12, 0.47]; k.tube([r, [s * 0.1, 0.17, 0.57], [s * 0.14, 0.15, 0.68]], point(0.022, 0.3), { color: flesh, thin: 0.5, pivot: r, axis: Y, swing: s * 0.3 }, 7, 6); }); return k;
 }
 /** Xylokorys chledophilia: a blind animal under one big domed shield with a flat brim, some 35 pairs of limbs below it, and one pair of very long, trailing branches. */
 export function xylokorys(k: Kit): Kit {
