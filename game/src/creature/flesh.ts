@@ -121,7 +121,7 @@ export class Stance {
   corner(i: number, to: P3 = [0, 0, 0]): P3 { const { data: d } = this.hide.raw, o = i * WIDE; for (let r = 0; r < 3; r++) { let s = 0; for (let k = 0; k < 4; k++) { const w = d[o + 14 + k]; if (w) { const q = d[o + 10 + k] * 12 + r * 4; s += w * (this.rows[q] * d[o] + this.rows[q + 1] * d[o + 1] + this.rows[q + 2] * d[o + 2] + this.rows[q + 3]); } } to[r] = s; } return to; }
 }
 
-export interface Coat { /** How much its outline catches the light, to part it from murky water. */ rim?: number; /** Scales along one length of the body. */ scales?: number; roughness?: number; /** Size and strength of the blotches. */ blotch?: [number, number] }
+export interface Coat { /** How much its outline catches the light, to part it from murky water. */ rim?: number; /** Light of its own, so that it can be made out in deep shade. */ lift?: number; /** Scales along one length of the body. */ scales?: number; roughness?: number; /** Size and strength of the blotches. */ blotch?: [number, number] }
 /** Any number of one kind, in one draw call. */
 export class Herd {
   /** On the light setting the grain of the skin is laid on once, at a slant, instead of from three sides. */ static light = false;
@@ -150,7 +150,7 @@ export class Herd {
     // In air a wet skin shines; as it dries it goes dull and pale. `wet` is 0 under water, 1 just out of it and above 1 when it has dried.
     const shine = smoothstep(0, 0.4, wet).mul(smoothstep(2, 1.2, wet)), dry = smoothstep(1.1, 2, wet), rough = float(coat.roughness ?? 0.46).sub(grain.a.mul(0.08)).add(0.17).add(skin.w.min(0).mul(0.2));
     m.roughnessNode = mix(mix(rough, rough.mul(0.85), shine).add(dry.mul(0.35)).min(1), float(0.08), dark); m.iorNode = mix(mix(float(SOFT), float(1.42), smoothstep(0, 0.4, wet)), float(EYE), dark);
-    const last = mix(colour, colour.mul(0.55).add(colour.dot(vec3(0.33)).mul(0.62).add(0.045)), dry.mul(0.65)) as any; m.colorNode = (vec4 as any)(last, 1); m.emissiveNode = last.mul(rim.mul(mix(float(coat.rim ?? 0.1), float(0.45), paint.w)).add(mix(float(0.015), float(0.14), paint.w)).add(through));
+    const last = mix(colour, colour.mul(0.55).add(colour.dot(vec3(0.33)).mul(0.62).add(0.045)), dry.mul(0.65)) as any; m.colorNode = (vec4 as any)(last, 1); m.emissiveNode = last.mul(rim.mul(mix(float(coat.rim ?? 0.1), float(0.45), paint.w)).add(mix(float(0.015 + (coat.lift ?? 0)), float(0.14), paint.w)).add(through));
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
   }
   /** Shows one animal as it is held now. `wet`: 0 under water, 1 just out of it, 2 dried out. */

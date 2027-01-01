@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { clamp, damp, lerp, smooth } from '../core/noise.ts';
 import { Herd } from '../creature/flesh.ts';
 import { Beast } from '../creature/redbed-beasts.ts';
-import { RIFT_COAT, RiftHide, type RiftKind } from '../creature/rift-beasts.ts';
+import { played, RiftHide, type RiftKind } from '../creature/rift-beasts.ts';
 import { $ } from '../ui/hud.ts';
 import type { Body } from '../world/apart.ts';
 import type { RiftCompany } from '../world/rift.ts';
@@ -21,7 +21,7 @@ export class RunnerLife extends Chapter<RiftCompany> {
   readonly id = 'thadeosaurus'; readonly buttons = { swim: '', dig: '', action: 'Snap', dash: 'Run' }; readonly keys = 'F snap, Shift run';
   readonly life: Life; readonly player = { position: new THREE.Vector3(), yaw: 0, altitude: 0 }; override readonly roam = { near: 60, far: 900, edge: 20000 }; readonly game: Runner; private bodies: { herd: Herd; art: Beast }[]; private bit = false; private ring = new Ring(); private steps = 0; private stride = 0; private jaw = 0; private finish = -1; private seen: Record<string, number> = {};
   constructor(sea: Sea<RiftCompany>, saved: Partial<Saved> | null) {
-    super(sea); const low = sea.texture <= 512; this.life = new Life(saved, THADEOSAURUS_STAGES); this.game = new Runner(this.life); this.bodies = (['youngthadeosaurus', 'thadeosaurus'] as RiftKind[]).map((k) => { const hide = new RiftHide(k, low ? 0.8 : 1.4), herd = new Herd(hide, 1, RIFT_COAT[k]); herd.room = 0.04; this.root.add(herd.mesh); return { herd, art: new Beast(hide) }; }); this.root.add(this.ring.mesh); this.begin();
+    super(sea); const low = sea.texture <= 512; this.life = new Life(saved, THADEOSAURUS_STAGES); this.game = new Runner(this.life); this.bodies = (['youngthadeosaurus', 'thadeosaurus'] as RiftKind[]).map((k) => { const hide = new RiftHide(k, low ? 0.8 : 1.4), herd = new Herd(hide, 1, played(k)); herd.room = 0.04; this.root.add(herd.mesh); return { herd, art: new Beast(hide) }; }); this.root.add(this.ring.mesh); this.begin();
   }
   get view() { const m = this.game.me; return { position: this.player.position, yaw: this.player.yaw, scale: this.life.length / 10, steps: this.steps, weight: 0.6, digging: 0, swimming: m.swims ? clamp(m.speed / m.L) : 0, foot: 0.6 }; }
   *outlines(): Generator<Body> { /* the rules keep everybody apart */ }

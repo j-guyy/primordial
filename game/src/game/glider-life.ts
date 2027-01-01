@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { clamp, damp, lerp, smooth, wrapAngle } from '../core/noise.ts';
 import { Herd } from '../creature/flesh.ts';
-import { GliderArt, RIFT_COAT, RiftHide, type RiftKind } from '../creature/rift-beasts.ts';
+import { GliderArt, played, RiftHide, type RiftKind } from '../creature/rift-beasts.ts';
 import { $ } from '../ui/hud.ts';
 import type { Body } from '../world/apart.ts';
 import type { RiftCompany } from '../world/rift.ts';
@@ -20,7 +20,7 @@ export class GliderLife extends Chapter<RiftCompany> {
   readonly id = 'coelurosauravus'; readonly buttons = { swim: 'Leap', dig: '', action: 'Snap', dash: 'Hurry' }; readonly keys = 'Space leap / hold to land, F snap, Shift hurry';
   readonly life: Life; readonly player = { position: new THREE.Vector3(), yaw: 0, altitude: 0 }; override readonly roam = { near: 60, far: 900, edge: 20000 }; readonly game: Glider; private arts: { herd: Herd; art: GliderArt }[]; private down = { leap: false, bite: false }; private hoop = new Band(new THREE.CylinderGeometry(1, 1, 1, 40, 1, true)); private halo = new Band(new THREE.RingGeometry(0.9, 1, 40)); private steps = 0; private jaw = 0; private finish = -1; private seen: Record<string, number> = {}; private out = new THREE.Vector3(); private tail = 0;
   constructor(sea: Sea<RiftCompany>, saved: Partial<Saved> | null) {
-    super(sea); const low = sea.texture <= 512; this.life = new Life(saved, COELUROSAURAVUS_STAGES); this.game = new Glider(this.life); this.arts = (['youngcoelurosauravus', 'coelurosauravus'] as RiftKind[]).map((k) => { const hide = new RiftHide(k, low ? 0.75 : 1.3), herd = new Herd(hide, 1, RIFT_COAT[k]), art = new GliderArt(hide, herd, 0, low); herd.room = 0.04; this.root.add(herd.mesh, art.wings.mesh); return { herd, art }; }); this.root.add(this.hoop.mesh, this.halo.mesh); this.begin();
+    super(sea); const low = sea.texture <= 512; this.life = new Life(saved, COELUROSAURAVUS_STAGES); this.game = new Glider(this.life); this.arts = (['youngcoelurosauravus', 'coelurosauravus'] as RiftKind[]).map((k) => { const hide = new RiftHide(k, low ? 0.75 : 1.3), herd = new Herd(hide, 1, played(k)), art = new GliderArt(hide, herd, 0, low); herd.room = 0.04; this.root.add(herd.mesh, art.wings.mesh); return { herd, art }; }); this.root.add(this.hoop.mesh, this.halo.mesh); this.begin();
   }
   get view() { return { position: this.player.position, yaw: this.player.yaw, scale: this.life.length / 9.5, steps: this.steps, weight: 0.8, digging: 0, swimming: this.game.state === 'swim' ? 0.6 : 0, foot: 0.6 }; }
   *outlines(): Generator<Body> { /* the rules keep everybody apart */ }

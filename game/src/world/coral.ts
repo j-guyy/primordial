@@ -44,10 +44,10 @@ export const seen = { at: uniform(new THREE.Vector3(0, -1e4, 0)), wide: uniform(
 /** A texture laid on from three sides, so that it is not drawn out into streaks on steep walls. */
 const allround = (map: THREE.Texture, span: number): any => { const p = positionWorld.div(span) as any, n = (normalWorldGeometry as any).abs().pow(4), w = n.div(n.x.add(n.y).add(n.z)); return (texture(map, p.zy) as any).mul(w.x).add((texture(map, p.xz) as any).mul(w.y)).add((texture(map, p.xy) as any).mul(w.z)); };
 /** Thins out whatever stands between the lens and the player in a fine grain, and leaves out what is right in front of the lens. */
-export function lookThrough<T extends THREE.MeshStandardNodeMaterial>(m: T): T {
+export function lookThrough<T extends THREE.MeshStandardNodeMaterial>(m: T, /** For large, smooth things like stems, on which a wide band of grain would show: the window in them has a narrow edge. */ clean = false): T {
   const p = positionWorld as any, eye = cameraPosition as any, to = (seen.at as any).sub(eye), far = to.dot(to).max(1e-3), along = p.sub(eye).dot(to).div(far), off = p.sub(eye.add(to.mul(along.clamp(0, 1)))).length(), W = seen.wide as any;
   // Wide at the player and narrower at the lens. Nothing right in front of the lens is drawn at all.
-  const open = smoothstep(W.mul(1.5), W.mul(0.75), off).mul(smoothstep(1.04, 0.9, along)).max(smoothstep(W.mul(2.4), W.mul(1.1), p.sub(eye).length())), s = screenCoordinate as any, dots = s.x.mul(0.06711056).add(s.y.mul(0.00583715)).fract().mul(52.9829189).fract();
+  const open = (clean ? smoothstep(W.mul(1.26), W.mul(1.16), off).mul(smoothstep(0.99, 0.96, along)).max(smoothstep(W.mul(1.9), W.mul(1.78), p.sub(eye).length())) : smoothstep(W.mul(1.5), W.mul(0.75), off).mul(smoothstep(1.04, 0.9, along)).max(smoothstep(W.mul(2.4), W.mul(1.1), p.sub(eye).length()))), s = screenCoordinate as any, dots = s.x.mul(0.06711056).add(s.y.mul(0.00583715)).fract().mul(52.9829189).fract();
   m.maskNode = open.mul(1.02).lessThan(dots.add(0.015)); m.maskShadowNode = bool(true); return m;
 }
 /** Living corals: tinted one by one, with mud settled on them. Whatever stands between the lens and the player thins out in a fine grain, so that a fish deep in a thicket can still be seen. */
