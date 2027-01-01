@@ -3,6 +3,7 @@ import type { Preset, Quality } from '../core/view.ts';
 import type { Flock } from '../creature/kit.ts';
 import type { Creature } from '../data/creatures.ts';
 import type { FarCard } from '../data/faraway.ts';
+import type { Hunt } from '../data/greenland-bones.ts';
 import type { Chapter, Company, Sea, Seen } from '../game/chapter.ts';
 import type { Ending } from '../game/ending.ts';
 import type { Stage } from '../game/life.ts';
@@ -19,7 +20,7 @@ export interface Kind { make: new (sea: any, saved: any) => Chapter<any>; stages
 /** `edge` in cm, `current` in cm/s; the current has to be faster than the animal. */
 export interface Edge { edge: number; current: number }
 /** The end of a life, from the last moments in the sea to the fossil. */
-export type Finale = Pick<Ending, 'running' | 'inRock' | 'inDark' | 'danger' | 'begin' | 'show' | 'update' | 'render' | 'close' | 'onOver' | 'onBack' | 'onFound'> & Partial<Pick<Ending, 'knows' | 'onCard' | 'aside'>>;
+export type Finale = Pick<Ending, 'running' | 'inRock' | 'inDark' | 'danger' | 'begin' | 'show' | 'update' | 'render' | 'close' | 'onOver' | 'onBack' | 'onFound'> & Partial<Pick<Ending, 'knows' | 'onCard' | 'aside' | 'staying'>>;
 /** Everything that stands or lives on the sea floor. */
 export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: Solids; company: Company; /** What grows here and has a page in the database. */ garden?: { near(p: { x: number; z: number }, r: number): Iterable<Local> }; update(eye: THREE.Vector3, player: Seen, camera?: THREE.PerspectiveCamera): void;
   /** A storm overhead: how muddy and dark the water is and how loud, each 0 to 1, and the current in cm/s. */
@@ -46,7 +47,7 @@ export interface Period {
   /** What is said at its edge, where that is not a current in the sea. */ brink?: string;
   kinds: Record<string, Kind>;
   /** Animals without a life of their own to live here, that can be played freely once they are fully understood. */ sandbox?: Record<string, Kind>;
-  first: string; creatures: Creature[];
+  first: string; creatures: Creature[]; /** Animals that open one by one here: whoever has finished a life looks for the bones of the next. */ hunts?: Hunt[];
   /** Animals that lived elsewhere in the same period, for cards of their own. */
   faraway?: FarCard[];
   /** Whether anything here hunts the player, so that a calm sea makes a difference. */
