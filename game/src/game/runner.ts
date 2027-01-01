@@ -2,6 +2,7 @@ import { clamp, damp, lerp, rng, wrapAngle } from '../core/noise.ts';
 import type { Life, Stage } from './life.ts';
 import { mode } from './mode.ts';
 import { around, inland, LAND, rift, shore, stem, thick } from './rift.ts';
+import { footing, LOG } from './rift-logs.ts';
 
 /**
  * The life of Thadeosaurus, the thief of the shore: cold in the shade and quick in the sun, it lives on what the lake throws up, and loses the hunters of each side in the world of the other.
@@ -9,7 +10,7 @@ import { around, inland, LAND, rift, shore, stem, thick } from './rift.ts';
  */
 export const THADEOSAURUS_STAGES: Stage[] = [{ name: 'Hatchling', length: 13, food: 9 }, { name: 'Half grown', length: 28, food: 8 }, { name: 'Nearly grown', length: 44, food: 15 }, { name: 'Grown', length: 60, food: 0 }];
 /** How far along the beach, and to which side, the fish of each run lies from the log in which it hides, on the last morning. */ export const RUNS = [420, -700, 950, -1400, -1900];
-/** The old log on the beach: its refuge on the last morning. */ export const LOG = (() => { const x = 1450; return { x, z: shore(x) - 62, yaw: 1.35, long: 210, r: 46 }; })();
+export { LOG };
 /** Seconds from one wave to the next, and how high it lifts the edge of the lake, in cm. */ export const WAVE = 10, SWELL = 7;
 /** Seed ferns close to the shore, with room under their fronds. */
 export const COVERS: { x: number; z: number; r: number }[] = (() => { const r = rng(417), all: { x: number; z: number; r: number }[] = []; for (let i = 0; i < 2400 && all.length < 120; i++) { const x = lerp(-2700, 3300, r()), d = i % 5 < 2 ? 105 + 60 * r() : 180 + 620 * r(), z = shore(x) - d; if (all.some((o) => Math.hypot(o.x - x, o.z - z) < 150)) continue; let free = true; for (const t of around(x, z, 90)) if (Math.hypot(t.x - x, t.z - z) < thick(t, 0) + 40) free = false; if (free) all.push({ x, z, r: 34 + 16 * r() }); } return all; })();
@@ -28,6 +29,7 @@ export class Runner {
   readonly life: Life; readonly rand = rng(Math.floor(Math.random() * 1e9)); calm = false; clock = 0; news: Tale[] = [];
   readonly me = { x: 0, y: 0, z: 0, yaw: 0, speed: 0, turn: 0, L: 13, /** How warm it is, 0 to 1. */ warm: 0.7, /** Whether it floats. */ swims: false, breath: 1 };
   food: Food[] = []; foes: Foe[] = []; kin: Kin[] = []; /** What it has in its mouth. */ held: Food | null = null; stamina = 1; runs = 0; private chew = 0; private smell = 0; private next: 0 | 1 = 0; private was = { cold: false, wave: 0 }; private tired = false;
+  /** The years after its last morning: the dead of the storm are gone. */ years = false;
   readonly lie = { rift, shore, inland, COVERS, SUNS, LOG };
   constructor(life: Life) { this.life = life; this.begin(); }
   get stage(): number { return this.life.stage; }
@@ -44,7 +46,7 @@ export class Runner {
 
   begin(): void {
     const { life, me: m } = this, S = life.stage; life.restart(); m.L = life.length; m.speed = m.turn = 0; m.warm = S ? 0.75 : 0.9; m.swims = false; this.news.length = 0; this.stamina = 1; this.held = null; this.chew = this.smell = 0; this.runs = 0; this.was.cold = false; this.tired = false; this.clock = 0;
-    const s = SUNS.find((q) => q.x > -1500 && q.x < -600)!; if (S === 0) { m.x = s.x; m.z = s.z; } else if (S === 3) { m.x = LOG.x; m.z = LOG.z; } else { const c = COVERS.filter((q) => inland(q.x, q.z) < 170).sort((a, b) => Math.abs(a.x - (S === 1 ? -300 : 800)) - Math.abs(b.x - (S === 1 ? -300 : 800)))[0]; m.x = c.x; m.z = c.z; } m.yaw = S === 3 ? Math.PI / 2 : 0; m.y = rift(m.x, m.z);
+    const s = SUNS.find((q) => q.x > -1500 && q.x < -600)!; if (S === 0) { m.x = s.x; m.z = s.z; } else if (S === 3) { m.x = LOG.x; m.z = LOG.z; } else { const c = COVERS.filter((q) => inland(q.x, q.z) < 170).sort((a, b) => Math.abs(a.x - (S === 1 ? -300 : 800)) - Math.abs(b.x - (S === 1 ? -300 : 800)))[0]; m.x = c.x; m.z = c.z; } m.yaw = S === 3 ? Math.PI / 2 : 0; m.y = footing(m.x, m.z);
     const foe = (wet: boolean, dx: number, d: number): Foe => { const x = m.x + dx, z = shore(x) - d; return { wet, x, y: wet ? -18 : rift(x, z), z, yaw: 0, speed: 0, turn: 0, L: wet ? 165 : 112, mood: 'roam', timer: 3, off: (S === 0 ? 14 : 6) * mode.warn, goal: { x: m.x - dx * 0.4, z: shore(m.x - dx * 0.4) - d }, jaw: 0, nod: 0 }; }; this.foes = [foe(false, 900, 240), ...(S ? [foe(true, -700, -330)] : []), ...(S === 3 ? [foe(false, 1900, 200), foe(true, 1200, -300)] : [])];
     this.kin = (S ? [1, 2, 3, 4] : [1, 2]).map((k) => { const x = m.x + [420, -380, 760, -820][k - 1]; return { x, z: shore(x) - 70, y: 0, yaw: k, speed: 0, L: [52, 46, 58, 40][k - 1], mood: 'bask' as const, timer: 2 + 2 * k, food: null, goal: { x, z: shore(x) - 60 }, seed: this.rand(), jaw: 0 }; }); this.people();
   }
@@ -66,7 +68,7 @@ export class Runner {
     const m = this.me, L = m.L, n = Math.min(1, Math.hypot(s.x, s.z)), d0 = this.depth(m.x, m.z), swims = d0 > L * 0.16 + 1, heat = lerp(0.42, 1, m.warm), dash = s.run && n > 0.1 && !this.tired, v = (32 + L * 2.3) * heat * (dash ? 1.7 : 1) * (this.held ? 0.8 : 1) * (swims ? 0.8 : 1) * (this.chew > 0 ? 0.15 : 1); if (swims && !m.swims) this.news.push('swims'); m.swims = swims;
     this.stamina = clamp(this.stamina + (dash ? -dt / 5.5 : dt / 4)); if (this.stamina <= 0) this.tired = true; if (this.stamina > 0.35) this.tired = false;
     if (n > 0.1) m.turn = damp(m.turn, clamp(wrapAngle(Math.atan2(s.x, s.z) - m.yaw) * 7, -6, 6), 14, dt); else m.turn = damp(m.turn, 0, 10, dt); m.yaw = wrapAngle(m.yaw + m.turn * dt); const off = n > 0.1 ? Math.abs(wrapAngle(Math.atan2(s.x, s.z) - m.yaw)) : 0; m.speed = damp(m.speed, n * v * (off > 1.4 ? 0.35 : 1), 7, dt); m.x += Math.sin(m.yaw) * m.speed * dt; m.z += Math.cos(m.yaw) * m.speed * dt;
-    this.solid(m, L * 0.1); m.x = clamp(m.x, LAND.west, 3600); m.z = clamp(m.z, shore(m.x) - 1000, shore(m.x) + 900); m.y = Math.max(rift(m.x, m.z), this.level - L * 0.07);
+    this.solid(m, L * 0.1); m.x = clamp(m.x, LAND.west, 3600); m.z = clamp(m.z, shore(m.x) - 1000, shore(m.x) + 900); m.y = Math.max(footing(m.x, m.z), this.level - L * 0.07);
     const sun = this.sunny, was = m.warm; m.warm = clamp(m.warm + dt * (sun ? 0.3 : m.swims ? -0.05 : dash ? -0.1 : -0.055), 0.12, 1); if (m.warm < 0.35 && !this.was.cold) { this.was.cold = true; this.news.push('cold'); } if (was < 0.95 && m.warm >= 0.95 && this.was.cold) { this.was.cold = false; this.news.push('warm'); }
   }
   /** Stems stop it without a bounce. */
@@ -89,7 +91,7 @@ export class Runner {
       if (k.mood === 'bask') { if (k.timer < 0) { const f = this.food.find((q) => q.kind === 'scrap' && q.gone <= 0 && q.by < 0 && Math.hypot(q.x - k.x, q.z - k.z) < 420 && !this.kin.some((o) => o.food === q)); k.mood = 'fetch'; k.food = f ?? null; const x = clamp(k.x + (r() - 0.5) * 500, m.x - 1100, m.x + 1100); k.goal = f ?? { x, z: shore(x) - 20 - 60 * r() }; k.timer = 7; } }
       else if (k.mood === 'fetch') { const f = k.food; if (f) k.goal = f; v = f ? 95 : 60; if (to(k.goal) < k.L * 0.45 || k.timer < 0) { if (f && k.timer > 0) { f.by = i + 1; k.jaw = 1; } else k.food = null; k.mood = 'home'; k.timer = 9; const c = COVERS.reduce((a, b) => (Math.hypot(b.x - k.x, b.z - k.z) < Math.hypot(a.x - k.x, a.z - k.z) ? b : a)); k.goal = k.food ? c : { x: k.x + (r() - 0.5) * 200, z: shore(k.x) - 50 - 30 * r() }; } }
       else { v = k.mood === 'flee' ? 215 : 100; if (to(k.goal) < 24 || k.timer < 0) { if (k.food) { k.food.gone = 1e9; k.food.by = -1; k.food = null; } k.mood = 'bask'; k.timer = 3 + 5 * r(); } }
-      k.speed = damp(k.speed, v, 6, dt); k.x += Math.sin(k.yaw) * k.speed * dt; k.z += Math.cos(k.yaw) * k.speed * dt; this.solid(k, 7); const d = Math.hypot(k.x - m.x, k.z - m.z), room = (k.L + m.L) * 0.26; if (d < room && d > 0.1) { k.x += ((k.x - m.x) / d) * (room - d); k.z += ((k.z - m.z) / d) * (room - d); } k.y = Math.max(rift(k.x, k.z), this.level - k.L * 0.07); if (k.food && k.food.by === i + 1) { const f = k.food; f.x = k.x + Math.sin(k.yaw) * k.L * 0.44; f.z = k.z + Math.cos(k.yaw) * k.L * 0.44; f.y = k.y + k.L * 0.09; f.yaw = k.yaw + Math.PI / 2; } void S;
+      k.speed = damp(k.speed, v, 6, dt); k.x += Math.sin(k.yaw) * k.speed * dt; k.z += Math.cos(k.yaw) * k.speed * dt; this.solid(k, 7); const d = Math.hypot(k.x - m.x, k.z - m.z), room = (k.L + m.L) * 0.26; if (d < room && d > 0.1) { k.x += ((k.x - m.x) / d) * (room - d); k.z += ((k.z - m.z) / d) * (room - d); } k.y = Math.max(footing(k.x, k.z), this.level - k.L * 0.07); if (k.food && k.food.by === i + 1) { const f = k.food; f.x = k.x + Math.sin(k.yaw) * k.L * 0.44; f.z = k.z + Math.cos(k.yaw) * k.L * 0.44; f.y = k.y + k.L * 0.09; f.yaw = k.yaw + Math.PI / 2; } void S;
     });
   }
   /** Each hunter keeps to its own world: one never wades deeper than its elbows, the other never leaves the lake. */
@@ -102,7 +104,7 @@ export class Runner {
     } else if (q.mood === 'chase') { aim(m.x, m.z, 2.7); go_(q.wet ? 175 : lerp(95, 205, clamp((m.L - 13) / 40)) * (q.mood === 'chase' ? 1.2 : 1), 3); if (safe || !go || q.timer < 0) { this.news.push(this.covered ? 'lost' : 'crossed'); q.mood = 'sniff'; q.timer = 1.6; } else if (d < q.L * 0.62 + m.L * 0.3) { q.mood = 'aim'; q.timer = 0.6 * mode.warn; this.news.push('aims'); } }
     else if (q.mood === 'aim') { aim(m.x, m.z, 3); go_(q.wet ? 70 : 100); q.jaw = 0.75; if (q.timer < 0) { q.mood = 'rush'; q.timer = 0.4; } } else if (q.mood === 'rush') { q.jaw = 1; go_(390, 10); const hx = q.x + Math.sin(q.yaw) * q.L * 0.46, hz = q.z + Math.cos(q.yaw) * q.L * 0.46; if (go && !safe && Math.hypot(hx - m.x, hz - m.z) < q.L * 0.13 + m.L * 0.18) { if (this.held) { const f = this.held; f.by = -1; this.held = null; if (S === 3) { const x = LOG.x + RUNS[this.runs]; f.x = x; f.z = shore(x) - 20; f.y = rift(f.x, f.z); } else f.gone = 1e9; this.news.push('robbed'); } const hit = S ? this.life.bite() : (this.life.die(), 'dead'); if (hit !== 'safe') this.news.push(hit === 'dead' ? (q.wet ? 'deadwater' : 'dead') : 'bitten'); leave(); } else if (q.timer < 0) { q.mood = 'chase'; q.timer = Math.min(6, 4); } }
     else { go_(0, 6); q.nod = 0.6; if (q.timer < 0) leave(); }
-    q.turn = wrapAngle(q.yaw - old) / Math.max(dt, 1e-4); q.x += Math.sin(q.yaw) * q.speed * dt; q.z += Math.cos(q.yaw) * q.speed * dt; const s = shore(q.x); if (q.wet) { q.z = Math.max(q.z, s + 78); q.y = Math.max(rift(q.x, q.z) + 9, -q.L * 0.08); } else { q.z = Math.min(q.z, s + 42); this.solid(q, 16); q.y = rift(q.x, q.z); } for (const o of this.foes) if (o !== q && o.wet === q.wet) { const k = Math.hypot(o.x - q.x, o.z - q.z); if (k < 120 && k > 0.1) { q.x += ((q.x - o.x) / k) * (120 - k) * 0.1; q.z += ((q.z - o.z) / k) * (120 - k) * 0.1; } }
+    q.turn = wrapAngle(q.yaw - old) / Math.max(dt, 1e-4); q.x += Math.sin(q.yaw) * q.speed * dt; q.z += Math.cos(q.yaw) * q.speed * dt; const s = shore(q.x); if (q.wet) { q.z = Math.max(q.z, s + 78); q.y = Math.max(rift(q.x, q.z) + 9, -q.L * 0.08); } else { q.z = Math.min(q.z, s + 42); this.solid(q, 16); q.y = footing(q.x, q.z); } for (const o of this.foes) if (o !== q && o.wet === q.wet) { const k = Math.hypot(o.x - q.x, o.z - q.z); if (k < 120 && k > 0.1) { q.x += ((q.x - o.x) / k) * (120 - k) * 0.1; q.z += ((q.z - o.z) / k) * (120 - k) * 0.1; } }
     const edge = shore(q.x); q.z = q.wet ? Math.max(q.z, edge + 78) : Math.min(q.z, edge + 42); // also after the others have pushed it
   }
 }

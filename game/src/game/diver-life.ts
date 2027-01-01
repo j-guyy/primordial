@@ -11,6 +11,7 @@ import { BEDS, CLEAR, Diver, FULL, HOVASAURUS_STAGES, type Word } from './diver.
 import type { Mark } from './legacy.ts';
 import { Life, type Saved } from './life.ts';
 import { COVE, rift, shore } from './rift.ts';
+import { inTrunk } from './rift-logs.ts';
 import { Ring } from './ring.ts';
 
 const GUESS = '<p class="proof"><b class="guess">Our guess</b></p>', E = new THREE.Euler(0, 0, 0, 'YXZ'), NEED = [0, 6, 7, 9];
@@ -24,10 +25,10 @@ export class DiverLife extends Chapter<RiftCompany> {
   }
   get view() { const m = this.game.me; return { position: this.player.position, yaw: this.player.yaw, scale: this.life.length / 11, steps: this.steps, weight: 0.7, digging: 0, swimming: clamp(m.speed / m.L), foot: 0.6 }; }
   *outlines(): Generator<Body> { /* the rules keep everybody apart */ }
-  override leave(): void { super.leave(); this.sea.sound.plain(); this.sea.sound.rumble(0); this.sea.controls.under = -0.04; }
+  override leave(): void { super.leave(); this.sea.sound.plain(); this.sea.sound.rumble(0); this.sea.controls.under = -0.04; this.sea.controls.solid = null; }
   override get hushed(): boolean { return true; }
   begin(): void {
-    this.end = -1; const { game: D, sea, player: p, life } = this, c = sea.controls; sea.community.game = D; D.calm = sea.calm; D.begin(); const m = D.me; sea.terrain.follow(m.x, m.z); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; this.jaw = 0; this.finish = -1; for (const b of this.bodies) b.art.put(m.x, m.y, m.z, m.yaw); sea.community.gather(); c.under = -0.55; const t = this.forage(), to = life.adult ? Math.PI : t ? Math.atan2(t.x - m.x, t.z - m.z) : 0; m.yaw = p.yaw = to; c.reset(to); c.pitch = life.adult ? 0.2 : 0.34; this.closeCard(); this.after(() => this.brief(), 0.8);
+    this.end = -1; const { game: D, sea, player: p, life } = this, c = sea.controls; sea.community.game = D; D.calm = sea.calm; D.begin(); const m = D.me; sea.terrain.follow(m.x, m.z); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; this.jaw = 0; this.finish = -1; for (const b of this.bodies) b.art.put(m.x, m.y, m.z, m.yaw); sea.community.gather(); c.solid = (x, y, z, room) => inTrunk(x, y, z, room * 0.5); c.under = -0.55; const t = this.forage(), to = life.adult ? Math.PI : t ? Math.atan2(t.x - m.x, t.z - m.z) : 0; m.yaw = p.yaw = to; c.reset(to); c.pitch = life.adult ? 0.2 : 0.34; this.closeCard(); this.after(() => this.brief(), 0.8);
   }
   private brief(): void {
     const { life, sea: { hud } } = this; if (!life.alive) return; const E = key('E', this.buttons.dig), UP = key('Space', this.buttons.swim);
@@ -43,8 +44,8 @@ export class DiverLife extends Chapter<RiftCompany> {
   /** How far its end has come, or -1. */ private end = -1;
   /** The lake turns over while it is far out and deep: its strokes fail, and the stones in its belly take it down. */
   override lie(part: number): void {
-    const { game: D, sea, player: p } = this, m = D.me, c = sea.controls; if (part < 0) { if (this.end >= 0) D.storm = null; this.end = -1; return; } if (this.end < 0) { D.storm = null; m.x = COVE.x - 300; m.z = shore(COVE.x) + 1900; m.yaw = 2.6; c.reset(m.yaw); c.under = -0.55; }
-    this.end = part; const swims = 1 - smooth(0.45, 0.66, part), f = part * 900 * swims, bed = rift(m.x, m.z), from = -150, y = lerp(from, from - 130, smooth(0, 0.6, part)) - 330 * smooth(0.6, 1, part); m.x = COVE.x - 300 + Math.sin(2.6) * Math.min(f, 420); m.z = shore(COVE.x - 300) + 1900 + Math.cos(2.6) * Math.min(f, 420); m.y = Math.max(bed + m.L * 0.06, y); m.speed = m.L * (0.9 + 0.8 * smooth(0.25, 0.4, part)) * swims; m.turn = 0.7 * Math.sin(part * 46) * smooth(0.25, 0.45, part) * swims; m.pitch = lerp(0.25 * Math.sin(part * 30) * smooth(0.25, 0.4, part), -0.28, 1 - swims); m.floor = false; D.life.grace = 5;
+    const { game: D, sea, player: p } = this, m = D.me, c = sea.controls; if (part < 0) { if (this.end >= 0) D.storm = null; this.end = -1; return; } if (this.end < 0) { D.storm = null; m.x = -1350; m.z = shore(-1350) + 1900; m.yaw = 2.6; c.reset(m.yaw); c.under = -0.55; }
+    this.end = part; const swims = 1 - smooth(0.45, 0.66, part), f = part * 900 * swims, bed = rift(m.x, m.z), from = -150, y = lerp(from, from - 130, smooth(0, 0.6, part)) - 330 * smooth(0.6, 1, part); m.x = -1350 + Math.sin(2.6) * Math.min(f, 420); m.z = shore(-1350) + 1900 + Math.cos(2.6) * Math.min(f, 420); m.y = Math.max(bed + m.L * 0.06, y); m.speed = m.L * (0.9 + 0.8 * smooth(0.25, 0.4, part)) * swims; m.turn = 0.7 * Math.sin(part * 46) * smooth(0.25, 0.45, part) * swims; m.pitch = lerp(0.25 * Math.sin(part * 30) * smooth(0.25, 0.4, part), -0.28, 1 - swims); m.floor = false; D.life.grace = 5;
     if (part > 0.3 && part < 0.72 && Math.random() < 0.05) sea.community.deep.breathe(m.x, m.y + 4, m.z, 2, m.L * 0.015); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; p.altitude = m.y - bed; c.yaw = m.yaw + Math.PI - 0.8 + 1.1 * part; c.pitch = lerp(0.12, 0.34, part);
   }
   update(dt: number): void {

@@ -2,6 +2,7 @@ import { clamp, damp, lerp, rng, wrapAngle } from '../core/noise.ts';
 import type { Life, Stage } from './life.ts';
 import { mode } from './mode.ts';
 import { COVE, inland, LAND, rift, shore } from './rift.ts';
+import { BEDS, roundTrunks } from './rift-logs.ts';
 
 /**
  * The life of Hovasaurus, the diver of Madagascar: every dive is one held breath, and the pebbles in its belly decide how it sinks and how hard it is to come up again.
@@ -12,7 +13,7 @@ export const HOVASAURUS_STAGES: Stage[] = [{ name: 'Hatchling', length: 20, food
 /** How many fish there are in the four shoals. */ export const SHOALS = 120;
 /** The most stones that fit. */ export const FULL = 11;
 /** Places on the lake bed where pebbles lie. */
-export const BEDS = [-3300, -1900, -350, 900, 2250, 5700].map((x, i) => { let o = 60; while (rift(x, shore(x) + o) > -70 - (i % 2) * 25) o += 10; return { x, z: shore(x) + o, r: 130 }; });
+export { BEDS };
 /** In the last dive: where the water is still clear, from the deep into the shelter of the cove. */
 export const CLEAR = Array.from({ length: 7 }, (_, i) => ({ x: COVE.x + [0, 150, -130, 120, -160, 90, 0][i], z: 1500 - i * 560, r: 190 }));
 
@@ -78,7 +79,7 @@ export class Diver {
     const m = this.me, L = m.L, n = Math.min(1, Math.hypot(s.x, s.z)), ground = rift(m.x, m.z) + L * 0.07, low = m.y < ground + L * 0.06, grip = low && s.down, walk = low && (this.stones >= 5 || grip) && !s.up, cruise = L * (walk ? 0.85 : 1.55) * (s.run ? 1.65 : 1); m.floor = low;
     if (n > 0.1) { const w = Math.atan2(s.x, s.z), d = wrapAngle(w - m.yaw), v = clamp(d * 4, -3, 3); m.turn = damp(m.turn, v, 9, dt); } else m.turn = damp(m.turn, 0, 7, dt); m.yaw = wrapAngle(m.yaw + m.turn * dt); m.speed = damp(m.speed, n * cruise * (this.gulp > 0 ? 0 : 1), 3.2, dt);
     m.vx = damp(m.vx, Math.sin(m.yaw) * m.speed, 6, dt); m.vz = damp(m.vz, Math.cos(m.yaw) * m.speed, 6, dt); m.vy = damp(m.vy, s.down && low ? -L * 0.25 /* it holds on to the bed */ : this.drift(m.y) + (s.up ? L * 3.1 : 0) - (s.down ? L * 1.75 : 0), low && s.down ? 9 : 2.6, dt);
-    m.x = clamp(m.x + m.vx * dt, LAND.west, LAND.east); m.z += m.vz * dt; const in_ = inland(m.x, m.z); if (in_ > -14) m.z = shore(m.x) + 14; m.z = Math.min(m.z, shore(m.x) + 6500); m.y += m.vy * dt; const bed = rift(m.x, m.z) + L * 0.07, top = -L * 0.08; if (m.y < bed) { m.y = bed; m.vy = Math.max(0, m.vy); } if (m.y > top) { m.y = Math.max(bed, top); m.vy = Math.min(0, m.vy); }
+    m.x = clamp(m.x + m.vx * dt, LAND.west, LAND.east); m.z += m.vz * dt; const in_ = inland(m.x, m.z); if (in_ > -14) m.z = shore(m.x) + 14; m.z = Math.min(m.z, shore(m.x) + 6500); m.y += m.vy * dt; roundTrunks(m, L * 0.05); const bed = rift(m.x, m.z) + L * 0.07, top = -L * 0.08; if (m.y < bed) { m.y = bed; m.vy = Math.max(0, m.vy); } if (m.y > top) { m.y = Math.max(bed, top); m.vy = Math.min(0, m.vy); }
     m.pitch = damp(m.pitch, low && m.vy <= 0 ? 0 : clamp(Math.atan2(m.vy, Math.max(m.speed, L * 0.5)), -1.15, 1.15), 4, dt); m.noise = damp(m.noise, go ? clamp((walk || this.drift(m.y) < -L * 0.25 ? 0.12 : 0.3) * n + (s.run ? 0.5 * n : 0) + (s.up || (s.down && !low) ? 0.45 : 0)) : 0, 7, dt);
     // Breath.
     const up = m.y > -L * 0.16; if (up) { if (this.warned) this.news.push('breath'); m.breath = Math.min(1, m.breath + dt / 1.1); this.warned = false; } else if (go) { m.breath -= (dt / this.lung) * (0.7 + 0.6 * m.noise); if (m.breath < 0.34 && !this.warned) { this.warned = true; this.news.push('low'); } if (m.breath <= 0) { m.breath = 0; this.life.die(); this.news.push('drowned'); } }
