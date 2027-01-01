@@ -19,7 +19,7 @@ export const gogo: Period = {
   floor: WALL_FLOOR, climate: DUSK, silt: { count: 500, color: 0xb9ab8c }, near: { edge: WALL, current: 160 }, far: { edge: WALL, current: 260 }, first: 'austroptyctodus', creatures: GOGO_ANIMALS, calm: true,
   kinds: { austroptyctodus: { make: AustroptyctodusLife, stages: AUSTRO_STAGES, name: 'Austroptyctodus', blurb: 'An armoured fish with jaws that crack shells. Poisoned water climbs the reef and drains away. Follow its edge: it brings your food, and it hides you, for one breath.', verb: 'swim' },
     onychodus: { make: OnychodusLife, stages: ONY_STAGES, name: 'Onychodus', blurb: 'A long fish with a whorl of tusks in its jaw. Wait in a hole, open your mouth slowly, and strike once. Then find a hole where nobody knows you yet.', verb: 'swim' },
-    eastmanosteus: { make: EastmanosteusLife, stages: EAST_STAGES, name: 'Eastmanosteus', blurb: 'The largest hunter of the reef. Grow up hidden in a shoal, come back to it from the dark below, and learn to cut down prey in passing.', verb: 'swim' } },
+    eastmanosteus: { make: EastmanosteusLife, stages: EAST_STAGES, name: 'Eastmanosteus', blurb: 'One of the largest hunters of the reef. Grow up hidden in a shoal, come back to it from the dark below, and learn to cut down prey in passing.', verb: 'swim' } },
   grow: (terrain, _silt, preset) => buildWall(terrain, preset.density, preset.texture),
   models: () => gogoModels(),
   ending: (sea, scene, water, renderer, quality, _texture, canvas) => new LimeEnding(sea, water, renderer, quality, canvas, scene),
