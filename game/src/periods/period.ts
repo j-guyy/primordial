@@ -21,7 +21,7 @@ export interface Edge { edge: number; current: number }
 /** The end of a life, from the last moments in the sea to the fossil. */
 export type Finale = Pick<Ending, 'running' | 'inRock' | 'inDark' | 'danger' | 'begin' | 'show' | 'update' | 'render' | 'close' | 'onOver' | 'onBack' | 'onFound'> & Partial<Pick<Ending, 'knows' | 'onCard' | 'aside'>>;
 /** Everything that stands or lives on the sea floor. */
-export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: Solids; company: Company; /** What grows here and has a page in the database. */ garden?: { near(p: { x: number; z: number }, r: number): Iterable<Local> }; update(eye: THREE.Vector3, player: Seen): void;
+export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: Solids; company: Company; /** What grows here and has a page in the database. */ garden?: { near(p: { x: number; z: number }, r: number): Iterable<Local> }; update(eye: THREE.Vector3, player: Seen, camera?: THREE.PerspectiveCamera): void;
   /** A storm overhead: how muddy and dark the water is and how loud, each 0 to 1, and the current in cm/s. */
   weather?(): { murk: number; dark: number; roar: number; x: number; z: number; /** How brown the light is, 0 to 1, and how fast mud rains down, in cm/s. */ warm?: number; fall?: number; /** How far cloud or night has put out the dancing light, and how much of the light that is left comes from the moon. */ overcast?: number; moon?: number } }
 
@@ -32,7 +32,7 @@ export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: 
 export interface Period {
   id: PeriodId;
   /** Where on the ancient Earth it lies, for the way down from space. */
-  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'gogo';
+  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'rhynie' | 'gogo';
   /** A first piece of a level, to try out: it has no place on the globe yet and opens only by its address. */ rough?: boolean;
   /** It starts with the lamp off, as its dark is part of the game. */ unlit?: boolean;
   where: string; sea: string; growing: string;
@@ -57,7 +57,7 @@ export interface Period {
   ending?(sea: Sea<any>, scene: THREE.Scene, water: Water, renderer: THREE.WebGPURenderer, quality: Quality, texture: number, canvas: HTMLElement): Finale;
 }
 
-export type PeriodId = 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'gogo';
+export type PeriodId = 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'rhynie' | 'gogo';
 /** Every level, oldest first, with what the title needs before any of it is loaded. */
 export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Promise<Period> }> = {
   // Three places share the Cambrian, and each carries its period's name.
@@ -71,5 +71,6 @@ export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Prom
   qujing: { name: 'Silurian', ago: '423 million years ago', load: async () => (await import('./qujing.ts')).qujing },
   bertie: { name: 'Silurian', ago: '420 million years ago', load: async () => (await import('./bertie.ts')).bertie },
   greenland: { name: 'Devonian', ago: '360 million years ago', load: async () => (await import('./greenland.ts')).greenland },
+  rhynie: { name: 'Devonian', ago: '407 million years ago', load: async () => (await import('./rhynie.ts')).rhynieLevel },
   gogo: { name: 'Devonian', ago: '380 million years ago', load: async () => (await import('./gogo.ts')).gogo },
 };

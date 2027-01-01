@@ -140,7 +140,7 @@ async function main(): Promise<void> {
   await progress(period.growing, 0.45); const growth = period.grow(terrain, silt, preset, quality), community = growth.company; scene.add(growth.group, community.root);
   await progress('Building the animals', 0.65);
   const water = isOpen(period.climate) ? (new Air(scene, renderer, preset.shadow, period.climate, preset.texture / 2) as unknown as Water) : new Water(scene, renderer, preset.shadow, period.climate, preset.texture / 2); // on land, the sky does what the water does elsewhere
-  const view = new View(renderer, scene, camera, quality); if ((period.climate as { air?: { water?: unknown } }).air?.water) view.keen.value = 30;
+  const view = new View(renderer, scene, camera, quality); if (period.id === 'greenland') view.keen.value = 30; /* a wide plain in the open air is sharp farther out */
 
   resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = (w < h ? 50 : 36) * (play?.sweep ?? 1); camera.updateProjectionMatrix(); };
   let play!: Chapter<any>; resize();
@@ -252,7 +252,7 @@ async function main(): Promise<void> {
     const edge = (play.roam.edge > period.near.edge ? period.far : period.near).edge, out = Math.hypot(at.position.x, at.position.z) / edge; if (out < 1 - REACH) adrift = false; else if (!adrift && out > 1 - REACH * 0.6 && controls.enabled && !ending?.running) { adrift = true; hud.tip('The current is strong out here, and carries you back. Turn round to find more life.', 5); }
     terrain.follow(at.position.x, at.position.z); controls.update(dt, camera, at.position, at.yaw, Math.hypot(input.x, input.z) > 0.05, terrain, growth.obstacles);
     const sky = growth.weather?.(); if (sky) { if (!ending?.running) water.cloud(sky.murk, sky.dark, sky.warm, sky.overcast, sky.moon); snow.flow.value.y -= (sky.fall ?? 0) * dt; sound.rumble(sky.roar); silt.wind.x = sky.x; silt.wind.z = sky.z; snow.flow.value.x += sky.x * dt; snow.flow.value.z += sky.z * dt; }
-    water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); growth.update(camera.position, at);
+    water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); growth.update(camera.position, at, camera);
     ending?.update(dt, camera); hud.flag('end', 'show', !!ending && !play.free && play.life.adult && play.life.alive && !ending.running);
     // The way out of bad water, or else to food; and the way to the river. Straight ahead of the camera is 0.
     // Food comes in this order: the first meals and whatever is new at this size, then a place the animal has to go to, then the nearest thing to eat for as long as it still grows or is hungry.
@@ -285,7 +285,7 @@ async function main(): Promise<void> {
   // What a fossil leads on to: the next period once it is open, and before that the next place of the Ordovician. While the next one is shut, it says what is left to do.
   let opened: string | null = null;
   lead = () => {
-    const onward = $('onward'), gate = $('gate'), to = ending && after(periodOf(period.place)), way = (text: string, go: () => void) => { onward.hidden = false; onward.textContent = text; onward.onclick = go; }; onward.hidden = gate.hidden = true; if (!to) return;
+    const onward = $('onward'), gate = $('gate'), to = ending && !period.rough && after(periodOf(period.place)), way = (text: string, go: () => void) => { onward.hidden = false; onward.textContent = text; onward.onclick = go; }; onward.hidden = gate.hidden = true; if (!to) return;
     const { left, of } = chart.missing(to), won = chart.won(to), todo = [...left].sort((a, b) => Number(b.place === period.place) - Number(a.place === period.place)).slice(0, 3).map((x) => `<i>${nameOf(x.id)}</i> in ${PLACES[x.place].name}`);
     if (won) { gate.hidden = opened !== to; gate.textContent = `You have finished every life so far. The ${to} is open.`; } else { gate.hidden = false; gate.innerHTML = `${of - left.length} of ${of} lives finished on the way to the ${to}. Still to come: ${todo.join(', ')}${left.length > 3 ? ` and ${left.length - 3} more` : ''}.`; }
     if (era === 'fezouata' && !won) way('Go on to Iowa, 14 million years later', () => travel('iowa', period.place)); else if (era === 'iowa' && !won) way('Go on to Ohio, 18 million years later', () => travel('ohio', period.place)); else if (chart.open(to)) way(opened === to ? `See how the ${to} begins` : `Go on to the ${to}`, () => show(to));

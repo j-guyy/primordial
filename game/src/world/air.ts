@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { cameraPosition, exp, float, mix, normalWorldGeometry, output, positionWorld, smoothstep, texture, time, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { cameraPosition, exp, float, mix, normalWorldGeometry, output, positionWorld, smoothstep, texture, time, uniform, vec2, vec3, vec4, Fn, reference } from 'three/tsl';
 import { damp } from '../core/noise.ts';
 import { maskTexture } from './textures.ts';
 import { TIDE } from './tide.ts';
@@ -20,6 +20,8 @@ export interface OpenAir extends Climate { air: Sky }
 export const isOpen = (c: Climate): c is OpenAir => 'air' in c;
 
 const V = (c: RGB) => uniform(new THREE.Vector3(...c)), zenith = V([0, 0, 0]), horizon = V([0, 0, 0]), low = V([0, 0, 0]), toSun = V([0, 1, 0]), tint = V([1, 1, 1]), steamy = V([1, 1, 1]), glow = uniform(0), cover = uniform(0), dark = uniform(0), dusk = uniform(0), night = uniform(0);
+/** The way to the sun, and how much of its light gets through, for whatever lets light shine through itself. */
+export const SUNLIT = { way: toSun, on: dark.oneMinus().mul(night.oneMinus()) as any };
 let veilOfCloud: THREE.Texture | null = null;
 /** The sky in one direction, without the disc of the sun. */
 /** Muddy water is no flat colour: light comes down through it, so that it is bright and golden above and towards the sun, and dark below. */
@@ -55,7 +57,7 @@ export class Air {
     const breath = mix(veil, mistLight, steam.div(steam.add(plain).max(1e-5))), throughAir = (c: any) => c.mul(left).add(breath.mul(left.oneMinus())), seen = (output as any).rgb; let out: any = throughAir(seen);
     if (water) { const kept = exp((vec3 as any)(...water.fade).mul(TIDE.murk).mul(dist.mul(wet as any)).negate()) as any, body = glowOf(way).mul((vec3 as any)(...water.color)).mul(mix(vec3(1), vec3(1.25, 0.82, 0.62), TIDE.brown)).mul(mix(float(1), float(0.4), dark)).mul(night.mul(0.95).oneMinus()), throughWater = (c: any) => c.mul(kept).add(body.mul(kept.oneMinus())); const rim = smoothstep(0.42, 0.72, way.y); /* From below, the surface is a window only straight up. Towards the sides it shows the water again. */ out = inside(a).select(b.greaterThan(tideY).select(mix(body, throughWater(throughAir(seen)), rim), throughWater(seen)), throughAir(throughWater(seen))); }
     scene.fogNode = vec4(out, (output as any).a); scene.environment = skylight(renderer, climate); scene.environmentIntensity = climate.fill;
-    const { sun, lamp } = this; sun.castShadow = true; sun.shadow.mapSize.setScalar(shadowSize); sun.shadow.radius = 3; sun.shadow.normalBias = 0.04; sun.shadow.bias = -0.0004; lamp.castShadow = false; scene.add(this.heavenly, sun, sun.target, lamp, lamp.target);
+    const { sun, lamp } = this; sun.castShadow = true; sun.shadow.mapSize.setScalar(shadowSize); sun.shadow.radius = 3; (sun.shadow as any).filterNode = softEdge; sun.shadow.normalBias = 0.04; sun.shadow.bias = -0.0004; lamp.castShadow = false; scene.add(this.heavenly, sun, sun.target, lamp, lamp.target);
   }
   /** Moves the sun. */
   aim(way: RGB): void { this.dir.set(...way).normalize(); toSun.value.copy(this.dir); }
@@ -72,4 +74,6 @@ export class Air {
     this.level = damp(this.level, this.lampOn ? 1 : 0, 4, dt); this.lamp.intensity = this.level * 6 * C.lamp * Math.pow(8 * scale, 1.1); this.lamp.position.copy(camera.position); this.lamp.target.position.copy(focus);
   }
 }
+/** Soft edges of shadows. three.js turns its five looks by another angle at every point of the screen, which shows as dots on pale ground. These lie on a fixed ring. */
+const softEdge = (Fn as any)(({ depthTexture, shadowCoord, shadow }: any) => { const step = vec2(1).div(reference('mapSize', 'vec2', shadow) as any) as any, look = (x: number, y: number) => (texture(depthTexture, shadowCoord.xy.add(step.mul(vec2(x, y)))) as any).compare(shadowCoord.z); return look(0, 0).add(look(1.4, 0.5)).add(look(-0.5, 1.4)).add(look(-1.4, -0.5)).add(look(0.5, -1.4)).mul(0.2); });
 const LOW = new THREE.Color(1, 0.52, 0.24), MOON = new THREE.Color(0.5, 0.66, 1);
