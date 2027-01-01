@@ -60,6 +60,7 @@ export class Thicket {
   /** Who is a danger to the player at this size: grown ones of Palaeocharinus that drop from stems, the centipede, and the giant; whether the giant is about at all; and how fast the centipede runs after it. Another animal has others. */
   get perils(): { kin: boolean; centipede: boolean; giant: boolean; giantOut: boolean; chase: number } { const s = this.life.stage; return { kin: s === 0, centipede: s > 0, giant: s === 2, giantOut: s >= 2, chase: this.life.length * 5.3 + 2 }; }
   /** How much the small game on the ground minds the player, 1 for a hunter of its size. */ protected shy(t: Tail): number { return this.life.length < 2 && !t.mite ? 0.4 : 1; }
+  /** True if this life itself moves that harvestman now. */ drives(_h: Reaper, _dt: number): boolean { return false; }
   /** What it hunts at this size. */ get prey(): 'mite' | 'tail' | 'reaper' { return (['mite', 'tail', 'reaper', 'tail'] as const)[this.life.stage]; }
   protected h(x: number, z: number): number { return this.footing.ground.height(x, z); }
   /** The ground, or the water that stands on it: a springtail is too light to break through the skin of the water. */ floor(x: number, z: number): number { return Math.max(this.h(x, z), this.level); }
