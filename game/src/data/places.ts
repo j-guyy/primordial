@@ -105,16 +105,6 @@ export const PLACES: Record<string, Place> = {
       [12.8, 'The mud down there is black and has almost no air in it. The life we are looking for is mostly about the size of a grain of sand.'],
     ],
   },
-  zapla: {
-    map: 'zapla.png', age: 'About 472 million years ago', name: 'The bare shore', today: 'Today: forested mountains, the Sierra de Zapla, in the far north of Argentina', level: 'zapla', million: 472, scene: 'Red, cracked mud by the sea, where perhaps one of the first land plants drifts in as a speck of spores, in what is now Argentina.', lat: -42.14, lon: -131.34, depth: -30, ground: 'mud', side: -1.1, water: ['#dcb79c', '#8a5440'],
-    lands: [{ name: 'Gondwana', lat: -20, lon: 170 }, { name: 'South Pole', lat: -88, lon: 20 }],
-    words: [
-      [0.5, 'This is the Earth in the Ordovician. The seas are full of life, but the land looks empty from up here. No animal is known to live on it.'],
-      [4.8, 'The glowing line is the coast of today’s South America. It was one corner of Gondwana, the largest land of its time.'],
-      [9.2, 'Our spot lies at its edge, south of the equator. How far south is not settled.'],
-      [13, 'We are going to a shore of bare mud. Spores from its rocks are among the oldest signs of plants on land.'],
-    ],
-  },
   fezouata: {
     map: 'fezouata.png', age: 'About 478 million years ago', name: 'The Fezouata sea', today: 'Today: stony desert near Zagora in southern Morocco', level: 'fezouata', million: 478, scene: 'A cold sea near the South Pole, home to giants and to blind walkers in line, in what is now Morocco.', lat: -74.94, lon: 107.26, depth: 70, side: 1.2, water: ['#5fa3a8', '#0c2f36'],
     lands: [{ name: 'Gondwana', lat: -50, lon: 80 }, { name: 'Laurentia', lat: -12, lon: -55 }, { name: 'Baltica', lat: -45, lon: 0 }, { name: 'Siberia', lat: 2, lon: 5 }],
@@ -123,6 +113,16 @@ export const PLACES: Record<string, Place> = {
       [4.2, 'The glowing line is the coast of today’s Africa. It lay in the far south, at the edge of a great land, Gondwana.'],
       [9.2, 'We are going close to the South Pole. Estimates run from 65 to 75 degrees south. In summer the sun does not set.'],
       [12.8, 'The mud there keeps even soft bodies. Some are of kinds known from the Cambrian, and one is a giant.'],
+    ],
+  },
+  zapla: {
+    map: 'zapla.png', age: 'About 472 million years ago', name: 'The bare shore', today: 'Today: forested mountains, the Sierra de Zapla, in the far north of Argentina', level: 'zapla', million: 472, scene: 'Red, cracked mud by the sea, where perhaps one of the first land plants drifts in as a speck of spores, in what is now Argentina.', lat: -42.14, lon: -131.34, depth: -30, ground: 'mud', side: -1.1, water: ['#dcb79c', '#8a5440'],
+    lands: [{ name: 'Gondwana', lat: -20, lon: 170 }, { name: 'South Pole', lat: -88, lon: 20 }],
+    words: [
+      [0.5, 'This is the Earth in the Ordovician. The seas are full of life, but the land looks empty from up here. No animal is known to live on it.'],
+      [4.8, 'The glowing line is the coast of today’s South America. It was one corner of Gondwana, the largest land of its time.'],
+      [9.2, 'Our spot lies at its edge, south of the equator. How far south is not settled.'],
+      [13, 'We are going to a shore of bare mud. Spores from its rocks are among the oldest signs of plants on land.'],
     ],
   },
   iowa: {

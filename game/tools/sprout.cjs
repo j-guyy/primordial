@@ -1,7 +1,7 @@
 // Looks at the life of the early land plant at Zapla, or plays it by itself in the browser, with real keys. It serves `dist`, so build first.
 // Usage: node tools/sprout.cjs look <folder> [high] [phone] [hud] [names...]     pictures of set moments
 //        node tools/sprout.cjs end <folder> [high] [phone] r3 y5 y20 f4 p6 ...   the ending, at so many seconds of each part
-//        node tools/sprout.cjs play [careless|clumsy|hold|arrow] [seconds of real time]   a whole piece; STAGE=1 begins at that size, TIPS=1 lists every hint shown. `arrow` knows only the arrow and the rings
+//        node tools/sprout.cjs play [careless|clumsy|hold|arrow] [seconds of real time]   a whole life; STAGE=1 begins at that size, TIPS=1 lists every hint shown. `arrow` knows only the arrow and the rings
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const { KEYS, hands } = require('./hands.cjs'); // MODE=easy|hard and TOUCH=1 in front of the command change the difficulty and the controls
@@ -13,23 +13,26 @@ const PLAY = ({ how, stage, real }) => {
   const P = window.primordial, L = P.play, R = L.rules, DT = 1 / 30, late = how === 'clumsy' ? 0.35 : how === 'careless' ? 0.25 : 0.12, t0 = performance.now(), tips = {}, at = [], news = {}; if (stage) { L.life.stage = stage; L.life.food = 0; L.begin(true); } document.body.classList.add('playing'); P.controls.enabled = true;
   let t = 0, off = 0, next = 0, drink = false, was = L.life.stage, still = 0, longest = 0, gain = 0, tap = 0, deaths = 0; const seen = { n: 0, all: 0, hidden: 0, out: 0, far: 0 }; const queue = [], tell = R.news.push.bind(R.news); R.news.push = (...n) => { for (const x of n) news[x] = (news[x] ?? 0) + 1; return tell(...n); };
   const turn = (a, rate = 2.6) => { const want = a + Math.PI, d = Math.atan2(Math.sin(want - P.controls.yaw), Math.cos(want - P.controls.yaw)); P.controls.yaw += Math.max(-rate * DT, Math.min(rate * DT, d)); P.controls.idle = 2; return Math.abs(d); };
-  while (performance.now() - t0 < real && L.life.stage < 3) {
-    for (let j = 0; j < 30 && L.life.stage < 3; j++) {
+  while (performance.now() - t0 < real && !L.life.legacy) {
+    for (let j = 0; j < 30 && !L.life.legacy; j++) {
       t += DT; const m = R.me, s = L.life.stage, k = []; if (!L.life.alive) { const b = document.getElementById('again') ?? document.querySelector('#card button'); if (document.body.classList.contains('card') && b) { deaths++; b.click(); } P.step(DT, 1); continue; }
       if (document.body.classList.contains('card')) { const b = document.getElementById('again') ?? document.querySelector('#card button'); b?.click(); }
       if (s !== was) { at.push(Math.round(t)); was = s; } if ((next -= DT) < 0) { next = 0.6 + Math.random(); off = (Math.random() - 0.5) * (how === 'clumsy' ? 1.1 : how === 'careless' ? 0.6 : 0.1); }
       const go = (q, near = 0.6) => { if (!q || Math.hypot(q.x - m.x, q.z - m.z) < near) return false; const a = Math.atan2(q.x - m.x, q.z - m.z) + off; const d = turn(a); if (d < 0.9) k.push('KeyW'); return true; }, press = (c) => { if (tap <= 0) { k.push(c); tap = 0.4; } }; tap -= DT;
-      if (how === 'hold') k.push('KeyW', 'ShiftLeft', 'KeyF'); else if (s === 0) { if (R.spore.aloft) go(R.landing(), 1.5); else if (R.spore.opening === 0) press((m.moist > 0.4 && m.salt < 0.2) || how === 'careless' ? 'KeyF' : 'Space'); }
+      if (how === 'hold') k.push('KeyW', 'ShiftLeft', 'KeyF');
+      else if (R.film) { const F = R.film, q = F.route(F.me), a = Math.atan2(q.x - F.me.x, q.z - F.me.z) + off, d = turn(a); if (d < 0.9 && (how === 'careless' || F.level >= 0.1 || F.depth(F.me.x, F.me.z) <= 0.12 || F.depth(F.me.x + Math.sin(a) * 0.4, F.me.z + Math.cos(a) * 0.4) >= 0.08)) k.push('KeyW'); }
+      else if (R.sow) { const S = R.sow; if (S.phase === 'case') { if (S.wind > (how === 'clumsy' ? 0.5 : 0.72)) press('KeyF'); } else if (S.phase === 'cloud') { const q = S.spot(), m = S.aim(); if (q) { if (turn(Math.atan2(q.x - m.x, q.z - m.z) + off) < 0.9) k.push('KeyW'); } if (S.golden) press('KeyF'); } }
+      else if (s > 2) { /* a moment of dark */ } else if (s === 0) { if (R.spore.aloft) go(R.landing(), 1.5); else if (R.spore.opening === 0) press((m.moist > 0.4 && m.salt < 0.2) || how === 'careless' ? 'KeyF' : 'Space'); }
       else { const low = how === 'careless' ? 0.12 : 0.3; if (m.water < low) drink = true; if (m.water > 0.75) drink = false; const sea = R.word !== 'out';
         if (s === 2 && sea && m.y < -8 && how !== 'careless') go(R.high()); else if (drink && !R.night && R.rain < 0.3) { if (m.light > 0.15 || m.moist < 0.3) go(R.shade()); else k.push('KeyE'); }
         else if (s === 2 && R.bud >= 1) { if (R.rain > 0.3) { const way = R.throwTo(P.controls.yaw + Math.PI), d = R.above ?? R.drops.filter((q) => q.t > 0.3).sort((p, q) => Math.hypot(p.x - m.x, p.z - m.z) - Math.hypot(q.x - m.x, q.z - m.z))[0]; if (way !== null) turn(way, 1.8); if (d && Math.hypot(d.x - m.x, d.z - m.z) > 2.5) { const a = Math.atan2(d.x - m.x, d.z - m.z) - (P.controls.yaw + Math.PI), f = Math.cos(a), r = -Math.sin(a); if (f > 0.4) k.push('KeyW'); if (f < -0.4) k.push('KeyS'); if (r > 0.4) k.push('KeyD'); if (r < -0.4) k.push('KeyA'); } const a = R.aim(R.steady(P.controls.yaw + Math.PI)); if (R.above && R.above.t < 0.42 && R.suits(a.x, a.z)) press('KeyF'); } else if (R.night) go(R.spot()); else if (m.light > 0.2) go(R.shade()); else k.push('KeyE'); }
         else if (R.night && s === 1 && !how) k.push('KeyE'); else go(R.spot()); }
       queue.push(k); const now = queue.length > late / DT ? queue.shift() : []; keys(now); P.step(DT, 1); const tip = document.getElementById('tip'); if (tip.classList.contains('show')) tips[tip.textContent] ??= Math.round(t);
-      if (++seen.n % 15 === 0 && s) { const c = P.camera, v = L.player.position.clone().project(c), a = c.position; let hit = 0; for (let f = 0.03; f < 0.9; f += 0.03) if (a.y + (m.y + m.r * 0.5 - a.y) * f < P.terrain.height(a.x + (m.x - a.x) * f, a.z + (m.z - a.z) * f) - 0.05) { hit = 1; break; } seen.all++; seen.hidden += hit; if (Math.abs(v.x) > 0.8 || Math.abs(v.y) > 0.8) seen.out++; seen.far += a.distanceTo(L.player.position) / L.view.scale; }
-      const g = L.life.eaten + R.bud + (s ? 0 : R.spore.aloft ? 0 : 1); if (Math.abs(g - gain) > 1e-3) { gain = g; still = 0; } else { still += DT; if (still > longest) longest = still; }
+      if (++seen.n % 15 === 0 && s && s < 3) { const c = P.camera, v = L.player.position.clone().project(c), a = c.position; let hit = 0; for (let f = 0.03; f < 0.9; f += 0.03) if (a.y + (m.y + m.r * 0.5 - a.y) * f < P.terrain.height(a.x + (m.x - a.x) * f, a.z + (m.z - a.z) * f) - 0.05) { hit = 1; break; } seen.all++; seen.hidden += hit; if (Math.abs(v.x) > 0.8 || Math.abs(v.y) > 0.8) seen.out++; seen.far += a.distanceTo(L.player.position) / L.view.scale; }
+      const g = L.life.eaten + R.bud + (s ? 0 : R.spore.aloft ? 0 : 1) + (R.sow?.count ?? 0); if (Math.abs(g - gain) > 1e-3) { gain = g; still = 0; } else { still += DT; if (still > longest) longest = still; }
     }
   }
-  keys([]); return { stage: L.life.stage, food: L.life.food, seconds: Math.round(t), at: [...at, L.life.stage === 3 ? Math.round(t) : '-'], deaths, tipHidden: +(seen.hidden / seen.all).toFixed(2), tipOffScreen: +(seen.out / seen.all).toFixed(2), lens: +(seen.far / seen.all).toFixed(1), longestWithoutGain: Math.round(longest), blocked: window.blocked, news, tips };
+  keys([]); return { stage: L.life.stage, food: L.life.food, seconds: Math.round(t), done: !!L.life.legacy, at: [...at, L.life.legacy ? Math.round(t) : '-'], deaths, tipHidden: +(seen.hidden / seen.all).toFixed(2), tipOffScreen: +(seen.out / seen.all).toFixed(2), lens: +(seen.far / seen.all).toFixed(1), longestWithoutGain: Math.round(longest), blocked: window.blocked, news, tips };
 };
 // The swim to the eggs, and the last day, played by the rules for some seconds.
 const SWIM = (s) => `for (let i = 0; i < ${s} * 30; i++) { const F = R.film, q = F.route(F.me); P.controls.yaw = Math.atan2(q.x - F.me.x, q.z - F.me.z) + Math.PI; keys(['KeyW']); P.step(DT, 1); } keys([]);`;
