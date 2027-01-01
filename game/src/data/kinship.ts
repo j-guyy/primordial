@@ -62,6 +62,7 @@ export const BRANCHES: Record<string, Branch> = {
   centipedes: { from: 'jawed', name: 'Myriapoda', plain: 'Centipedes and millipedes' },
   crustaceans: { from: 'jawed', name: 'Crustacea and kin', plain: 'Crabs, shrimps and their early relatives' },
   sixlegged: { from: 'crustaceans', name: 'Hexapoda', plain: 'Insects, springtails and all others with six legs' },
+  sharks: { from: 'jawedfish', name: 'Chondrichthyes', plain: 'Sharks, rays and rat fish, whose skeleton is gristle' },
 };
 
 const AGNOSTID: Placed['source'] = ['Moysiuk and Caron, 2019', 'https://doi.org/10.1098/rspb.2018.2314'];
@@ -155,10 +156,6 @@ export const KIN: Record<string, Placed> = {
   // The river plain in East Greenland
   ichthyostega: { from: 'limbed', unsure: LEGS, source: JAW }, acanthostega: { from: 'limbed', unsure: LEGS, source: JAW }, brittagnathus: { from: 'limbed', unsure: 'Only its lower jaw is known. It has features of the older limbed animals and of the later ones.', source: JAW },
   eusthenodon: { from: 'lobefins' }, holoptychius: { from: 'lobefins' }, oervigia: { from: 'lobefins' }, remigolepis: { from: 'jawedfish', unsure: PLACODERM },
-};
-/** The same for places that wait for Justin's word (SOON in places.ts). When one goes on the title page, its lines move up into BRANCHES and KIN. */
-export const SOON_BRANCHES: Record<string, Branch> = { sharks: { from: 'jawedfish', name: 'Chondrichthyes', plain: 'Sharks, rays and rat fish, whose skeleton is gristle' } };
-export const SOON_KIN: Record<string, Placed> = {
   // The bay at Bear Gulch
   falcatus: { from: 'sharks', unsure: 'It belongs to the symmoriiforms. Some place them near the rat fish, others before sharks and rat fish went separate ways.' }, stethacanthus: { from: 'sharks', unsure: 'It belongs to the symmoriiforms. Some place them near the rat fish, others before sharks and rat fish went separate ways.' },
   thrinacodus: { from: 'sharks', unsure: 'A study of 2019 places it with Phoebodus, near the sharks of today.', source: ['Frey and others, 2019', 'https://doi.org/10.1098/rspb.2019.1336'] }, harpagofututor: { from: 'sharks' }, belantsea: { from: 'sharks', unsure: 'It is a petalodont, known mostly from teeth. Most place them closer to the rat fish than to the sharks.' },

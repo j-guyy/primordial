@@ -73,5 +73,5 @@ export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Prom
   greenland: { name: 'Devonian', ago: '360 million years ago', load: async () => (await import('./greenland.ts')).greenland },
   rhynie: { name: 'Devonian', ago: '407 million years ago', load: async () => (await import('./rhynie.ts')).rhynieLevel },
   gogo: { name: 'Devonian', ago: '380 million years ago', load: async () => (await import('./gogo.ts')).gogo },
-  beargulch: { name: 'Carboniferous', ago: '326 million years ago', load: async () => (await import('./bear-gulch.ts')).bearGulch },
+  beargulch: { name: 'Carboniferous', ago: '326 million years ago', load: async () => (await import('./beargulch.ts')).bearGulch },
 };

@@ -19,7 +19,7 @@ test('the map is mixed from its nearest neighbours that have arrived', () => {
   assert.deepEqual(between([0, 100, 200], 150), [100, 200, 0.5]); assert.deepEqual(between([0, 100], 100), [100, 100, 0]); assert.deepEqual(between([100], 30), [100, 100, 0]); assert.deepEqual(between([100], 130), [100, 100, 0]); assert.equal(between([], 5), null);
 });
 test('a year is only given for the times it has been counted for', () => {
-  for (const p of Object.values(PLACES)) assert.match(yearAt(p.million), /400 to 420/); for (const t of [0, 300, 349, 521, 538]) assert.equal(yearAt(t), '');
+  for (const p of Object.values(PLACES)) assert.match(yearAt(p.million), p.million < 350 ? /^$/ : /400 to 420/); for (const t of [0, 300, 349, 521, 538]) assert.equal(yearAt(t), '');
 });
 test('ice lies at the poles in the ice ages, and nowhere in the warm ones', () => {
   assert.deepEqual(iceAt(505), [95, 95]); assert.deepEqual(iceAt(100), [95, 95]); assert.ok(iceAt(300)[0] < 70 && iceAt(300)[1] === 95); assert.ok(iceAt(0)[0] < 70 && iceAt(0)[1] < 90);

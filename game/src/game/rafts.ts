@@ -15,9 +15,11 @@ type P = { x: number; y: number; z: number };
 
 /** How far down the slope a place lies: 0 in the shallows, 1 in the basin. */
 export const down = (x: number, z: number): number => smooth(170, -230, z + 38 * Math.sin(x / 150 + 0.6) + 20 * Math.sin(x / 61));
+/** Channels that storms have cut down the slope and out over the basin: how deep a place lies in one, 0 to 1. That there were some is our guess; mud that slid down the slope did settle in the basin in thin beds. */
+export const channel = (x: number, z: number): number => { let most = 0; for (const [c, k] of [[-330, 0.4], [-95, 2.1], [150, 4.4], [380, 1.2]]) { const off = (x - c - 46 * Math.sin(z / 74 + k) - 15 * Math.sin(z / 27 + k * 2)) / 21; most = Math.max(most, Math.exp(-off * off)); } return most * smooth(0.5, 0.72, down(x, z)); };
 /** Limy mud: rippled and lumpy in the shallows, low mounds and hollows in the basin. */
 export function bed(x: number, z: number): number {
-  const X = x + 20000, Z = z + 20000, d = down(x, z); return LOW * d + (fbm(X / 230, Z / 230, 2, 3) - 0.5) * lerp(22, 12, d) + ((fbm(X / 64, Z / 64, 2, 13) - 0.5) * 9 + (fbm(X / 13, Z / 13, 2, 23) - 0.5) * 1.8) * lerp(1, 0.6, d) + (fbm(X / 3.6, Z / 3.6, 2, 33) - 0.5) * 0.4 + smooth(0.5, 0.78, fbm(X / 31, Z / 31, 2, 43)) * 5 * smooth(0.35, 0.8, d);
+  const X = x + 20000, Z = z + 20000, d = down(x, z); return LOW * d + (fbm(X / 230, Z / 230, 2, 3) - 0.5) * lerp(22, 12, d) + ((fbm(X / 64, Z / 64, 2, 13) - 0.5) * 9 + (fbm(X / 13, Z / 13, 2, 23) - 0.5) * 1.8) * lerp(1, 0.6, d) + (fbm(X / 3.6, Z / 3.6, 2, 33) - 0.5) * 0.4 + smooth(0.5, 0.78, fbm(X / 31, Z / 31, 2, 43)) * 5 * smooth(0.35, 0.8, d) - 11 * channel(x, z);
 }
 export const START = { x: 20, z: 190 };
 

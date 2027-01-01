@@ -13,10 +13,10 @@ import type { Period } from './period.ts';
 
 /**
  * The bay at Bear Gulch in Montana, about 326 million years ago: sunlit shallows, stands of sponges, and a bare basin over which weed drifts.
- * Three whole lives, each from birth to fossil. It waits for Justin's word before it goes on the title page (see SOON in data/places.ts), and opens only by its address.
+ * Three whole lives, each from birth to fossil. Its gorge, its weed and its animals are in world/bear-gulch*.ts and creature/bear-gulch.ts.
  */
 export const bearGulch: Period = {
-  id: 'beargulch', place: 'beargulch', unlit: true, rough: true, where: 'A shallow bay near the equator, in what is now Montana', sea: 'the bay', growing: 'Setting the weed adrift',
+  id: 'beargulch', place: 'beargulch', unlit: true, where: 'A shallow bay near the equator, in what is now Montana', sea: 'the bay', growing: 'Setting the weed adrift',
   floor: BAY_FLOOR, climate: SUNLIT, silt: { count: 500, color: 0xc6bb98 }, near: { edge: GULCH, current: 170 }, far: { edge: GULCH, current: 260 }, first: 'falcatus', creatures: GULCH_ANIMALS, calm: true,
   kinds: { falcatus: { make: FalcatusLife, stages: FALCATUS_STAGES, name: 'Falcatus', blurb: 'A small, slim shark of the open water. Feed and hide under drifting weed, swim up through the milky water that sinks after rain, and win over a female.', verb: 'swim' },
     thrinacodus: { make: ThrinacodusLife, stages: THRINACODUS_STAGES, name: 'Thrinacodus', blurb: 'A shark like an eel, up to a metre long. Shut shrimps in with your own body, strike from a hold on a sponge, and dive into bad water for stunned fish.', verb: 'swim' },

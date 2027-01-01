@@ -1,5 +1,5 @@
 // The films between two periods, and what keeps a period shut. Needs a build.
-// Usage: node tools/passage.cjs <outdir> [Ordovician|Silurian|Devonian] [phone] [low] [x2] [<part>:<seconds>...]   pictures, for example 1:12 for 12 seconds into the second part
+// Usage: node tools/passage.cjs <outdir> [Ordovician|Silurian|Devonian|Carboniferous] [phone] [low] [x2] [<part>:<seconds>...]   pictures, for example 1:12 for 12 seconds into the second part
 //        node tools/passage.cjs <outdir> check                                                             uses them as a player would
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 (async () => {
@@ -24,7 +24,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
       await page.click('#back'); await page.waitForSelector('body.exploring'); await time(446); await page.waitForTimeout(300); await page.click('#spots button[data-film]'); await page.waitForSelector('body.touring', { timeout: 120000 }); is('it can be watched again from the title', true); await page.click('#tourskip'); await page.click('#passon'); await exploring(); is('and leads back to the Ordovician', (await text('#span')) === 'Ordovician' && !/film/.test(page.url()));
       is(`no errors ${errors.join('; ')}`, !errors.length); return;
     }
-    const film = has('Devonian') ? 'Devonian' : has('Silurian') ? 'Silurian' : 'Ordovician', times = rest.filter((x) => /^\d+:[\d.]+$/.test(x)).map((x) => x.split(':').map(Number));
+    const film = has('Carboniferous') ? 'Carboniferous' : has('Devonian') ? 'Devonian' : has('Silurian') ? 'Silurian' : 'Ordovician', times = rest.filter((x) => /^\d+:[\d.]+$/.test(x)).map((x) => x.split(':').map(Number));
     await page.goto(`${base}?film=${film}&manual&quality=${has('low') ? 'low' : 'high'}`); await page.waitForFunction(() => window.primordial?.passage?.part, null, { timeout: 60000 }); let part = 0, now = 0;
     const step = (s) => page.evaluate(async (s) => { const P = window.primordial.passage, n = Math.round(s * 30), mine = P.part; for (let i = 0; i < n && P.part && P.part === mine; i++) { P.update(1 / 30); if (i % 30 === 29) await new Promise((r) => setTimeout(r, 30)); } }, s), rolling = () => page.waitForFunction(() => window.primordial.passage.rolling || !window.primordial.passage.part, null, { timeout: 60000 }); await rolling();
     for (const [p, t] of times.length ? times : [[0, 6], [1, 4], [1, 11], [1, 17], [2, 8], [2, 15], [3, 5], [9, 0]]) {

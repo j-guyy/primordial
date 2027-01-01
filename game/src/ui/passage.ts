@@ -42,7 +42,7 @@ export class Passage {
     const p = this.part; if (!p) return; if (this.rolling) this.time += dt; const t = this.time, long = longOf(p); if ('earth' in p) this.title.update(dt);
     if (this.part !== p) return; this.dark(this.rolling ? Math.max(smooth(FADE, 0, t), smooth(long - FADE, long - 0.08, t)) : 1); if ('earth' in p) { this.sound.wind(0.02); this.sound.rumble(0); return; }
     if (t >= long) { this.part = null; this.done(true); return; } this.teller.tell(p.age[0] + (p.age[1] - p.age[0]) * t / long, p.words, t); this.looks!.set(p.sight, t, long, dt);
-    this.sound.rumble(p.sight === 'smother' ? 0.5 * smooth(5, 15, t) * smooth(long, long - 2, t) : 0); this.sound.wind(p.sight === 'ebb' ? 0.35 * smooth(7, 13, t) : 0);
+    this.sound.rumble(p.sight === 'smother' || p.sight === 'armour' ? 0.5 * smooth(5, 15, t) * smooth(long, long - 2, t) : 0); this.sound.wind(p.sight === 'ebb' ? 0.35 * smooth(7, 13, t) : 0);
   }
   render(): void { const p = this.part; if (!p || !this.rolling) return; if ('earth' in p) this.title.render(); else this.looks?.render(); }
 }
