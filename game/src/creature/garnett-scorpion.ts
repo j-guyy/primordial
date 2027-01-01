@@ -4,9 +4,9 @@ import { clamp, lerp, smooth } from '../core/noise.ts';
 import { plain } from '../world/orsten.ts';
 import { both, Kit, type P3 } from './kit.ts';
 
-/** Garnettius, the scorpion of Garnett, and the pieces of bark it hides under. Its shape is that of scorpions in general: no picture with measurements of the fossil was found, so its size and colours are ours. */
+/** Garnettius, the scorpion of Garnett, and the pieces of bark it hides under. Its shape is that of scorpions in general: the fossil is 11.7 cm long with its tail. Its colours are ours. */
 const mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-const DARK: P3 = [0.07, 0.034, 0.02], RUST: P3 = [0.27, 0.115, 0.04], PALE: P3 = [0.5, 0.29, 0.11], HORN: P3 = [0.1, 0.03, 0.018], LINKS = 6, /** Where the tail begins. */ ROOT = -0.3, LINK = 0.115;
+const DARK: P3 = [0.07, 0.034, 0.02], RUST: P3 = [0.27, 0.115, 0.04], PALE: P3 = [0.5, 0.29, 0.11], HORN: P3 = [0.1, 0.03, 0.018], LINKS = 6, /** Where the tail begins. */ ROOT = -0.3, LINK = 0.082;
 /** One unit from the claws to the end of the trunk, without its tail. Its belly lies at y = 0. */
 function trunk(k: Kit): Kit {
   k.ball([0, 0.085, 0.13], [0.095, 0.05, 0.11], { color: (_u, v) => mix3(DARK, RUST, 0.5 + 0.5 * Math.sin(v * 9)) }, 10, 14); for (const s of [1, -1]) k.ball([s * 0.02, 0.137, 0.14], [0.011, 0.011, 0.012], { color: [0.005, 0.005, 0.005] }, 5, 6);

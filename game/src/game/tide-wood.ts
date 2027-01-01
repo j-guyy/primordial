@@ -35,7 +35,7 @@ export function road(x: number, z: number): number {
   const u = out(x, z); let d = Math.max(0, u - 30); for (const r of ROADS) d = Math.min(d, u > r.end ? Math.hypot(u - r.end, z - roadZ(r, r.end)) : Math.abs(z - roadZ(r, u)) * 0.92); for (const j of JOINS) d = Math.min(d, Math.hypot(u - joinU(j, z), Math.max(0, Math.abs(z) - 1230)) * 0.94); return Math.max(0, d + (fbm((x + 9000) / 70, (z + 9000) / 70, 2, 71) - 0.5) * 34);
 }
 /** Creeks that the tide runs in and out by. They fill first. */
-const CREEKS = [-970, -120, 330, 1160].map((z, i) => ({ z, turn: i * 2.3, from: [250, 190, 470, 240][i] }));
+export const CREEKS = [-970, -120, 330, 1160].map((z, i) => ({ z, turn: i * 2.3, from: [250, 190, 470, 240][i] }));
 const creekAt = (x: number, z: number): { d: number; k: number } => { const u = out(x, z); let best = { d: 1e6, k: 0 }; for (const c of CREEKS) { if (u < c.from - 60) continue; const k = clamp((u - c.from) / (CHANNEL - c.from)), d = Math.abs(z - c.z - 52 * Math.sin(u / 130 + c.turn) * (1 - 0.5 * k) - 20 * Math.sin(u / 47)) - lerp(2, 44, k ** 1.3) + Math.max(0, c.from - u); if (d < best.d) best = { d, k }; } return best; };
 /**
  * The bed of the channel, which only the lowest tide of the year lays bare: three troughs that keep some water, bars of sand between them, and a wide bar on the far side. Ripples of firm sand

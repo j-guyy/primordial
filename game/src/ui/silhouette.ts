@@ -158,6 +158,11 @@ const SHAPES: Record<string, string> = {
   lycopod: [[-0.3, -0.12, -0.38], [-0.14, -0.42, -0.1], [0, -0.5, 0.01], [0.14, -0.2, 0.2], [0.27, -0.34, 0.3]].map(([x, y, b]) => stroke(0.034, `M${(b * 0.45).toFixed(3)} .48L${x} ${y}`) + stroke(0.007, Array.from({ length: 7 }, (_, i) => { const k = i / 7, u = x + (b * 0.45 - x) * k, v = y + (0.48 - y) * k; return `M${(u - 0.06).toFixed(3)} ${(v - 0.03).toFixed(3)}L${u.toFixed(3)} ${v.toFixed(3)}L${(u + 0.06).toFixed(3)} ${(v - 0.03).toFixed(3)}`; }).join(''))).join(''),
   // The pool in Texas. The two with sails are seen from above too, so the sail is a dark ridge.
   dimetrodon: `${sprawler({ head: 0.05, neck: 0.036, body: 0.075, tail: 0.028, jaw: 0.14, arm: -0.3, hip: -0.02, reach: 0.12, leg: 0.034, blunt: 0.5 })}<path d="M0 -.33V.0" stroke="#000" stroke-opacity=".5" stroke-width=".014" stroke-linecap="round"/>`,
+  petrolacosaurus: sprawler({ head: 0.026, neck: 0.014, body: 0.034, tail: 0.016, jaw: 0.07, arm: -0.3, hip: -0.06, reach: 0.11, leg: 0.014 }),
+  haptodus: sprawler({ head: 0.036, neck: 0.03, body: 0.056, tail: 0.028, jaw: 0.1, arm: -0.26, hip: -0.02, reach: 0.1, leg: 0.02 }),
+  ianthasaurus: `${sprawler({ head: 0.022, neck: 0.02, body: 0.038, tail: 0.016, jaw: 0.08, arm: -0.26, hip: -0.03, reach: 0.09, leg: 0.014 })}<path d="M0 -.35V.02" stroke="#000" stroke-opacity=".5" stroke-width=".012" stroke-linecap="round"/>`,
+  'garnett-ophiacodont': sprawler({ head: 0.05, neck: 0.036, body: 0.075, tail: 0.034, jaw: 0.15, arm: -0.22, hip: 0.02, reach: 0.11, leg: 0.03 }),
+  actiobates: sprawler({ head: 0.075, neck: 0.06, body: 0.07, tail: 0.03, jaw: 0.2, arm: -0.2, hip: 0.09, reach: 0.11, leg: 0.03, blunt: 0.6 }),
   edaphosaurus: `${sprawler({ head: 0.026, neck: 0.03, body: 0.105, tail: 0.034, jaw: 0.07, arm: -0.35, hip: -0.03, reach: 0.11, leg: 0.034, blunt: 0.5 })}<path d="M0 -.38V-.02" stroke="#000" stroke-opacity=".5" stroke-width=".014" stroke-linecap="round"/>${Array.from({ length: 6 }, (_, i) => `<path d="M-.025 ${(-0.34 + i * 0.055).toFixed(3)}h.05" stroke="#000" stroke-opacity=".5" stroke-width=".008"/>`).join('')}`,
   varanosaurus: sprawler({ head: 0.026, neck: 0.022, body: 0.045, tail: 0.022, jaw: 0.13, arm: -0.32, hip: -0.09, reach: 0.1, leg: 0.02 }),
   eryops: sprawler({ head: 0.12, neck: 0.1, body: 0.13, tail: 0.055, jaw: 0.27, arm: -0.17, hip: 0.17, reach: 0.12, leg: 0.05, blunt: 0.65 }),
@@ -166,6 +171,15 @@ const SHAPES: Record<string, string> = {
   orthacanthus: `<path d="M-.03 -.5C.04 -.48 .06 -.36 .055 -.2L.035 .15L.008 .5L-.012 .5L-.03 .15C-.055 -.1 -.06 -.4 -.03 -.5z"/><path d="M.05 -.25Q.1 -.2 .085 .1Q.06 .36 .008 .5L.03 .15z" opacity=".8"/><path d="M-.05 -.24L-.13 -.1L-.045 -.16zM-.035 .05L-.085 .15L-.028 .12z"/>${stroke(0.01, 'M.035 -.4L.13 -.26')}<circle cx=".01" cy="-.43" r=".012" fill="#000" fill-opacity=".6"/>`,
   sanctacaris: twice(`<path d="M0 -.5C.12 -.5 .2 -.36 .17 -.2L.15 -.1Q.13 .2 .06 .34L.1 .44Q.06 .5 0 .5z"/>${stroke(0.016, 'M.04 -.46L.07 -.58M.08 -.44L.14 -.55')}`),
 };
+// Kinds that two places share, and close relatives of the same outline.
+for (const [id, like] of [['garnett-cordaites', 'cordaites'], ['garnett-calamites', 'calamites'], ['neuropteris', 'seedfern'], ['garnett-roach', 'litter-insect'], ['garnett-swarm', 'brodia'], ['garnettius', 'joggins-scorpion']]) SHAPES[id] = SHAPES[like];
+Object.assign(SHAPES, {
+  euchoroptera: twice(`<path d="M0 -.5Q.07 -.48 .07 -.36L.07 -.12L.035 .1L.02 .4L0 .4z"/><path d="M.05 -.3Q.3 -.44 .62 -.38Q.66 -.3 .36 -.22L.05 -.2zM.05 -.18Q.3 -.2 .6 -.08Q.58 .01 .32 -.05L.05 -.09z" opacity=".8"/>${stroke(0.014, 'M.015 .38Q.05 .9 .2 1.5')}`),
+  synaptotylus: '<path d="M-.5 .02Q-.46 -.12 -.28 -.16L-.16 -.17L-.1 -.28L.0 -.26L.0 -.16L.1 -.13L.16 -.24L.25 -.2L.24 -.1L.34 -.09L.46 -.13L.47 -.03L.53 0L.47 .05L.46 .14L.34 .1L.22 .12L.2 .22L.1 .2L.1 .14L-.06 .17L-.1 .27L-.19 .24L-.18 .17Q-.42 .15 -.5 .02z"/><circle cx="-.38" cy="-.04" r=".018" fill="#000" fill-opacity=".6"/>',
+  walchia: twice(`${stroke(0.022, 'M0 .5V-.48')}${Array.from({ length: 9 }, (_, i) => stroke(0.02, `M0 ${(-0.42 + i * 0.08).toFixed(3)}Q${(0.05 + i * 0.013).toFixed(3)} ${(-0.43 + i * 0.08).toFixed(3)} ${(0.07 + i * 0.025).toFixed(3)} ${(-0.38 + i * 0.084).toFixed(3)}`)).join('')}`),
+  pecopteris: twice(`${stroke(0.014, 'M0 .5Q.03 .1 .2 -.1Q.34 -.22 .5 -.1M0 .5Q.01 0 .1 -.3Q.14 -.44 .24 -.48')}${Array.from({ length: 7 }, (_, i) => { const t = 0.3 + i * 0.1, x = 0.5 * t ** 1.4, y = 0.5 - 0.72 * Math.sin(t * 2.1); return stroke(0.016, `M${x.toFixed(3)} ${y.toFixed(3)}l-.05 -.09M${x.toFixed(3)} ${y.toFixed(3)}l.07 .08`); }).join('')}`),
+  taeniopteris: twice('<path d="M0 .5Q.02 .1 .16 -.2Q.24 -.34 .32 -.32Q.32 -.14 .2 .1Q.1 .3 0 .5zM0 .5Q-.02 0 .02 -.44Q.1 -.3 .08 0Q.06 .3 0 .5zM0 .5Q.1 .2 .34 .08Q.46 .06 .48 .12Q.36 .28 .2 .36Q.08 .44 0 .5z"/>'),
+});
 
 function animal(id: string, length: number): string {
   if (id === 'olenoides') return `${outline(olenoides.half, halfWidth, length / (olenoides.half * 2))}<g fill="none" stroke="currentColor" stroke-width=".12"><path d="M.5 -${length / 2 - 0.5}q1.6 -1.6 1.4 -4.2M-.5 -${length / 2 - 0.5}q-1.6 -1.6 -1.4 -4.2"/></g>`;

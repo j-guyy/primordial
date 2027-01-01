@@ -18,11 +18,11 @@ import { SETTLE, SNAP } from './tide-runner.ts';
 import { brow, height, LAND, logOver, soft, solidAt } from './tide-wood.ts';
 
 const GUESS = '<p class="proof"><b class="guess">Our guess</b></p>', ME = '<i>Ianthasaurus</i>', GOLD = 0xffd27a, PALE = 0xffffff, RED = 0xff6a4a;
-/** The food of each size, for the bar. */ const FOOD = ['Cockroaches', 'Scorpions', 'Large insects', ''];
+/** The food of each size, for the bar. */ const FOOD = ['Cockroaches', 'Scorpions', 'Long-tailed insects', ''];
 
 /** One life as Ianthasaurus, from hatchling to grown. The rules are in `sail-walker.ts`, and those of its last chapter in `bare-ground.ts`. */
 export class IanthasaurusLife extends Chapter<TideCompany> {
-  readonly id = 'ianthasaurus'; readonly buttons = { swim: 'Snap', dig: 'Turn edge', action: 'Show sail', dash: 'Run' }; readonly keys = 'Space snap, Shift run, E turn your edge to them, F show your sail';
+  readonly id = 'ianthasaurus'; readonly buttons = { swim: 'Snap', dig: 'Edge', action: 'Sail', dash: 'Run' }; readonly keys = 'Space snap, Shift run, E turn your edge to them, F show your sail';
   readonly life: Life; readonly player = { position: new THREE.Vector3(), yaw: 0, altitude: 0 }; override readonly roam = { near: 60, far: 900, edge: LAND }; readonly rules: SailWalker;
   private bodies: { herd: Herd; art: Beast }[]; private pressed = false; private rings = [new Trace(), new Trace()]; private jaw = 0; private dead = 0; private meals = 0; private steps = 0; private offer = 5; /** While the picture is dark, nobody moves. */ private dim = false; private shade: HTMLElement; private rest: { x: number; z: number; yaw: number; view: number } | null = null; private fresh = true;
   constructor(sea: Sea<TideCompany>, saved: Partial<Saved> | null) {
@@ -41,7 +41,7 @@ export class IanthasaurusLife extends Chapter<TideCompany> {
   private brief(): void {
     const { life, sea: { hud } } = this, E = key('E', this.buttons.dig), F = key('F', this.buttons.action); if (!life.alive) return; if (this.bare) { hud.tip(`Nothing stands here but you. When one far off looks your way, hold ${E} and be a thin line. When one comes close, hold ${F} and be a wall.`, 10); return; }
     if (life.stage === 0) hud.tip('You have just hatched, with hardly any sail on your back. Cockroaches hide under shed bark. Turn a piece over, and snap one up before it reaches the next.', 8); if (life.stage === 1) hud.tip('Your sail is growing, and trunks no longer hide you. Scorpions live under the larger slabs of bark. They are a good meal, if you do not take them from the front.', 8);
-    if (life.stage === 2) hud.tip('From the side your sail is as large as a grown one’s. Large insects warm up in the sun in a row. They fly off at once when they see it, so come along the line they sit in.', 9);
+    if (life.stage === 2) hud.tip('From the side your sail is as large as a grown one’s. Long-tailed insects warm up in the sun in a row. They fly off at once when they see it, so come along the line they sit in.', 9);
   }
   override forage(): Spot | null { const R = this.rules, f = R.food(); if (!f) return null; this.goal = f.label; return { ...f, ...R.rounded(f) }; }
   override newFood(): Spot | null { return this.meals < 3 || this.life.stage === 2 ? this.forage() : null; }
@@ -96,7 +96,7 @@ export class IanthasaurusLife extends Chapter<TideCompany> {
     a.update(dt, { speed: this.rest ? this.rest.view > 0 ? 0 : 0.8 : m.speed / L, land: m.afloat ? 0 : 1, jaw: Math.max(this.jaw, m.puffed ? 0.3 + 0.12 * Math.sin(R.clock * 9) : 0, R.flare * 0.8), nod: -1.1 * Math.max(strike, R.bent, life.stage === 0 && t ? 0.3 : 0) + (proud ? 0.5 : 0) - (thin ? 0.35 : 0), look, crouch: m.stuck ? 1 : low ? 0.8 : m.settle > 0.1 ? 0.7 : thin ? 0.35 : 0, down: this.dead, at: { x: m.x, y: Math.max(m.y, g(m.x, m.z)), z: m.z, yaw: m.yaw } }, g);
     if (a.prints.length) { this.steps += 0.5 * a.prints.length; a.prints.length = 0; const s = soft(m.x, m.z); sea.sound.step(0.06 + 0.16 * clamp(m.speed / (4 * L + 28)) + 0.1 * s, m.afloat ? 0.6 : 2.1 - 1.1 * s); } now.herd.show(0, a.stance, 0.7);
     // One ring lies round what a snap would reach, red while it would sting. Another shows where to settle, and how well edge or side are turned.
-    const [mark, bed] = this.rings, lie = { height: flat }; if (t && m.snap <= 0) { const bad = 'act' in t && !R.open(t as Critter); mark.lay(lie, t.x, t.z, 4 + t.size * 0.8 + L * 0.05, 0.35, bad ? RED : GOLD, bad ? 0.75 : 0.9, 0.87); } else { const f = play && !S && !life.ready && !life.adult ? R.food() : null; if (f && f.label !== 'Large insect' && Math.hypot(f.x - m.x, f.z - m.z) < 190) mark.lay(lie, f.x, f.z, f.label === 'End of the row' ? 16 : 9 + L * 0.16, 0.35, PALE, 0.42, 0.9); else mark.hide(); }
+    const [mark, bed] = this.rings, lie = { height: flat }; if (t && m.snap <= 0) { const bad = 'act' in t && !R.open(t as Critter); mark.lay(lie, t.x, t.z, 4 + t.size * 0.8 + L * 0.05, 0.35, bad ? RED : GOLD, bad ? 0.75 : 0.9, 0.87); } else { const f = play && !S && !life.ready && !life.adult ? R.food() : null; if (f && f.label !== 'Long-tailed insect' && Math.hypot(f.x - m.x, f.z - m.z) < 190) mark.lay(lie, f.x, f.z, f.label === 'End of the row' ? 16 : 9 + L * 0.16, 0.35, PALE, 0.42, 0.9); else mark.hide(); }
     const sure = Math.max(R.veil, R.flare); if (play && life.ready && R.safe) bed.lay(lie, m.x, m.z, L * 0.5 * (1.15 - 0.5 * clamp(m.settle / SETTLE)), 0.3, GOLD, 0.35 + 0.4 * clamp(m.settle / SETTLE), 0.92); else if (play && sure > 0.02 && life.stage > 0) bed.lay(lie, m.x, m.z, L * 0.62, 0.3, R.flare > R.veil ? GOLD : PALE, 0.15 + 0.4 * sure, 0.94); else bed.hide();
   }
   private trail = { x: 0, z: 0 };

@@ -15,7 +15,7 @@ export const IANTHASAURUS_STAGES: Stage[] = [{ name: 'Hatchling', length: 16, fo
 export interface Slab extends Flat { yaw: number; size: number; big: boolean; open: number; rest: number }
 /** What was under it. A cockroach pauses in the light and then runs to the next one. A scorpion turns to whoever comes, and strikes. */
 export interface Critter extends Target { kind: 'roach' | 'scorpion'; yaw: number; speed: number; to: Slab | null; wait: number; dash: number; /** 1 is its tail held high. */ tail: number; /** Where it is in its round: guard, warn, strike, spent. */ act: 'guard' | 'warn' | 'strike' | 'spent'; t: number; old: number; gone: boolean }
-/** One of three large insects that sit in a row, warming up in the sun. */
+/** One of three long-tailed insects that sit in a row, warming up in the sun. */
 export interface Sitter extends Target { row: Row; i: number; alarm: number; gone: boolean; yaw: number; fx: number; fz: number }
 export interface Row extends Flat { yaw: number; /** Seconds left in the air. */ up: number; at: number; sit: Sitter[]; flee: number }
 interface Turn extends Target { slab: Slab }
@@ -54,14 +54,14 @@ export class SailWalker extends TideRunner {
   }
   /** Sets the insects down in rows, not too far off and not too near. */
   private settleRows(): void { this.rows = []; const near = PERCHES.map((p, at) => ({ at, d: seg(p.x, p.z, this.me.x, this.me.z) })).filter((o) => o.d > 130).sort((a, b) => a.d - b.d).slice(0, 7); for (const o of near) { const row: Row = { x: 0, z: 0, yaw: 0, up: 0, at: o.at, sit: [], flee: 0 }; this.seat(row, o.at); this.rows.push(row); } }
-  private seat(w: Row, at: number): void { const p = PERCHES[at]; Object.assign(w, { x: p.x, z: p.z, yaw: p.yaw, at, flee: 0 }); w.sit = [-1, 0, 1].map((i) => { const x = p.x + Math.sin(p.yaw) * i * APART, z = p.z + Math.cos(p.yaw) * i * APART; return { row: w, i, x, z, y: height(x, z) + 1.5, size: 5.6, alarm: 0, gone: false, yaw: p.yaw + 1.57 + i * 0.25, fx: x, fz: z }; }); }
+  private seat(w: Row, at: number): void { const p = PERCHES[at]; Object.assign(w, { x: p.x, z: p.z, yaw: p.yaw, at, flee: 0 }); w.sit = [-1, 0, 1].map((i) => { const x = p.x + Math.sin(p.yaw) * i * APART, z = p.z + Math.cos(p.yaw) * i * APART; return { row: w, i, x, z, y: height(x, z) + 1.5, size: 2.7, alarm: 0, gone: false, yaw: p.yaw + 1.57 + i * 0.25, fx: x, fz: z }; }); }
   /** The end of a row that is nearer, and a place to come from, in line with all three. */
   endOf(w: Row): { tip: Flat; from: Flat } { const m = this.me, s = Math.sin(w.yaw), c = Math.cos(w.yaw), q = Math.sign((m.x - w.x) * s + (m.z - w.z) * c) || 1, at = (d: number) => ({ x: w.x + s * d * q, z: w.z + c * d * q }); return { tip: at(APART), from: at(APART + 75 + this.L * 0.5) }; }
 
   override food(): { x: number; y: number; z: number; label: string } | null {
     const { life, me: m } = this; if (life.adult || life.ready) return null; const at = (p: Flat, label: string) => ({ x: p.x, z: p.z, y: height(p.x, p.z) + 1, label }), near = <T extends Flat>(l: T[]) => l.reduce<T | null>((a, b) => (!a || seg(b.x, b.z, m.x, m.z) < seg(a.x, a.z, m.x, m.z) ? b : a), null);
     if (life.stage < 2) { const c = near(this.critters.filter((q) => !q.gone && seg(q.x, q.z, m.x, m.z) < 130)); if (c) return at(c, c.kind === 'roach' ? 'Cockroach' : 'Scorpion'); const s = near(this.slabs.filter((q) => q.big === life.stage > 0 && q.rest <= 0)); return s ? at(s, life.stage ? 'Slab of bark' : 'Shed branch') : null; }
-    const w = near(this.rows.filter((q) => q.up <= 0 && q.sit.some((i) => !i.gone))); if (!w) return null; const { tip, from } = this.endOf(w), one = near(w.sit.filter((i) => !i.gone))!, off = Math.abs(wrapAngle(face(m, w) - face(from, w))); return seg(m.x, m.z, w.x, w.z) < seg(from.x, from.z, w.x, w.z) + 20 && off < 0.5 ? at(one, 'Large insect') : seg(m.x, m.z, tip.x, tip.z) < 45 + this.L * 0.3 ? at(one, 'Large insect') : at(from, 'End of the row');
+    const w = near(this.rows.filter((q) => q.up <= 0 && q.sit.some((i) => !i.gone))); if (!w) return null; const { tip, from } = this.endOf(w), one = near(w.sit.filter((i) => !i.gone))!, off = Math.abs(wrapAngle(face(m, w) - face(from, w))); return seg(m.x, m.z, w.x, w.z) < seg(from.x, from.z, w.x, w.z) + 20 && off < 0.5 ? at(one, 'Long-tailed insect') : seg(m.x, m.z, tip.x, tip.z) < 45 + this.L * 0.3 ? at(one, 'Long-tailed insect') : at(from, 'End of the row');
   }
   /** Where to walk for a place: round a trunk that lies across the way. */ rounded<T extends Flat>(f: T): T { const q = rounding(this.me, f, this.w); return { ...f, x: q.x, z: q.z }; }
   /** Whether a bite at a scorpion would go well. */ open(c: Critter): boolean { return c.kind === 'roach' || c.act === 'spent' || Math.abs(wrapAngle(face(c, this.mouth) - c.yaw)) > 1.25; }
@@ -74,7 +74,7 @@ export class SailWalker extends TideRunner {
   protected override get threshold(): boolean { return this.life.stage === 0 && super.threshold; }
   protected override take(t: Target): void {
     const q = this.mouth, { life } = this, full = (word: string) => { life.eat(1); this.fed = true; this.luck = Math.max(0, this.luck - 3); this.news.push('caught', word); if (life.ready) this.news.push('ready'); };
-    if ('slab' in t) { const s = (t as Turn).slab; if (s.rest > 0) return; s.rest = 45; this.bent = 1; this.fed = true; const roach = !s.big; this.critters.push({ kind: roach ? 'roach' : 'scorpion', x: s.x, z: s.z, y: height(s.x, s.z), size: roach ? 2.6 + this.r() * 0.6 : 7, yaw: face(this.me, s) + (roach ? 0 : 3.14), speed: 0, to: null, wait: roach ? 0.5 + this.luck * 0.09 : 0.7, dash: 0.8, tail: 0.4, act: 'guard', t: 0, old: 0, gone: false }); this.news.push('turned'); return; }
+    if ('slab' in t) { const s = (t as Turn).slab; if (s.rest > 0) return; s.rest = 45; this.bent = 1; this.fed = true; const roach = !s.big; this.critters.push({ kind: roach ? 'roach' : 'scorpion', x: s.x, z: s.z, y: height(s.x, s.z), size: roach ? 2.6 + this.r() * 0.6 : 10.5, yaw: face(this.me, s) + (roach ? 0 : 3.14), speed: 0, to: null, wait: roach ? 0.5 + this.luck * 0.09 : 0.7, dash: 0.8, tail: 0.4, act: 'guard', t: 0, old: 0, gone: false }); this.news.push('turned'); return; }
     if ('row' in t) { const i = t as Sitter; if (i.gone || i.row.up > 0 || seg(i.x, i.z, q.x, q.z) > this.reach * 1.3 + 10) return; i.gone = true; i.row.flee = i.row.flee || 0.9; full('euchoroptera'); return; }
     const c = t as Critter; if (c.gone || seg(c.x, c.z, q.x, q.z) > this.reach * 1.35 + 5) return; if (!this.open(c)) { this.fed = true; this.sting(c); return; } c.gone = true; full(c.kind);
   }

@@ -16,6 +16,7 @@ import { QUJING } from './qujing.ts';
 import { POOL_ANIMALS } from './texas.ts';
 import { RIFT_ANIMALS } from './madagascar.ts';
 import { FOREST_ANIMALS } from './joggins.ts';
+import { TIDE_ANIMALS } from './garnett.ts';
 import { RHYNIE_ANIMALS } from './rhynie.ts';
 import { MORE_RHYNIE } from './rhynie-more.ts';
 
@@ -37,6 +38,7 @@ export const SHELVES: Shelf[] = [
   { place: 'greenland', creatures: PLAIN_ANIMALS, players: ['ichthyostega', 'acanthostega', 'eusthenodon'], free: [] },
   { place: 'beargulch', creatures: GULCH_ANIMALS, players: ['falcatus', 'thrinacodus', 'typhloesus'], free: [] },
   { place: 'joggins', creatures: FOREST_ANIMALS, players: ['hylonomus', 'dendrerpeton', 'arthropleura'], free: [] },
+  { place: 'garnett', creatures: TIDE_ANIMALS, players: ['petrolacosaurus', 'haptodus', 'ianthasaurus'], free: [] },
   { place: 'texas', creatures: POOL_ANIMALS, players: ['dimetrodon', 'diplocaulus', 'orthacanthus'], free: [] },
   { place: 'madagascar', creatures: RIFT_ANIMALS, players: ['coelurosauravus', 'hovasaurus', 'thadeosaurus'], free: [] },
 ];
