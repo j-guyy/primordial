@@ -22,7 +22,7 @@ const PICKED = [1, 0.3, 0.1], LOOSE = [1, 1, 0.2], HIGHEST = SURFACE - 12;
 export class FalcatusLife extends Chapter<GulchCompany> {
   readonly id = 'falcatus'; readonly buttons = { swim: 'Rise', dig: 'Sink', action: 'Snap', dash: 'Dash' }; readonly keys = 'Space rise, E sink, Shift dash, F snap';
   readonly life: Life; readonly player: Swimmer; override readonly roam = { near: 70, far: 320, edge: GULCH }; readonly breath = new Breath();
-  private art: Flock; private male: Flock; private clock = 0; private pressed = false; private jaw = 0; private gulp = 0; private safe = 0; private raft: Raft | null = null; private done = false; private finish = -1; private scraps = 0; private rest = 0; private miss = 0; private still = 0; private heard = 0;
+  private art: Flock; private male: Flock; private clock = 0; private pressed = false; private jaw = 0; private gulp = 0; private safe = 0; private raft: Raft | null = null; private done = false; private finish = -1; private scraps = 0; private rest = 0; private miss = 0; private still = 0; private heard = 0; /** Seconds for which a rush out of hiding still takes the small fish by surprise. */ private sprung = 0; /** How far the head darts at what it snaps up. */ private dart = new THREE.Vector3();
   constructor(sea: Sea<GulchCompany>, saved: Partial<Saved> | null) {
     super(sea); this.life = new Life(saved, FALCATUS_STAGES); this.done = this.life.adult; this.player = new Swimmer(FINS, sea.terrain, sea.solids); this.art = gulchFlock('falcatus', 1, 2); this.male = gulchFlock('falcatusmale', 1, 2); for (const f of [this.art, this.male]) { f.room = 0.25; f.exact.add(0); this.root.add(f.mesh); } this.begin(true);
   }
@@ -40,20 +40,20 @@ export class FalcatusLife extends Chapter<GulchCompany> {
     const { life, sea, player } = this, C = sea.community, p = player.position; if (life.adult) return null; const dist = (o: Spot) => Math.hypot(o.x - p.x, o.y - p.y, o.z - p.z);
     if (life.stage < 2) {
       // Loose ones first, if any are close: they are off again within seconds. Then whatever hangs under the best raft.
-      const loose = C.rafts.closest(p, 75, (s) => s.state === 'loose' || !s.u); if (loose) { this.goal = 'Loose shrimps'; return loose.s; }
+      const loose = C.rafts.closest(p, 75, (s, r) => s.state === 'loose' || (life.stage === 1 && r.dazed > 0)); if (loose) { this.goal = loose.s.state === 'loose' ? 'Loose shrimps' : 'Dazed shrimps'; return loose.s; }
       const r = this.best(); if (!r) return null; this.goal = life.stage ? 'Weed to ram' : 'Shrimps under weed'; if (life.stage && Math.hypot(r.x - p.x, r.z - p.z) < r.r) return null; const s = life.stage ? null : C.rafts.closest(p, 46, () => true); return s ? s.s : { x: r.x, y: r.y - hangs(r) * 0.8, z: r.z };
     }
     let best: Spot | null = null, d = this.raft ? 130 : 48; for (const f of C.shoals.fish) if (f.gone <= 0 && !f.held && dist(f) < d) { d = dist(f); best = f; } if (best) { this.goal = 'Small fish'; return best; } if (this.raft) return null; const r = this.best(); this.goal = 'Shade to wait in'; return r && { x: r.x, y: r.y - hangs(r) - 3, z: r.z };
   }
   /** The nearest raft that is upright and has something on it. */
-  private best(): Raft | null { const p = this.player.position, need = this.life.stage === 2 ? 0 : 4; let best: Raft | null = null, d = 1e9; for (const r of this.sea.community.rafts.list) { if (r.over > 0 || r.list.filter((s) => s.state === 'on').length < need) continue; const k = Math.hypot(r.x - p.x, r.z - p.z); if (k < d) { d = k; best = r; } } return best; }
+  private best(): Raft | null { const p = this.player.position, need = this.life.stage === 2 ? 0 : 4; let best: Raft | null = null, d = 1e9; for (const r of this.sea.community.rafts.list) { if (r.over > 0 || r.list.filter((s) => s.state === 'on').length < need) continue; const k = Math.hypot(r.x - p.x, r.z - p.z) + Math.max(0, Math.hypot(r.x, r.z) - 330); if (k < d) { d = k; best = r; } } return best; }
 
   update(dt: number): void {
     const { life, player, sea } = this, { controls, community: C } = sea, p = player.position, playing = controls.enabled, able = playing && life.alive, L = life.length; if (playing) life.update(dt); this.clock += dt; this.gulp = Math.max(0, this.gulp - dt * 4); player.size = L / FULL; C.running = playing;
     if (life.alive) { const i = controls.read(); player.update(dt, playing ? { x: i.x, z: i.z, up: (i.swim ? 1 : 0) - (i.dig ? 1 : 0), dash: controls.dash } : { x: 0, z: 0, up: 0, dash: false }, sea.near); if (p.y > HIGHEST) { p.y = damp(p.y, HIGHEST, 14, dt); player.velocity.y = Math.min(0, player.velocity.y); } }
     else p.y = Math.max(p.y - dt * 14, sea.terrain.height(p.x, p.z) + L * 0.08);
     const shade = C.rafts.shade(p), stand = C.stand(p); this.raft = shade.raft; this.safe = Math.max(shade.cover, stand); this.still = player.speed < 26 * Math.sqrt(player.size) + 4 ? this.still + dt : 0;
-    C.quarry = { x: p.x, y: p.y, z: p.z, length: L, cover: shade.cover, among: stand, open: able && !sea.calm && life.grace <= 0 && !life.adult }; C.me = { speed: player.speed, lurk: this.raft && this.still > 0.6 ? this.raft : null, wary: this.raft && this.still > 0.6 ? 2 : player.dashing ? 62 : 52 };
+    this.sprung = this.raft && this.still > 0.6 ? 0.7 : Math.max(0, this.sprung - dt); C.quarry = { x: p.x, y: p.y, z: p.z, length: L, cover: shade.cover, among: stand, open: able && !sea.calm && life.grace <= 0 && !life.adult }; C.me = { speed: player.speed, lurk: this.raft && this.still > 0.6 ? this.raft : null, wary: this.raft && this.still > 0.6 ? 2 : this.sprung > 0 ? 9 : player.dashing ? 62 : 52 };
     if (able) { this.breathe(dt); this.snap(dt); if (life.grow()) this.bigger(); } this.haven = able ? this.refuge() : null; this.listen(able); this.look(dt, playing); this.draw(dt); this.show(dt, playing);
     if (this.finish > 0 && (this.finish -= dt) <= 0 && life.alive) { this.card('Fully grown', `<p>You are 26 centimetres long, and a spine has grown behind your head and bent forward over it. Among the fossils from this bay only grown males have one, with small teeth on it and on the head.</p><p>In one fossil two of them lie together, one with the spine of the other in its mouth. They may have died while courting.</p><p>No meal of <i>Falcatus</i> was found in our sources, so a life in the shade of drifting weed is our guess.</p><p>This is a first piece of the bay at Bear Gulch, made to try how it plays. The courtship and the fossil ending are not built yet.</p>${GUESS}`, 'Start a new life'); $('stayon').textContent = 'Keep swimming'; $('stayon').hidden = false; $('stayon').onclick = () => this.closeCard(); $('again').onclick = () => { life.stage = life.food = life.eaten = 0; this.done = false; this.told.clear(); this.begin(true); this.onSave(); }; }
   }
@@ -73,11 +73,11 @@ export class FalcatusLife extends Chapter<GulchCompany> {
   private snap(dt: number): void {
     const { sea, life, player } = this, C = sea.community, down = sea.controls.holding('KeyF', 'moult'), hit = down && !this.pressed, m = this.mouth, L = life.length; this.pressed = down; this.rest = Math.max(0, this.rest - dt); if (!hit || this.rest > 0) return; this.jaw = 1; this.rest = 0.24; if (life.adult) return;
     if (life.stage === 2) {
-      const f = C.catchFish(m, L * 0.34 + 4); if (f) { this.miss = 0; C.spill(m, 6, 0.4); sea.journal.learn('kalops', 1); if (life.eaten > 3 && life.food > 3) sea.journal.learn('kalops', 2); this.ate(1); if (this.once('fish')) sea.hud.tip('Caught one! The rest fled. Settle in the shade again, and wait for the next shoal.', 5); return; }
+      const f = C.catchFish(m, L * 0.34 + 8); if (f) { this.miss = 0; C.spill(m, 6, 0.4); sea.journal.learn('kalops', 1); if (life.eaten > 3 && life.food > 3) sea.journal.learn('kalops', 2); this.ate(1); if (this.once('fish')) sea.hud.tip('Caught one! The rest fled. Settle in the shade again, and wait for the next shoal.', 5); return; }
       if (C.shoals.fish.some((o) => o.gone <= 0 && Math.hypot(o.x - m.x, o.y - m.y, o.z - m.z) < 40) && ++this.miss > 2 && this.once('dashing')) sea.hud.tip(`Dash at them from the shade with ${key('Shift', this.buttons.dash)}, and snap when one is right before your mouth.`, 5);
     }
-    const got = C.rafts.closest(m, L * 0.22 + 3.6), near = got?.r ?? C.rafts.list.find((r) => r.over <= 0 && Math.hypot(r.x - m.x, r.z - m.z) < r.r && m.y > r.y - hangs(r) - 2 && m.y < r.y + 5);
-    if (got) { const { s, r } = got, loose = s.state === 'loose' || r.dazed > 0; C.rafts.take(s); C.spill(s, 2, 0.25); sea.journal.learn('shrimp', 1); if (life.eaten > 15) sea.journal.learn('shrimp', 2); this.scraps += (loose ? LOOSE : PICKED)[life.stage]; const w = Math.floor(this.scraps + 1e-6); this.scraps -= w; if (w) this.ate(w); else { this.gulp = 1; sea.sound.step(1.4, 1.8); } }
+    const got = C.rafts.closest(m, L * 0.34 + 6, (s) => s.state === 'loose') ?? C.rafts.closest(m, L * 0.25 + 6), near = got?.r ?? C.rafts.list.find((r) => r.over <= 0 && Math.hypot(r.x - m.x, r.z - m.z) < r.r && m.y > r.y - hangs(r) - 2 && m.y < r.y + 5);
+    if (got) { const { s, r } = got; this.dart.set(s.x - m.x, s.y - m.y, s.z - m.z).multiplyScalar(0.8); const loose = s.state === 'loose' || r.dazed > 0; C.rafts.take(s); C.spill(s, 2, 0.25); sea.journal.learn('shrimp', 1); if (life.eaten > 15) sea.journal.learn('shrimp', 2); this.scraps += (loose ? LOOSE : PICKED)[life.stage]; const w = Math.floor(this.scraps + 1e-6); this.scraps -= w; if (w) this.ate(w); else { this.gulp = 1; sea.sound.step(1.4, 1.8); } }
     if (near && C.rafts.disturb(near, (got ? 0.24 : 0.12) * Math.max(0.85, L / 11), player.position)) this.tipped(near, false);
   }
   /** A raft has gone over. */
@@ -112,8 +112,8 @@ export class FalcatusLife extends Chapter<GulchCompany> {
   }
 
   private draw(dt: number): void {
-    const q = this.player, L = this.life.length, p = q.position, live = this.life.alive, grown = this.life.adult; this.jaw = damp(this.jaw, 0, 6, dt); const work = live ? 0.35 + 0.75 * clamp(q.speed / (FINS.cruise * Math.sqrt(q.size)), 0, 1.5) : 0.03, bob = live ? Math.sin(this.clock * 1.5) * L * 0.01 : 0, [on, off] = grown ? [this.male, this.art] : [this.art, this.male];
-    on.set(0, { x: p.x, y: p.y + bob, z: p.z }, L, q.yaw + this.gulp * 0.03 * Math.sin(this.clock * 34), q.pitch, q.phase * 1.5 + this.clock * 1.5, work, Math.max(clamp(this.jaw) * 0.85, live ? 0.04 : 0.5), clamp(q.turn * 0.11, -0.38, 0.38), -clamp(q.turn * 0.15, -0.45, 0.45) + (live ? 0 : 1.3)); off.set(0, p, 0, 0, 0, 0, 0);
+    const q = this.player, L = this.life.length, p = q.position, live = this.life.alive, grown = this.life.adult; this.jaw = damp(this.jaw, 0, 6, dt); const work = live ? 0.35 + 0.75 * clamp(q.speed / (FINS.cruise * Math.sqrt(q.size)), 0, 1.5) : 0.03, k = this.dart, bob = live ? Math.sin(this.clock * 1.5) * L * 0.01 : 0, [on, off] = grown ? [this.male, this.art] : [this.art, this.male];
+    k.multiplyScalar(Math.exp(-6 * dt)); on.set(0, { x: p.x + k.x, y: p.y + bob + k.y, z: p.z + k.z }, L, q.yaw + this.gulp * 0.03 * Math.sin(this.clock * 34), q.pitch, q.phase * 1.5 + this.clock * 1.5, work, Math.max(clamp(this.jaw) * 0.85, live ? 0.04 : 0.5), clamp(q.turn * 0.11, -0.38, 0.38), -clamp(q.turn * 0.15, -0.45, 0.45) + (live ? 0 : 1.3)); off.set(0, p, 0, 0, 0, 0, 0);
   }
   private advice(): string {
     const { life: l, sea } = this, C = sea.community, p = this.player.position; if (!l.alive || sea.hud.danger > 0.3 || C.milk.phase === 'rain' || C.milk.phase === 'sink') return ''; const F = key('F', this.buttons.action), dash = key('Shift', this.buttons.dash);
