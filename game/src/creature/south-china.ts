@@ -6,6 +6,7 @@ import { fins, fork } from './gogo-armoured.ts';
 import { add, arms, bump, eye, flow, hinge, keel, leaf, many, matt, mix3, put, rudder, sail, sheer, taper, TAU, teeth, times, tip, trunk, unit, X, zAt, type Fish } from './gogo-fish.ts';
 import { squid } from './gogo-shells.ts';
 import type { Make } from './gogo.ts';
+import { only } from './known.ts';
 import { both, Flock, Kit, type P3, type Part } from './kit.ts';
 
 /**
@@ -39,6 +40,7 @@ function sinohelicoprion(k: Kit): Kit {
     long: 0.86, blunt: 0.035, jaw: 0.108, gill: 0.196, open: 0.6, raise: 0.13, roof: 0.44, over: 0.026, rows: 52, round: 20, edge: 0, bare: true, sleek: true, sway: (t) => 0.003 + 0.075 * smooth(0.35, 1.12, t) ** 1.9,
 skin: pelagic, 
   };
+  k.guess(() => { // all but the teeth in the middle is borrowed or made up
   carved(k, f, { eye: [0.086, 0.42, 0.0125], iris: [0.3, 0.36, 0.34], gills: [0.17, 0.222], reach: [0.5, 0.62] });
   const top: P3 = [0.085, 0.15, 0.235], low: P3 = [0.74, 0.77, 0.77], dark = (v: number, c: number): P3 => mix3(mix3(mix3(top, [0.16, 0.25, 0.34], 0.55 * smooth(0.15, 0.5, c) * smooth(0.5, 0.05, v)), [0.035, 0.06, 0.1], 0.75 * Math.max(smooth(0.6, 1, v), smooth(0.14, 0.02, c) * 0.7, smooth(0.72, 0.9, c))), [0.34, 0.42, 0.48], 0.6 * smooth(0.95, 1, c));
   const back = (t: number, up: 1 | -1, sink = 0.5): P3 => [0, f.mid(t) + up * (up > 0 ? f.top(t) : f.bot(t)) * sink, zAt(f, t)];
@@ -48,13 +50,14 @@ skin: pelagic,
   for (const up of [1, -1] as const) foil(k, f, { at: [0, f.mid(0.96), zAt(f, 0.955)], out: [0, up, 0], back: [0, 0, -1], long: up > 0 ? 0.175 : 0.158, thick: 0.11, front: flow([0, -0.03], [0.12, 0.012], [0.45, 0.056], [0.8, 0.098], [1, 0.135]), rear: flow([0, 0.052], [0.15, 0.062], [0.45, 0.088], [0.8, 0.12], [1, 0.15]), color: dark, cuts: [24, 28] });
   // A flat ridge on each side of the root of the tail, as all lasting fast swimmers have.
   both((s) => put(k, f, many(k, 12, 6), 5, (u, v) => { const t = lerp(0.84, 0.99, u), h = 0.011 * Math.sin(u * Math.PI); return [s * (f.wide(t) * 0.95 + h * Math.sin(v * Math.PI)), f.mid(t) + (v - 0.5) * 0.007, zAt(f, t)]; }, { color: [0.09, 0.15, 0.24] }));
+  });
   // The cutter: an arc of teeth on edge along the middle of the lower jaw. The newest and largest stand at the back, and older ones are pushed forwards and down over the chin.
   const H = hinge(f), zc = zAt(f, 0.072), yc = f.mid(0.066) - 0.013, R = 0.026, n = k.detail >= 0.6 ? 13 : 7, o: Partial<Part> = { pivot: H, axis: X, act: f.open }, at = (q: number, r: number): [number, number] => [yc + Math.sin(q) * r, zc + Math.cos(q) * r];
   k.surface(many(k, 26, 10), many(k, 9, 6), (u, v) => { const q = lerp(2.5, -0.3, u), a = v * TAU, r = R * lerp(0.9, 0.72, u), [y, z] = at(q, r + Math.cos(a) * 0.006); return [Math.sin(a) * 0.0055, y, z]; }, { color: (u) => mix3(ROOT, [0.4, 0.2, 0.17], 0.5 + 0.3 * Math.sin(u * 60)), ...o });
   for (let i = 0; i < n; i++) { const e = i / (n - 1), q = lerp(2.3, -0.2, e), size = lerp(1.18, 0.5, e ** 1.3) * (13 / n) ** 0.5, half = 0.13 * size, h = 0.021 * size, r0 = R * lerp(0.92, 0.74, e) + 0.003;
     k.surface(many(k, 12, 5), many(k, 14, 8), (u, v) => { const a = v * TAU, w = Math.cos(a), saw = 1 + 0.14 * Math.sin(u * 30) * smooth(0.5, 0.95, Math.abs(w)) * (1 - u), L = half * (1 - u ** 1.15) * saw, [y, z] = at(q + w * L + 0.1 * u * u, r0 + u * h); return [Math.sin(a) * 0.0042 * size * (1 - u * 0.85) * Math.sqrt(Math.max(0.05, 1 - w * w * 0.9)), y, z]; }, { color: (u, v) => mix3(mix3(ROOT, ENAMEL, smooth(0.02, 0.22, u)), [0.72, 0.64, 0.5], 0.4 * smooth(0.6, 1, Math.abs(Math.cos(v * TAU)))), ...o }); }
   // Small flat teeth along the sides held what the cutter cut.
-  if (k.detail >= 0.6) both((s) => { for (let i = 0; i < 12; i++) { const t = lerp(0.045, 0.1, i / 11), x = s * f.wide(t) * tip(f, t) * 0.8; for (const low of [0, 1]) k.ball([x, f.mid(t) + (low ? 0.001 : -0.002), zAt(f, t)], [0.0034, 0.0013, 0.0023], { color: [0.78, 0.72, 0.6], pivot: H, axis: X, act: low ? f.open : -f.raise }, 5, 6); } });
+  if (k.detail >= 0.6) k.guess(() => both((s) => { for (let i = 0; i < 12; i++) { const t = lerp(0.045, 0.1, i / 11), x = s * f.wide(t) * tip(f, t) * 0.8; for (const low of [0, 1]) k.ball([x, f.mid(t) + (low ? 0.001 : -0.002), zAt(f, t)], [0.0034, 0.0013, 0.0023], { color: [0.78, 0.72, 0.6], pivot: H, axis: X, act: low ? f.open : -f.raise }, 5, 6); } }));
   return k;
 }
 
@@ -141,3 +144,10 @@ export const reefFlock = (id: string, count: number, detail = 1): Flock => { con
 
 /** Shells of Pseudotirolites with nobody left in them. */
 export const emptyShells = (count: number, detail = 1): Flock => new Flock(count, pseudotirolites(new Kit(detail), 0), shell);
+
+/** Only the teeth in the middle of the jaw of Sinohelicoprion, or everything but them. */
+export const toothRow = (f: Flock, row = true): Flock => { const made = f.mesh.geometry.userData.made as number[]; return only(f, (c) => c.every((i) => !made[i]) === row); };
+/** Where that row lies on a body of length 1, its middle. */
+export const ROW = { y: -0.0035, z: 0.436 };
+/** Claraia, a clam as thin as a leaf that lay flat on the mud: a round valve with fine rings and rays, one unit wide. */
+export const claraia = (count: number, detail = 1): Flock => new Flock(count, new Kit(detail).surface(18, 30, (u, v) => { const a = v * TAU, r = 0.5 * u * (1 - 0.13 * smooth(0.9, 1, Math.cos(a))), h = 0.13 * (1 - u * u) ** 0.8 + 0.004 * Math.sin(u * 44) * u; return [Math.sin(a) * r, h, Math.cos(a) * r + 0.06 * (1 - u)]; }, { color: (u, v) => mix3([0.3, 0.2, 0.14], [0.86, 0.74, 0.56], 0.35 + 0.3 * Math.sin(u * 44) + 0.18 * Math.sin(v * TAU * 20) * u) }), shell);

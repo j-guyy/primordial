@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { clamp, damp, wrapAngle } from '../core/noise.ts';
+import { clamp, damp, lerp, smooth, wrapAngle } from '../core/noise.ts';
 import type { Flock } from '../creature/kit.ts';
 import { reefFlock } from '../creature/south-china.ts';
 import { Swimmer } from '../creature/swimmer.ts';
@@ -24,7 +24,7 @@ const CAUGHT: Record<string, { name: string; text: string }> = {
 /** A life as Sinohelicoprion, which never stops swimming. As a pup it follows ribbons of conodonts between the sponges; later it cuts ammonoids out of their shells in passing; and on its last day it hunts through the shells that sink under falling ash. */
 export class SinohelicoprionLife extends Chapter<ReefCompany> {
   readonly id = 'sinohelicoprion'; readonly buttons = { swim: 'Rise', dig: 'Sink', action: 'Cut', dash: 'Dash' }; readonly keys = 'Space rise, E sink, Shift dash, F cut'; override readonly roam = { near: 90, far: 440, edge: EDGE };
-  readonly life: Life; readonly player: Swimmer; readonly cutter: Cutter; private art: Flock; private gates = [new Gate(), new Gate(), new Gate()]; private clock = 0; private jaw = 0; private wasF = false; private done: boolean; private finish = -1; private sulk = 0; private open = false; private v = new THREE.Vector3(); private bumps = 0; private misses = 0; /** In the last chapter: the large shark of this cloud is after the player, and how long the player has been out of it. */ private sought = false; private away = 0; private bit = false;
+  readonly life: Life; readonly player: Swimmer; readonly cutter: Cutter; private art: Flock; private gates = [new Gate(), new Gate(), new Gate()]; private clock = 0; private jaw = 0; private wasF = false; private done: boolean; private finish = -1; private sulk = 0; private open = false; private v = new THREE.Vector3(); private bumps = 0; private misses = 0; /** In the last chapter: the large shark of this cloud is after the player, and how long the player has been out of it. */ private sought = false; private away = 0; private bit = false; /** How far through its last glide it is, and where that began. */ private laid = -1; private from = { x: 0, y: 0, z: 0, yaw: 0, way: 0, go: 0, side: 2.2 };
   constructor(sea: Sea<ReefCompany>, saved: Partial<Saved> | null) {
     super(sea); this.life = new Life(saved, CUTTER_STAGES); this.done = this.life.adult; this.player = new Swimmer(CUTTER_FINS, sea.terrain, sea.solids); this.cutter = new Cutter(this.life, this.player, sea.community.coils, sea.community.ribbons, sea.terrain); this.art = reefFlock('sinohelicoprion', 1, sea.texture > 512 ? 1.7 : 1); this.art.room = 0.3; this.art.exact.add(0); this.root.add(this.art.mesh, ...this.gates.map((g) => g.root)); this.begin(true);
   }
@@ -50,7 +50,7 @@ export class SinohelicoprionLife extends Chapter<ReefCompany> {
   private next(p: Spot, far: number): Coil | null { let best: Coil | null = null, d = far; for (const c of this.cutter.coils.list) { if (c.state === 'gone' || c.state === 'lying') continue; const k = Math.hypot(c.x - p.x, (c.y - p.y) * 1.6, c.z - p.z) + 50 * Math.abs(wrapAngle(Math.atan2(c.x - p.x, c.z - p.z) - this.player.yaw)); if (k < d) { d = k; best = c; } } return best; }
 
   update(dt: number): void {
-    const { life, player, sea, cutter } = this, { controls, community: C } = sea, p = player.position, playing = controls.enabled, able = playing && life.alive, L = life.length; if (playing) life.update(dt); this.clock += dt; this.sulk = Math.max(0, this.sulk - dt);
+    const { life, player, sea, cutter } = this, { controls, community: C } = sea, p = player.position, playing = controls.enabled, able = playing && life.alive, L = life.length; if (playing) life.update(dt); this.clock += dt; this.sulk = Math.max(0, this.sulk - dt); if (this.laid >= 0) { for (const g of this.gates) g.hide(); sea.community.quarry = null; if (sea.community.ash) sea.community.sky.t += dt; return; }
     const i = controls.read(), held = able && controls.holding('KeyF', 'moult'), pressed = held && !this.wasF; this.wasF = held;
     if (!life.alive) p.y = Math.max(p.y - dt * 20, sea.terrain.height(p.x, p.z) + L * 0.1);
     else {
@@ -58,7 +58,7 @@ export class SinohelicoprionLife extends Chapter<ReefCompany> {
     }
     C.quarry = { x: p.x, y: p.y, z: p.z, length: L, cover: this.cover, foes: this.foes, open: able && !sea.calm && life.grace <= 0 && !life.adult, speed: player.speed };
     this.fall(dt, able); if (able && life.grow()) this.bigger(); this.listen(able); this.refuge(able); this.gate(able, dt); this.draw(dt); this.show(dt, playing);
-    if (this.finish > 0 && (this.finish -= dt) <= 0 && life.alive) this.grown(`<p>You have eaten until nothing more would go in, on a day when nearly everything else here died. The ash keeps falling.</p><p>Layers of volcanic ash lie in the rocks of South China from just this time. That ash like this weighed ammonoids down until they sank, and what you did among them, is our guess.</p>${GUESS}`, 'Keep swimming');
+    if (this.finish > 0 && (this.finish -= dt) <= 0 && life.alive) this.grown(`<p>You have eaten until nothing more would go in, on a day when nearly everything else here died. The ash keeps falling, and you are very tired.</p><p>Layers of volcanic ash lie in the rocks of South China from just this time. That ash like this weighed ammonoids down until they sank, and what you did among them, is our guess.</p>${GUESS}`, 'Keep swimming');
   }
   /** The last day: clouds of sinking shells, and the large shark that hunts in each of them. */
   private fall(dt: number, able: boolean): void {
@@ -120,6 +120,23 @@ export class SinohelicoprionLife extends Chapter<ReefCompany> {
     this.sea.controls.tilt(clamp(Math.atan2(this.player.position.y - best.y, Math.hypot(best.x - m.x, best.z - m.z) + life.length) + 0.34, 0.16, 0.95), dt);
     const near = Math.hypot(best.x - m.x, best.y - m.y, best.z - m.z) < reach(life.length); this.open = gates[0].show(best, player.position, this.eye, near ? 1 : 0.7); if (life.stage === HALF) return;
     const rest = cutter.coils.list.filter((c) => c !== best && c.state !== 'gone' && c.state !== 'lying' && Math.hypot(c.x - m.x, c.y - m.y, c.z - m.z) < far * 1.3 && Math.abs(wrapAngle(Math.atan2(c.x - m.x, c.z - m.z) - player.yaw)) < 1.2).sort((a, b) => Math.hypot(a.x - best.x, a.z - best.z) - Math.hypot(b.x - best.x, b.z - best.z)); rest.slice(0, 2).forEach((c, i) => gates[i + 1].show(c, best, this.eye, 0.34));
+  }
+  /** Its last glide: down the slope, to the softest place without sponges, where it comes to rest on its side. */
+  override lie(share: number): void {
+    const { player: q, life, sea, from: o } = this, p = q.position, L = life.length, ground = (x: number, z: number) => sea.terrain.height(x, z); if (share < 0) { if (this.laid >= 0) { this.laid = -1; this.begin(); } return; }
+    if (this.laid < 0) {
+      this.finish = -1; Object.assign(o, { x: p.x, z: p.z, yaw: q.yaw, go: 120, way: q.yaw }); let best = -1e9; for (let i = 0; i < 24; i++) for (const go of [110, 150, 190, 230]) { const way = (i / 24) * Math.PI * 2, x = p.x + Math.sin(way) * go, z = p.z + Math.cos(way) * go; if (Math.hypot(x, z) > EDGE * 0.9) continue; const drop = p.y - ground(x, z), steep = Math.hypot(ground(x + 20, z) - ground(x - 20, z), ground(x, z + 20) - ground(x, z - 20)) / 40, room = sea.solids.near({ x, z }, L * 0.62).length, v = -6 * room - 9 * steep - 1.3 * Math.abs(wrapAngle(way - q.yaw)) - 0.01 * Math.max(0, drop - 90) - 0.05 * Math.max(0, 20 - drop) - 0.004 * go; if (v > best) { best = v; o.way = way; o.go = go; } }
+      o.y = Math.min(p.y, ground(o.x + Math.sin(o.way) * o.go, o.z + Math.cos(o.way) * o.go) + 150); o.y = Math.max(o.y, ground(o.x, o.z) + L * 0.12); sea.community.quarry = null;
+      // The side from which nothing stands in front of it.
+      const e = { x: o.x + Math.sin(o.way) * o.go, z: o.z + Math.cos(o.way) * o.go }, low = ground(e.x, e.z); let worst = 1e9; for (let i = 0; i < 24; i++) { const side = (i / 24) * Math.PI * 2; let v = 0.5 * Math.abs(Math.abs(wrapAngle(side)) - 1.9); for (let k = 0.15; k <= 1.3; k += 0.15) { const x = e.x + Math.sin(o.way + side) * L * k, z = e.z + Math.cos(o.way + side) * L * k, y = low + L * k * 0.6; v += Math.max(0, ground(x, z) + 12 - y) * 0.1; for (const s of sea.solids.near({ x, z }, 14)) for (let j = 0; j < s.length; j += 4) if (Math.hypot(s[j] - x, s[j + 2] - z) < s[j + 3] + 14 && s[j + 1] + s[j + 3] > y - 10) { v += 1; break; } } if (v < worst) { worst = v; o.side = side; } }
+    }
+    const step = clamp(share - Math.max(0, this.laid), 0, 0.05) * 14; this.laid = share; const limp = smooth(0.1, 0.5, share), t = smooth(0, 0.72, share) * 0.55 + 0.45 * clamp(share / 0.72), x = o.x + Math.sin(o.way) * o.go * t, z = o.z + Math.cos(o.way) * o.go * t, roll = 1.42 * smooth(0.5, 0.82, share), flat = ground(x, z) + L * 0.07, y = Math.max(flat, lerp(o.y, flat, smooth(0.08, 0.78, share))), was = p.y;
+    p.set(x, share < 0.12 ? lerp(was, y, 0.06) : y, z); const turn = o.yaw + wrapAngle(o.way - o.yaw) * smooth(0, 0.35, share), ahead = (ground(x + Math.sin(turn) * 30, z + Math.cos(turn) * 30) - ground(x - Math.sin(turn) * 30, z - Math.cos(turn) * 30)) / 60; q.yaw = turn; q.pitch = lerp(-0.3 * Math.sin(Math.PI * clamp(share / 0.8)), Math.atan(ahead), smooth(0.6, 0.85, share)); q.phase += step * 7 * (1 - limp);
+    this.art.set(0, p, L, turn, q.pitch, q.phase, 0.6 * (1 - limp) + 0.02, 0.14 + 0.2 * limp, 0.12 * limp, roll);
+  }
+  /** Where it is seen from then: from the side, and closer and closer. */
+  frame(camera: THREE.PerspectiveCamera, part: number): void {
+    const p = this.player.position, L = this.life.length, near = smooth(0.1, 0.9, part), a = this.from.way + this.from.side + 0.3 * (1 - near), d = L * lerp(1.75, 1.15, near) * (innerHeight > innerWidth ? 1.5 : 1), to = this.v.set(p.x + Math.sin(a) * d, p.y + d * lerp(0.22, 0.62, near), p.z + Math.cos(a) * d); to.y = Math.max(to.y, this.sea.terrain.height(to.x, to.z) + 16); camera.position.lerp(to, smooth(0, 0.16, part)); camera.lookAt(p.x, p.y - d * 0.1 * near, p.z);
   }
   private draw(dt: number): void {
     const { player: q, life, cutter } = this, live = life.alive, near = cutter.aim, want = !live ? 0.35 : cutter.saw.open > 0 ? 1 : near && this.open ? 0.4 : 0.14; this.jaw = damp(this.jaw, want, cutter.saw.open > 0 ? 30 : 12, dt); const work = clamp(q.speed / (CUTTER_FINS.cruise * Math.sqrt(q.size)), 0, 1.6);
