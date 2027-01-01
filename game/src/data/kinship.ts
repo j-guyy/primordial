@@ -36,6 +36,9 @@ export const BRANCHES: Record<string, Branch> = {
 
   lobefins: { from: 'bonyfish', name: 'Sarcopterygii', plain: 'Fish with fleshy fins, and all animals with four legs' },
   limbed: { from: 'lobefins', name: 'Tetrapoda and kin', plain: 'The first animals with legs and fingers, and all that came from them, such as frogs, birds and us' },
+  temnospondyls: { from: 'limbed', name: 'Temnospondyli', plain: 'Flat-headed animals of rivers and banks, which died out', unsure: 'Most think that frogs and salamanders come from this branch. Some place those elsewhere.' },
+  amniotes: { from: 'limbed', name: 'Amniota', plain: 'Animals whose eggs need no water: reptiles, birds, mammals and us' },
+  synapsids: { from: 'amniotes', name: 'Synapsida', plain: 'Mammals, us included, and all that stand closer to them than to reptiles' },
 
   // The branch with the snails and the bristle worms.
   spiralians: { from: 'twosided', name: 'Spiralia', plain: 'Snails, clams, lamp shells and bristle worms' },
@@ -163,6 +166,10 @@ export const KIN: Record<string, Placed> = {
   typhloesus: { from: 'twosided', unsure: 'Its toothed organ may make it a distant relative of snails. Parts of its body fit no known group, so nobody can place it for sure.', source: ['Conway Morris and Caron, 2022', 'https://doi.org/10.1098/rsbl.2022.0179'] },
   conodont: { from: 'vertebrates', unsure: 'Most place the conodonts among the early jawless fish. Which of them they are closest to is still argued about.' }, allenypterus: { from: 'lobefins' }, kalops: { from: 'bonyfish' }, shrimp: { from: 'crustaceans' }, arborispongia: { from: 'sponges' }, starfish: { from: 'echinoderms' },
   spinyshells: { from: 'twosided', unsure: 'This page holds five kinds of animals from different branches: lamp shells, clams, moss animals, sea lilies, and cones that many place beside the jellyfish.' }, weed: { from: 'life', unsure: 'Those who described it think of a brown seaweed like kelp. Brown seaweeds are neither plants nor animals, and this one is not certain. The clams on it are molluscs.' },
+  // The last pool in Texas
+  dimetrodon: { from: 'synapsids' }, edaphosaurus: { from: 'synapsids' }, varanosaurus: { from: 'synapsids' }, eryops: { from: 'temnospondyls' }, trimerorhachis: { from: 'temnospondyls' },
+  diplocaulus: { from: 'limbed', unsure: 'It is a nectridean. Whether its kind stands close to frogs and salamanders, close to reptiles and mammals, or before they all went separate ways is still argued about.' },
+  orthacanthus: { from: 'sharks', unsure: 'It is a xenacanth, one of the river sharks that died out. Most place them on a side branch before the sharks and rays of today.' },
 };
 /** Animals in the database that no scientist can place, because they are made up. */
 export const UNPLACED = ['shadow'];
