@@ -11,7 +11,7 @@ import { HIDE, hollow } from '../world/wet.ts';
 export interface V3 { x: number; y: number; z: number }
 /** What the arms lie on: the ground, or the stem of a sea lily that they are wound round. */
 export type Hold = { ground: (x: number, z: number) => number } | { stem: (y: number) => { x: number; z: number }; round: number; side: number; /** Lowest place an arm can lie. */ foot: number };
-export interface Gait { /** Which way it goes, and how much of its usual speed. */ way: number; pace: number; /** 1 while it is humped over a meal. */ hump: number; /** 1 pressed flat. */ flat: number; /** 1 drooping and dead. */ limp?: number }
+export interface Gait { /** Which way it goes, and how much of its usual speed. */ way: number; pace: number; /** 1 while it is humped over a meal. */ hump: number; /** 1 pressed flat. */ flat: number; /** 1 drooping and dead. */ limp?: number; /** 1 up on the tips of its arms, with the disc high above the ground. */ rise?: number }
 const DISC = 0.45, K = 11, MOST = 13, IN = 0.26, TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
 type Shade = [number, number, number];
 const mixed = (a: Shade, b: Shade, t: number): Shade => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -28,7 +28,7 @@ export class Star {
   private line: THREE.Vector3[][] = Array.from({ length: MOST }, () => Array.from({ length: K }, () => new THREE.Vector3())); private ups: THREE.Vector3[][] = Array.from({ length: MOST }, () => Array.from({ length: K }, () => new THREE.Vector3(0, 1, 0)));
   private angles = new Float32Array(MOST); private grown = new Float32Array(MOST).fill(-1); private was: V3 | null = null; private clock = Math.random() * 40; private stride = 0; private up = new THREE.Vector3(0, 1, 0); /** Which way the first arm points. It does not turn to walk: any arm can lead. */ spin = Math.random() * TAU;
   constructor(detail = 1, feet = true) {
-    const NU = this.NU = Math.max(9, Math.round(24 * detail)), NV = this.NV = Math.max(7, Math.round(16 * detail)), ND = this.ND = Math.max(5, Math.round(12 * detail)), NA = this.NA = Math.max(39, Math.round(117 * detail)), per = (NU + 1) * (NV + 1), n = MOST * per + (ND + 1) * (NA + 1); this.pos = new Float32Array(n * 3); this.bump = new Float32Array(n);
+    const NU = this.NU = Math.max(9, Math.round(24 * detail)), NV = this.NV = Math.max(7, Math.round(16 * detail)), ND = this.ND = Math.max(5, Math.round(12 * detail)), NA = this.NA = Math.max(39, Math.round(117 * detail)), per = (NU + 1) * (NV + 1), n = MOST * per + 2 * (ND + 1) * (NA + 1); this.pos = new Float32Array(n * 3); this.bump = new Float32Array(n);
     const col = new Float32Array(n * 4), at = new Float32Array(n * 2), index: number[] = [], paint = (o: number, c: Shade, thin: number) => { col.set([...c, thin], o * 4); };
     for (let i = 0; i < MOST; i++) for (let u = 0; u <= NU; u++) for (let v = 0; v <= NV; v++) {
       const o = i * per + u * (NV + 1) + v, a = (v / NV) * TAU, side = -Math.sin(a), top = -Math.cos(a), s = u / NU, r = relief(s, side, top); this.bump[o] = r.out; at[o * 2] = s * 2.2 + i * 0.37; at[o * 2 + 1] = (v / NV) * 1.1;
@@ -40,6 +40,8 @@ export class Star {
       const star = smooth(0.2, 0.9, Math.cos(a * MOST)) * smooth(0.25, 0.8, t), sieve = Math.exp(-(((x - 0.36) ** 2 + (z - 0.1) ** 2) / 0.008)); paint(o, mixed(mixed(mixed(mixed(BRICK, DUSKY, 0.45 * (1 - t)), AMBER, 0.5 * star + 0.2 * t), mixed(DUSKY, CREAM, knob), 0.5), CREAM, sieve), 0.2);
       if (j < ND && k < NA) { const b = o + 1, c = o + NA + 1; index.push(o, b, c, b, c + 1, c); }
     }
+    // The underside of the disc: pale, with a dark mouth in the middle and a groove from it to every arm.
+    const below = from + (ND + 1) * (NA + 1); for (let j = 0; j <= ND; j++) for (let k = 0; k <= NA; k++) { const o = below + j * (NA + 1) + k, t = j / ND, a = (k / NA) * TAU, groove = smooth(0.55, 0.95, Math.cos(a * MOST)) * smooth(0.16, 0.3, t); this.bump[o] = -groove + 0.5 * Math.abs(Math.sin(t * 34)) * (1 - groove); at[o * 2] = Math.cos(a) * t * 0.9; at[o * 2 + 1] = Math.sin(a) * t * 0.9; paint(o, mixed(mixed(BELLY, AMBER, 0.25 + 0.5 * groove), DUSKY, smooth(0.2, 0.12, t)), 0.1); if (j < ND && k < NA) { const b = o + 1, c = o + NA + 1; index.push(o, c, b, b, c, c + 1); } }
     const g = this.geometry; g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('paint', new THREE.BufferAttribute(col, 4)); g.setAttribute('uv', new THREE.BufferAttribute(at, 2)); g.setIndex(index);
     const m = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.5, side: THREE.DoubleSide }), c = attribute('paint', 'vec4') as any, pits = texture(cuticleTexture(512), (uv() as any).mul(1.6)) as any, dent = pits.xy.sub(0.5).mul(0.55), rim = float(1).sub((normalView as any).dot(positionViewDirection).abs()).pow(2) as any, skin = c.xyz.mul(mix(float(1), pits.a.mul(1.1).add(0.42).mul(hollow(pits.b, 0.6)), 0.7));
     m.normalNode = (normalView as any).add((cameraViewMatrix as any).mul(vec4(dent.x, 0, dent.y, 0)).xyz).normalize(); m.colorNode = vec4(skin, 1); m.roughnessNode = float(0.62).sub(pits.a.mul(0.2)); m.iorNode = float(HIDE + 0.04); m.emissiveNode = skin.mul(rim.mul(0.22).add(c.w.mul(0.08)));
@@ -51,19 +53,19 @@ export class Star {
 
   /** `size` is how far it is across. `share` says how much of each arm is there. */
   pose(dt: number, at: V3, size: number, arms: { count: number; share: ArrayLike<number> }, hold: Hold, g: Gait): void {
-    const R = size / 2, { line, ups, angles, grown } = this, first = !this.was, was = this.was ?? at, n = arms.count, limp = g.limp ?? 0; this.clock += dt; this.stride += (dt * g.pace * 6) / Math.sqrt(Math.max(1, size / 4));
+    const R = size / 2, { line, ups, angles, grown } = this, first = !this.was, was = this.was ?? at, n = arms.count, limp = g.limp ?? 0, tall = smooth(0, 1, g.rise ?? 0); this.clock += dt; this.stride += (dt * g.pace * 6) / Math.sqrt(Math.max(1, size / 4));
     const mx = at.x - was.x, my = at.y - was.y, mz = at.z - was.z, c = new THREE.Vector3(at.x, at.y, at.z), want = TMP[0], n3 = TMP[1]; this.was = { x: at.x, y: at.y, z: at.z };
     // The way the disc faces: up from the ground below it, or away from the stem.
     if ('ground' in hold) { const e = R * 0.4, h = hold.ground; n3.set(h(at.x - e, at.z) - h(at.x + e, at.z), 2 * e, h(at.x, at.z - e) - h(at.x, at.z + e)).normalize(); } else { const q = hold.stem(at.y); n3.set(at.x - q.x, 0, at.z - q.z).normalize(); }
-    this.up.lerp(n3, first ? 1 : 1 - Math.exp(-9 * dt)).normalize(); const up = this.up, east = TMP[2].set(1, 0, 0).addScaledVector(up, -up.x).normalize(), north = TMP[3].crossVectors(east, up), thick = R * 0.085, hump = R * (0.05 + 0.26 * g.hump - 0.05 * g.flat), body = TMP[4].copy(c).addScaledVector(up, hump);
+    this.up.lerp(n3, first ? 1 : 1 - Math.exp(-9 * dt)).normalize(); const up = this.up, east = TMP[2].set(1, 0, 0).addScaledVector(up, -up.x).normalize(), north = TMP[3].crossVectors(east, up), thick = R * 0.085, hump = R * (0.05 + 0.26 * g.hump - 0.05 * g.flat + 0.5 * tall), body = TMP[4].copy(c).addScaledVector(up, hump);
     for (let i = 0; i < MOST; i++) {
       const goal = (Math.min(i, n) / n) * TAU; angles[i] = first || grown[i] < 0 ? goal : angles[i] + (goal - angles[i]) * (1 - Math.exp(-1.6 * dt)); const has = i < n ? arms.share[i] : 0; grown[i] = grown[i] < 0 || first ? has : has < grown[i] - 0.3 ? has : damp(grown[i], has, 2, dt);
-      const L = R * (1 - IN) * lerp(0.16, 1, grown[i]) * (i < n || grown[i] > 0.02 ? 1 : 0.1), a = angles[i] + this.spin, lead = Math.cos(wrapAngle(a - g.way)) * clamp(g.pace), sway = 0.1 * Math.sin(this.clock * 0.9 + i * 1.9) + 0.07 * clamp(g.pace) * Math.sin(this.stride * 0.5 + i * 2.4), ds = L / (K - 1); let x = 0, z = 0, s0 = R * IN, yOn = 0;
+      const L = R * (1 - IN) * lerp(0.16, 1, grown[i]) * (i < n || grown[i] > 0.02 ? 1 : 0.1) * (1 - 0.16 * tall), a = angles[i] + this.spin, lead = Math.cos(wrapAngle(a - g.way)) * clamp(g.pace), sway = 0.1 * Math.sin(this.clock * 0.9 + i * 1.9) + 0.07 * clamp(g.pace) * Math.sin(this.stride * 0.5 + i * 2.4), ds = L / (K - 1); let x = 0, z = 0, s0 = R * IN, yOn = 0;
       for (let k = 0; k < K; k++) {
         const s = k / (K - 1), q = a + sway * s * s * 2, P = line[i][k], U = ups[i][k];
         if ('ground' in hold) {
           const h = hold.ground, dx = Math.cos(q), dz = Math.sin(q); if (!k) { x = at.x + dx * s0; z = at.z + dz * s0; yOn = h(x, z); } else { const ask = Math.max(0.15, ds * 0.5), rise = (h(x + dx * ask, z + dz * ask) - yOn) / ask, step = ds / Math.sqrt(1 + rise * rise); x += dx * step; z += dz * step; yOn = h(x, z); }
-          const e = Math.max(0.2, R * 0.07); n3.set(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize(); const lift = thick * 0.5 + hump * (1 - s) ** 2 + R * s ** 3 * (0.2 * Math.max(0, lead) + 0.07 * (1 + Math.sin(this.clock * 1.3 + i * 2.3)) * (1 - g.flat)) * (1 - g.hump * 0.8) * (1 - limp); want.set(x, yOn, z).addScaledVector(n3, lift);
+          const e = Math.max(0.2, R * 0.07); n3.set(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize(); const lift = thick * 0.5 + hump * (1 - s) ** lerp(2, 1.15, tall) * (1 + 0.25 * tall * Math.sin(Math.PI * s)) + R * s ** 3 * (0.2 * Math.max(0, lead) + 0.07 * (1 + Math.sin(this.clock * 1.3 + i * 2.3)) * (1 - g.flat)) * (1 - g.hump * 0.8) * (1 - limp) * (1 - tall); want.set(x, yOn, z).addScaledVector(n3, lift);
           // Close to the disc an arm leaves it level and comes down in a bow, over small bumps and not into them.
           const stiff = (1 - s) ** 3; n3.lerp(up, stiff).normalize(); TMP[5].copy(body).addScaledVector(east, dx * (s0 + L * s)).addScaledVector(north, dz * (s0 + L * s)).addScaledVector(up, thick * 0.3); want.lerp(TMP[5], stiff * 0.8);
         } else {
@@ -87,6 +89,7 @@ export class Star {
       }
     }
     const from = MOST * per, D = R * DISC; for (let j = 0; j <= ND; j++) for (let k = 0; k <= NA; k++) { const o = from + j * (NA + 1) + k, s = j / ND, q = (k / NA) * TAU, r = D * s, y = R * (0.155 * Math.sqrt(1 - 0.9 * s * s) - 0.03 * (1 - s) ** 2 * (1 - g.hump) + 0.016 * bump[o]) * (1 - 0.25 * g.flat) - R * 0.1 * smooth(0.9, 1, s), x = Math.cos(q + this.spin) * r, z = Math.sin(q + this.spin) * r; pos[o * 3] = body.x + east.x * x + north.x * z + up.x * y; pos[o * 3 + 1] = body.y + east.y * x + north.y * z + up.y * y; pos[o * 3 + 2] = body.z + east.z * x + north.z * z + up.z * y; }
+    const below = from + (ND + 1) * (NA + 1); for (let j = 0; j <= ND; j++) for (let k = 0; k <= NA; k++) { const o = below + j * (NA + 1) + k, s = j / ND, q = (k / NA) * TAU, r = D * 1.01 * s, y = R * (-0.02 - 0.022 * bump[o] + 0.05 * smooth(0.2, 0.05, s) - 0.01 * s), x = Math.cos(q + this.spin) * r, z = Math.sin(q + this.spin) * r; pos[o * 3] = body.x + east.x * x + north.x * z + up.x * y; pos[o * 3 + 1] = body.y + east.y * x + north.y * z + up.y * y; pos[o * 3 + 2] = body.z + east.z * x + north.z * z + up.z * y; }
     const A = this.geometry.attributes; A.position.needsUpdate = true; this.geometry.computeVertexNormals(); A.normal.needsUpdate = true;
   }
   /** Rows of sucking feet along each arm: each holds on while the body moves over it, lets go and reaches forwards again. Starfish of today walk so. */

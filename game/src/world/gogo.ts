@@ -180,20 +180,21 @@ export class WallCompany implements Company {
   private line = new Map<number, { z: number; at: number }>(); private brim(x: number): number { const k = Math.round(x / 30), o = this.line.get(k), y = this.tide.level; if (o && Math.abs(o.at - y) < 6) return o.z; const v = { z: ledge(k * 30, y), at: y }; this.line.set(k, v); return v.z; }
 }
 
-interface Batch { near: THREE.InstancedMesh; far: THREE.InstancedMesh; list: (Builder & { y: number; tip: THREE.Quaternion })[] }
+interface Batch { near: THREE.InstancedMesh; far: THREE.InstancedMesh; list: Standing[]; shown: [Standing[], Standing[]] }
+type Standing = Builder & { y: number; tip: THREE.Quaternion; /** How far it has faded out of the player's way, 0 to 1. */ gone: number };
 /** What the builders of a reef look like: their shapes, the floor they stand on, the kind that stands packed close, how far off they are drawn, and up to where in full (on the light setting, and otherwise). */
-export interface Look { shapes: Record<string, (seed: number, fine: number) => THREE.BufferGeometry>; height(x: number, z: number): number; crowd: string; reach: [number, number]; fine: [number, number]; /** How far those of a thicket lean out from a slope, 0 to 1, and how many of them are drawn in full on the light setting. */ lean?: number; near?: number; /** Kinds with a skin of their own, such as those that sway. */ soft?: Record<string, (fine: boolean) => THREE.Material> }
+export interface Look { shapes: Record<string, (seed: number, fine: number) => THREE.BufferGeometry>; height(x: number, z: number): number; crowd: string; reach: [number, number]; fine: [number, number]; /** How far those of a thicket lean out from a slope, 0 to 1, and how many of them are drawn in full on the light setting. */ lean?: number; near?: number; /** See `reefSkin`. */ rugged?: boolean; /** Kinds with a skin of their own, such as those that sway. */ soft?: Record<string, (fine: boolean) => THREE.Material> }
 const GOGO_LOOK: Look = { shapes: REEF, height: bed, crowd: 'thicket', reach: [400, 560], fine: [105, 170] };
 /** Every colony on the wall, of which those around the eye are drawn: in full close by, and more simply from afar. */
 export class Builders {
   readonly group = new THREE.Group(); private batches: Batch[] = []; private last = new THREE.Vector3(1e9, 0, 0); private low: boolean; private look: Look;
   constructor(colonies: Builder[], size: number, low: boolean, look: Look = GOGO_LOOK) {
-    this.low = low; this.look = look; const bed = look.height, skin = reefSkin(size, true), plainer = low ? reefSkin(size, true, 5, true) : skin, up = new THREE.Vector3(0, 1, 0);
+    this.low = low; this.look = look; const bed = look.height, skin = reefSkin(size, true, 5, false, true, look.rugged), plainer = low ? reefSkin(size, true, 5, true, true, look.rugged) : skin, up = new THREE.Vector3(0, 1, 0);
     for (const m of [skin, plainer]) if (low) m.side = THREE.FrontSide; // No inner faces to paint: they are closed shapes, and it saves a sixth of the picture.
     for (const form of new Set(colonies.map((c) => c.form))) for (const seed of low ? [3] : [3, 8]) {
-      const list = colonies.filter((c) => c.form === form).filter((_, n) => low || n % 2 === (seed === 3 ? 0 : 1)).map((c) => { const e = c.r * 0.8, dx = (bed(c.x + e, c.z) - bed(c.x - e, c.z)) / (2 * e), dz = (bed(c.x, c.z + e) - bed(c.x, c.z - e)) / (2 * e), lean = c.thicket >= 0 ? look.lean ?? 0.3 : 0.62, n = new THREE.Vector3(-dx * lean, 1, -dz * lean).normalize(); return { ...c, y: look.lean && c.thicket >= 0 ? Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => bed(c.x + Math.cos(i * 0.785) * c.r * 1.05, c.z + Math.sin(i * 0.785) * c.r * 1.05))) - 1 : bed(c.x, c.z) - Math.hypot(dx, dz) * (1 - lean) * c.r * 0.55 - 0.3, tip: new THREE.Quaternion().setFromUnitVectors(up, n).multiply(new THREE.Quaternion().setFromAxisAngle(up, c.yaw)) }; });
+      const list = colonies.filter((c) => c.form === form).filter((_, n) => low || n % 2 === (seed === 3 ? 0 : 1)).map((c) => { const e = c.r * 0.8, dx = (bed(c.x + e, c.z) - bed(c.x - e, c.z)) / (2 * e), dz = (bed(c.x, c.z + e) - bed(c.x, c.z - e)) / (2 * e), lean = c.thicket >= 0 ? look.lean ?? 0.3 : 0.62, n = new THREE.Vector3(-dx * lean, 1, -dz * lean).normalize(); return { ...c, gone: 0, y: look.lean && c.thicket >= 0 ? Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => bed(c.x + Math.cos(i * 0.785) * c.r * 1.05, c.z + Math.sin(i * 0.785) * c.r * 1.05))) - 1 : bed(c.x, c.z) - Math.hypot(dx, dz) * (1 - lean) * c.r * 0.55 - 0.3, tip: new THREE.Quaternion().setFromUnitVectors(up, n).multiply(new THREE.Quaternion().setFromAxisAngle(up, c.yaw)) }; });
       const make = (fine: number, most: number) => { const g = look.shapes[form](seed, fine), soft = look.soft?.[form]; g.setAttribute('hue', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); const m = new THREE.InstancedMesh(g, soft ? soft(!!fine) : fine ? skin : plainer, most); m.frustumCulled = false; m.receiveShadow = !!fine || !low; m.castShadow = !!fine || !low; m.count = 0; this.group.add(m); sparing(m, ['hue']); return m; }, many = form === look.crowd;
-      this.batches.push({ near: make(1, low ? (many ? look.near ?? 5 : 3) : many ? 22 : 9), far: make(0, low ? (many ? 200 : 110) : many ? 260 : 150), list });
+      this.batches.push({ near: make(1, low ? (many ? look.near ?? 5 : 3) : many ? 22 : 9), far: make(0, low ? (many ? 200 : 110) : many ? 260 : 150), list, shown: [[], []] });
     }
   }
   /** How far from the middle of a colony its surface is, seen from this side at this height; 0 if there is nothing. */
@@ -202,11 +203,18 @@ export class Builders {
       const v = [0, 1, 2].map(() => new THREE.Vector3()), hit = new THREE.Vector3(); let near = 1e9; for (let i = 0, n = idx ? idx.count : p.count; i < n; i += 3) { v.forEach((q, k) => q.fromBufferAttribute(p, idx ? idx.getX(i + k) : i + k)); if (ray.intersectTriangle(v[0], v[1], v[2], false, hit)) near = Math.min(near, hit.sub(ray.origin).length() / ray.direction.length()); } return near < c.r * 1.5 ? c.r * 2.2 - near : 0; }
     return 0;
   };
+  private hue = (c: Standing) => c.tone * 0.999 + 2 * Math.round(c.gone * 32);
+  /** Whatever stands between the lens and the player, or right at the lens, fades away as a whole and comes back: a hole cut into it would show its hollow inside. */
+  reveal(eye: THREE.Vector3, me: THREE.Vector3, wide: number, dt: number): void {
+    const X = me.x - eye.x, Z = me.z - eye.z, far = X * X + Z * Z || 1; for (const b of this.batches) b.shown.forEach((list, k) => { const a = (k ? b.far : b.near).geometry.attributes.hue as THREE.BufferAttribute; let fresh = false; list.forEach((c, i) => {
+      const x = c.x - eye.x, z = c.z - eye.z; let want = 0; if (x * x + z * z < (Math.sqrt(far) + c.r + wide) ** 2) { const t = clamp((x * X + z * Z) / far), y = eye.y + (me.y - eye.y) * t, off = Math.hypot(x - X * t, z - Z * t); if (y > c.y - 4 && y < c.y + c.h + wide * 0.5 && ((t < 0.93 && off < c.r * 0.85 + wide * 0.45) || Math.hypot(x, z) < c.r + wide * 0.8)) want = 1; }
+      if (c.gone === want) return; const was = this.hue(c); c.gone = want > c.gone ? Math.min(1, c.gone + dt * 5) : Math.max(0, c.gone - dt * 3); const h = this.hue(c); if (h !== was) { a.setX(i, h); fresh = true; } }); if (fresh) a.needsUpdate = true; });
+  }
   update(eye: THREE.Vector3): void {
     if (this.last.distanceTo(eye) < 8) return; this.last.copy(eye); const reach = this.look.reach[this.low ? 0 : 1], M = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3();
     for (const b of this.batches) {
-      const close = b.list.map((c) => ({ c, d: Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z) - c.r })).filter((e) => e.d < reach).sort((x, y) => x.d - y.d); let n = 0, f = 0;
-      for (const { c, d } of close) { const m = d < this.look.fine[this.low ? 0 : 1] && n < b.near.instanceMatrix.count ? b.near : b.far, i = m === b.near ? n++ : f++; if (i >= m.instanceMatrix.count) break; M.compose(at.set(c.x, c.y, c.z), c.tip, size.set(c.r, c.h, c.r)); m.setMatrixAt(i, M); (m.geometry.attributes.hue as THREE.BufferAttribute).setX(i, c.tone); }
+      const close = b.list.map((c) => ({ c, d: Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z) - c.r })).filter((e) => e.d < reach).sort((x, y) => x.d - y.d); let n = 0, f = 0; b.shown = [[], []];
+      for (const { c, d } of close) { const m = d < this.look.fine[this.low ? 0 : 1] && n < b.near.instanceMatrix.count ? b.near : b.far, i = m === b.near ? n++ : f++; if (i >= m.instanceMatrix.count) break; M.compose(at.set(c.x, c.y, c.z), c.tip, size.set(c.r, c.h, c.r)); m.setMatrixAt(i, M); (m.geometry.attributes.hue as THREE.BufferAttribute).setX(i, this.hue(c)); b.shown[m === b.near ? 0 : 1][i] = c; }
       for (const [m, count] of [[b.near, n], [b.far, Math.min(f, b.far.instanceMatrix.count)]] as const) { m.count = count; m.visible = count > 0; m.instanceMatrix.needsUpdate = m.geometry.attributes.hue.needsUpdate = true; }
     }
   }
