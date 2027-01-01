@@ -81,7 +81,8 @@ export class Hide {
     } return this;
   }
   /** A thin sheet, eye or tooth, given by a function of two numbers from 0 to 1. */
-  sheet(nu: number, nv: number, f: (u: number, v: number) => P3, paint: (u: number, v: number) => Paint, hold: Hold): this {
+/** Share of the cuts that fins, eyes and teeth keep, for animals that are only ever seen small. */ coarse = 1;
+  sheet(nu: number, nv: number, f: (u: number, v: number) => P3, paint: (u: number, v: number) => Paint, hold: Hold): this { nu = Math.max(3, Math.round(nu * this.coarse)); nv = Math.max(2, Math.round(nv * this.coarse));
     const base = this.points, e = 1e-3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
       const u = i / nu, v = j / nv, x = clamp(u, 2 * e, 1 - 2 * e), y = clamp(v, 2 * e, 1 - 2 * e), a = f(x + e, y), b = f(x - e, y), c = f(x, y + e), d = f(x, y - e), U = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], V = [c[0] - d[0], c[1] - d[1], c[2] - d[2]], n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], l = Math.hypot(n[0], n[1], n[2]) || 1, p = f(u, v);
       this.put(p, [n[0] / l, n[1] / l, n[2] / l], paint(u, v), typeof hold === 'number' ? [[hold, 1]] : hold(p), 0);
