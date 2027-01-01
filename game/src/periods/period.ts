@@ -32,7 +32,7 @@ export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: 
 export interface Period {
   id: PeriodId;
   /** Where on the ancient Earth it lies, for the way down from space. */
-  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'garnett' | 'texas' | 'madagascar' | 'karoo' | 'southchina';
+  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'garnett' | 'texas' | 'madagascar' | 'karoo' | 'cairo' | 'southchina';
   /** A first piece of a level, to try out: it has no place on the globe yet and opens only by its address. */ rough?: boolean;
   /** It starts with the lamp off, as its dark is part of the game. */ unlit?: boolean;
   where: string; sea: string; growing: string;
@@ -58,7 +58,7 @@ export interface Period {
   ending?(sea: Sea<any>, scene: THREE.Scene, water: Water, renderer: THREE.WebGPURenderer, quality: Quality, texture: number, canvas: HTMLElement): Finale;
 }
 
-export type PeriodId = 'garnett' | 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'texas' | 'madagascar' | 'karoo' | 'southchina';
+export type PeriodId = 'cairo' | 'garnett' | 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'texas' | 'madagascar' | 'karoo' | 'southchina';
 /** Every level, oldest first, with what the title needs before any of it is loaded. */
 export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Promise<Period> }> = {
   // Three places share the Cambrian, and each carries its period's name.
@@ -71,6 +71,7 @@ export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Prom
   herefordshire: { name: 'Silurian', ago: '430 million years ago', load: async () => (await import('./herefordshire.ts')).herefordshire },
   qujing: { name: 'Silurian', ago: '423 million years ago', load: async () => (await import('./qujing.ts')).qujing },
   bertie: { name: 'Silurian', ago: '420 million years ago', load: async () => (await import('./bertie.ts')).bertie },
+  cairo: { name: 'Devonian', ago: '385 million years ago', load: async () => (await import('./cairo.ts')).cairo },
   greenland: { name: 'Devonian', ago: '360 million years ago', load: async () => (await import('./greenland.ts')).greenland },
   rhynie: { name: 'Devonian', ago: '407 million years ago', load: async () => (await import('./rhynie.ts')).rhynieLevel },
   gogo: { name: 'Devonian', ago: '380 million years ago', load: async () => (await import('./gogo.ts')).gogo },

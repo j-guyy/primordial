@@ -64,6 +64,7 @@ export class Controls {
   /** Whether a tap on the button for hurrying keeps it on. */
   sticky = false; private keep = false; private lit: HTMLElement | null = null;
   /** How far below its animal the camera may go, to look up at what swims above: less than 0. */ under = -0.04;
+  /** How far the view goes up to what stands above the water, 0 to 1. */ gaze = 0; private up = new THREE.Vector3();
   /** Leaves grow as high as the lens, so they are always thinned out between it and the animal. */ bushy = false;
   /** How high the rocks stand, where there are any that the lens has to rise over. */ over: ((x: number, z: number) => number) | null = null;
   /** Steps back, so many times as far, to show something far larger than the animal. */ back = 1;
@@ -111,7 +112,9 @@ export class Controls {
     this.lift = damp(this.lift, Math.min(need - at.y, this.near), 5, dt); at.y += this.lift;
     // After the opening it sinks out of the blue, so the floor comes up through the haze.
     this.sink = Math.max(0, this.sink - dt / 5.5); at.y += 170 * Math.max(1, k) ** 0.65 * smooth(0, 1, this.sink) ** 1.5;
-    this.squeeze(at, dt, ground); camera.position.copy(at); camera.lookAt(this.look);
+    this.squeeze(at, dt, ground); camera.position.copy(at);
+    // `gaze` lifts the lens out of the water and its view up into the trees, with the animal still at the foot of the picture.
+    if (this.gaze > 0.001) { camera.position.y = Math.max(camera.position.y, lerp(camera.position.y, this.look.y + 7.5 * k, this.gaze)); this.up.copy(this.look); this.up.y += this.distance * 0.62 * this.gaze; camera.lookAt(this.up); } else camera.lookAt(this.look);
     // Behind the title, keep the animal clear of the words.
     this.shift = damp(this.shift, this.enabled ? 0 : 1, 2.5, dt);
     // On a phone held sideways the advice is right below the animal, so the picture sits a little higher.
