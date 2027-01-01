@@ -4,7 +4,7 @@ import type { Make } from './gogo.ts';
 import { herefordshireHabit } from './herefordshire.ts';
 import { dalmanites, platyceras } from './herefordshire-rare.ts';
 import { both, Flock, Kit, type P3 } from './kit.ts';
-import { flexiFlock } from './residents.ts';
+import { calymeneFlock } from './calymene.ts';
 import { SHELL_LINE, shellWide } from './shell-fossil.ts';
 
 /**
@@ -48,5 +48,4 @@ const MAKE: Record<string, Make> = {
   phragmoceras: { build: (k) => phragmoceras(k), habit: { grain: 0.22, roughness: 0.36, coat: 0.7, wave: 3, tuck: 0.97 }, beat: 2, effort: 0.6, act: 'still' }, phragyoung: { build: (k) => phragmoceras(k, false), habit: { grain: 0.22, roughness: 0.34, coat: 0.7, wave: 3 }, beat: 2, effort: 0.6, act: 'still' }, ostracod: shells.ostracod, poleumita: { build: poleumita, habit: { gait: 'walk', grain: 0.35, roughness: 0.42, tuck: 0.9 }, beat: 1, effort: 0.2, act: 'still' },
 };
 export const DUDLEY: Record<string, Make | null> = { ...MAKE, calymene: null };
-/** Calymene stands in the shape of its close relative Flexicalymene for now. Both have thirteen rings in the trunk, and both could roll up. */
-export const dudleyFlock = (id: string, count: number, detail = 1): Flock => id === 'calymene' ? flexiFlock(count, detail) : new Flock(count, MAKE[id].build(new Kit(detail)), MAKE[id].habit);
+export const dudleyFlock = (id: string, count: number, detail = 1): Flock => id === 'calymene' ? calymeneFlock(count, detail) : new Flock(count, MAKE[id].build(new Kit(detail)), MAKE[id].habit);

@@ -451,6 +451,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Sip clouds of food behind corals', eat: 'Follow the arrow to a cloud of specks beside a coral. Get into it, and hold {act} while the water rests. Let go when the swell runs, as it brings sand.', again: 'The cloud crosses over to the other side of the coral with every swell. Wait where it comes to rest, rise with {swim} if it hangs above you, and hold {act} only in still water.', danger: '<i>Dawsonoceras</i>. Hold {dig} to shut yourself in when it strikes.' },
     ],
   },
+  calymene: {
+    hide: 'Roll up with {act} just before something strikes: nobody here can open a ball. It takes breath, so do not shut too early. Beside a coral, hold {dig} to stay out of sight.', bars: { Speed: 'How fast you roll. Above the middle you knock others over. It is not your food.', 'Ash on your back': 'Ash weighs on you and slows you down. Roll up with {act} for a moment to shake it off.', Sinking: 'How deep you have sunk in the mud. A fast ball rolls across it. Legs go under.' }, grown: LAST,
+    sizes: [
+      { goal: 'Pick crumbs before the next swell', eat: 'Orange crumbs lie in lines on the sand. While the water rests, walk along a line with {go}. When the swell runs, hold on with {dig}.', again: 'While the water runs, the crumbs fly about and you get none. Hold {dig} until the line under the bars says “Still water”, then walk right over them.', danger: 'A young <i>Phragmoceras</i> that reaches down from above. Roll up with {act}.' },
+      { goal: 'Let the swell roll you up the reef', eat: 'Green film grows up the sides of the reefs. Roll up with {act} while the swell runs uphill, and hold on with {dig} before it runs back. On the green, keep still to scrape.', again: 'Follow the arrow to the lowest green patch. Let go of {act} as soon as the swell slows, and hold {dig} at once, or you roll down again.', danger: '<i>Dawsonoceras</i>, a long ringed shell with arms. Roll up with {act} when it strikes.' },
+      { goal: 'Bowl bigger ones off their meal', eat: 'Bigger trilobites sit round a dead animal at the foot of a slope. Climb the slope above them, hold {act}, and roll down right into them. Then let go and eat until they come back.', again: 'You need speed. Climb higher, wait until the swell does not run against you, then hold {act} and steer at them with {go}.', danger: '<i>Dawsonoceras</i>, and the big ones, who shove you off when you come on foot.' },
+    ],
+  },
   falcatus: {
     hide: 'Slip under drifting weed or in between the sponges, and hold still. If a hunter rushes at you, dash aside with {dash}.', bars: { Breath: 'The breath you hold in the milky water. Swim up, out of the top of it, and it comes back. It is not your food.', 'Her hold': 'How firmly she holds on to your spine. Dashing and sharp turns shake her loose. Swim gently, and she takes hold again.' }, grown: LAST,
     sizes: [
