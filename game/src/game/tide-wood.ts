@@ -35,7 +35,7 @@ export function road(x: number, z: number): number {
   const u = out(x, z); let d = Math.max(0, u - 30); for (const r of ROADS) d = Math.min(d, u > r.end ? Math.hypot(u - r.end, z - roadZ(r, r.end)) : Math.abs(z - roadZ(r, u)) * 0.92); for (const j of JOINS) d = Math.min(d, Math.hypot(u - joinU(j, z), Math.max(0, Math.abs(z) - 1230)) * 0.94); return Math.max(0, d + (fbm((x + 9000) / 70, (z + 9000) / 70, 2, 71) - 0.5) * 34);
 }
 /** Creeks that the tide runs in and out by. They fill first. */
-const CREEKS = [-970, -120, 330, 1160].map((z, i) => ({ z, turn: i * 2.3, from: [250, 190, 470, 240][i] }));
+export const CREEKS = [-970, -120, 330, 1160].map((z, i) => ({ z, turn: i * 2.3, from: [250, 190, 470, 240][i] }));
 const creekAt = (x: number, z: number): { d: number; k: number } => { const u = out(x, z); let best = { d: 1e6, k: 0 }; for (const c of CREEKS) { if (u < c.from - 60) continue; const k = clamp((u - c.from) / (CHANNEL - c.from)), d = Math.abs(z - c.z - 52 * Math.sin(u / 130 + c.turn) * (1 - 0.5 * k) - 20 * Math.sin(u / 47)) - lerp(2, 44, k ** 1.3) + Math.max(0, c.from - u); if (d < best.d) best = { d, k }; } return best; };
 /**
  * The bed of the channel, which only the lowest tide of the year lays bare: three troughs that keep some water, bars of sand between them, and a wide bar on the far side. Ripples of firm sand
@@ -53,8 +53,10 @@ const fordAt = (t: Trough, u: number, z: number): { k: number; sill: number } =>
 const inTrough = (t: Trough, u: number, z: number, edge: number): number => { const a = t.from + 26 + 24 * Math.sin(z / 118 + t.from) + 12 * Math.sin(z / 43), b = t.to - 30 - 26 * Math.sin(z / 151 + t.to) - 12 * Math.sin(z / 51 + 2); return smooth(a, a + edge, u) * smooth(b, b - edge, u); };
 function bedAt(u: number, z: number): number { let h = (u < 1350 ? lerp(-3, -10, smooth(CHANNEL, 1230, u)) : BAR) + 1.1 * Math.sin(u / 37 + Math.sin(z / 90) * 2) * smooth(1180, 1300, u); for (const t of TROUGHS) { if (u < t.from || u > t.to) continue; const k = inTrough(t, u, z, (t.to - t.from) * 0.34), f = fordAt(t, u, z); h = lerp(h, lerp(t.bottom, f.sill, f.k), k); } return h; }
 function bedSoft(u: number, z: number): number { let s = 0.1 + 0.08 * Math.sin(u / 61 + z / 83); for (const t of TROUGHS) if (u > t.from && u < t.to) s = lerp(s, 0.62 * (1 - fordAt(t, u, z).k), inTrough(t, u, z, 45)); if (u > 1500) for (const f of FEASTS) s = Math.max(s, 0.33 * smooth(84, 46, seg(f.x, f.z, u + brow(z), z))); return s; }
+/** How far the sun has baked the flat, when no tide has reached it for weeks: 0 to 1. */ export const baked = { k: 0 };
 /** How soft the ground is: 0 for firm, 1 for mud that holds nobody. */
-export function soft(x: number, z: number): number {
+export const soft = (x: number, z: number): number => (baked.k > 0 ? moist(x, z) * (1 - baked.k) : moist(x, z));
+export function moist(x: number, z: number): number {
   const u = out(x, z); if (u < BANK - 30) return 0; if (u > CHANNEL - 10) return bedSoft(u, z); const hump = raised(x, z).k; if (hump > 0.12) return 0; const n = fbm((x + 9000) / 120, (z + 9000) / 120, 2, 51), d = road(x, z), creek = smooth(26, -4, creekAt(x, z).d); const s = clamp(Math.max(smooth(17, 120, d) * (0.5 + 0.9 * (n - 0.2)), creek * 0.9 * smooth(14, 40, d)) * smooth(BANK - 20, BANK + 60, u) * (1 - hump / 0.12), 0, 1); return u > CHANNEL - 70 ? lerp(s, bedSoft(u, z), smooth(CHANNEL - 70, CHANNEL - 10, u)) : s;
 }
 /** The ground. The tide stands between `EBB` and `FULL`. */

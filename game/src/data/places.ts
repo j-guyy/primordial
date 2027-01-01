@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360, 325, 320, 280 and 255 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360 (twice), 325, 320, 280, 255 and 250 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -22,11 +22,15 @@
  *
  * Madagascar: the map nearest to 256 million years ago. The age of the rocks is not measured directly, and the lake is too small for the map, so its shores, its depth and the walls of the valley are made up.
  *
+ * South Africa: the map for 250 million years ago, the nearest to 252. The model puts the spot at 63.5 S. The river, its banks and how far the plain was bare are made up after the rocks, and the height only tells the way down that it lies on land.
+ *
  * Herefordshire: the map for 430 million years ago, with England and Wales moved as one block. It has an island there, where the rocks show a sea floor below the light, 100 to 200 m deep, so the depth is set by hand
  * (the finders, in American Scientist; the address is with the ending, in herefordshire-burial.ts).
  *
  * East Greenland: the map for 360 million years ago puts it at 1.5 S. A study of these rocks puts it at 15 S (Marshall and others, 2020, doi.org/10.1007/s12549-020-00448-x, after Torsvik and Cocks), about 1000 km from the sea, so the words say that it is not settled. The coarse map has high
  * mountains there, the remains of the Caledonian range; the river plain lay in a basin among them, so its depth is set by hand and only colours the water.
+ *
+ * Cleveland: the map for 360 million years ago, the nearest to its 361. It has a sea about 140 m deep there. Estimates for the real one differ widely, so the depth only colours the water.
  *
  * Gogo: the map for 380 million years ago. Australia is moved with its old western block; its east was still being added to then.
  *
@@ -57,7 +61,7 @@ export interface Place {
   lat: number; lon: number;
   /** Depth in metres that the water near the spot is coloured by, where the level knows better than the coarse map; 0 to follow the map, and below 0 for land that high. */
   depth: number;
-  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, over a red plain with a dry river, and through dust, over a swamp forest, and through its mist, or over a lake between steep walls. */ ground?: boolean | 'red' | 'wood' | 'lake';
+  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, over a red plain with a dry river, and through dust, over a swamp forest, and through its mist, over a lake between steep walls, over mud by the sea, or over a valley that is drying out, and through dust. */ ground?: boolean | 'red' | 'wood' | 'lake' | 'shore' | 'dust';
   /** Which side the camera swings in from, in radians: 0 is from the south, positive from the east. */
   side: number;
   /** Colours just under the surface, above and below, for the moment of going in. On dry land, those of steam over warm ground. */
@@ -178,6 +182,16 @@ export const PLACES: Record<string, Place> = {
       [12.8, 'Its front drops into a basin where the deep water holds no oxygen. Fish that sank there kept their shape in balls of lime.'],
     ],
   },
+  cleveland: {
+    map: 'cleveland.png', age: 'About 361 million years ago', name: 'The Cleveland sea', today: 'Today: under the city of Cleveland in Ohio, USA', level: 'cleveland', million: 361, scene: 'Bright open water above a black, poisoned deep, where armored giants and early relatives of sharks hunt, over what is now Ohio.', lat: -28.18, lon: -30.06, depth: 140, side: 1.15, water: ['#3f93a0', '#06161c'],
+    lands: [{ name: 'Euramerica', lat: -8, lon: -28 }, { name: 'Gondwana', lat: -58, lon: 20 }, { name: 'Siberia', lat: 38, lon: 20 }],
+    words: [
+      [0.5, 'This is the Earth just before the end of the Devonian. Forests stand on land, and fish of every kind fill the seas.'],
+      [4.2, 'The glowing line is the coast of today’s North America. A warm sea lay over much of its east.'],
+      [9.2, 'We are going to open water over what is now Ohio. The top is full of light and life. The deep has no oxygen, and it is black.'],
+      [12.8, 'Whatever sank there was not eaten. So its mud kept the armor of giants, and sharklike fish with their skin and their last meals.'],
+    ],
+  },
   greenland: {
     map: 'greenland.png', age: 'About 360 million years ago', name: 'East Greenland', today: 'Today: bare red mountains by the fjords of East Greenland', level: 'greenland', million: 360, scene: 'A red river plain that floods and dries, where the first animals with legs meet a giant fish, in what is now Greenland.', lat: -1.54, lon: -3.74, depth: 3, side: 1.2, water: ['#a08a58', '#33261a'],
     lands: [{ name: 'Laurussia', lat: -12, lon: -22 }, { name: 'Gondwana', lat: -52, lon: 20 }],
@@ -208,6 +222,16 @@ export const PLACES: Record<string, Place> = {
       [13, 'We are going to a river plain that floods and burns. Its trees were buried standing, some with animals inside.'],
     ],
   },
+  garnett: {
+    map: 'garnett.png', age: 'About 304 million years ago', name: 'Garnett', today: 'Today: a quarry near Garnett, Kansas', level: 'garnett', million: 304, scene: 'A wood of early conifers by a shore of soft mud, where a small runner and animals with sails hunt between the tides, in what is now Kansas.', lat: -2.92, lon: -27.69, depth: -30, ground: 'shore', side: -1.15, water: ['#d8c69c', '#7c6a48'],
+    lands: [{ name: 'Pangaea', lat: -24, lon: -4 }, { name: 'Siberia', lat: 50, lon: 34 }],
+    words: [
+      [0.5, 'This is the Earth near the end of the Carboniferous. Nearly all land is joining into one, and ice covers much of the south.'],
+      [5.2, 'The glowing line is the coast of today’s North America. A shallow sea came and went over its middle.'],
+      [9.2, 'It is about 3° south of the equator here. The great swamp forests are drying out, and conifers spread on drier ground.'],
+      [13, 'We are going to a shore in what is now Kansas. Its fine mud kept whole skeletons of some of the oldest relatives of reptiles and mammals.'],
+    ],
+  },
   texas: {
     map: 'texas.png', age: 'About 280 million years ago', name: 'The last pool', today: 'Today: ranch country in north Texas', level: 'texas', million: 280, scene: 'A river that is drying up under a hard sun, where hunters with sails dig for what hides in the mud, in what is now Texas.', lat: 1.94, lon: -28.84, depth: -30, ground: 'red', side: -1.2, water: ['#d9ac84', '#8a4a30'],
     lands: [{ name: 'Pangaea', lat: -18, lon: -8 }, { name: 'Siberia', lat: 52, lon: 38 }],
@@ -226,6 +250,16 @@ export const PLACES: Record<string, Place> = {
       [5.4, 'The glowing line is the coast of today’s Madagascar. It is no island yet, but lies deep inside the joined lands.'],
       [9.4, 'Our spot is about as far from the equator as London is today. It was warm here, with strong seasons.'],
       [13.2, 'We are going to a deep lake. The land is pulling apart here, and the valley has filled with water.'],
+    ],
+  },
+  karoo: {
+    map: 'karoo.png', age: 'About 252 million years ago', name: 'The dying valley', today: 'Today: sheep farms near Bethulie in South Africa', level: 'karoo', million: 252, scene: 'A river valley that is drying out while the worst of all dyings begins, with the last great hunter of its time, in what is now South Africa.', lat: -63.5, lon: -20.86, depth: -30, ground: 'dust', side: -1.1, water: ['#dcc09a', '#8a6844'],
+    lands: [{ name: 'Pangaea', lat: -18, lon: 2 }, { name: 'South Pole', lat: -88, lon: 20 }],
+    words: [
+      [0.5, 'This is the Earth at the very end of the Permian. In Siberia, far to the north, enormous eruptions are filling the air with gas.'],
+      [5.6, 'The glowing line is the coast of today’s southern Africa. Back then it was joined to South America and Antarctica.'],
+      [9.6, 'Our spot lies far in the south, yet it was warm here. How quickly this land dried out is still argued about.'],
+      [13.4, 'We are going to a river that is failing. Most of the animals in this valley will not live through what is coming.'],
     ],
   },
 };

@@ -31,7 +31,7 @@ export interface Climate {
   /** The lamp throws shadows of its own. For seas so dark that it, or something like it, is the only light; elsewhere the sun throws the only ones. */ lampShadow?: boolean;
   /** In a sea so dark that stirred water shines (see `glow.ts`): how strongly that light falls on things. */ stirred?: number;
   /** A pale world without sight can be drawn over this sea (see `veil`): its colour. */ veil?: RGB;
-  /** Dead, dark water lies below the clear water (see `pit`): its colour, how many times faster things fade in it, and over how many cm the daylight above it falls to a third. */ deep?: { dark: RGB; thick: number; fall: number; /** The thin mist where the two meet. */ mist: RGB };
+  /** Dead, dark water lies below the clear water (see `pit`): its colour, how many times faster things fade in it, and over how many cm the daylight above it falls to a third. */ deep?: { dark: RGB; thick: number; fall: number; /** The thin mist where the two meet. */ mist: RGB; /** Seen from above, that mist is a deck of cloud. */ deck?: boolean };
   /** Water that lies in two layers, with a sharp edge between them (see `layer`): the colour of the lower one deep inside and near its edge. */ layer?: { deep: RGB; edge: RGB; /** How quickly it swallows the light, per cm. */ thick: number; /** It has an underside as well (see `layer.from`), with clear water below, and keeps its colour all the way through. */ slab?: boolean };
 }
 /** The dead water of a sea that has some: the height of its top, and how far the player's eyes have got used to the dark, 0 to 1. */
@@ -93,11 +93,15 @@ function layered(C: Climate, haze: any, way: any, far: any, lit: any, extra: any
   const net = rippleTexture(size), t = time.mul(0.008), wave = (texture(net, at.div(190).add(vec2(t, t.mul(0.6)))) as any).a.min((texture(net, at.yx.div(139).add(vec2(t.mul(-0.8), t))) as any).a), cut = pit.lid.add(wave.sub(0.3).mul(13)).sub(a).div(slope), crosses = cut.greaterThan(0).and(cut.lessThan(far)), near = crosses.select(cut, far), rest = far.sub(near), over = a.greaterThan(pit.lid.add(wave.sub(0.3).mul(13)));
   const absorb = vec3(...(C.absorb ?? [1.3, 0.92, 1])), U = over.select(near, rest), V = over.select(rest, near), through = (d: any, k: any) => exp(k.mul(d.mul(haze.negate())) as any) as any, tu = through(U, absorb), tv = through(V, mix(absorb, vec3(1), 0.7).mul(D.thick)), day = (y: any) => exp(y.sub(90).div(D.fall).min(0)) as any;
   const reach = float(0.6).div(haze), high = over.select(a.add(way.y.mul(U.min(reach))), pit.lid.add(way.y.mul(U.min(reach)))), clear = inWater(way, extra).mul(day(high)), black = muddied(vec3(...D.dark), way.y).mul(way.y.mul(0.5).add(1)).mul(pit.used.mul(0.9).add(1));
-  const sheet = crosses.select(float(0.05).div(slope.abs().add(0.045)).min(0.62).mul(wave.mul(1.5).add(0.45)).min(0.85), float(0)).mul(smoothstep(0, 60, near)), mist = vec3(...D.mist).mul(day(pit.lid)).mul(over.select(float(1), float(0.55)));
-  const behind = over.select(mix(black, lit, tv), mix(clear, lit, tu)); return over.select(mix(clear, mix(behind, mist, sheet), tu), mix(black, mix(behind, mist, sheet), tv));
+  /* Seen from above, the top of dead water that is full of bacteria is a deck of cloud. It is cut at several heights, and only the heaps reach the upper cuts, so that they stand up, hide one another and shift as you swim over them. */
+  const cloudy = () => { const m = maskTexture(size), T = time.mul(0.003), fine = size > 300, cuts = fine ? 7 : 3, flow = (texture(net, at.div(290)) as any).xy.sub(0.5).mul(34) as any; let hue: any = float(0), left: any = float(1), seen: any = float(0); for (let i = 0; i < cuts; i++) { const q = i / (cuts - 1), d = pit.lid.add(20 - 34 * q).sub(a).div(slope) as any, p = (cameraPosition as any).xz.add(way.xz.mul(d.clamp(0, 2500))) as any, w = fine ? (texture(net, p.div(290).add(q * 0.04)) as any).xy.sub(0.5).mul(34) : flow, h = (texture(m, p.add(w).div(390).add(vec2(T, T.mul(0.4)))) as any).r.mul(0.62).add((texture(m, p.yx.add(w).div(127).add(vec2(T.mul(-1.5), T))) as any).r.mul(0.28)).add(fine ? (texture(m, p.div(41).add(0.37)) as any).g.mul(0.1) : float(0.05)) as any, even = mix(h, float(0.47), smoothstep(170, 460, d)) as any;
+      const full = smoothstep(0.52 - 0.24 * q, 0.86 - 0.22 * q, even).mul(fine ? 0.56 : 0.72).mul(d.greaterThan(0).and(d.lessThan(far)).select(float(1), float(0))).mul(smoothstep(4, 40, d)) as any, shine = exp(d.max(0).mul(haze).mul(-1.15)) as any, part = left.mul(full); hue = hue.add(part.mul(shine).mul(1.5 - 1.25 * q)); seen = seen.add(part.mul(shine)); left = left.mul(full.oneMinus()); } return { hue, seen }; };
+  const sheet = crosses.select(float(0.05).div(slope.abs().add(0.045)).min(0.62).mul(wave.mul(1.5).add(0.45)).min(0.85), float(0)).mul(smoothstep(0, 60, near)), mist = vec3(...D.mist).mul(day(pit.lid)).mul(over.select(float(1), float(D.deck ? 0.3 : 0.55)));
+  const behind = over.select(mix(black, lit, tv), mix(clear, lit, tu)), below = mix(black, mix(behind, mist, sheet), tv) as any; if (!D.deck) return over.select(mix(clear, mix(behind, mist, sheet), tu), below);
+  const deck = cloudy(), base = mix(clear, behind, tu) as any; return over.select(base.mul(deck.seen.oneMinus()).add(mist.mul(deck.hue)), below);
 }
 /** How much light reaches something at this height. */
-const sunk = (D: NonNullable<Climate['deep']>, y: any) => mix(pit.used.mul(0.4).add(0.2), exp(y.sub(90).div(D.fall).min(0)) as any, smoothstep(pit.lid.sub(26), pit.lid.add(10), y));
+const sunk = (D: NonNullable<Climate['deep']>, y: any) => mix(D.deck ? vec3(0.2, 0.2, 0.18).add(vec3(0.16, 0.13, 0.04).mul(pit.used)) : pit.used.mul(0.4).add(0.2), exp(y.sub(90).div(D.fall).min(0)) as any, smoothstep(pit.lid.sub(26), pit.lid.add(10), y));
 
 const RINGS = 8, LINKS = 16, none = (n: number) => Array.from({ length: n }, () => new THREE.Vector4());
 /**
@@ -198,7 +202,7 @@ export class Water {
     const want = camera.position.clone().addScaledVector(side, d * 0.95 + 3 * scale).add(new THREE.Vector3(0, d * 0.5 + 6 * scale, 0)).addScaledVector(to, 0.25);
     this.lamp.position.lerp(want, this.lamp.position.lengthSq() === 0 ? 1 : 1 - Math.exp(-3 * dt));
     this.lamp.target.position.copy(focus);
-    this.lamp.color.set(LAMP).lerp(MOONLIT, night); this.lamp.intensity = (1 + 1.5 * pit.used.value) * (1 - v) * light * (1 - 0.35 * night) * this.level * 6.2 * W.lamp * Math.pow(Math.max(8 * scale, this.lamp.position.distanceTo(focus)), 1.1);
+    this.lamp.color.set(LAMP).lerp(MOONLIT, night); this.lamp.intensity = (1 + (W.deep?.deck ? 0.15 : 1.5) * pit.used.value) * (1 - v) * light * (1 - 0.35 * night) * this.level * 6.2 * W.lamp * Math.pow(Math.max(8 * scale, this.lamp.position.distanceTo(focus)), 1.1);
     // Under a moon the shadows go deep and blue, so that whatever its light falls on stands out.
     this.scene.environmentIntensity = lerp(W.fill * light * (1 - 0.45 * night), 0.7, v); this.sky.intensity = lerp(W.skylight * light * (1 - 0.5 * night), 1.25, v); if (night > 0 || this.blue) { this.blue = night > 0; this.sky.color.set(W.sky).lerp(MOONLIT, night * 0.7); this.sky.groundColor.set(W.bounce).lerp(NIGHT_MUD, night); } if (W.veil) { this.sky.color.set(W.sky).lerp(PALE_SKY, v); this.sky.groundColor.set(W.bounce).lerp(PALE_MUD, v); this.sun.color.set(W.sun).lerp(PALE_SUN, v); }
     sight.near = Math.max(15, 26 * scale); // whatever is this close is drawn also behind the lens, for the sake of its shadow
@@ -210,11 +214,11 @@ function lightShafts(climate: Climate): { mesh: THREE.Mesh; centre: any; scale: 
   const count = 26, rand = rng(31), g = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1, 1, 6) as any) as THREE.InstancedBufferGeometry, seeds = new Float32Array(count * 4), centre = uniform(new THREE.Vector3()), scale = uniform(1), power = uniform(1);
   for (let i = 0; i < seeds.length; i++) seeds[i] = rand(); g.instanceCount = count; g.setAttribute('seed', new THREE.InstancedBufferAttribute(seeds, 4));
   const s = attribute('seed', 'vec4') as any, span = scale.mul(64), lean = toSun, at = (mod as any)(s.xy.mul(span).sub(centre.xz), span).sub(span.div(2)), foot = vec3(at.x.add(centre.x), centre.y.sub(scale.mul(3)), at.y.add(centre.z));
-  const along = foot.add(lean.mul(uv().y.mul(scale).mul(46))), side = lean.cross(along.sub(cameraPosition)).normalize(), wide = s.z.mul(s.z).mul(7).add(1.6).mul(scale).mul(uv().y.mul(0.5).add(0.8));
+  const along = foot.add(lean.mul(uv().y.mul(scale).mul(46))), side = lean.cross(along.sub(cameraPosition)).normalize(), wide = s.z.mul(s.z).mul(climate.deep?.deck ? 11 : 7).add(climate.deep?.deck ? 3 : 1.6).mul(scale).mul(uv().y.mul(0.5).add(0.8));
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
   m.positionNode = along.add(side.mul(uv().x.sub(0.5).mul(wide)));
   const across = smoothstep(0, 0.5, uv().x).mul(smoothstep(1, 0.5, uv().x)), breath = sin(time.mul(s.w.mul(0.35).add(0.2)).add(s.x.mul(40))).mul(0.5).add(0.5), far = positionWorld.sub(cameraPosition).length().div(scale);
-  m.colorNode = vec4(vec3(...climate.above).mul(1.4), 1); m.opacityNode = across.mul(across).mul(across).mul(s.z.mul(-0.6).add(1)).mul(smoothstep(0, 0.35, uv().y)).mul(smoothstep(1, 0.6, uv().y)).mul(breath).mul(smoothstep(7, 26, far)).mul(smoothstep(1, 0.72, at.length().div(span.mul(0.5)))).mul(power).mul(climate.shafts);
+  m.colorNode = vec4(vec3(...climate.above).mul(1.4), 1); m.opacityNode = across.mul(across).mul(climate.deep?.deck ? across.mul(0.62) : across).mul(s.z.mul(-0.6).add(1)).mul(smoothstep(0, 0.35, uv().y)).mul(smoothstep(1, 0.6, uv().y)).mul(breath).mul(smoothstep(7, climate.deep?.deck ? 48 : 26, far)).mul(smoothstep(1, 0.72, at.length().div(span.mul(0.5)))).mul(power).mul(climate.shafts).mul(climate.deep ? (smoothstep(climate.deep.deck ? 5 : -25, climate.deep.deck ? 150 : 45, (positionWorld as any).y.sub(pit.lid)) as any).mul((pit.used as any).oneMinus()) : float(1));
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 3; return { mesh, centre, scale, power };
 }
 

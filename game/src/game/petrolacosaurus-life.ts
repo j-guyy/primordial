@@ -83,7 +83,7 @@ export class PetrolacosaurusLife extends Chapter<TideCompany> {
   private fallen(title: string, html: string): void { this.onSave(); this.after(() => { if (!this.life.alive) this.card(title, html + GUESS, this.life.stage ? 'Start again from this size' : 'Start again'); }, 1.6); }
   private over(): void {
     const { life, sea } = this; if (!life.alive || life.legacy || this.spring || !sea.controls.enabled) return; const T = LEGACIES.petrolacosaurus; this.offer = 120;
-    this.card('Fully grown', `<p>You are 60 cm long, and more than half of that is tail. ${ME} is an early relative of reptiles, and more than twenty fossils of it were found near Garnett in Kansas.</p>${GUESS.replace('Our guess', 'Our guess: that it ran out over the mud at low tide to catch insects')}<p>${T.about}</p>`, T.button); $('again').onclick = () => { this.closeCard(); this.launch(); }; $('stayon').textContent = 'Stay by the tide'; $('stayon').hidden = false; $('stayon').onclick = () => this.closeCard();
+    this.card('Fully grown', `<p>You are 60 cm long, and about half of that is tail. ${ME} is an early relative of reptiles, and more than twenty fossils of it were found near Garnett in Kansas.</p>${GUESS.replace('Our guess', 'Our guess: that it ran out over the mud at low tide to catch insects')}<p>${T.about}</p>`, T.button); $('again').onclick = () => { this.closeCard(); this.launch(); }; $('stayon').textContent = 'Stay by the tide'; $('stayon').hidden = false; $('stayon').onclick = () => this.closeCard();
   }
 
   private draw(dt: number, hold: boolean): void {
