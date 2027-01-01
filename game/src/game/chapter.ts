@@ -63,6 +63,7 @@ export abstract class Chapter<C extends Company = Community> {
   constructor(protected sea: Sea<C>) {}
   /** The nearest thing it could eat now, to point a beginner to it, or null if food lies everywhere or nowhere. */
   forage(): Spot | null { return null; }
+  /** What the bar for a sprint shows just now, if it shows something else. */ get strain(): string { return ''; }
   /** What the arrow of a beginner points to. */ goal: string = 'Food';
   /** Whether this is no time to look for food, such as a night in hiding. */ get resting(): boolean { return false; }
   /** An animal of the sandbox: nothing about it is saved, and it neither grows nor ends. */ readonly free: boolean = false;

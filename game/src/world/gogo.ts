@@ -7,7 +7,7 @@ import { cover, nearest, Prowler, type Bay, type Event, type Target } from '../g
 import type { Company } from '../game/chapter.ts';
 import { mode } from '../game/mode.ts';
 import type { Diet } from '../game/needs.ts';
-import { bed, Clouds, Crack, KIMBER, layOut, ledge, Lurker, MCNAMARA, jets, Shells, SHELLS, START, Tide, WALL, type Builder, type Told, type Wall } from '../game/tide.ts';
+import { bed, Clouds, Crack, EAST, KIMBER, layOut, ledge, Lurker, MCNAMARA, jets, Shells, SHELLS, START, Tide, WALL, type Builder, type Told, type Wall } from '../game/tide.ts';
 import type { Body, Place } from './apart.ts';
 import { away, wanderer } from './bodies.ts';
 import type { Local } from './community.ts';
@@ -60,7 +60,7 @@ const BULKS: Record<string, Bulk> = { moythomasia: scaled, compagopiscis: plated
 const MENU = ['moythomasia', 'montecaris', 'ngamugawi', 'incisoscutum'];
 
 /** The big ones that swim along the wall. Kimberleyichthys breaks into armour, so it takes other armoured fish. */
-const BIG = [{ id: 'mcnamaraspis', how: MCNAMARA, size: 1, menu: MENU }, { id: 'mcnamaraspis', how: MCNAMARA, size: 0.88, menu: MENU }, { id: 'kimberleyichthys', how: KIMBER, size: 1, menu: ['incisoscutum', 'compagopiscis', 'bothriolepis'] }];
+const BIG = [{ id: 'mcnamaraspis', how: MCNAMARA, size: 1, menu: MENU }, { id: 'mcnamaraspis', how: MCNAMARA, size: 0.88, menu: MENU }, { id: 'kimberleyichthys', how: KIMBER, size: 1, menu: ['incisoscutum', 'compagopiscis', 'bothriolepis'] }, { id: 'eastmanosteus', how: EAST, size: 1, menu: ['compagopiscis', 'incisoscutum', 'gogonasus', 'montecaris'] }];
 
 /** The player, as the hunters of the wall know it. */
 export interface Quarry extends Target { /** Which of the big ones hunt it at its size. */ foes: string[]; open: boolean; /** How well it is heard: 1 as usual, more while it cracks a shell. */ loud: number }
@@ -87,7 +87,7 @@ export class WallCompany implements Company {
   /** How far inside a thicket a point is, or 0. */
   covered(p: P, length = 0): number { return length > 24 ? cover(this.open, p, this.floor(p.x, p.z)) : cover(this.wall.bay, p, this.floor(p.x, p.z)); }
   skin: Builders['skin'] = (c) => c.r; /** The thickets that a grown fish fits into. */ readonly open: Bay;
-  *all(): Generator<Local> { yield* this.small.locals(); for (const h of this.hunters) yield h.local; for (const l of this.lurkers) { const m = l.mouth; yield { id: 'onychodus', ...m, length: l.length }; } for (const s of this.shells.list) if (s.state !== 'gone') yield { id: s.kind === 'great' ? 'goniatite' : s.kind, x: s.x, y: s.y, z: s.z, length: SHELLS[s.kind].size }; for (const c of this.clouds.list) yield { id: 'ostracod', x: c.x, y: c.y, z: c.z, length: 6 }; }
+  *all(): Generator<Local> { yield* this.small.locals(); for (const h of this.hunters) yield h.local; for (const l of this.lurkers) { if (l.idle) continue; const m = l.mouth; yield { id: 'onychodus', ...m, length: l.length }; } for (const s of this.shells.list) if (s.state !== 'gone') yield { id: s.kind === 'great' ? 'goniatite' : s.kind, x: s.x, y: s.y, z: s.z, length: SHELLS[s.kind].size }; for (const c of this.clouds.list) yield { id: 'ostracod', x: c.x, y: c.y, z: c.z, length: 6 }; }
   stinging() { return null; }
   *outlines(): Generator<Body> {
     for (const t of this.small.list) if (!away(t)) yield wanderer(t, BULKS[t.id], { floor: FOLK[t.kind].style === 'walk' });
@@ -130,8 +130,8 @@ export class WallCompany implements Company {
 
   private lurk(dt: number): void {
     const me = this.quarry; this.lurkers.forEach((l, n) => {
-      const small = l.size < 1, art = small ? this.nooks : this.holes, i = small ? n - this.wall.dens.length : n; if (Math.abs(l.den.x - this.me.x) > 420) { art.set(i, l.den, 0, 0, 0, 0, 0); return; }
-      const other = this.small.list.find((t) => t.gone <= 0 && !t.held && t.length < 32 * l.size && l.within(t, 0.95)) ?? null, told = l.update(dt, me?.open && (small ? me.length < 12 : me.cover < 3) ? me : null, other), m = l.mouth; if (told === 'gape') this.news.push({ what: 'gape', at: l.den }); if (told === 'bite') this.news.push({ what: 'bite', at: l.den }); if (told === 'miss') this.news.push({ what: 'dodge', at: l.den }); if (told === 'caught' && other) { this.small.take(other); this.spill(m, 7, 0.6); this.news.push({ what: 'caught', at: l.den }); }
+      const small = l.size < 1, art = small ? this.nooks : this.holes, i = small ? n - this.wall.dens.length : n; if (l.idle || Math.abs(l.den.x - this.me.x) > 420) { art.set(i, l.den, 0, 0, 0, 0, 0); return; }
+      const other = this.small.list.find((t) => t.gone <= 0 && !t.held && t.length < 32 * l.size && l.within(t, 0.95)) ?? null, told = l.update(dt, me?.open && (small ? me.length < 12 : me.cover < 3 && me.length < 40) ? me : null, other), m = l.mouth; if (told === 'gape') this.news.push({ what: 'gape', at: l.den }); if (told === 'bite') this.news.push({ what: 'bite', at: l.den }); if (told === 'miss') this.news.push({ what: 'dodge', at: l.den }); if (told === 'caught' && other) { this.small.take(other); this.spill(m, 7, 0.6); this.news.push({ what: 'caught', at: l.den }); }
       // Its mouth is at the front of a body that reaches back into the rock.
       const L = l.length, c = Math.cos(l.pitch); art.set(i, { x: m.x - Math.sin(l.aim) * L * 0.46 * c, y: m.y - Math.sin(l.pitch) * L * 0.46, z: m.z - Math.cos(l.aim) * L * 0.46 * c }, L, l.aim, l.pitch, this.clock * (l.mood === 'strike' ? 16 : 1.6) + i, l.mood === 'strike' ? 1.1 : 0.12, l.jaw);
     });
@@ -220,6 +220,8 @@ export function buildWall(terrain: Terrain, density: number, size: number): { gr
   // The lip of each hole stops the player; its throat is the hunter's own.
   for (const d of wall.dens) { const lumps: number[] = []; for (let k = 0; k < 8; k++) { const a = k * 0.785, c = Math.cos(d.yaw), s = Math.sin(d.yaw), R = 15; lumps.push(d.x + Math.sin(a) * R * c, d.y + 6 + Math.cos(a) * R * 0.8, d.z - Math.sin(a) * R * s, 6.5); } solids.add(d.x, d.z, lumps); }
   const lipSkin = reefSkin(size), lips = [0, 1, 2].map((i) => { const own = wall.dens.filter((_, n) => n % 3 === i), m = new THREE.InstancedMesh(hole(i + 2), lipSkin, own.length); own.forEach((d, n) => m.setMatrixAt(n, new THREE.Matrix4().compose(new THREE.Vector3(d.x, d.y + 7, d.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.4, d.yaw, 0, 'YXZ')), new THREE.Vector3(1, 1, 1)))); m.receiveShadow = m.castShadow = true; m.frustumCulled = false; return m; }); group.add(...lips);
+  // The same, small, where a young one fits.
+  const nests = [...wall.nooks, ...wall.cracks], small = new THREE.InstancedMesh(hole(7), lipSkin, nests.length); nests.forEach((d, n) => small.setMatrixAt(n, new THREE.Matrix4().compose(new THREE.Vector3(d.x, d.y + 2.6, d.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.3, d.yaw, 0, 'YXZ')), new THREE.Vector3(0.32, 0.32, 0.32)))); small.receiveShadow = true; small.frustumCulled = false; group.add(small);
   // Rubble: broken stems and shells, thickest on the ledges below the rim.
   const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, side: THREE.DoubleSide }); skin.colorNode = vec4((attribute('tint', 'vec4') as any).xyz, 1);
   const up = new THREE.Vector3(0, 1, 0), strew = (count: number, size: () => number, tilt: number, sink: number): Spot[] => Array.from({ length: count }, () => { const x = (rand() - 0.5) * WALL * 1.8, y = lerp(-385, 5, rand() ** 0.8), s = size(), z = ledge(x, y) + (rand() - 0.5) * 30, e = s * 0.6, dx = (bed(x + e, z) - bed(x - e, z)) / (2 * e), dz = (bed(x, z + e) - bed(x, z - e)) / (2 * e); return { x, z, size: s, yaw: rand() * 6.283, tilt: (rand() - 0.5) * tilt, sink: s * (sink + 0.08 * Math.hypot(dx, dz)), lean: new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(-dx * 0.9, 1, -dz * 0.9).normalize()) }; });
