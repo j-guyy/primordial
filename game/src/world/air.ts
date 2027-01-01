@@ -14,7 +14,7 @@ export interface Sky {
   /** Share of the light that is lost over one unit of plain air. */ haze: number;
   /** Mist or steam that lies on the ground: how thick it is there, over how many units it thins out upwards, and its colour. */ mist?: { thick: number; high: number; color: RGB };
   /** What the light goes through below the tide: how fast each colour is lost per unit, and the colour of the water itself. */ water?: { fade: RGB; color: RGB };
-  /** Half the side of the square round the player in which things cast shadows, for a `scale` of 1, and how tall the tallest thing is that does. */ shade: number; tall: number; /** How far one can see at least, in the units of the level: hills and woods on the horizon need more than a sea does. */ far?: number;
+  /** Half the side of the square round the player in which things cast shadows, for a `scale` of 1, and how tall the tallest thing is that does. */ shade: number; tall: number; /** How far one can see at least, in the units of the level: hills and woods on the horizon need more than a sea does. */ far?: number; /** Sun through leaves far overhead: how wide the patches of light on the ground are. */ dapple?: number;
 }
 export interface OpenAir extends Climate { air: Sky }
 export const isOpen = (c: Climate): c is OpenAir => 'air' in c;
@@ -42,7 +42,7 @@ const clouds = (way: any): any => {
  */
 export class Air {
   readonly sun: THREE.DirectionalLight; readonly lamp = new THREE.SpotLight(0xffe8cc, 0, 0, 0.62, 0.85, 1.1); lampOn = false; readonly sky: Sky;
-  private readonly heavenly: THREE.HemisphereLight; private climate: OpenAir; private mist = uniform(0); private high = uniform(1); private haze = uniform(0); private level = 0; private scene: THREE.Scene; private dir = new THREE.Vector3(); private thick: number;
+  private readonly heavenly: THREE.HemisphereLight; private climate: OpenAir; private mist = uniform(0); private high = uniform(1); private haze = uniform(0); private level = 0; private scene: THREE.Scene; private dir = new THREE.Vector3(); private thick: number; /** The sun's light before leaves take their share of it, where there are any. */ private beam = uniform(new THREE.Vector3());
   constructor(scene: THREE.Scene, renderer: THREE.WebGPURenderer, shadowSize: number, climate: OpenAir, texSize = 512) {
     const S = this.sky = climate.air; this.scene = scene; this.climate = climate; zenith.value.set(...S.zenith); horizon.value.set(...S.horizon); low.value.set(...S.low); glow.value = S.glow; cover.value = S.cloud; dark.value = dusk.value = night.value = 0; const c0 = new THREE.Color(climate.sun); tint.value.set(c0.r, c0.g, c0.b);
     this.haze.value = S.haze; this.thick = this.mist.value = S.mist?.thick ?? 0; this.high.value = S.mist?.high ?? 1; steamy.value.set(...(S.mist?.color ?? S.horizon)); veilOfCloud = maskTexture(texSize); this.aim(S.sun);
@@ -57,7 +57,7 @@ export class Air {
     const breath = mix(veil, mistLight, steam.div(steam.add(plain).max(1e-5))), throughAir = (c: any) => c.mul(left).add(breath.mul(left.oneMinus())), seen = (output as any).rgb; let out: any = throughAir(seen);
     if (water) { const kept = exp((vec3 as any)(...water.fade).mul(TIDE.murk).mul(dist.mul(wet as any)).negate()) as any, body = glowOf(way).mul((vec3 as any)(...water.color)).mul(mix(vec3(1), vec3(1.25, 0.82, 0.62), TIDE.brown)).mul(mix(float(1), float(0.4), dark)).mul(night.mul(0.95).oneMinus()), throughWater = (c: any) => c.mul(kept).add(body.mul(kept.oneMinus())); const rim = smoothstep(0.42, 0.72, way.y); /* From below, the surface is a window only straight up. Towards the sides it shows the water again. */ out = inside(a).select(b.greaterThan(tideY).select(mix(body, throughWater(throughAir(seen)), rim), throughWater(seen)), throughAir(throughWater(seen))); }
     scene.fogNode = vec4(out, (output as any).a); scene.environment = skylight(renderer, climate); scene.environmentIntensity = climate.fill;
-    const { sun, lamp } = this; sun.castShadow = true; sun.shadow.mapSize.setScalar(shadowSize); sun.shadow.radius = 3; (sun.shadow as any).filterNode = softEdge; sun.shadow.normalBias = 0.04; sun.shadow.bias = -0.0004; lamp.castShadow = false; scene.add(this.heavenly, sun, sun.target, lamp, lamp.target);
+    const { sun, lamp } = this; sun.castShadow = true; sun.shadow.mapSize.setScalar(shadowSize); sun.shadow.radius = 3; (sun.shadow as any).filterNode = softEdge; sun.shadow.normalBias = 0.04; sun.shadow.bias = -0.0004; lamp.castShadow = false; if (S.dapple) { const D = S.dapple, p = positionWorld as any, q = p.xz.sub((toSun as any).xz.div(toSun.y).mul(p.y)), t = time.mul(0.016), read = (k: number, o: any) => (texture(maskTexture(texSize), q.div(D * k).add(o)) as any).r, leaves = read(3.1, vec2(0.13, t.mul(0.3))).mul(0.5).add(read(1.03, vec2(t, 0.4)).mul(0.34)).add(read(0.37, vec2(0.7, t.mul(-1.6))).mul(0.2)); (sun as any).colorNode = this.beam.mul(smoothstep(0.43, 0.6, leaves).mul(0.9).add(0.1)); } scene.add(this.heavenly, sun, sun.target, lamp, lamp.target);
   }
   /** Moves the sun. */
   aim(way: RGB): void { this.dir.set(...way).normalize(); toSun.value.copy(this.dir); }
@@ -70,7 +70,7 @@ export class Air {
     this.fit(scale); const C = this.climate, S = this.sky, light = (1 - dark.value * 0.86) * (1 - night.value * 0.93), r = S.shade * Math.max(0.5, scale), deep = r * 2 + S.tall * 1.6;
     // The square of shadows moves in steps of whole points, or edges would crawl as the player walks.
     const grid = (2 * r) / this.sun.shadow.mapSize.x, snap = (v: number) => Math.round(v / grid / 8) * grid * 8; this.sun.target.position.set(snap(focus.x), snap(focus.y), snap(focus.z)); this.sun.position.copy(this.sun.target.position).addScaledVector(this.dir, deep);
-    this.sun.intensity = C.sunlight * light; this.sun.color.set(C.sun).lerp(LOW, dusk.value * 0.7).lerp(MOON, night.value); const below = this.sky.water && camera.position.y < TIDE.level.value ? 3.4 : 1; /* mud in the water throws light back from all sides */ this.heavenly.intensity = below * C.skylight * (1 - dark.value * 0.45) * (1 - night.value * 0.86); this.scene.environmentIntensity = (below > 1 ? 1.9 : 1) * C.fill * (1 - dark.value * 0.5) * (1 - night.value * 0.9);
+    this.sun.intensity = C.sunlight * light; this.sun.color.set(C.sun).lerp(LOW, dusk.value * 0.7).lerp(MOON, night.value); this.beam.value.set(this.sun.color.r, this.sun.color.g, this.sun.color.b).multiplyScalar(this.sun.intensity); const below = this.sky.water && camera.position.y < TIDE.level.value ? 3.4 : 1; /* mud in the water throws light back from all sides */ this.heavenly.intensity = below * C.skylight * (1 - dark.value * 0.45) * (1 - night.value * 0.86); this.scene.environmentIntensity = (below > 1 ? 1.9 : 1) * C.fill * (1 - dark.value * 0.5) * (1 - night.value * 0.9);
     this.level = damp(this.level, this.lampOn ? 1 : 0, 4, dt); this.lamp.intensity = this.level * 6 * C.lamp * Math.pow(8 * scale, 1.1); this.lamp.position.copy(camera.position); this.lamp.target.position.copy(focus);
   }
 }

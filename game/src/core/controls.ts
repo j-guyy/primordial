@@ -64,6 +64,7 @@ export class Controls {
   /** Whether a tap on the button for hurrying keeps it on. */
   sticky = false; private keep = false; private lit: HTMLElement | null = null;
   /** How far below its animal the camera may go, to look up at what swims above: less than 0. */ under = -0.04;
+  /** Leaves grow as high as the lens, so they are always thinned out between it and the animal. */ bushy = false;
   /** How high the rocks stand, where there are any that the lens has to rise over. */ over: ((x: number, z: number) => number) | null = null;
   /** Steps back, so many times as far, to show something far larger than the animal. */ back = 1;
   /** How far the animal may run ahead of the picture, in units of `scale`, for one that leaps many times its own length. */ leash = Infinity;
@@ -128,6 +129,6 @@ export class Controls {
     // What only passes by is thinned out; what stays makes the lens come closer.
     const want = open < 1 && this.shut > 0.35 ? open : 1; this.slid = damp(this.slid, want, want < this.slid ? 7 : 1.6, dt); let t = Math.min(1, this.slid);
     for (let i = 0; i < 24 && t > least && hit(t, 0.7 * k); i++) t = Math.max(least, t - 0.04); this.slid = Math.min(this.slid, t + 0.12);
-    at.copy(look).addScaledVector(way, t); at.y = Math.max(at.y, (this.over ? this.over(at.x, at.z) : ground.height(at.x, at.z)) + 0.6 * k); veil.part.value = damp(veil.part.value as number, across ? 1 : 0, across ? 14 : 5, dt); veil.at.value.copy(look); veil.wide.value = 3.1 * k;
+    at.copy(look).addScaledVector(way, t); at.y = Math.max(at.y, (this.over ? this.over(at.x, at.z) : ground.height(at.x, at.z)) + 0.6 * k); veil.part.value = damp(veil.part.value as number, across || this.bushy ? 1 : 0, across ? 14 : 5, dt); veil.at.value.copy(look); veil.wide.value = 3.1 * k;
   }
 }

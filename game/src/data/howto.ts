@@ -265,6 +265,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Fill yourself from the great swarm', eat: 'Swim along with the swarm, and shoot with {act} while they swim straight. When they twitch, they are about to swerve: wait.', again: 'They swim faster and faster. Keep up with {dash}, and save your shots: every miss tires your mouthpart.', danger: 'The milky water that rises from below. It holds no oxygen.' },
     ],
   },
+  hylonomus: {
+    hide: 'Run with {dash} through a narrow doorway or under a fallen trunk. Nothing that hunts you fits in there. Ferns hide you too while you keep still.', bars: { Breath: 'You cannot breathe well while you run, so it falls. Walk or stand still, and it comes back. It is not your food.' }, grown: 'You do not need to grow any more. This is the first piece of this place, so the end of this life is still to come.',
+    sizes: [
+      { goal: 'Creep up on insects in the dead leaves', eat: 'Hold {dig} to creep up on an insect. When a golden ring lies round it, press {swim} to pounce.', again: 'They feel anyone who walks or runs, and leap away. Creep the last stretch with {dig}, and pounce only when the ring is gold.', danger: 'Scorpions, which feel your steps. Walk away from them, or hold {dig} and do not move.' },
+      { goal: 'Bite millipedes by the head', eat: 'Get in front of a millipede and press {swim} when a golden ring lies round its head. It takes two bites.', again: 'The pale ring shows where its head is. Bite it in the side and it sprays you. Leave one that has rolled up, and look for another.', danger: '<i>Dendrerpeton</i>. Run for a narrow doorway or a gap under a fallen trunk with {dash}.' },
+      { goal: 'Wait for winged insects at their stems', eat: 'Winged insects fly off as you come near, and sit down again on a broken stem. Keep still close to one, and press {swim} when a golden ring lies round it.', again: 'Follow the arrow to where one is about to land. Stop there, let go of {go}, and wait. Or creep up to it with {dig}.', danger: '<i>Dendrerpeton</i>, also inside hollows with a wide doorway. Broad footprints lead into those.' },
+    ],
+  },
   falcatus: {
     hide: 'Slip under drifting weed or in between the sponges, and hold still. If a hunter rushes at you, dash aside with {dash}.', bars: { Breath: 'The breath you hold in the milky water. Swim up, out of the top of it, and it comes back. It is not your food.', 'Her hold': 'How firmly she holds on to your spine. Dashing and sharp turns shake her loose. Swim gently, and she takes hold again.' }, grown: LAST,
     sizes: [
