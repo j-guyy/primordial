@@ -71,3 +71,6 @@ export class Mat {
   /** What lying down here would give: the share of the ground under it that nobody has fed on, and how much food that is, 0 to 1. */
   taste(q: Lie): { fresh: number; food: number } { let n = 0, fresh = 0, food = 0; for (const s of [-0.88, -0.55, -0.18, 0.18, 0.55, 0.88]) for (const v of [-0.8, 0, 0.8]) { const p = spot(q, s, v), m = matAt(p.x, p.z); n++; if (this.used(p.x, p.z)) continue; if (m > 0.2) fresh++; food += m; } return { fresh: fresh / n, food: food / n }; }
 }
+
+/** What the eye sees of the mat: as thick as `matAt` says, and a lush ring round every dense thicket, where storms do not reach it. */
+export function coverAt(x: number, z: number): number { let m = matAt(x, z); for (const t of near(THICK, x, z)) { const d = Math.hypot(t.x - x, t.z - z) + (noise2(x / 3.1 + 80, z / 3.1 + 80, 6) - 0.5) * 4; m = Math.max(m, 0.95 * smooth(t.r + 6, t.r + 2, d) * smooth(t.r - 15, t.r - 10, d)); } return m; }

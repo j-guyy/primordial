@@ -1,5 +1,5 @@
 import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
-import { BIG, feetBy, Mat, PADS, slim, SMALL, spot, thicketsBy, under, type Flat, type Lie } from './mat.ts';
+import { BIG, feetBy, Mat, PADS, slim, SMALL, spot, THICKETS, thicketsBy, under, type Flat, type Lie } from './mat.ts';
 import { mode } from './mode.ts';
 
 /**
@@ -23,7 +23,7 @@ export abstract class Commons {
   /** Whether the others have to go round the player. */ protected get solid(): boolean { return true; }
   protected abstract readonly season: Season;
   /** Prints that were there before the player came: whoever lived here had fed here for a long time. */
-  private older(): void { const r = rng(91); for (let i = 0; i < 46; i++) { const big = i % 4 === 0, L = big ? 16 + r() * 22 : 4 + r() * 8, p = (big ? BIG : SMALL)[Math.floor(r() * (big ? BIG : SMALL).length)]; if (seg(p, { x: 20, z: 30 }) < 5) continue; const a = r() * 6.28; let q: Lie = { x: p.x + Math.sin(a) * p.r * 0.6 * r(), z: p.z + Math.cos(a) * p.r * 0.6 * r(), yaw: r() * 6.28, length: L, bend: 0 }; for (let k = 0; k < 3; k++) { if (this.mat.taste(q).fresh < 0.75) break; this.mat.lay({ ...q, mine: false, deep: 1, t: -99, row: 1 }); q = { ...q, x: q.x + Math.sin(q.yaw) * L * 1.04, z: q.z + Math.cos(q.yaw) * L * 1.04, yaw: q.yaw + (r() - 0.5) * 0.3 }; } } }
+  private older(): void { const r = rng(91); for (let i = 0; i < 46; i++) { const big = i % 4 === 0, L = big ? 16 + r() * 22 : 4 + r() * 8, p = (big ? BIG : SMALL)[Math.floor(r() * (big ? BIG : SMALL).length)]; if (seg(p, { x: 20, z: 30 }) < 5) continue; const a = r() * 6.28; let q: Lie = { x: p.x + Math.sin(a) * p.r * 0.6 * r(), z: p.z + Math.cos(a) * p.r * 0.6 * r(), yaw: r() * 6.28, length: L, bend: 0 }; for (let k = 0; k < 3; k++) { if (this.mat.taste(q).fresh < 0.75) break; this.mat.lay({ ...q, mine: false, deep: 1, t: -99, row: 1 }); q = { ...q, x: q.x + Math.sin(q.yaw) * L * 1.04, z: q.z + Math.cos(q.yaw) * L * 1.04, yaw: q.yaw + (r() - 0.5) * 0.3 }; } } for (let i = 0; i < 34; i++) { const t = THICKETS[Math.floor(r() * THICKETS.length)], a = r() * 6.28, d = t.r + 9 + r() * 12, L = 12 + r() * 12; this.mat.lay({ x: t.x + Math.sin(a) * d, z: t.z + Math.cos(a) * d, yaw: a + (r() - 0.5) * 1.5, length: L, bend: 0, fan: 0.45 + r() * 0.5, mine: false, deep: 1, t: -99, row: 1 }); } }
 
   /** Whether the tubes of a dense thicket keep the water off it: inside one, or close behind it. Only a small body finds room there. */
   lee(q: Flat = this.me, L: number = this.L): boolean { if (L > 14) return false; const S = Math.sin(this.sky.way), C = Math.cos(this.sky.way); return thicketsBy(q.x, q.z).some((t) => { const dx = q.x - t.x, dz = q.z - t.z, along = dx * S + dz * C, off = Math.abs(dx * C - dz * S); return Math.hypot(dx, dz) < t.r || (along > 0 && along < t.r * 2 && off < t.r * 0.8); }); }
