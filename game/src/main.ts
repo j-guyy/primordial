@@ -164,7 +164,7 @@ async function main(): Promise<void> {
   await progress(period.growing, 0.45); const growth = period.grow(terrain, silt, preset, quality), community = growth.company; scene.add(growth.group, community.root);
   await progress('Building the animals', 0.65);
   const water = isOpen(period.climate) ? (new Air(scene, renderer, preset.shadow, period.climate, preset.texture / 2) as unknown as Water) : new Water(scene, renderer, preset.shadow, period.climate, preset.texture / 2); // on land, the sky does what the water does elsewhere
-  const view = new View(renderer, scene, camera, quality, period.id === 'cleveland' || period.id === 'commentry'); if (period.id === 'greenland' || period.id === 'southchina' || period.id === 'texas' || period.id === 'madagascar' || period.id === 'karoo' || period.id === 'garnett') view.keen.value = 30; /* a wide plain in the open air is sharp farther out */
+  const view = new View(renderer, scene, camera, quality, period.id === 'cleveland' || period.id === 'commentry'); if (period.id === 'greenland' || period.id === 'southchina' || period.id === 'texas' || period.id === 'madagascar' || period.id === 'karoo' || period.id === 'garnett' || period.id === 'ischigualasto') view.keen.value = 30; /* a wide plain in the open air is sharp farther out */
 
   resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = (w < h ? 50 : 36) * (play?.sweep ?? 1); camera.updateProjectionMatrix(); };
   let play!: Chapter<any>; resize();
@@ -269,7 +269,7 @@ async function main(): Promise<void> {
   if (journal.met > 0 && !trial) $('fresh').hidden = false;
   let sure = false; const wipe = $('fresh'); wipe.onblur = () => { sure = false; wipe.classList.remove('sure'); wipe.textContent = 'Erase progress'; }; wipe.onclick = () => { if (!sure) { sure = true; wipe.classList.add('sure'); wipe.textContent = `${phone ? 'Tap' : 'Click'} again to erase every life`; return; } try { localStorage.removeItem(SAVE); localStorage.removeItem(BEGUN); Progress.forget(localStorage); } catch { /* nothing was stored */ } location.reload(); };
 
-  { const home = ({ zapla: 'mud', joggins: 'forest', cairo: 'forest', garnett: 'shore', commentry: 'lake', rhynie: 'hot springs', greenland: 'lake', texas: 'pool', madagascar: 'lake', karoo: 'valley' } as Record<string, string>)[period.place]; if (home) for (const b of ['resume', 'closebook']) $(b).textContent = `Back to the ${home}`; }
+  { const home = ({ zapla: 'mud', joggins: 'forest', cairo: 'forest', garnett: 'shore', commentry: 'lake', rhynie: 'hot springs', greenland: 'lake', texas: 'pool', madagascar: 'lake', karoo: 'valley', ischigualasto: 'plain' } as Record<string, string>)[period.place]; if (home) for (const b of ['resume', 'closebook']) $(b).textContent = `Back to the ${home}`; }
   $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
   // Coming back to the page finds the sea as it was left, and closing it loses nothing.
   document.addEventListener('visibilitychange', () => { if (document.hidden && controls.enabled) { store(); if (!manual) pause(true); } });
