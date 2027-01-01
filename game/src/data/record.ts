@@ -19,6 +19,7 @@ import { KAROO_ANIMALS } from './karoo.ts';
 import { RIFT_ANIMALS } from './madagascar.ts';
 import { FOREST_ANIMALS } from './joggins.ts';
 import { TIDE_ANIMALS } from './garnett.ts';
+import { CAIRO_ANIMALS } from './cairo.ts';
 import { RHYNIE_ANIMALS } from './rhynie.ts';
 import { MORE_RHYNIE } from './rhynie-more.ts';
 
@@ -36,6 +37,7 @@ export const SHELVES: Shelf[] = [
   { place: 'qujing', creatures: QUJING, players: ['entelognathus', 'dunyu', 'megamastax'], free: [] },
   { place: 'bertie', creatures: BERTIE, players: ['eurypterus', 'acutiramus', 'proscorpius'], free: [] },
   { place: 'rhynie', creatures: [...RHYNIE_ANIMALS, ...MORE_RHYNIE], players: ['palaeocharinus', 'rhyniella', 'crussolum'], free: [] },
+  { place: 'cairo', creatures: CAIRO_ANIMALS, players: ['groenlandaspis'], free: [] },
   { place: 'gogo', creatures: GOGO_ANIMALS, players: ['austroptyctodus', 'onychodus', 'eastmanosteus'], free: [] },
   { place: 'cleveland', creatures: SHALE_ANIMALS, players: ['dunkleosteus', 'cladoselache'], free: [] },
   { place: 'greenland', creatures: PLAIN_ANIMALS, players: ['ichthyostega', 'acanthostega', 'eusthenodon'], free: [] },

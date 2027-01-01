@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, positionWorld, texture, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraViewMatrix, normalWorldGeometry, positionGeometry, positionWorld, smoothstep, texture, vec2, vec3, vec4 } from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, damp, lerp, rng } from '../core/noise.ts';
 import { parts } from '../core/veil.ts';
@@ -17,6 +17,7 @@ import { beds, rooted, shaped, type Garden } from './garden.ts';
 import { mussel } from './greenland-wild.ts';
 import { fell } from './joggins.ts';
 import { mudTexture } from './textures.ts';
+import { softNoise } from '../ui/globe.ts';
 
 /** What one sees in the pool and the river, and the leaves that show the way out of the wood. Where everything is and moves comes from the rules. */
 const TAU = Math.PI * 2, mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -34,6 +35,12 @@ function branch(k: Kit, seed: number, long: number): Kit {
     }
   } return k;
 }
+/** Old stem without its skin: strands that run along the branch, dark furrows between them, and pale patches where the outside has come off. */
+function ridged(m: THREE.MeshStandardNodeMaterial): void {
+  const p = positionGeometry as any, side = p.x.mul(1.2).add(p.y.mul(2.1)), a = texture(softNoise(), vec2(side.mul(11), p.z.mul(0.5))) as any, b = texture(softNoise(), vec2(side.mul(26).add(0.4), p.z.mul(1.6))) as any, c = texture(softNoise(), vec2(p.x.add(p.y), p.z).mul(1.3)) as any;
+  const strand = a.r.mul(0.6).add(b.r.mul(0.4)), dark = smoothstep(0.38, 0.58, strand), bare = smoothstep(0.52, 0.66, c.g.mul(0.7).add(b.g.mul(0.3))), was = (m.colorNode as any).xyz; m.colorNode = vec4(was.mul(dark.mul(0.7).add(0.62)).mul(bare.mul(vec3(0.75, 0.62, 0.42)).add(0.8)), 1); m.emissiveNode = (m.emissiveNode as any).mul(dark); m.roughness = 0.62;
+  m.normalNode = cameraViewMatrix.mul(vec4((normalWorldGeometry as any).add((vec3 as any)(a.b.sub(0.5).mul(1.1).add(b.b.sub(0.5).mul(0.9)), b.a.sub(0.5).mul(0.5), a.a.sub(0.5).mul(0.7))).normalize(), 0)).xyz.normalize();
+}
 const grow = (g: THREE.BufferGeometry): THREE.BufferGeometry => { g.setAttribute('grow', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1.0006), 1)); return g; };
 
 /** A lobe-finned fish on the hunt. */
@@ -47,7 +54,7 @@ export class CairoWaters {
   readonly root = new THREE.Group(); private roofs: THREE.InstancedMesh[] = []; private lobes: LobeFin[]; private kin: Flock; private flecks: THREE.InstancedMesh; private bits: { x: number; z: number; high: number; size: number; spin: number; at: number }[]; private leaves: THREE.InstancedMesh; private beat = 0; private M = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ'); private at = new THREE.Vector3(); private s = new THREE.Vector3(); private still: THREE.Group; private up = BRANCHES.map(() => 0);
   constructor(private ground: (x: number, z: number) => number, litter: THREE.BufferGeometry, low: boolean, lying: THREE.Material, timber: THREE.Material) {
     const hide = new FishHide('eusthenodon', low ? 0.4 : 0.9); this.lobes = [0, 1].map(() => new LobeFin(hide)); for (const l of this.lobes) this.root.add(l.herd.mesh); this.kin = cairoFlock('groenlandaspis', 18, low ? 0.5 : 1.1); this.root.add(this.kin.mesh);
-    const skin = rooted([0.13, 0.085, 0.05], 0, 24); parts(skin); const kinds = low ? 2 : 4; for (let n = 0; n < kinds; n++) { const own = BRANCHES.filter((_, i) => i % kinds === n), o = new THREE.InstancedMesh(grow(shaped(branch(new Kit(low ? 0.4 : 1), n + 1, 58))), skin, own.length); o.frustumCulled = false; o.castShadow = o.receiveShadow = true; this.roofs.push(o); this.root.add(o); }
+    const skin = rooted([0.13, 0.085, 0.05], 0, 24); ridged(skin); parts(skin); const kinds = low ? 2 : 4; for (let n = 0; n < kinds; n++) { const own = BRANCHES.filter((_, i) => i % kinds === n), o = new THREE.InstancedMesh(grow(shaped(branch(new Kit(low ? 0.4 : 1), n + 1, 58))), skin, own.length); o.frustumCulled = false; o.castShadow = o.receiveShadow = true; this.roofs.push(o); this.root.add(o); }
     // Leaves and crumbs that the current carries, all through the water, so that one sees how fast it runs.
     const r = rng(6110), n = low ? 50 : 130, loose = new THREE.MeshStandardNodeMaterial({ roughness: 0.7, side: THREE.DoubleSide }); loose.colorNode = vec4((attribute('tint', 'vec4') as any).xyz.mul(1.5).add(vec3(0.02, 0.022, 0.004)), 1); loose.emissiveNode = (attribute('tint', 'vec4') as any).xyz.mul(0.12); this.flecks = new THREE.InstancedMesh(litter, loose, n); this.flecks.frustumCulled = false; this.bits = Array.from({ length: n }, () => ({ x: (r() - 0.5) * 500, z: (r() - 0.5) * 760, high: r() < 0.25 ? 1 : r() ** 1.3, size: 1.6 + 4.2 * r() ** 2, spin: (r() - 0.5) * 2.4, at: 0 })); const sunlit = loose.clone(); sunlit.colorNode = vec4((attribute('tint', 'vec4') as any).xyz.mul(1.9).add(vec3(0.07, 0.065, 0.01)), 1); sunlit.emissiveNode = (attribute('tint', 'vec4') as any).xyz.mul(0.5).add(vec3(0.03, 0.026, 0.004)); this.leaves = new THREE.InstancedMesh(litter, sunlit, 84); this.leaves.frustumCulled = false; this.root.add(this.flecks, this.leaves);
     // Sunken logs in the river, and the jam that closes it.

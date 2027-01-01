@@ -61,7 +61,7 @@ export interface Place {
   lat: number; lon: number;
   /** Depth in metres that the water near the spot is coloured by, where the level knows better than the coarse map; 0 to follow the map, and below 0 for land that high. */
   depth: number;
-  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, over a red plain with a dry river, and through dust, over a swamp forest, and through its mist, over a lake between steep walls, over mud by the sea, or over a valley that is drying out, and through dust. */ ground?: boolean | 'red' | 'wood' | 'lake' | 'shore' | 'dust';
+  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, over a red plain with a dry river, and through dust, over a swamp forest, and through its mist, over a forest that a river has flooded, over a lake between steep walls, over mud by the sea, or over a valley that is drying out, and through dust. */ ground?: boolean | 'red' | 'wood' | 'flood' | 'lake' | 'shore' | 'dust';
   /** Which side the camera swings in from, in radians: 0 is from the south, positive from the east. */
   side: number;
   /** Colours just under the surface, above and below, for the moment of going in. On dry land, those of steam over warm ground. */
@@ -170,6 +170,16 @@ export const PLACES: Record<string, Place> = {
       [4.2, 'The glowing line is the coast of today’s Britain. Two old lands had collided here, and mountains still stood along the seam.'],
       [9.2, 'The map puts our spot 25° south of the equator. Magnetism in old Scottish lava says nearly the same. An older study says 16°.'],
       [12.8, 'We are going to a valley of hot springs. Their water turned to stone the oldest life on land that we know in fine detail.'],
+    ],
+  },
+  cairo: {
+    map: 'cairo.png', age: 'About 385 million years ago', name: 'Cairo', today: 'Today: an old quarry near Cairo, New York', level: 'cairo', million: 385, scene: 'One of the oldest forests known, under the brown water of a flood, where an armored fish hides among the trunks, in what is now New York.', lat: -37.78, lon: -22.11, depth: -30, ground: 'flood', side: 1.1, water: ['#9a8452', '#2c2414'],
+    lands: [{ name: 'Laurussia', lat: -12, lon: -22 }, { name: 'Gondwana', lat: -58, lon: 30 }],
+    words: [
+      [0.5, 'This is the Earth in the middle of the Devonian. Plants have been on land for a long time, but trees are new.'],
+      [4.2, 'The glowing line is the coast of today’s North America. New mountains rise along its edge, and rivers run down from them.'],
+      [9.2, 'This map puts our spot about 38° south of the equator. Rivers from the mountains cross a low plain there.'],
+      [12.8, 'We are going to one of the oldest forests known. A flood has just covered its floor, and fish swim between the trees.'],
     ],
   },
   gogo: {

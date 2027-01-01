@@ -36,7 +36,7 @@ export class GroenlandaspisLife extends Chapter<CairoCompany> {
   /** Whether somebody is after it just now. */ private get after_(): boolean { const R = this.rules; return R.place === 'pool' ? R.pool.hunter.after : R.place === 'river' ? R.river.after : R.way ? R.way.shark.after : R.shark.after; }
   override get concluding(): boolean { return !!this.rules.way; }
   override get errand(): Mark | null { const W = this.rules.way; if (!W || W.done || !this.life.alive || (W.lost < 5 && W.best > 90)) return null; return { ...W.goal, label: 'The way out' }; }
-  override leave(): void { super.leave(); this.dim = false; this.shade.remove(); TIDE.murk.value = 1; this.sea.controls.solid = null; this.sea.controls.gaze = 0; }
+  override leave(): void { super.leave(); this.dim = false; this.shade.remove(); TIDE.murk.value = 1; this.sea.controls.solid = null; this.sea.controls.bushy = false; this.sea.controls.gaze = 0; }
 
   begin(first = false): void {
     const { rules: R, sea } = this; if (!document.body.contains(this.shade)) document.body.append(this.shade); R.calm = sea.calm; if (R.way?.done) R.way = null; R.begin(); sea.community.rules = R; this.placed(); this.closeCard(); this.after(() => this.brief(), first ? 0.6 : 1.2);
@@ -45,7 +45,7 @@ export class GroenlandaspisLife extends Chapter<CairoCompany> {
   private placed(): void {
     const { rules: R, sea, player: p } = this, c = sea.controls, m = R.me; TIDE.murk.value = MURK[R.way ? 'way' : R.place]; this.roam.edge = R.place === 'wood' && !R.way ? EDGE : 4000; sea.community.rules = R; sea.terrain.follow(m.x, m.z); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; this.jaw = this.roll = this.dip = 0; sea.community.gather(); c.reset(m.yaw); c.pitch = R.way ? 0.12 : R.place === 'river' ? 0.34 : 0.24; c.gaze = 0;
     // The lens moves among trunks, and never through one.
-    const near = R.place === 'wood' ? null : BANKS; c.solid = (x, y, z, room) => y < 400 && (near ? near.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + room) || (R.place === 'pool' && stems(x, y, z, room)) : POSTS.some((o) => (o.kind !== 'log' || y < o.r) && gap(o, x, z) < room));
+    c.bushy = R.place === 'pool'; const near = R.place === 'wood' ? null : BANKS; c.solid = (x, y, z, room) => y < 400 && (near ? near.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + room) || (R.place === 'pool' && stems(x, y, z, room)) : POSTS.some((o) => (o.kind !== 'log' || y < o.r) && gap(o, x, z) < room));
   }
   private brief(): void {
     const { life, rules: R, sea: { hud } } = this; if (!life.alive) return; const up = key('Space', this.buttons.swim); if (R.way) { hud.tip('The flood is running off. Watch the leaves on the water: they drift to where it leaves. Follow them, before one pool after another is shut.', 8); return; }
