@@ -11,7 +11,7 @@ export const WALL = 760;
 /** No length of a whole one was found. A near relative, Materpiscis, was about 28 cm long, so this one is made to grow to the same. */
 export const FULL = 28;
 /** The unborn young of its near relative were about a quarter as long as their mother, so a life starts at that size. The last three are all full grown: she looks for a mate, carries her young, and gives birth. */
-export const AUSTRO_STAGES: Stage[] = [{ name: 'Newborn', length: 7, food: 16 }, { name: 'Half grown', length: 14, food: 24 }, { name: 'Nearly grown', length: 20, food: 18 }, { name: 'Grown', length: 28, food: 3 }, { name: 'Carrying young', length: 28, food: 30 }, { name: 'Giving birth', length: 28, food: 3 }, { name: 'Mother', length: 28, food: 0 }];
+export const AUSTRO_STAGES: Stage[] = [{ name: 'Newborn', length: 7, food: 12 }, { name: 'Half grown', length: 14, food: 24 }, { name: 'Nearly grown', length: 20, food: 18 }, { name: 'Grown', length: 28, food: 3 }, { name: 'Carrying young', length: 28, food: 24 }, { name: 'Giving birth', length: 28, food: 3 }, { name: 'Mother', length: 28, food: 0 }];
 export const WED = 3, HEAVY = 4, LABOR = 5;
 
 type P2 = { x: number; z: number }; type P3 = P2 & { y: number };

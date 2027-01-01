@@ -10,7 +10,7 @@ type P3 = { x: number; y: number; z: number };
 
 export interface Grazer extends P3 { out: number; shut: number; gone: number; seed: number; home: Builder | null; side: number }
 /** How near a mouth has to come, and how fast a fish may be so that they stay out, as a share of its easy pace. */
-export const NIP = 3.6, CALM = 0.62;
+export const NIP = 4.6, CALM = 0.78;
 /** Tiny snails on the stems of the thickets. They creep about with their foot out, and clamp down for a while when a fish rushes at them. */
 export class Grazers {
   readonly list: Grazer[]; /** How far out the surface of a stem is on this side and at this height, or 0 if there is a gap. */ skin: (c: Builder, side: number, y: number) => number = (c) => c.r * 0.86; private far = 0; private wall: Wall; private rand: () => number;
@@ -23,7 +23,7 @@ export class Grazers {
     let shut = 0, stems: Builder[] | null = null;
     for (const g of this.list) {
       if (g.gone > 0 || !g.home || Math.hypot(g.x - me.x, g.z - me.z) > 230) { if ((g.gone -= dt) <= 0) this.put(g, stems ??= this.near(me)); continue; }
-      const d = Math.hypot(g.x - mouth.x, g.y - mouth.y, g.z - mouth.z); if (d < 13 && rush > CALM) { if (g.shut <= 0 && d < 9) shut++; g.shut = 2.6; } g.shut = Math.max(0, g.shut - dt); g.out = damp(g.out, g.shut > 0 ? 0 : 1, g.shut > 0 ? 12 : 3, dt);
+      const d = Math.hypot(g.x - mouth.x, g.y - mouth.y, g.z - mouth.z); if (d < 13 && rush > CALM) { if (g.shut <= 0 && d < 9) shut++; g.shut = 1.8; } g.shut = Math.max(0, g.shut - dt); g.out = damp(g.out, g.shut > 0 ? 0 : 1, g.shut > 0 ? 12 : 3, dt);
     } return shut;
   }
   /** The nearest one that has its foot out, or any. */
@@ -32,7 +32,7 @@ export class Grazers {
 }
 
 /** How far a male lets the player be while they swim as a pair, how long each round takes, and how fast he swims in it. */
-export const PAIR = 34, ROUND = 7, PACES = [27, 33, 39];
+export const PAIR = 42, ROUND = 7, PACES = [26, 31, 36];
 /**
  * The male. He waits until he is found, and then swims off along the wall. Whoever stays at his side and turns when he turns is accepted after three rounds. He shivers for a moment before he turns.
  */
@@ -48,10 +48,10 @@ export class Suitor {
     // A leg along the wall, a shiver, and then the other way, up or down.
     if (this.left <= 0) { if (this.shiver <= 0 && this.met) { this.shiver = 1; this.left = 0.7 * mode.warn; told = 'turns'; } else { this.shiver = 0; if (this.rand() < (this.met ? 0.62 : 0.4)) this.way = -this.way; this.lift = (this.rand() - 0.5) * (this.met ? 44 + this.round * 14 : 10); this.left = this.met ? lerp(3.6, 2.4, this.round / 2) + this.rand() * 1.1 : 3; } }
     if (Math.abs(this.x) > WALL * 0.68) this.way = -Math.sign(this.x);
-    const wait = this.met && d > 95 ? 0.25 : 1, pace = (this.met ? PACES[Math.min(2, this.round)] : 9) * wait, gy = this.height(level), gz = ledge(this.x + this.way * 20, gy - 24), up = Math.max(-1, Math.min(1, (gz - this.z) / 26)); this.aim = Math.atan2(this.way, up * 0.8);
+    const wait = this.met && d > 95 ? 0.25 : d > PAIR ? 0.62 : 1, pace = (this.met ? PACES[Math.min(2, this.round)] : 9) * wait, gy = this.height(level), gz = ledge(this.x + this.way * 20, gy - 24), up = Math.max(-1, Math.min(1, (gz - this.z) / 26)); this.aim = Math.atan2(this.way, up * 0.8);
     this.turn = damp(this.turn, clamp(wrapAngle(this.aim - this.yaw) * 3, -2.4, 2.4), 6, dt); this.yaw += this.turn * dt; this.speed = damp(this.speed, pace, 2, dt); this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; this.y += clamp((gy - this.y) * 1.2, -24, 24) * dt; this.y = Math.max(this.y, bed(this.x, this.z) + 12); this.phase += dt * (3 + this.speed * 0.13);
     // At his side counts, in front of him or behind him does not matter; but the player has to swim his way.
-    this.close = this.met && !this.done && d < PAIR && me.speed > 10 && Math.abs(wrapAngle(me.yaw - this.yaw)) < 0.85; if (this.met && !this.done) { this.fill = clamp(this.fill + (this.close ? dt / ROUND : -dt / 30)); if (this.fill >= 1) { this.round++; this.fill = 0; told = this.round >= 3 ? 'done' : 'round'; this.done = this.round >= 3; } } return told;
+    this.close = this.met && !this.done && d < PAIR && me.speed > 10 && Math.abs(wrapAngle(me.yaw - this.yaw)) < 0.85; if (this.met && !this.done) { this.fill = clamp(this.fill + (this.close ? dt / ROUND : -dt / 60)); if (this.fill >= 1) { this.round++; this.fill = 0; told = this.round >= 3 ? 'done' : 'round'; this.done = this.round >= 3; } } return told;
   }
 }
 
