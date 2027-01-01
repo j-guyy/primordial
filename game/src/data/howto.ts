@@ -297,6 +297,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Wait for winged insects at their stems', eat: 'Winged insects fly off as you come near, and sit down again on a broken stem. Keep still close to one, and press {swim} when a golden ring lies round it.', again: 'Follow the arrow to where one is about to land. Stop there, let go of {go}, and wait. Or creep up to it with {dig}.', danger: '<i>Dendrerpeton</i>, also inside hollows with a wide doorway. Broad footprints lead into those.' },
     ],
   },
+  haptodus: {
+    hide: 'While you are small, run with {dash} to the gap under a fallen trunk. Later you no longer fit in there: get a trunk between you and the hunter, and stay behind it.', bars: { Breath: 'It falls while you run. Walk or stand, and it comes back. It is not your food.' }, grown: 'You do not need to grow any more. Roam the wood and the flat, and keep a trunk between you and the largest hunter.',
+    sizes: [
+      { goal: 'Steal scraps from a hunter at its meal', eat: 'Pieces fly off while a larger hunter tears at a fish. Walk to one and press {swim} when a golden ring lies round it.', again: 'Go only while its head is down. When the head comes up, let go of everything and stand still until it eats again.', danger: 'The hunter whose meal it is. It sees what moves. Once it comes, run with {dash} for a gap under a fallen trunk.' },
+      { goal: 'Lie in wait beside a gap', eat: 'Small animals hide under fallen trunks. Lie down beside the gap with {dig}. When one comes out and the ring turns gold, press {swim}.', again: 'Lie to one side of the gap, where the ring is, not in front of it. Do not move until one comes close.', danger: 'The tall-headed hunter, which walks the bank. A gap under a trunk is still wide enough for you.' },
+      { goal: 'Hunt where the tide makes an island', eat: 'Follow the arrow to the hump of sand that is cut off next. Wait until water lies all round it, then run at the small animals with {dash} and press {swim}.', again: 'They outrun you on open ground. Come to a hump just before its way is under water, and drive them against the edge.', danger: 'The tall-headed hunter goes to an island too. Leave that one to it, and hide behind a trunk.' },
+    ],
+  },
   petrolacosaurus: {
     hide: 'Run with {dash} to the gap under a fallen trunk. Nothing that hunts you fits in there. Soft mud stops heavy hunters too, as long as you keep running on it.', bars: { Breath: 'It falls while you run. Walk or stand on firm ground, and it comes back. It is not your food.' }, grown: 'You do not need to grow any more. Roam the wood and the flat, but be back before the water is.',
     sizes: [

@@ -44,6 +44,12 @@ export const LEGACIES: Record<string, Tale> = {
     title: 'The fire', done: '<p>The fire has gone over you. Outside, the ground is black, and smoke drifts between the trunks. Down here it stayed cool.</p>',
     proof: [{ text: 'Fires were common in forests like this. Charcoal lies in the rock again and again, and the skeletons in the hollow trees were always found together with it.', evidence: 'fossil', source: ['Calder and others, 2026', 'https://doi.org/10.1016/j.pgeola.2026.101177'] }, { text: 'Fire may have made the hollows in the first place. Scars at the foot of a trunk would have been doors, and the trunk a den. Those who studied them last think so, but it is not proven.', evidence: 'inferred', source: ['Calder and others, 2026', 'https://doi.org/10.1016/j.pgeola.2026.101177'] }, guess('That <i>Hylonomus</i> ran from a fire, lay flat on damp ground and sat it out in a hollow trunk, we made up. So is how fast this fire moves.')], fossil: 'Before the end, you outran a forest fire and let it pass over your hollow tree.',
   },
+  haptodus: {
+    button: 'Wait for the highest tide', about: 'Once in a year the sea comes higher than ever. It will shut you in on an island, together with others. One of them is twice your size. Its home is flooded too.',
+    news: {},
+    title: 'The closing island', done: '<p>The sand lies dry again, and a long line of footprints leads from it to the trees. They are yours. You have eaten well on an island that was not yours.</p>',
+    proof: [{ text: 'Footprints of land animals in drying mud were found in this very rock, in two kinds. So somebody did walk over the flat while it lay open. Who made them is not settled.', evidence: 'fossil', source: ['Wehrbein, 2017', 'https://esirc.emporia.edu/handle/123456789/3564'] }, { text: 'The teeth of your kind were pointed, and had no cutting edges. That fits a hunter of small animals.', evidence: 'inferred', source: ['Huttenlocker and others, 2021', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8672069'] }, guess('The island, the animals shut in on it, and that you hunted under the nose of a larger hunter, we made up. So is how high the water came.')], fossil: 'Before the end, you shared a sinking island with a hunter twice your size, and ate first.',
+  },
   petrolacosaurus: {
     button: 'Wait for the lowest tide', about: 'A few times a year the sea draws back farther than ever. Then even the bed of the channel lies bare, and swarms rise on bars of sand that nobody has walked on for months. But the water always comes back.',
     news: {},

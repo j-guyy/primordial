@@ -3,6 +3,7 @@ import { fins, fork } from './gogo-armoured.ts';
 import { add, bump, eye, flank, flow, keel, arms, leaf, many, matt, mix3, put, rudder, sail, taper, TAU, teeth, times, trunk, web, zAt, type Fish, type Fn, type Web } from './gogo-fish.ts';
 import type { Make } from './gogo.ts';
 import { both, Flock, Kit, type P3 } from './kit.ts';
+import { syllipsimopodi } from './syllipsimopodi.ts';
 import { SOFTLINGS } from './typhloesus.ts';
 
 /**
@@ -182,6 +183,7 @@ export const GULCH: Record<string, Make> = {
   thrinacodus: { build: (k) => ribbon(k, THRINA), habit: { wave: 11, ...hide }, beat: 3.4 }, harpagofututor: { build: (k) => ribbon(k, HARPA), habit: { wave: 9, ...hide }, beat: 4 }, belantsea: { build: belantsea, habit: { wave: 4, ...hide }, beat: 3 },
   echinochimaera: { build: echinochimaera, habit: { wave: 4, ...hide, roughness: 0.32 }, beat: 4 }, squatinactis: { build: squatinactis, habit: { wave: 4, ...hide, roughness: 0.44 }, beat: 2.2 },
   allenypterus: { build: allenypterus, habit: { wave: 5, roughness: 0.34, coat: 0.6, grain: 0.4 }, beat: 4 }, kalops: { build: kalops, habit: { wave: 5, roughness: 0.26, coat: 0.85, grain: 0.3 }, beat: 6 }, shrimp: { build: shrimp, habit: { wave: 3, roughness: 0.3, coat: 0.7, grain: 0.2 }, beat: 7, effort: 0.8, act: 'still' },
+  syllipsimopodi: { build: syllipsimopodi, habit: { wave: 2, roughness: 0.22, coat: 1, grain: 0.12 }, beat: 2.6, effort: 0.5, act: 'still' },
   typhloesus: { ...SOFTLINGS.typhloesus, beat: 4 }, conodont: { ...SOFTLINGS.conodont, beat: 6 }, larva: { ...SOFTLINGS.larva, beat: 5 }, streak: { ...SOFTLINGS.streak, beat: 1 },
 };
 /** One Thrinacodus whose body lies along points in the sea. */
