@@ -34,6 +34,6 @@ test('whole lives: a player who minds the storms grows up and lands, and holding
   for (const s of ['hold', 'mash'] as Style[]) { const a = play(s, 1, 400); assert.ok(!a.grown && !a.done, `${s}: ${JSON.stringify(a)}`); }
 });
 test('every animal of the sea has a shape without holes in its numbers, and an entry with a source', () => {
-  for (const d of [0.5, 1]) for (const f of [shapes.kimberella, shapes.spriggina, shapes.parvancorina, shapes.uncus, shapes.tribrachidium, shapes.coronacollina, shapes.funisia, shapes.arborea, shapes.flabellophyton] as ((k: Kit, s: number) => Kit)[]) { const g = f(new Kit(d), 1).done(), p = g.getAttribute('position').array as Float32Array; assert.ok(p.length > 100 && p.every(Number.isFinite), f.name); }
+  for (const d of [0.5, 1]) for (const f of [shapes.kimberella, shapes.spriggina, shapes.parvancorina, shapes.uncus, shapes.tribrachidium, shapes.coronacollina, shapes.funisia, shapes.arborea, shapes.flabellophyton] as ((k: Kit, s: number) => Kit)[]) { const g = f(new Kit(d), 1).geometry(), p = g.getAttribute('position').array as Float32Array; assert.ok(p.length > 100 && p.every(Number.isFinite), f.name); }
   assert.ok(Object.keys(MAT_ANIMALS).length >= 10 || (MAT_ANIMALS as never as unknown[]).length >= 10);
 });
