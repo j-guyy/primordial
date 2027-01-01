@@ -281,6 +281,13 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Break open rotten trunks', eat: 'Leaves no longer fill you. Find the pale, soft place in a fallen trunk, and run into it with {dash}. Then plough through what spills out with {dig}.', again: 'It takes a few blows. Each needs room for a run, so step back in between.', danger: '<i>Calligenethlon</i>. Hold {swim} and keep your head away from it. While it reels from a bite on your plates, you can run into it.' },
     ],
   },
+  sinohelicoprion: {
+    hide: 'Swim in between the tall sponges. The large hunters do not fit in there. You cannot stop, so swim in circles until they lose interest.', bars: { Run: 'The time left for your next clean cut. Each one in a row is worth more than the last, up to three times as much.' }, grown: 'You do not need to grow any more. Roam the edge of the reef, and see how long a run you can make.',
+    sizes: [
+      { goal: 'Cut ammonoids out of their shells', eat: 'Swim at an ammonoid from its open side. When the ring round it is gold, and you are close, press {act}.', again: 'From behind, your teeth slide off the shell. Swim round it, or wait until it has spun towards you. One that jets away has only one jet.', danger: 'The large shark. Swim in between the tall sponges with {dash}, and circle there until it leaves.' },
+      { goal: 'Cut one after another along the string', eat: 'Ammonoids drift along the edge of the reef in long strings. Press {act} at each gold ring, and steer for the next one at once. Three in a row, and each counts three times.', again: 'They look to different sides in turn, so weave from one to the next. The faint rings show which side comes next. {dash} helps between them, and a clean cut gives you back some of your strength.', danger: 'The large shark, and grown ones of your own kind. The tall sponges keep both of them out.' },
+    ],
+  },
   hylonomus: {
     hide: 'Run with {dash} through a narrow doorway or under a fallen trunk. Nothing that hunts you fits in there. Ferns hide you too while you keep still.', bars: { Breath: 'You cannot breathe well while you run, so it falls. Walk or stand still, and it comes back. It is not your food.' }, grown: LAST,
     sizes: [
