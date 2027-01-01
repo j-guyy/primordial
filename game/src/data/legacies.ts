@@ -44,6 +44,12 @@ export const LEGACIES: Record<string, Tale> = {
     title: 'The fire', done: '<p>The fire has gone over you. Outside, the ground is black, and smoke drifts between the trunks. Down here it stayed cool.</p>',
     proof: [{ text: 'Fires were common in forests like this. Charcoal lies in the rock again and again, and the skeletons in the hollow trees were always found together with it.', evidence: 'fossil', source: ['Calder and others, 2026', 'https://doi.org/10.1016/j.pgeola.2026.101177'] }, { text: 'Fire may have made the hollows in the first place. Scars at the foot of a trunk would have been doors, and the trunk a den. Those who studied them last think so, but it is not proven.', evidence: 'inferred', source: ['Calder and others, 2026', 'https://doi.org/10.1016/j.pgeola.2026.101177'] }, guess('That <i>Hylonomus</i> ran from a fire, lay flat on damp ground and sat it out in a hollow trunk, we made up. So is how fast this fire moves.')], fossil: 'Before the end, you outran a forest fire and let it pass over your hollow tree.',
   },
+  dendrerpeton: {
+    button: 'Wait for the night', about: 'When it is dark, others of your kind lie in the black pools between the trees. Call, and somebody may answer. But others listen too.',
+    news: {},
+    title: 'The night of calling', done: '<p>Somebody of your kind has come out of the dark, pool by pool, to the sound of your voice. The hunter has gone. Soon there will be eggs in quiet water.</p>',
+    proof: [{ text: 'A small rod of bone in its ear sits as it does in frogs. Many take it for a sign that it heard sounds in the air, but this is still argued over.', evidence: 'inferred', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Dendrerpeton'] }, guess('That it called at all is our guess. No voice leaves a fossil. Frogs, its distant relatives, call from pools at night, and some hunters find them by it.'), guess('That <i>Calligenethlon</i> hunted by night, and came to a call, we made up.')], fossil: 'Before the end, you called from pool to pool through a whole night, until somebody came.',
+  },
   pauline: {
     button: 'Go to the lights', about: 'Far above the mud, small lights blink in the dark. They are your own kind. Rise to them, call, and answer when they call back.',
     news: { there: 'You are among your own kind.', step: '', gone: 'That string has faded. Call again.', joined: 'It swims with you now.', clear: 'The hunter has passed, and the lights come back.' },
