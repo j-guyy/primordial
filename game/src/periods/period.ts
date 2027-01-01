@@ -32,7 +32,7 @@ export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: 
 export interface Period {
   id: PeriodId;
   /** Where on the ancient Earth it lies, for the way down from space. */
-  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'texas' | 'madagascar';
+  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'garnett' | 'texas' | 'madagascar';
   /** A first piece of a level, to try out: it has no place on the globe yet and opens only by its address. */ rough?: boolean;
   /** It starts with the lamp off, as its dark is part of the game. */ unlit?: boolean;
   where: string; sea: string; growing: string;
@@ -58,7 +58,7 @@ export interface Period {
   ending?(sea: Sea<any>, scene: THREE.Scene, water: Water, renderer: THREE.WebGPURenderer, quality: Quality, texture: number, canvas: HTMLElement): Finale;
 }
 
-export type PeriodId = 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'texas' | 'madagascar';
+export type PeriodId = 'garnett' | 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'texas' | 'madagascar';
 /** Every level, oldest first, with what the title needs before any of it is loaded. */
 export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Promise<Period> }> = {
   // Three places share the Cambrian, and each carries its period's name.
@@ -76,6 +76,7 @@ export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Prom
   gogo: { name: 'Devonian', ago: '380 million years ago', load: async () => (await import('./gogo.ts')).gogo },
   beargulch: { name: 'Carboniferous', ago: '326 million years ago', load: async () => (await import('./beargulch.ts')).bearGulch },
   joggins: { name: 'Carboniferous', ago: '318 million years ago', load: async () => (await import('./joggins.ts')).joggins },
+  garnett: { name: 'Carboniferous', ago: '304 million years ago', load: async () => (await import('./garnett.ts')).garnett },
   texas: { name: 'Permian', ago: '280 million years ago', load: async () => (await import('./texas.ts')).texas },
   madagascar: { name: 'Permian', ago: '256 million years ago', load: async () => (await import('./madagascar.ts')).madagascar },
 };
