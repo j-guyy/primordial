@@ -17,7 +17,7 @@ function frond(k: Kit, r: () => number, at: (t: number) => P3, a: number, l: num
   }
 }
 /** A rosette of arching fronds that rise from the ground or from the top of a short stem. */
-function crown(k: Kit, seed: number, fronds: number, foot: number, o: Parameters<typeof frond>[5], spread = 0.52): Kit {
+export function crown(k: Kit, seed: number, fronds: number, foot: number, o: Parameters<typeof frond>[5], spread = 0.52): Kit {
   const r = rng(seed * 29 + 5); if (foot > 0) k.tube([[0, -0.05, 0], [0.015, foot * 0.5, 0.01], [0, foot, 0]], (t) => 0.042 * (1 - 0.25 * t), { color: (u, v) => mix3(BARK, [0.09, 0.06, 0.04], 0.5 + 0.5 * Math.sin(v * 31 + Math.sin(u * 23) * 2)) }, 10, 9);
   for (let i = 0; i < fronds; i++) { const a = i * 2.399 + r() * 0.5, age = (i + 0.5) / fronds, tall = (1 - foot) * lerp(1, 0.45, age) * (0.88 + 0.16 * r()), out = spread * lerp(0.45, 1.1, age) * (0.85 + 0.3 * r()), at = (t: number): P3 => [Math.sin(a) * out * (0.05 + t ** 1.3), Math.max(0, foot - 0.03) + tall * Math.sin(t * lerp(1.7, 2.35, age)), Math.cos(a) * out * (0.05 + t ** 1.3)]; frond(k, r, at, a, Math.hypot(tall, out), { ...o, dry: age > 0.72 && r() < 0.55 ? 1 : o.dry }); } return k;
 }

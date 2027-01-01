@@ -159,7 +159,7 @@ async function main(): Promise<void> {
   await progress(period.growing, 0.45); const growth = period.grow(terrain, silt, preset, quality), community = growth.company; scene.add(growth.group, community.root);
   await progress('Building the animals', 0.65);
   const water = isOpen(period.climate) ? (new Air(scene, renderer, preset.shadow, period.climate, preset.texture / 2) as unknown as Water) : new Water(scene, renderer, preset.shadow, period.climate, preset.texture / 2); // on land, the sky does what the water does elsewhere
-  const view = new View(renderer, scene, camera, quality); if (period.id === 'greenland' || period.id === 'texas') view.keen.value = 30; /* a wide plain in the open air is sharp farther out */
+  const view = new View(renderer, scene, camera, quality); if (period.id === 'greenland' || period.id === 'texas' || period.id === 'madagascar') view.keen.value = 30; /* a wide plain in the open air is sharp farther out */
 
   resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = (w < h ? 50 : 36) * (play?.sweep ?? 1); camera.updateProjectionMatrix(); };
   let play!: Chapter<any>; resize();
@@ -342,7 +342,7 @@ async function main(): Promise<void> {
   if (!manual) renderer.setAnimationLoop(frame);
   // The simpler shapes of far animals are made a few at a time between pictures. Until one is ready the whole shape stands in.
   if (!manual) { const more = () => { if (sight.prepare(4)) setTimeout(more, 40); }; setTimeout(more, 200); }
-  (window as any).primordial = { watch, apart, bodies, get title() { return title; }, get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, descent, shrink, community, garden: growth.garden, guide, record, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
+  (window as any).primordial = { watch, apart, bodies, get title() { return title; }, get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, descent, shrink, community, growth, garden: growth.garden, guide, record, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
 }
 
 main().catch((e) => { console.error(e); document.body.classList.add('failed'); $('status').textContent = 'This browser could not start the 3D view. Try the latest Chrome, Edge or Safari.'; });
