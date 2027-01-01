@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { parts } from '../core/veil.ts';
 import { attribute, cameraPosition, cameraViewMatrix, float, frontFacing, mix, modelWorldMatrix, normalLocal, normalWorld, positionGeometry, positionWorld, sin, smoothstep, texture, time, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { clamp, fbm, lerp, rng, smooth } from '../core/noise.ts';
 import type { Preset } from '../core/view.ts';
@@ -59,7 +60,9 @@ function bent(m: THREE.MeshStandardNodeMaterial, card = false, dead = false): { 
     // A dry stem has caved in along one side, is creased lengthwise and curls where it is torn. An empty straw has kept more of its shape.
     const sd = E.x.mul(40) as N, fold = mix(float(0.3), float(0.13), E.w.floor()) as N, shape = (a: N, v: N): N => { const f = sin(a.add(sin(v.mul(0.11).add(sd)).mul(0.5)).add(sd)).mul(0.5).add(0.5).pow(7).mul(fold); return float(0.97).sub(f).add(sin(a.mul(5).add(sin(v.mul(0.31).add(sd)).mul(1.4)).add(sd)).mul(0.035)).add(sin(v.mul(0.83).add(sin(a.mul(2).add(sd)).mul(2))).mul(0.022)).add(smoothstep(R.mul(2.2), float(0), end0).mul(sin(a.mul(3).add(sd.mul(2))).mul(0.13))); }, e = 0.05;
     r = shape(g.x, along); q = (vec3 as N)(shape(g.x.add(e), along).sub(shape(g.x.sub(e), along)).div(-2 * e).div(r), shape(g.x, along.add(e)).sub(shape(g.x, along.sub(e))).div(-2 * e).mul(R), 1); } out = x.mul(c).add(y.mul(s)); side = y.mul(c).sub(x.mul(s)); at = mid.add(out.mul(R.mul(r))); n = side.mul(q.x).add(way.mul(q.y.add(cap.oneMinus()))).add(out.mul(q.z)).normalize(); }
-  m.positionNode = at; const V = (q: N) => varying(q) as N, kind = V(E.w.floor()); return { a: V(g.x), v: V(along), near: V(at.sub(cameraPosition).length()), kind, age: V(E.y), seed: V(E.x), foot: V(E.w.fract().greaterThan(0.25).select(smoothstep(float(7), float(0), along), float(0))), shade: V(attribute('shade', 'float')), side: V(side), way: V(way), out: V(n), r: V(R), end: V(end0), soil: V(mix(F.z, F.w, t)) };
+  // Graphics cards carry no more than 16 things from the corners of a triangle to its inside, so they travel four by four.
+  m.positionNode = at; parts(m); const V = (x: N, y: N, z: N, w: N) => varying((vec4 as N)(x, y, z, w)) as N, P = V(g.x, along, at.sub(cameraPosition).length(), E.w.floor()), Q = V(E.y, E.x, E.w.fract().greaterThan(0.25).select(smoothstep(float(7), float(0), along), float(0)), attribute('shade', 'float')), S = V(side.x, side.y, side.z, R), W = V(way.x, way.y, way.z, end0), O = V(n.x, n.y, n.z, mix(F.z, F.w, t));
+  return { a: P.x, v: P.y, near: P.z, kind: P.w, age: Q.x, seed: Q.y, foot: Q.z, shade: Q.w, side: S.xyz, r: S.w, way: W.xyz, end: W.w, out: O.xyz, soil: O.w };
 }
 
 const is = (k: N, n: number): N => k.sub(n).abs().lessThan(0.5);

@@ -148,6 +148,8 @@ export class Thicket {
   }
   /** Everybody else, whoever the player is. */
   protected others(dt: number, playing: boolean): void { this.graze(dt, this.tails, SPRINGTAIL); this.graze(dt, this.mites, MITE); this.kin.update(dt, playing); this.reapers.update(dt); if (this.perils.giantOut) this.giant.update(dt, playing); this.stalk(dt, playing); }
+  /** Whether a stem stands here, for the lens. The great trunk counts as ground, as it does for feet. */
+  readonly solid = (x: number, y: number, z: number, room: number): boolean => !!this.footing.stems.near([x, y, z], room, (s) => !(s.lies && s.radii[0] > 15));
   protected settleLater(t: { mood: string; t: number }, s: number): void { t.mood = 'gone'; t.t = s; }
   nearDen(reach: number): { stem: number; at: V3 } | null { const p = this.body.p; let best = null, d = reach; for (const e of this.dens) { const k = Math.hypot(e.at[0] - p[0], Math.max(0, Math.abs(e.at[1] - p[1]) - 5), e.at[2] - p[2]); if (k < d) { d = k; best = e; } } return best; }
   /** The way to the nearest empty straw. */ shelter(): V3 | null { return this.nearDen(260)?.at ?? null; }

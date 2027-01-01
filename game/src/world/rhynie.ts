@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { cameraPosition, color, positionWorld, smoothstep } from 'three/tsl';
 import { sight } from '../core/thrift.ts';
 import { clamp, lerp, smooth } from '../core/noise.ts';
 import { rhynie, type RhynieAnimal, type RhynieId } from '../creature/rhynie.ts';
@@ -30,7 +31,7 @@ class Few<T extends { x: number; y: number; z: number; length: number }> {
 /** The shape of a hunter as its steps are felt through a stem: a glow that shows through plants, and that comes and goes with its tremors. */
 class Felt {
   readonly mesh: THREE.Mesh; private glow: THREE.MeshBasicNodeMaterial; private k = 0;
-  constructor(from: ReturnType<typeof rhynie>['troupe']) { const g = from.shape.geometry.clone() as THREE.InstancedBufferGeometry; g.instanceCount = 1; g.setAttribute('iRow', new THREE.InstancedBufferAttribute(new Float32Array(1), 1)); this.glow = new THREE.MeshBasicNodeMaterial({ color: 0xff6a28, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); this.glow.positionNode = (from.mesh.material as THREE.MeshPhysicalNodeMaterial).positionNode; this.mesh = new THREE.Mesh(g, this.glow); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3; this.mesh.visible = false; }
+  constructor(from: ReturnType<typeof rhynie>['troupe']) { const g = from.shape.geometry.clone() as THREE.InstancedBufferGeometry; g.instanceCount = 1; g.setAttribute('iRow', new THREE.InstancedBufferAttribute(new Float32Array(1), 1)); this.glow = new THREE.MeshBasicNodeMaterial({ color: 0xff6a28, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); /* Close by it can be seen for itself. */ this.glow.colorNode = color(0xff6a28).mul(smoothstep(12, 45, (positionWorld as any).sub(cameraPosition).length()).mul(0.9).add(0.1)); this.glow.positionNode = (from.mesh.material as THREE.MeshPhysicalNodeMaterial).positionNode; this.mesh = new THREE.Mesh(g, this.glow); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3; this.mesh.visible = false; }
   show(to: number, clock: number, dt: number): void { this.k += (to - this.k) * (1 - Math.exp(-4 * dt)); this.mesh.visible = this.k > 0.02; this.glow.opacity = this.k * (0.2 + 0.06 * Math.sin(clock * 7)); }
 }
 const LIGHT = new THREE.Color(0.75, 1, 0.55), WARN = new THREE.Color(1, 0.42, 0.16);
