@@ -4,9 +4,8 @@ import { BeastHide, Beast } from '../creature/redbed-beasts.ts';
 import { KnownFlesh } from '../creature/known-flesh.ts';
 import { Pieces } from '../creature/pieces.ts';
 import type { P3 } from '../creature/kit.ts';
-import { FishHide, Fish } from '../creature/greenland-fish.ts';
 import { type Pool, TEXAS_LYING, TEXAS_NOTES, TEXAS_PLACE, TEXAS_PROOF, TEXAS_REMAINS, TEXAS_TRUTH, texasDate, texasEpoch } from '../data/texas-burial.ts';
-import { BEAST_COAT, SHARK_COAT } from '../periods/texas-models.ts';
+import { BEAST_COAT } from '../periods/texas-models.ts';
 import type { Rock } from '../ui/fossil.ts';
 import { tooth } from '../world/red-rest.ts';
 import type { Story } from './ending.ts';
@@ -51,6 +50,17 @@ function barbed(long: number): THREE.Group {
   const g = new THREE.Group(), bone = BONE(), r = long * 0.038, body = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.1, r, long, 20, 24), bone), p = body.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) / long + 0.5, a = Math.atan2(p.getZ(i), p.getX(i)); p.setX(i, p.getX(i) * (1 + 0.07 * Math.sin(a * 9)) + 0.05 * long * (t - 0.5) ** 2); if (t < 0.06) { p.setX(i, p.getX(i) * 0.82); p.setZ(i, p.getZ(i) * 0.82); } } body.geometry.computeVertexNormals(); body.rotation.x = Math.PI / 2; body.position.y = r * 0.5; g.add(body);
   for (let i = 0; i < 19; i++) for (const q of [-1, 1]) { const t = 0.46 + 0.5 * (i / 18), w = r * (1 - 0.9 * t), b = new THREE.Mesh(new THREE.ConeGeometry(r * 0.2 * (1.25 - t * 0.6), r * 0.85 * (1.2 - t * 0.6), 7), bone); b.position.set(q * (w + r * 0.16) + 0.05 * long * (t - 0.5) ** 2, r * 0.55, (t - 0.5) * long); b.rotation.set(-Math.PI / 2, 0, 0); b.rotation.z = 0; const hold = new THREE.Group(); hold.position.copy(b.position); b.position.set(0, 0, 0); hold.rotation.y = q * 0.6; hold.add(b); g.add(hold); } return g;
 }
+/** The gristle skull of Orthacanthus from above, pressed flat: a short blunt snout, deep notches for the eyes, a waist behind them, and a long back part with two ridges and a groove between them. */
+function gristle(long: number): THREE.Mesh {
+  const N = 90, M = 56, at: number[] = [], index: number[] = [], bump = (v: number, c: number, w: number) => Math.exp(-(((v - c) / w) ** 2));
+  const half = (t: number) => long * (0.285 * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, t / 0.24)) ** 2.6)) - 0.105 * bump(t, 0.3, 0.055) + 0.05 * bump(t, 0.42, 0.045) - 0.075 * smooth(0.45, 0.62, t) + 0.05 * bump(t, 0.8, 0.09)) * Math.sqrt(1 - smooth(0.9, 1.004, t) * 0.99);
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
+    const t = i / N, q = (j / M) * 2 - 1, w = half(t), x = q * w * (1 + 0.035 * Math.sin(t * 31 + q * 2) * Math.abs(q)), a = Math.abs(q), dome = (1 - a ** 5) * 0.075, ridge = 0.03 * bump(a, 0.42, 0.13) * smooth(0.4, 0.55, t), brow = 0.035 * bump(a, 0.86, 0.14) * bump(t, 0.33, 0.1), groove = -0.03 * bump(a, 0, 0.1) * smooth(0.5, 0.62, t), pit = -0.05 * bump(Math.hypot((x / long) / 0.06, (t - 0.72) / 0.045), 0, 0.7), nose = -0.04 * bump(Math.hypot((Math.abs(x) / long - 0.13) / 0.035, (t - 0.1) / 0.028), 0, 0.8), crack = -0.016 * bump(x / long - 0.07 * Math.sin(t * 9 + 1) - 0.03, 0, 0.006) - 0.014 * bump(t - 0.57 - 0.12 * q * q + 0.015 * Math.sin(q * 11), 0, 0.006), rough = 0.004 * Math.sin(x * 2.3 + 3 * Math.sin(t * 7)) * Math.sin(t * 17 + 2 * Math.sin(x * 1.9));
+    at.push(x, Math.max(0, (dome * smooth(0, 0.05, t) * smooth(1.004, 0.95, t) + (ridge + brow + groove + pit + nose + crack + rough) * (1 - a ** 6)) * long), (0.5 - t) * long);
+  }
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const o = i * (M + 1) + j, d = o + M + 1; index.push(o, o + 1, d, o + 1, d + 1, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(index); g.computeVertexNormals(); return new THREE.Mesh(g, BONE());
+}
 /** A tooth with two long points and a small one between them, on a round base. */
 function forked(): THREE.Group { const g = new THREE.Group(), bone = BONE(), base = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 10), bone); base.scale.set(1.15, 0.5, 0.75); base.position.y = 0.12; g.add(base); for (const [lean, l, w] of [[0.42, 1.15, 0.17], [-0.42, 1.15, 0.17], [0, 0.45, 0.09]]) { const t = new THREE.Mesh(new THREE.ConeGeometry(w, l, 10, 5), bone); t.rotation.set(Math.PI / 2, 0, -lean); t.position.set(Math.sin(lean) * (0.25 + l / 2), 0.14, 0.15 + Math.cos(lean) * (l / 2)); g.add(t); } return g; }
 /** Presses the openings of a skull into its sides, for the rock only: for the eye, for the nose, and the one behind the eye that Dimetrodon shares with us. */
@@ -62,12 +72,12 @@ function dent(P: Pieces, at: [P3, number][], above: number): void {
 export const RED_MUDSTONE: Rock = {
   drawn: { dimetrodon: 21, diplocaulus: 17, orthacanthus: 24 }, sideways: new Set(), soft: new Set(), relief: { dimetrodon: 0.6, diplocaulus: 0.55, orthacanthus: 0.55 }, face: [[0.2, 0.066, 0.04], [0.4, 0.165, 0.1]], edge: [[0.12, 0.04, 0.026], [0.42, 0.19, 0.12]], stain: [0.42, 0.4, 0.33], film: [[0.1, 0.075, 0.055], [0.74, 0.66, 0.52]], shine: 0.02, floor: [[0.15, 0.052, 0.032], [0.4, 0.19, 0.12]], hills: true, dry: true, rise: 0.35, turns: true, halo: 0.14, span: { dimetrodon: 7.2, diplocaulus: 7.2, orthacanthus: 7.6 },
   press(scene, { id }, size) {
-    if (id === 'diplocaulus') { // curled, as it lay in its burrow, with the skull of another below it
+    if (id === 'diplocaulus') { // curled, as it lay in its burrow, with the skull turned to the side
       const h = new BeastHide('diplocaulus', 2.4), E = h.plan.eye, a = new Beast(h), hole = (p: P3) => Math.hypot(Math.abs(p[0]) - E.at[0], p[2] - E.at[2]) > E.r * 1.1 || p[1] < 0, P = new Pieces(h, BEAST_COAT.diplocaulus, [['head', 'neck', 'jaw', 'chest']], (p) => p[2] > h.plan.neck - 0.075 * smooth(0.03, 0.09, Math.abs(p[0])) - 0.004 && hole(p)); a.stance.length = size; for (let k = 0; k < 30; k++) a.update(1 / 30, { speed: 0, land: 0 }, () => -99); a.stance.place.set(0, 0, 0); a.stance.aim.identity();
-      const m = P.middle(0, a.stance), yaw = 2.2, front = (h.plan.neck + 0.05) * size - m.z; P.show(0, a.stance, { x: -2.7 - m.x - Math.sin(yaw) * front, y: 0.5 - m.y, z: -2.2 - m.z - Math.cos(yaw) * front, yaw }, 0); scene.add(P.herd.mesh); scene.add(backbone(size)); return;
+      const m = P.middle(0, a.stance), yaw = 2.2, front = 0.395 * size - m.z; P.show(0, a.stance, { x: -1.55 - m.x - Math.sin(yaw) * front, y: 0.5 - m.y, z: -2.3 - m.z - Math.cos(yaw) * front, yaw }, 0); scene.add(P.herd.mesh); scene.add(backbone(size)); return;
     }
     if (id === 'orthacanthus') { // the skull seen from above, the spine, and teeth
-      const h = new FishHide('orthacanthus', 2.4), E = h.plan.eye, f = new Fish(h, 'orthacanthus'), P = new Pieces(h, SHARK_COAT, [['head', 'jaw']], (p) => p[2] > 0.345 && Math.hypot(Math.abs(p[0]) - h.plan.wide(E.z) * 0.86, p[2] - E.z) > E.r * 1.7); f.stance.length = size * 1.25; f.update(1 / 60, { speed: 0 }); f.stance.place.set(0, 0, 0); f.stance.aim.identity(); const m = P.middle(0, f.stance), yaw = 2.5, c = size * 1.25 * 0.42 - m.z; P.show(0, f.stance, { x: -2.6 - m.x - Math.sin(yaw) * c, y: -m.y, z: -1.6 - m.z - Math.cos(yaw) * c, yaw }, 0); scene.add(P.herd.mesh);
+      const skull = gristle(size * 0.235); skull.position.set(-2.5, 0, -1.7); skull.rotation.y = 2.5; scene.add(skull);
       const spine = barbed(size * 0.36); spine.position.set(1.9, 0, 1.3); spine.rotation.y = -0.62; scene.add(spine); const two = forked(); for (const [x, z, yaw_, big] of [[-5.2, 2.7, 0.4, 0.8], [-3.6, 4.6, 2, 0.62], [3.9, -4.4, 3.4, 0.74], [5.6, -1.2, 1.1, 0.58], [-1.5, 5.6, 4.4, 0.66]]) { const t = two.clone(); t.position.set(x, 0, z); t.rotation.y = yaw_; t.scale.setScalar(big); scene.add(t); } return;
     }
     const h = new BeastHide('dimetrodon', 2), E = h.plan.eye, a = new Beast(h), flat = () => 0;
