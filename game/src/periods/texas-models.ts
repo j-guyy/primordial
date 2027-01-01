@@ -6,7 +6,7 @@ import type { Model } from '../ui/studio.ts';
 
 /** The animals of the Texas red beds, as they stand on their cards and on the sheets of tools/models.cjs (there with `speed`, `land`, `turn`, `jaw`, `nod`, `look`, `crouch`, `dig`, `down`). */
 export const BEAST_COAT: Record<BeastKind, Coat> = {
-  dimetrodon: { scales: 190, blotch: [19, 0.26], roughness: 0.62 }, youngdimetrodon: { scales: 120, blotch: [17, 0.26], roughness: 0.6 }, edaphosaurus: { scales: 150, blotch: [15, 0.24], roughness: 0.66 }, varanosaurus: { scales: 150, blotch: [21, 0.22], roughness: 0.58 },
+  dimetrodon: { scales: 150, plates: 13, dust: 0.3, hide: 0.3, wades: true, blotch: [19, 0.2], roughness: 0.6, rim: 0.14 }, youngdimetrodon: { scales: 80, plates: 8, dust: 0.3, hide: 0.25, wades: true, blotch: [17, 0.2], roughness: 0.58, rim: 0.16 }, edaphosaurus: { scales: 150, blotch: [15, 0.24], roughness: 0.66 }, varanosaurus: { scales: 150, blotch: [21, 0.22], roughness: 0.58 },
   eryops: { scales: 90, blotch: [15, 0.36], roughness: 0.5 }, diplocaulus: { blotch: [22, 0.4], roughness: 0.42 }, youngdiplocaulus: { blotch: [17, 0.36], roughness: 0.42 }, trimerorhachis: { scales: 110, blotch: [19, 0.3], roughness: 0.42 },
 };
 export const SHARK_COAT: Coat = { blotch: [17, 0.28], roughness: 0.4, rim: 0.5 };
