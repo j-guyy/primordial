@@ -28,7 +28,7 @@ import type { Silt } from './water.ts';
 
 /** A dry, clear morning by the sea: hard warm sun on open ground, and a pale sky that lies in the wet mud. The weather of one morning is ours; that the land had a dry season is not. */
 export const TIDE_AIR: OpenAir = {
-  below: [0.03, 0.025, 0.018], level: [0.16, 0.15, 0.11], above: [0.45, 0.48, 0.42], haze: 0.004, sun: 0xffe2b4, sunlight: 5.2, sky: 0xbcd6e4, bounce: 0x8a6f4c, skylight: 0.9, fill: 0.42,
+  below: [0.03, 0.025, 0.018], level: [0.16, 0.15, 0.11], above: [0.45, 0.48, 0.42], haze: 0.004, sun: 0xffe2b4, sunlight: 5.2, sky: 0xbcd6e4, bounce: 0x8a6f4c, skylight: 0.85, fill: 0.32,
   mirror: [[0.1, 0.085, 0.06], [0.42, 0.45, 0.42], [0.36, 0.5, 0.6]], exposure: 1.3, ripple: 0, shafts: 0, snow: [0.35, 0.31, 0.22], lamp: 0.6,
   air: { zenith: [0.085, 0.215, 0.43], horizon: [0.46, 0.53, 0.52], low: [0.24, 0.23, 0.18], sun: [0.56, 0.6, 0.57], glow: 0.75, cloud: 0.34, haze: 0.00005, mist: { thick: 0.00004, high: 120, color: [0.52, 0.53, 0.46] }, water: { fade: [0.045, 0.052, 0.085], color: [0.12, 0.1, 0.056] }, shade: 34, tall: 300, far: 7000 },
 };

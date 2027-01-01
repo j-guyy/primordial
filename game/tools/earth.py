@@ -20,9 +20,9 @@ from scipy.spatial import cKDTree
 
 SRC, W, H, FAR = sys.argv[1], 2048, 1024, 640
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'earth')
-LEVELS = {'cambrian': (505, 'Burgess Shale', 51.44, -116.48, 'america'), 'ordovician': (445, 'Caesar Creek', 39.49, -84.06, 'america'), 'orsten': (500, 'Kinnekulle', 58.6, 13.4, 'europe'), 'chengjiang': (520, 'Haikou', 24.78, 102.57, 'asia'), 'fezouata': (480, 'Bni Zoli', 30.4, -6.0, 'africa'), 'qujing': (425, 'Qujing', 25.49, 103.8, 'asia'), 'bertie': (420, 'Passage Gulf', 42.95, -75.1, 'america'), 'iowa': (465, 'Decorah', 43.3, -91.79, 'america'), 'herefordshire': (430, 'Herefordshire', 52.2, -2.9, 'britain'), 'greenland': (360, 'Paralleldal', 73.4, -23.5, 'greenland'), 'gogo': (380, 'Gogo Station', -18.6, 125.9, 'australia'), 'rhynie': (405, 'Rhynie', 57.34, -2.83, 'scotland'), 'beargulch': (326, 'Bear Gulch', 46.95, -109.0, 'america'), 'joggins': (318, 'Joggins', 45.69, -64.45, 'america'), 'texas': (280, 'Craddock', 33.72, -99.2, 'america')}
-# The block that each of today's coasts is moved with: the old cores of North America and northern Europe, South China, north-west Africa, England with Wales, Greenland, and western Australia. For Scotland it is all of Britain again, moved with the block that Rhynie stands on.
-BLOCK = {'america': 101, 'europe': 301, 'asia': 611, 'africa': 701, 'britain': 315, 'greenland': 102, 'australia': 801, 'scotland': 313}
+LEVELS = {'cambrian': (505, 'Burgess Shale', 51.44, -116.48, 'america'), 'ordovician': (445, 'Caesar Creek', 39.49, -84.06, 'america'), 'orsten': (500, 'Kinnekulle', 58.6, 13.4, 'europe'), 'chengjiang': (520, 'Haikou', 24.78, 102.57, 'asia'), 'fezouata': (480, 'Bni Zoli', 30.4, -6.0, 'africa'), 'qujing': (425, 'Qujing', 25.49, 103.8, 'asia'), 'bertie': (420, 'Passage Gulf', 42.95, -75.1, 'america'), 'iowa': (465, 'Decorah', 43.3, -91.79, 'america'), 'herefordshire': (430, 'Herefordshire', 52.2, -2.9, 'britain'), 'greenland': (360, 'Paralleldal', 73.4, -23.5, 'greenland'), 'gogo': (380, 'Gogo Station', -18.6, 125.9, 'australia'), 'rhynie': (405, 'Rhynie', 57.34, -2.83, 'scotland'), 'beargulch': (326, 'Bear Gulch', 46.95, -109.0, 'america'), 'joggins': (318, 'Joggins', 45.69, -64.45, 'america'), 'texas': (280, 'Craddock', 33.72, -99.2, 'america'), 'madagascar': (256, 'Sakamena', -22.9, 45.3, 'madagascar')}
+# The block that each of today's coasts is moved with: the old cores of North America and northern Europe, South China, north-west Africa, England with Wales, Greenland, western Australia, and Madagascar. For Scotland it is all of Britain again, moved with the block that Rhynie stands on.
+BLOCK = {'america': 101, 'europe': 301, 'asia': 611, 'africa': 701, 'britain': 315, 'greenland': 102, 'australia': 801, 'scotland': 313, 'madagascar': 702}
 rot = pg.RotationModel(f'{SRC}/Rotations/PALEOMAP_PlateModel.rot'); coasts = pg.FeatureCollection(f'{SRC}/Coastlines/PALEOMAP_coastlines.gpmlz')
 parts = pg.PlatePartitioner(glob.glob(f'{SRC}/StaticPolygons/*')[0], rot)
 
@@ -51,6 +51,7 @@ def home(name):
         if name == 'america': land, y, x = shape(america)
         elif name == 'greenland': land, y, x = shape(lambda plate, p: plate == 102)
         elif name == 'australia': land, y, x = shape(lambda plate, p: 112 < p[:, 1].mean() < 154 and -44 < p[:, 0].mean() < -10.5)
+        elif name == 'madagascar': land, y, x = shape(lambda plate, p: 42 < p[:, 1].mean() < 52 and -27 < p[:, 0].mean() < -11)
         else:  # only this stretch of coast is drawn; the land behind it goes on
             land, y, x = shape(lambda plate, p: np.ptp(p[:, 1]) < 170); south, north, west, east = {'europe': (54, 71.5, 4.5, 31), 'asia': (18, 41.5, 105, 129), 'africa': (12, 37.4, -19, 11), 'britain': (49.9, 58.8, -5.75, 1.78)}[name]; k = (y > south) & (y < north) & ((x > west) | (name == 'britain') & (y > 55.4) & (x > -7.8)) & (x < east); y, x = y[k], x[k]
             if name == 'britain':  # an island: nothing goes on behind it, and Ireland is left out
