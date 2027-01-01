@@ -9,7 +9,7 @@ import { mode } from './mode.ts';
  * Known: the shallows with their small shrimps and young fish, the stands of sponges beside a deeper basin, and weed with more than a hundred small clams on it. That
  * weed drifted as rafts, and every number below that is not the length of a body, is our guess. The sinking milky layer follows one published model, which others dispute.
  */
-export const GULCH = 600, SURFACE = 92, LOW = -78, FULL = 26;
+export const GULCH = 600, SURFACE = 100, LOW = -78, FULL = 26;
 export const FALCATUS_STAGES: Stage[] = [{ name: 'Pup', length: 8, food: 16 }, { name: 'Half grown', length: 14, food: 17 }, { name: 'Nearly grown', length: 20, food: 6 }, { name: 'Male with a spine', length: FULL, food: 0 }];
 type P = { x: number; y: number; z: number };
 
@@ -98,7 +98,7 @@ export class Shoals {
       const was = s.fear; s.fear = Math.max(0, s.fear - dt); if (was > 0 && s.fear <= 0) { s.fear = 0.01; this.next(s, rafts, me, null); s.fear = 0; }
       if (Math.hypot(s.x - me.x, s.z - me.z) > 420) { this.next(s, rafts, me, null); const r = s.raft!; if (Math.hypot(r.x - me.x, r.z - me.z) > 230) { s.x = r.x; s.z = r.z; s.y = r.y - 26; for (const f of this.fish) if (f.school === k && !f.held) { f.x = s.x + f.off.x; f.y = s.y + f.off.y; f.z = s.z + f.off.z; f.gone = Math.min(f.gone, 0.1); } } }
       const r = s.raft; if (!r) return; const dx = r.x - s.x, dz = r.z - s.z, far = Math.hypot(dx, dz), y = r.y - hangs(r) - 7;
-      if (s.fear > 0) { s.x += Math.sin(s.way) * 74 * dt; s.z += Math.cos(s.way) * 74 * dt; } else if (far > r.r * 0.3) { const v = Math.min(36, far * 1.5) * dt / far; s.x += dx * v; s.z += dz * v; s.y += clamp(y - s.y, -16 * dt, 16 * dt); if (far < r.r) s.rest = Math.max(s.rest, 0) + dt; } else { s.x += dx * dt; s.z += dz * dt; s.y = damp(s.y, y, 1, dt); s.rest += dt; if (s.rest > 15 || r.over > 0) { s.rest = 0; this.next(s, rafts, me, me.lurk); } }
+      if (s.fear > 0) { s.x += Math.sin(s.way) * 74 * dt; s.z += Math.cos(s.way) * 74 * dt; } else if (far > r.r * 0.3) { const v = Math.min(36, far * 1.5) * dt / far; s.x += dx * v; s.z += dz * v; s.y += clamp(y - s.y, -16 * dt, 16 * dt); if (far < r.r) s.rest = Math.max(s.rest, 0) + dt; } else { s.x += dx * dt; s.z += dz * dt; s.y = damp(s.y, y, 1, dt); s.rest += dt; if (s.rest > 9 || r.over > 0) { s.rest = 0; this.next(s, rafts, me, me.lurk); } }
       if (Math.hypot(s.x, s.z) > GULCH * 0.9) s.way = Math.atan2(-s.x, -s.z); s.y = clamp(s.y, floor(s.x, s.z) + 12, SURFACE - 16);
     });
     for (const f of this.fish) {

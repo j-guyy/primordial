@@ -63,3 +63,9 @@ export class Shore {
     plates.forEach((p, i) => { const y = this.ground(p.x, p.z); this.plates.setMatrixAt(i, m.compose(at.set(p.x, y - 0.15, p.z), q.setFromEuler(e.set(0, p.yaw, 0)), one.setScalar(p.r))); this.damp.setMatrixAt(i, m.compose(at.set(p.x, y + 0.12, p.z), q, one.setScalar(p.r * 0.8 * Math.sqrt(p.damp) + 1e-3))); }); for (const o of [this.plates, this.damp]) { o.count = plates.length; o.visible = plates.length > 0; o.instanceMatrix.needsUpdate = true; }
   }
 }
+
+/** The surface of the water, seen from below: a bright window overhead, and a mirror of the floor all round it. */
+export function ceiling(size: number): THREE.Mesh {
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), net = rippleTexture(size), p = positionWorld.xz, way = positionWorld.sub(cameraPosition).normalize(), wave = (texture(net, p.div(96).add(vec2(time.mul(0.03), time.mul(0.021)))) as any).a.min((texture(net, p.yx.div(71).add(vec2(time.mul(-0.026), time.mul(0.031)))) as any).a), up = way.y.abs().add(wave.sub(0.25).mul(0.42)), open = smoothstep(0.34, 0.72, up);
+  m.colorNode = vec4(mix((waterColor(float(0)) as any).mul(wave.mul(0.55).add(0.86)), (waterColor(float(0.95)) as any).mul(wave.mul(2.6).add(0.95)), open) as any, 1); const s = new THREE.Mesh(new THREE.PlaneGeometry(3600, 3600).rotateX(Math.PI / 2), m); s.frustumCulled = false; return s;
+}

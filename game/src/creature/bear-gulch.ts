@@ -40,7 +40,7 @@ function falcatus(k: Kit, male: boolean): Kit {
   };
   trunk(k, f, 34); eye(k, f, 0.071, 0.165, 0.0215, [0.55, 0.62, 0.36], 0.1, 0.5); teeth(k, f, 9, 0.006, 0.012);
   const fin = male ? twoTone([0.24, 0.3, 0.32], [0.78, 0.5, 0.24]) : twoTone([0.3, 0.37, 0.38], [0.66, 0.7, 0.64]);
-  sail(k, f, 0.6, 0.71, 1, leaf(0.062, 0.32, 0.4), [0.55, 1.1], 14, fin); fins(k, f, 0.245, 0.37, { long: 0.15, wide: 0.06, rays: 22, tint: fin, droop: 0.34, rear: 0.36, swing: 0.2 }); fins(k, f, 0.53, 0.42, { long: 0.062, wide: 0.036, rays: 12, tint: fin, droop: 0.6, rear: 0.5, swing: 0.14, lag: 1.6 }); crescent(k, f, 0.925, 0.25, 0.225, 0.022, 34, fin);
+  sail(k, f, 0.6, 0.71, 1, leaf(0.062, 0.32, 0.4), [0.55, 1.1], 14, fin); fins(k, f, 0.245, 0.37, { long: 0.15, wide: 0.06, rays: 22, tint: fin, droop: 0.34, rear: 0.36, swing: 0.2 }); fins(k, f, 0.53, 0.42, { long: 0.062, wide: 0.036, rays: 12, tint: fin, droop: 0.6, rear: 0.5, swing: 0.14, lag: 1.6 }); crescent(k, f, 0.925, 0.2, 0.175, 0.03, 34, fin);
   both((s) => put(k, f, 10, 5, (u, v) => { const t = lerp(0.82, 0.97, u), h = 0.007 * Math.sin(u * Math.PI); return [s * (f.wide(t) + h * Math.sin(v * Math.PI)), f.mid(t) + (v - 0.5) * 0.007, zAt(f, t)]; }, { color: dark })); // a small ridge on each side of the root of the tail
   if (!male) return k;
   // The spine: up from behind the head, then level forwards over it. It is a blade on edge, with rows of small teeth below and more on the crown.
@@ -62,7 +62,7 @@ function stethacanthus(k: Kit): Kit {
     skin: coat({ back: [0.17, 0.15, 0.1], side: [0.4, 0.35, 0.23], belly: [0.8, 0.76, 0.63], mark: [0.1, 0.085, 0.065], pattern: (t, x, a) => smooth(0.55, 0.66, fbm(t * 17 + 2, a * 13, 2, 71)) * smooth(0.62, 0.4, x) }, g), carve: (t, a) => -0.05 * g(t, Math.abs(a) * 2),
   };
   trunk(k, f, 38); eye(k, f, 0.078, 0.17, 0.0145, [0.75, 0.6, 0.2], 0.12, 0.45); teeth(k, f, 13, 0.0105, 0.01);
-  const fin = twoTone([0.25, 0.22, 0.14], [0.55, 0.47, 0.3]); sail(k, f, 0.62, 0.73, 1, leaf(0.075, 0.32, 0.4), [0.5, 1.1], 16, fin); fins(k, f, 0.25, 0.37, { long: 0.18, wide: 0.075, rays: 26, tint: fin, droop: 0.36, rear: 0.4, swing: 0.16 }); fins(k, f, 0.55, 0.42, { long: 0.07, wide: 0.042, rays: 13, tint: fin, droop: 0.6, rear: 0.5, swing: 0.12, lag: 1.6 }); crescent(k, f, 0.92, 0.28, 0.235, 0.024, 36, fin);
+  const fin = twoTone([0.25, 0.22, 0.14], [0.55, 0.47, 0.3]); sail(k, f, 0.62, 0.73, 1, leaf(0.075, 0.32, 0.4), [0.5, 1.1], 16, fin); fins(k, f, 0.25, 0.37, { long: 0.18, wide: 0.075, rays: 26, tint: fin, droop: 0.36, rear: 0.4, swing: 0.16 }); fins(k, f, 0.55, 0.42, { long: 0.07, wide: 0.042, rays: 13, tint: fin, droop: 0.6, rear: 0.5, swing: 0.12, lag: 1.6 }); crescent(k, f, 0.92, 0.23, 0.19, 0.032, 36, fin);
   // The whips: thin rods that trail from the rear of each front fin.
   both((s) => { const p = flank(f, 0.315, s * 0.37), at: P3 = [p[0] * 0.9, p[1], p[2]]; k.tube([at, add(at, [s * 0.045, -0.02, -0.08]), add(at, [s * 0.052, -0.03, -0.17]), add(at, [s * 0.04, -0.026, -0.27])], (t) => 0.0055 * (1.08 - t), { color: [0.25, 0.22, 0.14], pivot: at, axis: [0.35, s, 0], swing: 0.16, loose: (t) => 0.05 * t }, 14, 5); });
   // The brush: a stalk that widens into a flat top, thick with teeth that point forwards.
