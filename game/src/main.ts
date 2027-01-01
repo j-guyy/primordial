@@ -1,15 +1,20 @@
 import * as THREE from 'three/webgpu';
 import './style.css';
+import './ui/book.css';
+import './ui/menus.css';
+import './ui/hints.css';
 import type { Chapter, Sea } from './game/chapter.ts';
 import { PERIODS, type PeriodId } from './periods/period.ts';
 import { Journal, LEVELS } from './game/journal.ts';
 import { Guide } from './ui/guide.ts';
+import { tendCards } from './ui/card.ts';
 import { Studio } from './ui/studio.ts';
 import { $, Hud } from './ui/hud.ts';
 import { CREATURES } from './data/creatures.ts';
 import { Terrain } from './world/terrain.ts';
 import { drifted } from './world/bounds.ts';
 import { wrapAngle } from './core/noise.ts';
+import { Coach, fill, page, sizeOf } from './game/coach.ts';
 import { FoodArrow } from './game/food-arrow.ts';
 import { texturesReady } from './world/textures.ts';
 import { marineSnow, Silt, skylight, Water } from './world/water.ts';
@@ -31,6 +36,8 @@ import type { Origins } from './ui/origins.ts';
 import type { Flourish } from './ui/flourish.ts';
 import { Apart } from './world/apart.ts';
 import { Naturalist } from './game/naturalist.ts';
+import { Pace } from './core/pace.ts';
+import { sight } from './core/thrift.ts';
 import { PRESETS, View, type Quality } from './core/view.ts';
 import { Controls } from './core/controls.ts';
 import { Sound } from './core/audio.ts';
@@ -54,7 +61,7 @@ const HARD = 'primordial.mode';
 function chooseMode(): void {
   let saved: string | null = null; try { saved = localStorage.getItem(HARD); } catch { /* storage can be blocked */ }
   const asked = params.get('mode'), box = $('mode'), ids = Object.keys(MODES) as ModeId[]; box.querySelector('div')!.innerHTML = ids.map((id) => `<button data-id="${id}">${MODES[id].name}</button>`).join('');
-  const pick = (id: ModeId) => { setMode(id); for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.id === id)); box.querySelector('p')!.textContent = MODES[id].blurb; $('harder').textContent = `Difficulty: ${MODES[id].name.toLowerCase()}`; };
+  const pick = (id: ModeId) => { setMode(id); for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.id === id)); box.querySelector('p')!.textContent = MODES[id].blurb; $('harder').textContent = `Difficulty: ${MODES[id].name.toLowerCase()}`; $('harderis').textContent = MODES[id].blurb; };
   const change = (id: ModeId) => { pick(id); try { localStorage.setItem(HARD, id); } catch { /* it still holds for this visit */ } };
   pick(isMode(asked) ? asked : isMode(saved) ? saved : 'medium');
   box.onclick = (e) => { const id = (e.target as HTMLElement).closest('button')?.dataset.id; if (isMode(id)) change(id); };
@@ -63,6 +70,16 @@ function chooseMode(): void {
 
 const load = (): { life?: any; lives?: any; journal?: any; animal?: string; animals?: any; period?: string; fossils?: any; calm?: boolean; seen?: unknown } => { try { const v = JSON.parse(localStorage.getItem(SAVE) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 
+/** The controls as the pause menu lists them: keys on a computer, and on a phone what each button does. */
+function menuKeys(verb: string, c: Chapter<any>): string {
+  const line = (k: string, does: string) => `<span><b>${k}</b> ${does}</span>`; if (!phone) return $('help').innerHTML.replace('hide this', 'hide all words');
+  const button: Record<string, string> = { Shift: c.buttons.dash, Space: c.buttons.swim, E: c.buttons.dig, F: c.buttons.action };
+  return line('Left circle', verb) + line('Drag', 'look around') + c.keys.split(', ').map((k) => { const i = k.indexOf(' '), b = button[k.slice(0, i)], does = k.slice(i + 1); return b && b.toLowerCase() !== does.toLowerCase() ? line(b, does) : ''; }).join('');
+}
+
+/** While one of these is on the page, Escape means something else than going back to the globe. */
+const BUSY = ['playing', 'exploring', 'descent', 'falling', 'shrinking', 'crossing', 'touring', 'passage', 'paused', 'collecting', 'reading'];
+
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const progress = async (text: string, part: number) => { $('status').textContent = text; $('bar').style.width = `${part * 100}%`; await breathe(); await breathe(); };
 
@@ -70,17 +87,19 @@ const progress = async (text: string, part: number) => { $('status').textContent
 const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? (saved === 'gogo' || saved === 'beargulch' ? undefined : saved); return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
 
 async function main(): Promise<void> {
-  chooseMode();
+  chooseMode(); tendCards();
   const saved = load(), quality = chosenQuality(), preset = PRESETS[quality], canvas = $<HTMLCanvasElement>('view'), manual = params.has('manual');
+  // The code of the sea that comes next is fetched while the picture gets ready: at once if the address names it, else a little later, so that the title goes first.
+  { const place = PLACES[params.get('place') ?? '']?.level as PeriodId | undefined, known = !!place || params.has('period') || params.has('straight') || manual; setTimeout(() => { PERIODS[place ?? chosenPeriod(saved.period)].load().catch(() => { /* asked for again when it is needed */ }); }, known ? 0 : 4000); }
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
   await renderer.init();
-  let ratio = Math.min(devicePixelRatio, preset.ratio), sharp = 0; renderer.toneMapping = THREE.AgXToneMapping;
+  const below = new Pace(Math.min(devicePixelRatio, preset.ratio)), above = new Pace(Math.min(below.ratio, 1.5)); let pace = below; renderer.toneMapping = THREE.AgXToneMapping;
   let resize = () => renderer.setSize(innerWidth, innerHeight, false); addEventListener('resize', () => resize());
   /** Out in space every pixel is worked out in full, so fewer are drawn; the sea gets its own number back. */
-  const space = (on: boolean) => { if (on === sharp > 0) return; if (on) { sharp = ratio; ratio = Math.min(ratio, 1.5); } else { ratio = sharp; sharp = 0; } slow = frames = 0; renderer.setPixelRatio(ratio); resize(); };
-  let slow = 0, frames = 0; renderer.setPixelRatio(ratio); resize();
-  /** If the machine cannot keep up, lowers the resolution in steps before anything else. */
-  const ease = (real: number) => { if (++frames > 60 && document.visibilityState === 'visible') { slow = slow * 0.97 + real * 0.03; if (slow > 24 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.85); renderer.setPixelRatio(ratio); resize(); slow = 12; frames = 0; } } };
+  const space = (on: boolean) => { const next = on ? above : below; if (next === pace) return; pace = next; pace.rest(); renderer.setPixelRatio(pace.ratio); resize(); };
+  renderer.setPixelRatio(pace.ratio); resize();
+  /** Fewer dots if the machine cannot keep up, more again when it can. */
+  const ease = (real: number) => { if (document.visibilityState !== 'visible') pace.rest(); else if (pace.feel(real)) { renderer.setPixelRatio(pace.ratio); resize(); } };
 
   const journal = new Journal(saved.journal);
   const fossils: Record<string, { id: string; length: number; scar: number; young?: number }> = saved.fossils && typeof saved.fossils === 'object' ? Object.fromEntries(Object.entries(saved.fossils as Record<string, any>).filter(([, v]) => v?.length > 0).map(([k, v]) => [k, { id: k, length: Number(v.length), scar: k === 'olenoides' ? Number(v.scar) || 0 : 0, young: Number(v.young) || 0 }])) : {};
@@ -161,10 +180,23 @@ async function main(): Promise<void> {
   /** Stops the sea and opens the menu. Nothing to stop while a card, the database or the ending is on the screen. */
   let halted = false; const pause = (on: boolean) => {
     if (on === halted || (on && (!controls.enabled || guide.open || ending?.running || document.body.classList.contains('card')))) return;
-    halted = controls.paused = on; document.body.classList.toggle('paused', on); $('menu').inert = !on; $('hud').inert = on; unsure(); if (on) { store(); $('resume').focus(); } else canvas.focus();
+    halted = controls.paused = on; document.body.classList.toggle('paused', on); $('menu').inert = !on; $('hud').inert = on; unsure(); if (on) { $('howto').innerHTML = page(play.id, KNOWN.find((x) => x.id === play.id)!.name, play.life.stage, play.buttons, phone, sea.calm); store(); $('resume').focus(); } else canvas.focus();
   };
 
-  const hud = new Hud();
+  const hud = new Hud(), coach = new Coach(); sound.onCue = (kind) => { if (kind === 'danger' || kind === 'crack') hud.warn(); };
+  new ResizeObserver(() => $('hud').style.setProperty('--life', `${$('life').offsetHeight}px`)).observe($('life'));
+  new ResizeObserver(() => $('hud').style.setProperty('--tools', `${$('tools').offsetHeight}px`)).observe($('tools'));
+  /** The lines beside the bars, the goal of this size, and help for whoever finds no food. */
+  let taught = 0; const teach = (dt: number, able: boolean) => {
+    const l = play.life, size = play.free ? null : sizeOf(play.id, l.stage), moulting = l.moulting > 0, grown = l.adult || play.free, last = grown && !l.legacy && l.goal < 1 && !play.free;
+    coach.update(dt, play.id, { stage: l.stage, food: l.food, growth: hud.level('growth'), moulting, stamina: hud.level('stamina'), fuel: hud.on('energy', 'show') ? { label: $('energy').firstChild!.nodeValue!, level: hud.level('fuel'), low: hud.on('energy', 'low') } : null });
+    if (l.stage !== taught) { taught = l.stage; hud.forget(); }
+    const goal = !size || !l.alive || l.ready || play.resting ? '' : `${l.food} of ${l.now.food}: ${fill(size.goal, play.buttons, phone)}`; hud.html('aimline', goal);
+    hud.text('growname', moulting ? 'Shedding' : last ? 'Last chapter' : grown ? 'Full grown' : 'Growth'); hud.text('growwhy', moulting ? '' : l.ready ? 'Full: ready to grow.' : coach.growth); hud.text('fuelwhy', coach.fuel); hud.text('tired', coach.stamina);
+    hud.flag('state', 'counted', !!goal && !hud.on('state', 'bad') && !hud.on('state', 'good') && /\d+ of \d+$/.test($('state').textContent!));
+    const hide = coach.hide(l.wound > 0 && !sea.calm, able && !hud.busy && !hud.on('state', 'good')); if (hide) hud.tip(fill(hide, play.buttons, phone), 8);
+    const help = coach.stuck(dt, l.stage, l.eaten + hud.level('growth'), able && !!size && !l.ready && l.soft <= 0.15 && l.wound <= 0 && !play.resting && hud.danger < 0.3 && !hud.busy); if (help) hud.tip(fill(help, play.buttons, phone), 8);
+  };
   // Saves from the first build held only the trilobite's life.
   const lives: Record<string, any> = saved.lives && typeof saved.lives === 'object' ? { ...saved.lives } : saved.life ? { olenoides: saved.life } : {};
   const sea: Sea<any> = { community, terrain, silt, rocks: growth.obstacles, near: within(period.near.edge, period.near.current), far: within(period.far.edge, period.far.current), solids: growth.solids, controls, hud, sound, journal, texture: preset.texture / 2, calm: saved.calm === true,
@@ -188,11 +220,11 @@ async function main(): Promise<void> {
   /** Puts one animal in the water and hides the others. Each is built the first time it is chosen. */
   const choose = (id: string) => {
     if (play) play.leave();
-    let c = made.get(id); if (!c) { c = new KINDS[id].make(sea, lives[id] ?? null); c.onScreen = onScreen; c.onSave = store; c.onEnd = () => ending?.begin(c!); made.set(id, c); scene.add(c.root); }
+    let c = made.get(id); if (!c) { c = new KINDS[id].make(sea, lives[id] ?? null); c.onScreen = onScreen; c.onSave = store; c.onEnd = () => ending?.begin(c!); made.set(id, c); scene.add(c.root); view.clear(c.root); }
     else if (!c.life.alive) c.begin(); else { controls.reset(c.view.yaw); community.gather(c.view.position.x, c.view.position.z, c.roam.near, c.roam.far, c.roam.edge); }
     const own = (c as any).art; if (own instanceof Flock) own.exact.add(0); play = c; resize(); steps = c.view.steps; for (const x of made.values()) x.root.visible = x === c; document.body.classList.remove('card'); document.body.classList.toggle('free', c.free); hud.clear();
     hud.flag('energy', 'show', false); hud.flag('moult', 'show', false);
-    $('help').innerHTML = [`W-A-S-D ${KINDS[id].verb}`, ...c.keys.split(', '), 'C creatures', 'P pause', 'Drag look', 'Scroll zoom', 'H hide this'].map((k) => { const i = k.indexOf(' '); return `<span><b>${k.slice(0, i).replace(/-/g, ' ')}</b> ${k.slice(i + 1)}</span>`; }).join(''); $('menukeys').innerHTML = $('help').innerHTML;
+    $('help').innerHTML = [`W-A-S-D ${KINDS[id].verb}`, ...c.keys.split(', '), 'C creatures', 'P pause', 'Drag look', 'Scroll zoom', 'H hide this'].map((k) => { const i = k.indexOf(' '); return `<span><b>${k.slice(0, i).replace(/-/g, ' ')}</b> ${k.slice(i + 1)}</span>`; }).join(''); $('menukeys').innerHTML = menuKeys(KINDS[id].verb, c);
     for (const [el, label] of [['swim', c.buttons.swim], ['dig', c.buttons.dig], ['moult', c.buttons.action], ['dash', c.buttons.dash]]) { $(el).textContent = label; $(el).hidden = !label; }
     canvas.setAttribute('aria-label', `${KNOWN.find((x) => x.id === id)!.name} in ${period.sea}`); describe();
   };
@@ -212,7 +244,7 @@ async function main(): Promise<void> {
   const calmly = () => { $('calm').setAttribute('aria-pressed', String(sea.calm)); $('calm').querySelector('span')!.textContent = sea.calm ? 'On. Nothing hunts you, and you never starve.' : 'Off. Hunters will chase you.'; }; calmly();
   $('calm').onclick = () => { sea.calm = !sea.calm; calmly(); store(); };
   let latest = '';
-  journal.onNew = (id, level) => { const c = KNOWN.find((x) => x.id === id)!; latest = id; guide.count(); const opened = level === 3 && FREE.includes(id); if (opened) describe(); sound.cue('find'); hud.toast(`<b>${LEVELS[level]}: <i>${c.name}</i></b> ${opened ? 'You can now play as it. ' : ''}${phone ? 'Tap Creatures to read more.' : 'Press C to read more.'}`); store(); };
+  journal.onNew = (id, level) => { const c = KNOWN.find((x) => x.id === id)!; latest = id; guide.count(); const opened = level === 3 && FREE.includes(id); if (opened) describe(); sound.cue('find'); hud[opened ? 'toast' : 'found'](`<b>${LEVELS[level]}: <i>${c.name}</i></b> ${opened ? 'You can now play as it. ' : ''}${phone ? 'Tap Creatures to read more.' : 'Press C to read more.'}`); store(); };
   guide.onToggle = (open) => { controls.paused = open; if (open) latest = ''; else if (ending?.aside) { ending.aside = false; document.body.classList.remove('aside'); setTimeout(() => $('real').focus()); } };
   const fresh = () => latest || undefined; // open at whatever was just discovered
   $('book').onclick = () => guide.toggle(true, fresh());
@@ -220,7 +252,7 @@ async function main(): Promise<void> {
   guide.onPlay = (id) => { if (!may(id) || ending?.running) return; store(); guide.toggle(false); choose(id); if (document.body.classList.contains('playing')) enter(); };
   guide.onShow = (id) => studio.show(id);
   if (journal.met > 0) $('fresh').hidden = false;
-  let sure = false; $('fresh').onclick = () => { if (!sure) { sure = true; $('fresh').textContent = 'Erase every life and the database?'; return; } try { localStorage.removeItem(SAVE); localStorage.removeItem(BEGUN); Progress.forget(localStorage); } catch { /* nothing was stored */ } location.reload(); };
+  let sure = false; const wipe = $('fresh'); wipe.onblur = () => { sure = false; wipe.classList.remove('sure'); wipe.textContent = 'Erase progress'; }; wipe.onclick = () => { if (!sure) { sure = true; wipe.classList.add('sure'); wipe.textContent = `${phone ? 'Tap' : 'Click'} again to erase every life`; return; } try { localStorage.removeItem(SAVE); localStorage.removeItem(BEGUN); Progress.forget(localStorage); } catch { /* nothing was stored */ } location.reload(); };
 
   $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
   // Coming back to the page finds the sea as it was left, and closing it loses nothing.
@@ -254,22 +286,27 @@ async function main(): Promise<void> {
     const sky = growth.weather?.(); if (sky) { if (!ending?.running) water.cloud(sky.murk, sky.dark, sky.warm, sky.overcast, sky.moon); snow.flow.value.y -= (sky.fall ?? 0) * dt; sound.rumble(sky.roar); silt.wind.x = sky.x; silt.wind.z = sky.z; snow.flow.value.x += sky.x * dt; snow.flow.value.z += sky.z * dt; }
     water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); growth.update(camera.position, at, camera);
     ending?.update(dt, camera); hud.flag('end', 'show', !!ending && !play.free && play.life.adult && play.life.alive && !ending.running);
+    teach(dt, controls.enabled && play.life.alive && !ending?.running);
+    // What is new stays in the lead until the player has managed it once; after a while only a place to go to comes before it. Its name on the arrow says so while the old food is nearer and in plain sight.
     // The way out of bad water, or else to food; and the way to the river. Straight ahead of the camera is 0.
     // Food comes in this order: the first meals and whatever is new at this size, then a place the animal has to go to, then the nearest thing to eat for as long as it still grows or is hungry.
     const bearing = (way: number) => -wrapAngle(way - controls.yaw - Math.PI), l = play.life, able = controls.enabled && l.alive && !ending?.running, calm = able && hud.danger < 0.3;
-    const lead = calm ? (l.stage === 0 && l.eaten < 2 ? play.forage() : play.newFood()) : null, errand = able && !lead ? play.errand : null, eats = calm && !errand && !l.ready && (play.free || !l.adult || l.energy < 0.6), me = { x: at.position.x, y: at.position.y, z: at.position.z, length: l.length };
+    const fresh = calm && !l.ready && !(l.stage === 0 && l.eaten < 2) ? play.newFood() : null, first = calm && l.stage === 0 && l.eaten < 2 ? play.forage() : null, going = able && !first && !(fresh && play.telling) ? play.errand : null, lead = going ? null : first ?? fresh, errand = lead ? null : going, eats = calm && !errand && !l.ready && (play.free || !l.adult || l.energy < 0.6), me = { x: at.position.x, y: at.position.y, z: at.position.z, length: l.length };
     const find = lead ? () => lead : errand ? () => ({ x: errand.x, y: errand.y ?? me.y, z: errand.z }) : eats ? () => play.forage() : null, away = able ? play.haven : null, goal = pointer.update(dt, me, away ? null : find, inView, height, errand ? 6 : 18);
-    if (away) hud.scent(bearing(away.way), away.label, true); else hud.scent(goal && bearing(goal.way), errand?.label ?? play.goal, false, goal?.lift, goal?.sheer); const to = away ?? play.aim; if (to) hud.river(bearing(to.way), to.label, !!away); else hud.river(play.river === null ? null : bearing(play.river));
+    const old = fresh && lead === fresh && goal ? play.forage() : null, other = !!old && inView(old) && Math.hypot(old.x - me.x, old.z - me.z) < Math.hypot(fresh!.x - me.x, fresh!.z - me.z) * 0.95;
+    if (away) hud.scent(bearing(away.way), away.label, true); else hud.scent(goal && bearing(goal.way), errand?.label ?? (other ? 'New food' : play.goal), false, goal?.lift, goal?.sheer); const to = away ?? play.aim; if (to) hud.river(bearing(to.way), to.label, !!away); else hud.river(play.river === null ? null : bearing(play.river));
     view.focus.value = Math.max(1.2, camera.position.distanceTo(at.position) - scale);
     if (at.steps !== steps) { sound.step((input.run ? 0.9 : 0.55) * at.weight); steps = at.steps; }
     sound.update(dt, { digging: at.digging, swimming: at.swimming, threat: hud.danger, size: scale });
   };
 
-  await progress('Painting mud and shell', 0.78); await texturesReady();
-  await progress('Adjusting the lights', 0.85);
+  await progress('Painting mud and shell', 0.78); const painted = texturesReady(); painted.catch(() => { /* `warm` waits for it */ });
   camera.position.set(3, 2, 3); tick(1 / 60);
-  if (title) title.hold = true; await renderer.compileAsync(scene, camera); view.render(); if (title) title.hold = false;
+  if (title) title.hold = true; await view.warm(painted); if (manual) sight.prepare(Infinity); view.render(); if (title) title.hold = false;
   await progress('', 1); document.body.classList.add('ready');
+  // With the keyboard, Enter starts at once and Escape goes back to the globe.
+  if (!phone && [document.body, canvas].includes(document.activeElement as HTMLElement)) $('start').focus({ preventScroll: true });
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && !BUSY.some((c) => document.body.classList.contains(c)) && !record.open && !guide.open && !ending?.running) $('back').click(); }, true);
   let diving = false; const dive = async () => { diving = true; sound.start(); await descent.prepare(period.place).catch(() => { /* play says so */ }); space(true); await descent.play(period.place); if (period.tiny) { const l = play.life; await shrink.prepare(period.tiny(play.id, l.stage), l.now.length / 10, PLACES[period.place].water); await shrink.play(); } title?.close(); space(false); flown = true; seen.add(period.place); store(); sound.wind(0); controls.sink = 1; diving = false; };
   const enter = () => { document.body.classList.add('playing'); controls.enabled = true; const m = play.life.eaten < 2 ? play.forage() : null, p = play.player.position; if (m) controls.turnTo(Math.atan2(m.x - p.x, m.z - p.z)); journal.learn(play.id, 1); store(); sound.start(); canvas.focus(); };
   $('start').onclick = async () => { if (diving || descent.busy) return; const l = play.life; if (from) { sound.start(); await cross(); flown = false; seen.delete(period.place); l.grace = Math.max(l.grace, 8); await dive(); document.body.classList.remove('crossing'); } else if (!flown && (!seen.has(period.place) || !(l.stage > 0 || l.eaten > 0))) { await dive(); l.grace = Math.max(l.grace, 8); } else if (title?.showing) { diving = true; await descent.wash(period.place); title.close(); space(false); diving = false; } enter(); }; // nothing bites while the camera sinks
@@ -303,6 +340,8 @@ async function main(): Promise<void> {
     ease(real);
   };
   if (!manual) renderer.setAnimationLoop(frame);
+  // The simpler shapes of far animals are made a few at a time between pictures. Until one is ready the whole shape stands in.
+  if (!manual) { const more = () => { if (sight.prepare(4)) setTimeout(more, 40); }; setTimeout(more, 200); }
   (window as any).primordial = { watch, apart, bodies, get title() { return title; }, get play() { return play; }, get animal() { return (play as any).player; }, choose, ending, descent, shrink, community, garden: growth.garden, guide, record, studio, journal, terrain, controls, camera, water, renderer, backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2', view, step: (dt: number, n = 1) => { for (let i = 0; i < n; i++) tick(dt); }, render: () => draw(1 / 60) };
 }
 

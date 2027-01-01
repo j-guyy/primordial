@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { clamp, lerp, smooth } from '../core/noise.ts';
-import { attribute, cameraViewMatrix, cos, cross, float, instanceIndex, mix, normalGeometry, positionGeometry, positionViewDirection, sin, smoothstep, texture, time, varying, vec3, vec4 } from 'three/tsl';
+import { Shares, sight } from '../core/thrift.ts';
+import { attribute, cameraViewMatrix, cos, cross, float, mix, normalGeometry, positionGeometry, positionViewDirection, sin, smoothstep, texture, time, varying, vec3, vec4 } from 'three/tsl';
 import { cuticleTexture } from '../world/textures.ts';
 import { EYE, HIDE, hollow } from '../world/wet.ts';
 import { Eased } from '../core/motion.ts';
@@ -149,23 +150,25 @@ export interface Placed { x: number; y: number; z: number }
 
 /** Whether the lens is inside a long body, `thick` units from its middle line: a big one may pass close by without blinking out. */
 export function inside(p: Placed, length: number, yaw: number, pitch: number, thick: number): boolean {
-  const e = Flock.eye, c = Math.cos(pitch), f = [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c], x = e.x - p.x, y = e.y - p.y, z = e.z - p.z, on = Math.max(-0.45 * length, Math.min(0.45 * length, x * f[0] + y * f[1] + z * f[2])); return Math.hypot(x - f[0] * on, y - f[1] * on, z - f[2] * on) < thick;
+  const e = Flock.eye, x = e.x - p.x, y = e.y - p.y, z = e.z - p.z, far = 0.45 * length + thick; if (!(x * x + y * y + z * z < far * far)) return false; // nearly all of them
+  const c = Math.cos(pitch), f = Math.sin(yaw) * c, g = Math.sin(pitch), h = Math.cos(yaw) * c, on = Math.max(-0.45 * length, Math.min(0.45 * length, x * f + y * g + z * h)); return Math.hypot(x - f * on, y - g * on, z - h * on) < thick;
 }
+/** Used again for every animal in every frame, so that a sea full of them leaves nothing to clear up. */ const held = new Float64Array(10), put = { x: 0, y: 0, z: 0 };
 /** Any number of one kind of animal, in one draw call. */
 export class Flock {
-  readonly mesh: THREE.Mesh; private pose: THREE.InstancedInterleavedBuffer;
+  readonly mesh: THREE.Mesh; private pose: THREE.InstancedInterleavedBuffer; /** Everybody as they were told to be; `pose` holds those that are drawn. */ private told: Float32Array; private shares: Shares | null = null;
   readonly count: number; /** One that the lens would be inside of is not drawn. This says how thick it is: about 2.4 times the half width of its body, as a share of its length. */ room = 0.62;
   constructor(count: number, kit: Kit, habit: Habit = {}) {
     this.count = count;
     // Interleaved, because graphics cards promise only eight separate vertex buffers.
-    const g = kit.geometry(), buffer = this.pose = new THREE.InstancedInterleavedBuffer(new Float32Array(count * 12), 12); buffer.setUsage(THREE.DynamicDrawUsage); g.instanceCount = count;
-    g.setAttribute('iPlace', new THREE.InterleavedBufferAttribute(buffer, 4, 0)); g.setAttribute('iPose', new THREE.InterleavedBufferAttribute(buffer, 4, 4)); g.setAttribute('iMood', new THREE.InterleavedBufferAttribute(buffer, 4, 8));
+    const dress = (g: THREE.InstancedBufferGeometry, n: number) => { const b = new THREE.InstancedInterleavedBuffer(new Float32Array(n * 12), 12); b.setUsage(THREE.DynamicDrawUsage); ['iPlace', 'iPose', 'iMood'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4))); return b; };
+    const g = kit.geometry(); this.told = new Float32Array(count * 12); this.pose = dress(g, count); g.instanceCount = count;
     const a = (n: string, t: string) => attribute(n, t as 'vec4') as any, place = a('iPlace', 'vec4'), pose = a('iPose', 'vec4'), mood = a('iMood', 'vec4'), pivot = a('aPivot', 'vec4'), axis = a('aAxis', 'vec4'), move = a('aMove', 'vec3'), paint = a('aColor', 'vec4'), skinUv = a('aSkin', 'vec2');
-    const walk = habit.gait === 'walk', p = positionGeometry as any, flap = habit.crawl ? float(0) : axis.z.abs(), away = p.sub(pivot.xyz).length();
+    const own = mood.y.add(0.15).mul(21) as any; /* a beat of its own, that stays with it wherever it stands in the list */ const walk = habit.gait === 'walk', p = positionGeometry as any, flap = habit.crawl ? float(0) : axis.z.abs(), away = p.sub(pivot.xyz).length();
     // Limbs bend: the tip follows the root. Flaps on the side beat in a wave from head to tail, and rowing limbs from tail to head.
     const trail = away.div(away.add(0.25)).mul(walk ? 0.3 : 1.25), beat = pose.z.sub(pivot.w.mul(walk ? float(1) : flap.mul(2).sub(1))).sub(trail), swift = cos(beat);
-    const idle = sin(time.mul(1.15).add(float(instanceIndex).mul(2.4)).sub(pivot.w).sub(trail.mul(2))).mul(pose.w.mul(8).min(1)).mul(0.13);
-    const extra = (kit.jointed ? a('aRise', 'vec3') : vec3(0)) as any, slow = time.mul(0.8).add(float(instanceIndex).mul(1.9)).add(pivot.w).sub(trail.mul(1.6)), drift = extra.z.mul(sin(slow).add(sin(slow.mul(2.3).add(pivot.w)).mul(0.4)));
+    const idle = sin(time.mul(1.15).add(own.mul(2.4)).sub(pivot.w).sub(trail.mul(2))).mul(pose.w.mul(8).min(1)).mul(0.13);
+    const extra = (kit.jointed ? a('aRise', 'vec3') : vec3(0)) as any, slow = time.mul(0.8).add(own.mul(1.9)).add(pivot.w).sub(trail.mul(1.6)), drift = extra.z.mul(sin(slow).add(sin(slow.mul(2.3).add(pivot.w)).mul(0.4)));
     const way = (vec3 as any)(sin(mood.z), 0, cos(mood.z)), across = cross(way, axis.xyz) as any, reach = habit.crawl ? axis.w.mul(Number(habit.crawl)).mul(sin(beat)).mul(pose.w).mul(way.dot(axis.xyz)).oneMinus() : float(1);
     const turn = axis.w.mul(habit.crawl ? across.length() : float(1)).mul(sin(beat).mul(swift.mul(mix(float(walk ? -0.42 : 0.4), float(-0.25), flap)).add(1)).mul(pose.w).add(idle)).add(move.x.mul(mood.x)).add(drift), c = cos(turn), s = sin(turn), k = (habit.crawl ? across.div(across.length().max(1e-3)) : axis.xyz) as any;
     const fold = swift.negate().max(0).mul(smoothstep(walk ? 0.19 : 0.26, walk ? 0.24 : 0.4, axis.w.abs())).mul(pose.w.min(1)).mul(flap.oneMinus()).mul(walk ? 0.16 : 0.24).oneMinus();
@@ -209,6 +212,8 @@ export class Flock {
     }
     if (habit.clear) { m.transparent = true; m.opacityNode = mix(float(0.95), rim.mul(0.62).add(0.13), col.w); }
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = !habit.clear; if (habit.clear) this.mesh.renderOrder = 1; this.mesh.frustumCulled = false;
+    const shares = () => (this.shares ??= new Shares(this.mesh, this.pose, 12, dress));
+    sight.add({ mesh: this.mesh, prepare: (k) => shares().prepare(k), thin: () => { const s = shares(), t = this.told, far = s.far * 1.3; s.begin(); for (let i = 0; i < count; i++) { const o = i * 12, k = sight.judge(t[o], t[o + 1], t[o + 2], t[o + 3], far, false, s.far); if (k >= 0) s.put(this.exact.has(i) ? 0 : k, t, o); } s.end(); } });
   }
   /** Where the camera is. An animal that brushes past the lens is left out, so that nobody looks at its insides. */
   static eye = { x: 1e6, y: 0, z: 0 };
@@ -218,10 +223,10 @@ export class Flock {
   /** `act` drives the special movement, `bend` curves the body into a turn, `roll` leans it over. */
   set(i: number, p: Placed, length: number, yaw: number, pitch: number, phase: number, effort: number, act = 0, bend = 0, roll = 0): void {
     if (!this.exact.has(i) && Flock.clock >= 0) {
-      const one = (this.eased[i] ??= new Eased()); if (!(length > 0)) one.forget(); else { const q = one.follow([p.x, p.y, p.z, yaw, pitch, phase, effort, act, bend, roll], length, Flock.clock); p = { x: q[0], y: q[1], z: q[2] }; [, , , yaw, pitch, phase, effort, act, bend, roll] = q; }
+      const one = (this.eased[i] ??= new Eased()); if (!(length > 0)) one.forget(); else { const w = held; w[0] = p.x; w[1] = p.y; w[2] = p.z; w[3] = yaw; w[4] = pitch; w[5] = phase; w[6] = effort; w[7] = act; w[8] = bend; w[9] = roll; const q = one.follow(w, length, Flock.clock); put.x = q[0]; put.y = q[1]; put.z = q[2]; p = put; yaw = q[3]; pitch = q[4]; phase = q[5]; effort = q[6]; act = q[7]; bend = q[8]; roll = q[9]; }
     }
-    watch.see?.(this, i, { x: p.x, y: p.y, z: p.z, length, yaw, pitch, phase, effort, act, bend, roll });
+    if (watch.see) watch.see(this, i, { x: p.x, y: p.y, z: p.z, length, yaw, pitch, phase, effort, act, bend, roll });
     if (inside(p, length, yaw, pitch, length * this.room * 0.42)) length = 0;
-    this.pose.array.set([p.x, p.y, p.z, length, yaw, pitch, phase, effort, act, ((i * 0.37) % 1) * 0.3 - 0.15, bend, roll], i * 12); this.pose.needsUpdate = true;
+    const t = this.told, o = i * 12; t[o] = p.x; t[o + 1] = p.y; t[o + 2] = p.z; t[o + 3] = length; t[o + 4] = yaw; t[o + 5] = pitch; t[o + 6] = phase; t[o + 7] = effort; t[o + 8] = act; t[o + 9] = ((i * 0.37) % 1) * 0.3 - 0.15; t[o + 10] = bend; t[o + 11] = roll; const all = this.pose.array; for (let k = 0; k < 12; k++) all[o + k] = t[o + k]; this.pose.needsUpdate = true;
   }
 }

@@ -63,8 +63,15 @@ export abstract class Legacy {
   /** Free ground this many seconds of travel away, roughly in a direction. */
   protected spot(me: { x: number; z: number; length: number }, seconds: number, way = this.sea.rand() * 6.283, wide = 1, open = false): { x: number; z: number; way: number } {
     const S = this.sea, r = Math.max(seconds * this.pace, me.length * 2.5); let best = { x: me.x, z: me.z, way }, least = Infinity;
-    for (let i = 0; i < 40; i++) { const a = way + (S.rand() - 0.5) * 2 * (wide + i * 0.08), x = me.x + Math.sin(a) * r, z = me.z + Math.cos(a) * r, out = Math.hypot(x, z) - S.edge * 0.8, bad = Math.max(0, out) + (S.free(x, z, me.length * 0.9) ? 0 : S.edge) + (open ? this.barred(me, x, z) : 0); if (bad < least) { least = bad; best = { x, z, way: a }; } if (bad <= 0) break; }
-    return best;
+    for (let i = 0; i < 40; i++) { const a = way + (S.rand() - 0.5) * 2 * (wide + i * 0.08), x = me.x + Math.sin(a) * r, z = me.z + Math.cos(a) * r, out = Math.hypot(x, z) - S.edge * 0.8, bad = Math.max(0, out) + (S.free(x, z, me.length * 0.9) ? 0 : S.edge) + (open ? this.barred(me, x, z) : 0); if (bad < least) { least = bad; best = { x, z, way: a }; } if (bad <= 0) return best; }
+    if (S.free(best.x, best.z, me.length * 0.9) && Math.hypot(best.x, best.z) < S.edge * 0.95) return best; /* a little far out, but it can be reached */
+    return this.nearest(me, best, me.length * 0.9) ?? { x: me.x, z: me.z, way };
+  }
+  /** Free ground as close as possible to a place that is not, or nothing if there is none at all: better too near than inside something solid or beyond the edge. */
+  private nearest(me: { x: number; z: number }, at: { x: number; z: number }, room: number): { x: number; z: number; way: number } | null {
+    const S = this.sea, most = S.edge * 0.8, far = Math.hypot(at.x, at.z), k = far > most ? most / far : 1, x0 = at.x * k, z0 = at.z * k;
+    for (const [need, reach] of [[room, room * 5], [room * 0.4, room * 5], [room * 0.1, room * 5], [room, most * 2], [room * 0.1, most * 2]]) for (let i = 0; i < 400; i++) { const r = reach * (i / 400) ** 1.5, a = i * 2.4, x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r; if (Math.hypot(x, z) <= most + 1e-6 && S.free(x, z, need)) return { x, z, way: Math.atan2(x - me.x, z - me.z) }; }
+    return null;
   }
   /** How much stands in the straight way there, for an animal that walks and could get wedged between two stems. */
   private barred(me: { x: number; z: number; length: number }, x: number, z: number): number { let n = 0; for (let k = 1; k < 10; k++) if (!this.sea.free(me.x + (x - me.x) * k / 10, me.z + (z - me.z) * k / 10, me.length * 0.6)) n++; return n; }
