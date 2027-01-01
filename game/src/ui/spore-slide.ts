@@ -51,7 +51,7 @@ export class SporeSlide {
   private pose(): void { this.aim(0.98, 0); for (const o of this.dust.children) if (o.userData.faces) o.quaternion.copy(this.camera.quaternion); }
   render(dt: number): void {
     this.time += dt; this.idle += dt; this.renderer.setRenderTarget(null);
-    if (this.real) { this.spin += dt * 0.35; this.bare = this.whole ? damp(this.bare, 0, 3, dt) : Math.min(1, this.bare + dt * 0.4); this.gone.value = smooth(0, 1, this.bare); this.aim(innerWidth > innerHeight ? 2.7 : 3.4, 0.85); this.plant.rotation.y = this.spin; this.own.position.set(Math.sin(this.yaw + 0.95) * 2.35, 1.15, Math.cos(this.yaw + 0.95) * 2.35); this.own.rotation.set(this.spin * 0.6, this.spin * 1.3, 0); this.own.scale.setScalar(1 + 0.25 * smooth(0.3, 1, this.bare)); this.renderer.render(this.lit, this.camera); return; }
+    if (this.real) { this.spin += dt * 0.35; this.bare = this.whole ? damp(this.bare, 0, 3, dt) : Math.min(1, this.bare + dt * 0.4); this.gone.value = smooth(0, 1, this.bare); this.aim(innerWidth > innerHeight ? 2.7 : 3.4, 0.85); this.plant.rotation.y = this.spin; this.own.position.set(Math.sin(this.yaw + 0.62) * 2.35, 1.35, Math.cos(this.yaw + 0.62) * 2.35); this.own.rotation.set(this.spin * 0.6, this.spin * 1.3, 0); this.own.scale.setScalar(1 + 0.25 * smooth(0.3, 1, this.bare)); this.renderer.render(this.lit, this.camera); return; }
     // The slide is found, then brought close.
     if (this.time < 5) this.zoom = damp(this.zoom, 1, this.time < 1.6 ? 0.3 : 1.6, dt); this.dim.value = smooth(0, 0.9, this.time); if (this.idle > 2) this.yaw += dt * 0.13 * clamp((this.idle - 2) / 1.5); this.hero.rotation.set(0.3, 0.2 + this.time * 0.05, 0); this.pose(); this.renderer.render(this.scene, this.camera);
   }
