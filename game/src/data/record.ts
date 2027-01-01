@@ -6,10 +6,12 @@ import { CHENGJIANG } from './chengjiang.ts';
 import { SHALE_ANIMALS } from './cleveland.ts';
 import { FARAWAY } from './faraway.ts';
 import { FEZOUATA } from './fezouata.ts';
+import { ZAPLA_LIFE } from './zapla.ts';
 import { GOGO_ANIMALS } from './gogo.ts';
 import { PLAIN_ANIMALS } from './greenland-plain.ts';
 import { IOWA } from './iowa.ts';
 import { REEF_ANIMALS } from './herefordshire-reef.ts';
+import { MAT_ANIMALS } from './nilpena.ts';
 import { OHIO } from './ohio.ts';
 import { ORSTEN } from './orsten.ts';
 import { PLACES } from './places.ts';
@@ -26,10 +28,12 @@ import { MORE_RHYNIE } from './rhynie-more.ts';
 export interface Shelf { place: string; creatures: Creature[]; players: string[]; free: string[] }
 /** Oldest first. A new place needs a line here. */
 export const SHELVES: Shelf[] = [
+  { place: 'nilpena', creatures: MAT_ANIMALS, players: ['dickinsonia', 'kimberella', 'ikaria'], free: [] },
   { place: 'chengjiang', creatures: CHENGJIANG, players: ['haikouichthys', 'fuxianhuia', 'amplectobelua'], free: ['omnidens'] },
   { place: 'burgess', creatures: BURGESS_SHALE, players: ['olenoides', 'pikaia', 'anomalocaris'], free: ['cambroraster', 'sidneyia', 'hallucigenia'] },
   { place: 'orsten', creatures: ORSTEN, players: ['henningsmoenicaris', 'rehbachiella', 'agnostus'], free: [] },
   { place: 'fezouata', creatures: FEZOUATA, players: ['aegirocassis', 'ampyx', 'carcinosoma'], free: [] },
+  { place: 'zapla', creatures: ZAPLA_LIFE, players: ['sprout'], free: [] },
   { place: 'iowa', creatures: IOWA, players: ['iowagnathus', 'pentecopterus'], free: [] },
   { place: 'ohio', creatures: OHIO, players: ['isotelus', 'treptoceras', 'megalograptus'], free: ['endocerid'] },
   { place: 'herefordshire', creatures: REEF_ANIMALS, players: ['pauline', 'carimersa'], free: [] },

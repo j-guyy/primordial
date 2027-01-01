@@ -20,7 +20,7 @@ export interface Plan {
   wide: Line; up: Line; down: Line; mid: Line; box: Line; lip: Line;
   eye: { at: P3; r: number; look: P3; iris: P3 }; nostril: P3; teeth: [z: number, long: number, thick: number][]; low: number; /** Share of the width of the jaw at which its teeth stand. */ row: number;
   arm: Leg; leg: Leg; sail?: Sail; horns?: number; gills?: boolean; /** A beak of horn, from here to the tip. */ beak?: number; /** How far forward the mouth is hollow. */ hollow?: number; /** Broad feet with a heel and thick toes, for who walks upright. */ paws?: boolean; /** More muscles under the skin, its own colors, and what is laid on the skin. */ brawn?: (h: BeastHide, body: Solid, along: Hold) => void; mark?: (p: P3, n: P3, was: Paint, head: number, limb: number) => Paint; dress?: (h: BeastHide, detail: number) => void;
-  /** Toes that stay down while the heel comes up. */ rolls?: boolean; /** How it walks: how long after a hind foot the fore foot of its side steps, how much the back bends and the shoulders roll, and how steeply the heel comes up. */ gait?: { lag: number; sway: number; roll: number; toes: number }; fin?: { from: number; top: Line; low: Line };
+  /** Toes that stay down while the heel comes up. */ rolls?: boolean; /** Its arms end in hands that never touch the ground; what they look like is laid on by `dress`. */ hands?: boolean; /** How it walks: how long after a hind foot the fore foot of its side steps, how much the back bends and the shoulders roll, and how steeply the heel comes up. */ gait?: { lag: number; sway: number; roll: number; toes: number }; fin?: { from: number; top: Line; low: Line };
   skin: { back: P3; side: P3; belly: P3; dark: P3; bars: number; scales: number; /** Bumps instead of scales. */ warts?: number; skull: number };
   /** How much it can bend from side to side, and how far it goes in one round of its four feet. */ supple: number; stride: number;
 }
@@ -128,7 +128,7 @@ export class BeastHide extends Hide {
     };
     const k = Math.sqrt(detail), fine = (P.sail || P.horns ? 0.0028 : 0.0031) / k, rough = (P.horns ? 0.0048 : 0.0056) / k, split = Math.min(P.jaw - 0.02, P.neck + 0.03) - 0.004, cut = -0.506 + Math.round((split + 0.506) / rough) * rough, hw = (P.horns ? 0.16 : Math.max(P.wide(P.neck + 0.03), P.wide(P.jaw)) + 0.02), ends = Array.from({ length: 41 }, (_, i) => lerp(-0.5, 0.5, i / 40)), skullZ = ends.filter((z) => z > cut - 0.02), most = (q: number[], f: (z: number) => number) => Math.max(...q.map(f)), lo = Math.min(P.mid(0.45) - 0.07, -most(skullZ, (z) => P.down(z) - P.mid(z)) - 0.008), hi = Math.max(P.mid(0.45) + 0.075, most(skullZ, (z) => P.mid(z) + P.up(z)) + 0.008), limbX = Math.max(P.arm.end[0] + 0.05, P.leg.end[0] + 0.05, P.arm.joint[0] + P.arm.thick[1] + 0.012, P.leg.joint[0] + P.leg.thick[1] + 0.012), roof = Math.max(0.1, most(ends, (z) => P.mid(z) + P.up(z)) + 0.012);
     this.skin(skull, [-hw, lo, cut], [hw, hi, 0.506], fine, paint, 0.008, P.mid); this.skin(chin, [-hw, lo, P.jaw - 0.04], [hw, hi, 0.506], fine, paint, 0.008, P.mid); this.skin(body, [-limbX, P.low - 0.03, -0.506], [limbX, roof, cut + rough], rough, paint, 0.011, P.mid);
-    both((q) => this.face(q, head, jaw, front)); both((q) => { for (const [n, l] of [['arm', P.arm], ['leg', P.leg]] as [string, Leg][]) this.toes(l, q, this.id(`${n}${q > 0 ? 'L' : 'R'}${P.rolls ? 3 : 2}`), detail); }); P.dress?.(this, detail);
+    both((q) => this.face(q, head, jaw, front)); both((q) => { for (const [n, l] of (P.hands ? [['leg', P.leg]] : [['arm', P.arm], ['leg', P.leg]]) as [string, Leg][]) this.toes(l, q, this.id(`${n}${q > 0 ? 'L' : 'R'}${P.rolls ? 3 : 2}`), detail); }); P.dress?.(this, detail);
     if (P.sail) this.sail(P.sail, spine, detail); if (P.gills) both((q) => this.gills(q, head)); if (P.fin) this.fin(P.fin, along);
   }
   private face(q: 1 | -1, head: number, jaw: number, front: number): void {
@@ -254,6 +254,6 @@ export class Beast {
   }
 }
 /** The turn that brings direction `a`, with `n` beside it, to `b` with `m` beside it. */
-function aim(out: THREE.Quaternion, a: THREE.Vector3, n: THREE.Vector3, b: THREE.Vector3, m: THREE.Vector3): void {
+export function aim(out: THREE.Quaternion, a: THREE.Vector3, n: THREE.Vector3, b: THREE.Vector3, m: THREE.Vector3): void {
   const base = (d: THREE.Vector3, w: THREE.Vector3) => { const z = d.clone().normalize(), x = new V().crossVectors(d, w); if (x.lengthSq() < 1e-12) x.set(1, 0, 0); x.normalize(); return new THREE.Matrix4().makeBasis(x, new V().crossVectors(z, x), z); }; out.setFromRotationMatrix(base(b, m).multiply(base(a, n).transpose()));
 }

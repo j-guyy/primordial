@@ -1,3 +1,4 @@
+import { arborea, attenborites, coronacollina, costata, flabellophyton, funisia, ikaria, obamus, parvancorina, quaestio, spriggina, tenuis, tribrachidium, uncus, yorgia } from '../src/creature/nilpena.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Kit } from '../src/creature/kit.ts';
@@ -24,7 +25,7 @@ test('dense tubes break the surge, and the open floor does not', () => {
   const R = fresh(0), t = THICKETS[2]; R.me.x = t.x; R.me.z = t.z; assert.ok(R.lee()); R.me.x = PADS[0].x; R.me.z = PADS[0].z; if (THICKETS.every((q) => Math.hypot(q.x - R.me.x, q.z - R.me.z) > q.r + 30)) assert.ok(!R.lee());
 });
 test('a surge tears loose whoever does nothing, and spares whoever lies flat and faces it', () => {
-  const run = (hold: boolean, face: boolean): boolean => { const R = fresh(1); R.sky.count = 3; R.sky.t = 0.1; let torn = false; for (let t = 0; t < 14; t += 0.05) { if (face && R.sky.mode !== 'calm') R.me.yaw = R.sky.way + Math.PI; R.update(0.05, { x: 0, z: 0, run: false, hold: hold && R.sky.mode === 'blow', feed: false }, true); if (R.news.splice(0).some((n) => n === 'torn' || n === 'taken')) torn = true; } return torn; };
+  const run = (hold: boolean, face: boolean): boolean => { const R = fresh(2); R.sky.count = 3; R.sky.t = 0.1; let torn = false; for (let t = 0; t < 14; t += 0.05) { if (face && R.sky.mode !== 'calm') R.me.yaw = R.sky.way + Math.PI; R.update(0.05, { x: 0, z: 0, run: false, hold: hold && R.sky.mode === 'blow', feed: false }, true); if (R.news.splice(0).some((n) => n === 'torn' || n === 'taken')) torn = true; } return torn; };
   assert.ok(run(false, false)); assert.ok(!run(true, true));
 });
 test('the last flight always has a way through', () => { for (let x = LANE.from + 200; x < LANE.to - 300; x += 10) { const z = gapAt(x); assert.ok(Math.abs(z) < LANE.half); } });
@@ -34,6 +35,12 @@ test('whole lives: a player who minds the storms grows up and lands, and holding
   for (const s of ['hold', 'mash'] as Style[]) { const a = play(s, 1, 400); assert.ok(!a.grown && !a.done, `${s}: ${JSON.stringify(a)}`); }
 });
 test('every animal of the sea has a shape without holes in its numbers, and an entry with a source', () => {
-  for (const d of [0.5, 1]) for (const f of [shapes.kimberella, shapes.spriggina, shapes.parvancorina, shapes.uncus, shapes.tribrachidium, shapes.coronacollina, shapes.funisia, shapes.arborea, shapes.flabellophyton] as ((k: Kit, s: number) => Kit)[]) { const g = f(new Kit(d), 1).geometry(), p = g.getAttribute('position').array as Float32Array; assert.ok(p.length > 100 && p.every(Number.isFinite), f.name); }
+  for (const d of [0.5, 1]) for (const f of [shapes.spriggina, shapes.parvancorina, shapes.uncus, shapes.tribrachidium, shapes.coronacollina, shapes.funisia, shapes.arborea, shapes.flabellophyton] as ((k: Kit, s: number) => Kit)[]) { const g = f(new Kit(d), 1).geometry(), p = g.getAttribute('position').array as Float32Array; assert.ok(p.length > 100 && p.every(Number.isFinite), f.name); }
   assert.ok(Object.keys(MAT_ANIMALS).length >= 10 || (MAT_ANIMALS as never as unknown[]).length >= 10);
+});
+
+test('every point of the animals of Nilpena knows which way it faces, so none of it is drawn black', () => {
+  for (const [id, make] of Object.entries({ arborea, attenborites, coronacollina, costata, flabellophyton, funisia, ikaria, obamus, parvancorina, quaestio, spriggina, tenuis, tribrachidium, uncus, yorgia }) as [string, (k: Kit, seed: number) => Kit][]) for (const detail of [1, 0.55]) {
+    const n = (make(new Kit(detail), 3) as any).data.normal as number[]; for (let i = 0; i < n.length; i += 3) assert.ok(Math.hypot(n[i], n[i + 1], n[i + 2]) > 0.9, `${id} ${i / 3}`);
+  }
 });

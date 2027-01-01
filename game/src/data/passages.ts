@@ -1,6 +1,9 @@
 /**
  * What happened between two periods, for the film that plays when the later one opens.
  *
+ * End of the Ediacaran. About 80% of the kinds of large animals known from the White Sea time were gone before the Nama time, about 550 million years ago. How they fed and where on the floor they lived made no difference, but those with much skin for their bulk came through,
+ *   as would fit a loss of oxygen in the sea (Evans and others 2022, doi.org/10.1073/pnas.2207475119). A second loss lies at the boundary itself, and worms that stirred the floor are a rival explanation (Darroch and others 2018, doi.org/10.1016/j.tree.2018.06.003).
+ *   Tubes of Cloudina, made of limestone, some with small round holes that may have been drilled by a hunter: en.wikipedia.org/wiki/Cloudinidae. Burrows that go down into the floor and the end of the mats: en.wikipedia.org/wiki/Cambrian_substrate_revolution.
  * End of the Cambrian. No single great event is known. Trilobites of the shallow seas were cut back several times in the late Cambrian, and once more in two steps at its end:
  *   the last one marks the boundary in western Canada, and the authors blame "an invasion of the shelf region by cold, anoxic water" (Loch, Stitt and Derby 1993, Journal of Paleontology 67).
  *   For an earlier wave, about 494 million years ago, spreading water without oxygen is "the most likely explanation", and still debated (LeRoy and others 2026, myweb.fsu.edu/jdowens/Publications/LeRoy_2026.pdf;
@@ -30,12 +33,23 @@
 import type { Leg } from './tours.ts';
 
 /** What can be seen from close by. */
-export type Sight = 'smother' | 'nets' | 'ebb' | 'return' | 'jaws' | 'stems' | 'armour' | 'heirs' | 'seeds' | 'coal' | 'sails';
+export type Sight = 'quilts' | 'burrows' | 'smother' | 'nets' | 'ebb' | 'return' | 'jaws' | 'stems' | 'armour' | 'heirs' | 'seeds' | 'coal' | 'sails';
 /** A part of a film: the Earth going through time, or a look at the sea floor. */
 export type Part = { earth: Leg[] } | { sight: Sight; long: number; age: [number, number]; words: [number, string][] };
 export interface Passage { /** The period that it leads to. */ opens: string; name: string; parts: Part[]; /** The last screen: a heading, and what to say under it. */ facts: [string, string][] }
 
 export const PASSAGES: Passage[] = [
+  { opens: 'Cambrian', name: 'The end of the soft world', parts: [
+    { earth: [{ long: 13, age: [557, 551], over: [12, -165], words: [[0.6, 'For millions of years, large soft animals have lain in peace on floors of living mat.'], [6.2, 'Then, about 550 million years ago, most of them vanish from the rocks.']] }] },
+    { sight: 'quilts', long: 21, age: [551, 548], words: [[0.6, 'A floor like the one you knew. Almost nothing here has hard parts, and nothing hunts large prey.'], [6.2, 'Kind after kind is gone. Of those known from your time, about four in five do not come back.'], [13.2, 'The leading idea is that the sea lost oxygen. Animals with much skin for their bulk fared better.']] },
+    { sight: 'burrows', long: 21, age: [548, 539], words: [[0.6, 'Others take their place. These stacked cups are Cloudina, one of the oldest known animals with a hard skeleton.'], [6.8, 'Some of its tubes have small round holes. They may be the work of one of the oldest known hunters.'], [13.6, 'And worms dig into the floor. They stir up the mats, and a whole way of life comes to an end.']] },
+    { earth: [{ long: 11, age: [539, 530], over: 'home', words: [[0.6, 'The Cambrian has begun. Animals now burrow, bite and build shells.'], [5.4, 'Within some 20 million years, most of the great groups of animals appear.']] }] },
+  ], facts: [
+    ['Lost', 'Most of the large soft animals of the mats, in at least two waves. The mats themselves shrink to places where few animals dig.'],
+    ['New', 'Skeletons, burrows that go down into the floor, and animals that hunt others.'],
+    ['Still debated', 'The cause. Less oxygen in the sea is the leading idea for the first wave. Others blame the newcomers that stirred up the floor, or think that part of the loss is a gap in the rocks.'],
+    ['Our guess', 'The speed, as this took millions of years, how the animals went, and what the worms looked like. Only their burrows are known.'],
+  ] },
   { opens: 'Ordovician', name: 'The end of the Cambrian', parts: [
     { earth: [{ long: 13, age: [497, 488], over: 'home', words: [[0.6, 'No single disaster is known to have ended the Cambrian. Several smaller ones came, millions of years apart.'], [6.8, 'Each time, many of the trilobites that lived in shallow seas died out.']] }] },
     { sight: 'smother', long: 21, age: [488, 487], words: [[0.6, 'A warm, shallow sea. Trilobites feed between mounds that microbes have built.'], [6, 'The leading idea: cold water with hardly any oxygen creeps up from the deep.'], [13.4, 'Those that live deeper down hardly suffer. Here in the shallows, kind after kind is gone.']] },

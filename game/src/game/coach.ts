@@ -80,12 +80,13 @@ export interface Bars { stage: number; food: number; growth: number; moulting: b
 /** Why the second bar falls, in a few words, by its name. */
 const FALLS: Record<string, string> = {
   'Her hold': 'Dashes and sharp turns shake her loose.',
-  Energy: 'Hunger: it falls all the time. Every catch fills it.', 'Stored food': 'Your body burns this all the time. Clouds fill it.', Noise: 'Your tail is loud. Hold still to be quiet.',
+  Energy: 'Hunger: it falls all the time. Every catch fills it.', Food: 'Hunger: it falls all the time. Everything you eat fills it.', 'Stored food': 'Your body burns this all the time. Clouds fill it.', Noise: 'Your tail is loud. Hold still to be quiet.',
   Moist: 'You are drying out. Get wet again.', Water: 'The sea is running off. Get back to the deep.', 'Calm crowd': 'They feel you row. Glide in.', Cover: 'You are near the rim. Push into the middle.',
   Flashes: 'Every flash uses one. Every fourth meal gives one back.', Teeth: 'Fangs broken on something hard. They grow back.', Grip: 'Let go while it pulls.', Mouth: 'Swallowing: this becomes food.', Heat: 'The water is too warm. Climb out of it.', Shell: 'The shell is cracking. Keep biting.',
 };
 /** Where the same bar means different things. */
 const OWN: Record<string, string> = {
+  'kimberella Energy': 'Hunger: it falls all the time. Every fan fills it.', 'kimberella Strength': 'Your cape and hurrying tire you. Let go to rest.', 'ikaria Energy': 'Hunger: it falls all the time. Every mouthful fills it.', 'ikaria Oxygen': 'It falls in dark sand, and comes back under pale sand.',
   'dickinsonia Energy': 'Hunger: it falls all the time. Clean prints fill it.', 'dickinsonia Grip': 'Holding on and hurrying tire you. Let go between two pulls.',
   'sinohelicoprion Shark nears': 'Leave this cloud of shells before it is full.',
   'sinohelicoprion Run': 'The time left for the next clean cut in a row.',
@@ -96,7 +97,7 @@ const OWN: Record<string, string> = {
   'lystrosaurus Heat': 'You are getting hot. Find shade, or go down into a gully.', 'lystrosaurus Flood': 'The river is up. Stay on the bank.', 'lystrosaurus The night': 'The door holds. Stay between it and the hunter.',
   'dimetrodon Coming out': 'It pulls itself back in. Let go, then pull again.', 'dimetrodon Scent': 'You are losing the scent. Go back to the tracks.', 'dimetrodon Its strength': 'Your bites are working. Follow it.', 'dimetrodon Sail': 'Turn your side to it and keep still.', 'dimetrodon Footing': 'Too deep: the flood lifts you. Step back.',
   'ichthyostega Skin': 'Your skin is drying out. Get into water.', 'eusthenodon Strength': 'Out of the water you weaken. Wriggle back in.', 'acanthostega Air': 'Little oxygen down here. Go up for a breath.', 'acanthostega Grip': 'Your hands tire. Let go when it is calm.',
-  'sprout Water': 'The sun dries you out. Shade fills you up.',
+  'sprout Water': 'The sun dries you out. Shade fills you up.', 'sprout Film': 'The water sinks until the rain is back. Stay where it is deep.', 'sprout Wind': 'The wind comes and goes. Wait until it is strong.',
   'lepidaster Pull': 'Hold while the swell runs, let go while the water rests.', 'lepidaster Grip': 'The swell shakes you. Hang on until it rests.', 'lepidaster Time to let go': 'Drop the arm now, or you lose more.',
   'phragmoceras They notice': 'You move against the water. Keep still until it runs.', 'phragmoceras Sand in your mouth': 'The running water is full of sand. Let go until it rests.', 'phragmoceras Together': 'Stay close, and sway with the other one.',
   'rhyniella Leap': 'Wait: you can leap again when this is full.', 'crussolum Water': 'The open ground dries you out. Find dark, wet ground.',
@@ -105,9 +106,9 @@ const OWN: Record<string, string> = {
 };
 export const why = (id: string, label: string): string => OWN[`${id} ${label}`] ?? OWN[label] ?? FALLS[label] ?? '';
 /** Those that fall all the time, or many times a minute: explained at first, and then only when they are low. */
-const STEADY = new Set(['Energy', 'Shell', 'Stored food', 'Mouth', 'Moist', 'Noise', 'Grip', 'Water', 'Strength megamastax', 'Leap', 'Height']);
+const STEADY = new Set(['Energy', 'Food', 'Shell', 'Stored food', 'Mouth', 'Moist', 'Noise', 'Grip', 'Water', 'Strength megamastax', 'Leap', 'Height']);
 /** Explained only when it is low, as it falls all through the life and the words would never go. */
-const LATE = new Set(['meganeurites Height', 'crussolum Water', 'sprout Water']), /** At Rhynie lines take room that the small ground needs: the note about a new size goes sooner. */ BRIEF = new Set(['rhyniella', 'palaeocharinus', 'crussolum']);
+const LATE = new Set(['meganeurites Height', 'crussolum Water', 'sprout Water', 'sprout Film', 'sprout Wind']), /** At Rhynie lines take room that the small ground needs: the note about a new size goes sooner. */ BRIEF = new Set(['rhyniella', 'palaeocharinus', 'crussolum']);
 /** Seconds without a meal before it is said again how to get one, and how long until the next time. */
 export const STUCK = 35, AGAIN = 40;
 
@@ -137,9 +138,9 @@ export class Coach {
 }
 
 /** The page in the pause menu. */
-export function page(id: string, name: string, stage: number, names: Names, touch: boolean, calm: boolean): string {
+export function page(id: string, name: string, stage: number, names: Names, touch: boolean, calm: boolean, /** What a grown animal is busy with, if that is not its usual end. */ todo?: string): string {
   const h: HowTo | undefined = HOWTO[id]; if (!h) return ''; const s = h.sizes[stage], say = (t: string) => fill(t, names, touch), row = (t: string, d: string) => `<dt>${t}</dt><dd>${say(d)}</dd>`;
   if (!s && !h.sizes.length) return `<h3>How to play <i>${name}</i></h3><p>${say(h.grown)}</p>`;
   const bars = Object.entries(h.bars ?? {}).map(([k, v]) => row(k, v)).join('');
-  return `<h3>How to live as <i>${name}</i>${s ? '' : ', full grown'}</h3><dl>${s ? row(/You need no more food/.test(s.eat) ? 'To do' : 'To eat', s.eat) : row('To do', h.grown)}${calm ? '' : (s?.danger ? row('Danger', s.danger) : '') + row('Hide', h.hide)}${s ? row('Growth', 'The amber bar. It fills as you eat, and starts again from empty at each new size. Dying costs you part of it.') : ''}${bars}</dl>`;
+  return `<h3>How to live as <i>${name}</i>${s ? '' : ', full grown'}</h3><dl>${s ? row(/You need no more food/.test(s.eat) ? 'To do' : 'To eat', s.eat) : row('To do', todo ?? h.grown)}${calm ? '' : (s?.danger ? row('Danger', s.danger) : '') + row('Hide', h.hide)}${s ? row('Growth', 'The amber bar. It fills as you eat, and starts again from empty at each new size. Dying costs you part of it.') : ''}${bars}</dl>`;
 }
