@@ -1,0 +1,35 @@
+import type { Creature, Note } from './creatures.ts';
+
+/** The database of the South China reef. Colors and movements are ours throughout. */
+const f = (text: string, source?: [string, string]): Note => ({ text, evidence: 'fossil', source }), i = (text: string, source?: [string, string]): Note => ({ text, evidence: 'inferred', source }), g = (text: string): Note => ({ text, evidence: 'guess' });
+const wiki = (page: string): [string, string] => ['Wikipedia', `https://en.wikipedia.org/wiki/${page}`], FISH: [string, string] = ['Benton and others, 2013', 'https://doi.org/10.1016/j.earscirev.2013.05.014'], BITE: [string, string] = ['Ramsay and others, 2015', 'https://doi.org/10.1002/jmor.20319'], BODY: [string, string] = wiki('Eugeneodontiformes'), TEETH: [string, string] = ['Shark References', 'https://shark-references.com/species/view/13167'], JAW: [string, string] = ['Tapanila and others, 2018', 'https://doi.org/10.1002/ar.24046'], MIAO: [string, string] = ['Miao and others, 2021', 'https://doi.org/10.1002/spp2.1275'], REEF: [string, string] = ['Chen and others, 2024', 'https://doi.org/10.3389/fmars.2024.1470867'];
+const LOOK = 'Watch one close by for a while.';
+interface Tell { name: string; kind: string; cm: number; size: string; intro: string; lived: Note[]; known: Note[]; observe?: string; understand?: string }
+const TELL: Record<string, Tell> = {
+  sinohelicoprion: { name: 'Sinohelicoprion', kind: 'Relative of ratfish and sharks', cm: 150, size: 'Shown at 150 cm long, which is our guess', intro: 'A fast swimmer with a curved row of saw-edged teeth in the middle of its mouth.', observe: 'Have your first meals.', understand: 'Grow up as this animal.',
+    known: [], lived: [] },
+  pseudotirolites: { name: 'Pseudotirolites', kind: 'Ammonoid', cm: 11, size: 'Shown at 9 to 13 cm across, which is our guess', intro: 'A relative of squid in a coiled, ribbed shell. It is one of the last ammonoids of the Permian.', observe: 'Cut one.', understand: 'Cut several.', known: [], lived: [] },
+  ctenacanth: { name: 'Large shark', kind: 'Shark with fin spines', cm: 205, size: 'Shown at 175 to 205 cm long, which is our guess', intro: 'The largest hunter of the reef edge. Each of its two back fins stands behind a strong spine.', observe: 'Get away from one.', understand: 'Get away from it, or see it hunt.', known: [], lived: [] },
+  changxingia: { name: 'Changxingia', kind: 'Coelacanth', cm: 40, size: 'Shown at 34 to 42 cm long, which is our guess', intro: 'A slow fish with fleshy fins and a broad tail. Its relatives live in the deep sea to this day.', known: [], lived: [] },
+  sinoplatysomus: { name: 'Sinoplatysomus', kind: 'Ray-finned fish', cm: 12, size: 'Shown at 10 to 14 cm long, which is our guess', intro: 'A fish with a tall, flat body that picks at the reef in small groups.', observe: 'Catch one, or watch a group.', understand: 'Catch several, or keep watching.', known: [], lived: [] },
+  nautilid: { name: 'Coiled nautiloid', kind: 'Nautiloid', cm: 10, size: 'Shown at 8 to 12 cm across. Shells of such kinds are often smaller, about 5 cm', intro: 'A distant relative of the ammonoids, with a smooth, round shell. Nautiloids outlived them, and one family lives today.', understand: 'Try to bite one, or keep watching.', known: [], lived: [] },
+};
+Object.assign(TELL.sinohelicoprion, {
+  known: [f('Only its teeth are known. They come from Changxing and from Hunan in South China.', TEETH), i('Its relatives <i>Fadenia</i> and <i>Caseodus</i> are known from fossils of the body. They had a large, nearly even tail and no fins on the belly.', BODY), i('Whether the row of teeth stood in the lower or the upper jaw is not certain. We put it in the lower one.', JAW), i('A study of its larger relative <i>Helicoprion</i> found that such teeth would slip off a hard shell, but could pull the soft body of an ammonoid or nautiloid out of it, if it was bitten head-on.', BITE)],
+  lived: [i('It swam fast and for long, as its relatives were built like tuna.', wiki('Eugeneodontiformes')), g('That it ate ammonoids, and never stopped swimming, is our guess.'), g('That it lived on this reef is our guess too. Its teeth come from deeper water.'), g('That sponges grew as tall groves, in which it could hide, is made up for the game.')] });
+Object.assign(TELL.pseudotirolites, {
+  known: [f('It lived in South China in the last part of the Permian, together with many nautiloids.', MIAO), i('Nearly all ammonoids died out with the Permian. The few that got through gave rise to all later ones.', wiki('Ammonoidea'))],
+  lived: [i('Like its living relatives it could push itself along with a jet of water, shell first.', wiki('Ammonoidea')), g('That it drifted in long strings along the edge of the reef is made up for the game.'), g('Its soft body is borrowed from squid. Little of any ammonoid’s body has been found.')] });
+Object.assign(TELL.ctenacanth, {
+  known: [f('Sharks of several kinds are known from the end of the Permian in South China, mostly from teeth and scales.', FISH), i('Sharks of its group, the ctenacanths, had a ribbed spine in front of each back fin. Whole fossils of older ones show that.', wiki('Ctenacanthiformes'))],
+  lived: [g('It has no name. Its whole body is borrowed from older relatives, and its size is our guess.'), g('That it hunted along this reef, and gave up at the tall sponges, is made up for the game.')] });
+Object.assign(TELL.changxingia, {
+  known: [f('It was named in 1981 from Changxing, and is one of the few fish there known from more than teeth.', FISH), i('It has been placed among the mawsoniids, a family of later giants. That would make it the oldest known of them, but this is disputed.', wiki('Mawsoniidae'))],
+  lived: [i('Living coelacanths rest in caves and drift along slopes with slow strokes of their fins.', wiki('Latimeria')), g('That this one hung about between the sponges and took passing fish is our guess.')] });
+Object.assign(TELL.sinoplatysomus, {
+  known: [f('It is known from fossils of the body from Changxing.', FISH), i('Fish of this shape, tall and flat, were common in seas of the Carboniferous and Permian.', wiki('Platysomus'))],
+  lived: [i('Fish of this shape turn well in tight places, and are common on reefs today.', wiki('Platysomus')), g('That it lived in groups and picked at the reef is our guess.')] });
+Object.assign(TELL.nautilid, {
+  known: [f('Coiled nautiloids such as <i>Liroceras</i> and <i>Permonautilus</i> are known from the reef that ours is modeled on.', REEF), f('One thin bed of rock in Guizhou holds fourteen kinds of nautiloids, the richest find of its time in the world.', MIAO)],
+  lived: [i('Living nautilus search the bottom for dead animals, and shut their door with a leathery hood.', wiki('Nautilus')), g('That these had such a hood is our guess.')] });
+export const REEF_ANIMALS: Creature[] = Object.entries(TELL).map(([id, t]) => ({ id, name: t.name, full: t.name, kind: t.kind, size: t.size, lengthCm: t.cm, ready: true, intro: t.intro, toObserve: t.observe ?? LOOK, toUnderstand: t.understand ?? 'Stay near one for longer.', lived: t.lived, known: t.known }));

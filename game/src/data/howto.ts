@@ -281,6 +281,13 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Break open rotten trunks', eat: 'Leaves no longer fill you. Find the pale, soft place in a fallen trunk, and run into it with {dash}. Then plough through what spills out with {dig}.', again: 'It takes a few blows. Each needs room for a run, so step back in between.', danger: '<i>Calligenethlon</i>. Hold {swim} and keep your head away from it. While it reels from a bite on your plates, you can run into it.' },
     ],
   },
+  sinohelicoprion: {
+    hide: 'Swim in between the tall sponges. The large hunters do not fit in there. You cannot stop, so swim in circles until they lose interest.', bars: { Run: 'The time left for your next clean cut. Each one in a row is worth more than the last, up to three times as much.' }, grown: 'You do not need to grow any more. Roam the edge of the reef, and see how long a run you can make.',
+    sizes: [
+      { goal: 'Cut ammonoids out of their shells', eat: 'Swim at an ammonoid from its open side. When the ring round it is gold, and you are close, press {act}.', again: 'From behind, your teeth slide off the shell. Swim round it, or wait until it has spun towards you. One that jets away has only one jet.', danger: 'The large shark. Swim in between the tall sponges with {dash}, and circle there until it leaves.' },
+      { goal: 'Cut one after another along the string', eat: 'Ammonoids drift along the edge of the reef in long strings. Press {act} at each gold ring, and steer for the next one at once. Three in a row, and each counts three times.', again: 'They look to different sides in turn, so weave from one to the next. The faint rings show which side comes next. {dash} helps between them, and a clean cut gives you back some of your strength.', danger: 'The large shark, and grown ones of your own kind. The tall sponges keep both of them out.' },
+    ],
+  },
   hylonomus: {
     hide: 'Run with {dash} through a narrow doorway or under a fallen trunk. Nothing that hunts you fits in there. Ferns hide you too while you keep still.', bars: { Breath: 'You cannot breathe well while you run, so it falls. Walk or stand still, and it comes back. It is not your food.' }, grown: LAST,
     sizes: [
@@ -378,6 +385,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Warm up in the sun, then snap up insects', eat: 'Warm up in a patch of sun. Then run at an insect with {dash} and press {act} when its ring is gold.', again: 'A cold body is too slow for them. Fill the warmth bar in the sun first, and go for an insect close to the light.', danger: 'A hunter with long fangs that walks through the woods.' },
       { goal: 'Grab what the waves leave, carry it to cover', eat: 'After each wave, small fish lie at the edge of the water. Take one with {act}, then follow the arrow under the seed ferns to eat it.', again: 'The next wave takes them back. Wait beside the seed ferns closest to the water, and run with {dash} as soon as a wave has gone out.', danger: 'The hunter with long fangs on the shore, and a large amphibian in the lake.' },
       { goal: 'Tear bites out of the big dead fish', eat: 'Follow the arrow to a large dead fish by the water. Press {act} for each bite.', again: 'Stand right beside the fish and press {act} when the ring is gold. Leave when someone comes, and return later.', danger: 'Both hunters smell your meal. Flee from each of them into the other’s side.' },
+    ],
+  },
+  lepidaster: {
+    hide: 'Press up against a stand of chain coral, horn corals or stems, and hold {dig} to lie flat. In a crown, {dig} folds you in among its arms. If it has your arm, press {act} at once to drop it.', bars: { Pull: 'How far the shell is open. Hold {act} while the swell runs, and let go while the water rests. It is not your food.', Grip: 'How firmly you hold on to the stem. Climbing while the swell runs wears it out. Keep still, and it comes back.', 'Time to let go': 'How long until it tears off more than one arm. Press {act} to drop the one it holds.' }, grown: LAST,
+    sizes: [
+      { goal: 'Grab snails while the water rests', eat: 'Crawl over a snail and wait on top of it. While the swell runs it clamps down. When the water rests it lets go: press {act}.', again: 'Follow the arrow to a snail and stay over it. Press {act} only when the line under the bars says “Still water”. Do not come with {dash}, as that scares it.', danger: '<i>Dawsonoceras</i>, a long ringed shell with arms.' },
+      { goal: 'Pry lamp shells open with the swell', eat: 'Creep up to a lamp shell while the swell runs, and keep still while the water rests. Press {act} to push your arms in. Then hold {act} while the swell runs, and let go while it rests.', again: 'If the shells shut, they felt you walk in still water. Wait a moment away from them, then come closer only while the swell runs, and press {act} on an open one.', danger: '<i>Dawsonoceras</i>, a long ringed shell with arms.' },
+      { goal: 'Step from crown to crown for snails', eat: 'Press {act} at a tall sea lily to hold on, then climb with {go} while the water rests. Take the snail in the crown with {act}. When the next crown swings close, press {swim} to step over.', again: 'If you fall off, climb only in still water and hang on while the swell runs. In the crown, look towards the next one and press {swim} only when they are close together.', danger: '<i>Dawsonoceras</i>, which also swims between the crowns.' },
     ],
   },
   falcatus: {

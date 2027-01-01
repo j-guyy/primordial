@@ -13,19 +13,19 @@ import { SOFTLINGS } from './typhloesus.ts';
  */
 const SPINE: P3 = [0.62, 0.52, 0.38], WORN: P3 = [0.88, 0.82, 0.68];
 /** Five gill slits in a row on each side: where a shark breathes out. How dark and how deep the skin is there. */
-const slits = (from: number, to: number) => (t: number, x: number): number => { let m = 0; for (let i = 0; i < 5; i++) m = Math.max(m, bump(t - lerp(from, to, i / 4) - 0.012 * (x - 0.5), 0.0028)); return m * smooth(0.27, 0.34, x) * smooth(0.68, 0.6, x); };
+export const slits = (from: number, to: number) => (t: number, x: number): number => { let m = 0; for (let i = 0; i < 5; i++) m = Math.max(m, bump(t - lerp(from, to, i / 4) - 0.012 * (x - 0.5), 0.0028)); return m * smooth(0.27, 0.34, x) * smooth(0.68, 0.6, x); };
 /** A tail with two long lobes of nearly the same size, as fast swimmers of the open water have. */
-function crescent(k: Kit, f: Fish, from: number, up: number, down: number, notch: number, rays: number, tint: Web['tint']): void {
+export function crescent(k: Kit, f: Fish, from: number, up: number, down: number, notch: number, rays: number, tint: Web['tint']): void {
   web(k, f, { rays, tint, rows: 6, root: (s) => { const e = s * 2 - 1, t = lerp(0.995, from, Math.abs(e) ** 1.4); return [0, f.mid(t) - Math.sign(e) * (e < 0 ? f.top(t) : f.bot(t)) * 0.8 * Math.min(1, Math.abs(e) * 6), zAt(f, t)]; }, way: (s) => { const e = s * 2 - 1, g = Math.sign(e) * lerp(0.1, 0.8, Math.abs(e) ** 0.5); return [0, -Math.sin(g), -Math.cos(g)]; },
     reach: (s) => { const e = s * 2 - 1, b = Math.abs(e); return lerp(notch, lerp(up, down, smooth(-0.1, 0.1, e)), smooth(0.08, 0.8, b) ** 1.5) * Math.sqrt(Math.max(0.03, 1 - smooth(0.8, 1, b) ** 1.6)); } });
 }
-interface Coat { back: P3; side: P3; belly: P3; mark: P3; /** How strong the marks are at a place. */ pattern: (t: number, x: number, a: number) => number }
+export interface Coat { back: P3; side: P3; belly: P3; mark: P3; /** How strong the marks are at a place. */ pattern: (t: number, x: number, a: number) => number }
 /** Dark above, pale below, with marks and small unevenness: skin set with tiny teeth. */
-const coat = (o: Coat, gills: (t: number, x: number) => number) => (t: number, a: number): P3 => {
+export const coat = (o: Coat, gills: (t: number, x: number) => number) => (t: number, a: number): P3 => {
   const x = Math.abs(a) * 2, b = a * taper(t), n = fbm(t * 13 + 3, b * 9 + 5, 3, 41), fine = fbm(t * 90, b * 46, 2, 43);
   let c = mix3(mix3(o.back, o.side, smooth(0.12, 0.5, x + 0.28 * (n - 0.5))), o.belly, smooth(0.5, 0.78, x + 0.1 * (n - 0.5))); c = mix3(c, o.mark, 0.8 * o.pattern(t, x, b)); return matt(times(c, (0.86 + 0.28 * fine) * (1 - 0.72 * gills(t, x))));
 };
-const twoTone = (root: P3, edge: P3): Web['tint'] => (s, v) => mix3(times(root, 0.88 + 0.2 * fbm(s * 9, v * 5, 2, 31)), edge, 0.75 * smooth(0.55, 0.97, v));
+export const twoTone = (root: P3, edge: P3): Web['tint'] => (s, v) => mix3(times(root, 0.88 + 0.2 * fbm(s * 9, v * 5, 2, 31)), edge, 0.75 * smooth(0.55, 0.97, v));
 
 // ---- Falcatus and its big relative ----------------------------------------------------------------------------------------------------------------
 
