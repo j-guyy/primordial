@@ -8,6 +8,13 @@ const KEYS = () => { window.down = new Set(); window.keys = (want) => { for (con
 /** Moments to look at. Each sets the scene and may return where the camera goes: a point, how far off, how much higher, and from which side. */
 const MOMENTS = {
   start: 'P.step(DT, 30);',
+  born: "P.step(DT, 20); return [a.position, 34, 9, .7];",
+  snails: "const g = P.play.grazers.closest(a.position, 200); return [g, 13, 3, g.side + .5];",
+  male: "const m = P.play.suitor; a.place(m.x - 26, m.z + 10, m.yaw, 20); a.position.y = m.y; P.terrain.follow(m.x, m.z); P.step(DT, 20); return [m, 75, 16, .6];",
+  birth: "const t = P.play.nest ?? P.play.room(); a.place(t.x, t.z, 0, 16); P.terrain.follow(t.x, t.z); P.step(DT, 90); P.play.birth.push = .7; P.play.birth.left = 9; keys(['KeyF']); P.step(DT, 8);",
+  eye: "const t = P.play.nest ?? P.play.room(); a.place(t.x, t.z, 0, 16); P.terrain.follow(t.x, t.z); P.step(DT, 90); const B = P.play.birth; B.born = 2; B.gaze = 'on'; B.left = 9; const M = P.play.litter; M.add(a.position, 0); M.add(a.position, 1); P.step(DT, 60);",
+  open: "const t = C.open.thickets[2]; return [{x:t.x,y:P.terrain.height(t.x,t.z)+16,z:t.z}, 120, 40, .4];",
+  kimber: "const h = C.hunters[2]; h.mind.place(a.position.x + 60, a.position.z + 40, a.position.y + 10); P.step(DT, 3); return [h.mind, 80, 12, h.mind.yaw + 1.2];",
   swim: "P.controls.yaw += .5; keys(['KeyW']); P.step(DT, 75);",
   along: "P.controls.yaw = Math.PI * 1.5; P.controls.pitch = .1; keys(['KeyW']); P.step(DT, 60);",
   rise: "T.level = a.position.y - 60; T.begin('rise', 30); l.grace = 99; P.step(DT, 200); P.controls.pitch = .45; keys(['KeyW']); P.step(DT, 12);",
@@ -48,6 +55,10 @@ const MOMENTS = {
           stuck.t += DT; if (stuck.t > 1.2) { const still = Math.hypot(p.x - stuck.x, p.z - stuck.z) < L * 0.6; stuck.off = still && down.has('KeyW') ? (Math.random() < 0.5 ? 1.3 : -1.3) : 0; Object.assign(stuck, { t: 0, x: p.x, z: p.z }); }
           const beat = clumsy ? 0.4 + Math.random() * 0.5 : careless ? 0.25 : 0.68, press = () => { if ((tap -= DT) <= 0) { want.push('KeyF'); tap = beat; } }, foe = C.hunters.find((h) => h.onMe), hole = C.lurkers.find((k) => k.mine && k.mood === 'gape'), held = C.crack.shell;
           if (how === 'hold') { want.push('KeyW', 'ShiftLeft', 'KeyF'); if (T > 150) return { done: true, held: true, stage: l.stage, food: l.food, deaths: l.deaths, n, log: log.splice(0) }; }
+          else if (play.labour) { const B = play.birth; if (!B.done && (careless ? Math.random() < 0.97 : B.gaze === 'away' && !B.spent)) want.push('KeyF'); }
+          else if (l.stage === 3 && !(u > -6)) { const m = play.suitor, d = Math.hypot(m.x - p.x, m.z - p.z); if (d > 26) go(m.x, m.z); else go(p.x + Math.sin(m.yaw) * 60 + (m.x - p.x) * .8, p.z + Math.cos(m.yaw) * 60 + (m.z - p.z) * .8); level(m.y); if (d > 120) want.push('ShiftLeft'); }
+          else if (l.stage === 5 && f && !(u > -6)) { go(f.x, f.z); level(f.y); }
+          else if (l.stage === 0 && f && !(u > -10) && !foe && !hole) { const w = Math.hypot(f.x - p.x, f.z - p.z), m = play.mouth, near = Math.hypot(f.x - m.x, f.z - m.z), v = a.speed / (52 * Math.sqrt(a.size)); go(f.x, f.z); if (play.goal === 'Tiny snail' && near < 15 && v > .5) want.length = 0; level(f.y, .8); }
           // Out of the poison in good time, away from jaws, into a thicket when hunted, and otherwise after food. Shells are carried into a thicket if one is near.
           else if (u > -4 && (play.breath.left < (careless ? 0.12 : 0.5) || (TD.phase === 'rise' && !careless))) { up(); if (play.breath.left < 0.3) want.push('ShiftLeft'); }
           else if (!careless && hole) { go(p.x * 2 - hole.den.x, p.z * 2 - hole.den.z); want.push('ShiftLeft'); }
@@ -63,6 +74,14 @@ const MOMENTS = {
         const l = P.play.life, p = P.animal.position; return { T: Math.round(T), stage: l.stage, food: l.food, deaths: l.deaths, x: Math.round(p.x), y: Math.round(p.y), z: Math.round(p.z), tide: TD.phase + Math.round(TD.level), held: !!C.crack.shell, n, log: log.splice(0) };
       }, how); while (!out.done && Date.now() - began < max && (process.env.LOG && out.log.forEach((x) => console.log(' ', x)), true));
       if (process.env.LOG) out.log.forEach((x) => console.log(' ', x)); delete out.log; for (const k in out.n) out.n[k] = Math.round(out.n[k] * 10) / 10; console.log(how || 'careful', JSON.stringify(out));
+    }
+    if (what === 'end') {
+      // The whole ending with real clicks: node tools/gogo.cjs end <folder> [animal] [phone] [high]
+      const out = rest[0], phone = rest.includes('phone'), id = rest.slice(1).find((x) => !['phone', 'high'].includes(x)) ?? 'austroptyctodus', page = await open(phone ? { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true } : { viewport: { width: 1000, height: 562 } }, rest.includes('high') ? 'high' : 'low'), step = (n) => page.evaluate((n) => window.primordial.step(1 / 30, n), n), ok = (what, v) => { console.log(v ? 'ok  ' : 'FAIL', what); if (!v) process.exitCode = 1; }, shoot = async (n) => { await page.evaluate(async () => { for (let i = 0; i < 2; i++) { window.primordial.render(); await new Promise((r) => setTimeout(r, 150)); } }); await page.screenshot({ path: path.join(out, `end-${n}${phone ? '-phone' : ''}.png`) }); }; fs.mkdirSync(out, { recursive: true });
+      await page.evaluate((id) => { const P = window.primordial; P.choose(id); const l = P.play.life; l.stage = l.stages.length - 1; l.length = l.now.length; l.eaten = 9; l.deaths = 2; P.play.begin(); document.body.classList.add('playing'); P.controls.enabled = true; }, id); await step(4); await page.click('#end');
+      for (const [n, s] of [['sink1', 100], ['sink2', 90], ['sink3', 100]]) { await step(s); await shoot(n); } await step(80); await page.waitForFunction(() => window.primordial.ending.ready, null, { timeout: 60000 });
+      for (const [n, s] of [['years1', 100], ['years2', 110], ['years3', 130], ['years4', 200]]) { await step(s); await page.waitForTimeout(900); await shoot(n); } for (let i = 0; i < 20 && (await page.evaluate(() => window.primordial.ending.act)) === 'years'; i++) await step(10);
+      for (const [n, s] of [['hammer', 42], ['split', 62], ['halves', 50], ['bath', 130], ['free', 140], ['found', 190]]) { await step(s); await page.waitForTimeout(700); await shoot(n); } ok('the fossil is told', /Your fossil/.test(await page.textContent('#foundtext'))); await page.click('#real'); await step(90); await page.waitForTimeout(500); await shoot('real'); ok('what was real is told', /What was real/.test(await page.textContent('#foundtext'))); await page.click('[data-alive]'); await step(60); await shoot('alive'); await page.click('#real'); ok('saved', await page.evaluate((id) => !!JSON.parse(Object.entries(localStorage).find(([k]) => k.startsWith('primordial.life'))[1]).fossils?.[id], id)); await page.click('#stay'); await step(30); ok('the sea runs on', await page.evaluate(() => window.primordial.play.life.alive && !/ending|found/.test(document.body.className)));
     }
     if (what === 'pace') for (const period of rest.length ? rest : ['cambrian', 'gogo', 'cambrian', 'gogo']) {
       const page = await open({ viewport: { width: 640, height: 360 } }, 'low', period); await page.evaluate(() => { document.body.classList.add('playing'); P = window.primordial; P.controls.enabled = true; P.step(1 / 30, 30); });
