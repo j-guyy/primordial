@@ -8,6 +8,8 @@ const none = (): THREE.Vector4[] => Array.from({ length: LIGHTS }, () => new THR
 /** A little light round the player that nobody in the sea can see, so that its own shape and whatever is close by never get lost. */
 const near = { at: uniform(new THREE.Vector3()), r: uniform(10), power: uniform(0) };
 /** Stirred water, the hunter's own legs, food, small animals. */
+/** What falls on a surface is paler than the shine itself, so that mud, stone and animals keep their own colours. */
+const PALE = 0.55;
 export const HUES: [number, number, number][] = [[0.16, 0.62, 1], [1, 0.3, 0.1], [1, 0.72, 0.2], [0.3, 1, 0.62]];
 
 /** What the lens sees of a surface in this sea: how it is lit by all that shines, what is left of that after the way through the water, and the shining water in between. */
@@ -17,10 +19,12 @@ export function shining(left: any, water: any, gain: number): any {
     const o = near.at.sub(p) as any, od = o.length(); light.addAssign(vec3(0.34, 0.55, 0.78).mul((near.power as any).mul(exp(od.div(near.r).pow(2).negate())).mul(n.dot(o.div(od.max(0.01))).mul(0.4).add(0.6))));
     Loop({ start: 0, end: many, type: 'int', condition: '<' } as any, ({ i }: any) => {
       const s = at.element(i) as any, c = how.element(i) as any, d = s.xyz.sub(p), far = d.length().toVar(), q = far.div(s.w), fall = float(1).div(q.mul(q).mul(1.7).add(1)).mul(float(1.375).sub(q.mul(0.3125)).clamp(0, 1));
-      light.addAssign(c.xyz.mul(c.w.mul(fall).mul(n.dot(d.div(far.max(0.01))).mul(0.5).add(0.5))));
+      light.addAssign(c.xyz.mul(1 - PALE).add(c.x.max(c.y).max(c.z).mul(PALE)).mul(c.w.mul(fall).mul(n.dot(d.div(far.max(0.01))).mul(0.5).add(0.5))));
       halo.addAssign(glare(eye, way, long, s, c));
     });
-    return (output as any).rgb.mul(light.mul(gain).add(1)).mul(left).add(water).add(halo);
+    // Close to a light nothing burns out to white: twice the light is less than twice as bright.
+    const lit = light.mul(gain).toVar(), top = lit.x.max(lit.y).max(lit.z); lit.divAssign(top.mul(0.075).add(1));
+    return (output as any).rgb.mul(lit.add(1)).mul(left).add(water).add(halo);
   })();
 }
 /** The shine of the water itself along one line of sight: brightest where that passes the middle of a light. */

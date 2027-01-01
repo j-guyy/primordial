@@ -9,7 +9,7 @@ import { mode } from './mode.ts';
  */
 export const REEF = 640;
 export const PAULINE_STAGES: Stage[] = [{ name: 'Young', length: 3, food: 16 }, { name: 'Half grown', length: 6.4, food: 11 }, { name: 'Large', length: 10.2, food: 14 }, { name: 'Fully grown', length: 10.2, food: 0 }];
-/** The hunter grows with the player, or it would soon be harmless. The one fossil is 5.7 mm long; anything longer is our guess. */
+/** The hunter grows with the player, or it would soon be harmless. The largest of the three fossils is 5.7 mm long; anything longer is our guess. */
 export const HUNTER_LENGTH = [5.7, 7.4, 11.5, 11.5];
 
 /** A place where the water shines. */
@@ -39,7 +39,7 @@ export interface Game { x: number; y: number; z: number; length: number; /** Dee
 /** Somebody else that it can catch. */
 export interface Other { x: number; y: number; z: number; length: number }
 export type Mood = 'hang' | 'wake' | 'come' | 'aim' | 'lunge' | 'search' | 'go' | 'eat';
-export type Told = 'seen' | 'bite' | 'miss' | 'lost' | 'fooled' | 'caught' | null;
+export type Told = 'seen' | 'bite' | 'miss' | 'lost' | 'blocked' | 'fooled' | 'caught' | null;
 
 /** How long it holds its claws open before it strikes. */
 export const AIM = 0.62; const WAKE = 1.25, LUNGE = 0.42, OFF = 17, /** How far ahead of a moving light it strikes, in seconds. */ LEAD = 0.3;
@@ -94,7 +94,7 @@ export class Hanger {
       case 'go': to = this.goal; pace = this.speedy * 0.5; shine = 0.16; if (this.timer <= 0 || Math.hypot(this.goal.x - this.x, this.goal.z - this.z) < 12) this.rest(1.5 + this.rand() * 2); break;
       case 'wake': to = A; pace = 1.5; shine = 0.55 + 0.45 * clamp(1 - this.timer / WAKE); rate = 1.8; if (this.timer <= 0) this.mood = 'come'; break;
       case 'come': {
-        to = A; pace = this.speedy * (flat < 26 ? 0.8 : 1); shine = 1; rate = 2.8; claw = 0.15; if (deep && flat < reach + 13) { this.mood = 'search'; this.timer = 4.2; told = 'lost'; break; }
+        to = A; pace = this.speedy * (flat < 26 ? 0.8 : 1); shine = 1; rate = 2.8; claw = 0.15; if (deep && flat < reach + 13) { this.mood = 'search'; this.timer = 4.2; told = 'blocked'; break; }
         if (flat < reach * 1.5 && Math.abs(A.y - this.y) < reach + 3 && Math.abs(wrapAngle(Math.atan2(A.x - this.x, A.z - this.z) - this.yaw)) < 0.6) { this.mood = 'aim'; this.timer = AIM * mode.warn; } break;
       }
       case 'aim': to = A; pace = 2; shine = 1; claw = 1; rate = 4; if (this.timer <= 0) { this.mood = 'lunge'; this.timer = LUNGE; Object.assign(this.from, A); } break;
@@ -143,7 +143,7 @@ export function bed(x: number, z: number): number {
   return MOUND.high * lerp(rise, step / 5, 0.7) - gap * 15 + (fbm(X / 260, Z / 260, 2, 3) - 0.5) * 20 + (fbm(X / 42, Z / 42, 2, 13) - 0.5) * lerp(3.2, 7, h) + (fbm(X / 9, Z / 9, 2, 23) - 0.5) * lerp(0.7, 2.1, h) + (fbm(X / 2.3, Z / 2.3, 2, 33) - 0.5) * lerp(0.16, 0.5, h);
 }
 /** Where a new life begins, at the foot of the mound. */
-export const START = { x: 24, z: 236 };
+export const START = { x: 30, z: 257 };
 
 /** Sets out the dead corals and the sponges: thick on the mound, and in small heaps on the mud around it. */
 export function layOut(seed = 430): Reef {
