@@ -9,7 +9,7 @@ import { mode } from './mode.ts';
  */
 export const REEFS_EDGE = 340;
 /** Across the arms. The full size and the half-grown ones are measured; how many arms a young one had is a guess, drawn from one small fossil and from living sunflower stars. */
-export const LEPIDASTER_STAGES: Stage[] = [{ name: 'Small', length: 2.6, food: 5 }, { name: 'Growing', length: 4.8, food: 5 }, { name: 'Nearly grown', length: 7, food: 6 }, { name: 'Full grown', length: 10.8, food: 0 }];
+export const LEPIDASTER_STAGES: Stage[] = [{ name: 'Small', length: 2.6, food: 7 }, { name: 'Growing', length: 4.8, food: 5 }, { name: 'Nearly grown', length: 7, food: 8 }, { name: 'Full grown', length: 10.8, food: 0 }];
 export const ARMS = [9, 11, 13, 13, 13];
 
 // ---------------------------------------------------------------- the swell
@@ -66,8 +66,8 @@ export function layOut(seed = 428): Layout {
   // Groves where one can go from crown to crown. In each, tall ones that give way far stand beside stiff ones, so that the swell brings them together and apart.
   for (const [x, z] of [[46, 42], [-52, 34], [-92, 128], [96, 148], [10, 130], [120, -24], [-122, -96], [88, -214], [-40, -196], [262, -52], [-262, -60], [-60, 268]]) {
     // Two rows along the swell, stiff and supple in turn: a push brings one neighbour close, and the way back the other.
-    const n = groves.length, r = 27, at = Array.from({ length: 8 }, (_, i) => { const row = i >> 2, u = (i % 4) * 13.4 + row * 6.7 - 23.5, v = row * 7.4 - 3.7; return [u * WAY.x - v * WAY.z, u * WAY.z + v * WAY.x]; }); groves.push({ x, z, r });
-    at.forEach(([u, v], i) => { const h = lerp(27, 33, rand()) + (i % 2) * 5; lily(x + u + rand() - 0.5, z + v + rand() - 0.5, h, n); const l = lilies[lilies.length - 1]; l.give = i % 2 ? lerp(0.25, 0.3, rand()) : lerp(0.07, 0.11, rand()); l.lag = i % 2 ? 0.25 + rand() * 0.2 : 0.05; l.snail = i % 3 !== 1; });
+    const n = groves.length, r = 27, at = Array.from({ length: 8 }, (_, i) => { const row = i >> 2, u = (i % 4) * 12.8 + row * 6.4 - 22.4, v = row * 7 - 3.5; return [u * WAY.x - v * WAY.z, u * WAY.z + v * WAY.x]; }); groves.push({ x, z, r });
+    at.forEach(([u, v], i) => { const px = x + u + (rand() - 0.5) * 0.7, pz = z + v + (rand() - 0.5) * 0.7, h = Math.max(20, lerp(28, 32, rand()) + (i % 2) * 4 + bed(x, z) - bed(px, pz)); /* the crowns stand about level, whatever the ground does */ lily(px, pz, h, n); const l = lilies[lilies.length - 1]; l.give = i % 2 ? lerp(0.25, 0.3, rand()) : lerp(0.07, 0.11, rand()); l.lag = i % 2 ? 0.25 + rand() * 0.2 : 0.05; l.snail = i !== 3; });
   }
   for (const o of REEFS) for (let k = 0, i = 0; k < 2600 && i < o.r * 0.95; k++) { const a = rand() * 6.283, d = Math.sqrt(rand()) * o.r * 1.02, x = o.x + Math.cos(a) * d, z = o.z + Math.sin(a) * d, form = ON_REEF[i % ON_REEF.length], S = SIZES[form], r = lerp(...S.r, rand() ** 1.5); if (rise(x, z) < 0.03 || !clear(x, z, r, ROUND.has(form) ? 0.6 : 1.6)) continue; colonies.push({ x, z, r, h: r * lerp(...S.h, rand()), form, yaw: rand() * 6.283, tone: rand() }); i++; }
   for (let k = 0, i = 0; k < 4000 && i < 64; k++) { const a = rand() * 6.283, d = Math.sqrt(rand()) * REEFS_EDGE, x = Math.cos(a) * d, z = Math.sin(a) * d, form = ON_SAND[i % ON_SAND.length], S = SIZES[form], r = lerp(...S.r, rand() ** 2); if (rise(x, z) > 0 || !clear(x, z, r, 8)) continue; colonies.push({ x, z, r, h: r * lerp(...S.h, rand()), form, yaw: rand() * 6.283, tone: rand() }); i++; }
@@ -79,6 +79,14 @@ export function layOut(seed = 428): Layout {
 }
 /** How far a sea lily is bent over at a height, at this moment. */
 export function sway(l: Lily, y: number, s: Swell): { x: number; y: number; z: number } { const k = clamp(y / l.h), off = leanAt(s.t - l.lag) * l.give * l.h * Math.min(1.5, s.power) * k * k; return { x: l.x + WAY.x * off, y: y - (0.62 * off * off) / l.h, z: l.z + WAY.z * off }; }
+/** How far it is from the crown of one to that of another just now. Arms bridge a step up or down more easily than open water. */
+export function gap(a: Lily, b: Lily, s: Swell): number { const p = sway(a, a.h + a.crown * 0.7, s), q = sway(b, b.h + b.crown * 0.7, s); return Math.hypot(p.x - q.x, (p.y + bed(a.x, a.z) - q.y - bed(b.x, b.z)) * 0.5, p.z - q.z); }
+/** The crowns that swing within this reach of one at some time in the swell, each with the share of the time for which they do. */
+export function links(a: Lily, all: Lily[], reach: number): { lily: Lily; share: number }[] { const s = new Swell(), out: { lily: Lily; share: number }[] = []; for (const b of all) { if (b === a || b.grove !== a.grove) continue; let n = 0; for (let i = 0; i < 48; i++) { s.t = (i / 48) * PERIOD; if (gap(a, b, s) < reach) n++; } if (n > 2) out.push({ lily: b, share: n / 48 }); } return out; }
+
+/** The next crown on the shortest way to one with a snail on it. */
+export function onward(from: Lily, all: Lily[], reach: number): Lily | null { const seen = new Map<Lily, Lily | null>([[from, null]]), line = [from]; for (let i = 0; i < line.length; i++) { const a = line[i]; if (a !== from && a.snail) { let b = a; while (seen.get(b) !== from) b = seen.get(b)!; return b; } for (const { lily } of links(a, all, reach).sort((x, y) => y.share - x.share)) if (!seen.has(lily)) { seen.set(lily, a); line.push(lily); } } return null; }
+
 
 /** The reef with everything round on it, for whoever walks there. */
 export class Ground {
@@ -98,13 +106,14 @@ const NONE: Colony[] = [];
 /** A small snail that grazes the film on sand and stone. In the lull it stretches out and creeps, and in the swell it draws its shell down tight. */
 export interface Snail { x: number; z: number; yaw: number; size: number; /** 0 stretched out, 1 clamped down. */ shut: number; /** Seconds of fright left. */ wary: number; gone: number; seed: number }
 export class Snails {
+  private moving = true;
   readonly list: Snail[]; private rand: () => number; private ok: (x: number, z: number) => boolean;
   constructor(count: number, ok: (x: number, z: number) => boolean = () => true, rand: () => number = Math.random) { this.rand = rand; this.ok = ok; this.list = Array.from({ length: count }, () => ({ x: 0, z: 0, yaw: 0, size: 1, shut: 1, wary: 0, gone: 0, seed: rand() * 9 })); }
   put(s: Snail, me: { x: number; z: number }, near: number, far: number): void { for (let k = 0; k < 40; k++) { const a = this.rand() * 6.283, d = lerp(near, far, Math.sqrt(this.rand())), x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d; if (Math.hypot(x, z) > REEFS_EDGE - 12 || !this.ok(x, z) || this.list.some((o) => o !== s && o.gone <= 0 && Math.hypot(o.x - x, o.z - z) < 4.5)) continue; Object.assign(s, { x, z, yaw: a, size: lerp(0.75, 1.15, this.rand()), shut: 1, wary: 0, gone: 0 }); return; } s.gone = 2; }
   gather(me: { x: number; z: number }, far: number): void { for (const s of this.list) s.gone = 9; this.list.forEach((s, i) => this.put(s, me, i < 3 ? 5 : 9, i < 3 ? 12 : far)); }
   /** `rush` is how fast the player comes, in its own lengths a second. */
   update(dt: number, w: Swell, me: { x: number; z: number; length: number; rush: number }, far: number): void {
-    const moves = Math.abs(w.flow) > 0.22; for (const s of this.list) {
+    const moves = this.moving = Math.abs(w.flow) > 0.22; for (const s of this.list) {
       if (s.gone > 0) { if ((s.gone -= dt) <= 0) this.put(s, me, far * 0.6, far); continue; } const d = Math.hypot(s.x - me.x, s.z - me.z); if (d > far * 1.25) { this.put(s, me, far * 0.8, far * 1.1); continue; }
       s.wary = Math.max(0, s.wary - dt); if (me.rush > 3.4 && d < me.length * 0.5 + 3.5) s.wary = Math.max(s.wary, 2.6); const want = moves || s.wary > 0 ? 1 : 0; s.shut += clamp(want - s.shut, -2.6 * dt, 6 * dt);
       if (s.shut < 0.3 && d > me.length * 0.4) { s.yaw += Math.sin(w.t * 0.7 + s.seed) * 0.5 * dt; const x = s.x + Math.sin(s.yaw) * 0.55 * dt, z = s.z + Math.cos(s.yaw) * 0.55 * dt; if (this.ok(x, z)) { s.x = x; s.z = z; } else s.yaw += 2 * dt; }
@@ -112,7 +121,7 @@ export class Snails {
   }
   closest(p: { x: number; z: number }, reach: number): Snail | null { let best: Snail | null = null, d = reach; for (const s of this.list) { const k = Math.hypot(s.x - p.x, s.z - p.z); if (s.gone <= 0 && k < d) { d = k; best = s; } } return best; }
   /** F: closes the arms on the snail under the body. One that is clamped down cannot be lifted, and stays down for the next lull as well. */
-  grab(p: { x: number; z: number }, reach: number): { snail: Snail; got: boolean } | null { const s = this.closest(p, reach); if (!s) return null; if (s.shut > 0.55) { s.wary = Math.max(s.wary, 3.2); return { snail: s, got: false }; } s.gone = 12 + this.rand() * 8; return { snail: s, got: true }; }
+  grab(p: { x: number; z: number }, reach: number): { snail: Snail; got: boolean } | null { const s = this.closest(p, reach); if (!s) return null; if (s.shut > 0.55 && (this.moving || s.wary > 0)) { /* one that is just about to let go counts as loose */ s.wary = Math.max(s.wary, 3.2); return { snail: s, got: false }; } s.gone = 12 + this.rand() * 8; return { snail: s, got: true }; }
 }
 
 /** A lamp shell gapes to strain the water. It feels every step on the sand while the water rests, and none while the swell shakes everything. */
@@ -153,7 +162,7 @@ export class Arms {
   lose(n: number, toward: number): number[] { const off = (i: number) => Math.abs(Math.atan2(Math.sin(this.angle(i) - toward), Math.cos(this.angle(i) - toward))), out = [...Array(this.count).keys()].filter((i) => this.share[i] > 0.35).sort((a, b) => off(a) - off(b)).slice(0, n); for (const i of out) this.share[i] = 0; return out; }
   /** Where an arm points. New ones come in beside the last. */
   angle(i: number): number { return (i / this.count) * 6.2832; }
-  update(dt: number): void { for (let i = 0; i < this.count; i++) this.share[i] = Math.min(1, this.share[i] + (dt / (75 * mode.heal)) * (0.3 + this.share[i])); }
+  update(dt: number): void { for (let i = 0; i < this.count; i++) this.share[i] = Math.min(1, this.share[i] + (dt / (100 * mode.heal)) * (0.3 + this.share[i])); }
   feed(): void { let worst = -1; for (let i = 0; i < this.count; i++) if (this.share[i] < 1 && (worst < 0 || this.share[i] > this.share[worst])) worst = i; if (worst >= 0) this.share[worst] = Math.min(1, this.share[worst] + 0.5); }
 }
 

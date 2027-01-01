@@ -15,7 +15,7 @@ export interface Gait { /** Which way it goes, and how much of its usual speed. 
 const DISC = 0.45, K = 11, MOST = 13, IN = 0.26, TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
 type Shade = [number, number, number];
 const mixed = (a: Shade, b: Shade, t: number): Shade => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-const BRICK: Shade = [0.5, 0.13, 0.05], AMBER: Shade = [0.82, 0.4, 0.12], CREAM: Shade = [0.95, 0.76, 0.46], DUSKY: Shade = [0.17, 0.05, 0.05], BELLY: Shade = [0.84, 0.62, 0.4];
+const BRICK: Shade = [0.4, 0.06, 0.02], AMBER: Shade = [0.74, 0.25, 0.045], CREAM: Shade = [0.9, 0.6, 0.27], DUSKY: Shade = [0.17, 0.05, 0.05], BELLY: Shade = [0.84, 0.62, 0.4];
 
 /** How thick the skin stands out at a place on an arm: a row of large plates down each side, a ridge of knobs along the middle and small ones between. */
 function relief(s: number, side: number, top: number): { out: number; plate: number } {

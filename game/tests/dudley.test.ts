@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Arms, bed, exposure, FEWEST, flowAt, Ground, Lamps, layOut, leanAt, PERIOD, Pry, PUSH, REEFS, REST, rise, ROUND, Snails, spans, START, sway, Swell } from '../src/game/dudley.ts';
+import { Arms, bed, exposure, FEWEST, flowAt, gap, Ground, Lamps, layOut, leanAt, PERIOD, Pry, PUSH, REEFS, REST, rise, ROUND, Snails, spans, START, Swell } from '../src/game/dudley.ts';
 
 const L = layOut(), G = new Ground(L.colonies), DT = 1 / 30;
 test('the swell pushes, rests, draws back and rests, and what it carries follows', () => {
@@ -17,7 +17,7 @@ test('there is enough of everything, and nothing stands in anything else', () =>
 });
 test('the swell brings crowns in a grove together and apart, so that every snail can be reached from another', () => {
   const s = new Swell(), need = spans(7); let reached = 0, lasting = 0, pairs = 0;
-  L.groves.forEach((_, g) => { const all = L.lilies.filter((l) => l.grove === g), linked = new Set([0]); let grew = true; const near = (a: number, b: number) => { let hit = 0, n = 0; for (let t = 0; t < PERIOD; t += 0.1) { s.t = t; const p = sway(all[a], all[a].h, s), q = sway(all[b], all[b].h, s); n++; if (Math.hypot(p.x - q.x, p.z - q.z) < need) hit++; } return hit / n; };
+  L.groves.forEach((_, g) => { const all = L.lilies.filter((l) => l.grove === g), linked = new Set([0]); let grew = true; const near = (a: number, b: number) => { let hit = 0, n = 0; for (let t = 0; t < PERIOD; t += 0.1) { s.t = t; n++; if (gap(all[a], all[b], s) < need) hit++; } return hit / n; };
     while (grew) { grew = false; for (const a of [...linked]) all.forEach((_, b) => { if (linked.has(b)) return; const k = near(a, b); if (k > 0.08) { linked.add(b); grew = true; pairs++; if (k > 0.9) lasting++; } }); } reached += linked.size / all.length; });
   assert.ok(reached / L.groves.length > 0.93, `${reached / L.groves.length}`); assert.ok(lasting / pairs < 0.35, `${lasting} of ${pairs} need no waiting`);
 });

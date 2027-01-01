@@ -164,8 +164,16 @@ const glove: Shape = (k, seed, fine) => {
   return k;
 };
 const BUILD: Record<string, Shape> = { dome, table, columns, thicket, twigs, crust, leaves, honeycomb, glove };
+/** Turns every piece of a shape so that its outside is its front. Otherwise a material that leaves out the inner faces, as on the light setting, would leave out the outer ones. */
+export function outward(g: THREE.BufferGeometry, /** The middle of the whole, for a shape whose pieces all face away from there. Otherwise each faces away from its own. */ middle?: P3): THREE.BufferGeometry {
+  const p = g.attributes.position.array, n = g.attributes.normal.array as Float32Array, ix = g.index!.array, count = p.length / 3, root = Int32Array.from({ length: count }, (_, i) => i), find = (i: number): number => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; }, twin = new Map<string, number>();
+  for (let i = 0; i < count; i++) { const k = `${p[i * 3].toFixed(4)} ${p[i * 3 + 1].toFixed(4)} ${p[i * 3 + 2].toFixed(4)}`, o = twin.get(k); if (o === undefined) twin.set(k, i); else root[find(i)] = find(o); } for (let k = 0; k < ix.length; k += 3) { root[find(ix[k])] = find(ix[k + 1]); root[find(ix[k])] = find(ix[k + 2]); }
+  const sum = new Map<number, number[]>(); for (let i = 0; i < count; i++) { const r = find(i), s = sum.get(r) ?? [0, 0, 0, 0, 0]; s[0] += p[i * 3]; s[1] += p[i * 3 + 1]; s[2] += p[i * 3 + 2]; s[3]++; sum.set(r, s); } if (middle) for (const s of sum.values()) { s[0] = middle[0]; s[1] = middle[1]; s[2] = middle[2]; s[3] = 1; }
+  for (let k = 0; k < ix.length; k += 3) { const s = sum.get(find(ix[k]))!, at = (i: number) => [p[i * 3] - s[0] / s[3], p[i * 3 + 1] - s[1] / s[3], p[i * 3 + 2] - s[2] / s[3]], [a, b, c] = [at(ix[k]), at(ix[k + 1]), at(ix[k + 2])]; s[4] += a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0]); }
+  for (let i = 0; i < count; i++) if (sum.get(find(i))![4] < 0) { n[i * 3] *= -1; n[i * 3 + 1] *= -1; n[i * 3 + 2] *= -1; } for (let k = 0; k < ix.length; k += 3) if (sum.get(find(ix[k]))![4] < 0) { const t = ix[k + 1]; ix[k + 1] = ix[k + 2]; ix[k + 2] = t; } return g;
+}
 /** Every builder by name. `fine` is 1 close by and 0 from afar. */
-export const REEF: Record<string, (seed: number, fine: number) => THREE.BufferGeometry> = Object.fromEntries(Object.entries(BUILD).map(([id, f]) => [id, (seed: number, fine: number) => plain(f(new Kit(1), seed, fine ? 1 : 0))]));
+export const REEF: Record<string, (seed: number, fine: number) => THREE.BufferGeometry> = Object.fromEntries(Object.entries(BUILD).map(([id, f]) => [id, (seed: number, fine: number) => outward(plain(f(new Kit(1), seed, fine ? 1 : 0)))]));
 
 let canals: THREE.DataTexture | undefined;
 /** The skin of a stromatoporoid: fine pores everywhere, and stars of shallow canals that led the used water out. Red and green lean the light, blue is how deep a place lies, and alpha is a soft stain. */
