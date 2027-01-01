@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Spring } from '../src/game/fork.ts';
+import { live, springtail } from './lives/rhyniella.ts';
+
+const still: Spring = { x: 0, z: 0, up: 0, round: 0, run: false, leap: false, huddle: false }, DT = 1 / 30;
+test('a careful and a clumsy life as the springtail both grow up and cross the pool', () => { for (const [how, seed] of [['careful', 1], ['clumsy', 2]] as const) { const o = live(how, 900, 0, seed); assert.ok(o.grown && o.saved, `${how} ${JSON.stringify(o)}`); assert.ok(o.deaths < 5 && o.count.flung >= 3); } });
+test('holding keys down does not grow up, and does not cross the pool', () => { assert.equal(live('hold', 150).stage, 0); const T = springtail(3); T.rain(); const P = T.pool!; P.part = 'cross'; T.body.place(P.start.x + P.way.x * 20, P.start.z + P.way.z * 20, 0, T.ride); for (let i = 0; i < 1800; i++) T.play(DT, { ...still, x: P.way.x, z: P.way.z, run: true }, [P.way.x, 0, P.way.z], true); assert.equal(P.part, 'cross'); assert.ok(P.along(T.body.p[0], T.body.p[2]) < P.long * 0.5); });
+test('it eats only while it stands still, and a place is used up', () => { const T = springtail(0), q = T.patches[0]; T.life.grace = 1e9; for (const k of T.kin.list) k.peace = 1e9; T.body.place(q.x, q.z, 0, T.ride); for (let i = 0; i < 150; i++) T.play(DT, still, [0, 0, 1], true); assert.equal(T.life.eaten, 2); assert.ok(!T.patches.includes(q)); });
+test('it floats, and sheds its skin only among its own kind', () => { const T = springtail(1); T.life.food = T.life.now.food; for (let i = 0; i < 300; i++) T.play(DT, { ...still, huddle: true }, [0, 0, 1], true); assert.equal(T.life.stage, 1); const m = T.meeting!; T.body.place(m.x, m.z, 0, T.ride); for (let i = 0; i < 900 && T.life.stage === 1; i++) T.play(DT, { ...still, huddle: true }, [0, 0, 1], true); assert.equal(T.life.stage, 2); const P = springtail(3); P.rain(); const q = P.pool!; P.body.place((q.start.x + q.goal.x) / 2, (q.start.z + q.goal.z) / 2, 0, P.ride); P.play(DT, still, [0, 0, 1], true); if (P.afloat) assert.ok(P.body.p[1] >= P.level); });
