@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraViewMatrix, cos, faceDirection, float, mix, normalView, positionViewDirection, sign, sin, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
+import { attribute, cos, faceDirection, float, mix, normalView, positionViewDirection, sign, sin, smoothstep, texture, transformNormalToView, uniform, vec3, vec4 } from 'three/tsl';
 import { clamp, lerp, rng, smooth } from '../core/noise.ts';
 import { girth, slim, type Lie, type Print } from '../game/mat.ts';
 import { cuticleTexture, maskTexture, mudTexture } from '../world/textures.ts';
@@ -12,7 +12,7 @@ const grid = (nu: number, nv: number, base: number, out: number[]): void => { fo
 /** The units that cross the body from its middle line, drawn by the shader: how high each point stands, and how steep it is along the body. They fan out towards both ends, and left and right are shifted by half a one. */
 function ribs(at: any, many: any): { high: any; steep: any } { const s = at.x, v = at.y, fan = s.add(s.abs().mul(s).mul(v.abs().pow(1.4)).mul(0.16)), q = fan.mul(many).add(sign(v).mul(0.785)) as any, w = sin(q).abs().max(0.02) as any; return { high: w.pow(0.6), steep: cos(q).mul(sign(sin(q))).mul(w.pow(-0.25)).clamp(-1.6, 1.6) }; }
 const blend = mix as any;
-const facing = (n: any) => (cameraViewMatrix as any).mul(vec4(n, 0)).xyz.normalize();
+const facing = (n: any) => (transformNormalToView as any)(n);
 
 /** How one of them lies or flies. `air` is 1 for one that the water carries, `y` cm above the ground, leaning by `roll` and with its front raised by `nose`. */
 export interface Pose extends Lie { phase: number; effort: number; press: number; flat: number; stretch: number; air: number; y: number; roll: number; nose: number; /** 0 to 1, for its colour. */ hue: number; /** How starved it looks. */ pale: number; /** How much of its rim is torn. */ torn: number }
@@ -135,3 +135,5 @@ export function quaestio(k: Kit): Kit {
 export function obamus(k: Kit): Kit { const few = k.detail < 0.7; return k.surface(few ? 10 : 22, few ? 24 : 60, (u, v) => { const a = v * TAU, q = u * Math.PI, r = 0.33 - 0.17 * Math.cos(q), g = few ? 0.008 * Math.sin(a * 2 + u * 20) : 0.02 * Math.sin(a * 2 + u * 20); return [Math.sin(a) * r, -0.03 + (0.17 + g) * Math.sin(q), Math.cos(a) * r * 0.93]; }, { color: (u, v) => mix3([0.12, 0.05, 0.03], [0.62, 0.3, 0.13], Math.sin(u * Math.PI) * (0.5 + 0.5 * Math.sin(v * TAU * 2 + u * 20))) }); }
 /** Attenborites: an egg the size of a raisin, and as wrinkled. */
 export function attenborites(k: Kit): Kit { return k.surface(30, 30, (u, v) => { const a = v * TAU, q = u * Math.PI, w = 1 + 0.09 * Math.sin(a * 6 + Math.sin(q * 3) * 1.6) * Math.sin(q); return [Math.sin(a) * Math.sin(q) * 0.33 * w, 0.3 + Math.cos(a) * Math.sin(q) * 0.3 * w, Math.cos(q) * 0.5]; }, { color: (u, v) => mix3([0.34, 0.17, 0.22], [0.92, 0.62, 0.55], 0.5 + 0.5 * Math.sin(v * TAU * 6 + Math.sin(u * Math.PI * 3) * 1.6)), thin: 0.6 }); }
+/** Dickinsonia tenuis with its ribs in full relief, for the rock. In the sea it is drawn by `Quilts`. */
+export function tenuis(k: Kit): Kit { return quilted(k, (s) => 0.4 * girth(s), 62, 0.98, [0.17, 0.035, 0.05], [0.55, 0.2, 0.16]); }

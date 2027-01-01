@@ -40,13 +40,15 @@ export class DickinsoniaLife extends MatLife {
 
   update(dt: number): void {
     const { rules: R, sea, player: p, life } = this, { controls } = sea, reading = document.body.classList.contains('card'), playing = controls.enabled && !reading && !this.dim, i = controls.read(), m = R.me, G = this.flying, deep = life.length < 15 && thicketsBy(m.x, m.z).some((t) => Math.hypot(t.x - m.x, t.z - m.z) < t.r + 9); sea.community.rules = R;
-    if (!(reading && life.alive) && !this.dim) R.update(dt, playing ? { x: i.x, z: i.z, run: controls.dash, hold: i.dig, feed: controls.holding('Space', 'swim') } : { x: 0, z: 0, run: false, hold: false, feed: false }, playing && !sea.calm);
+    if (!(reading && life.alive) && !this.dim && this.laid < 0) R.update(dt, playing ? { x: i.x, z: i.z, run: controls.dash, hold: i.dig, feed: controls.holding('Space', 'swim') } : { x: 0, z: 0, run: false, hold: false, feed: false }, playing && !sea.calm);
     const e = 1 - Math.exp(-20 * dt), g = sea.terrain.height(m.x, m.z); p.position.x += (m.x - p.position.x) * e; p.position.z += (m.z - p.position.z) * e; p.position.y = damp(p.position.y, g + life.length * 0.05 + (G ? G.y : 0), 8, dt); p.yaw = m.yaw; p.altitude = 0; if (G && playing) { controls.yaw = damp(controls.yaw, this.heading, 3, dt); controls.pitch = damp(controls.pitch, 0.3, 2, dt); } else if (playing && life.alive) controls.tilt(deep ? 1.05 : 0.62, dt);
     controls.bushy = deep; this.near = damp(this.near, R.glide && R.glide.phase !== 'row' && R.glide.phase !== 'over' ? 0.76 : 1, 1.2, dt);
     if (R.glide) { for (const n of R.glide.news.splice(0)) this.ride(n); if (R.glide.gone) { R.glide.gone = false; this.dark(() => this.begin(), 0.5); } } for (const n of R.news.splice(0)) this.tell(n);
     // The warning arc shows where the water comes from.
     const S = R.sky, near = S.mode === 'warn' ? 0.3 + 0.35 * clamp(1 - S.t / 4) : S.mode === 'blow' ? (R.lee() || (i.dig && R.facing > 0.55) ? 0.35 : 0.75) : 0; this.compass(S.way + Math.PI, playing && life.alive && !R.glide ? near : 0); if (!R.glide && life.adult && !life.legacy && playing && (this.offer -= dt) <= 0) this.over(); this.draw(dt, playing); this.show(dt, playing, i.dig);
   }
+  /** How far it lies dead, 0 to 1, or -1 while it lives. */ private laid = -1;
+  override lie(part: number): void { this.laid = part; if (part < 0) this.life.grace = 8; }
   /** For pictures and tests: the last chapter, from one of its marks. */
   launchNow(mark = 0): void { const G = new Glide(); G.mark = mark; this.rules.glide = G; this.begin(); }
 
