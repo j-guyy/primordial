@@ -40,6 +40,9 @@ export const BRANCHES: Record<string, Branch> = {
   amniotes: { from: 'limbed', name: 'Amniota', plain: 'Animals whose eggs need no water: reptiles, birds, mammals and us' },
   reptiles: { from: 'amniotes', name: 'Reptilia', plain: 'Lizards, turtles, crocodiles, birds and their early relatives' },
   synapsids: { from: 'amniotes', name: 'Synapsida', plain: 'Mammals, us included, and all that stand closer to them than to reptiles' },
+  beaked: { from: 'synapsids', name: 'Dicynodontia', plain: 'Plant eaters with a beak, and often two tusks' },
+  nearmammals: { from: 'synapsids', name: 'Eutheriodontia', plain: 'Therocephalians and cynodonts. Mammals, us included, came from the cynodonts' },
+  archosaurs: { from: 'reptiles', name: 'Archosauriformes', plain: 'Crocodiles, dinosaurs, birds and their early relatives' },
 
   // The branch with the snails and the bristle worms.
   spiralians: { from: 'twosided', name: 'Spiralia', plain: 'Snails, clams, lamp shells and bristle worms' },
@@ -195,9 +198,15 @@ export const KIN: Record<string, Placed> = {
   coelurosauravus: { from: 'reptiles', unsure: 'It belongs to the weigeltisaurids, the first gliders with a backbone. They died out, and a study of 2021 places them before all living reptiles went separate ways.', source: ['Pritchard and others, 2021', 'https://doi.org/10.7717/peerj.11413'] },
   hovasaurus: { from: 'reptiles', unsure: EARLY_REPTILE }, thadeosaurus: { from: 'reptiles', unsure: EARLY_REPTILE }, acerosodontosaurus: { from: 'reptiles', unsure: EARLY_REPTILE }, claudiosaurus: { from: 'reptiles', unsure: 'It was once seen as a forerunner of the plesiosaurs. Now most place it on a side branch before the living reptiles went separate ways.', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Claudiosaurus'] },
   barasaurus: { from: 'reptiles', unsure: 'It is a procolophonoid. Its kind was long set apart as the parareptiles, and whether those are one branch of their own is argued about.', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Procolophonoidea'] },
-  oudenodon: { from: 'synapsids' }, theriodont: { from: 'synapsids', unsure: 'Only scraps of it are known here. They belong to this branch, but not to any named animal.' }, riftamphibian: { from: 'temnospondyls', unsure: 'Only scraps are known here, and which animal they come from is not settled.' },
+  oudenodon: { from: 'beaked' }, theriodont: { from: 'synapsids', unsure: 'Only scraps of it are known here. They belong to this branch, but not to any named animal.' }, riftamphibian: { from: 'temnospondyls', unsure: 'Only scraps are known here, and which animal they come from is not settled.' },
   atherstonia: { from: 'bonyfish' }, riftshrimp: { from: 'crustaceans' }, riftbug: { from: 'sixlegged', unsure: 'This page stands for insects in general. None has been named from these rocks.' }, riftflyer: { from: 'sixlegged', unsure: 'This page stands for insects in general. None has been named from these rocks.' },
   stonewort: { from: 'greens' }, glossopteris: { from: 'plants', unsure: 'It is a seed plant. Which of the living ones it is closest to is not settled.' }, schizoneura: { from: 'plants' }, lepidopteris: { from: 'plants', unsure: SEEDFERN }, thinnfeldia: { from: 'plants', unsure: SEEDFERN }, conifer: { from: 'plants' }, lycopod: { from: 'plants' },
+
+  // The dying valley in South Africa
+  inostrancevia: { from: 'synapsids', unsure: 'It is a gorgonopsian. That these stand close to the line that led to mammals is clear, but not which of the other branches was nearest to them.' },
+  moschorhinus: { from: 'nearmammals' }, ictidosuchoides: { from: 'nearmammals' }, olivierosuchus: { from: 'nearmammals' }, karoocynodont: { from: 'nearmammals', unsure: 'It is a cynodont, but which one is not settled.', source: ['Botha and others, 2020', 'https://nationalmuseum.co.za/wp-content/uploads/2019/02/Botha-et-al-2020-PTB-paper.pdf'] },
+  lystrosaurus: { from: 'beaked' }, daptocephalus: { from: 'beaked' }, dicynodontoides: { from: 'beaked' }, proterosuchus: { from: 'archosaurs' }, grylloblattid: { from: 'sixlegged', unsure: 'Which of these old insects truly belong with the living ice crawlers is argued about.' },
+  karooglossopteris: { from: 'plants', unsure: 'It is a seed plant. Which of the living ones it is closest to is not settled.' }, karootree: { from: 'plants', unsure: 'Only a trunk is known here, and what kind of tree it was is not settled.' }, clubmoss: { from: 'plants' }, paracalamites: { from: 'plants' }, trizygia: { from: 'plants' }, karoofern: { from: 'plants' },
 };
 /** Animals in the database that no scientist can place, because they are made up. */
 export const UNPLACED = ['shadow'];
