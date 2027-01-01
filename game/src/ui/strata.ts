@@ -2,22 +2,22 @@ import * as THREE from 'three/webgpu';
 import { float, fwidth, mix, mx_fractal_noise_float, mx_noise_float, positionWorld, sin, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 import type { Quality } from '../core/view.ts';
 import { lerp, rng, smooth } from '../core/noise.ts';
-import { gulchFlock } from '../creature/bear-gulch.ts';
+import { EELJOINTS, gulchEel, gulchFlock } from '../creature/bear-gulch.ts';
 import { Flock } from '../creature/kit.ts';
 import { ABOVE, BEHIND, GAPE, HER } from '../game/bear-gulch-story.ts';
 
 /** How long the animals are drawn. */
 const LONG = 6.4;
 /**
- * The years at Bear Gulch in one shot: limy mud falls on the pair and presses them flat, sheet upon sheet turns to stone, the sea goes, and a creek cuts a hillside down to them.
+ * The years at Bear Gulch in one shot: limy mud falls on the animal, or on the pair, and presses it flat, sheet upon sheet turns to stone, the sea goes, and a creek cuts a hillside down to them.
  * In front is a cut through the ground. Behind its upper edge lies the floor of the bay, for as long as there is one.
  */
 export class Strata {
-  private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(30, 1, 0.1, 600); private part = 0; private his: Flock; private hers: Flock; private two = new THREE.Group(); private floor: THREE.Mesh; private flakes: THREE.InstancedMesh; private seeds: number[][] = [];
+  private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(30, 1, 0.1, 600); private part = 0; private cast: Record<string, Flock[]> = {}; private who = 'falcatus'; private fine: number; private two = new THREE.Group(); private floor: THREE.Mesh; private flakes: THREE.InstancedMesh; private seeds: number[][] = [];
   private top = uniform(0); private stone = uniform(0); private land = uniform(0); private shine = uniform(0);
   constructor(private renderer: THREE.WebGPURenderer, quality: Quality, environment: THREE.Texture | null) {
     const high = quality === 'high', s = this.scene; s.environment = environment; s.environmentIntensity = 0.45; const key = new THREE.DirectionalLight(0xfff0d8, 2.4); key.position.set(-5, 12, 9); s.add(key, new THREE.HemisphereLight(0xdff2e8, 0x4a4232, 0.9));
-    this.his = gulchFlock('falcatusmale', 1, high ? 2 : 1.3); this.hers = gulchFlock('falcatus', 1, high ? 2 : 1.3); for (const f of [this.his, this.hers]) { f.room = 0; f.exact.add(0); this.two.add(f.mesh); } this.floor = this.mud(); this.flakes = this.snow(high ? 420 : 220); s.add(this.cut(), this.floor, this.two, this.flakes);
+    this.fine = high ? 2 : 1.3; this.floor = this.mud(); this.flakes = this.snow(high ? 420 : 220); s.add(this.cut(), this.floor, this.two, this.flakes);
   }
   private tone(p: any): any { const cloud = mx_fractal_noise_float(p.mul(0.5), 3) as any; return cloud.mul(0.5).add(0.5).clamp(0, 1); }
   /** The cut, with water and later sky above its upper edge. */
@@ -38,12 +38,14 @@ export class Strata {
   /** The floor of the bay, in front of the cut while it is young: the camera looks down on it. */
   private mud(): THREE.Mesh { const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, transparent: true }), p = positionWorld as any, n = this.tone(p.mul(1.3)), f = mx_noise_float(p.mul(7)) as any, far = smoothstep(16, 5, p.xz.length()).mul(smoothstep(0.1, 3.4, p.z.add(mx_noise_float(p.mul(0.5)) as any))) as any, mud = (mix as any)(vec3(0.1, 0.096, 0.064), vec3(0.26, 0.24, 0.17), n).mul(f.mul(0.14).add(1)).mul(far) as any; m.colorNode = vec4(mud, 1); m.opacityNode = far; m.depthWrite = false; const o = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), m); o.rotation.x = -Math.PI / 2; o.position.z = 2; return o; }
   private snow(count: number): THREE.InstancedMesh { const r = rng(9), m = new THREE.MeshBasicNodeMaterial({ color: 0xb9b294, transparent: true, opacity: 0.75 }), o = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), m, count); this.seeds = Array.from({ length: count }, () => [r(), r(), r(), r()]); o.frustumCulled = false; return o; }
-  async prepare(): Promise<void> { this.part = 0; this.pose(); await this.renderer.compileAsync(this.scene, this.camera); }
+  /** Whoever is buried this time. */
+  private call(id: string): void { this.who = id; if (!this.cast[id]) { const d = this.fine; this.cast[id] = id === 'falcatus' ? [gulchFlock('falcatusmale', 1, d), gulchFlock('falcatus', 1, d)] : id === 'thrinacodus' ? [gulchEel(d)] : [gulchFlock(id, 1, d)]; for (const f of this.cast[id]) { f.room = 0; f.exact.add(0); this.two.add(f.mesh); } } for (const k in this.cast) for (const f of this.cast[k]) f.mesh.visible = k === id; }
+  async prepare(id = 'falcatus'): Promise<void> { this.call(id); this.part = 0; this.pose(); await this.renderer.compileAsync(this.scene, this.camera); }
   age(part: number): void { this.part = part; }
   private pose(): void {
     const q = this.part, bury = smooth(0.05, 0.24, q), flat = lerp(1, 0.1, smooth(0.08, 0.3, q)), seen = q < 0.3, pull = smooth(0.24, 0.5, q), out = smooth(0.66, 0.85, q), near = smooth(0.86, 1, q), M = new THREE.Matrix4();
     // They lie on their sides on the mud, she beyond him, as in the slab.
-    this.two.visible = this.floor.visible = this.flakes.visible = seen; if (seen) { const yaw = Math.PI / 2, z = 4.4, up = LONG * 0.055; this.two.scale.y = flat; this.his.set(0, { x: 0.3, y: up, z }, LONG, yaw, 0, 0.5, 0.02, 0.1, 0.1, LIE); this.hers.set(0, { x: 0.3 - BEHIND * LONG, y: up + 0.06, z: z - ABOVE * LONG }, LONG * HER, yaw, 0, 2, 0.02, GAPE, -0.06, LIE); this.floor.position.y = lerp(0, LONG * 0.11 * 0.3 + 0.32, bury); (this.floor.material as THREE.MeshStandardNodeMaterial).opacity = smooth(0.3, 0.26, q); this.seeds.forEach(([a, b, c, d], i) => { const t = (b + q * (5 + 3 * d)) % 1; this.flakes.setMatrixAt(i, M.makeScale(0.018 + 0.035 * d * d, 0.018 + 0.03 * d * d, 0.018 + 0.035 * d * d).setPosition((a - 0.5) * 17, lerp(8, 0, t), -3 + c * 13)); }); this.flakes.instanceMatrix.needsUpdate = true; }
+    this.two.visible = this.floor.visible = this.flakes.visible = seen; if (seen) { const yaw = Math.PI / 2, z = 4.4, up = LONG * 0.055; this.two.scale.y = flat; const [one, other] = this.cast[this.who]; if (this.who === 'thrinacodus') { const J = one.spine; for (let i = 0; i < EELJOINTS; i++) { const t = i / (EELJOINTS - 1); J[i].set(4.1 - 8 * t + 0.5 * Math.sin(t * 9), LONG * 0.03, z + 0.9 * Math.sin(t * 7.4 + 0.6) * (0.5 + 0.5 * t)); } one.set(0, J[0], LONG * 1.5, yaw, 0, 0, 0.01, 0.35, 0, LIE * 0.8); } else one.set(0, { x: 0.3, y: up, z }, LONG, yaw, 0, 0.5, 0.02, 0.1, 0.1, LIE); other?.set(0, { x: 0.3 - BEHIND * LONG, y: up + 0.06, z: z - ABOVE * LONG }, LONG * HER, yaw, 0, 2, 0.02, GAPE, -0.06, LIE); this.floor.position.y = lerp(0, LONG * 0.11 * 0.3 + 0.32, bury); (this.floor.material as THREE.MeshStandardNodeMaterial).opacity = smooth(0.3, 0.26, q); this.seeds.forEach(([a, b, c, d], i) => { const t = (b + q * (5 + 3 * d)) % 1; this.flakes.setMatrixAt(i, M.makeScale(0.018 + 0.035 * d * d, 0.018 + 0.03 * d * d, 0.018 + 0.035 * d * d).setPosition((a - 0.5) * 17, lerp(8, 0, t), -3 + c * 13)); }); this.flakes.instanceMatrix.needsUpdate = true; }
     this.top.value = seen && q < 0.24 ? -60 : lerp(lerp(0.4, 34, smooth(0.24, 0.6, q)), 2.2, out); this.stone.value = smooth(0.4, 0.62, q); this.land.value = smooth(0.6, 0.72, q); this.shine.value = smooth(0.28, 0.36, q) * lerp(1, 0.75, pull) + 0.2 * near;
     const tall = innerHeight > innerWidth ? 1.9 : 1, tilt = lerp(0.95, 0.03, smooth(0.16, 0.3, q)), d = lerp(lerp(15 - q * 8, 62, pull), 21, near) * tall, y = lerp(0, lerp(1.5, 0.8, near), pull), z = lerp(3.4, 0, smooth(0.16, 0.3, q)), cam = this.camera, x = lerp(0, 2, pull) * (1 - near); cam.aspect = innerWidth / innerHeight; cam.near = d * 0.02; cam.far = d * 8; cam.position.set(x, y + Math.sin(tilt) * d, z + Math.cos(tilt) * d); cam.lookAt(x, y, z); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }

@@ -146,4 +146,7 @@ export const GULCH: Record<string, Make> = {
   thrinacodus: { build: (k) => ribbon(k, THRINA), habit: { wave: 11, ...hide }, beat: 3.4 }, harpagofututor: { build: (k) => ribbon(k, HARPA), habit: { wave: 9, ...hide }, beat: 4 }, belantsea: { build: belantsea, habit: { wave: 4, ...hide }, beat: 3 },
   allenypterus: { build: allenypterus, habit: { wave: 5, roughness: 0.34, coat: 0.6, grain: 0.4 }, beat: 4 }, kalops: { build: kalops, habit: { wave: 5, roughness: 0.26, coat: 0.85, grain: 0.3 }, beat: 6 }, shrimp: { build: shrimp, habit: { wave: 3, roughness: 0.3, coat: 0.7, grain: 0.2 }, beat: 7, effort: 0.8, act: 'still' },
 };
+/** One Thrinacodus whose body lies along points in the sea. */
+export const EELJOINTS = 30;
+export function gulchEel(detail: number): Flock { const m = GULCH.thrinacodus; return new Flock(1, m.build(new Kit(detail)), { ...m.habit, spine: EELJOINTS }); }
 export function gulchFlock(id: string, count: number, detail = 1): Flock { const m = GULCH[id]; return new Flock(count, m.build(new Kit(detail)), m.habit); }

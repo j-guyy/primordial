@@ -247,6 +247,15 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Shake harvestmen down and strike', eat: 'Go to a stem with a harvestman on it and press {swim} to shake it. Strike with {swim} as soon as the harvestman lands.', again: 'Follow the arrow to the foot of the stem and press {swim} there. Then turn to where it falls and press {swim} again when the ring is gold.', danger: 'Another <i>Crussolum</i>. When it rears up, step aside, and strike it after it has charged past.' },
     ],
   },
+  thrinacodus: {
+    hide: 'Get in between the sponges, all of you. While you are small, hold {dig} at any sponge: wound round it and still, you look like a part of it.', bars: { Breath: 'The breath you hold in water without oxygen. Above the milky layer it comes back.' }, grown: LAST,
+    sizes: [
+      { goal: 'Shut shrimps in with your own body', eat: 'A shrimp slips round its stem, away from your mouth. Swim close and hold {dig}: you wind round the stem, and your own body closes its way. Press {act} once it has nowhere to go.', again: 'Follow the arrow to a sponge and come slowly, as {dash} scares them off. Hold {dig} until it says the shrimp is shut in, then press {act}.', danger: '<i>Stethacanthus</i> in open water.' },
+      { goal: 'Hold on to a sponge and strike', eat: 'Hold {dig} at a sponge until you have a firm hold. Keep still. When a fish passes close, look at it and press {act}.', again: 'Swimming free, you have nothing to push against, and the strike falls short. Hold on first, wait for a fish to come within reach, and then press {act}.', danger: '<i>Stethacanthus</i>, which sees whatever sticks out of the sponges.' },
+      { goal: 'Hide your tail, then strike at Falcatus', eat: 'Swim deep in among the sponges, so that no part of you sticks out. Hold {dig} at a sponge, keep still, and press {act} when <i>Falcatus</i> passes close.', again: 'If they turn away, they have seen your tail. Move to a sponge further in, hold on again with {dig}, and wait.', danger: '<i>Stethacanthus</i>, which sees whatever sticks out of the sponges.' },
+      { goal: 'Dive for the stunned fish', eat: 'Swim over the milky water until you are right above a fish. Dive with {dig}, seize it with {act}, and rise with {swim} before your breath is gone.', again: 'Fill your breath above the layer first. Get right above the fish before you dive, and carry it up out of the top.', danger: 'Your breath, and the waves that lift the bad water.' },
+    ],
+  },
   falcatus: {
     hide: 'Slip under drifting weed or in between the sponges, and hold still. If a hunter rushes at you, dash aside with {dash}.', bars: { Breath: 'The breath you hold in the milky water. Swim up, out of the top of it, and it comes back. It is not your food.', 'Her hold': 'How firmly she holds on to your spine. Dashing and sharp turns shake her loose. Swim gently, and she takes hold again.' }, grown: LAST,
     sizes: [
