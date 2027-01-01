@@ -3,7 +3,7 @@
 //        node tools/cleveland.cjs play [careless|clumsy|hold|mash] [phone] [stage] [seconds of real time]
 //        node tools/cleveland.cjs end <folder> [phone] [high]                         the whole ending, with real clicks
 //        node tools/cleveland.cjs pace [period]                                       milliseconds a frame on the light setting, against the Burgess Shale
-// AS=thrinacodus or AS=typhloesus in front of it chooses the animal for `end`. Their pictures and whole lives are in tools/bay-lives.cjs.
+// AS=cladoselache in front of it plays or shows the shark instead of Dunkleosteus.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const KEYS = () => { window.down = new Set(); window.keys = (want) => { for (const k of [...down]) if (!want.includes(k)) { dispatchEvent(new KeyboardEvent('keyup', { code: k })); down.delete(k); } for (const k of want) if (!down.has(k)) { dispatchEvent(new KeyboardEvent('keydown', { code: k })); down.add(k); } }; };
