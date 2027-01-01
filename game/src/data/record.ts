@@ -15,6 +15,7 @@ import { ORSTEN } from './orsten.ts';
 import { PLACES } from './places.ts';
 import { QUJING } from './qujing.ts';
 import { POOL_ANIMALS } from './texas.ts';
+import { KAROO_ANIMALS } from './karoo.ts';
 import { RIFT_ANIMALS } from './madagascar.ts';
 import { FOREST_ANIMALS } from './joggins.ts';
 import { TIDE_ANIMALS } from './garnett.ts';
@@ -43,6 +44,7 @@ export const SHELVES: Shelf[] = [
   { place: 'garnett', creatures: TIDE_ANIMALS, players: ['petrolacosaurus', 'haptodus', 'ianthasaurus'], free: [] },
   { place: 'texas', creatures: POOL_ANIMALS, players: ['dimetrodon', 'diplocaulus', 'orthacanthus'], free: [] },
   { place: 'madagascar', creatures: RIFT_ANIMALS, players: ['coelurosauravus', 'hovasaurus', 'thadeosaurus'], free: [] },
+  { place: 'karoo', creatures: KAROO_ANIMALS, players: ['inostrancevia', 'daptocephalus', 'lystrosaurus'], free: [] },
 ];
 /** Animals of other seas that no place here holds. Ohio's own cards also tell of Aegirocassis and Pentecopterus, which can be met in Morocco and Iowa. */
 export const FAR = FARAWAY.filter((c) => c.id !== 'farAegirocassis' && c.id !== 'farPentecopterus');

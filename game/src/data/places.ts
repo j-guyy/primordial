@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360 (twice), 325, 320, 280 and 255 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360 (twice), 325, 320, 280, 255 and 250 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -21,6 +21,8 @@
  * river plain near a coast, so the height is set by hand, and the last stretch of the way down, over the plain, is drawn in ui/globe.ts.
  *
  * Madagascar: the map nearest to 256 million years ago. The age of the rocks is not measured directly, and the lake is too small for the map, so its shores, its depth and the walls of the valley are made up.
+ *
+ * South Africa: the map for 250 million years ago, the nearest to 252. The model puts the spot at 63.5 S. The river, its banks and how far the plain was bare are made up after the rocks, and the height only tells the way down that it lies on land.
  *
  * Herefordshire: the map for 430 million years ago, with England and Wales moved as one block. It has an island there, where the rocks show a sea floor below the light, 100 to 200 m deep, so the depth is set by hand
  * (the finders, in American Scientist; the address is with the ending, in herefordshire-burial.ts).
@@ -59,7 +61,7 @@ export interface Place {
   lat: number; lon: number;
   /** Depth in metres that the water near the spot is coloured by, where the level knows better than the coarse map; 0 to follow the map, and below 0 for land that high. */
   depth: number;
-  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, over a red plain with a dry river, and through dust, over a swamp forest, and through its mist, over a lake between steep walls, or over mud by the sea. */ ground?: boolean | 'red' | 'wood' | 'lake' | 'shore';
+  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, over a red plain with a dry river, and through dust, over a swamp forest, and through its mist, over a lake between steep walls, over mud by the sea, or over a valley that is drying out, and through dust. */ ground?: boolean | 'red' | 'wood' | 'lake' | 'shore' | 'dust';
   /** Which side the camera swings in from, in radians: 0 is from the south, positive from the east. */
   side: number;
   /** Colours just under the surface, above and below, for the moment of going in. On dry land, those of steam over warm ground. */
@@ -248,6 +250,16 @@ export const PLACES: Record<string, Place> = {
       [5.4, 'The glowing line is the coast of today’s Madagascar. It is no island yet, but lies deep inside the joined lands.'],
       [9.4, 'Our spot is about as far from the equator as London is today. It was warm here, with strong seasons.'],
       [13.2, 'We are going to a deep lake. The land is pulling apart here, and the valley has filled with water.'],
+    ],
+  },
+  karoo: {
+    map: 'karoo.png', age: 'About 252 million years ago', name: 'The dying valley', today: 'Today: sheep farms near Bethulie in South Africa', level: 'karoo', million: 252, scene: 'A river valley that is drying out while the worst of all dyings begins, with the last great hunter of its time, in what is now South Africa.', lat: -63.5, lon: -20.86, depth: -30, ground: 'dust', side: -1.1, water: ['#dcc09a', '#8a6844'],
+    lands: [{ name: 'Pangaea', lat: -18, lon: 2 }, { name: 'South Pole', lat: -88, lon: 20 }],
+    words: [
+      [0.5, 'This is the Earth at the very end of the Permian. In Siberia, far to the north, enormous eruptions are filling the air with gas.'],
+      [5.6, 'The glowing line is the coast of today’s southern Africa. Back then it was joined to South America and Antarctica.'],
+      [9.6, 'Our spot lies far in the south, yet it was warm here. How quickly this land dried out is still argued about.'],
+      [13.4, 'We are going to a river that is failing. Most of the animals in this valley will not live through what is coming.'],
     ],
   },
 };
