@@ -74,5 +74,6 @@ The goal is a game that looks like a AAA title and runs in the browser. The Burg
 Only Justin changes this document or grants an exception. Each exception is written here with its reason.
 
 - **The opening**, from the birth of the Earth to the first cells, is a short teaser that can be skipped. It needs no choice of animals and no fossil ending.
+- **The Triassic's great events** (the recovery after the Great Dying, the Carnian rains and the end-Triassic extinction) are told as films, not in a place you play. None of its four places, Guanling, Ischigualasto, Zorzino and Frick, covers them. This bends principle 8. Justin chose these places on 1 January 2027, knowing that.
 
 Before the first land level is built, the graphics standard gains targets for air, ground and plants. The principles stay the same.

@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { sight } from '../core/thrift.ts';
 import { attribute, cameraViewMatrix, dFdx, dFdy, float, instanceIndex, int, ivec2, mix, positionView, positionViewDirection, positionWorld, sin, smoothstep, texture, textureLoad, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
-import { clamp } from '../core/noise.ts';
+import { clamp, smooth } from '../core/noise.ts';
 import { cuticleTexture } from '../world/textures.ts';
 import { EYE, SOFT, hollow } from '../world/wet.ts';
 import { watch } from '../core/watch.ts';
@@ -13,7 +13,7 @@ import { Flock, type P3 } from './kit.ts';
  * it hangs on and how much, so that it stretches and folds when they turn. Any number of one kind is one draw call.
  * One unit is the length of the animal, and its head is towards +z.
  */
-type Fn = (x: number, y: number, z: number) => number;
+type Fn = ((x: number, y: number, z: number) => number) & { /** A ball around it: its middle and its size. */ ball?: [number, number, number, number] };
 /** Which bones a place hangs on, with their shares. */
 export type Hold = number | ((p: P3) => [number, number][]);
 interface Lump { d: Fn; k: number; hold: Hold; cut: boolean }
@@ -26,7 +26,8 @@ export class Solid {
   add(d: Fn, hold: Hold, k = 0.02): this { this.lumps.push({ d, k, hold, cut: false }); return this; }
   /** Takes a shape away from all that was added before it. */
   carve(d: Fn, k = 0.004): this { this.lumps.push({ d, k, hold: 0, cut: true }); return this; }
-  at: Fn = (x, y, z) => { let s = 1e3; for (const l of this.lumps) { const d = l.d(x, y, z); if (l.cut) s = -melt(-s, d, l.k); else if (d < s + l.k) s = melt(s, d, l.k); } return s; };
+  /** Shapes farther off than this are not asked how far they are. */ reach = Infinity;
+  at: Fn = (x, y, z) => { let s = 1e3; for (const l of this.lumps) { const o = l.d.ball; if (o) { const a = x - o[0], b = y - o[1], c = z - o[2], r = o[3] + l.k + this.reach; if (a * a + b * b + c * c > r * r) continue; } const d = l.d(x, y, z); if (l.cut) s = -melt(-s, d, l.k); else if (d < s + l.k) s = melt(s, d, l.k); } return s; };
   /** The bones that a place on the skin hangs on: the nearer a part, the more. */
   holds(p: P3, soft: number): [number, number][] {
     const by = new Map<number, number>(); for (const l of this.lumps) if (!l.cut) { const d = l.d(p[0], p[1], p[2]), w = Math.exp(-Math.max(d, -soft) / soft); if (w > 0.01) for (const [b, s] of typeof l.hold === 'number' ? [[l.hold, 1]] : l.hold(p)) by.set(b, (by.get(b) ?? 0) + w * s); }
@@ -40,10 +41,10 @@ export const loft = (back: number, front: number, r: (z: number) => { w: number;
 /** A limb from `a` to `b`, `ra` thick at the root and `rb` at the end, flattened along `thin` by `flat`. */
 export const rod = (a: P3, b: P3, ra: number, rb: number, thin?: P3, flat = 1): Fn => {
   const v: P3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = v[0] ** 2 + v[1] ** 2 + v[2] ** 2 || 1e-9;
-  return (x, y, z) => { const p = x - a[0], q = y - a[1], r = z - a[2], t = clamp((p * v[0] + q * v[1] + r * v[2]) / l), e = p - v[0] * t, f = q - v[1] * t, g = r - v[2] * t, R = ra + (rb - ra) * t; if (!thin) return Math.hypot(e, f, g) - R; const n = e * thin[0] + f * thin[1] + g * thin[2], rest = Math.sqrt(Math.max(0, e * e + f * f + g * g - n * n)); return (Math.hypot(rest, n / flat) - R) * (0.35 + 0.65 * flat); };
+  const f: Fn = (x, y, z) => { const p = x - a[0], q = y - a[1], r = z - a[2], t = clamp((p * v[0] + q * v[1] + r * v[2]) / l), e = p - v[0] * t, f = q - v[1] * t, g = r - v[2] * t, R = ra + (rb - ra) * t; if (!thin) return Math.hypot(e, f, g) - R; const n = e * thin[0] + f * thin[1] + g * thin[2], rest = Math.sqrt(Math.max(0, e * e + f * f + g * g - n * n)); return (Math.hypot(rest, n / flat) - R) * (0.35 + 0.65 * flat); }; f.ball = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.sqrt(l) / 2 + Math.max(ra, rb)]; return f;
 };
 /** An egg with its axes along x, y and z. */
-export const egg = (c: P3, r: P3): Fn => (x, y, z) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2], k = Math.hypot(a, b, d); return (k - 1) * Math.min(r[0], r[1], r[2]); };
+export const egg = (c: P3, r: P3): Fn => { const f: Fn = (x, y, z) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2], k = Math.hypot(a, b, d); return (k - 1) * Math.min(r[0], r[1], r[2]); }; f.ball = [c[0], c[1], c[2], Math.max(r[0], r[1], r[2])]; return f; };
 
 export interface Paint { color: P3; /** How far light passes through it. */ thin?: number; /** How strongly scales show. */ scales?: number; /** How strongly the pitted bone of a skull shows; -1 for the smooth lining of a mouth. */ bone?: number }
 export interface Bone { name: string; parent: number; at: P3 }
@@ -63,7 +64,7 @@ export class Hide {
     const val = new Map<number, number>(), f = (i: number, j: number, k: number) => { const q = key(i, j, k); let v = val.get(q); if (v === undefined) val.set(q, (v = F(at(i, 0), at(j, 1), at(k, 2)))); return v; };
     const e = cell * 0.35, slope = (p: P3): P3 => [F(p[0] + e, p[1], p[2]) - F(p[0] - e, p[1], p[2]), F(p[0], p[1] + e, p[2]) - F(p[0], p[1] - e, p[2]), F(p[0], p[1], p[2] + e) - F(p[0], p[1], p[2] - e)], cells: [number, number, number][] = [];
     for (let a = 0; a < N[0] - 1; a += B) for (let b = 0; b < N[1] - 1; b += B) for (let c = 0; c < N[2] - 1; c += B) {
-      if (Math.abs(F(at(a + B / 2, 0), at(b + B / 2, 1), at(c + B / 2, 2))) > far * 1.9) continue; // nothing of the skin is near
+      s.reach = far * 2.2; const apart = Math.abs(F(at(a + B / 2, 0), at(b + B / 2, 1), at(c + B / 2, 2))) > far * 1.9; s.reach = cell * 2; if (apart) continue; // nothing of the skin is near
       for (let i = a; i < Math.min(a + B, N[0] - 1); i++) for (let j = b; j < Math.min(b + B, N[1] - 1); j++) for (let k = c; k < Math.min(c + B, N[2] - 1); k++) {
         const v = [f(i, j, k), f(i + 1, j, k), f(i, j + 1, k), f(i + 1, j + 1, k), f(i, j, k + 1), f(i + 1, j, k + 1), f(i, j + 1, k + 1), f(i + 1, j + 1, k + 1)]; let m = 0; for (const x of v) if (x < 0) m++; if (!m || m === 8) continue;
         let x = 0, y = 0, z = 0, n = 0; for (const [p, q] of EDGES) if (v[p] < 0 !== v[q] < 0) { const t = v[p] / (v[p] - v[q]); x += (p & 1) + t * ((q & 1) - (p & 1)); y += ((p >> 1) & 1) + t * (((q >> 1) & 1) - ((p >> 1) & 1)); z += (p >> 2) + t * ((q >> 2) - (p >> 2)); n++; }
@@ -105,7 +106,7 @@ const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [
 /** How one animal holds itself. Each bone has a turn and a place of its own, in the frame of the animal. */
 export class Stance {
   readonly hide: Hide; readonly turn: THREE.Quaternion[]; readonly at: THREE.Vector3[]; /** What the graphics card gets: three rows for every bone. */ readonly rows: Float32Array;
-  readonly place = new THREE.Vector3(); readonly aim = new THREE.Quaternion(); length = 1; private m = new THREE.Matrix4(); private v = new THREE.Vector3(); private q = new THREE.Quaternion();
+  readonly place = new THREE.Vector3(); readonly aim = new THREE.Quaternion(); length = 1; /** How far each bone's part of the body is puffed out to the sides, when it breathes. */ swell?: Float32Array; private m = new THREE.Matrix4(); private v = new THREE.Vector3(); private q = new THREE.Quaternion();
   constructor(hide: Hide) { this.hide = hide; this.turn = hide.bones.map(() => new THREE.Quaternion()); this.at = hide.bones.map((b) => new THREE.Vector3(...b.at)); this.rows = new Float32Array(hide.bones.length * 12); }
   /** Lets a bone follow the one that it hangs from, with a turn of its own. */
   follow(b: number, own?: THREE.Quaternion): void { const { parent, at } = this.hide.bones[b], P = this.hide.bones[parent].at; this.v.set(at[0] - P[0], at[1] - P[1], at[2] - P[2]).applyQuaternion(this.turn[parent]); this.at[b].copy(this.at[parent]).add(this.v); this.turn[b].copy(this.turn[parent]); if (own) this.turn[b].multiply(own); }
@@ -114,14 +115,28 @@ export class Stance {
   finish(): void {
     for (let b = 0; b < this.turn.length; b++) {
       const r = this.hide.bones[b].at, e = this.m.makeRotationFromQuaternion(this.q.copy(this.aim).multiply(this.turn[b])).elements, w = this.v.copy(this.at[b]).applyQuaternion(this.aim).multiplyScalar(this.length).add(this.place), L = this.length, t = [w.x, w.y, w.z];
-      for (let i = 0; i < 3; i++) { const o = b * 12 + i * 4, x = e[i] * L, y = e[i + 4] * L, z = e[i + 8] * L; this.rows[o] = x; this.rows[o + 1] = y; this.rows[o + 2] = z; this.rows[o + 3] = t[i] - x * r[0] - y * r[1] - z * r[2]; }
+      for (let i = 0; i < 3; i++) { const o = b * 12 + i * 4, x = e[i] * L * (this.swell ? this.swell[b] : 1), y = e[i + 4] * L, z = e[i + 8] * L; this.rows[o] = x; this.rows[o + 1] = y; this.rows[o + 2] = z; this.rows[o + 3] = t[i] - x * r[0] - y * r[1] - z * r[2]; }
     }
   }
   /** Where a corner of the skin is in the world, worked out as the graphics card does. */
   corner(i: number, to: P3 = [0, 0, 0]): P3 { const { data: d } = this.hide.raw, o = i * WIDE; for (let r = 0; r < 3; r++) { let s = 0; for (let k = 0; k < 4; k++) { const w = d[o + 14 + k]; if (w) { const q = d[o + 10 + k] * 12 + r * 4; s += w * (this.rows[q] * d[o] + this.rows[q + 1] * d[o + 1] + this.rows[q + 2] * d[o + 2] + this.rows[q + 3]); } } to[r] = s; } return to; }
 }
 
-export interface Coat { /** How much its outline catches the light, to part it from murky water. */ rim?: number; /** Light of its own, so that it can be made out in deep shade. */ lift?: number; /** Scales along one length of the body. */ scales?: number; /** How strongly bare hide is creased, 0 to 1. */ hide?: number; /** It goes into water: below `Herd.line` it is dark and wet. */ wades?: boolean; roughness?: number; /** Size and strength of the blotches. */ blotch?: [number, number] }
+const STEEP = 110; const pebbled: THREE.DataTexture[] = [];
+/** Small scales of uneven size, set close like cobbles and mostly six-sided. Red: a number of its own for each; alpha: how high a place stands; green and blue: how it slopes along x and y, which keeps the relief smooth close up. It repeats without a seam. */
+export function pebbles(square = 0, size = 512, across = square ? 8 : 22): THREE.DataTexture {
+  if (pebbled[square]) return pebbled[square]; const rows = square ? across : Math.round(across / 0.866 / 2) * 2, n = across * rows, at = new Float32Array(n * 3), rnd = (i: number, k: number) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }, px = new Uint8Array(size * size * 4), cw = size / across, ch = size / rows;
+  for (let j = 0; j < rows; j++) for (let i = 0; i < across; i++) { const k = j * across + i; at[k * 3] = (i + (j % 2) * 0.5 + 0.5 + (rnd(k, 1) - 0.5) * 0.34) * cw; at[k * 3 + 1] = (j + 0.5 + (rnd(k, 2) - 0.5) * 0.34) * ch; at[k * 3 + 2] = rnd(k, 3); }
+  if (square) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const i = Math.floor(x / cw), j = (y / ch + (i % 2) * 0.5) % rows, u = x / cw - i, v = j - Math.floor(j), k = Math.floor(j) * across + i, e = Math.min(smooth(0, 0.16, u), smooth(1, 0.9, u), smooth(0, 0.12, v), smooth(1, 0.88, v)), o = (y * size + x) * 4; px[o] = rnd(k, 3) * 255; px[o + 3] = 255 * (0.1 + e * (0.5 + 0.28 * u + 0.1 * rnd(k, 4))); }
+  else for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const j0 = Math.floor(y / ch), i0 = Math.floor(x / cw); let a = 1e9, b = 1e9, who = 0; for (let j = j0 - 2; j <= j0 + 2; j++) for (let i = i0 - 2; i <= i0 + 2; i++) { const J = (j + rows) % rows, I = (i + across) % across, k = J * across + I, dx = at[k * 3] + (i - I) * cw - x, dy = (at[k * 3 + 1] + (j - J) * ch - y) * 1.0, d = Math.hypot(dx, dy) - at[k * 3 + 2] * cw * 0.12; if (d < a) { b = a; a = d; who = k; } else if (d < b) b = d; }
+    const edge = clamp((b - a) / (cw * 0.62)), dome = Math.sqrt(1 - (1 - clamp(edge * 1.5)) ** 2), o = (y * size + x) * 4; px[o] = at[who * 3 + 2] * 255; px[o + 3] = 255 * (0.12 + 0.88 * dome * (0.72 + 0.28 * at[who * 3 + 2]));
+  }
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const h = (i: number, j: number) => px[(((y + j + size) % size) * size + ((x + i + size) % size)) * 4 + 3] / 255, o = (y * size + x) * 4; px[o + 1] = 127.5 + 127.5 * clamp(((h(1, 0) - h(-1, 0)) * size) / 2 / STEEP, -1, 1); px[o + 2] = 127.5 + 127.5 * clamp(((h(0, 1) - h(0, -1)) * size) / 2 / STEEP, -1, 1); }
+  const t = (pebbled[square] = new THREE.DataTexture(px, size, size, THREE.RGBAFormat)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
+export interface Coat { /** Uneven scales set like cobbles, this many patches of them along one length; where a place's `scales` go above 2, square ones in rows across it, as under a belly. */ plates?: number; /** How grey it goes when its skin is dry; 0.65 when nothing is said. */ dust?: number; /** How much its outline catches the light, to part it from murky water. */ rim?: number; /** Light of its own, so that it can be made out in deep shade. */ lift?: number; /** Scales along one length of the body. */ scales?: number; /** How strongly bare hide is creased, 0 to 1. */ hide?: number; /** It goes into water: below `Herd.line` it is dark and wet. */ wades?: boolean; roughness?: number; /** Size and strength of the blotches. */ blotch?: [number, number] }
 /** Any number of one kind, in one draw call. */
 export class Herd {
   /** On the light setting the grain of the skin is laid on once, at a slant, instead of from three sides. */ static light = false; /** How high the water stands, for coats that wade. */ static readonly line = uniform(-1e9);
@@ -138,22 +153,27 @@ export class Herd {
     // The grain is laid on from the side, from above and from the front, whichever a place faces most.
     const up = smoothstep(0.35, 0.65, side.y.div(side.x.add(side.y).add(side.z).max(1e-3))), ahead = smoothstep(0.45, 0.6, side.z.div(side.x.add(side.y).add(side.z).max(1e-3))), slant = (vec2 as any)(here.z.add(here.y.mul(0.35)), here.y.add(here.x).mul(0.8)), laid = (k: number, by: any) => Herd.light ? texture(tex, slant.mul(k).add(by)) as any : mix(mix(texture(tex, here.zy.mul(k).add(by)) as any, texture(tex, here.xz.mul(k).add(by)) as any, up), texture(tex, here.xy.mul(k).add(by)) as any, ahead) as any, grain = laid(5, seed), fine = laid(17, 0);
     // Rows of round scales, each lying over the one behind it.
-    const S = coat.scales ?? 60, s = (vec2 as any)(skin.x.mul(S), skin.y.mul(S * 0.075)), line = s.x.floor(), cx = s.x.fract(), cy = s.y.add(line.mul(0.5)).fract().sub(0.5), far = (vec2 as any)(cx, cy.mul(1.25)).length().div(0.8), over = smoothstep(1, 0.93, far), tile = mix(float(0.1), far.mul(0.5).add(0.45), over), seam = smoothstep(0.75, 0.98, far).mul(smoothstep(1.16, 1, far)), odd = sin(line.mul(12.9).add(s.y.add(line.mul(0.5)).floor().mul(78.2))).mul(0.5).add(0.5);
+    const S = coat.scales ?? 60, set = coat.plates, s = (vec2 as any)(skin.x.mul(S), skin.y.mul(S * 0.075)), line = s.x.floor(), cx = s.x.fract(), cy = s.y.add(line.mul(0.5)).fract().sub(0.5), far = (vec2 as any)(cx, cy.mul(1.25)).length().div(0.8), over = smoothstep(1, 0.93, far), tile = mix(float(0.1), far.mul(0.5).add(0.45), over), seam = smoothstep(0.75, 0.98, far).mul(smoothstep(1.16, 1, far)), odd0 = sin(line.mul(12.9).add(s.y.add(line.mul(0.5)).floor().mul(78.2))).mul(0.5).add(0.5);
+    // Cobbled scales on the back and limbs, and rows of square ones below.
+    const soft = set ? here.add(sin(here.zxy.mul(17).add(1)).mul(0.02)) as any : here; // stretched here and drawn together there, so that the scales differ in size
+    const tiles = pebbles, [pz, py0, pf] = set ? (Herd.light ? [texture(tiles(), (vec2 as any)(soft.z.add(soft.y.mul(0.35)), soft.y.add(soft.x).mul(0.8)).mul(set)) as any, null, null] : [texture(tiles(), soft.zy.mul(set)) as any, texture(tiles(), soft.xz.mul(set)) as any, texture(tiles(), soft.xy.mul(set)) as any]) : [null, null, null];
+    const cob = set ? (Herd.light ? pz : mix(mix(pz, py0, up), pf, ahead)) : null, lean = (t: any) => t.gb.sub(0.5).mul(2 * STEEP * (set ?? 1)) as any, hill = set ? (() => { const a = lean(pz); if (Herd.light) return (vec3 as any)(a.y.mul(0.8), a.x.mul(0.35).add(a.y.mul(0.8)), a.x); const b = lean(py0), c = lean(pf); return mix(mix((vec3 as any)(0, a.y, a.x), (vec3 as any)(b.x, 0, b.y), up), (vec3 as any)(c.x, c.y, 0), ahead); })() as any : null, under = set ? smoothstep(1.1, 1.8, skin.z) as any : null, flatly = set ? skin.z.min(1) as any : skin.z;
+    const at2 = (vec2 as any)(skin.x.mul(S / 8), skin.y.mul((S * 0.075) / 8)), row2 = set ? texture(tiles(1), at2) as any : null, steps = set ? lean(row2).div(set) : null, high0 = set ? float(0) as any : tile, gap = set ? smoothstep(0.5, 0.15, mix(cob.a, row2.a, under)) as any : seam, odd = set ? mix(cob.r, row2.r, under) as any : odd0;
     // A skull is pitted like the bottom of a thimble, with ridges in between.
     const pitted = smoothstep(0.6, 0.2, laid(11, 0.37).a) as any;
     // Bare hide: a net of fine creases, and longer folds that run round the body and the limbs.
     const worn = coat.hide ?? 0, vein = (v: any, w: number) => smoothstep(w, 0, v.sub(0.5).abs()) as any, folds = worn ? (vein(sin(here.z.mul(88).add(here.y.mul(21)).add(grain.a.mul(7))).mul(0.5).add(0.5), 0.13).mul(smoothstep(0.42, 0.62, laid(2.3, 0.6).a)) as any) : float(0), crease = worn ? (vein(grain.a, 0.05).mul(0.6).add(vein(fine.a, 0.05).mul(0.22)).max(folds).mul(worn) as any) : float(0);
-    const pit = skin.w.max(0), smoothed = skin.w.min(0).add(1).mul(pit.mul(-0.6).add(1)), high = grain.a.mul(0.2).add(fine.a.mul(0.05)).mul(smoothed).add(tile.mul(skin.z).mul(0.5)).sub(pitted.mul(pit).mul(0.05)).sub(crease.mul(0.3)).mul(paint.w.mul(0.6).oneMinus()).mul(dark.oneMinus()), size = varying(at(int(n * 3)).y) as any;
-    const px = dFdx(positionView), py = dFdy(positionView), r1 = py.cross(lit), r2 = lit.cross(px), det = px.dot(r1), steep = px.length().max(py.length()).mul(0.55), calm = smoothstep(0.55, 0.12, px.length().max(py.length()).mul(S).div(size.max(1e-3))), /* scales smaller than a point would only glitter */ rise = (d: any) => d.mul(size.mul(0.0075)).mul(calm.mul(0.85).add(0.15)).clamp(steep.negate(), steep), bump = r1.mul(rise(dFdx(high))).add(r2.mul(rise(dFdy(high)))).mul(det.sign()); // no slope steeper than this, or the edges of scales glitter
+    const pit = skin.w.max(0), smoothed = skin.w.min(0).add(1).mul(pit.mul(-0.6).add(1)), high = grain.a.mul(0.2).add(fine.a.mul(0.05)).mul(smoothed).add(high0.mul(flatly).mul(set ? 0.42 : 0.5)).sub(pitted.mul(pit).mul(0.05)).sub(crease.mul(0.3)).mul(paint.w.mul(0.6).oneMinus()).mul(dark.oneMinus()), size = varying(at(int(n * 3)).y) as any;
+    const px = dFdx(positionView), py = dFdy(positionView), r1 = py.cross(lit), r2 = lit.cross(px), det = px.dot(r1), steep = px.length().max(py.length()).mul(0.55), calm = smoothstep(0.55, 0.12, px.length().max(py.length()).mul(S).div(size.max(1e-3))), /* scales smaller than a point would only glitter */ rise = (d: any) => d.mul(size.mul(0.0075)).mul(calm.mul(0.85).add(0.15)).clamp(steep.negate(), steep), cobbled = (v: any, w: any) => (set ? mix(hill.dot(v), steps.dot(w), under).mul(flatly).mul(0.42).mul(dark.oneMinus()) : float(0)), bump = r1.mul(rise(dFdx(high).add(cobbled(dFdx(soft), dFdx(at2))))).add(r2.mul(rise(dFdy(high).add(cobbled(dFdy(soft), dFdy(at2)))))).mul(det.sign()); // no slope steeper than this, or the edges of scales glitter
     m.normalNode = lit.mul(det.abs()).sub(bump).normalize();
     const [span, strong] = coat.blotch ?? [16, 0.3], w = here.mul(span).add(seed.mul(30)), cloud = sin(w.x.mul(1.7).add(sin(w.z.mul(1.3)).mul(1.6))).mul(sin(w.z.mul(1.9).add(sin(w.y.mul(1.7)).mul(1.5)))).add(sin(w.z.mul(4.1).add(w.x.mul(3.3))).mul(sin(w.x.mul(4.7).sub(w.y.mul(3)))).mul(0.5));
-    const col = paint.xyz.pow(1.2).mul(cloud.mul(strong).add(1)).mul(mix(float(1), grain.a.mul(0.5).add(0.74).mul(hollow(fine.b, 0.45)), smoothed)).mul(crease.mul(-0.42).add(1)).mul(mix(float(1), odd.mul(0.28).add(0.88).mul(seam.mul(0.6).oneMinus()), skin.z)).mul(mix(float(1), pitted.mul(-0.4).add(1.12), pit)).mul(seed.sub(0.5).mul(0.24).add(1)), colour = mix(col, paint.xyz.pow(1.2), dark) as any;
+    const col = paint.xyz.pow(1.2).mul(cloud.mul(strong).add(1)).mul(mix(float(1), grain.a.mul(0.5).add(0.74).mul(hollow(fine.b, 0.45)), smoothed)).mul(crease.mul(-0.42).add(1)).mul(mix(float(1), odd.mul(set ? 0.24 : 0.28).add(set ? 0.9 : 0.88).mul(gap.mul(set ? 0.42 : 0.6).oneMinus()), flatly)).mul(mix(float(1), pitted.mul(-0.4).add(1.12), pit)).mul(seed.sub(0.5).mul(0.24).add(1)), colour = mix(col, paint.xyz.pow(1.2), dark) as any;
     const rim = float(1).sub(lit.dot(positionViewDirection).abs()).pow(2) as any, through = smoothstep(0.15, -0.75, (cameraViewMatrix as any).mul(vec4(0, 1, 0, 0)).xyz.dot(positionViewDirection)).mul(paint.w).mul(0.42);
     // In air a wet skin shines; as it dries it goes dull and pale. `wet` is 0 under water, 1 just out of it and above 1 when it has dried.
     const shine = smoothstep(0, 0.4, wet).mul(smoothstep(2, 1.2, wet)), dry = smoothstep(1.1, 2, wet), rough = float(coat.roughness ?? 0.46).sub(grain.a.mul(0.08)).add(0.17).add(skin.w.min(0).mul(0.2));
     m.roughnessNode = mix(mix(rough, rough.mul(0.85), shine).add(dry.mul(0.35)).min(1), float(0.08), dark); m.iorNode = mix(mix(float(SOFT), float(1.42), smoothstep(0, 0.4, wet)), float(EYE), dark);
     const soaked = (coat.wades ? (size as any).mul(0.05).add(Herd.line as any).sub((positionWorld as any).y).add(grain.a.sub(0.5).mul(size.mul(0.03))).div(size.mul(0.03).max(1e-3)).clamp(0, 1) : float(0)) as any, edge = (coat.wades ? smoothstep(size.mul(0.006), 0, (positionWorld as any).y.sub(Herd.line as any).sub(size.mul(0.003)).abs()) : float(0)) as any; if (coat.wades) m.roughnessNode = mix(m.roughnessNode as any, float(0.2), soaked.mul(dark.oneMinus())) as any;
-    const last = mix(colour, colour.mul(0.55).add(colour.dot(vec3(0.33)).mul(0.62).add(0.045)), dry.mul(0.65)) as any; m.colorNode = (vec4 as any)(coat.wades ? mix(last.mul(soaked.mul(-0.55).add(1)), vec3(0.55, 0.5, 0.4), edge.mul(0.55)) : last, 1); m.emissiveNode = last.mul(rim.mul(mix(float(coat.rim ?? 0.1), float(0.45), paint.w)).add(mix(float(0.015 + (coat.lift ?? 0)), float(0.14), paint.w)).add(through));
+    const last = mix(colour, colour.mul(0.55).add(colour.dot(vec3(0.33)).mul(0.62).add(0.045)), dry.mul(coat.dust ?? 0.65)) as any; m.colorNode = (vec4 as any)(coat.wades ? mix(last.mul(soaked.mul(-0.55).add(1)), vec3(0.55, 0.5, 0.4), edge.mul(0.55)) : last, 1); m.emissiveNode = last.mul(rim.mul(mix(float(coat.rim ?? 0.1), float(0.45), paint.w)).add(mix(float(0.015 + (coat.lift ?? 0)), float(0.14), paint.w)).add(through));
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
   }
   /** Shows one animal as it is held now. `wet`: 0 under water, 1 just out of it, 2 dried out. */
