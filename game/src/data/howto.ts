@@ -360,6 +360,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Tear bites out of the big dead fish', eat: 'Follow the arrow to a large dead fish by the water. Press {act} for each bite.', again: 'Stand right beside the fish and press {act} when the ring is gold. Leave when someone comes, and return later.', danger: 'Both hunters smell your meal. Flee from each of them into the other’s side.' },
     ],
   },
+  lepidaster: {
+    hide: 'Press up against a stand of chain coral, horn corals or stems, and hold {dig} to lie flat. In a crown, {dig} folds you in among its arms. If it has your arm, press {act} at once to drop it.', bars: { Pull: 'How far the shell is open. Hold {act} while the swell runs, and let go while the water rests. It is not your food.', Grip: 'How firmly you hold on to the stem. Climbing while the swell runs wears it out. Keep still, and it comes back.', 'Time to let go': 'How long until it tears off more than one arm. Press {act} to drop the one it holds.' }, grown: LAST,
+    sizes: [
+      { goal: 'Grab snails while the water rests', eat: 'Crawl over a snail and wait on top of it. While the swell runs it clamps down. When the water rests it lets go: press {act}.', again: 'Follow the arrow to a snail and stay over it. Press {act} only when the line under the bars says “Still water”. Do not come with {dash}, as that scares it.', danger: '<i>Dawsonoceras</i>, a long ringed shell with arms.' },
+      { goal: 'Pry lamp shells open with the swell', eat: 'Creep up to a lamp shell while the swell runs, and keep still while the water rests. Press {act} to push your arms in. Then hold {act} while the swell runs, and let go while it rests.', again: 'If the shells shut, they felt you walk in still water. Wait a moment away from them, then come closer only while the swell runs, and press {act} on an open one.', danger: '<i>Dawsonoceras</i>, a long ringed shell with arms.' },
+      { goal: 'Step from crown to crown for snails', eat: 'Press {act} at a tall sea lily to hold on, then climb with {go} while the water rests. Take the snail in the crown with {act}. When the next crown swings close, press {swim} to step over.', again: 'If you fall off, climb only in still water and hang on while the swell runs. In the crown, look towards the next one and press {swim} only when they are close together.', danger: '<i>Dawsonoceras</i>, which also swims between the crowns.' },
+    ],
+  },
   falcatus: {
     hide: 'Slip under drifting weed or in between the sponges, and hold still. If a hunter rushes at you, dash aside with {dash}.', bars: { Breath: 'The breath you hold in the milky water. Swim up, out of the top of it, and it comes back. It is not your food.', 'Her hold': 'How firmly she holds on to your spine. Dashing and sharp turns shake her loose. Swim gently, and she takes hold again.' }, grown: LAST,
     sizes: [

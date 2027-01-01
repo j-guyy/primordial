@@ -1,0 +1,18 @@
+import { DUDLEY_ANIMALS } from '../data/dudley.ts';
+import { LEPIDASTER_STAGES, REEFS_EDGE } from '../game/dudley.ts';
+import { LepidasterLife } from '../game/lepidaster-life.ts';
+import { buildReef, NOON, REEF_FLOOR } from '../world/dudley.ts';
+import { dudleyModels } from './dudley-models.ts';
+import type { Period } from './period.ts';
+
+/**
+ * Dudley in England, about 428 million years ago: patch reefs of coral and layered sponge on a warm, bright shelf, among meadows of sea lilies, and a swell that pushes everybody to and fro.
+ * This is the first piece, with one life. That the swell ran as strongly as this is our guess.
+ */
+export const dudley: Period = {
+  id: 'dudley', place: 'dudley', rough: true, where: 'A coral reef in a warm shallow sea, in what is now Dudley, England', sea: 'the reef', growing: 'Building the reef',
+  floor: REEF_FLOOR, climate: NOON, silt: { count: 400, color: 0xd8cfae }, near: { edge: REEFS_EDGE + 20, current: 60 }, far: { edge: REEFS_EDGE + 20, current: 120 }, first: 'lepidaster', creatures: DUDLEY_ANIMALS, calm: true,
+  kinds: { lepidaster: { make: LepidasterLife, stages: LEPIDASTER_STAGES, name: 'Lepidaster', blurb: 'The oldest starfish known with so many arms. A swell rocks the whole reef: move with it, pounce when it rests, and climb sea lilies to step from crown to crown.', verb: 'climb' } },
+  grow: (terrain, _silt, preset) => buildReef(terrain, preset.density, preset.texture),
+  models: () => dudleyModels(),
+};
