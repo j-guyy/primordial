@@ -9,7 +9,7 @@ import type { Dead, LastFlood } from './last-rest.ts';
 
 /** What this needs to know of the last pool. */
 interface Pool { storm: LastFlood; still: boolean; readonly level: number; height(x: number, z: number): number; tread(x: number, z: number, yaw: number, size: number, left: boolean): void }
-const limb = (n: string, q: string) => [0, 1, 2].map((i) => `${n}${q}${i}`);
+const limb = (n: string, q: string) => [0, 1, 2, 3].map((i) => `${n}${q}${i}`);
 /** The pieces that a Dimetrodon falls into: its skull, its jaw, the back with its sail, hip and tail, and four limbs. */
 export const RED_APART: string[][] = [['neck', 'head'], ['jaw'], ['chest', 'ribs', 'loin'], ['hip', 'tail1', 'tail2', 'tail3', 'tail4', 'tail5', 'tail6'], limb('arm', 'L'), limb('arm', 'R'), limb('leg', 'L'), limb('leg', 'R')];
 /** The whole sail stays with the back, whatever bone its skin hangs on. */
@@ -58,7 +58,7 @@ export class RedRest {
   }
   /** One of its own kind comes, feeds, and goes again. */
   private visit(w: Pool, step: number, pull: number): void {
-    const p = this.part, o = this.other, L = this.at.length, from = this.spot(1, 9), to = this.spot(0.6, 1.95), off = this.spot(-7, 11), there = p < COMES ? 0 : p < FEEDS ? smooth(0, 1, (p - COMES) / (FEEDS - 0.02 - COMES)) : 1, gone = p < LEAVES ? 0 : clamp((p - LEAVES) / (1 - LEAVES)), x = gone ? lerp(to.x, off.x, gone ** 1.3) : lerp(from.x, to.x, there), z = gone ? lerp(to.z, off.z, gone ** 1.3) : lerp(from.z, to.z, there); this.guest.mesh.visible = p > COMES && p < 1; if (!step || p < COMES) return;
+    const p = this.part, o = this.other, L = this.at.length, from = this.spot(1, 9), to = this.spot(0.6, 2.25), off = this.spot(-7, 11), there = p < COMES ? 0 : p < FEEDS ? smooth(0, 1, (p - COMES) / (FEEDS - 0.02 - COMES)) : 1, gone = p < LEAVES ? 0 : clamp((p - LEAVES) / (1 - LEAVES)), x = gone ? lerp(to.x, off.x, gone ** 1.3) : lerp(from.x, to.x, there), z = gone ? lerp(to.z, off.z, gone ** 1.3) : lerp(from.z, to.z, there); this.guest.mesh.visible = p > COMES && p < 1; if (!step || p < COMES) return;
     const went = Math.hypot(x - this.way.x, z - this.way.z), want = gone ? Math.atan2(off.x - to.x, off.z - to.z) : Math.atan2(to.x - from.x, to.z - from.z), d = wrapAngle(want - o.yaw), yaw = this.way.yaw === 0 && !gone ? want : damp(o.yaw, o.yaw + d, 2.2, 1 / 30); this.way = { x, z, yaw }; const eats = p > FEEDS - 0.02 && p < LEAVES;
     o.update(1 / 30, { speed: (went * 30) / L, land: 1, turn: gone ? clamp(d, -1, 1) : 0, nod: eats ? -1 + 0.25 * pull : -0.15, jaw: eats ? 0.25 + 0.45 * Math.abs(Math.sin(p * 190 + 1.5)) : 0, shake: pull > 0.6 ? 0.8 : 0, crouch: eats ? 0.35 : 0, at: { x, y: 0, z, yaw } }, w.height); for (const f of o.prints) w.tread(f.x, f.z, f.yaw, L * (f.hind ? 0.058 : 0.05), f.left); o.prints.length = 0; this.guest.show(0, o.stance, 1.35);
   }

@@ -21,6 +21,8 @@ const MOMENTS = {
   flood: [3, "G.flow = 1; B.level = B.goal = 20; const t = G.post(); put(t.x, t.z, Math.PI); l.length = 310; keys(['KeyE']); P.step(DT, 200); for (let i = 0; i < 200 && !G.runners.some((r) => r.pass < 0.35); i++) P.step(DT, 1); return [{ x: m.x, y: m.y + 60, z: m.z - 60 }, 560, 170, 2.2];"],
   play: [3, "G.flow = 1; B.level = B.goal = 20; const t = G.post(); put(t.x, t.z, Math.PI); l.length = 310; keys(['KeyE']); P.step(DT, 200);"],
   grown: [3, 'P.step(DT, 30); return [{ x: m.x, y: m.y + 75, z: m.z }, 430, 60, m.yaw + 1.25];'],
+  // One stride from the side and from above, a fifth of a second apart.
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5].flatMap((n) => [['stride', 430, 70, 1.57], ['over', 330, 620, 1.57]].map(([name, far, high, way]) => [name + n, [3, `put(-300, 640, 1.2); keys(['KeyW']); P.step(DT, ${45 + n * 6}); return [{ x: m.x, y: m.y + 60, z: m.z }, ${far}, ${high}, m.yaw + ${way}];`]]))),
   // The ending, from the last day beside the pool to the flood. `end` with a number of seconds.
   ...Object.fromEntries([2, 8, 13, 17, 23, 31, 36].map((t) => [`end${t}`, [3, `P.ending.close(); l.length = Math.min(310, l.now.length + 30); l.legacy = 1; put(${t % 2 ? 560 : 420}, 420, 0.6); if (G.logs) { G.logs.length = 0; } P.step(DT, 5); P.play.onEnd(); P.step(DT, ${t * 30}); return [{ x: m.x, y: m.y + 30, z: m.z }, l.now.length > 300 ? 460 : 330, 190, m.yaw + 2.6];`]])),
   // Diplocaulus: run with AS=diplocaulus.
