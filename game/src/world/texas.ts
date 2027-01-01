@@ -56,7 +56,7 @@ export const TEXAS_FLOOR: Floor = { size: 1200, cells: 420, deep: 2.4, heap: 1.6
 const TAU = Math.PI * 2, MUD: P3 = [0.36, 0.15, 0.085];
 
 /** An insect of the kind whose wings fold flat on its back, a guess: none from Craddock has a name. One unit long. */
-function bug(k: Kit): Kit {
+export function bug(k: Kit): Kit {
   const shell: P3 = [0.19, 0.1, 0.045], wing: P3 = [0.3, 0.17, 0.06]; k.body(0.5, -0.42, (t) => 0.1 * Math.sin(Math.PI * clamp(0.16 + t * 0.78)) ** 0.7, (t) => 0.075 * Math.sin(Math.PI * clamp(0.14 + t * 0.8)) ** 0.8, () => 0.13, { color: (t) => [shell[0] * (1 + 0.5 * Math.sin(t * 60)), shell[1] * (1 + 0.4 * Math.sin(t * 60)), shell[2]] }, 16, 9);
   for (const s of [-1, 1]) { k.surface(8, 4, (u, v) => { const w = 0.16 * Math.sin(Math.PI * clamp(0.12 + 0.84 * u)) ** 0.5 * v; return [s * (0.012 + w), 0.21 - 0.05 * v - 0.05 * u, 0.24 - 0.92 * u]; }, { color: (u, v) => { const vein = Math.abs(Math.sin(v * 15 + u * 3)) < 0.28 || Math.abs(Math.sin(u * 34)) < 0.2; return vein ? shell : wing; }, thin: 0.6 });
     for (let i = 0; i < 3; i++) { const z = 0.24 - i * 0.15, out = 0.25 + i * 0.06, way = [0.2, -0.02, -0.26][i]; k.tube([[s * 0.06, 0.1, z], [s * out * 0.6, 0.2, z + way * 0.5], [s * out, 0, z + way]], (t) => 0.014 * (1 - 0.6 * t), { color: shell }, 5, 4); } k.tube([[s * 0.03, 0.15, 0.48], [s * 0.12, 0.24, 0.72], [s * 0.2, 0.2, 1]], () => 0.005, { color: shell }, 5, 3); k.ball([s * 0.06, 0.15, 0.47], [0.032, 0.035, 0.035], { color: [0.02, 0.012, 0.01] }, 5, 6); } return k;
@@ -69,7 +69,7 @@ function fry(k: Kit): Kit {
   k.surface(5, 2, (u, v) => [0, 0.09 + 0.1 * v * (1 - 0.7 * u) - 0.03 * u, -0.02 - 0.16 * u - 0.05 * v], { color: back, thin: 0.5 }); k.surface(5, 2, (u, v) => [0, -0.09 - 0.08 * v * (1 - 0.7 * u) + 0.03 * u, -0.06 - 0.14 * u - 0.05 * v], { color: fin, thin: 0.5 }); for (const s of [-1, 1]) k.surface(4, 2, (u, v) => [s * (0.05 + 0.09 * v), -0.06 - 0.03 * v, 0.24 - 0.07 * u - 0.05 * v], { color: fin, thin: 0.5 }); return k;
 }
 /** One footprint: a palm and five toes, pressed flat. Ahead is +z. */
-function print(): THREE.BufferGeometry {
+export function print(): THREE.BufferGeometry {
   const pos: number[] = [], idx: number[] = [], disc = (x: number, z: number, a: number, b: number, turn: number) => { const n = 9, o = pos.length / 3; pos.push(x, 0, z); for (let i = 0; i < n; i++) { const t = (i / n) * TAU, u = Math.sin(t) * a, v = Math.cos(t) * b; pos.push(x + Math.cos(turn) * u + Math.sin(turn) * v, 0, z - Math.sin(turn) * u + Math.cos(turn) * v); idx.push(o, o + 1 + i, o + 1 + ((i + 1) % n)); } };
   disc(0, -0.16, 0.25, 0.24, 0); [-0.95, -0.45, 0, 0.4, 0.85].forEach((a, i) => { const l = [0.22, 0.34, 0.4, 0.37, 0.26][i]; disc(Math.sin(a) * (0.16 + l * 0.6), -0.08 + Math.cos(a) * (0.12 + l * 0.6), 0.06, l * 0.55, a); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
