@@ -75,7 +75,7 @@ export function stalklily(k: Kit, seed: number): Kit {
   k.surface(6, 14, (u, v) => { const a = v * TAU, q = 0.014 + 0.034 * Math.sin(u * 1.7); return [top[0] + Math.sin(a) * q, top[1] + u * 0.07 - 0.005, top[2] + Math.cos(a) * q]; }, { color: (u) => mix3(pale, warm, 0.5 * u) });
   for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, wide = 0.17 + r() * 0.05, tall = 0.19 + r() * 0.03, at = (t: number): P3 => { const q = 0.04 + wide * t ** 1.5; return [top[0] + Math.cos(a) * q, top[1] + 0.055 + tall * Math.sin(t * 1.6), top[2] + Math.sin(a) * q]; };
     k.tube([at(0), at(0.35), at(0.7), at(1)], (t) => 0.008 * (1.15 - t), { color: (t) => mix3(warm, [0.72, 0.42, 0.22], t) }, 8, 4);
-    for (const s of [1, -1]) k.surface(k.detail < 0.7 ? 8 : 20, 1, (t, v) => { const p = at(0.12 + 0.86 * t), w = s * v * 0.036 * Math.sqrt(clamp(1.02 - t)) * Math.min(1, 0.4 + t * 4) * (0.55 + 0.45 * Math.abs(Math.sin(t * 46))); return [p[0] - Math.sin(a) * w, p[1] + Math.abs(w) * 0.5, p[2] + Math.cos(a) * w]; }, { color: (t, v) => mix3([0.58, 0.27, 0.14], [0.78, 0.52, 0.29], v * 0.7 + t * 0.3) }); } return k;
+    for (const s of [1, -1]) k.surface(k.detail < 0.7 ? 8 : 20, 1, (t, v) => { const p = at(0.12 + 0.86 * t), w = s * v * 0.024 * Math.sqrt(clamp(1.02 - t)) * Math.min(1, 0.4 + t * 4) * (0.55 + 0.45 * Math.abs(Math.sin(t * 46))); return [p[0] - Math.sin(a) * w, p[1] + Math.abs(w) * 0.5, p[2] + Math.cos(a) * w]; }, { color: (t, v) => mix3([0.58, 0.27, 0.14], [0.78, 0.52, 0.29], v * 0.7 + t * 0.3) }); } return k;
 }
 /** Medusaegraptus: green bottle-brushes. A thin main stalk, bare below, with a thick coat of fine hairs above. */
 export function brushweed(k: Kit, seed: number): Kit {

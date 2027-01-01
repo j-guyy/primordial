@@ -71,9 +71,10 @@ export class Corals {
       const make = (fine: number, most: number) => { const g = coral(form, seed, fine); g.setAttribute('hue', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); const m = new THREE.InstancedMesh(g, skin, most); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = !!fine || !low; m.count = 0; this.group.add(m); bed(m, ['hue']); return m; };
       this.batches.push({ near: make(dead && !low ? 2 : 1, low ? 24 : 64), far: make(0, low ? 200 : 380), list }); });
   }
+  /** How far they are drawn at most. In a dark sea nobody sees the far ones. */ most = 1e9;
   update(eye: THREE.Vector3, scale: number): void {
-    const reach = lerp(210, 560, clamp(scale / 2.4)) * (this.low ? 0.8 : 1); if (Math.hypot(eye.x - this.last.x, eye.z - this.last.z) < 9 && Math.abs(reach - this.reach) < 25) return; this.last.copy(eye); this.reach = reach;
-    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), size = new THREE.Vector3(), fine = lerp(75, 150, clamp(scale / 2.4));
+    const reach = Math.min(this.most, lerp(210, 560, clamp(scale / 2.4)) * (this.low ? 0.8 : 1)); if (Math.hypot(eye.x - this.last.x, eye.z - this.last.z) < 9 && Math.abs(reach - this.reach) < 25) return; this.last.copy(eye); this.reach = reach;
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), size = new THREE.Vector3(), fine = this.most < 1e9 && this.low ? 80 : lerp(75, 150, clamp(scale / 2.4));
     for (const b of this.batches) {
       const close = b.list.map((c) => ({ c, d: Math.hypot(c.x - eye.x, c.z - eye.z) - c.r })).filter((e) => e.d < reach).sort((x, y) => x.d - y.d); let n = 0, f = 0;
       for (const { c, d } of close) { const m = d < fine && n < b.near.instanceMatrix.count ? b.near : b.far, i = m === b.near ? n++ : f++; if (i >= m.instanceMatrix.count) break; M.compose(at.set(c.x, this.terrain.floor.height(c.x, c.z) - 0.3, c.z), q.setFromAxisAngle(up, c.yaw), size.set(c.r, c.h, c.r)); m.setMatrixAt(i, M); (m.geometry.attributes.hue as THREE.BufferAttribute).setX(i, c.tone); }
