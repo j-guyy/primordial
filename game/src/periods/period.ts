@@ -49,7 +49,7 @@ export interface Period {
   /** Animals that lived elsewhere in the same period, for cards of their own. */
   faraway?: FarCard[];
   /** Whether anything here hunts the player, so that a calm sea makes a difference. */
-  calm: boolean;
+  calm: boolean; /** What the switch for that is called on dry land. */ calmName?: string;
   grow(terrain: Terrain, silt: Silt, preset: Preset, quality: Quality): Growth;
   models(texture: number): Record<string, () => Model>;
   /** A sea floor filling with life, for the way here from an earlier period. */

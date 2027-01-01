@@ -7,6 +7,7 @@ import { note } from '../ui/guide.ts';
 import { $ } from '../ui/hud.ts';
 import type { Body } from '../world/apart.ts';
 import type { V3 } from '../world/footing.ts';
+import { tread } from './tread.ts';
 import type { ThicketCompany } from '../world/rhynie.ts';
 import { Chapter, key, touch, type Sea, type Spot } from './chapter.ts';
 import type { Mark } from './legacy.ts';
@@ -82,7 +83,7 @@ export class CrussolumLife extends Chapter<ThicketCompany> {
   }
   private lull(dt: number): void {
     const o = this.laid!, { rules: R, art: a, life } = this, b = R.body, k = smooth(0.02, 0.42, o.part), L = life.length, down = smooth(0.3, 0.55, o.part), x = lerp(o.from[0], o.to[0], k), z = lerp(o.from[2], o.to[2], k), H = (t: number) => R.footing.ground.height(x + o.way[0] * L * t, z + o.way[2] * L * t), y1 = H(0.34), y0 = H(-0.34), rise = Math.atan2(y1 - y0, L * 0.68), c = Math.cos(rise); b.stem = null; b.p = [x, (y0 + y1) / 2 + L * (0.1 - 0.035 * down), z]; b.ahead = [o.way[0] * c, Math.sin(rise), o.way[2] * c]; b.up = [-o.way[0] * Math.sin(rise), c, -o.way[2] * Math.sin(rise)];
-    this.player.position.set(...b.p); for (const [i, q] of (['x', 'y', 'z'] as const).entries()) this.focus[q] = damp(this.focus[q], b.p[i], 6, dt); R.level = lerp(o.level, Math.max(o.level, o.to[1] + L * 0.28), smooth(0.55, 0.97, o.part)); a.length = L; a.youth = 0; [a.x, a.y, a.z] = b.p; a.ahead = b.ahead; a.up = b.up; a.reach = a.grip = a.feed = 0; this.litter(down); a.search = 0.7 * (1 - down); a.crouch = down; a.tuck = 0.35 * down; a.update(dt, (p) => [p[0], R.footing.ground.height(p[0], p[2]), p[2]]); this.kind.troupe.show(0, a.pose, life.soft); this.sea.hud.flag('energy', 'show', false);
+    this.player.position.set(...b.p); for (const [i, q] of (['x', 'y', 'z'] as const).entries()) this.focus[q] = damp(this.focus[q], b.p[i], 6, dt); R.level = lerp(o.level, Math.max(o.level, o.to[1] + L * 0.28), smooth(0.55, 0.97, o.part)); a.length = L; a.youth = 0; [a.x, a.y, a.z] = b.p; a.ahead = b.ahead; a.up = b.up; a.reach = a.grip = a.feed = 0; this.litter(down); a.search = 0.7 * (1 - down); a.crouch = down; a.tuck = 0.35 * down; a.comb = null; a.update(dt, (p) => [p[0], R.footing.ground.height(p[0], p[2]), p[2]]); this.kind.troupe.show(0, a.pose, life.soft); this.sea.hud.flag('energy', 'show', false);
   }
 
   private tell(n: string): void {
@@ -113,7 +114,7 @@ export class CrussolumLife extends Chapter<ThicketCompany> {
 
   private draw(dt: number): void {
     const { rules: R, life, sea, art: a } = this, b = R.body, T = { height: (x: number, z: number) => R.floor(x, z) }, L = life.length, on = R.lunge > 0, eats = R.held.length > 0 && R.speed < 30, won = R.chase?.part === 'done', dead = !life.alive; this.sunk = damp(this.sunk, R.hidden ? 1 : 0, 7, dt); a.length = L; a.youth = clamp((35 - L) / 27); [a.x, a.y, a.z] = [b.p[0], b.p[1] - this.sunk * L * 0.09, b.p[2]]; a.ahead = b.ahead; a.up = b.up;
-    a.reach = on || R.raiding === 'spent' && !!R.reach ? 1 : 0; a.grip = on && R.lunge < 0.13 || R.held.length > 0 ? 1 : 0; a.feed = eats || won ? 1 : 0; a.search = R.speed < 6 && !dead ? 0.8 : 0.15; a.crouch = R.hidden ? 1 : R.reach ? 0.3 : 0; a.tuck = dead ? 1 : R.hidden ? 0.3 : 0; this.litter(this.sunk); a.update(dt, (p) => this.foot(p)); this.kind.troupe.show(0, a.pose, life.soft);
+    a.reach = on || R.raiding === 'spent' && !!R.reach ? 1 : 0; a.grip = on && R.lunge < 0.13 || R.held.length > 0 ? 1 : 0; a.feed = eats || won ? 1 : 0; a.search = R.speed < 6 && !dead ? 0.8 : 0.15; a.crouch = R.hidden ? 1 : R.reach ? 0.3 : 0; a.tuck = dead ? 1 : R.hidden ? 0.3 : 0; this.litter(this.sunk); a.comb = (p, hip) => tread(R.steps, b, L, p, hip, true); a.update(dt, (p, hip) => tread(R.steps, b, L, p, hip)); this.kind.troupe.show(0, a.pose, life.soft);
     Trace.body.middle.set(...b.p); Trace.body.eye.copy(this.eye); Trace.body.r = L * 0.24; const [hit, aim, goal, red, far] = this.rings, r = R.reach, S = R.strike, pulse = Math.sin(R.clock * 4), able = life.alive && sea.controls.enabled; for (const q of this.rings) q.hide(); if (!able) return;
     // While something is about to strike, the red ring is the only one.
     if (S) { red.lay(T, S.x, S.z, S.wide + (R.raiding === 'rear' || R.raiding === 'charge' ? 0 : S.left * 4), 0.6, RED, 0.7 + 0.3 * (1 - S.left), 0.8); return; }
@@ -127,8 +128,6 @@ export class CrussolumLife extends Chapter<ThicketCompany> {
     for (let i = 0; i < COUNT; i++) { const along = (dice(i * 11) - 0.5) * 1.15, side = (dice(i * 5 + 2) + dice(i * 13 + 4) - 1) * 0.4, o = R.at(along), x = o.x + sx * side * L, z = o.z + sz * side * L, hump = 0.11 * Math.max(0, 1 - (side / 0.36) ** 4) * Math.max(0, 1 - (along / 0.58) ** 4), size = L * (0.07 + 0.11 * dice(i * 17)) * smooth(0, 0.6, k); e.set((dice(i * 19) - 0.5) * 0.7, dice(i * 23) * 6.28, (dice(i * 29) - 0.5) * 0.5); this.cover.setMatrixAt(i, M.compose(new THREE.Vector3(x, R.steps.ground.height(x, z) + L * (hump + 0.012 * dice(i * 31)) * k, z), q.setFromEuler(e), new THREE.Vector3(size, size * 0.5, size * 0.8))); } this.cover.instanceMatrix.needsUpdate = true;
   }
   override leave(): void { super.leave(); this.sea.controls.over = this.sea.controls.solid = null; this.sea.controls.leash = Infinity; }
-  /** Where a foot comes down: on the ground, and beside a stem instead of inside it. */
-  private foot(p: V3): V3 { const R = this.rules, H = R.steps.ground, n = R.steps.stems.near([p[0], H.height(p[0], p[2]) + 1, p[2]], 0.3, (s) => !s.lies); let [x, , z] = p; if (n && n.gap < 0.3) { const dx = x - n.middle[0], dz = z - n.middle[2], d = Math.hypot(dx, dz) || 1; x += (dx / d) * (0.3 - n.gap); z += (dz / d) * (0.3 - n.gap); } return [x, H.height(x, z), z]; }
   /** The stem that the nearest one runs for now. */
   private runs(): { x: number; z: number } | null { const R = this.rules, f = R.front; let best = null, d = 75; for (const k of R.kin.list) { const g = R.goalOf(k), q = Math.hypot(k.x - f.x, k.z - f.z); if (g && q < d) { d = q; best = g; } } return best; }
 
