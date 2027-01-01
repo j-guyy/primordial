@@ -1,3 +1,4 @@
+import { veil } from './veil.ts';
 import * as THREE from 'three/webgpu';
 import { clamp, damp, lerp, smooth } from './noise.ts';
 import type { Ground, Input } from '../creature/walker.ts';
@@ -64,6 +65,8 @@ export class Controls {
   sticky = false; private keep = false; private lit: HTMLElement | null = null;
   /** How far below its animal the camera may go, to look up at what swims above: less than 0. */ under = -0.04;
   /** How high the rocks stand, where there are any that the lens has to rise over. */ over: ((x: number, z: number) => number) | null = null;
+  /** How far the animal may run ahead of the picture, in units of `scale`, for one that leaps many times its own length. */ leash = Infinity;
+  /** Whether something solid stands in this place, within so much room of it, for a lens that moves among stems. */ solid: ((x: number, y: number, z: number, room: number) => boolean) | null = null; private shut = 0;
   /** Tips the camera gently, unless the player has just moved it. */
   tilt(pitch: number, dt: number): void { if (this.idle > 1.6) this.pitch = damp(this.pitch, clamp(pitch, this.under, 1.25), 1.1, dt); }
   /** Swings the camera round until it looks this way, unless the player takes over. */
@@ -89,7 +92,7 @@ export class Controls {
       this.yaw += clamp(d, -1, 1) * dt * 0.55 * (Math.abs(d) > 2.4 ? 0 : 1); // drift round behind, but never fight someone walking at the lens
     }
     const aim = target.clone(); aim.y += 0.5 * k;
-    if (this.fresh) { this.look.copy(aim); this.fresh = false; } else this.look.lerp(aim, 1 - Math.exp(-9 * dt));
+    if (this.fresh) { this.look.copy(aim); this.fresh = false; } else { this.look.lerp(aim, 1 - Math.exp(-9 * dt)); const off = this.look.distanceTo(aim), most = this.leash * k; if (off > most) this.look.lerp(aim, 1 - most / off); }
     const c = Math.cos(this.pitch);
     // Come closer when a sponge would stand between the lens and the animal.
     const ux = Math.sin(this.yaw) * c, uy = Math.sin(this.pitch), uz = Math.cos(this.yaw) * c; let clear = this.distance;
@@ -99,18 +102,31 @@ export class Controls {
     }
     this.near = damp(this.near, clear, clear < this.near ? 10 : 2.5, dt);
     const at = new THREE.Vector3(Math.sin(this.yaw) * c, Math.sin(this.pitch), Math.cos(this.yaw) * c).multiplyScalar(this.near).add(this.look);
-    at.y = Math.max(at.y, ground.height(at.x, at.z) + 0.3 + 0.8 * k);
+    at.y = Math.max(at.y, ground.height(at.x, at.z) + (this.solid ? Math.min(0.3, k) : 0.3) + 0.8 * k);
     // Rise over any hump that would hide the animal, easing so that small bumps do not shake the picture.
     let need = at.y; const top = this.over ?? ((x: number, z: number) => ground.height(x, z));
     for (let t = 0.25; t < (this.over ? 1.1 : 1); t += 0.125) need = Math.max(need, this.look.y + (top(lerp(this.look.x, at.x, t), lerp(this.look.z, at.z, t)) + 0.5 * k - this.look.y) / t);
     this.lift = damp(this.lift, Math.min(need - at.y, this.near), 5, dt); at.y += this.lift;
     // After the opening it sinks out of the blue, so the floor comes up through the haze.
     this.sink = Math.max(0, this.sink - dt / 5.5); at.y += 170 * Math.max(1, k) ** 0.65 * smooth(0, 1, this.sink) ** 1.5;
-    camera.position.copy(at); camera.lookAt(this.look);
+    this.squeeze(at, dt, ground); camera.position.copy(at); camera.lookAt(this.look);
     // Behind the title, keep the animal clear of the words.
     this.shift = damp(this.shift, this.enabled ? 0 : 1, 2.5, dt);
     // On a phone held sideways the advice is right below the animal, so the picture sits a little higher.
     const w = innerWidth, h = innerHeight, wide = w > h, low = wide && h <= 560 ? h * 0.08 * (1 - this.shift) : 0;
     camera.setViewOffset(w, h, wide ? -w * 0.17 * this.shift : 0, wide ? low : h * 0.16 * this.shift, w, h);
+  }
+
+  /** Among stems: the lens never stands inside one, comes in front of one that stays in the way, and thins out whatever is left between it and the animal. */
+  private slid = 1;
+  private squeeze(at: THREE.Vector3, dt: number, ground: Ground): void {
+    const { solid, look, scale: k } = this; if (!solid) { veil.part.value = 0; return; }
+    const way = at.clone().sub(look), far = way.length(), least = Math.min(1, (7 * k) / far), N = 28, hit = (t: number, room: number) => solid(look.x + way.x * t, look.y + way.y * t, look.z + way.z * t, room);
+    let open = 1, across = false; for (let i = 1; i <= N; i++) { const t = (i / N) * 0.97 + 0.03, d = t * far; if (d < 1.2 * k) continue; if (hit(t, 0.12 * k)) { across = true; if (t > least) { open = Math.max(least, t - (1.1 * k) / far); break; } } }
+    this.shut = across ? Math.min(1, this.shut + dt) : Math.max(0, this.shut - dt * 2);
+    // What only passes by is thinned out; what stays makes the lens come closer.
+    const want = open < 1 && this.shut > 0.35 ? open : 1; this.slid = damp(this.slid, want, want < this.slid ? 7 : 1.6, dt); let t = Math.min(1, this.slid);
+    for (let i = 0; i < 24 && t > least && hit(t, 0.7 * k); i++) t = Math.max(least, t - 0.04); this.slid = Math.min(this.slid, t + 0.12);
+    at.copy(look).addScaledVector(way, t); at.y = Math.max(at.y, (this.over ? this.over(at.x, at.z) : ground.height(at.x, at.z)) + 0.6 * k); veil.part.value = damp(veil.part.value as number, across ? 1 : 0, across ? 14 : 5, dt); veil.at.value.copy(look); veil.wide.value = 2.6 * k;
   }
 }
