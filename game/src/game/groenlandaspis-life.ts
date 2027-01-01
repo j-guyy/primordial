@@ -20,7 +20,7 @@ const GUESS = '<p class="proof"><b class="guess">Our guess</b></p>', SHARK = '<i
 /** The food of each size, for the bar. */ const FOOD = ['Clam shrimps', 'Small animals', 'Small animals', ''];
 /** Where the one lies that did not get out. */ const LAST = { x: 6, z: 118 };
 /** Whether the stem of a fallen branch is in the way of the lens. */ const stems = (x: number, y: number, z: number, room: number): boolean => BRANCHES.some((b) => { const q = alongBranch(b, x, z); return q.a > -0.05 && q.a < 1 && Math.abs(q.b) < 1.6 + room && Math.abs(y - bed(b.x, b.z) - 0.6 - 8.6 * Math.sin(Math.PI * clamp(q.a * 0.86 + 0.02)) ** 0.8) < 1.6 + room; });
-/** How muddy the water is in each place: the rain pool is the clearest. */ const MURK = { pool: 0.8, river: 1.15, wood: 1, way: 1.25 };
+/** How muddy the water is in each place: the rain pool is the clearest. */ const MURK = { pool: 0.8, river: 1.15, wood: 1, way: 1.25 }, /** How brown: the pool is green with algae, and the river carries the most mud. */ BROWN = { pool: 0, river: 1, wood: 0.35, way: 0.5 };
 
 /** One life as Groenlandaspis: under the branches of a rain-filled pool, in the river, in the flooded wood, and out of it again. The rules are in `groenlandaspis.ts`. */
 export class GroenlandaspisLife extends Chapter<CairoCompany> {
@@ -36,14 +36,14 @@ export class GroenlandaspisLife extends Chapter<CairoCompany> {
   /** Whether somebody is after it just now. */ private get after_(): boolean { const R = this.rules; return R.place === 'pool' ? R.pool.hunter.after : R.place === 'river' ? R.river.after : R.way ? R.way.shark.after : R.shark.after; }
   override get concluding(): boolean { return !!this.rules.way; }
   override get errand(): Mark | null { const W = this.rules.way; if (!W || W.done || !this.life.alive || (W.lost < 5 && W.best > 90)) return null; return { ...W.goal, label: 'The way out' }; }
-  override leave(): void { super.leave(); this.dim = false; this.shade.remove(); TIDE.murk.value = 1; this.sea.controls.solid = null; this.sea.controls.bushy = false; this.sea.controls.gaze = 0; }
+  override leave(): void { super.leave(); this.dim = false; this.shade.remove(); TIDE.murk.value = 1; TIDE.brown.value = 0; this.sea.controls.solid = null; this.sea.controls.bushy = false; this.sea.controls.gaze = 0; }
 
   begin(first = false): void {
     const { rules: R, sea } = this; if (!document.body.contains(this.shade)) document.body.append(this.shade); R.calm = sea.calm; if (R.way?.done) R.way = null; R.begin(); sea.community.rules = R; this.placed(); this.closeCard(); this.after(() => this.brief(), first ? 0.6 : 1.2);
   }
   /** Brings the picture to where the rules have put it. */
   private placed(): void {
-    const { rules: R, sea, player: p } = this, c = sea.controls, m = R.me; TIDE.murk.value = MURK[R.way ? 'way' : R.place]; this.roam.edge = R.place === 'wood' && !R.way ? EDGE : 4000; sea.community.rules = R; sea.terrain.follow(m.x, m.z); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; this.jaw = this.roll = this.dip = 0; sea.community.gather(); c.reset(m.yaw); c.pitch = R.way ? 0.12 : R.place === 'river' ? 0.34 : 0.24; c.gaze = 0;
+    const { rules: R, sea, player: p } = this, c = sea.controls, m = R.me; TIDE.murk.value = MURK[R.way ? 'way' : R.place]; TIDE.brown.value = BROWN[R.way ? 'way' : R.place]; this.roam.edge = R.place === 'wood' && !R.way ? EDGE : 4000; sea.community.rules = R; sea.terrain.follow(m.x, m.z); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; this.jaw = this.roll = this.dip = 0; sea.community.gather(); c.reset(m.yaw); c.pitch = R.way ? 0.12 : R.place === 'river' ? 0.34 : 0.24; c.gaze = 0;
     // The lens moves among trunks, and never through one.
     c.bushy = R.place === 'pool'; const near = R.place === 'wood' ? null : BANKS; c.solid = (x, y, z, room) => y < 400 && (near ? near.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + room) || (R.place === 'pool' && stems(x, y, z, room)) : POSTS.some((o) => (o.kind !== 'log' || y < o.r) && gap(o, x, z) < room));
   }
