@@ -22,7 +22,7 @@ export const KAROO_STORY: Story = {
 const BONE = () => new THREE.MeshStandardNodeMaterial({ color: 0x9a8560, roughness: 0.8, side: THREE.DoubleSide });
 type At = [x: number, z: number];
 /** A backbone that lies on its side along a bent line, with what is left of the ribs on both sides. */
-function backbone(line: At[], thick: number, rib: number, n: number, gone: (i: number, q: number) => boolean): THREE.Group {
+export function backbone(line: At[], thick: number, rib: number, n: number, gone: (i: number, q: number) => boolean): THREE.Group {
   const g = new THREE.Group(), bone = BONE(), way = new THREE.CatmullRomCurve3(line.map(([x, z]) => new THREE.Vector3(x, 0, z))), at = new THREE.Vector3(), to = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1); way.getPointAt(t, at); way.getTangentAt(t, to); const yaw = Math.atan2(to.x, to.z), hold = new THREE.Group(); hold.position.set(at.x, 0, at.z); hold.rotation.y = yaw + 0.05 * Math.sin(i * 7); const r = thick * (0.8 + 0.3 * t), body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, (way.getLength() / n) * 0.82, 12).rotateX(Math.PI / 2), bone); body.position.y = r * 0.45; hold.add(body);
@@ -32,11 +32,11 @@ function backbone(line: At[], thick: number, rib: number, n: number, gone: (i: n
   return g;
 }
 /** A limb bone with its two broad ends. */
-function shaft(x: number, z: number, yaw: number, long: number, thick: number): THREE.Mesh { const p: THREE.Vector2[] = []; for (let i = 0; i <= 18; i++) { const t = i / 18, e = Math.abs(t * 2 - 1); p.push(new THREE.Vector2(i % 18 ? thick * (0.5 + 0.62 * e ** 3) * Math.sqrt(1 - Math.max(0, (e - 0.86) / 0.14) ** 2 * 0.9) : 0, (t - 0.5) * long)); } const m = new THREE.Mesh(new THREE.LatheGeometry(p, 14).rotateX(Math.PI / 2), BONE()); m.position.set(x, thick * 0.4, z); m.rotation.y = yaw; return m; }
+export function shaft(x: number, z: number, yaw: number, long: number, thick: number): THREE.Mesh { const p: THREE.Vector2[] = []; for (let i = 0; i <= 18; i++) { const t = i / 18, e = Math.abs(t * 2 - 1); p.push(new THREE.Vector2(i % 18 ? thick * (0.5 + 0.62 * e ** 3) * Math.sqrt(1 - Math.max(0, (e - 0.86) / 0.14) ** 2 * 0.9) : 0, (t - 0.5) * long)); } const m = new THREE.Mesh(new THREE.LatheGeometry(p, 14).rotateX(Math.PI / 2), BONE()); m.position.set(x, thick * 0.4, z); m.rotation.y = yaw; return m; }
 /** A flat bone, wider at one end, like a shoulder blade. */
-function blade(x: number, z: number, yaw: number, long: number): THREE.Mesh { const s = new THREE.Shape(); s.moveTo(-0.13, -0.5); s.quadraticCurveTo(-0.07, 0, -0.24, 0.46); s.quadraticCurveTo(0, 0.56, 0.24, 0.44); s.quadraticCurveTo(0.08, 0, 0.17, -0.46); s.quadraticCurveTo(0, -0.58, -0.13, -0.5); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }).rotateX(-Math.PI / 2), BONE()); m.scale.setScalar(long); m.position.set(x, 0, z); m.rotation.y = yaw; return m; }
+export function blade(x: number, z: number, yaw: number, long: number): THREE.Mesh { const s = new THREE.Shape(); s.moveTo(-0.13, -0.5); s.quadraticCurveTo(-0.07, 0, -0.24, 0.46); s.quadraticCurveTo(0, 0.56, 0.24, 0.44); s.quadraticCurveTo(0.08, 0, 0.17, -0.46); s.quadraticCurveTo(0, -0.58, -0.13, -0.5); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }).rotateX(-Math.PI / 2), BONE()); m.scale.setScalar(long); m.position.set(x, 0, z); m.rotation.y = yaw; return m; }
 /** Presses the openings for the eye and behind it into a skull, for the rock only. */
-function dent(P: Pieces, holes: [y: number, z: number, r: number][], above: number): void { const p = P.herd.mesh.geometry.getAttribute('position') as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i); if (z < above) continue; let k = 0; for (const [a, b, r] of holes) k = Math.max(k, 1 - Math.min(1, Math.max(0, (Math.hypot(y - a, z - b) / r - 0.75) / 0.4))); if (k) p.setX(i, p.getX(i) * (1 - 0.6 * k)); } p.needsUpdate = true; }
+export function dent(P: Pieces, holes: [y: number, z: number, r: number][], above: number): void { const p = P.herd.mesh.geometry.getAttribute('position') as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i); if (z < above) continue; let k = 0; for (const [a, b, r] of holes) k = Math.max(k, 1 - Math.min(1, Math.max(0, (Math.hypot(y - a, z - b) / r - 0.75) / 0.4))); if (k) p.setX(i, p.getX(i) * (1 - 0.6 * k)); } p.needsUpdate = true; }
 
 /** Brown and grey-green mudstone of the Karoo, in steep, dry hills. */
 export const KAROO_MUDSTONE: Rock = {

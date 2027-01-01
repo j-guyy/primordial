@@ -10,7 +10,7 @@ export const slope = (run: number, deepest: number): number => deepest * (1 - Ma
 
 /** A burrow: one door, a tunnel that slants down, and whatever its owner digs from there. No graphics here. */
 export class Burrow {
-  readonly nodes: Node[] = []; /** Where the earth that was thrown out at the door lies: 0 to 1. */ heap = 0; readonly yaw: number; deepest: number; /** Counts up whenever its shape changes. */ rev = 0;
+  readonly nodes: Node[] = []; /** Which node is the chamber where its owner sleeps. */ nest = 1; /** Where the earth that was thrown out at the door lies: 0 to 1. */ heap = 0; readonly yaw: number; deepest: number; /** Counts up whenever its shape changes. */ rev = 0;
   constructor(x: number, z: number, yaw: number, r: number, deepest = 46) { this.yaw = yaw; this.deepest = deepest; this.nodes.push({ x, z, run: 0, deep: 0, r, from: -1 }, { x: x + Math.sin(yaw) * 4, z: z + Math.cos(yaw) * 4, run: 4, deep: slope(4, deepest), r, from: 0 }); }
   get door(): Node { return this.nodes[0]; }
   /** The newest end. */ get tip(): Node { return this.nodes[this.nodes.length - 1]; }
@@ -27,7 +27,7 @@ export class Burrow {
   dig(p: Place, way: number, by: number, r: number, rise = 0): Dug {
     const N = this.nodes, end = N[p.i], leaf = !N.some((n) => n.from === p.i), open = leaf && Math.hypot(end.x - p.x, end.z - p.z) < Math.max(r, end.r) * 1.2, prior = N[end.from], from = open ? end : { x: p.x, z: p.z, run: p.run, deep: p.deep, r: p.r, from: p.i } as Node, chamber = open && end.r > r * 1.25; if (!open || chamber) by += Math.max(0, from.r - r * 0.35); /* A new side tunnel starts at the wall. */
     let x = from.x + Math.sin(way) * by, z = from.z + Math.cos(way) * by; if (!open && this.room(x + Math.sin(way) * r * 0.6, z + Math.cos(way) * r * 0.6) > 0) { const q = this.at(x + Math.sin(way) * r * 0.6, z + Math.cos(way) * r * 0.6), e = N[q.i]; return q.i !== p.i && !N.some((n) => n.from === q.i) ? this.dig({ ...q, x: e.x, z: e.z, t: 1 }, way, 0.3, r, rise) : 'open'; }
-    for (const s of lumps(x, z, 24)) { const d = Math.hypot(s.x - x, s.z - z), room = s.r + r * 0.72; if (d >= room || from.run < 14) continue; if (Math.abs(wrapAngle(Math.atan2(s.x - from.x, s.z - from.z) - way)) < 0.62) return 'stone'; x = s.x + ((x - s.x) / d) * room; z = s.z + ((z - s.z) / d) * room; /* It slips past the side of the lump. */ }
+    /* The lumps of lime lie deep, so that a way up goes over them. */ if (!rise) for (const s of lumps(x, z, 24)) { const d = Math.hypot(s.x - x, s.z - z), room = s.r + r * 0.72; if (d >= room || from.run < 14) continue; if (Math.abs(wrapAngle(Math.atan2(s.x - from.x, s.z - from.z) - way)) < 0.62) return 'stone'; x = s.x + ((x - s.x) / d) * room; z = s.z + ((z - s.z) / d) * room; /* It slips past the side of the lump. */ }
     const ahead = { x: x + Math.sin(way) * r, z: z + Math.cos(way) * r }; for (let i = 1; i < N.length; i++) { const n = N[i]; if (Math.abs(n.run - from.run) < r * 4.5) continue; if (Math.hypot(n.x - ahead.x, n.z - ahead.z) < n.r + r * 0.7) return 'close'; }
     const run = from.run + by, deep = rise ? Math.max(0, from.deep - rise * by) : Math.max(Math.min(from.deep + by, slope(run, this.deepest)), Math.min(from.deep, this.deepest)); this.rev++;
     if (open && !chamber && end.run - prior.run < 4.5 && Math.abs(wrapAngle(Math.atan2(end.x - prior.x, end.z - prior.z) - way)) < 0.5) { end.x = x; end.z = z; end.run = run; end.deep = deep; end.r = Math.max(end.r === N[0].r ? r : end.r, r); return 'earth'; }
@@ -39,5 +39,5 @@ export class Burrow {
 }
 /** A burrow that somebody dug long ago, which bends once and ends in a chamber. */
 export function old(x: number, z: number, yaw: number, r: number, long: number, bend: number, chamber: number, deepest = 46): Burrow {
-  const b = new Burrow(x, z, yaw, r, deepest); let way = yaw; for (let s = 4; s < long; s += 5) { way = yaw + bend * smooth(0.15, 0.85, s / long); const p = b.tip; b.nodes.push({ x: p.x + Math.sin(way) * 5, z: p.z + Math.cos(way) * 5, run: p.run + 5, deep: slope(p.run + 5, deepest), r, from: b.nodes.length - 1 }); } b.tip.r = chamber; b.heap = 0.35; b.rev++; return b;
+  const b = new Burrow(x, z, yaw, r, deepest); let way = yaw; for (let s = 4; s < long; s += 5) { way = yaw + bend * smooth(0.15, 0.85, s / long); const p = b.tip; b.nodes.push({ x: p.x + Math.sin(way) * 5, z: p.z + Math.cos(way) * 5, run: p.run + 5, deep: slope(p.run + 5, deepest), r, from: b.nodes.length - 1 }); } b.tip.r = chamber; b.nest = b.nodes.length - 1; b.heap = 0.35; b.rev++; return b;
 }

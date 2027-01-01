@@ -11,6 +11,7 @@ import { Chapter, key, touch, type Sea, type Spot } from './chapter.ts';
 import { DIICTODON_STAGES, Diictodon, LONG, SIDES, type Word } from './diictodon.ts';
 import { REACH, type Site } from './leeukloof.ts';
 import { NIGHT } from './flood-night.ts';
+import { BurrowRest } from '../world/nuweveld-rest.ts';
 import { Life, type Saved } from './life.ts';
 import { pointer } from './lystrosaurus-life.ts';
 import { Ring } from './ring.ts';
@@ -22,14 +23,23 @@ const WRONG: Record<Exclude<Site, 'good'>, string> = { low: 'Too low. The river 
 /** The life of Diictodon, in and out of burrows. The rules are in `diictodon.ts`. */
 export class DiictodonLife extends Chapter<NuweveldCompany> {
   readonly id = 'diictodon'; readonly buttons = { swim: '', dig: 'Dig', action: 'Eat', dash: 'Run' }; readonly keys = 'F eat, hold E to dig or throw down earth, Shift run';
-  readonly life: Life; readonly player = { position: new THREE.Vector3(), yaw: 0, altitude: 0 }; override readonly roam = { near: 60, far: 900, edge: REACH + 400 }; readonly game: Diictodon; private bodies: { herd: Herd; art: Beast }[]; private down = { bite: false }; private ring = new Ring(); private door = new Ring(); private lean = pointer(); private steps = 0; private jaw = 0; private nod = 0; private gulp = 0; private spray = 0; private drip = 0; private seen: Record<string, number> = {}; private under = 0; private shaken = new THREE.Vector3(); private clock = 0; private looked = 0;
+  readonly life: Life; readonly player = { position: new THREE.Vector3(), yaw: 0, altitude: 0 }; override readonly roam = { near: 60, far: 900, edge: REACH + 400 }; readonly game: Diictodon; private bodies: { herd: Herd; art: Beast }[]; private down = { bite: false }; private ring = new Ring(); private door = new Ring(); private lean = pointer(); private steps = 0; private jaw = 0; private nod = 0; private gulp = 0; private spray = 0; private drip = 0; private seen: Record<string, number> = {}; private under = 0; private shaken = new THREE.Vector3(); private clock = 0; private looked = 0; private rest: BurrowRest;
   constructor(sea: Sea<NuweveldCompany>, saved: Partial<Saved> | null) {
-    super(sea); const low = sea.texture <= 512; this.life = new Life(saved, DIICTODON_STAGES); this.game = new Diictodon(this.life, (x, z) => sea.terrain.surface(x, z)); this.bodies = (['newbornDiictodon', 'youngDiictodon', 'diictodon'] as NuweveldKind[]).map((k) => { const hide = new NuweveldHide(k, low ? 0.3 : 1.2), herd = new Herd(hide, 1, { ...NUWEVELD_COAT[k], lift: 0.05, rim: 0.3 }); herd.room = 0.05; herd.own = true; this.root.add(herd.mesh); return { herd, art: new Beast(hide) }; }); this.root.add(this.ring.mesh, this.door.mesh, this.lean); this.begin(true);
+    super(sea); const low = sea.texture <= 512; this.rest = new BurrowRest(this.root, low); this.life = new Life(saved, DIICTODON_STAGES); this.game = new Diictodon(this.life, (x, z) => sea.terrain.surface(x, z)); this.bodies = (['newbornDiictodon', 'youngDiictodon', 'diictodon'] as NuweveldKind[]).map((k) => { const hide = new NuweveldHide(k, low ? 0.3 : 1.2), herd = new Herd(hide, 1, { ...NUWEVELD_COAT[k], lift: 0.05, rim: 0.3 }); herd.room = 0.05; herd.own = true; this.root.add(herd.mesh); return { herd, art: new Beast(hide) }; }); this.root.add(this.ring.mesh, this.door.mesh, this.lean); this.begin(true);
   }
   override leave(): void { super.leave(); this.sea.sound.plain(); this.sea.controls.back = 1; }
   private get body() { return this.bodies[Math.min(2, this.game.stage)]; }
   get view() { const q = this.game.quake, p = this.player.position; this.shaken.set(p.x + q * 0.9 * Math.sin(this.clock * 61), p.y + q * 0.7 * Math.sin(this.clock * 73), p.z); return { position: this.shaken, yaw: this.player.yaw, scale: this.life.length / 9.5, steps: this.steps, weight: 1, digging: this.game.digging, swimming: 0, foot: 1 }; }
   *outlines(): Generator<Body> { /* the rules keep everybody apart */ }
+
+  /** Asleep for good at the end of its burrow: see `nuweveld-rest.ts`. */
+  override lie(part: number): void {
+    const { game: G, rest: R, sea } = this, C = sea.community, den = (G.own ??= G.ready()), first = part >= 0 && !R.on, over = part < 0 && R.on; if (!first && !over && !R.on) return; if (first) { G.night.mend(den); sea.sound.rumble(0); } R.lie(part, den, this.life.length, C, (x, z) => sea.terrain.surface(x, z)); C.grave = R.on ? { den, x: R.at.x, z: R.at.z, L: this.life.length } : null;
+    if (first) { sea.terrain.follow(R.at.x, R.at.z); C.gather(); this.under = 1; this.asleep(0); C.cut.update(0, den, C.grave!, true); sea.controls.reset(R.at.yaw); sea.controls.pitch = 1.1; } if (over) { G.inside = null; G.at = null; this.place(); }
+  }
+  /** While it lies there, the camera looks down on it, and nothing else of its life goes on. */
+  private asleep(dt: number): void { const { rest: { at }, player: p, sea } = this, C = sea.community, den = this.game.own!; this.rest.update(dt, C, C.storm.rise); p.position.set(at.x, sea.terrain.surface(at.x, at.z) - den.at(at.x, at.z).deep, at.z); p.yaw = at.yaw; sea.controls.back = 1.9; sea.controls.tilt(1.1, dt * 2); this.draw(dt); }
+  override swept(): void { /* in its burrow no water carries it off */ }
 
   begin(first = false): void { const { game: G, sea } = this; sea.community.game = G; G.calm = sea.calm; G.begin(); this.place(); this.closeCard(); this.after(() => this.brief(), first ? 0.6 : 1.2); }
   /** Sets the camera and the body down where the rules have put the player. */
@@ -38,7 +48,7 @@ export class DiictodonLife extends Chapter<NuweveldCompany> {
   override forage(): Spot | null { const t = this.game.target(); return t && { x: t.x, y: this.sea.terrain.height(t.x, t.z) + 2, z: t.z }; }
 
   update(dt: number): void {
-    const { life, sea, game: G, player: p } = this, { controls } = sea, playing = controls.enabled, i = controls.read(), m = G.me, bite = controls.holding('KeyF', 'moult'), hit = bite && !this.down.bite; this.down.bite = bite; this.clock += dt; this.looked = G.stage === 1 && !G.own ? this.looked + dt : 0; G.calm = sea.calm; if (document.body.classList.contains('card') && life.alive) return this.draw(dt);
+    const { life, sea, game: G, player: p } = this, { controls } = sea, playing = controls.enabled, i = controls.read(), m = G.me, bite = controls.holding('KeyF', 'moult'), hit = bite && !this.down.bite; this.down.bite = bite; this.clock += dt; if (this.rest.on) return this.asleep(dt); this.looked = G.stage === 1 && !G.own ? this.looked + dt : 0; G.calm = sea.calm; if (document.body.classList.contains('card') && life.alive) return this.draw(dt);
     const stage = G.stage; G.update(dt, { x: i.x, z: i.z, run: controls.dash, hold: i.dig, bite: hit && life.alive }, playing); if (G.stage !== stage) this.place(); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; this.goal = G.stage === 0 ? (G.food.includes(G.target() as never) ? 'Food' : near(G.target() ?? m, G.home.door) < 2 ? 'The burrow' : 'Your parent') : G.stage === 1 ? (G.own ? 'Your burrow' : G.town.gorgon.after || G.town.siege ? 'The burrow' : 'Good ground') : G.stage === 3 ? (G.night.held ? (G.inside ? 'The way out' : 'Higher ground') : G.night.exit ? 'Your young' : G.load > 0.25 && near(G.target() ?? m, G.night.nest) > 60 ? 'The door' : 'The way up') : G.inside ? 'A root' : 'Your burrow';
     // Under the ground the camera looks down into the cut from higher up.
     const deep = G.inside ? smooth(0, 26, G.at?.deep ?? 0) : 0; this.under = damp(this.under, deep, 3.2, dt); controls.back = lerp(1, clamp(3.2 - m.L * 0.022, 2, 3), this.under); if (this.under > 0.02) controls.tilt(lerp(0.4, 1.12, this.under), dt * (this.under > 0.3 ? 2.4 : 1)); else controls.tilt(0.32, dt);
@@ -76,7 +86,7 @@ export class DiictodonLife extends Chapter<NuweveldCompany> {
   private hunted(playing: boolean): void { const m = this.game.me, f = this.foe; this.compass(f ? Math.atan2(f[0] - m.x, f[1] - m.z) : 0, playing && this.life.alive && f ? f[2] : 0); }
 
   private draw(dt: number): void {
-    const { game: G, life, sea } = this, m = G.me, L = life.length, now = this.body, a = now.art, C = sea.community, g = C.height, S = G.stage; this.jaw = Math.max(0, this.jaw - dt * 2.4); this.gulp = Math.max(0, this.gulp - dt); for (const b of this.bodies) b.herd.mesh.visible = b === now;
+    const { game: G, life, sea } = this, m = G.me, L = life.length, now = this.body, a = now.art, C = sea.community, g = C.height, S = G.stage; this.jaw = Math.max(0, this.jaw - dt * 2.4); this.gulp = Math.max(0, this.gulp - dt); for (const b of this.bodies) b.herd.mesh.visible = b === now && !this.rest.on; if (this.rest.on) { this.ring.hide(); this.door.hide(); this.lean.visible = false; return; }
     const want = m.snap > 0.1 || G.digging > 0.4 ? -0.6 : G.bite && m.speed < L * 0.5 ? -0.5 : 0; this.nod = damp(this.nod, want, 9, dt); const chew = this.gulp > 0 ? 0.28 + 0.28 * Math.sin(this.gulp * 15) : 0;
     a.stance.length = L; a.update(dt, { speed: life.alive ? m.speed / L : 0, land: 1, turn: m.turn, jaw: Math.max(this.jaw, chew), nod: this.nod, look: 0, crouch: G.inside ? 0.35 : 0, dig: G.digging, down: life.alive ? 0 : 1, flat: true, hug: true, back: m.back, at: { x: m.x, y: m.y, z: m.z, yaw: m.yaw } }, G.inside ? (x, z) => Math.min(g(x, z), m.y + L * 0.05) : g);
     for (const q of a.prints) { if (!G.inside) C.tread(q.x, q.z, q.yaw, L * (q.hind ? 0.05 : 0.055), q.left, m.speed / L); this.steps += 1; } a.prints.length = 0; now.herd.show(0, a.stance, 1.7);

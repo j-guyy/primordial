@@ -22,12 +22,14 @@ export class FloodNight {
   /** How much of the way up is dug: 0 to 1. */ get up(): number { const b = this.den; return !b || b.nodes.length === this.count ? 0 : this.exit ? 1 : clamp((b.nodes[this.from].deep - b.tip.deep) / Math.max(1, b.nodes[this.from].deep - 2)); }
   /** The chamber. */ get nest(): Spot { return this.den!.nodes[this.from]; }
   begin(b: Burrow, low: number): void {
-    if (b === this.den) b.nodes.splice(0, 1e9, ...this.kept); this.kept = b.nodes.map((n) => ({ ...n })); this.den = b; this.count = b.nodes.length; b.rev++; this.on = true; this.done = false; this.news.length = 0; this.pool = 0.02; this.plug = 0; this.exit = null; this.time = 0; this.said = 0; this.from = b.nodes.reduce((m, n, i) => (n.r > b.nodes[m].r ? i : m), 0); const t = b.nodes[this.from], D = b.door; let best = -1e9;
+    if (b === this.den) b.nodes.splice(0, 1e9, ...this.kept); this.kept = b.nodes.map((n) => ({ ...n })); this.den = b; this.count = b.nodes.length; b.rev++; this.on = true; this.done = false; this.news.length = 0; this.pool = 0.02; this.plug = 0; this.exit = null; this.time = 0; this.said = 0; this.from = b.nest; const t = b.nodes[this.from], D = b.door; let best = -1e9;
     for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, at = (d: number): Spot => ({ x: t.x + Math.sin(a) * d, z: t.z + Math.cos(a) * d }); let free = 99; for (let d = t.r + 8; d < NIGHT.long + 14; d += 8) { const q = at(d); for (const n of b.nodes) if (near(n, t) > 34) free = Math.min(free, near(n, q) - 34); for (const l of lumps(q.x, q.z, 22)) free = Math.min(free, near(l, q) - l.r - 13); } const q = at(NIGHT.long + 20), s = this.bed(q.x, q.z) + Math.min(0, free) * 3; if (s > best) { best = s; this.way = a; } }
     const e = { x: t.x + Math.sin(this.way) * NIGHT.long, z: t.z + Math.cos(this.way) * NIGHT.long }; let high = -1e9; for (let i = 0; i < 40; i++) { const a = i * 2.4, d = 100 + i * 1.6, q = { x: e.x + Math.sin(a) * d, z: e.z + Math.cos(a) * d }, h = this.bed(q.x, q.z) - d * 0.03; if (h > high && near(q, D) > 60) { high = h; this.dry = q; } } this.top = Math.min(this.bed(D.x, D.z), this.bed(e.x, e.z), high) - 2.2; this.low = low; this.level = this.top - 16;
     this.young = [-1, 1].map((s) => ({ x: t.x - Math.sin(this.way) * 6 + Math.cos(this.way) * s * 7, z: t.z - Math.cos(this.way) * 6 - Math.sin(this.way) * s * 7, yaw: s * 1.1, state: 'nest', wet: 0 }));
   }
   end(): void { this.on = false; this.level = this.low; }
+  /** Years later: the burrow is dug clean again, and the way up has closed. */
+  mend(b: Burrow): void { if (b === this.den && this.kept.length) b.nodes.splice(0, 1e9, ...this.kept.map((n) => ({ ...n }))); this.exit = null; b.rev++; this.end(); }
   /** Earth thrown against the door. */
   stop(load: number): void { this.plug = Math.min(1, this.plug + load * NIGHT.load); this.said = 0; this.news.push('plugs'); }
   /** Whether digging at this place, this way, carries the way up on. */

@@ -23,6 +23,7 @@ type Fossil = Remains;
 export interface Story {
   /** The way down the slope. */ heading: number; first: string; /** The same for one animal, where it differs. */ firsts?: Record<string, string>; flow: string; epoch(part: number): string; dateText(part: number): string;
   remains: Record<string, { name: string; note: Note }>; notes: Note[]; place: string; source: [string, string]; fine: string; /** Said while mud settles over the animal. */ under?: string;
+  /** It lies in a hole under the ground, where its own rest shows how the mud comes in: none comes down from above. */ below?: boolean;
   /** The mud comes out of a storm: it darkens the sea and then settles from above, instead of flowing down a slope. */ storm?: boolean; /** The colours of that mud, from dark to light, where it is not the usual. */ mud?: [[number, number, number], [number, number, number]];
   /** The animal dies first, and lies on the mud this long; what is said meanwhile, by the share of that time that has passed. */ resting?: { long: number; words: [number, string][] };
   /** The rock comes in two pieces: what is said while they are put together, by the second at which it appears. */ joining?: [number, string][];
@@ -122,13 +123,13 @@ export class Ending {
     // In the sea: move the wall, or let the mud of a storm come down, thicken the water, shake the ground, and carry the animal off.
     const p = c.view.position, sx = Math.sin(this.heading), cz = Math.cos(this.heading), back = (camera.position.x - p.x) * sx + (camera.position.z - p.z) * cz, passed = b.act === 'under' ? -b.time * 46 * b.scale : b.gap;
     if (b.act !== 'under') this.from.copy(p); const floor = this.sea.terrain.height(this.from.x, this.from.z);
-    const storm = this.story.storm ? (this.sea.community.storm as Storm) : null; if (storm) { this.blanket!.set(dt, p, camera.position, b.scale, b.cover, clamp(b.stirred / 0.6), storm.x * storm.push, storm.z * storm.push); this.water.cloud(Math.max(b.stirred, storm.murk), Math.max(b.dark, storm.dark), 0.75 * clamp(b.stirred / 0.6), b.act === 'rumble' ? clamp(b.time / 6) : 1); }
+    const storm = this.story.storm ? (this.sea.community.storm as Storm) : null; if (storm && this.story.below) { this.blanket!.group.visible = false; this.water.cloud(0.5 * b.stirred, b.dark); } else if (storm) { this.blanket!.set(dt, p, camera.position, b.scale, b.cover, clamp(b.stirred / 0.6), storm.x * storm.push, storm.z * storm.push); this.water.cloud(Math.max(b.stirred, storm.murk), Math.max(b.dark, storm.dark), 0.75 * clamp(b.stirred / 0.6), b.act === 'rumble' ? clamp(b.time / 6) : 1); }
     else { this.flow!.set(dt, this.from.x - sx * passed, floor - 3 * b.scale, this.from.z - cz * passed, this.heading, 52 * b.scale, b.murk(back)); this.water.cloud(b.murk(back), b.dark); }
     this.sea.sound.rumble(0.25 + 0.75 * b.shake * (b.act === 'under' ? 0.6 + 0.4 * (1 - b.dark) : 1));
     if (b.act !== 'under') for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28, r = (4 + Math.random() * 26) * b.scale, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (Math.random() < b.shake * 0.7) this.sea.silt.puff(x, this.sea.terrain.height(x, z) + 0.1, z, 0.3 + b.shake * 0.6); }
     else c.swept(dt, sx, cz, (storm ? 5 : 30) * b.scale * Math.max(0, 1 - b.time / 3), b.time);
     c.life.grace = Math.max(c.life.grace, 5); c.life.energy = Math.max(c.life.energy, 0.5);
-    if (storm) camera.position.y = Math.max(camera.position.y, this.blanket!.top(camera.position.x, camera.position.z) + 1.6 * b.scale); // never under the mud itself
+    if (storm && !this.story.below) camera.position.y = Math.max(camera.position.y, this.blanket!.top(camera.position.x, camera.position.z) + 1.6 * b.scale); // never under the mud itself
     if (!STEADY) { const s = b.shake * (storm ? 0.05 : 0.14) * b.scale, t = this.clock; camera.position.x += Math.sin(t * 41) * s; camera.position.y += Math.sin(t * 53 + 1) * s; camera.position.z += Math.sin(t * 47 + 2) * s; camera.rotateZ(Math.sin(t * 37) * b.shake * 0.006); }
   }
   /** How far the lens has been tipped up towards the wall, or null once the player looks round alone. */ private tip: number | null = null;
