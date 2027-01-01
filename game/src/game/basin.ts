@@ -11,7 +11,7 @@ export interface Spot { x: number; z: number }
 /** What the others know of the player. */
 export interface Me { x: number; y: number; z: number; yaw: number; L: number; speed: number; /** Out of sight, under plants or in the mud. */ hidden: boolean; /** Nobody hunts it just now. */ safe: boolean; afloat?: boolean }
 export const near = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.z - b.z);
-export type BeastId = 'dimetrodon' | 'eryops' | 'edaphosaurus' | 'varanosaurus' | 'trimerorhachis' | 'diplocaulus';
+export type BeastId = 'lystrosaurus' | 'daptocephalus' | 'moschorhinus' | 'inostrancevia' | 'dimetrodon' | 'eryops' | 'edaphosaurus' | 'varanosaurus' | 'trimerorhachis' | 'diplocaulus';
 
 /** One that walks or swims by itself. */
 export class Roamer {
