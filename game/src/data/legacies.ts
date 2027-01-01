@@ -38,6 +38,12 @@ export const LEGACIES: Record<string, Tale> = {
     title: 'The long run', done: '<p>Nothing on this ground is faster than you. The giant is yours, and it lasts you for days.</p>',
     proof: [{ text: 'A living house centipede winds the ends of its legs round prey like a lasso, and can hold several animals while it runs on.', evidence: 'inferred', source: ['Kenning, Müller and Sombke, 2017', 'https://doi.org/10.7717/peerj.4023'] }, { text: 'It runs at least half a metre in a second, and sheds a leg to get away.', evidence: 'inferred', source: ['Barutia and Sombke, 2024', 'https://doi.org/10.1186/s12983-024-00544-0'] }, guess('That <i>Crussolum</i> hunted giant trigonotarbids, and that those ran to holes, we made up. No fossil shows what it ate.')], fossil: 'Before the end, you ran down the giant of the thicket.',
   },
+  hylonomus: {
+    button: 'Let the dry season come', about: 'It has not rained for weeks. The leaves crackle under your feet, and far off in the scrub there is smoke. When the wind turns, the fire will come this way.',
+    news: {},
+    title: 'The fire', done: '<p>The fire has gone over you. Outside, the ground is black, and smoke drifts between the trunks. Down here it stayed cool.</p>',
+    proof: [{ text: 'Fires were common in forests like this. Charcoal lies in the rock again and again, and the skeletons in the hollow trees were always found together with it.', evidence: 'fossil', source: ['Calder and others, 2026', 'https://doi.org/10.1016/j.pgeola.2026.101177'] }, { text: 'Fire may have made the hollows in the first place. Scars at the foot of a trunk would have been doors, and the trunk a den. Those who studied them last think so, but it is not proven.', evidence: 'inferred', source: ['Calder and others, 2026', 'https://doi.org/10.1016/j.pgeola.2026.101177'] }, guess('That <i>Hylonomus</i> ran from a fire, lay flat on damp ground and sat it out in a hollow trunk, we made up. So is how fast this fire moves.')], fossil: 'Before the end, you outran a forest fire and let it pass over your hollow tree.',
+  },
   pauline: {
     button: 'Go to the lights', about: 'Far above the mud, small lights blink in the dark. They are your own kind. Rise to them, call, and answer when they call back.',
     news: { there: 'You are among your own kind.', step: '', gone: 'That string has faded. Call again.', joined: 'It swims with you now.', clear: 'The hunter has passed, and the lights come back.' },
