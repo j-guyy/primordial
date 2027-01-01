@@ -25,6 +25,7 @@ const MOMENTS = {
   kalops: "const r = near(); at(r.x + 18, r.y - r.r * .72 - 8, r.z, Math.PI); const s = C.shoals.schools[0]; s.raft = r; Object.assign(s, { x: r.x, y: r.y - r.r * .72 - 8, z: r.z, rest: 1 }); for (const f of C.shoals.fish) if (f.school === 0) Object.assign(f, { x: s.x + f.off.x, y: s.y + f.off.y, z: s.z + f.off.z, gone: 0 }); P.step(DT, 20); return [s, 64, -8, 1];",
   hunter: "l.grace = 0; const h = C.hunters[0]; h.full = 0; h.keen = true; h.mind.place(a.position.x + 70, a.position.z + 30, a.position.y - 70); P.controls.yaw = Math.atan2(70, 30) + Math.PI; P.step(DT, 30); return [h.mind, 92, 12, h.mind.yaw + 1.2];",
   eel: "const t = C.stands[0], h = C.hunters[2]; at(t.x, P.terrain.height(t.x, t.z) + 20, t.z + 60, 0); P.step(DT, 2); h.mind.place(t.x + t.r + 20, t.z, P.terrain.height(t.x + t.r + 20, t.z)); P.step(DT, 8); return [h.mind, 84, 16, h.mind.yaw + 1.4];",
+  tenarms: "const q = C.small.list.find((t) => t.id === 'syllipsimopodi' && t.gone <= 0); return [q, 46, 6, 1.3];",
   folk: "return [(C.small.list.find((t) => t.id === 'belantsea' && t.gone <= 0) ?? C.small.list[0]), 74, 8, 1.3];",
   rain: "M.begin('sink', 99); M.low = a.position.y + 26; l.grace = 99; P.step(DT, 4); P.controls.pitch = -.15; P.step(DT, 8);",
   milk: "l.grace = 99; M.begin('sink', 99); M.low = a.position.y + 40; P.step(DT, 4); return [{x:a.position.x,y:M.low,z:a.position.z}, 250, -24, 1];",

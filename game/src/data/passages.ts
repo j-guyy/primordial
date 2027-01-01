@@ -15,6 +15,7 @@
  * End of the Devonian. A first crisis about 372 million years ago ended most of the great reefs (en.wikipedia.org/wiki/Late_Devonian_mass_extinction). The second, the Hangenberg event at the boundary, is the one in this film:
  *   a black, oxygen-free mud spread over sea floors, then ice grew in what is now South America and the sea fell by about 100 m (en.wikipedia.org/wiki/Hangenberg_event, which also lists the losses by group; for the bad water: doi.org/10.1038/s41586-023-05716-2).
  *   Backboned animals lost over half of their diversity, in the sea and in fresh water; few sharks, ray-finned fish and limbed animals had lived before, and they filled the world after it (Sallan and Coates 2010, doi.org/10.1073/pnas.0914000107). Relatives of rat fish rose most (Schnetz and others 2024, doi.org/10.1017/pab.2024.1).
+ *   The first seeds come from the last part of the Devonian, which began about 372 million years ago: Elkinsia from West Virginia, and others from Europe and China (livescience.com/planet-earth/plants/where-did-the-1st-seeds-come-from). How Elkinsia grew: Serbet and Rothwell 1992, doi.org/10.1086/297083. Some seeds of that time had wings and no cup: Alasemenia, doi.org/10.7554/eLife.92962.
  *   Dunkleosteus, the best-known armoured fish: about 3.4 m, at most about 4.1 (Engelman 2023, doi.org/10.3390/d15030318). Sea lilies multiplied once fish that cracked shells were fewer (Sallan and others 2011, doi.org/10.1073/pnas.1100631108).
  *   Volcanoes, a lack of oxygen, cold, a thinner ozone layer and even an exploding star have all been proposed as the cause (doi.org/10.1038/s41598-021-85043-6, doi.org/10.1126/sciadv.aba0768, doi.org/10.1073/pnas.2013774117).
  * End of the Carboniferous. No great dying in the sea marks it. From about 307 million years ago the wet tropics of Europe and North America dried out in waves, and tree ferns took over from scale trees (en.wikipedia.org/wiki/Carboniferous_rainforest_collapse,
@@ -29,7 +30,7 @@
 import type { Leg } from './tours.ts';
 
 /** What can be seen from close by. */
-export type Sight = 'smother' | 'nets' | 'ebb' | 'return' | 'jaws' | 'stems' | 'armour' | 'heirs' | 'coal' | 'sails';
+export type Sight = 'smother' | 'nets' | 'ebb' | 'return' | 'jaws' | 'stems' | 'armour' | 'heirs' | 'seeds' | 'coal' | 'sails';
 /** A part of a film: the Earth going through time, or a look at the sea floor. */
 export type Part = { earth: Leg[] } | { sight: Sight; long: number; age: [number, number]; words: [number, string][] };
 export interface Passage { /** The period that it leads to. */ opens: string; name: string; parts: Part[]; /** The last screen: a heading, and what to say under it. */ facts: [string, string][] }
@@ -72,16 +73,17 @@ export const PASSAGES: Passage[] = [
     ['Our guess', 'How thickly the plants stood, their colours, and which ones grew side by side. The fish are ones known from about 423 million years ago.'],
   ] },
   { opens: 'Carboniferous', name: 'The end of the Devonian', parts: [
-    { earth: [{ long: 14, age: [374, 359.4], over: 'home', words: [[0.6, 'The Devonian seas are full of fish, and the first forests stand on land.'], [5.4, 'A first crisis has already killed most of the great reefs. About 13 million years later comes a second one.']] }] },
-    { sight: 'armour', long: 24, age: [359.4, 359], words: [[0.6, 'Armoured fish rule the open sea. The largest grow to about four metres.'], [6.6, 'Then water without oxygen spreads over the sea floor. The black mud it left is found in many parts of the world.'], [14.6, 'Of all the armoured fish, not one kind lives on.']] },
+    { earth: [{ long: 14, age: [374, 366], over: 'home', words: [[0.6, 'The Devonian seas are full of fish, and the first forests stand on land.'], [5.4, 'A first crisis has already killed most of the great reefs. About 13 million years later comes a second one.']] }] },
+    { sight: 'seeds', long: 18, age: [366, 359.4], words: [[0.6, 'Meanwhile, something new has grown on land: seeds. The oldest ones known are more than 360 million years old.'], [6, 'Most plants still spread by spores, as fine as dust. Their young need a wet place to begin.'], [11.4, 'A seed has a coat, and food for the young plant inside. So it can begin where a spore would dry out.']] },
+    { sight: 'armour', long: 22, age: [359.4, 359], words: [[0.6, 'Armoured fish rule the open sea. The largest grow to about four metres.'], [6.6, 'Then water without oxygen spreads over the sea floor. The black mud it left is found in many parts of the world.'], [14.6, 'Of all the armoured fish, not one kind lives on.']] },
     { earth: [{ long: 18, age: [359, 358.2], over: [-58, -50], ice: [84, 62], fall: [0, 100], words: [[0.6, 'It also turns cold. Ice grows in what is now South America, and the sea falls by about 100 metres.'], [7, 'Fish lose more than half of their diversity, in the sea and in rivers.'], [12.2, 'Why all this happened is still argued about.']] }] },
-    { sight: 'heirs', long: 25, age: [358.2, 345], words: [[0.6, 'Those that are left spread into an emptier sea. Sea lilies grow in whole meadows.'], [6.6, 'Small sharks and relatives of today’s rat fish become common, and some look very strange.'], [13.4, 'Fish with fins on fine rays were rare before. Now they multiply, and nearly all fish of today are like them.']] },
+    { sight: 'heirs', long: 23, age: [358.2, 345], words: [[0.6, 'Those that are left spread into an emptier sea. Sea lilies grow in whole meadows.'], [6.6, 'Small sharks and relatives of today’s rat fish become common, and some look very strange.'], [13.4, 'Fish with fins on fine rays were rare before. Now they multiply, and nearly all fish of today are like them.']] },
     { earth: [{ long: 14, age: [345, 328], over: 'home', words: [[0.6, 'This is the Carboniferous. In warm swamps grow the forests that will turn into coal.'], [6.4, 'A few animals with legs came through as well. All four-legged animals come from them, and so do we.']] }] },
   ], facts: [
     ['Lost', 'All armoured fish, most of the coiled ammonoids, and more than half of the diversity of animals with a backbone.'],
-    ['New', 'Sharks, relatives of rat fish and ray-finned fish take over the sea, and sea lilies grow in meadows. Animals with legs spread on land.'],
+    ['New', 'Sharks, relatives of rat fish and ray-finned fish take over the sea, and sea lilies grow in meadows. Animals with legs spread on land, and so do plants with seeds.'],
     ['Still debated', 'The cause. Water without oxygen and cold are seen in the rocks. What set them off may have been volcanoes, and even an exploding star has been proposed.'],
-    ['Our guess', 'How fast the bad water came and how it looked. The armoured fish are older relatives from Australia, and the later fish are ones known from about 326 million years ago.'],
+    ['Our guess', 'How fast the bad water came and how it looked. The armoured fish are older relatives from Australia, and the later fish are ones known from about 326 million years ago. The seed plant follows <i>Elkinsia</i> from West Virginia; its height, its colours and the way its seeds fell are made up.'],
   ] },
   { opens: 'Permian', name: 'The end of the Carboniferous', parts: [
     { earth: [{ long: 13, age: [318, 307], over: 'home', words: [[0.6, 'Along the equator lie swamp forests that reach across whole continents. Their dead wood is turning into coal.'], [6.8, 'No great disaster ends this time. But the forests are about to lose their water.']] }] },

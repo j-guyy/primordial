@@ -1,9 +1,13 @@
 import * as THREE from 'three/webgpu';
-import { float, fwidth, mix, mx_fractal_noise_float, mx_noise_float, positionWorld, sin, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
+import { attribute, float, fwidth, mix, mx_fractal_noise_float, mx_noise_float, positionWorld, sin, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import type { Quality } from '../core/view.ts';
 import { clamp, lerp, rng, smooth } from '../core/noise.ts';
 import { Herd } from '../creature/flesh.ts';
 import { JointedBones } from '../creature/jointed-bones.ts';
+import { Kit } from '../creature/kit.ts';
+import { crackTexture } from '../world/flats.ts';
+import { shaped } from '../world/garden.ts';
+import { track } from '../world/garnett-flora.ts';
 import { Sprawler, SKIN, WalkerHide } from '../creature/joggins-walkers.ts';
 import { MARKS } from '../data/garnett-burial.ts';
 
@@ -13,16 +17,17 @@ const LENGTH = 6, /** Mud that one tide leaves, thicker here than it was, so tha
 const ROW: { size: number; young: number; seed: number; turn: number }[] = [{ size: 2, young: 0.85, seed: 3, turn: 0.1 }, { size: 3, young: 0.55, seed: 6, turn: -0.12 }, { size: 4.2, young: 0.25, seed: 9, turn: 0.06 }, { size: 5.1, young: 0.1, seed: 14, turn: -0.08 }, { size: LENGTH, young: 0, seed: 11, turn: 0.05 }, { size: 5.7, young: 0, seed: 8, turn: -0.06 }], MINE = 4, APART = 3.9;
 /**
  * The years at Garnett: the animal lies whole under still water, and each tide spreads a thin skin of mud over it. The cut through the ground shows them pile up, layer on layer. The sea comes over the
- * wood and leaves its limestone, the land rises, a creek cuts down, and at last the slabs lie in a row, from very young to grown, with one place still empty.
+ * wood and leaves its limestone, the land rises, a creek cuts down, and at last the slabs lie in a row, from very young to grown, with one place still empty. For "Haptodus" (`tracks`), a line of
+ * footprints leads to the body, and one long slab keeps both.
  */
 export class TideYears {
   private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(30, 1, 0.1, 900); private part = 0; private body: { herd: Herd; art: Sprawler }; private bones: THREE.Group; private ground = new THREE.Group(); private bed: THREE.Mesh; private water: THREE.Mesh; private land: THREE.Mesh; private row = new THREE.Group(); private slabs: THREE.Group[] = []; private key: THREE.DirectionalLight; private fill: THREE.HemisphereLight;
   /** How high the mud stands; the top of all rock; where the water is; how far it is stone, dry land, and cut by the creek. */
   private mud = uniform(0); private top = uniform(0); private stone = uniform(0); private dry = uniform(0); private creek = uniform(0); private gone = uniform(0); private deep = uniform(0);
-  constructor(private renderer: THREE.WebGPURenderer, quality: Quality, environment: THREE.Texture | null) {
+  constructor(private renderer: THREE.WebGPURenderer, quality: Quality, environment: THREE.Texture | null, private tracks = false) {
     const high = quality === 'high', s = this.scene; s.environment = environment; s.environmentIntensity = 0.4; this.key = new THREE.DirectionalLight(0xffe9c8, 2.2); this.key.position.set(-5, 9, 7); this.fill = new THREE.HemisphereLight(0xd6e4e8, 0x5a4a34, 0.6); s.add(this.key, this.fill);
-    const hide = new WalkerHide('petrolacosaurus', 0, high ? 2 : 1.2), herd = new Herd(hide, 1, SKIN.petrolacosaurus); herd.room = 0; (herd.mesh.material as any).maskNode = (mx_noise_float((positionWorld as any).mul(7)) as any).mul(0.5).add(0.5).greaterThan((this.gone as any).mul(1.3).sub(0.15)); this.body = { herd, art: new Sprawler(hide) };
-    this.bones = new JointedBones(LENGTH, high, 'petrolacosaurus').group; this.bones.rotation.y = 1.45; this.bed = this.surface(); this.water = this.sheet(); this.land = this.prairie(); this.ground.add(this.bed, this.bones, herd.mesh, this.water); this.shelf(high); s.add(this.sky(), this.cut(), this.ground, this.land, this.row);
+    const kind = tracks ? 'haptodus' : 'petrolacosaurus', hide = new WalkerHide(kind, 0, high ? 2 : 1.2), herd = new Herd(hide, 1, SKIN[kind]); herd.room = 0; (herd.mesh.material as any).maskNode = (mx_noise_float((positionWorld as any).mul(7)) as any).mul(0.5).add(0.5).greaterThan((this.gone as any).mul(1.3).sub(0.15)); this.body = { herd, art: new Sprawler(hide) };
+    this.bones = new JointedBones(LENGTH, high, kind).group; this.bones.rotation.y = 1.45; this.bed = this.surface(); this.water = this.sheet(); this.land = this.prairie(); this.ground.add(this.bed, this.bones, herd.mesh, this.water); if (tracks) { this.trail = this.line(-3.4, -24, -1.5 - 0.12, 1.45, LENGTH, new THREE.Color(0x0d0a06), this.fresh as any); this.ground.add(this.trail); this.long(high); } else this.shelf(high); s.add(this.sky(), this.cut(), this.ground, this.land, this.row);
   }
   /** The mud as it lies open, seen from above: smooth, with faint ripples. */
   private surface(): THREE.Mesh { const m = new THREE.MeshStandardNodeMaterial(), p = positionWorld as any, n = mx_fractal_noise_float(p.mul(0.5), 3) as any, f = mx_noise_float(p.mul(9)) as any; m.colorNode = vec4(mix(vec3(0.12, 0.097, 0.068), vec3(0.28, 0.235, 0.17), n.mul(0.4).add(f.mul(0.14)).add(0.5).clamp(0, 1)), 1); m.roughnessNode = smoothstep(-0.3, 0.4, n).mul(0.3).add(0.4); return new THREE.Mesh(new THREE.PlaneGeometry(300, 90, 1, 1).rotateX(-Math.PI / 2).translate(0, 0, -45), m); }
@@ -46,6 +51,18 @@ export class TideYears {
     const D = this.dry as any, lip = (this.top as any).add(n3(0.05, 0, 8).mul(D).mul(1.6)).sub(smoothstep(-26, 20, w.x.add(n3(0.0, 0.16, 21).mul(5))).mul((this.creek as any))) as any, turf = smoothstep(lip.sub(1.3), lip.sub(0.6), w.y.add(fine.mul(0.5))).mul(D); rock = mix(rock, mix(vec3(0.07, 0.085, 0.025), vec3(0.24, 0.25, 0.08), fine.mul(0.5).add(0.5)), turf); rock = rock.mul(mix(float(1), (mx_fractal_noise_float((vec3 as any)(w.x.mul(0.2), w.y.mul(0.06), 6), 4) as any).mul(0.45).add(1.15), D));
     m.colorNode = vec4(rock, 1); (m as any).maskNode = w.y.lessThan(lip); const o = new THREE.Mesh(new THREE.PlaneGeometry(420, 260), m); o.frustumCulled = false; return o;
   }
+  private trail: THREE.Object3D | null = null; private fresh = uniform(1);
+  /** Footprints in pairs along a line from one x to another, pointing the way the animal went. */
+  private line(from: number, to: number, z: number, yaw: number, L: number, color: THREE.Color, strength: any): THREE.Object3D {
+    const m = new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3 }); m.colorNode = vec4(color.r, color.g, color.b, 1); m.opacityNode = (attribute('tint', 'vec4') as any).x.mul(0.62).mul(strength); const step = L * 0.15, n = Math.floor((from - to) / step), o = new THREE.InstancedMesh(shaped(track(new Kit(1))), m, n), M = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), r = rng(5), s = L * 0.92; for (let i = 0; i < n; i++) { const side = i % 2 ? 1 : -1, d = i * step, c = Math.cos(yaw), k = Math.sin(yaw), a = side * L * 0.098 + 0.05 * (r() - 0.5) + 0.22 * Math.sin(d * 0.35); o.setMatrixAt(i, M.compose(new THREE.Vector3(from - d * k + a * c, 0.012, z - d * c - a * k), q, new THREE.Vector3(-side * s, 1, s))); } o.frustumCulled = false; o.renderOrder = 1; return o;
+  }
+  /** One long slab on dark cloth: a mudflat with its cracks, a trail, and at its end the one who may have made it. */
+  private long(high: boolean): void {
+    const cloth = new THREE.MeshStandardNodeMaterial({ roughness: 1 }), c = positionWorld as any; cloth.colorNode = vec4(mix(vec3(0.018, 0.021, 0.024), vec3(0.036, 0.04, 0.045), (mx_noise_float(c.mul(1.6)) as any).mul(0.5).add(0.5)), 1); const table = new THREE.Mesh(new THREE.PlaneGeometry(200, 120).rotateX(-Math.PI / 2), cloth); table.position.y = -0.5; this.row.add(table);
+    const stone = new THREE.MeshStandardNodeMaterial({ roughness: 0.9 }), n = mx_fractal_noise_float(c.mul(0.7), 4) as any, g = mx_noise_float(c.mul(11)) as any, near = texture(crackTexture(), (vec2 as any)(c.x.add(n.mul(0.25)), c.z).div(7.5)) as any, flat = smoothstep(-0.03, 0, c.y), crack = smoothstep(0.075, 0.03, near.r).mul(flat).mul(smoothstep(-0.25, 0.2, mx_noise_float((vec3 as any)(c.x.mul(0.18), 3, c.z.mul(0.3))) as any)); stone.colorNode = vec4(mix(vec3(0.11, 0.1, 0.082), vec3(0.3, 0.265, 0.21), n.mul(0.45).add(g.mul(0.1)).add(0.5).clamp(0, 1)).mul(mix((sin(c.y.mul(70)) as any).mul(0.12).add(0.9), float(1), flat)).mul(crack.mul(0.5).oneMinus()), 1);
+    const r = rng(31), shape = new THREE.Shape(), X0 = -17.5, X1 = 5, N = 44, edge = (k: number): [number, number] => { const t = (k / N) * 2 * (X1 - X0 + 6.4), w = X1 - X0; return t < w ? [X0 + t, -3.1] : t < w + 6.4 ? [X1, -3.1 + t - w] : t < 2 * w + 6.4 ? [X1 - (t - w - 6.4), 3.3] : [X0, 3.3 - (t - 2 * w - 6.4)]; }; for (let k = 0; k < N; k++) { const [x, y] = edge(k), p: [number, number] = [x + (r() - 0.5) * 0.75 - (Math.abs(y) > 2.9 ? 0 : 0), y + (r() - 0.5) * 0.7]; if (k) shape.lineTo(...p); else shape.moveTo(...p); }
+    const block = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.3, bevelSize: 0.06, bevelThickness: 0.05, bevelSegments: 2 }).rotateX(-Math.PI / 2).translate(0, -0.352, 0), stone), bones = new JointedBones(LENGTH, high, 'haptodus').group; bones.rotation.y = 1.5; this.row.add(block, bones, this.line(-3.3, -17, 0.1, 1.5, LENGTH, new THREE.Color(0x0b0906), float(0.9) as any));
+  }
   /** Slabs side by side on dark cloth, each with one animal. */
   private shelf(high: boolean): void {
     const cloth = new THREE.MeshStandardNodeMaterial({ roughness: 1 }), c = positionWorld as any; cloth.colorNode = vec4(mix(vec3(0.018, 0.021, 0.024), vec3(0.036, 0.04, 0.045), (mx_noise_float(c.mul(1.6)) as any).mul(0.5).add(0.5)), 1); const table = new THREE.Mesh(new THREE.PlaneGeometry(200, 120).rotateX(-Math.PI / 2), cloth); table.position.y = -0.4; this.row.add(table);
@@ -58,13 +75,16 @@ export class TideYears {
   private pose(): void {
     const q = this.part, { layers, deep, land, found } = MARKS, t = (a: number, b: number) => smooth(a, b, q), B = this.body, a = B.art, shown = q >= found;
     this.row.visible = shown; for (const o of this.scene.children) if (o !== this.row && o !== this.key && o !== this.fill) o.visible = !shown; const tall = innerHeight > innerWidth, cam = this.camera; cam.aspect = innerWidth / innerHeight; cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.11, innerWidth, innerHeight);
+    if (shown && this.tracks) { // Along the trail, to the one that lies at its end. Low light from the side fills every print with shadow.
+      const go = t(found, 0.95), x = lerp(-14.5, tall ? 0.2 : -1.2, go), d = lerp(9.5, 15, go) * (tall ? 1.5 : 1); this.key.position.set(x - 9, 3.6, -5); this.key.intensity = 3; this.fill.intensity = 0.32; cam.near = 0.5; cam.far = 200; cam.position.set(x + 0.5, d * 0.78, d * 0.62); cam.lookAt(x, 0, 0.3); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return;
+    }
     if (shown) { // Along the row from the youngest, to the empty place, where one more slab is laid down.
       const go = t(found, 0.93), x = lerp(this.slabs[0].position.x + 1.4, tall ? 0 : -0.6, go), d = lerp(12, 18, go) * (tall ? 1.35 : 1), down = t(0.91, 0.965), mine = this.slabs[MINE]; mine.visible = q > 0.905; mine.position.y = (1 - down) * 7; mine.rotation.set((1 - down) * 0.35, 0, (1 - down) * -0.2); this.key.position.set(x - 7, 7, -4); this.key.intensity = 2.7; this.fill.intensity = 0.35; cam.near = 0.5; cam.far = 200; cam.position.set(x + 0.6, d * 0.9, d * 0.5); cam.lookAt(x, 0, 0.45); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return;
     }
     this.key.position.set(-5, 9, 7); this.key.intensity = 2.2; this.fill.intensity = 0.6; this.gone.value = t(0.045, 0.105); B.herd.mesh.visible = this.gone.value < 0.99; this.bones.visible = q > 0.065 && q < deep + 0.05;
-    if (B.herd.mesh.visible) { a.stance.length = LENGTH; a.reset(); for (let i = 0; i < 2; i++) a.update(1 / 30, { x: 0, y: 0, z: -1.5, yaw: 1.45, crouch: 1.2, dead: 0.8 }, () => 0.02); B.herd.show(0, a.stance, 0); } this.bones.position.set(0, 0.02, -1.5);
+    if (B.herd.mesh.visible) { a.stance.length = LENGTH; a.reset(); for (let i = 0; i < 2; i++) a.update(1 / 30, { x: 0, y: 0, z: -1.5, yaw: 1.45, crouch: 1.2, dead: 0.8 }, () => 0.02); B.herd.show(0, a.stance, 0); } this.bones.position.set(0, this.tracks ? 0.02 - 0.55 * t(layers + 0.01, layers + 0.07) : 0.02, -1.5);
     // Water comes and goes with each tide, and the mud grows a little every time it stands still.
-    const k = clamp((q - layers - 0.02) / (deep - layers - 0.02)) * TIDES, n = Math.floor(k), mud = (n + smooth(0.35, 0.8, k - n)) * SKIN_OF_MUD * (k >= TIDES ? 0 : 1) + (k >= TIDES ? TIDES * SKIN_OF_MUD : 0), pile = mud + lerp(0, 62, t(deep - 0.01, land - 0.02)); this.mud.value = mud; this.top.value = pile - 26 * t(land, land + 0.1); this.stone.value = t(deep + 0.06, land); this.dry.value = t(land - 0.02, land + 0.05); this.creek.value = 33 * t(land + 0.03, found - 0.02); this.deep.value = t(deep, land); this.bed.position.y = this.top.value; this.ground.visible = q < land; this.land.visible = q > land - 0.03;
+    const k = clamp((q - layers - 0.02) / (deep - layers - 0.02)) * TIDES, n = Math.floor(k), mud = (n + smooth(0.35, 0.8, k - n)) * SKIN_OF_MUD * (k >= TIDES ? 0 : 1) + (k >= TIDES ? TIDES * SKIN_OF_MUD : 0), pile = mud + lerp(0, 62, t(deep - 0.01, land - 0.02)); this.mud.value = mud; this.top.value = pile - 26 * t(land, land + 0.1); this.stone.value = t(deep + 0.06, land); this.dry.value = t(land - 0.02, land + 0.05); this.creek.value = 33 * t(land + 0.03, found - 0.02); this.deep.value = t(deep, land); this.bed.position.y = this.top.value; this.fresh.value = 1 - t(layers + 0.02, layers + 0.05); if (this.trail) { this.trail.position.y = this.bed.position.y; this.trail.visible = this.fresh.value > 0.01; } this.ground.visible = q < land; this.land.visible = q > land - 0.03;
     this.bed.visible = true; this.water.position.y = this.top.value + (q < layers ? lerp(0.25, 1.5, t(0, 0.05)) : q < deep ? 0.25 + 1.25 * (0.5 - 0.5 * Math.cos((k - 0.1) * Math.PI * 2)) : 1.5 + 9 * t(deep, deep + 0.1));
     const out = t(deep - 0.03, land - 0.04), back = t(land + 0.06, found), d = lerp(lerp(lerp(12.5, 9, t(0, deep)), 125, out), 66, back) * (tall ? lerp(2.5, 1.6, out) : 1), y = lerp(lerp(lerp(0.2, 0.75, t(layers, deep)), 31, out), 7, back), tilt = lerp(lerp(0.52, 0.3, t(layers, deep)), 0.02, out); cam.near = d * 0.03; cam.far = d * 6 + 200; cam.position.set(0, y + Math.sin(tilt) * d, Math.cos(tilt) * d - 1 * (1 - out)); cam.lookAt(0, y, -1 * (1 - out)); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
