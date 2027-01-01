@@ -3,6 +3,7 @@ import { BURGESS_SHALE, type Creature } from './creatures.ts';
 import { GULCH_ANIMALS } from './bear-gulch.ts';
 import { BERTIE } from './bertie.ts';
 import { CHENGJIANG } from './chengjiang.ts';
+import { SHALE_ANIMALS } from './cleveland.ts';
 import { FARAWAY } from './faraway.ts';
 import { FEZOUATA } from './fezouata.ts';
 import { GOGO_ANIMALS } from './gogo.ts';
@@ -35,6 +36,7 @@ export const SHELVES: Shelf[] = [
   { place: 'bertie', creatures: BERTIE, players: ['eurypterus', 'acutiramus', 'proscorpius'], free: [] },
   { place: 'rhynie', creatures: [...RHYNIE_ANIMALS, ...MORE_RHYNIE], players: ['palaeocharinus', 'rhyniella', 'crussolum'], free: [] },
   { place: 'gogo', creatures: GOGO_ANIMALS, players: ['austroptyctodus', 'onychodus', 'eastmanosteus'], free: [] },
+  { place: 'cleveland', creatures: SHALE_ANIMALS, players: ['dunkleosteus', 'cladoselache'], free: [] },
   { place: 'greenland', creatures: PLAIN_ANIMALS, players: ['ichthyostega', 'acanthostega', 'eusthenodon'], free: [] },
   { place: 'beargulch', creatures: GULCH_ANIMALS, players: ['falcatus', 'thrinacodus', 'typhloesus'], free: [] },
   { place: 'joggins', creatures: FOREST_ANIMALS, players: ['hylonomus', 'dendrerpeton', 'arthropleura'], free: [] },
