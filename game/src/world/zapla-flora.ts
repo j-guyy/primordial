@@ -10,8 +10,8 @@ export const GREEN = { clock: uniform(0), curl: uniform(0), wet: uniform(0) };
 
 /** One flap of the green body, a unit in radius: thick in the middle, with a wavy rim that bends down to the mud. */
 function flap(light: boolean): THREE.BufferGeometry {
-  const R = light ? [0, 0.45, 0.82, 1, 1.02] : [0, 0.22, 0.45, 0.66, 0.84, 0.95, 1, 1.02], A = light ? 13 : 26, at: number[] = [], out: number[] = [], index: number[] = [];
-  R.forEach((r, j) => { for (let i = 0; i < A; i++) { const a = (i / A) * TAU, notch = 1 + 0.07 * Math.sin(a * 3 + 0.6) + 0.05 * Math.sin(a * 5 + 2) - 0.13 * Math.exp(-(((a - Math.PI / 2) / 0.28) ** 2)), skirt = j === R.length - 1, y = skirt ? -0.3 : 0.17 * (1 - r * r) + 0.11 * r * r * r * Math.sin(a * 4 + 1.3) + 0.045 * Math.cos(a * 2) * r + 0.05 * smooth(0.5, 0.9, r) - 0.11 * Math.exp(-(((Math.cos(a) * r) / 0.13) ** 2)) * (1 - r) ** 0.6; at.push(Math.cos(a) * r * notch, y, Math.sin(a) * r * notch); out.push(skirt ? 1.15 : r); } });
+  const R = light ? [0, 0.45, 0.8, 0.96, 1.03, 1] : [0, 0.22, 0.45, 0.66, 0.84, 0.95, 1.01, 1.03, 1], A = light ? 17 : 28, at: number[] = [], out: number[] = [], index: number[] = [];
+  R.forEach((r, j) => { for (let i = 0; i < A; i++) { const a = (i / A) * TAU, notch = 1 + 0.07 * Math.sin(a * 3 + 0.6) + 0.05 * Math.sin(a * 5 + 2) - 0.13 * Math.exp(-(((a - Math.PI / 2) / 0.28) ** 2)), skirt = j === R.length - 1, y = skirt ? -0.14 : 0.17 * (1 - r * r) + 0.11 * r * r * r * Math.sin(a * 4 + 1.3) + 0.045 * Math.cos(a * 2) * r + 0.05 * smooth(0.5, 0.9, r) - 0.11 * Math.exp(-(((Math.cos(a) * r) / 0.13) ** 2)) * Math.max(0, 1 - r) ** 0.6; at.push(Math.cos(a) * r * notch, y, Math.sin(a) * r * notch); out.push(skirt ? 1.15 : r); } });
   for (let j = 0; j + 1 < R.length; j++) for (let i = 0; i < A; i++) { const a = j * A + i, b = j * A + ((i + 1) % A), c = a + A, d = b + A; index.push(a, b, c, b, d, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('aOut', new THREE.Float32BufferAttribute(out, 1)); g.setIndex(index); g.computeVertexNormals(); return g;
 }

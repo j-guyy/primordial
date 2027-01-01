@@ -190,7 +190,7 @@ async function main(): Promise<void> {
   let taught = 0; const teach = (dt: number, able: boolean) => {
     const l = play.life, size = play.free ? null : sizeOf(play.id, l.stage), moulting = l.moulting > 0, grown = l.adult || play.free, last = grown && !l.legacy && (l.goal < 1 || play.concluding) && !play.free;
     coach.update(dt, play.id, { stage: l.stage, food: l.food, growth: hud.level('growth'), moulting, stamina: hud.level('stamina'), fuel: hud.on('energy', 'show') ? { label: $('energy').firstChild!.nodeValue!, level: hud.level('fuel'), low: hud.on('energy', 'low') } : null });
-    if (l.stage !== taught) { taught = l.stage; hud.forget(); }
+    if (l.stage !== taught) { taught = l.stage; hud.forget(); if (labelled !== play.id + play.keys) label(play.id, play); }
     const goal = !size || !l.alive || l.ready || play.resting ? '' : `${Math.floor(l.food + 1e-6)} of ${l.now.food}: ${fill(size.goal, play.buttons, phone)}`; hud.html('aimline', goal);
     hud.text('growname', moulting ? 'Shedding' : last ? 'Last chapter' : grown ? 'Full grown' : play.id === 'sprout' && l.stage === 2 ? 'Ripe piece' : 'Growth'); hud.text('growwhy', moulting ? '' : l.ready ? 'Full: ready to grow.' : coach.growth); hud.text('fuelwhy', coach.fuel); hud.text('tired', play.strain || coach.stamina);
     hud.flag('state', 'counted', !!goal && !hud.on('state', 'bad') && !hud.on('state', 'good') && /\d+ of \d+$/.test($('state').textContent!));
@@ -217,6 +217,11 @@ async function main(): Promise<void> {
   const naturalist = new Naturalist(journal, community, onScreen, growth.garden);
   const measure = period.size ?? ((l: number) => `${l} cm`), describe = () => { for (const b of document.querySelectorAll<HTMLButtonElement>('#choose button')) { const id = b.dataset.id!; b.setAttribute('aria-pressed', String(id === play.id)); if (FREE.includes(id)) { b.hidden = !may(id); continue; } b.querySelector<HTMLElement>('.laid')!.hidden = !fossils[id]; const l = lives[id], n = KINDS[id].stages, at = n[l?.stage] ? l.stage : 0; b.querySelector('small')!.textContent = at === n.length - 1 ? 'Fully grown' : l && (at > 0 || l.eaten > 0) ? `${n[at].name}, ${measure(n[at].length)}` : 'New life'; } $('free').hidden = !FREE.some(may); $('start').textContent = lives[play.id]?.stage > 0 || lives[play.id]?.eaten > 0 ? 'Continue' : 'Start'; };
 
+  /** The keys and buttons, and what they do for this animal at its size. */
+  let labelled = ''; const label = (id: string, c: Chapter<any>) => {
+    labelled = id + c.keys; $('help').innerHTML = [`W-A-S-D ${KINDS[id].verb}`, ...c.keys.split(', '), 'C creatures', 'P pause', 'Drag look', 'Scroll zoom', 'H hide this'].map((k) => { const i = k.indexOf(' '); return `<span><b>${k.slice(0, i).replace(/-/g, ' ')}</b> ${k.slice(i + 1)}</span>`; }).join(''); $('menukeys').innerHTML = menuKeys(KINDS[id].verb, c);
+    for (const [el, label] of [['swim', c.buttons.swim], ['dig', c.buttons.dig], ['moult', c.buttons.action], ['dash', c.buttons.dash]]) { $(el).textContent = label; $(el).hidden = !label; }
+  };
   /** Puts one animal in the water and hides the others. Each is built the first time it is chosen. */
   const choose = (id: string) => {
     if (play) play.leave();
@@ -224,8 +229,7 @@ async function main(): Promise<void> {
     else if (!c.life.alive) c.begin(); else { controls.reset(c.view.yaw); community.gather(c.view.position.x, c.view.position.z, c.roam.near, c.roam.far, c.roam.edge); }
     const own = (c as any).art; if (own instanceof Flock) own.exact.add(0); play = c; resize(); steps = c.view.steps; for (const x of made.values()) x.root.visible = x === c; document.body.classList.remove('card'); document.body.classList.toggle('free', c.free); hud.clear();
     hud.flag('energy', 'show', false); hud.flag('moult', 'show', false);
-    $('help').innerHTML = [`W-A-S-D ${KINDS[id].verb}`, ...c.keys.split(', '), 'C creatures', 'P pause', 'Drag look', 'Scroll zoom', 'H hide this'].map((k) => { const i = k.indexOf(' '); return `<span><b>${k.slice(0, i).replace(/-/g, ' ')}</b> ${k.slice(i + 1)}</span>`; }).join(''); $('menukeys').innerHTML = menuKeys(KINDS[id].verb, c);
-    for (const [el, label] of [['swim', c.buttons.swim], ['dig', c.buttons.dig], ['moult', c.buttons.action], ['dash', c.buttons.dash]]) { $(el).textContent = label; $(el).hidden = !label; }
+    label(id, c);
     canvas.setAttribute('aria-label', `${KNOWN.find((x) => x.id === id)!.name} in ${period.sea}`); describe();
   };
   const first = may(wish) ? wish : animals[era]; choose(Object.hasOwn(KINDS, first ?? '') ? first : period.first); wish = '';
