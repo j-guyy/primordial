@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { clamp, damp } from '../core/noise.ts';
+import { clamp, damp, wrapAngle } from '../core/noise.ts';
 import { Swimmer, type Fins } from '../creature/swimmer.ts';
 import { $ } from '../ui/hud.ts';
 import type { HunterId, ShaleCompany } from '../world/cleveland.ts';
@@ -11,8 +11,8 @@ export const GUESS = '<p class="proof"><b class="guess">Our guess</b></p>', name
 
 /** What the lives in the sea over Cleveland share: air held in the dead water, hunters that come and give up, and the bars. One unit is ten centimetres. */
 export abstract class ShaleLife extends Chapter<ShaleCompany> {
-  readonly life: Life; readonly player: Swimmer; override readonly roam: { near: number; far: number; edge: number } = { near: 120, far: 560, edge: SEA }; readonly breath = new Breath(); protected clock = 0; protected pressed = false; protected done: boolean; protected finish = -1; protected laid = -1; readonly fins: Fins; readonly full: number; protected shelter = 0; private told2 = 0; /** Thrown off its course by a blow. */ protected knock = new THREE.Vector3();
-  constructor(sea: Sea<ShaleCompany>, saved: Partial<Saved> | null, stages: Stage[], fins: Fins, full: number) { super(sea); this.fins = fins; this.full = full; this.life = new Life(saved, stages); this.done = this.life.adult; this.player = new Swimmer(fins, sea.terrain, sea.solids); }
+  readonly life: Life; readonly player: Swimmer; override readonly roam: { near: number; far: number; edge: number } = { near: 120, far: 560, edge: SEA }; readonly breath = new Breath(); protected clock = 0; protected pressed = false; protected done: boolean; protected finish = -1; protected laid = -1; readonly fins: Fins; readonly full: number; protected shelter = 0; private told2 = 0; private climb: number; /** Thrown off its course by a blow. */ protected knock = new THREE.Vector3();
+  constructor(sea: Sea<ShaleCompany>, saved: Partial<Saved> | null, stages: Stage[], fins: Fins, full: number) { super(sea); this.fins = { ...fins }; this.climb = fins.climb; this.full = full; this.life = new Life(saved, stages); this.done = this.life.adult; this.player = new Swimmer(this.fins, sea.terrain, sea.solids); }
   /** Whether it is down in the dead water. */ get dark(): boolean { return this.player.position.y < this.sea.community.lid - this.life.length * 0.06; }
   /** What is said once it has been caught. */ protected abstract caught(who: HunterId): string;
   /** What to lose hold of when it is bitten or dies. */ protected abstract letGo(): void;
@@ -21,14 +21,18 @@ export abstract class ShaleLife extends Chapter<ShaleCompany> {
   protected get mouth(): Spot { const q = this.player, L = this.life.length * 0.45, c = Math.cos(q.pitch); return { x: q.position.x + Math.sin(q.yaw) * L * c, y: q.position.y + Math.sin(q.pitch) * L, z: q.position.z + Math.cos(q.yaw) * L * c }; }
   protected far(o: Spot): number { const p = this.player.position; return Math.hypot(o.x - p.x, o.y - p.y, o.z - p.z); }
 
-  /** Swims by the keys, and stays in the water. */
+  /** Swims by the keys, and stays in the water. A dash straight up or down goes as fast as one ahead. */
   protected swim(dt: number, playing: boolean, steer = true): void {
-    const { player: q, sea } = this, p = q.position, i = sea.controls.read(), on = playing && steer; q.update(dt, on ? { x: i.x, z: i.z, up: (i.swim ? 1 : 0) - (i.dig ? 1 : 0), dash: sea.controls.dash } : { x: 0, z: 0, up: 0, dash: false }, sea.near); p.addScaledVector(this.knock, dt); this.knock.multiplyScalar(Math.exp(-2.4 * dt)); const top = SURFACE - 3 - this.life.length * 0.13; if (p.y > top) { p.y = damp(p.y, top, 12, dt); q.velocity.y = Math.min(0, q.velocity.y); }
+    const { player: q, sea } = this, p = q.position, i = sea.controls.read(), on = playing && steer; const up = on ? (i.swim ? 1 : 0) - (i.dig ? 1 : 0) : 0, idle = Math.hypot(i.x, i.z) < 0.05, steep = on && up !== 0 && sea.controls.dash; this.fins.climb = this.climb * (!q.dashing || up === 0 ? 1 : this.life.length < 9 ? 1.6 : 0.62) * (this.dark && up > 0 && this.breath.left < 0.55 ? 1.5 : 1); q.update(dt, on ? { x: steep ? (idle ? Math.sin(q.yaw) * 0.25 : i.x * 0.6) : i.x, z: steep ? (idle ? Math.cos(q.yaw) * 0.25 : i.z * 0.6) : i.z, up, dash: sea.controls.dash } : { x: 0, z: 0, up: 0, dash: false }, sea.near); p.addScaledVector(this.knock, dt); this.knock.multiplyScalar(Math.exp(-2.4 * dt)); const top = SURFACE - 3 - this.life.length * 0.13; if (p.y > top) { p.y = damp(p.y, top, 12, dt); q.velocity.y = Math.min(0, q.velocity.y); }
   }
+  /** Instinct: close to what it is after and headed for it, it swims a little towards it by itself. */
+  protected homing(t: Spot | null, reach: number, strength: number, dt: number): void { const q = this.player, p = q.position, m = this.mouth; if (!t) return; const dx = t.x - m.x, dy = t.y - m.y, dz = t.z - m.z, d = Math.hypot(dx, dy, dz), off = Math.abs(wrapAngle(Math.atan2(t.x - p.x, t.z - p.z) - q.yaw)); if (d > reach || d < 0.3 || (off > 1 && Math.hypot(t.x - p.x, t.z - p.z) > this.life.length * 0.7)) return; const k = Math.min(1, (strength * dt) / d); p.x += dx * k; p.y += dy * k; p.z += dz * k; }
+  /** Headed for it at a dash from farther off, it finds the height of its prey by itself, so that the player only has to steer. */
+  protected levelling(t: Spot | null, reach: number, speed: number, dt: number): void { const q = this.player, p = q.position; if (!t) return; const flat = Math.hypot(t.x - p.x, t.z - p.z), dy = t.y - p.y; if (flat > reach || Math.abs(dy) > reach * 0.55 || Math.abs(wrapAngle(Math.atan2(t.x - p.x, t.z - p.z) - q.yaw)) > 0.6) return; p.y += clamp(dy * 2.4, -speed, speed) * dt; }
   protected look(dt: number, pitch: number): void { const c = this.sea.controls, p = this.player.position; c.under = -0.62; c.tilt(pitch - 0.24 * clamp(this.player.velocity.y / (this.fins.climb * Math.sqrt(this.player.size)), -1, 1), dt); const most = Math.asin(clamp((SURFACE - 4 - p.y) / Math.max(8, c.distance), 0.02, 1)); if (c.pitch > most) c.pitch = damp(c.pitch, most, 7, dt); }
   protected breathe(dt: number): void {
     const { sea, life } = this, inside = this.dark, was = this.breath.left, out = this.breath.update(dt * (inside ? 1 : 1), inside), now = this.breath.left; if (!inside) return;
-    if (this.once('inside')) sea.hud.tip('This water is dead: there is no oxygen in it. You hold your breath. Hunters do not follow you here, but do not stay long.', 6); if (was > 0.45 && now <= 0.45) { sea.sound.cue('danger'); sea.hud.tip('Your breath is running out. Up!', 2.5); } if (!out) return; if (life.grace > 0) { this.breath.left = 0.05; return; } this.letGo(); life.die(); this.hit(); this.onSave();
+    if (this.once('inside')) sea.hud.tip('This water is dead: there is no oxygen in it. You hold your breath. Hunters do not follow you here, but do not stay long.', 6); if (was > 0.55 && now <= 0.55) { sea.sound.cue('danger'); sea.hud.tip('Your breath is running out. Up!', 2.5); } if (!out) return; if (life.grace > 0) { this.breath.left = 0.05; return; } this.letGo(); life.die(); this.hit(); this.onSave();
     this.after(() => { if (!life.alive) this.card('Out of breath', `<p>The water down here holds no oxygen, and the way up was too long.</p><p>Nearly all fossils of this sea lie in black shale, the mud of a sea floor without oxygen. That it reached up so high, and that animals could hold out in it for a moment, is our guess.</p>${GUESS}`, life.stage ? 'Start again from this size' : 'Start again'); }, 1.4);
   }
   /** The way out of the dead water. */ protected refuge(): { way: number; label: string; plain: boolean } | null { return this.dark && this.breath.left < 0.5 ? { way: this.player.yaw, label: 'Up, out of the dead water', plain: true } : null; }

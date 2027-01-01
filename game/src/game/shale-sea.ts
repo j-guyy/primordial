@@ -12,7 +12,7 @@ export const SEA = 900, SURFACE = 130, LID = -70, BED = -185, FULL = 34;
 /** Nobody is seen who comes from this far below, in the dusk over the dead water: the steepness of the look down at which a fish loses a dark back against the dark. */
 const STEEP = 0.62;
 export type P = { x: number; y: number; z: number };
-export const DUNK_STAGES: Stage[] = [{ name: 'Young', length: 4, food: 9 }, { name: 'Half grown', length: 14, food: 6 }, { name: 'Nearly grown', length: 26, food: 5 }, { name: 'Grown', length: FULL, food: 8 }, { name: 'Fed for weeks', length: FULL, food: 0 }], /** The size at which it takes on the giant. */ GREAT = 3;
+export const DUNK_STAGES: Stage[] = [{ name: 'Young', length: 4, food: 7 }, { name: 'Half grown', length: 14, food: 6 }, { name: 'Nearly grown', length: 26, food: 5 }, { name: 'Grown', length: FULL, food: 8 }, { name: 'Fed for weeks', length: FULL, food: 0 }], /** The size at which it takes on the giant. */ GREAT = 3;
 /** How a length is written. */
 export const metres = (l: number): string => (l < 9.95 ? `${Math.round(l * 10)} cm` : `${(l / 10).toFixed(1)} m`);
 
@@ -56,7 +56,7 @@ export class Logs {
 export interface Fish extends Swim { gone: number; held: boolean; off: P; seed: number; school: School; /** It was near the jaws when they shut, and darts off by itself. */ flash: number; way: number }
 export interface School extends Swim { fear: number; /** Packed into a ball, 0 to 1. */ pack: number; wait: number; goal: P; list: Fish[]; /** Seconds since it was last frightened. */ calm: number }
 /** How far apart they keep, and how fast a frightened school is. */
-const ROOM = 15, RUN = 64;
+const ROOM = 15, RUN = 54;
 export class Schools {
   readonly list: School[]; private rand: () => number; private clock = 0; /** After some misses in a row they notice less and flee less far. */ eager = false;
   constructor(count = 3, each = 40, rand: () => number = Math.random) {
@@ -83,7 +83,7 @@ export class Schools {
         if (f.held) continue; if (f.gone > 0) { if ((f.gone -= dt) <= 0) { if (Math.hypot(s.x - me.x, s.z - me.z) < 170) f.gone = 2; else this.put(f); } continue; }
         // Each keeps its place in the school, and the school breathes and turns like one body.
         const w = this.clock * 0.8 + f.seed, spin = s.pack * this.clock * 1.5, cs = Math.cos(spin), ss = Math.sin(spin), ox = f.off.x * cs - f.off.z * ss, oz = f.off.x * ss + f.off.z * cs, gx = s.x + (ox * c + oz * sn) * wide + 1.3 * Math.sin(w), gy = s.y + f.off.y * wide * (1 + s.pack * 0.7) + 1.1 * Math.sin(w * 0.8 + 2), gz = s.z + (oz * c - ox * sn) * wide, ax = gx - f.x, az = gz - f.z, d = Math.hypot(ax, az);
-        if (f.flash > 0) { f.flash -= dt; steer(f, dt, f.way, f.y + 6 * Math.sin(f.seed * 7), 62, 9, 11); } else { const lead = d < 2.5 ? s.yaw + s.pack * 1.57 : Math.atan2(ax + sn * s.speed * 0.45, az + c * s.speed * 0.45), off = Math.cos(wrapAngle(Math.atan2(ax, az) - s.yaw)); steer(f, dt, lead, gy, clamp(s.speed + s.pack * 12 + (d > 1 ? d * 1.5 * Math.max(-0.5, off) : 0), 5, 74), 5, 8); } f.y = clamp(f.y, lid + 5, SURFACE - 4);
+        if (f.flash > 0) { f.flash -= dt; steer(f, dt, f.way, f.y + 6 * Math.sin(f.seed * 7), 46, 9, 9); } else { const lead = d < 2.5 ? s.yaw + s.pack * 1.57 : Math.atan2(ax + sn * s.speed * 0.45, az + c * s.speed * 0.45), off = Math.cos(wrapAngle(Math.atan2(ax, az) - s.yaw)); steer(f, dt, lead, gy, clamp(s.speed + s.pack * 12 + (d > 1 ? d * 1.5 * Math.max(-0.5, off) : 0), 5, 74), 5, 8); } f.y = clamp(f.y, lid + 5, SURFACE - 4);
       }
     }
   }
@@ -93,8 +93,8 @@ export class Schools {
 /** How one kind lives. `blind`: how many radians either side of its tail it can't see. */
 export interface Habit { id: string; count: number; length: [number, number]; high: [number, number]; pace: number; dart: number; tired: number; wary: number; blind: number; turn: number; armour?: boolean }
 export const KINDS: Habit[] = [
-  { id: 'cladoselache', count: 6, length: [5.5, 8.5], high: [0, 88], pace: 19, dart: 92, tired: 34, wary: 58, blind: 0.72, turn: 1.9 },
-  { id: 'gymnotrachelus', count: 5, length: [6, 7.6], high: [-46, 36], pace: 15, dart: 60, tired: 27, wary: 46, blind: 0.5, turn: 1.3, armour: true },
+  { id: 'cladoselache', count: 6, length: [5.5, 8.5], high: [0, 88], pace: 19, dart: 92, tired: 21, wary: 24, blind: 0.72, turn: 1.9 },
+  { id: 'gymnotrachelus', count: 5, length: [6, 7.6], high: [-46, 36], pace: 15, dart: 42, tired: 14, wary: 7, blind: 0.5, turn: 1.3, armour: true },
   { id: 'stethacanthus', count: 2, length: [13, 15], high: [0, 70], pace: 20, dart: 88, tired: 40, wary: 50, blind: 0.5, turn: 1.3 },
 ];
 export type Mood = 'cruise' | 'dart' | 'tired' | 'limp' | 'stunned';
@@ -106,7 +106,7 @@ export class Loners {
   private put(t: Loner, me: P, near: number, far: number): void { const a = this.rand() * 6.283, d = lerp(near, far, this.rand()); Object.assign(t, { x: me.x + Math.cos(a) * d, z: me.z + Math.sin(a) * d, y: lerp(...t.how.high, this.rand()), yaw: this.rand() * 6.283, speed: t.how.pace, turn: 0, vy: 0, pitch: 0, mood: 'cruise', hurt: 0, gone: 0, held: false }); this.aim(t, me, 170); }
   gather(me: P, near: number, far: number): void { this.list.forEach((t) => this.put(t, me, t.slot < 2 ? near * 0.8 : near, t.slot < 2 ? near * 1.5 : far)); }
   /** Whether it sees somebody: not from straight behind, and not from the dark below. */
-  sees(t: Loner, w: Feared, wary = t.how.wary): boolean { const behind = Math.abs(wrapAngle(Math.atan2(w.x - t.x, w.z - t.z) - t.yaw - Math.PI)); return behind < t.how.blind ? gap(t, w) < t.length * 0.9 + w.length * 0.3 : notices(t, w, wary + w.length * 0.7); }
+  sees(t: Loner, w: Feared, wary = t.how.wary): boolean { const behind = Math.abs(wrapAngle(Math.atan2(w.x - t.x, w.z - t.z) - t.yaw - Math.PI)); return behind < t.how.blind ? gap(t, w) < t.length * 0.9 + w.length * 0.3 : notices(t, w, wary + w.length * 0.7 + w.speed * 0.25); }
   startle(t: Loner, from: P): void { if (t.mood === 'limp' || t.mood === 'stunned' || t.held) return; t.mood = 'dart'; t.left = 1.5 + this.rand() * 0.5; t.way = Math.atan2(t.x - from.x, t.z - from.z) + (this.rand() - 0.5) * 0.9; }
   /** Bitten in the tail: it can only go round in circles. */
   cripple(t: Loner): void { t.hurt++; t.mood = 'limp'; t.left = 24; }
@@ -117,7 +117,7 @@ export class Loners {
       if (t.held) continue; if (t.gone > 0) { if ((t.gone -= dt) <= 0) this.put(t, me, far * 0.92, far * 1.1); continue; } if (Math.hypot(t.x - me.x, t.z - me.z) > far * 1.2) { this.put(t, me, far * 0.95, far * 1.1); continue; }
       const H = t.how, k = Math.sqrt(t.length / ((H.length[0] + H.length[1]) / 2)); t.left -= dt; if (t.mood === 'cruise' || (t.mood === 'dart' && t.left < 0.5)) for (const w of fears) if (w !== (t as unknown) && w.length > t.length * 1.25 && this.sees(t, w)) { this.startle(t, w); break; }
       if (t.mood === 'cruise') { if (Math.hypot(t.goal.x - t.x, t.goal.z - t.z) < 16) this.aim(t, me, 190); steer(t, dt, Math.atan2(t.goal.x - t.x, t.goal.z - t.z) + 0.22 * Math.sin(this.clock * 0.5 + t.seed), t.goal.y, H.pace * k, H.turn * 0.45, 3); }
-      else if (t.mood === 'dart') { steer(t, dt, t.way + 0.7 * Math.sin(this.clock * 3.4 + t.seed), t.y + 12 * Math.sin(t.seed * 5), H.dart * k, H.turn * 1.7, 7); if (t.left < 0) { t.mood = 'tired'; t.left = 3.4; } }
+      else if (t.mood === 'dart') { steer(t, dt, t.way + 0.7 * Math.sin(this.clock * 3.4 + t.seed), t.y + 12 * Math.sin(t.seed * 5), H.dart * k, H.turn * 1.7, 7); if (t.left < 0) { t.mood = 'tired'; t.left = 6; } }
       else if (t.mood === 'tired') { steer(t, dt, t.way, t.y, H.tired * k, H.turn * 0.7, 3); if (t.left < 0) { t.mood = 'cruise'; this.aim(t, me, 190); } }
       else if (t.mood === 'limp') { steer(t, dt, t.yaw + 0.9, t.y + (t.hurt > 1 ? -5 : 3), 9, 1.2, 3); if (t.left < 0) { t.mood = 'tired'; t.left = 2; t.hurt = 0; } }
       else { steer(t, dt, t.yaw, t.y - 6, 1, 0.2, 2); if (t.left < 0) { t.mood = 'dart'; t.left = 1.6; t.way = t.yaw; } }
@@ -155,7 +155,7 @@ export class Hunter implements Swim {
       const near = d < L * 0.8; if (!gone && !near) this.aim.way = wrapAngle(this.aim.way + clamp(wrapAngle(way - this.aim.way), -0.55 * dt, 0.55 * dt)); this.aim.y += clamp(t.y - this.aim.y, -14 * dt, 14 * dt); go(this.aim.way, this.aim.y + (this.aim.y - this.y) * 0.8, H.charge, H.turn * 2, 6); jaw(0.95, 9);
       if (!gone && gap(this.mouth, t) < H.reach + t.length * 0.3) { this.act = 'glide'; this.left = 1.6; this.jaw = 0.1; return 'bite'; } if (this.left < 0) { this.act = 'glide'; this.left = 1.7; this.tries++; return this.tries >= H.rushes ? 'quit' : 'miss'; } return null;
     }
-    this.lost = gone ? this.lost + dt : Math.max(0, this.lost - dt * 2); if (this.lost > 3.4 || d > H.sight * 1.7) { this.calm(); return 'quit'; }
+    this.lost = gone ? this.lost + dt : Math.max(0, this.lost - dt * 2); if (this.lost > 2.4 || d > H.sight * 1.7) { this.calm(); return 'quit'; }
     if (this.act === 'glide') { go(this.yaw + 0.3, this.y + 4, H.stalk * 0.8, H.turn * 0.6); jaw(0.05); if (this.left < 0) this.act = 'stalk'; return null; }
     if (this.act === 'windup') { go(this.aim.way, this.aim.y, 9, H.turn * 2.4, 4); if (this.left > locked(0.2, H.windup)) this.aim = { way, y: t.y }; jaw(0.55, 5); if (gone) { this.act = 'stalk'; return null; } if (this.left < 0) { this.act = 'charge'; this.left = (d + L * 0.8) / H.charge + 0.35; } return null; }
     this.act = 'stalk'; const close = L * 0.9 + 16; if (gone) { const a = way + (flat < 46 ? 1.7 : 0.9); go(a, t.y - 16, H.cruise * 1.1); jaw(0.05); return null; } go(way, t.y - clamp(flat * 0.3 - 8, 0, 34), H.stalk * (flat < close ? 0.6 : 1)); jaw(0.08, 3);
