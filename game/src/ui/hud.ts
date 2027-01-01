@@ -30,6 +30,7 @@ export class Hud {
   }
   /** The next tip is a warning, and goes before what is being read. */ warn(): void { this.advice.warn(); }
   /** Advice for the size before is out of date. */ forget(): void { this.advice.forget(); }
+  /** Nothing more to say for now: there is something to look at. A warning stays. */ hush(): void { if (this.danger < 0.3) { this.advice.clear(); this.tip(''); } }
   /** Whether a tip is still being read. */
   get busy(): boolean { return this.advice.busy; }
   toast(html: string, time = 4.5): void { if (!this.quiet) this.queue.push({ html, time }); }
