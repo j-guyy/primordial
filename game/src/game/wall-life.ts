@@ -15,9 +15,9 @@ export const named = (id: string): string => `<i>${id[0].toUpperCase()}${id.slic
 /** What is said of each hunter when it has caught the player. */
 const CAUGHT: Record<string, string> = {
   onychodus: '<p>It shot out of its hole, and the tusks at the tip of its jaw did the rest.</p><p>That it lay in wait in holes of the reef is an idea of scientists, not a certainty.</p>',
-  mcnamaraspis: '<p>It was faster than you in open water.</p><p>No meal of <i>Mcnamaraspis</i> is known. That it hunted fish like you is our guess.</p>',
+  mcnamaraspis: '<p>It was faster than you in open water.</p><p>We found no record of a meal inside <i>Mcnamaraspis</i>. That it hunted fish like you is our guess.</p>',
   kimberleyichthys: '<p>A stout fang in front and blunt blades behind: of eight armoured fish whose jaws were tested, this one had the longest, suited to breaking into armour.</p><p>That it hunted fish like you is our guess.</p>',
-  eastmanosteus: '<p>Its jaws closed like a pair of shears. It is the largest hunter known from this reef, about a metre and a half long.</p><p>No meal of it has been found. That it hunted fish like you is our guess.</p>',
+  eastmanosteus: '<p>Its jaws closed like a pair of shears. It is one of the largest hunters known from this reef, about a metre and a half long.</p><p>We found no record of a meal inside one. That it hunted fish like you is our guess.</p>',
 };
 
 /** What every life on the wall at Gogo shares: a breath held in the poison, hunters that come and give up, and a body that sinks into the mud in the end. */
