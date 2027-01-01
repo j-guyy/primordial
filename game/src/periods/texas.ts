@@ -1,0 +1,15 @@
+import { POOL_ANIMALS } from '../data/texas.ts';
+import { DIMETRODON_STAGES } from '../game/dimetrodon.ts';
+import { DimetrodonLife } from '../game/dimetrodon-life.ts';
+import { REACH } from '../game/redbed.ts';
+import { buildTexas, RED_AIR, TEXAS_FLOOR } from '../world/texas.ts';
+import type { Period } from './period.ts';
+import { texasModels } from './texas-models.ts';
+
+/** The Craddock bone bed in Texas, somewhere between 283 and 274 million years ago: a river channel that dries out to one pool, and then floods. The rules are in `game/basin.ts` and `game/redbed.ts`. */
+export const texas: Period = {
+  id: 'texas', place: 'texas', rough: true, where: 'A river that is drying out, in what is now Texas', sea: 'the last pool', growing: 'Letting the river dry',
+  floor: TEXAS_FLOOR, climate: RED_AIR, silt: { count: 420, color: 0x8a4a30 }, near: { edge: REACH + 400, current: 260 }, far: { edge: REACH + 400, current: 260 }, first: 'dimetrodon', creatures: POOL_ANIMALS, calm: true, size: (l) => (l >= 100 ? `${(l / 100).toFixed(1).replace(/\.0$/, '')} m` : `${l} cm`),
+  kinds: { dimetrodon: { make: DimetrodonLife, stages: DIMETRODON_STAGES, name: 'Dimetrodon', blurb: 'The hunter with the sail. Hatch under a leaf and run from your own kind, track animals to their holes in the mud, and stand in the flood when the rain comes back.', verb: 'walk' } },
+  grow: (terrain, silt, preset) => buildTexas(terrain, silt, preset.density, preset.texture), models: () => texasModels(),
+};

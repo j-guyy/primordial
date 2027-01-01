@@ -20,6 +20,8 @@ export const redbed: Bed = (x, z) => {
   // The bed of the channel: bars of silt between the pools, with low gullies through them.
   const bar = 17 + 9 * Math.sin(z / 330) + (fbm(X / 190, Z / 190, 2, 9) - 0.5) * 24 - 9 * Math.exp(-(((x - middle(z) - 180 * Math.sin(z / 410)) / 90) ** 2)); let h = lerp(bar, PLAINLY + 20 * smooth(w, w + 1700, off) + (fbm(X / 420, Z / 420, 2, 21) - 0.5) * 20, bank) + 7 * Math.exp(-(((off - w - 60) / 70) ** 2));
   for (const p of POOLS) { const d = within(p, x, z); if (d < 1.25) h = lerp(h, Math.min(h, p.low), (1 - smooth(0.22, 1.12, d)) ** 0.85); }
+  // A stream from the side pool: shallow water where the young river sharks grow up.
+  { const e = middle(z) - w + 260, t = clamp((x + 1500) / (e + 1500)), d = Math.abs(z - 420 - 70 * Math.sin(x / 210) * Math.sin(Math.PI * t)); if (x > -1560 && x < e + 40 && d < 190) h = lerp(h, Math.min(h, 22), 1 - smooth(60, 185, d)); }
   return h + (fbm(X / 64, Z / 64, 2, 31) - 0.5) * 4.5 + 420 * smooth(4200, 7600, Math.hypot(x * 1.1, z)) * (0.35 + 0.65 * fbm(X / 900, Z / 900, 2, 41));
 };
 
@@ -27,7 +29,7 @@ export const redbed: Bed = (x, z) => {
 export interface Clump { x: number; z: number; r: number; tall: number }
 /** Where the smallest ones grow up: a thicket on the west bank, a few steps from the water. */
 export const THICKET = { x: -1330, z: -760, r: 520 };
-const dry = (x: number, z: number) => Math.abs(x - middle(z)) > half(z) + 30 && within(POOLS[3], x, z) > 1.15;
+const dry = (x: number, z: number) => !(x < 0 && Math.abs(z - 420) < 330 && x > -1700) && Math.abs(x - middle(z)) > half(z) + 30 && within(POOLS[3], x, z) > 1.15;
 export const CLUMPS: Clump[] = (() => {
   const r = rng(283), all: Clump[] = [], put = (x: number, z: number, size: number, gap: number, tall: number) => { if (dry(x, z) && all.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + size + gap)) all.push({ x, z, r: size, tall }); };
   for (let i = 0; i < 420 && all.length < 34; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * THICKET.r; put(THICKET.x + Math.sin(a) * d, THICKET.z + Math.cos(a) * d, 26 + r() * 22, 34, 44 + r() * 26); } // low fronds for the small

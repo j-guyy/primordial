@@ -12,6 +12,6 @@ test('one sinking water joins all pools, then parts them, then leaves one', () =
   for (const p of POOLS.slice(1)) { const s = sill(POOLS[0], p); assert.ok(s < JOINED - 4, `${p.id} is cut off at ${s}`); assert.ok(s > PARTED, `${p.id} stays joined at ${s}`); }
   assert.ok(redbed(POOLS[0].x, POOLS[0].z) < LAST - 60); for (const p of POOLS.slice(1)) assert.ok(redbed(p.x, p.z) > LAST); for (const z of [-2000, 0, 2000]) for (const s of [-1, 1]) assert.ok(redbed(middle(z) + s * (half(z) + 120), z) > JOINED + 20);
 });
-for (const how of ['careful', 'clumsy'] as const) test(`a ${how} player lives the whole life of Dimetrodon`, () => { for (const s of [0, 1, 2, 3]) { const r = play(s, how, 2); assert.ok(r.done, `size ${s}: ${JSON.stringify(r.said)}`); assert.ok(r.deaths < 4); } });
+for (const how of ['careful', 'clumsy'] as const) test(`a ${how} player lives the whole life of Dimetrodon`, () => { for (const s of [0, 1, 2, 3]) { const r = play(s, how, 2, 700); assert.ok(r.done, `size ${s}: ${JSON.stringify(r.said)}`); assert.ok(r.deaths < 4); } });
 test('keys held or mashed never grow it up', () => { for (const s of [0, 1, 2]) for (const how of ['hold', 'mash'] as const) assert.equal(play(s, how, 1, 90).done, false, `${how} at size ${s}`); });
 test('pulling without a break never brings anybody out of the mud', () => { const r = play(1, 'careless', 1, 150); assert.equal(r.done, false); assert.ok(r.said.slipped! > 5); });
