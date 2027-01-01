@@ -24,7 +24,7 @@ test('dense tubes break the surge, and the open floor does not', () => {
   const R = fresh(0), t = THICKETS[2]; R.me.x = t.x; R.me.z = t.z; assert.ok(R.lee()); R.me.x = PADS[0].x; R.me.z = PADS[0].z; if (THICKETS.every((q) => Math.hypot(q.x - R.me.x, q.z - R.me.z) > q.r + 30)) assert.ok(!R.lee());
 });
 test('a surge tears loose whoever does nothing, and spares whoever lies flat and faces it', () => {
-  const run = (hold: boolean, face: boolean): boolean => { const R = fresh(1); R.sky.count = 3; R.sky.t = 0.1; let torn = false; for (let t = 0; t < 14; t += 0.05) { if (face && R.sky.mode !== 'calm') R.me.yaw = R.sky.way + Math.PI; R.update(0.05, { x: 0, z: 0, run: false, hold: hold && R.sky.mode === 'blow', feed: false }, true); if (R.news.splice(0).some((n) => n === 'torn' || n === 'taken')) torn = true; } return torn; };
+  const run = (hold: boolean, face: boolean): boolean => { const R = fresh(2); R.sky.count = 3; R.sky.t = 0.1; let torn = false; for (let t = 0; t < 14; t += 0.05) { if (face && R.sky.mode !== 'calm') R.me.yaw = R.sky.way + Math.PI; R.update(0.05, { x: 0, z: 0, run: false, hold: hold && R.sky.mode === 'blow', feed: false }, true); if (R.news.splice(0).some((n) => n === 'torn' || n === 'taken')) torn = true; } return torn; };
   assert.ok(run(false, false)); assert.ok(!run(true, true));
 });
 test('the last flight always has a way through', () => { for (let x = LANE.from + 200; x < LANE.to - 300; x += 10) { const z = gapAt(x); assert.ok(Math.abs(z) < LANE.half); } });
