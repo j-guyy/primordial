@@ -18,11 +18,12 @@ const GUESS = '<p class="proof"><b class="guess">Our guess</b></p>', ME = '<i>Di
 
 /** One life as Dimetrodon, from a hatchling under the ferns to the largest animal at the last pool. The rules are in `dimetrodon.ts`. */
 export class DimetrodonLife extends Chapter<RedbedCompany> {
-  readonly id = 'dimetrodon'; readonly buttons = { swim: '', dig: 'Hold', action: 'Bite', dash: 'Run' }; readonly keys = 'F bite, hold E creep, dig, pull and stand firm, Shift run';
+  readonly id = 'dimetrodon'; readonly buttons = { swim: '', dig: 'Crouch', action: 'Bite', dash: 'Run' }; readonly keys = 'F bite, hold E creep, dig, pull and stand firm, Shift run';
   readonly life: Life; readonly player = { position: new THREE.Vector3(), yaw: 0, altitude: 0 }; override readonly roam = { near: 60, far: 900, edge: REACH + 400 }; readonly game: Dimetrodon; private bodies: { herd: Herd; art: Beast }[]; private down = { bite: false }; private ring = new Ring(); private steps = 0; private jaw = 0; private nod = 0; private finish = -1; private gulp = 0; private seen: Record<string, number> = {};
   constructor(sea: Sea<RedbedCompany>, saved: Partial<Saved> | null) {
     super(sea); const low = sea.texture <= 512; this.life = new Life(saved, DIMETRODON_STAGES); this.game = new Dimetrodon(this.life, (x, z) => sea.terrain.height(x, z)); this.bodies = (['youngdimetrodon', 'dimetrodon'] as BeastKind[]).map((k) => { const hide = new BeastHide(k, low ? 0.7 : 1.15), herd = new Herd(hide, 1, BEAST_COAT[k]); herd.room = 0.05; this.root.add(herd.mesh); return { herd, art: new Beast(hide) }; }); this.root.add(this.ring.mesh); this.begin(true);
   }
+  override leave(): void { super.leave(); this.sea.sound.plain(); }
   private get body() { return this.bodies[this.life.length < 165 ? 0 : 1]; }
   get view() { const m = this.game.me; return { position: this.player.position, yaw: this.player.yaw, scale: this.life.length / 9.5, steps: this.steps, weight: 1 + smooth(40, 300, m.L) * 1.6, digging: this.digs ? 0.8 : 0, swimming: 0, foot: 1 }; }
   private get digs(): boolean { const D = this.game; return D.stage === 1 && !D.held && D.dens.some((d) => d.state === 'shut' && d.bare > 0.02 && near(d, D.mouth) < D.me.L * 0.4) && this.sea.controls.holding('KeyE', 'dig'); }
@@ -41,7 +42,7 @@ export class DimetrodonLife extends Chapter<RedbedCompany> {
   update(dt: number): void {
     const { life, sea, game: D, player: p } = this, { controls } = sea, playing = controls.enabled, i = controls.read(), m = D.me, bite = controls.holding('KeyF', 'moult'), hit = bite && !this.down.bite; this.down.bite = bite; D.calm = sea.calm; if (document.body.classList.contains('card') && life.alive) return this.draw(dt);
     D.update(dt, { x: i.x, z: i.z, run: controls.dash, hold: i.dig, bite: hit && life.alive }, playing); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; p.altitude = 0; if (hit && m.snap > 0.3) { this.jaw = 1; sea.sound.step(0.8, 1.5); } this.goal = D.stage === 2 && D.hunt ? 'Your prey' : D.stage === 2 && D.kill ? 'Your kill' : FOOD[D.stage];
-    for (const n of D.news.splice(0)) this.tell(n); this.meet(dt); this.hunted(playing); this.draw(dt); this.show(dt, playing); if (this.finish > 0 && (this.finish -= dt) <= 0) this.over();
+    sea.sound.plain(playing ? [0.5, 0.45, 0.6, 0.75][D.stage] + D.flow * 0.3 : 0.3, [0.25, 0.6, 1, 1][D.stage] * (1 - D.flow)); for (const n of D.news.splice(0)) this.tell(n); this.meet(dt); this.hunted(playing); this.draw(dt); this.show(dt, playing); if (this.finish > 0 && (this.finish -= dt) <= 0) this.over();
   }
   /** Fills the database by looking: a few seconds close by. */
   private meet(dt: number): void { const { journal, community: C } = this.sea, m = this.game.me, far = 260 + m.L * 2; for (const o of C.all()) { const d = Math.hypot(o.x - m.x, o.z - m.z); if (d > far || o.id === this.id) continue; const t = (this.seen[o.id] = (this.seen[o.id] ?? 0) + dt); if (t > 0.6) journal.learn(o.id, 1); if (t > 9) journal.learn(o.id, 2); if (t > 30 && (o.id === 'edaphosaurus' || o.id === 'varanosaurus')) journal.learn(o.id, 3); } }
