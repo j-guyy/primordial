@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionLocal, positionWorld, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { clamp, fbm, lerp, noise2, smooth } from '../core/noise.ts';
+import { sight } from '../core/thrift.ts';
 import { maskTexture, mudTexture } from './textures.ts';
 import { hollow } from './wet.ts';
 
@@ -34,12 +35,33 @@ export const BURGESS: Floor = { size: WORLD, cells: 480, deep: 0.8, heap: 0.45, 
 
 const TILE = 32, SLIDE = 16;
 
+/** Some triangles of a shape that is far too large to draw whole. The points themselves are shared. */
+function piece(g: THREE.BufferGeometry, index: number[]): THREE.BufferGeometry { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(new Uint32Array(index), 1)); return q; }
+/**
+ * Cuts a square of N by N cells into 8 by 8 patches. In the middle every cell is drawn, and farther out squares of two and of four cells. Where a
+ * patch meets a coarser one, its edge takes the steps of that one, so that there is never a crack. The square slides by a multiple of four cells,
+ * so the points that are drawn far out stay the same ones on the ground.
+ */
+export function quilt(N: number): { index: number[]; cells: [number, number, number, number] }[] {
+  const ROW = N + 1, half = N / 2, B = 8, cut = Array.from({ length: B + 1 }, (_, k) => (k === 0 ? 0 : k === B ? N : half + Math.round(((k - B / 2) * N) / B / 8) * 8)), out: { index: number[]; cells: [number, number, number, number] }[] = [];
+  const step = (a: number, b: number): number => { if (a < 0 || b < 0 || a >= B || b >= B) return 1; const r = Math.max(Math.abs(a - 3.5), Math.abs(b - 3.5)); return r < 1 ? 1 : r < 2 ? 2 : 4; };
+  const lines = (from: number, to: number, s: number): number[] => { const l = [from]; for (let i = half + (Math.floor((from - half) / s) + 1) * s; i < to; i += s) l.push(i); l.push(to); return l; };
+  const snap = (v: number, from: number, to: number, s: number) => (v === to ? v : Math.max(from, half + Math.floor((v - half) / s) * s));
+  for (let b = 0; b < B; b++) for (let a = 0; a < B; a++) {
+    const s = step(a, b), i0 = cut[a], i1 = cut[a + 1], j0 = cut[b], j1 = cut[b + 1], I = lines(i0, i1, s), J = lines(j0, j1, s), west = Math.max(s, step(a - 1, b)), east = Math.max(s, step(a + 1, b)), north = Math.max(s, step(a, b - 1)), south = Math.max(s, step(a, b + 1)), index: number[] = [];
+    const at = (i: number, j: number) => { if (i === i0) j = snap(j, j0, j1, west); else if (i === i1) j = snap(j, j0, j1, east); if (j === j0) i = snap(i, i0, i1, north); else if (j === j1) i = snap(i, i0, i1, south); return j * ROW + i; }, tri = (p: number, q: number, r: number) => { if (p !== q && q !== r && r !== p) index.push(p, q, r); };
+    for (let y = 1; y < J.length; y++) for (let x = 1; x < I.length; x++) { const p = at(I[x - 1], J[y - 1]), q = at(I[x], J[y - 1]), r = at(I[x - 1], J[y]), t = at(I[x], J[y]); tri(p, r, q); tri(q, r, t); }
+    out.push({ index, cells: [i0, j0, i1, j1] });
+  }
+  return out;
+}
+
 export class Terrain {
   readonly mesh = new THREE.Group(); readonly floor: Floor;
   private base: Float32Array; private delta: Float32Array; private cover: Float32Array | null;
   private pos: THREE.BufferAttribute; private nor: THREE.BufferAttribute; private dug: THREE.BufferAttribute; private shells: THREE.BufferAttribute | null = null; private plain: THREE.BufferAttribute;
   private rough: Float32Array; private readonly across: number;
-  private near: THREE.Mesh; private readonly cell: number;
+  private near: THREE.Mesh; private readonly cell: number; private patches: { ball: THREE.Sphere; cells: [number, number, number, number]; mesh: THREE.Mesh }[] = [];
   /** Where the middle of the square is, in cells, and the same in cm for the coarse floor, which leaves that square open. */
   private ox = 0; private oz = 0; private middle = uniform(new THREE.Vector2());
   /** Everything ever dug, in tiles, so that a furrow is still there when the player comes back. */
@@ -55,25 +77,26 @@ export class Terrain {
     this.base = new Float32Array(ROW * ROW); this.delta = new Float32Array(ROW * ROW); this.cover = floor.cover ? new Float32Array(ROW * ROW) : null;
     const n = this.across = Math.round(floor.span / floor.coarse); this.rough = new Float32Array((n + 1) ** 2);
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) this.rough[j * (n + 1) + i] = floor.height((i - n / 2) * floor.coarse, (j - n / 2) * floor.coarse) - 0.05;
-    const g = new THREE.BufferGeometry(), pos = new Float32Array(ROW * ROW * 3), idx = new Uint32Array(N * N * 6);
+    const g = new THREE.BufferGeometry(), pos = new Float32Array(ROW * ROW * 3);
     for (let j = 0; j < ROW; j++) for (let i = 0; i < ROW; i++) { const n = j * ROW + i; pos[n * 3] = i * CELL - size / 2; pos[n * 3 + 2] = j * CELL - size / 2; }
-    let k = 0;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const a = j * ROW + i, b = a + 1, c = a + ROW, d = c + 1;
-      idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d;
-    }
     const live = (a: Float32Array, n: number) => new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage);
     this.pos = live(pos, 3); this.nor = live(new Float32Array(ROW * ROW * 3), 3); this.dug = live(new Float32Array(ROW * ROW), 1); this.plain = live(new Float32Array(ROW * ROW), 1);
     this.fill(0, 0, N, N);
     g.setAttribute('position', this.pos); g.setAttribute('normal', this.nor); g.setAttribute('dug', this.dug); g.setAttribute('plain', this.plain);
     if (this.cover) g.setAttribute('cover', this.shells = live(this.cover, 1));
-    g.setIndex(new THREE.BufferAttribute(idx, 1));
     this.normals(0, 0, N, N);
     // Towards its rim the square eases into the simple floor, so that no step shows where they meet.
     const rim = positionLocal.xz.abs(), ease = smoothstep(size * 0.42, size * 0.492, rim.x.max(rim.y));
     material.positionNode = vec3(positionLocal.x, mix(positionLocal.y, attribute('plain', 'float'), ease), positionLocal.z);
-    this.near = new THREE.Mesh(g, material);
-    this.near.receiveShadow = true; this.near.frustumCulled = false; this.near.onBeforeRender = () => { this.whole = false; };
+    // Cut into patches, so that those behind the lens are left out, and coarser away from the middle, where the player is.
+    g.setDrawRange(0, 0); this.near = new THREE.Mesh(g, material); this.near.frustumCulled = false; const slack = size * 0.05;
+    for (const { index, cells } of quilt(N)) { const q = piece(g, index), m = new THREE.Mesh(q, material), ball = new THREE.Sphere(); m.receiveShadow = true; m.frustumCulled = false; m.onBeforeRender = () => { this.whole = false; }; this.near.add(m); this.patches.push({ ball, cells, mesh: m }); }
+    sight.add({ mesh: this.near, prepare: () => { /* the ground has only one shape */ }, thin: () => { sight.ground = this;
+      const p = this.pos.array as Float32Array, at = this.near.position; for (const { ball, cells: [i0, j0, i1, j1], mesh } of this.patches) {
+        let low = Infinity, high = -Infinity; for (let j = j0; j <= j1; j += 10) for (let i = i0; i <= i1; i += 10) { const y = p[(j * ROW + i) * 3 + 1]; low = Math.min(low, y); high = Math.max(high, y); }
+        ball.center.set(((i0 + i1) / 2) * CELL - size / 2 + at.x, (low + high) / 2, ((j0 + j1) / 2) * CELL - size / 2 + at.z); ball.radius = Math.hypot((i1 - i0) * CELL, (j1 - j0) * CELL, high - low) / 2 + slack; mesh.visible = sight.sees(ball);
+      }
+    } });
     this.mesh.add(this.near, this.beyond(floor.material(texSize)));
   }
 
@@ -117,12 +140,17 @@ export class Terrain {
   }
 
   /** The simple floor of a wide level. It leaves out the square that is drawn in full. */
-  private beyond(material: THREE.MeshStandardNodeMaterial): THREE.Mesh {
+  private beyond(material: THREE.MeshStandardNodeMaterial): THREE.Group {
     const { span, cover } = this.floor, n = this.across, g = new THREE.PlaneGeometry(span, span, n, n).rotateX(-Math.PI / 2), p = g.attributes.position as THREE.BufferAttribute, shells = new Float32Array(p.count);
     for (let i = 0; i < p.count; i++) { p.setY(i, this.rough[i]); shells[i] = cover?.(p.getX(i), p.getZ(i)) ?? 0; }
     g.setAttribute('dug', new THREE.BufferAttribute(new Float32Array(p.count), 1)); if (this.cover) g.setAttribute('cover', new THREE.BufferAttribute(shells, 1)); g.computeVertexNormals();
     const away = positionWorld.xz.sub(this.middle).abs(); material.maskNode = away.x.max(away.y).greaterThan(this.floor.size / 2 - this.cell * 2);
-    const m = new THREE.Mesh(g, material); m.receiveShadow = true; m.frustumCulled = false; return m;
+    const all = new THREE.Group(), p3 = p.array as Float32Array, step = Math.ceil(n / 8), from = g.index!.array;
+    for (let j = 0; j < n; j += step) for (let i = 0; i < n; i += step) {
+      const index: number[] = [], box = new THREE.Box3(), v = new THREE.Vector3(); for (let b = j; b < Math.min(n, j + step); b++) for (let a = i; a < Math.min(n, i + step); a++) for (let k = 0; k < 6; k++) { const q = from[(b * n + a) * 6 + k]; index.push(q); box.expandByPoint(v.fromArray(p3, q * 3)); }
+      const q = piece(g, index); q.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); q.boundingBox = box; const m = new THREE.Mesh(q, material); m.receiveShadow = true; all.add(m);
+    }
+    return all;
   }
 
   private normals(i0: number, j0: number, i1: number, j1: number): void {

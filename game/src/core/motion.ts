@@ -24,24 +24,28 @@ export function swing(speed: number, off: number, most: number, force: number, d
 /** How quickly a body of this length (in the units of its sea) can be swung round: a big one more slowly. */
 export const nimble = (length: number): number => clamp(17 / Math.max(0.5, length / 4) ** 0.25, 7, 15);
 
+/** How quickly each number of `Eased.now` follows (yaw and pitch by the size of the animal), which of them are angles, and what is left of the way after a step. */
+const QUICK = [16, 16, 16, 0, 0, 9, 8, 20, 7, 7], TURNS = QUICK.map((_, i) => i === 3 || i === 4 || i === 8 || i === 9), FADE = new Float64Array(10); let step = 0;
 /** How one animal is drawn, following how its mind holds it. Coming from far away, or after a pause, it is simply put there. */
 export class Eased {
-  /** x, y, z, yaw, pitch, phase, effort, act, bend, roll. */ readonly now = new Float64Array(10); private speed = new Float64Array(10); private was = new Float64Array(10); private pace = new Float64Array(10); private past = new Float64Array(40); private at = -1; private before = -1; private length = 0; private long = 0; private one = new Follow();
+  /** x, y, z, yaw, pitch, phase, effort, act, bend, roll. */ readonly now = new Float64Array(10); private speed = new Float64Array(10); private was = new Float64Array(10); private pace = new Float64Array(10); private past = new Float64Array(40); private at = -1; private before = -1; private length = 0; private long = 0;
   forget(): void { this.at = -1; }
   /** `clock` runs with the sea. A second call at the same moment replaces the first. */
   follow(to: ArrayLike<number>, length: number, clock: number): Float64Array {
-    const { now, speed, was, pace, past, one } = this;
-    if (clock === this.at) { now.set(past.subarray(0, 10)); speed.set(past.subarray(10, 20)); was.set(past.subarray(20, 30)); pace.set(past.subarray(30)); this.length = this.long; } else { past.set(now); past.set(speed, 10); past.set(was, 20); past.set(pace, 30); this.long = this.length; this.before = this.at; this.at = clock; }
+    const { now, speed, was, pace, past } = this;
+    if (clock === this.at) { for (let i = 0; i < 10; i++) { now[i] = past[i]; speed[i] = past[10 + i]; was[i] = past[20 + i]; pace[i] = past[30 + i]; } this.length = this.long; } else { for (let i = 0; i < 10; i++) { past[i] = now[i]; past[10 + i] = speed[i]; past[20 + i] = was[i]; past[30 + i] = pace[i]; } this.long = this.length; this.before = this.at; this.at = clock; }
     const dt = clock - this.before, far = Math.hypot(to[0] - was[0], to[1] - was[1], to[2] - was[2]);
     if (this.before < 0 || !(dt > 0) || dt > 0.25 || far > length * 1.2 + 0.5 || Math.abs(length - this.length) > length * 0.5) { now.set(to); was.set(to); speed.fill(0); pace.fill(0); this.length = length; return now; }
     this.length = length; const n = nimble(length), soon = 1 - Math.exp(-14 * dt);
+    if (dt !== step) { step = dt; for (let i = 0; i < 10; i++) FADE[i] = Math.exp(-QUICK[i] * dt); } // the whole sea shares one step
     for (let i = 0; i < 10; i++) {
-      const turns = i === 3 || i === 4 || i === 8 || i === 9, quick = i < 3 ? 16 : i === 3 ? n : i === 4 ? n * 0.8 : i === 5 ? 9 : i === 6 ? 8 : i === 7 ? 20 : 7;
+      const quick = i === 3 ? n : i === 4 ? n * 0.8 : QUICK[i], fade = i === 3 || i === 4 ? Math.exp(-quick * dt) : FADE[i];
       // Its place and its beat follow without falling behind: it aims for where they are going, not for where they are.
       if (i === 5 && Math.abs(to[5] - was[5]) > 2) { now[5] = to[5]; speed[5] = pace[5]; continue; }
       if (i < 3 || i === 5) pace[i] += ((to[i] - was[i]) / dt - pace[i]) * soon; const drift = pace[i];
-      one.at = now[i] + drift * dt; one.speed = speed[i] - drift; now[i] = one.to(to[i], quick, dt, turns); speed[i] = one.speed + drift;
+      // `Follow.to`, written out, as this runs for every number of every animal.
+      const at = now[i] + drift * dt, v = speed[i] - drift, off = TURNS[i] ? -wrapAngle(to[i] - at) : at - to[i], k = (v + quick * off) * dt; now[i] = at + (off + k) * fade - off; speed[i] = (v - quick * k) * fade + drift;
     }
-    was.set(to); return now;
+    for (let i = 0; i < 10; i++) was[i] = to[i]; return now;
   }
 }

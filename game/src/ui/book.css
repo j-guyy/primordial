@@ -1,0 +1,47 @@
+/* The Fossil Record, the creature database, the cards that interrupt a life, and the screens beside a fossil. */
+
+/* A finger that starts on a button can still scroll the list the button is in. */
+:is(#shelf, #entry, #plate, #cases, #found, #card) button { touch-action: manipulation; }
+:is(#entry, #plate, #cases, #card > div) { overscroll-behavior: contain; scrollbar-color: #4d6563 transparent; scrollbar-width: thin; }
+:is(#entry, #plate):focus-visible { outline: 1px solid #e3b26a80; outline-offset: -2px; }
+
+/* The three steps of knowing an animal. */
+.pips { display: inline-flex; gap: 3px; margin-right: 6px; vertical-align: 1px; } .pips i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--amber); } .pips .on { background: var(--amber); }
+.steps { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 28px; font-size: 15px; color: #c5d3d0; } .steps li { display: flex; gap: 6px; } .steps .pips { flex: none; margin-top: 8px; align-self: start; } .steps li > span > b:first-child { color: var(--amber); }
+.how { margin: 12px 0 14px; } .how summary { cursor: pointer; width: fit-content; min-height: 32px; color: #a8d5da; } .how summary:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.next { display: flex; gap: 6px; margin: 14px 0; padding: 10px 14px; border-left: 3px solid var(--amber); border-radius: 0 4px 4px 0; background: rgb(6 22 22 / .62); } .next p { margin: 0; } .next .pips { flex: none; align-self: start; margin-top: 9px; } .next span:not(.pips) { color: var(--amber); }
+.locked { font-size: 15px; } .go + .quiet { margin-top: 12px; }
+
+/* The Fossil Record. */
+.places { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 10px; margin-bottom: 4px; background: #082226; box-shadow: 0 8px 14px -8px #04100f; scrollbar-width: none; }
+.places button { flex: 1 0 auto; text-align: left; font-size: 15px; line-height: 1.25; padding: 5px 12px 8px; background: linear-gradient(var(--amber), var(--amber)) 0 100% / calc(var(--part) * 100%) 3px no-repeat, rgb(20 52 54 / .8); overflow: hidden; } .places small { display: block; color: var(--quiet); font-size: 13px; }
+.case { scroll-margin-top: 66px; } .stones .stone { opacity: .4; }
+#before, #after { min-width: 48px; }
+
+/* The creature database. */
+.missing { flex: 1 1 16rem; align-self: center; margin: 0; padding: 4px 10px; font-size: 14px; line-height: 1.35; color: #c5d3d0; text-shadow: 0 1px 4px #000; }
+#shelf .pips i { width: 6px; height: 6px; } #shelf .pips { margin-right: 5px; gap: 2px; }
+
+/* Cards. */
+#card:focus { outline: 0; } #card > div { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; } #cardtext ul { list-style: none; margin: 14px 0; padding: 0; } #cardtext li { margin-bottom: 10px; }
+
+/* Beside the fossil the ways on stay in reach, however long the text: only the text scrolls. */
+#found { display: flex; flex-direction: column; padding: 0; overflow: hidden; } #foundtext { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #4d6563 transparent; scrollbar-width: thin; padding: 34px 30px 18px; }
+#foundgo { flex: none; margin: auto 0 0; padding: 12px 30px max(14px, env(safe-area-inset-bottom)); background: #0b0d0e; border-top: 1px solid #ffffff1c; }
+
+@media (max-aspect-ratio: 1/1) {
+  .steps { grid-template-columns: 1fr; } .case { scroll-margin-top: 64px; } figure svg { max-height: 150px; }
+  :is(#entry, #plate) { padding-top: 2px; } :is(#entry, #plate) h2 { margin-top: 6px; }
+  .missing { flex: none; width: 250px; }
+  .case .lives { flex: 1; }
+  #foundtext { padding: 16px 18px; } #foundgo { padding: 10px 18px max(12px, env(safe-area-inset-bottom)); gap: 8px; } #foundgo button { flex: 1 1 auto; padding: 0 10px; font-size: 14px; }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  /* A phone on its side: one row of animals, so that the living one is not covered. */
+  #shelf { flex-wrap: nowrap; overflow: auto hidden; bottom: 10px; padding-bottom: 4px; } #shelf button { flex: none; } .missing { flex: none; width: 250px; }
+  :is(#entry, #plate) { top: 58px; } #record > header { align-items: center; } #still { top: 60px; bottom: 70px; } #exhibit nav { bottom: 12px; }
+  figure svg { max-height: 130px; } .places { position: static; } .case { scroll-margin-top: 0; } #card > div { padding: 18px 24px; }
+  #foundtext { padding: 14px 20px; } #foundgo { padding: 8px 20px; gap: 6px; } #foundgo button { flex: 1 1 auto; padding: 0 8px; font-size: 14px; }
+}
+@media (pointer: coarse) { .how summary { min-height: 44px; line-height: 44px; } #found .more { min-height: 44px; padding: 0 14px; } .cards button { min-height: 44px; } }
+.cards .pips { display: flex; justify-content: center; margin: 2px 0 3px; }

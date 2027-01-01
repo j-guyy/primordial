@@ -46,9 +46,10 @@ export class Sound {
   private note(hz: number, at: number, level: number, rise: number, fall: number, to: AudioNode, type: OscillatorType = 'sine'): void {
     const c = this.ctx!, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = hz; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(level, at + rise); g.gain.exponentialRampToValueAtTime(0.0004, at + rise + fall); o.connect(g).connect(to); o.start(at); o.stop(at + rise + fall + 0.05);
   }
+  /** Told of every cue, heard or not. */ onCue: (kind: string) => void = () => {};
   /** A soft two-note swell when something is learned, a low one when something notices you, and the noises of eating, breaking and splitting rock. */
   cue(kind: 'find' | 'danger' | 'eat' | 'crack' | 'split'): void {
-    const c = this.ctx; if (!c) return; const t = c.currentTime;
+    this.onCue(kind); const c = this.ctx; if (!c) return; const t = c.currentTime;
     if (kind === 'eat' || kind === 'crack') { for (let i = 0; i < 5; i++) setTimeout(() => this.step(kind === 'eat' ? 1 : 2.4, kind === 'eat' ? 1.5 : 0.8), i * (kind === 'eat' ? 90 : 60)); return; }
     if (kind === 'split') { for (const [i, k] of [2.4, 1.6, 3, 0.9, 1.3, 0.6].entries()) setTimeout(() => this.step(k * 2, 2.6 - i * 0.2), i * 38 + Math.random() * 20); this.note(58, t, 0.35, 0.01, 0.5, this.master); return; }
     (kind === 'find' ? [392, 587] : [73, 69]).forEach((hz, i) => this.note(hz, t + i * (kind === 'find' ? 0.13 : 0.45), kind === 'find' ? 0.11 : 0.5, 0.06, 1.45, i ? this.pad : this.master));

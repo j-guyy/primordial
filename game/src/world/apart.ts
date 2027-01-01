@@ -16,7 +16,7 @@ export interface Body {
   /** The part of its speed that goes into another animal is lost. */ velocity?: { x: number; z: number };
   /** Those it may touch, such as a hunter its prey; true for everybody. */ touches?: Place[] | true;
 }
-interface Mover extends Body { r: number; h: number; ax: number; ay: number; az: number; nose: number; tail: number; long: number; mass: number; mx: number; my: number; mz: number; still: boolean; reach: number; veer: number; /** How fast it was being turned until now, and how fast it can be: one that hardly moves does not spin on the spot. */ was: number; most: number; dx: number; dy: number; dz: number; held: boolean; /** How deep it was in somebody at worst. */ worst: number; /** Which way it was pushed. */ hx: number; hz: number; /** How far its ends swung round. */ swung: number; /** How far a firm one has already been moved back in this frame. */ gave: number }
+interface Mover extends Body { /** How far it reaches to look for others, and where that begins on the x axis. */ room: number; from: number; r: number; h: number; ax: number; ay: number; az: number; nose: number; tail: number; long: number; mass: number; mx: number; my: number; mz: number; still: boolean; reach: number; veer: number; /** How fast it was being turned until now, and how fast it can be: one that hardly moves does not spin on the spot. */ was: number; most: number; dx: number; dy: number; dz: number; held: boolean; /** How deep it was in somebody at worst. */ worst: number; /** Which way it was pushed. */ hx: number; hz: number; /** How far its ends swung round. */ swung: number; /** How far a firm one has already been moved back in this frame. */ gave: number }
 interface Pair { a: Mover; b: Mover; R: number; k: number; left: number }
 /** How two bodies meet: how far they are inside each other, and which way `a` has to go. */
 interface Meet { deep: number; x: number; y: number; z: number }
@@ -24,16 +24,18 @@ interface Meet { deep: number; x: number; y: number; z: number }
 /** The feelers and leg tips at the very edge of a body may brush. */ const SNUG = 0.85;
 const STEP = 3, TURN = 2.4, AHEAD = 0.9;
 
-/** The closest points of two lines, as the way from the one on b to the one on a. Heights are stretched by `k`, which makes flat bodies round. */
-function between(a: Mover, b: Mover, ox: number, oy: number, oz: number, k: number): [number, number, number] {
+/** What `between` found last. It is asked thousands of times a second, so it makes nothing new. */
+let vx = 0, vy = 0, vz = 0;
+/** The closest points of two lines, as the way from the one on b to the one on a, in `vx`, `vy` and `vz`. Heights are stretched by `k`, which makes flat bodies round. */
+function between(a: Mover, b: Mover, ox: number, oy: number, oz: number, k: number): void {
   const px = a.x + ox + a.ax * a.tail - b.x - b.ax * b.tail, py = (a.y + oy + a.ay * a.tail - b.y - b.ay * b.tail) * k, pz = a.z + oz + a.az * a.tail - b.z - b.az * b.tail, la = a.nose - a.tail, lb = b.nose - b.tail;
-  const ux = a.ax * la, uy = a.ay * la * k, uz = a.az * la, vx = b.ax * lb, vy = b.ay * lb * k, vz = b.az * lb, A = ux * ux + uy * uy + uz * uz, E = vx * vx + vy * vy + vz * vz, f = vx * px + vy * py + vz * pz, c = ux * px + uy * py + uz * pz, B = ux * vx + uy * vy + uz * vz, det = A * E - B * B;
+  const ux = a.ax * la, uy = a.ay * la * k, uz = a.az * la, wx = b.ax * lb, wy = b.ay * lb * k, wz = b.az * lb, A = ux * ux + uy * uy + uz * uz, E = wx * wx + wy * wy + wz * wz, f = wx * px + wy * py + wz * pz, c = ux * px + uy * py + uz * pz, B = ux * wx + uy * wy + uz * wz, det = A * E - B * B;
   let s = A < 1e-9 ? 0 : E < 1e-9 ? clamp(-c / A) : det > 1e-6 * A * E ? clamp((B * f - c * E) / det) : 0.5, t = E < 1e-9 ? 0 : (B * s + f) / E; if (t < 0 || t > 1) { t = clamp(t); if (A > 1e-9) s = clamp((B * t - c) / A); }
-  return [px + ux * s - vx * t, py + uy * s - vy * t, pz + uz * s - vz * t];
+  vx = px + ux * s - wx * t; vy = py + uy * s - wy * t; vz = pz + uz * s - wz * t;
 }
 
 function meet(p: Pair, ground: (x: number, z: number) => number, ox = 0, oy = 0, oz = 0): Meet | null {
-  const { a, b, R, k } = p, [vx, vy, vz] = between(a, b, ox, oy, oz, k), d = Math.hypot(vx, vy, vz); if (d >= R) return null;
+  const { a, b, R, k } = p; between(a, b, ox, oy, oz, k); const d = Math.sqrt(vx * vx + vy * vy + vz * vz); if (d >= R) return null;
   if (!((a.floor || a.at.y === undefined) && (b.floor || b.at.y === undefined)) && d > R * 0.02) {
     const nx = vx / d, ny = (vy / d) * k, nz = vz / d, g = Math.hypot(nx, ny, nz), up = ny / g;
     // Somebody low down is not pushed into the mud, and nobody that walks is pushed up or down: then it is sideways.
@@ -54,13 +56,13 @@ export class Apart {
       if (!(q.front + q.back > 0) || !Number.isFinite(q.x + q.y + q.z)) continue;
       const cp = Math.cos(q.pitch), r = q.wide * SNUG, long = q.front + q.back, was = this.last.get(q.at), nose = q.front - r, tail = r - q.back; let mx = was ? q.x - was.x : 0, my = was ? q.y - was.y : 0, mz = was ? q.z - was.z : 0;
       const jumped = !was || Math.hypot(mx, my, mz) > long * 1.5 + 4; if (jumped) mx = my = mz = 0;
-      out.push({ ...q, r, h: q.tall * SNUG, ax: Math.sin(q.yaw) * cp, ay: Math.sin(q.pitch), az: Math.cos(q.yaw) * cp, nose: nose > tail ? nose : (q.front - q.back) / 2, tail: nose > tail ? tail : (q.front - q.back) / 2, long, mass: long * q.wide * q.tall, was: was?.veer ?? 0, most: Math.min(TURN, 0.2 + (1.8 * (was?.pace ?? 0)) / long), mx: jumped ? NaN : mx, my, mz, still: !!q.player && !jumped && Math.hypot(mx, mz) < long * 1e-3, reach: Math.max(q.front, q.back, q.wide) + Math.hypot(mx, mz), veer: 0, dx: 0, dy: 0, dz: 0, held: false, worst: 0, hx: 0, hz: 0, gave: 0, swung: jumped ? 0 : Math.abs(wrapAngle(q.yaw - was!.yaw)) * long * 0.5 * Math.abs(cp) });
+      out.push({ at: q.at, x: q.x, y: q.y, z: q.z, yaw: q.yaw, pitch: q.pitch, front: q.front, back: q.back, wide: q.wide, tall: q.tall, floor: q.floor, rooted: q.rooted, flat: q.flat, player: q.player, firm: q.firm, own: q.own, turn: q.turn, velocity: q.velocity, touches: q.touches, from: 0, room: 0, r, h: q.tall * SNUG, ax: Math.sin(q.yaw) * cp, ay: Math.sin(q.pitch), az: Math.cos(q.yaw) * cp, nose: nose > tail ? nose : (q.front - q.back) / 2, tail: nose > tail ? tail : (q.front - q.back) / 2, long, mass: long * q.wide * q.tall, was: was?.veer ?? 0, most: Math.min(TURN, 0.2 + (1.8 * (was?.pace ?? 0)) / long), mx: jumped ? NaN : mx, my, mz, still: !!q.player && !jumped && Math.hypot(mx, mz) < long * 1e-3, reach: Math.max(q.front, q.back, q.wide) + Math.hypot(mx, mz), veer: 0, dx: 0, dy: 0, dz: 0, held: false, worst: 0, hx: 0, hz: 0, gave: 0, swung: jumped ? 0 : Math.abs(wrapAngle(q.yaw - was!.yaw)) * long * 0.5 * Math.abs(cp) });
     } return out;
   }
   /** All pairs closer together than their bodies and `more` lengths. */
   private pairs(list: Mover[], more: number): Pair[] {
-    const out: Pair[] = [], wide = (m: Mover) => m.reach + m.long * more; list.sort((a, b) => a.x - wide(a) - (b.x - wide(b)));
-    for (let i = 0; i < list.length; i++) { const a = list[i], end = a.x + wide(a); for (let j = i + 1; j < list.length; j++) { const b = list[j]; if (b.x - wide(b) > end) break; const R = wide(a) + wide(b); if (Math.abs(a.z - b.z) > R || Math.abs(a.y - b.y) > R || a.at === b.at || may(a, b)) continue; const r = a.r + b.r; out.push({ a, b, R: r, k: r / (a.h + b.h), left: Infinity }); } } return out;
+    const out: Pair[] = [], n = list.length; for (const m of list) { m.room = m.reach + m.long * more; m.from = m.x - m.room; } list.sort((a, b) => a.from - b.from);
+    for (let i = 0; i < n; i++) { const a = list[i], end = a.x + a.room; for (let j = i + 1; j < n; j++) { const b = list[j]; if (b.from > end) break; const R = a.room + b.room; if (Math.abs(a.z - b.z) > R || Math.abs(a.y - b.y) > R || a.at === b.at || may(a, b)) continue; const r = a.r + b.r; out.push({ a, b, R: r, k: r / (a.h + b.h), left: Infinity }); } } return out;
   }
 
   /** Everybody has moved: ease apart those that overlap, and turn those that are about to. */
@@ -117,6 +119,6 @@ export class Apart {
 
   /** Everybody that is inside somebody else, and how deep, as a share of the thinner one's width. For tests and measurements. */
   overlaps(bodies: Iterable<Body>): { a: Body; b: Body; deep: number }[] {
-    const out: { a: Body; b: Body; deep: number }[] = []; for (const p of this.pairs(this.movers(bodies), 0)) { const [x, y, z] = between(p.a, p.b, 0, 0, 0, p.k), deep = (p.R - Math.hypot(x, y, z)) / (2 * Math.min(p.a.r, p.b.r)); if (deep > 0) out.push({ a: p.a, b: p.b, deep }); } return out;
+    const out: { a: Body; b: Body; deep: number }[] = []; for (const p of this.pairs(this.movers(bodies), 0)) { between(p.a, p.b, 0, 0, 0, p.k); const deep = (p.R - Math.hypot(vx, vy, vz)) / (2 * Math.min(p.a.r, p.b.r)); if (deep > 0) out.push({ a: p.a, b: p.b, deep }); } return out;
   }
 }
