@@ -28,7 +28,7 @@ export const ZAPLA_AIR: OpenAir = {
 type N = any; /** How wet rain has left the mud. */ const WET = uniform(0);
 /** The green that spreads by itself after the last day: how far along it is, and for each spot of the flat how far the nearest sown place is. */
 const SPREAD = uniform(0), WIDE = 96, far = new Uint8Array(WIDE * WIDE * 4).fill(255), FAR = new THREE.DataTexture(far, WIDE, WIDE); FAR.magFilter = FAR.minFilter = THREE.LinearFilter; FAR.needsUpdate = true;
-function sown(sites: { x: number; z: number; lost: boolean }[]): void { for (let j = 0; j < WIDE; j++) for (let i = 0; i < WIDE; i++) { const x = ((i + 0.5) / WIDE - 0.5) * 2 * FLAT, z = ((j + 0.5) / WIDE - 0.5) * 2 * FLAT; let d = 255; for (const s of sites) if (!s.lost) d = Math.min(d, Math.hypot(s.x - x, s.z - z)); far[(j * WIDE + i) * 4] = d; } FAR.needsUpdate = true; }
+function sown(sites: { x: number; z: number; lost: boolean }[]): void { for (let j = 0; j < WIDE; j++) for (let i = 0; i < WIDE; i++) { const x = ((i + 0.5) / WIDE - 0.5) * 2 * FLAT, z = ((j + 0.5) / WIDE - 0.5) * 2 * FLAT; let d = sites.length ? 255 : 40; for (const s of sites) if (!s.lost) d = Math.min(d, Math.hypot(s.x - x, s.z - z)); far[(j * WIDE + i) * 4] = d; } FAR.needsUpdate = true; }
 
 /** Red mud with pale bands, as in the rock: cracked and dusty on top, dark and wet in the cracks, with films of microbes where it stays damp and white crusts where sea water has dried. */
 function mud(size: number): THREE.MeshStandardNodeMaterial {
