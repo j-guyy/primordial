@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, cameraViewMatrix, float, mix, normalWorld, positionWorld, smoothstep, vec3, vec4 } from 'three/tsl';
-import { clamp, damp, lerp, smooth } from '../core/noise.ts';
+import { clamp, lerp, smooth } from '../core/noise.ts';
 import { SUNLIT } from '../world/air.ts';
 import { Herd, type Coat } from './flesh.ts';
 import { line } from './greenland-limbed.ts';
@@ -77,7 +77,6 @@ export class Wings {
 
 /** How one glider is held: on a stem, on the ground or in the air. */
 export interface Hang { /** On a stem: the angle round it, how wide it is there, which way the head points (0 up), and how far it has come along it. */ stem?: { a: number; r: number; facing: number; ax: number; az: number; h: number }; x: number; y: number; z: number; yaw: number; pitch: number; bank: number; speed: number; open: number; flare: number; jaw: number; look?: number; nod?: number; down?: number; swim?: boolean; falls?: boolean }
-const Y = new THREE.Vector3(0, 1, 0);
 export class GliderArt {
   readonly beast: Beast; readonly wings: Wings; private herd: Herd; private i: number; private t: number; private was = { x: 0, a: 0 }; private turn = new THREE.Quaternion(); private place = new THREE.Vector3(); private fresh = true; private gone = true; private edge = 0;
   constructor(hide: RiftHide, herd: Herd, i: number, low: boolean) { this.beast = new Beast(hide, i * 0.37); this.herd = herd; this.i = i; this.t = i * 3.1; this.wings = new Wings(low); this.wings.mesh.visible = false; }
@@ -89,10 +88,8 @@ export class GliderArt {
       const up = at.set(ax, 1, az).normalize().clone(), out = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); out.addScaledVector(up, -out.dot(up)).normalize(); const side = new THREE.Vector3().crossVectors(out, up); q.setFromRotationMatrix(M.makeBasis(side, out, up)); at.set(b.x - vx, b.y, b.z - h).applyQuaternion(q).add(new THREE.Vector3(o.x, o.y, o.z)); s.aim.premultiply(q);
     } else { const air = o.open > 0.3 && !o.swim; if (this.fresh) b.put(o.x, o.y, o.z, o.yaw); b.update(dt, { speed: air ? 0.1 : o.speed / L, land: air || o.swim ? 0 : 1, soar: air ? 1 : 0, turn: air ? -o.bank * 0.7 : 0, jaw: o.jaw, nod: air ? clamp(-o.pitch * 0.9, -0.5, 0.9) : o.nod ?? 0, look: o.look ?? 0, down: o.down ?? 0, at: { x: o.x, y: o.y, z: o.z, yaw: o.yaw } }, ground); at.copy(s.place); if (air) { at.set(o.x, o.y, o.z); s.aim.setFromEuler(new THREE.Euler(-o.pitch - o.flare * 0.35, o.yaw, o.bank * 0.72 + (o.falls ? 0.9 * Math.sin(this.t * 13) : 0), 'YXZ')); } }
     b.prints.length = 0; // From air to stem and back it passes over in a moment instead of jumping there.
-    const swap = !!o.stem !== this.edge > 0.5; if (swap && !this.fresh) this.mix = 1; this.edge = o.stem ? 1 : 0; this.mix = Math.max(0, this.mix - dt * 5); if (this.mix > 0) { const k = smooth(0, 1, this.mix); s.aim.slerp(this.turn, k); at.lerp(this.place, k * 0.5); } this.turn.copy(s.aim); this.place.copy(at); s.place.copy(at); void Y;
+    const swap = !!o.stem !== this.edge > 0.5; if (swap && !this.fresh) this.mix = 1; this.edge = o.stem ? 1 : 0; this.mix = Math.max(0, this.mix - dt * 5); if (this.mix > 0) { const k = smooth(0, 1, this.mix); s.aim.slerp(this.turn, k); at.lerp(this.place, k * 0.5); } this.turn.copy(s.aim); this.place.copy(at); s.place.copy(at);
     this.herd.show(this.i, s, 1.35); this.wings.pose(b, o.open, o.flare, o.stem ? 0 : 1, this.t); this.wings.mesh.visible = true; this.fresh = this.gone = false;
   }
   private mix = 0;
 }
-/** Insects of the Late Permian: four equal, netted wings held out to the sides. None from these rocks has a name, so this is a general shape. One unit long; `up` is how far the wings are raised. */
-export { damp };

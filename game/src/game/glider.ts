@@ -29,6 +29,7 @@ export class Glider {
   readonly life: Life; readonly rand = rng(Math.floor(Math.random() * 1e9)); calm = false; clock = 0; news: Say[] = [];
   readonly me = { x: 0, y: 0, z: 0, yaw: 0, /** Path up above 0. */ pitch: 0, bank: 0, speed: 0, /** How far the wings are open. */ open: 0, flare: 0, L: 13, still: 0 };
   state: 'cling' | 'air' | 'fall' | 'ground' | 'swim' = 'cling'; tree: Tree | null = null; h = 0; a = 0; /** Which way its head points on the stem: 0 up, and round to either side. */ facing = 0; private side = 1; private left: Tree | null = null; aloft = 0; private swing = 0; private held = 0; fell = 0; /** Seconds that it can't do anything. */ dazed = 0; stamina = 1; private wet = 0;
+  /** Where the trees are, for whoever steers it: a player's eyes know that. */ readonly lie = { stem, thick, around, TREES, TOP };
   bugs: Bug[] = []; rivals: Rival[] = []; prowler!: Prowler; lurker!: Lurker; crossed = 0; /** From which side of the cove it has started. */ private bank: -1 | 1 = -1; snap = 0; landings = 0; /** How high above the ground it was when it leapt. */ best = 0;
   constructor(life: Life) { this.life = life; this.begin(); }
   get stage(): number { return this.life.stage; } get wing() { return WINGS[this.stage]; }
@@ -76,7 +77,7 @@ export class Glider {
   private climb(dt: number, s: Steer, playing: boolean): void {
     const m = this.me, t = this.tree!, run = s.run && this.stamina > 0.05 && s.ahead !== 0, v = this.wing.climb * (run ? 1.6 : 1) * (s.ahead < 0 ? 0.8 : 1); if (run) this.stamina -= dt * 0.34; const was = this.h; this.h = clamp(this.h + s.ahead * v * dt, m.L * 0.45, t.tall * TOP); m.speed = damp(m.speed, Math.abs(this.h - was) / Math.max(dt, 1e-4), 14, dt);
     // It keeps to the edge of the stem as the player sees it, with the view past it open, and slips round as the player looks about.
-    for (const q of [1, -1]) if (Math.abs(wrapAngle(s.look + q * 1.2 - this.a)) < Math.abs(wrapAngle(s.look + this.side * 1.2 - this.a)) - 0.5) this.side = q; const need = wrapAngle(s.look + this.side * 1.2 - this.a), round = clamp(need * 5, -3.2, 3.2) * (playing ? 1 : 0); this.a = wrapAngle(this.a + round * dt);
+    for (const q of [1, -1]) if (Math.abs(wrapAngle(s.look + q * 2.45 - this.a)) < Math.abs(wrapAngle(s.look + this.side * 2.45 - this.a)) - 0.5) this.side = q; const need = wrapAngle(s.look + this.side * 2.45 - this.a), round = clamp(need * 5, -3.2, 3.2) * (playing ? 1 : 0); this.a = wrapAngle(this.a + round * dt);
     const slip = round * thick(t, this.h), want = Math.abs(slip) > m.L * 0.35 || s.ahead < -0.1 ? Math.atan2(slip * 0.8, s.ahead * v || m.L * 0.9) : 0; this.facing += wrapAngle(want - this.facing) * (1 - Math.exp(-7 * dt)); m.yaw = this.a + Math.PI; m.pitch = 0; this.hold();
     if (this.h >= t.tall * TOP - 1 && s.ahead > 0 && was < this.h) this.news.push('climbed'); if (s.jump && this.dazed <= 0) this.leap(s);
   }

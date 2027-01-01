@@ -12,7 +12,7 @@ export const shore = (x: number): number => 260 * Math.sin(x / 1150 + 0.6) + 120
 export const inland = (x: number, z: number): number => shore(x) - z;
 export function rift(x: number, z: number): number {
   const X = x + 30000, Z = z + 30000, d = inland(x, z), bumps = (fbm(X / 340, Z / 340, 3, 3) - 0.5) * 60 + (fbm(X / 70, Z / 70, 2, 7) - 0.5) * 9;
-  if (d < 0) { const o = -d, far = smooth(15000, 26000, z) * 9000 * (0.55 + 0.9 * fbm(X / 4200, Z / 4200, 3, 31)); return Math.max(-1500, -4 - 0.16 * o - 320 * smooth(500, 2600, o) - 700 * smooth(2400, 7000, o)) * (1 - smooth(15000, 17500, z)) + bumps * 0.25 * smooth(0, 200, o) + far; }
+  if (d < 0) { const o = -d, far = smooth(15000, 26000, z) * 4200 * (0.3 + 1.1 * fbm(X / 4200, Z / 4200, 3, 31)); return Math.max(-1500, -4 - 0.16 * o - 320 * smooth(500, 2600, o) - 700 * smooth(2400, 7000, o)) * (1 - smooth(15000, 17500, z)) + bumps * 0.25 * smooth(0, 200, o) + far; }
   // A low bank, woods that rise gently, and then the wall of the valley.
   const wall = smooth(3600, 15000, d) ** 1.25 * 12500 * (0.62 + 0.75 * fbm(X / 2600, Z / 2600, 3, 41)) + smooth(3800, 9000, d) * (fbm(X / 900, Z / 900, 3, 43) - 0.5) * 1500; return 24 * smooth(0, 90, d) + 170 * smooth(40, 2600, d) + bumps * smooth(20, 380, d) + wall - 3;
 }

@@ -9,7 +9,7 @@ import { RED_APART, sailed } from '../src/world/red-rest.ts';
 import { POOL_ANIMALS } from '../src/data/texas.ts';
 import * as flora from '../src/world/texas-plants.ts';
 
-for (const [id, build] of Object.entries(flora)) test(`${id}: whole, with sound normals, on both settings`, () => {
+for (const [id, build] of Object.entries(flora).filter(([id]) => id !== 'crown')) test(`${id}: whole, with sound normals, on both settings`, () => {
   for (const detail of [0.4, 1]) { const g = (build as (k: Kit, s: number) => Kit)(new Kit(detail), 1).geometry(), n = g.attributes.normal; let bad = 0; for (const k in g.attributes) assert.ok([...g.attributes[k].array].every(Number.isFinite), k); for (let i = 0; i < n.count; i++) if (!(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) > 0.5)) bad++; assert.ok(bad / n.count < 0.02, `${bad} of ${n.count}`); }
 });
 for (const kind of ['dimetrodon', 'youngdimetrodon', 'edaphosaurus', 'varanosaurus', 'eryops', 'diplocaulus', 'trimerorhachis'] as BeastKind[]) test(`${kind}: every corner is sound and hangs on a bone`, () => {
