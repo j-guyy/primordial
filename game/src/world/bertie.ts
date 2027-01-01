@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { If, Fn, attribute, cameraPosition, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, time, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { If, Fn, attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { Eased, Follow } from '../core/motion.ts';
 import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import { bertie, type BertieId, type Kind, type Living } from '../creature/bertie.ts';
@@ -22,11 +22,11 @@ import { Storm } from './storm.ts';
 import type { Floor, Terrain } from './terrain.ts';
 import { Kit } from '../creature/kit.ts';
 import { beds, brushweed, Garden, rooted, shaped } from './garden.ts';
-import { maskTexture, mudTexture, rippleTexture } from './textures.ts';
+import { maskTexture, mudTexture } from './textures.ts';
 import { Litter } from './litter.ts';
 import { Mounds } from './mounds.ts';
-import { crackTexture, sheet, clear, tide } from './flats.ts';
-import { air, waterColor, type Climate } from './water.ts';
+import { ceiling, crackTexture, sheet, clear, tide } from './flats.ts';
+import { air, type Climate } from './water.ts';
 import { mode } from '../game/mode.ts';
 
 /** Shallow water over pale lime mud. The colour, and how far one could see, are our guess. */
@@ -52,12 +52,6 @@ function limeMud(size: number): THREE.MeshStandardNodeMaterial {
   const bump = a.xy.sub(0.5).mul(0.7).add(b.xy.sub(0.5).yx.mul(0.75)).add(c.xy.sub(0.5).mul(0.6)).add(fine.xy.sub(0.5).mul(salt.mul(1.7).add(0.2).add(dry.mul(0.35)))).add((small.gb as any).sub(0.5).mul(1.1).mul(hair)).add((plates.gb as any).sub(0.5).mul(-1.5).mul(curl)).add((plates.gb as any).sub(0.5).mul(2.2).mul(gap)); m.normalNode = cameraViewMatrix.mul(vec4(normalWorldGeometry.add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
 }
 export const LAGOON_FLOOR: Floor = { size: 300, cells: 500, deep: 1, heap: 0.5, height: bed, material: limeMud, span: 4200, coarse: 21 };
-
-/** The surface of the water, seen from below: a bright window overhead, and a mirror of the floor all round it. */
-function surface(size: number): THREE.Mesh {
-  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), net = rippleTexture(size), p = positionWorld.xz, way = positionWorld.sub(cameraPosition).normalize(), wave = (texture(net, p.div(96).add(vec2(time.mul(0.03), time.mul(0.021)))) as any).a.min((texture(net, p.yx.div(71).add(vec2(time.mul(-0.026), time.mul(0.031)))) as any).a), up = way.y.abs().add(wave.sub(0.25).mul(0.42)), open = smoothstep(0.34, 0.72, up);
-  m.colorNode = vec4(mix((waterColor(float(0)) as any).mul(wave.mul(0.55).add(0.86)), (waterColor(float(0.95)) as any).mul(wave.mul(2.6).add(0.95)), open) as any, 1); const s = new THREE.Mesh(new THREE.PlaneGeometry(3600, 3600).rotateX(Math.PI / 2), m); s.frustumCulled = false; return s;
-}
 
 /** A jointed animal behind the plain face that `Dwellers` draws its animals through. */
 let step = 1 / 60, sea = 0;
@@ -239,7 +233,7 @@ export function buildBertie(terrain: Terrain, density: number, size: number): { 
   // Brushes of green seaweed, holding on round the foot of the mounds and in beds on the open shelf, but not in the hollows, which turn to brine.
   const garden = new Garden(terrain), hold = lagoon.mounds.filter((m) => basin(m.x, m.z) < 0.5), weeds = beds(4201, { clumps: low ? 330 : 520, each: [2, 8], apart: 8, size: [4, 11], mostly: 1.4, tilt: 0.3, at: (r, i) => { const a = r() * 6.283; if (i % 5 < 3) { const m = hold[Math.floor(r() * hold.length)], d = m.r + 3 + r() * 4; return [m.x + Math.sin(a) * d, m.z + Math.cos(a) * d]; } const d = Math.sqrt(r()) * LAGOON * 0.95, x = Math.sin(a) * d, z = Math.cos(a) * d; return inland(x, z) > -190 || basin(x, z) > 0.3 ? null : [x, z]; }, ok: (x, z) => lagoon.mounds.every((m) => Math.hypot(m.x - x, m.z - z) > m.r * 0.98) && POOLS.every((p) => Math.hypot(p.x - x, p.z - z) > p.r * 1.15) });
   garden.add([1, 2, 3].map((s) => shaped(brushweed(new Kit(low ? 0.5 : 1), s))), rooted([0.42, 0.4, 0.3], 1, 12), low ? 108 : 220, weeds, { id: 'medusaegraptus', shadow: !low }); group.add(garden.group);
-  const litter = new Litter((x, z) => terrain.height(x, z), lagoon.mounds, low); group.add(litter.root); const lid = surface(size), top_ = sheet(size); group.add(lid, top_); const company = new LagoonCompany(terrain, solids, lagoon, low), S = company.storm; let sunk = 0;
+  const litter = new Litter((x, z) => terrain.height(x, z), lagoon.mounds, low); group.add(litter.root); const lid = ceiling(size), top_ = sheet(size); group.add(lid, top_); const company = new LagoonCompany(terrain, solids, lagoon, low), S = company.storm; let sunk = 0;
   return { group, obstacles, solids, company, garden,
     update(eye, me) { company.scale = me.scale; litter.update(me.position, me.scale); heaps.update(eye); garden.update(eye, me, clamp(170 + 80 * me.scale, 190, 420)); const top = company.level; lid.position.set(me.position.x, top, me.position.z); top_.position.copy(lid.position); tide.value = top; clear.value = Math.max(1, eye.distanceTo(me.position)); if (company.open) { const up = eye.y > top; if (Math.abs(eye.y - top) < 0.12) eye.y = top + (up ? 0.12 : -0.12); air.value = up ? 1 : 0; } else air.value = 0; lid.visible = air.value < 0.5; top_.visible = !lid.visible; if (!company.open) { const floor = bed(eye.x, eye.z); eye.y = Math.min(eye.y, Math.max(top - 4 - me.scale * 2, floor + (top - floor) * 0.72)); } if (Math.hypot(me.position.x, me.position.z) > 260 && me.position.z > 200) stems.forEach((s, i) => { if (Math.hypot(s.x - eye.x, s.z - eye.z) < 420) { s.update(1 / 60); green.troupe.show(i, s.pose); } }); sunk = basin(me.position.x, me.position.z); },
     weather() { const D = company.day, m = clamp(S.murk * 1.5), night = D.night; return { murk: m * 0.88, dark: clamp(S.dark * 0.55 + night * 0.6 + sunk * 0.2 * (1 - night) + D.glow * 0.14), roar: S.roar * 0.55, x: S.x * S.push * 7, z: S.z * S.push * 7, warm: D.glow * 0.72 * (1 - night), fall: m * 1.5, overcast: Math.max(night * 0.3, D.glow * (company.open ? 0.1 : 0.45), sunk * 0.35), moon: night }; } };

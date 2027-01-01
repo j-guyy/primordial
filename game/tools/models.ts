@@ -18,6 +18,7 @@ const load: Record<string, () => Promise<{ models(t: number): Record<string, () 
   iowa: async () => { const m = await import('../src/periods/iowa-models.ts'), n = (k: string) => Number(q.get(k) ?? 0), moving = ['speed', 'swim', 'reach', 'grip', 'feed', 'turn', 'soft', 'dead'].some((k) => q.has(k)); return { models: (t) => m.iowaModels(t, moving ? { speed: n('speed'), swim: n('swim'), reach: n('reach'), grip: n('grip'), feed: n('feed'), turn: n('turn'), soft: n('soft'), dead: q.has('dead') } : undefined) }; },
   // `open` (0 to 1) holds the jaws at one place.
   gogo: async () => { const m = await import('../src/periods/gogo-models.ts'); return { models: (t) => m.gogoModels(t, q.has('open') ? Number(q.get('open')) : undefined) }; },
+  beargulch: async () => { const m = await import('../src/periods/bear-gulch-models.ts'); return { models: (t) => m.gulchModels(t, q.has('open') ? Number(q.get('open')) : undefined) }; },
   herefordshire: async () => ({ models: (await import('../src/periods/herefordshire-models.ts')).herefordshireModels }),
 };
 const SIDES: [number, number, number][] = [[0.75, 0.35, 1], [Math.PI / 2, 0.06, 1], [0.12, 0.16, 0.8], [0.02, 1.45, 1], [2.5, 0.4, 1]];

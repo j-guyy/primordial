@@ -84,7 +84,7 @@ const breathe = () => new Promise((r) => setTimeout(r, 0));
 const progress = async (text: string, part: number) => { $('status').textContent = text; $('bar').style.width = `${part * 100}%`; await breathe(); await breathe(); };
 
 /** The level to open: the one asked for in the address, else the one played last. */
-const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? (saved === 'gogo' ? undefined : saved); return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
+const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? (saved === 'gogo' || saved === 'beargulch' ? undefined : saved); return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
 
 async function main(): Promise<void> {
   chooseMode(); tendCards();
