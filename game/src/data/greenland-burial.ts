@@ -75,7 +75,7 @@ export const GREENLAND_TRUTH: Record<River, Truth[]> = {
     fossil('<i>Eusthenodon</i> really lived here, and its first skull lies in the same level as many of your kind.', FISH, 'eusthenodon'),
     guess('That it hunted you, threw itself onto the bank, and could be stranded there.', 'eusthenodon'),
     likely('That the river was fresh water. A study of the chemistry of these bones argues for some sea water, and that is still open.', SALT),
-    guess('Which plants grew here. None is known with certainty from this rock, so the trees, bushes and jointed reeds are ones found elsewhere from about this time. So are the big mussels on the river bed.'),
+    guess('Which plants grew here. None is known with certainty from this rock, so the trees, bushes and jointed reeds are ones found elsewhere from about this time. So are the big mussels on the river bed. The green, rusty and dark pools are our idea too.'),
     guess('Your colours, your speed, and your end.'),
   ],
   acanthostega: [
@@ -89,7 +89,7 @@ export const GREENLAND_TRUTH: Record<River, Truth[]> = {
     guess('That you held on to stems, and that the whole school came up to breathe together.'),
     fossil('<i>Holoptychius</i> is one of the common fish of these rocks.', FOUND, 'holoptychius'),
     guess('That one was shut in with you, and that it hunted young limbed animals.', 'holoptychius'),
-    guess('Which plants grew here. None is known with certainty from this rock, so the trees, bushes and jointed reeds are ones found elsewhere from about this time. So are the big mussels on the river bed.'),
+    guess('Which plants grew here. None is known with certainty from this rock, so the trees, bushes and jointed reeds are ones found elsewhere from about this time. So are the big mussels on the river bed. The green, rusty and dark pools are our idea too.'),
     guess('Your colours, your speed, and how small you were at first.'),
   ],
   eusthenodon: [
@@ -102,7 +102,7 @@ export const GREENLAND_TRUTH: Record<River, Truth[]> = {
     guess('That you threw yourself onto the bank after <i>Ichthyostega</i>. Some killer whales hunt seals like that today.', 'ichthyostega'),
     fossil('<i>Ichthyostega</i> did live here. Almost 50 good fossils of it come from the level of your skull.', FOUND, 'ichthyostega'),
     likely('The winding river with its wide plain that floods and dries out.', FISH),
-    guess('Which plants grew here. None is known with certainty from this rock, so the trees, bushes and jointed reeds are ones found elsewhere from about this time. So are the big mussels on the river bed.'),
+    guess('Which plants grew here. None is known with certainty from this rock, so the trees, bushes and jointed reeds are ones found elsewhere from about this time. So are the big mussels on the river bed. The green, rusty and dark pools are our idea too.'),
     guess('Your colours, your speed, and how small you were at first.'),
   ],
 };
