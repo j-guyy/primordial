@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
+import { bed as sparing } from '../core/thrift.ts';
 import { gogoFlock } from '../creature/gogo.ts';
 import { Kit, type Flock, type P3 } from '../creature/kit.ts';
 import { cover, nearest, Prowler, type Bay, type Event, type Target } from '../game/bay.ts';
@@ -32,7 +33,7 @@ export const DUSK: Climate = {
 function rock(size: number): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial(), grain = mudTexture(size), mask = maskTexture(size), w = positionWorld as any, up = (normalWorldGeometry as any).y, q = w.xz.sub(w.y.mul((vec3 as any)(0.3, 0.85, 0).xy)) as any, a = texture(grain, q.div(9.1)) as any, b = texture(grain, q.yx.div(39).add(0.37)) as any, big = texture(mask, q.div(410)) as any, mid = texture(mask, q.yx.div(61).add(0.31)) as any, small = texture(mask, q.div(17).add(0.6)) as any;
   const dug = smoothstep(0.06, 0.6, attribute('dug', 'float')), steep = smoothstep(0.93, 0.72, up.add(a.a.sub(0.5).mul(0.12))) as any, tone = a.a.mul(0.45).add(b.a.mul(0.35)).add(big.g.mul(0.28)) as any, silt = mix(vec3(0.2, 0.185, 0.14), vec3(0.6, 0.56, 0.44), smoothstep(0.28, 0.92, tone)) as any;
-  const layers = w.y.mul(1.15).add(b.a.mul(5)).sin().mul(0.5).add(0.5) as any, lime = mix(vec3(0.17, 0.15, 0.125), vec3(0.62, 0.56, 0.45), a.a.mul(0.55).add(b.a.mul(0.3)).add(layers.mul(0.16))) as any, pick = mid.g.add(big.r.mul(0.35)) as any, crust = mix(mix(vec3(0.44, 0.2, 0.18), vec3(0.52, 0.34, 0.12), smoothstep(0.52, 0.66, pick)), vec3(0.24, 0.28, 0.12), smoothstep(0.72, 0.86, pick)) as any, grown = smoothstep(0.42, 0.6, small.g.mul(0.6).add(mid.r.mul(0.55))) as any;
+  const layers = w.y.mul(1.15).add(b.a.mul(5)).sin().mul(0.5).add(0.5) as any, lime = mix(vec3(0.17, 0.15, 0.125), vec3(0.62, 0.56, 0.45), a.a.mul(0.55).add(b.a.mul(0.3)).add(layers.mul(0.16))) as any, pick = mid.g.add(big.r.mul(0.35)) as any, crust = mix(mix(vec3(0.52, 0.17, 0.17), vec3(0.58, 0.36, 0.1), smoothstep(0.52, 0.66, pick)), vec3(0.17, 0.27, 0.16), smoothstep(0.72, 0.86, pick)) as any, grown = smoothstep(0.42, 0.6, small.g.mul(0.6).add(mid.r.mul(0.55))) as any;
   const wall = mix(lime, crust.mul(a.a.mul(0.9).add(0.45)), grown.mul(0.72)) as any, flat = mix(silt, crust.mul(a.a.mul(0.8).add(0.4)), grown.mul(smoothstep(0.985, 0.9, up)).mul(0.6)) as any;
   m.colorNode = vec4(mix(mix(flat, wall, steep), vec3(0.12, 0.11, 0.09), dug.mul(0.8)), 1); m.roughnessNode = mix(float(0.94), float(0.78), steep.mul(grown)); m.metalness = 0;
   const bump = a.xy.sub(0.5).mul(1.15).add(b.xy.sub(0.5).yx.mul(0.95)) as any; m.normalNode = (cameraViewMatrix as any).mul(vec4((normalWorldGeometry as any).add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
@@ -183,10 +184,10 @@ interface Batch { near: THREE.InstancedMesh; far: THREE.InstancedMesh; list: (Bu
 class Builders {
   readonly group = new THREE.Group(); private batches: Batch[] = []; private last = new THREE.Vector3(1e9, 0, 0); private low: boolean;
   constructor(colonies: Builder[], size: number, low: boolean) {
-    this.low = low; const skin = reefSkin(size, true), up = new THREE.Vector3(0, 1, 0);
+    this.low = low; const skin = reefSkin(size, true), plainer = low ? reefSkin(size, true, 5, true) : skin, up = new THREE.Vector3(0, 1, 0);
     for (const form of new Set(colonies.map((c) => c.form))) for (const seed of low ? [3] : [3, 8]) {
       const list = colonies.filter((c) => c.form === form).filter((_, n) => low || n % 2 === (seed === 3 ? 0 : 1)).map((c) => { const e = c.r * 0.8, dx = (bed(c.x + e, c.z) - bed(c.x - e, c.z)) / (2 * e), dz = (bed(c.x, c.z + e) - bed(c.x, c.z - e)) / (2 * e), lean = c.thicket >= 0 ? 0.3 : 0.62, n = new THREE.Vector3(-dx * lean, 1, -dz * lean).normalize(); return { ...c, y: bed(c.x, c.z) - Math.hypot(dx, dz) * (1 - lean) * c.r * 0.55 - 0.3, tip: new THREE.Quaternion().setFromUnitVectors(up, n).multiply(new THREE.Quaternion().setFromAxisAngle(up, c.yaw)) }; });
-      const make = (fine: number, most: number) => { const g = REEF[form](seed, fine); g.setAttribute('hue', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); const m = new THREE.InstancedMesh(g, skin, most); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = !!fine || !low; m.count = 0; this.group.add(m); return m; }, many = form === 'thicket';
+      const make = (fine: number, most: number) => { const g = REEF[form](seed, fine); g.setAttribute('hue', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); const m = new THREE.InstancedMesh(g, fine ? skin : plainer, most); m.frustumCulled = false; m.receiveShadow = !!fine || !low; m.castShadow = !!fine || !low; m.count = 0; this.group.add(m); sparing(m, ['hue']); return m; }, many = form === 'thicket';
       this.batches.push({ near: make(1, low ? (many ? 13 : 4) : many ? 22 : 9), far: make(0, low ? (many ? 200 : 110) : many ? 260 : 150), list });
     }
   }
@@ -209,8 +210,8 @@ class Builders {
 function hole(seed: number): THREE.BufferGeometry {
   const k = new Kit(0.8), r = rng(seed), p = Array.from({ length: 5 }, () => r() * 6), lump = (a: number) => 1 + 0.13 * Math.sin(a * 2 + p[0]) + 0.09 * Math.sin(a * 3 + p[1]) + 0.06 * Math.sin(a * 5 + p[2]) + 0.03 * Math.sin(a * 11 + p[3]);
   // From the dark inside, over the lip, and back along a hump of rock that sinks into the wall.
-  const line: [number, number][] = [[9.5, -6], [10.5, 0], [13, 4], [17, 4.5], [21.5, 1], [27, -8], [33, -22], [38, -44]], at = (t: number, i: 0 | 1) => { const q = clamp(t) * (line.length - 1), n = Math.min(line.length - 2, Math.floor(q)), e = q - n; return lerp(line[n][i], line[n + 1][i], e * e * (3 - 2 * e) * 0.4 + e * 0.6); };
-  k.surface(30, 60, (u, v) => { const a = v * 6.2832, l = lump(a), rough = smooth(0.1, 0.5, u), knob = 1 + rough * (0.07 * Math.sin(a * 7 + u * 9 + p[4]) + 0.06 * Math.sin(a * 11 - u * 14 + p[1]) + 0.04 * Math.sin(a * 17 + u * 23)), R = at(u, 0) * l * knob; return [Math.sin(a) * R * 1.12, Math.cos(a) * R * 0.88, at(u, 1) + rough * 1.6 * Math.sin(a * 5 + u * 12 + p[3])]; }, { color: (u, v) => { const n = 0.8 + 0.2 * Math.sin(v * 75 + u * 22) * Math.sin(u * 31 + v * 13), d = smooth(0.24, 0.05, u), c = 0.5 + 0.5 * Math.sin(v * 19 + u * 8 + p[0]); return [lerp(lerp(0.52, 0.46, c) * n, 0.02, d), lerp(lerp(0.43, 0.27, c) * n, 0.017, d), lerp(lerp(0.32, 0.22, c) * n, 0.02, d)] as P3; }, thin: 0.15 });
+  const line: [number, number][] = [[9, -7], [10.5, 0], [13, 4.5], [17, 5], [21.5, 1], [27, -8], [33, -22], [38, -44]], at = (t: number, i: 0 | 1) => { const q = clamp(t) * (line.length - 1), n = Math.min(line.length - 2, Math.floor(q)), e = q - n; return lerp(line[n][i], line[n + 1][i], e * e * (3 - 2 * e) * 0.4 + e * 0.6); };
+  k.surface(30, 60, (u, v) => { const a = v * 6.2832, l = lump(a), rough = smooth(0.1, 0.5, u), knob = 1 + rough * (0.07 * Math.sin(a * 7 + u * 9 + p[4]) + 0.06 * Math.sin(a * 11 - u * 14 + p[1]) + 0.04 * Math.sin(a * 17 + u * 23)), R = at(u, 0) * l * knob; return [Math.sin(a) * R * 1.12, Math.cos(a) * R * 0.88, at(u, 1) + rough * 1.6 * Math.sin(a * 5 + u * 12 + p[3])]; }, { color: (u, v) => { const n = 0.8 + 0.2 * Math.sin(v * 75 + u * 22) * Math.sin(u * 31 + v * 13), d = smooth(0.27, 0.03, u), c = smooth(-0.1, 0.35, Math.sin(v * 19 + u * 8 + p[0]) * Math.sin(u * 23 - v * 12.6 + p[1])), g = smooth(0.1, 0.5, Math.sin(v * 12.6 - u * 17 + p[2]) * Math.sin(u * 12 + v * 25 + p[3])); /* crusts of plum and gold on the bare rock */ return [lerp(lerp(lerp(0.54, 0.5, c), 0.66, g) * n, 0.02, d), lerp(lerp(lerp(0.45, 0.2, c), 0.42, g) * n, 0.017, d), lerp(lerp(lerp(0.34, 0.27, c), 0.13, g) * n, 0.02, d)] as P3; }, thin: 0.15 });
   k.surface(5, 32, (u, v) => { const a = v * 6.2832, R = 10.2 * lump(a) * (1 - u); return [Math.sin(a) * R * 1.12, Math.cos(a) * R * 0.88, -4 - u * 1.5]; }, { color: () => [0.012, 0.01, 0.014] as P3 }); return plain(k);
 }
 
