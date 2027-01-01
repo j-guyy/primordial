@@ -208,6 +208,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Leap at harvestmen from the next stem', eat: 'Harvestmen hang on the stems, on long thin legs. Climb the stem beside one, up to its height, look at it, and press {swim} when the ring turns gold.', again: 'It feels you on its own stem, so take the one that the arrow shows. Climb slowly, and do not leap before the ring is gold.', danger: 'A huge hunter that listens at the foot of your plant. Hold still until it goes.' },
     ],
   },
+  falcatus: {
+    hide: 'Slip under drifting weed or in between the sponges, and hold still. If a hunter rushes at you, dash aside with {dash}.', bars: { Breath: 'The breath you hold in the milky water. Swim up, out of the top of it, and it comes back. It is not your food.' }, grown: LAST,
+    sizes: [
+      { goal: 'Snap shrimps from under drifting weed', eat: 'Shrimps cling to the underside of the drifting weed. Swim up close beneath one and press {act}. Go gently, or the weed shakes and they all let go.', again: 'Follow the arrow to a raft of weed, rise to its underside with {swim}, and press {act} when a shrimp is right before your mouth. If it shakes, wait a moment.', danger: '<i>Stethacanthus</i> in open water, and <i>Thrinacodus</i> near the bottom.' },
+      { goal: 'Ram the weed and chase what falls out', eat: 'Hold {dash} and rush through a raft of weed: the shrimps come loose. Chase them and press {act}.', again: 'Follow the arrow to the weed and hit it at full speed with {dash}. Then turn round and snap at the loose shrimps with {act}.', danger: '<i>Stethacanthus</i> in open water, and <i>Thrinacodus</i> near the bottom.' },
+      { goal: 'Wait in the shade for small fish', eat: 'Keep still in the shade under weed until a shoal comes to rest there. Then dash at it with {dash}, and press {act} when one is before your mouth.', again: 'In the open they see you coming. Follow the arrow to the shade, let go of {go}, and wait until fish are close.', danger: '<i>Stethacanthus</i> in open water, and <i>Thrinacodus</i> near the bottom.' },
+    ],
+  },
   eurypterus: {
     hide: 'Press {dig} beside a big empty skin, a crack in a mound or a big one of your kind. In the open, step aside when a hunter shoots forward.', bars: { Strength: 'It falls in the salty shallows and comes back in deep water. It is not your food.', Cover: 'How many others are between you and the open water. Push into the middle of the crowd to fill it.' }, grown: LAST,
     sizes: [
