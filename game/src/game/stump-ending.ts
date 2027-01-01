@@ -15,7 +15,7 @@ import type { Chapter, Sea } from './chapter.ts';
 import { SANDSTONE } from './joggins-rock.ts';
 
 type Act = 'none' | 'rest' | 'years' | 'reveal';
-/** The end of a life at Joggins. Hylonomus lies down in a hollow tree, floods bury the tree standing up, and a block of stone from its foot holds the loose bones. Dendrerpeton is covered by sand on the bank, and is found whole in a boulder on the beach. */
+/** The end of a life at Joggins. Hylonomus lies down in a hollow tree, floods bury the tree standing up, and a block of stone from its foot holds the loose bones. Dendrerpeton is covered by sand on the bank, and is found whole in a boulder on the beach. Arthropleura walks out of the picture, and only its trail is found. */
 export class StumpEnding implements Finale {
   act: Act = 'none'; time = 0; ready = false; private strata: StumpYears | null = null; private of = ''; private slab: FossilScene | null = null; private album = false; private chapter: Chapter<any> | null = null; private said = ''; private last: Remains | null = null; private left = 0; private tale: Burial = BURIALS.hylonomus;
   knows: (id: string) => boolean = () => false; onCard: (id: string) => void = () => {}; aside = false; onOver: () => void = () => {}; onBack: () => void = () => {}; onFound: (r: Remains) => void = () => {};
@@ -37,7 +37,7 @@ export class StumpEnding implements Finale {
   }
   private write(r: Remains): void {
     this.last = r; const T = this.tale; $('real').hidden = false; $('real').textContent = 'What was real?'; const l = this.chapter?.life, n = (c: number, one: string, many: string) => `${c} ${c === 1 ? one : many}`, story = l ? `<p>You had ${n(l.eaten, 'meal', 'meals')}, ${l.deaths ? `died ${n(l.deaths, 'time', 'times')} on the way here` : 'never died on the way here'}, ${T.done}.</p>` : '';
-    $('foundtext').innerHTML = `<h2 tabindex="-1">${T.title}</h2><p class="when"><i>${T.remains.name}</i>, ${r.length} cm long. ${this.slab!.ruled}.</p>${story}<ul>${[T.remains.note, ...T.notes].map(note).join('')}</ul><p>${PLACE} <a href="${PLACE_SOURCE[1]}" target="_blank" rel="noopener">${PLACE_SOURCE[0]}</a></p><p class="fine">Most animals left no fossil at all. This block is made from the game’s own models, after the description of the real one. It is not a picture of it.</p>`;
+    $('foundtext').innerHTML = `<h2 tabindex="-1">${T.title}</h2><p class="when"><i>${T.remains.name}</i>, ${T.remains.size ?? `${r.length} cm long`}. ${this.slab!.ruled}.</p>${story}<ul>${[T.remains.note, ...T.notes].map(note).join('')}</ul><p>${PLACE} <a href="${PLACE_SOURCE[1]}" target="_blank" rel="noopener">${PLACE_SOURCE[0]}</a></p><p class="fine">Most animals left no fossil at all. This block is made from the game’s own models, after the description of the real one. It is not a picture of it.</p>`;
     $('again2').hidden = this.album; $('stay').textContent = this.album ? 'Close' : 'Back to the forest';
   }
   private turn(real: boolean): void { this.slab!.turn(real); if (!real) this.write(this.last!); else tellTruth(this.tale.fades, this.tale.truth, (id) => !this.album && this.knows(id)); $('found').scrollTop = 0; $('foundtext').querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }); }
