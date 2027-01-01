@@ -21,6 +21,12 @@ export function inGrasp(b: Body, x: number, y: number, z: number, ease = 1): boo
   return along > L * 0.32 && along < L * (0.72 + 0.13 * ease) + 1.2 && side < L * 0.1 * ease + 0.6 && Math.abs(dy + L * 0.05) < L * 0.14 * ease + 1.4;
 }
 
+/** A missed strike still sweeps water past the prey. Keep this outside the catch calculation. */
+export function closeMiss(b: Body, target: Target, grab: boolean, other: boolean, caught: boolean): boolean {
+  return grab && !other && !caught && target.wanted && !target.hidden && !target.sheltered
+    && inGrasp(b, target.x, target.y, target.z, 2);
+}
+
 export function sightRange(t: Target): number { return !t.wanted || t.hidden ? 0 : t.sheltered ? 0 : (t.speed > 6 ? 55 : t.speed > 0.8 ? 40 : 22) * (t.quick ? 1 : mode.sight); }
 
 export class Raptor {

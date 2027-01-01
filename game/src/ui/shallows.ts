@@ -1,3 +1,4 @@
+import { flood } from './sea-changes.ts';
 import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, exp, faceDirection, float, mix, mx_noise_float, mx_worley_noise_float, normalMap, normalWorldGeometry, output, positionWorld, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { PRESETS, View, type Quality } from '../core/view.ts';
@@ -138,6 +139,7 @@ export class Shallows {
     for (let i = 0; i < 2; i++) put(this.crop(horn(40 + i), painted(), this.spread(26, [0.4, 0.9], 12))); await pause();
     for (let i = 0; i < 3; i++) { const spots = this.spread(26, [0.42, 0.8], 21, 110); spots.unshift({ x: [-8.5, 8.2, -2.6][i], z: [6, 2, -9][i], size: [0.62, 0.7, 0.8][i], turn: i * 2, at: 0, fall: 0.3 + i * 0.2 }); put(this.crop(lily(20 + i, fine, i === 1), painted(), spots, 24)); await pause(); }
     await this.surface(n);
+    this.sets.return!.push(this.sheet!);
   }
   /** The top of the sea, seen from below and from above. */
   private async surface(n: number): Promise<void> {
@@ -153,7 +155,7 @@ export class Shallows {
     const skin = coralSkin(high ? 512 : 256, false), put = (form: 'bush' | 'fence' | 'dome', seed: number, count: number, size: [number, number]) => { const spots = this.spread(count, size, 17, 100); const c = this.crop(coral(form, seed, high ? 1 : 0), skin, spots); this.corals.push(c); this.own('return', c.mesh); return c; };
     const [b] = [put('bush', 3, 26, [2.6, 5.6]), put('bush', 8, 22, [2.2, 4.6]), put('fence', 5, 24, [2.4, 5.2]), put('dome', 7, 30, [1.6, 4.6])]; b.spots[0] = { x: -9, z: 6, size: 5, turn: 1, at: 0.1, fall: 0 }; this.corals[2].spots[0] = { x: 9.5, z: 3, size: 5, turn: 0.4, at: 0.25, fall: 0 }; this.corals[3].spots[0] = { x: -3.4, z: 13, size: 2.2, turn: 0, at: 0.4, fall: 0 }; await pause();
     for (const [id, count] of [['spinyfish', high ? 16 : 10], ['guiyu', 3], ['entelognathus', 1], ['dunyu', 2]] as const) { this.fish[id] = qujingFlock(id, count, high ? 1 : 0.7); this.own('return', this.fish[id].mesh); await pause(); }
-    this.sets.jaws = this.sets.return!.filter((o) => o !== this.last);
+    this.sets.jaws = this.sets.return!.filter((o) => o !== this.last && o !== this.sheet);
   }
 
   /** The first green on land: stands of bare forking stems on wet mud, at the edge of the water. */
@@ -206,7 +208,13 @@ export class Shallows {
       this.thick.value = 0; at.set(lerp(-7, 6, k), lerp(7, 9, k), lerp(28, 25, k)); to.set(lerp(1, -0.6, k), lerp(5, 6.4, k), 0); focus = 25; this.stand(400, 99); this.grow(99); this.swim(t + 15.5);
     } else {
       const over = smooth(9, 15.5, t); this.front.value = 70; this.thick.value = 0.04 * (1 - over); this.top.value = lerp(30, 3, over); dark = 0.3 * (1 - over); cloudy = 1 - over;
-      at.set(lerp(8, -5, k), lerp(6.4, 9.6, k), lerp(29, 25, k)); to.set(lerp(-2, 0.8, k), lerp(2.5, 6.4, smooth(0.3, 0.7, part)), 0); focus = 25; this.stand(400, t); this.grow(t); this.swim(t);
+      const { sea, dry, move, collapse } = flood(t);
+      this.sea.value = sea; this.dry.value = dry;
+      if (this.sheet) this.sheet.position.y = sea;
+      at.set(lerp(5, 8 - 13 * k, move), lerp(9, 6.4 + 3.2 * k, move), lerp(30, 29 - 4 * k, move));
+      to.set(lerp(-1, -2 + 2.8 * k, move), lerp(3.2, 2.5 + 3.9 * smooth(0.3, 0.7, part), move), lerp(-6, 0, move));
+      this.air.value = smooth(at.y + 1.4, at.y - 0.6, sea);
+      focus = lerp(34, 25, move); this.stand(sea, collapse); this.grow(t); this.swim(t);
     }
     at.y += floorAt(at.x, at.z) * 0.5; if (tall) { at.sub(to).multiplyScalar(1.1).add(to); to.y -= 1.5; } c.aspect = innerWidth / innerHeight; c.fov = tall ? 54 : 38; c.updateProjectionMatrix(); c.position.copy(at); c.lookAt(to); c.updateMatrixWorld();
     this.water.cloud(murk, dark, 0, cloudy); this.water.update(dt, to, c, 1.7); this.snow.mesh.visible = this.air.value < 0.5; this.snow.centre.value.copy(at).lerp(to, 0.4); this.view.focus.value = damp(this.view.focus.value, focus, 2, dt || 1);
@@ -234,8 +242,8 @@ export class Shallows {
   /** Lilies stand while there is water to hold them up, and lie down as it leaves them. */
   private stand(sea: number, t = 0): void {
     const o = this.o; for (const { mesh, spots, tall } of this.crops) { if (!mesh.visible || this.corals.some((c) => c.mesh === mesh)) continue; spots.forEach((s, i) => {
-      const y = floorAt(s.x, s.z), h = s.size * tall, limp = mesh === this.last, gone = limp ? smooth(11, 15, t) : 0, down = limp ? smooth(1.5 + s.fall * 4, 5.5 + s.fall * 4, t) ** 2 : tall ? smooth(y + h * lerp(0.98, 0.72, s.fall), y + h * 0.16, sea) ** 1.5 : 0, sway = tall ? Math.sin(this.clock * 0.8 + s.x * 0.05 + s.turn) * 0.05 * (1 - down) : (s.fall - 0.5) * 0.4;
-      o.position.set(s.x, y - 0.05 * s.size + down * 0.25 - gone * 1.6, s.z); o.rotation.set(sway + down * (1.5 - 0.06 * s.fall), s.turn, sway * 0.5, 'YXZ'); o.scale.setScalar(s.size); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix);
+      const y = floorAt(s.x, s.z), h = s.size * tall, limp = mesh === this.last, gone = limp ? smooth(9, 12, t) : 0, down = limp ? smooth(1.5 + s.fall * 3, 5.5 + s.fall * 3, t) ** 2 : tall ? smooth(y + h * lerp(0.98, 0.72, s.fall), y + h * 0.16, sea) ** 1.5 : 0, sway = tall ? Math.sin(this.clock * 0.8 + s.x * 0.05 + s.turn) * 0.05 * (1 - down) : (s.fall - 0.5) * 0.4;
+      o.position.set(s.x, y - 0.05 * s.size + down * 0.25 - gone * 1.6, s.z); o.rotation.set(sway + down * (1.5 - 0.06 * s.fall), s.turn, sway * 0.5, 'YXZ'); o.scale.setScalar(s.size * (limp ? Math.max(0.0001, smooth(0, 14, sea)) : 1)); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix);
     }); mesh.instanceMatrix.needsUpdate = true; }
   }
   private grow(t: number): void { const o = this.o; for (const { mesh, spots } of this.corals) { spots.forEach((s, i) => { const at = 11.5 + s.at * 8, k = smooth(at, at + 3.6, t); o.position.set(s.x, floorAt(s.x, s.z) - 0.15 * s.size, s.z); o.rotation.set(0, s.turn, 0, 'YXZ'); o.scale.set(s.size * Math.max(1e-4, k), s.size * Math.max(1e-4, k) * lerp(0.75, 1.15, s.fall), s.size * Math.max(1e-4, k)); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }); mesh.instanceMatrix.needsUpdate = true; } }

@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute, mx_noise_float, positionWorld, smoothstep, uniform, vec3, vec4, mix } from 'three/tsl';
 import { clamp, lerp, rng, smooth } from '../core/noise.ts';
+import { crossings, wormDepth } from './sea-changes.ts';
 import { Kit } from '../creature/kit.ts';
 import { arborea, costata, funisia, tribrachidium, yorgia } from '../creature/nilpena.ts';
 import { shaped } from '../world/garden.ts';
@@ -12,7 +13,7 @@ const TAU = Math.PI * 2, BEADS = 46;
 /** The two looks in the film that leads to the Cambrian: the mat with its soft animals, kind after kind of which is gone, and worms that dig the mat to pieces between the first tubes of limestone. What they rest on is in data/passages.ts. */
 export class FirstBurrows {
   readonly quilts: THREE.Object3D[] = []; readonly worms: THREE.Object3D[] = []; /** How much of the floor is still under its mat. */ readonly mat = uniform(0);
-  private beds: Bed[] = []; private tubes!: Bed; private heaps!: THREE.InstancedMesh; private dug: { x: number; z: number; size: number; at: number }[] = []; private body!: THREE.InstancedMesh; private crew: Worm[] = []; private o = new THREE.Object3D(); private r = rng(551);
+  private beds: Bed[] = []; private tubes!: Bed; private heaps!: THREE.InstancedMesh; private dug: { x: number; z: number; size: number; at: number; crossed?: number }[] = []; private body!: THREE.InstancedMesh; private crew: Worm[] = []; private o = new THREE.Object3D(); private r = rng(551);
   static async make(high: boolean, ground: THREE.Mesh): Promise<FirstBurrows> {
     const s = new FirstBurrows(), K = () => new Kit(high ? 1 : 0.6), skin = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.55, clearcoat: 0.25, side: THREE.DoubleSide }), tint = (attribute('tint', 'vec4') as any).xyz; skin.colorNode = vec4(tint, 1); skin.emissiveNode = tint.mul(0.1); s.cover(ground); const n = (v: number) => Math.round(v * (high ? 1 : 0.6));
     const put = (g: THREE.BufferGeometry, count: number, m: THREE.Material = skin) => { const mesh = new THREE.InstancedMesh(g, m, count); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh; };
@@ -26,9 +27,18 @@ export class FirstBurrows {
     // Loose sand thrown up where a worm went down.
     const grain = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }), q = positionWorld as any, lump = mx_noise_float(q.mul(3.1)) as any; grain.colorNode = vec4(mix(vec3(0.3, 0.235, 0.15), vec3(0.47, 0.385, 0.26), lump.mul(0.5).add(0.5)), 1);
     const heap = shaped(K().surface(12, 20, (u, v) => { const a = -v * TAU, r = u * (1 + 0.1 * Math.sin(a * 3)); return [Math.cos(a) * r, 0.34 * Math.exp(-(((r - 0.42) / 0.26) ** 2)) - 0.05, Math.sin(a) * r]; }, { color: [1, 1, 1] }));
-    for (let i = 0; i < n(90); i++) { const near = i < 14, x = near ? (s.r() - 0.5) * 20 : (s.r() - 0.5) * 90, z = near ? 3 + s.r() * 13 : 14 - s.r() * 60; s.dug.push({ x, z, size: 0.5 + 0.9 * s.r(), at: s.r() }); } s.heaps = put(heap, s.dug.length, grain); s.worms.push(s.heaps);
+    for (let i = 0; i < n(90); i++) { const near = i < 14, x = near ? (s.r() - 0.5) * 20 : (s.r() - 0.5) * 90, z = near ? 3 + s.r() * 13 : 14 - s.r() * 60; s.dug.push({ x, z, size: 0.5 + 0.9 * s.r(), at: s.r() }); }
     const flesh = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.3 }); flesh.colorNode = vec4(0.62, 0.27, 0.19, 1); flesh.emissiveNode = vec3(0.05, 0.018, 0.012);
     for (let i = 0; i < 9; i++) s.crew.push({ x: [-5, 3.5, 7, -9, 0, 12, -15, 5, -3][i], z: [10, 12.5, 4, 2, 6, -4, -7, -12, -3][i], way: [1.2, -1.9, -1.2, 1.6, 2.6, -1.7, 1.1, 0.4, -0.6][i], pace: 0.9 + 0.5 * s.r(), seed: s.r() * 9, from: i * 0.5, long: 4.6 + 2 * s.r() });
+    // Reuse the sand rings and the same draw call. Keep the foreground readable between tracks.
+    s.dug = s.dug.filter(({ x, z }) => Math.abs(x) > 10 || z < 0);
+    for (const w of s.crew) for (const d of crossings(w.seed, w.pace, 21)) {
+      const side = 0.55 * Math.sin(d * 0.9 + w.seed);
+      s.dug.push({ x: w.x + Math.sin(w.way) * d + Math.cos(w.way) * side,
+        z: w.z + Math.cos(w.way) * d - Math.sin(w.way) * side,
+        size: 0.68, at: 0, crossed: d / w.pace });
+    }
+    s.heaps = put(heap, s.dug.length, grain); s.worms.push(s.heaps);
     s.body = put(new THREE.SphereGeometry(1, high ? 14 : 9, high ? 10 : 7), s.crew.length * BEADS, flesh); s.worms.push(s.body); await pause(); return s;
   }
   /** Lays the mat over the sand of the other films. Where it breaks up, bare sand shows. */
@@ -50,9 +60,9 @@ export class FirstBurrows {
   dig(t: number, clock: number): void {
     this.mat.value = lerp(0.86, 0.14, smooth(5, 18.5, t)); const { o } = this;
     this.tubes.list.forEach((s, i) => { o.position.set(s.x, floorAt(s.x, s.z) - 0.1, s.z); o.rotation.set(s.lean + 0.015 * Math.sin(clock + i), s.turn, s.lean * 0.6, 'YXZ'); o.scale.setScalar(s.size); o.updateMatrix(); this.tubes.mesh.setMatrixAt(i, o.matrix); }); this.tubes.mesh.instanceMatrix.needsUpdate = true;
-    this.dug.forEach((s, i) => { const k = Math.max(1e-4, smooth(3 + s.at * 13, 5 + s.at * 13, t)); o.position.set(s.x, floorAt(s.x, s.z), s.z); o.rotation.set(0, s.at * 40, 0); o.scale.set(s.size * k ** 0.5, s.size * k, s.size * k ** 0.5); o.updateMatrix(); this.heaps.setMatrixAt(i, o.matrix); }); this.heaps.instanceMatrix.needsUpdate = true;
+    this.dug.forEach((s, i) => { const k = Math.max(1e-4, s.crossed === undefined ? smooth(3 + s.at * 13, 5 + s.at * 13, t) : smooth(s.crossed, s.crossed + 0.65, t)); o.position.set(s.x, floorAt(s.x, s.z), s.z); o.rotation.set(0, s.at * 40, 0); o.scale.set(s.size * k ** 0.5, s.size * k, s.size * k ** 0.5); o.updateMatrix(); this.heaps.setMatrixAt(i, o.matrix); }); this.heaps.instanceMatrix.needsUpdate = true;
     this.crew.forEach((w, n) => { for (let j = 0; j < BEADS; j++) {
-      const e = j / (BEADS - 1), d = (t + w.seed) * w.pace - e * w.long - w.seed * w.pace, side = 0.55 * Math.sin(d * 0.9 + w.seed), x = w.x + Math.sin(w.way) * d + Math.cos(w.way) * side, z = w.z + Math.cos(w.way) * d - Math.sin(w.way) * side, deep = 0.62 * Math.sin(d * 0.62 + w.seed * 2) - 0.12, thick = 0.19 * Math.sqrt(clamp(1 - Math.abs(2 * e - 1) ** 5)) * (1 - 0.25 * e) * (1 + 0.07 * Math.sin(e * 90) + 0.13 * Math.sin(e * 17 - t * 4.2));
+      const e = j / (BEADS - 1), d = (t + w.seed) * w.pace - e * w.long - w.seed * w.pace, side = 0.55 * Math.sin(d * 0.9 + w.seed), x = w.x + Math.sin(w.way) * d + Math.cos(w.way) * side, z = w.z + Math.cos(w.way) * d - Math.sin(w.way) * side, deep = wormDepth(d, w.seed), thick = 0.19 * Math.sqrt(clamp(1 - Math.abs(2 * e - 1) ** 5)) * (1 - 0.25 * e) * (1 + 0.07 * Math.sin(e * 90) + 0.13 * Math.sin(e * 17 - t * 4.2));
       o.position.set(x, floorAt(x, z) + Math.min(0.15, deep) - (deep < 0 ? 0.25 : 0) * smooth(0, -0.2, deep), z); o.rotation.set(0, w.way, 0); o.scale.set(thick, thick, Math.max(thick, w.long / BEADS * 0.9)); o.updateMatrix(); this.body.setMatrixAt(n * BEADS + j, o.matrix);
     } }); this.body.instanceMatrix.needsUpdate = true;
   }

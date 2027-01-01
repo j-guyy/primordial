@@ -4,7 +4,7 @@ import { Swimmer } from '../creature/swimmer.ts';
 import { ANOMALOCARIS } from '../data/swimmers.ts';
 import { clamp, damp } from '../core/noise.ts';
 import { sheltered } from '../world/shoal.ts';
-import { inGrasp, Raptor, sightRange, type Target } from './raptor.ts';
+import { closeMiss, inGrasp, Raptor, sightRange, type Target } from './raptor.ts';
 import type { Sea } from './chapter.ts';
 import { ARMOURED, type Local } from '../world/community.ts';
 import { HOME } from '../world/bounds.ts';
@@ -34,6 +34,25 @@ export class Overhead {
     const other = this.after, gone = this.mind.escaped, at = other && this.where(other), prey: Target = other ? { x: at!.x, y: at!.y, z: at!.z, speed: 7, hidden: false, sheltered: C.hidden({ ...other, ...{ x: at!.x, y: at!.y, z: at!.z } }), wanted: true, quick: true } : { ...target, wanted: target.wanted && (this.full <= 0 || this.bound) }, w = this.mind.update(dt, b, prey);
     m.update(dt, w, this.mind.edge > HOME ? this.sea.far : this.sea.near);
     const caught = w.grab && !other && prey.wanted && !target.hidden && !target.sheltered && inGrasp(b, target.x, target.y, target.z);
+    // One low pulse when the hunter commits to its aim. This is the player's window to dart.
+    if (!other && target.wanted && before !== 'strike' && this.mind.mood === 'strike' && this.sea.controls.enabled) {
+      const yaw = this.sea.controls.yaw;
+      const side = (b.x - target.x) * Math.cos(yaw) - (b.z - target.z) * Math.sin(yaw);
+      this.sea.sound.thud(0.43, clamp(side / (length * 0.5), -1, 1), 49);
+    }
+    if (this.sea.controls.enabled && closeMiss(b, target, w.grab, !!other, caught)) {
+      // Sound and sediment at the snapping limbs, using the body pose that decided the hit.
+      const x = b.x + 0.6 * length * Math.sin(b.yaw), z = b.z + 0.6 * length * Math.cos(b.yaw);
+      const floor = this.sea.terrain.height(x, z), yaw = this.sea.controls.yaw;
+      const side = ((x - target.x) * Math.cos(yaw) - (z - target.z) * Math.sin(yaw)) / (0.2 * length);
+      this.sea.sound.thud(0.65, clamp(side, -1, 1), 78);
+      if (Math.abs(b.y - floor) < length * 0.25) {
+        for (let i = -1; i <= 1; i++) {
+          const u = x + i * length * 0.09 * Math.cos(b.yaw), v = z - i * length * 0.09 * Math.sin(b.yaw);
+          this.sea.silt.puff(u, this.sea.terrain.height(u, v) + 0.15, v, i ? 0.55 : 0.85);
+        }
+      }
+    }
     if (w.grab) this.hold = caught ? 4 : 0.5; this.hold -= dt; if (caught) this.mind.leave();
     if (other && w.grab) { for (const a of C.all()) if (a.length >= BITE && this.there(a) && !ARMOURED.has(a.id) && a.id !== 'burgessomedusa' && inGrasp(b, a.x, a.y, a.z, 1.5)) { this.meal = a; this.eat = this.hold = 4; this.mind.leave(); this.onCatch(a.id); break; } if (!this.meal) this.mind.again(5); }
     if (this.mind.escaped > gone || w.grab) { if (!other) this.escaped += this.mind.escaped - gone; else if (!w.grab) this.mind.again(5); this.after = null; this.keen = other ? w.grab || this.keen || Math.random() < 0.5 : caught; } // once the player has got away, it looks for somebody else
