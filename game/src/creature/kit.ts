@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { clamp, lerp, smooth } from '../core/noise.ts';
 import { Shares, sight } from '../core/thrift.ts';
-import { attribute, cameraViewMatrix, cos, cross, float, mix, normalGeometry, positionGeometry, positionViewDirection, sin, smoothstep, texture, time, varying, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraViewMatrix, cos, cross, float, mix, normalGeometry, positionGeometry, positionViewDirection, sin, smoothstep, texture, time, uniformArray, varying, vec3, vec4 } from 'three/tsl';
 import { cuticleTexture } from '../world/textures.ts';
 import { EYE, HIDE, hollow } from '../world/wet.ts';
 import { Eased } from '../core/motion.ts';
@@ -145,6 +145,8 @@ export interface Habit {
    * A number below 1 says how much of that stretching it can do: little for arms with a hard skeleton.
    */
   crawl?: boolean | number;
+  /** One single animal whose body lies along this many points in the sea, from its snout to the tip of its tail, such as a long one that follows its own way. See `spine`. */
+  spine?: number;
 }
 export interface Placed { x: number; y: number; z: number }
 
@@ -157,7 +159,7 @@ export function inside(p: Placed, length: number, yaw: number, pitch: number, th
 /** Any number of one kind of animal, in one draw call. */
 export class Flock {
   readonly mesh: THREE.Mesh; private pose: THREE.InstancedInterleavedBuffer; /** Everybody as they were told to be; `pose` holds those that are drawn. */ private told: Float32Array; private shares: Shares | null = null;
-  readonly count: number; /** One that the lens would be inside of is not drawn. This says how thick it is: about 2.4 times the half width of its body, as a share of its length. */ room = 0.62;
+  readonly count: number; /** Where the body of an animal with a `spine` lies. */ readonly spine: THREE.Vector3[] = []; /** One that the lens would be inside of is not drawn. This says how thick it is: about 2.4 times the half width of its body, as a share of its length. */ room = 0.62;
   constructor(count: number, kit: Kit, habit: Habit = {}) {
     this.count = count;
     // Interleaved, because graphics cards promise only eight separate vertex buffers.
@@ -188,10 +190,17 @@ export class Flock {
     }
     const x = q.x.add(sin(angle).mul(move.y).mul(pose.w)).add(habit.crawl ? float(0) : q.z.mul(q.z).mul(mood.z)), y = q.y.add(sin(angle).mul(move.z).mul(pose.w)); // mood.z bends the body into a turn
     const sy = sin(pose.x), cy = cos(pose.x), sp = sin(pose.y), cp = cos(pose.y), sr = sin(mood.w), cr = cos(mood.w);
-    const forward = (vec3 as any)(sy.mul(cp), sp, cy.mul(cp)), level = (vec3 as any)(cy, 0, sy.negate()), above = cross(forward, level), right = level.mul(cr).add(above.mul(sr)), up = above.mul(cr).sub(level.mul(sr));
+    let forward = (vec3 as any)(sy.mul(cp), sp, cy.mul(cp)), level = (vec3 as any)(cy, 0, sy.negate()), spot = place.xyz as any;
+    if (habit.spine) {
+      // A smooth line through the points: where this slice of the body is, and which way it faces there.
+      const N = habit.spine; for (let i = 0; i < N; i++) this.spine.push(new THREE.Vector3(0, -999, -i)); const U = uniformArray(this.spine, 'vec3') as any, run = float(0.5).sub(q.z).mul(N - 1) as any, i = run.floor().clamp(0, N - 2) as any, f = run.sub(i) as any, P = (k: number) => U.element(i.add(k).clamp(0, N - 1).toInt()) as any;
+      const a0 = P(-1), a1 = P(0), a2 = P(1), a3 = P(2), m1 = a2.sub(a0).mul(0.5), m2 = a3.sub(a1).mul(0.5), d = a1.sub(a2), A = d.mul(2).add(m1).add(m2), B = d.mul(-3).sub(m1.mul(2)).sub(m2); spot = A.mul(f).add(B).mul(f).add(m1).mul(f).add(a1);
+      forward = A.mul(f).mul(3).add(B.mul(2)).mul(f).add(m1).negate().normalize(); level = (vec3 as any)(forward.z, 0, forward.x.negate()).normalize();
+    }
+    const above = cross(forward, level), right = level.mul(cr).add(above.mul(sr)), up = above.mul(cr).sub(level.mul(sr));
     const world = (vx: any, vy: any, vz: any) => right.mul(vx).add(up.mul(vy)).add(forward.mul(vz));
     const m = new THREE.MeshPhysicalNodeMaterial({ roughness: habit.roughness ?? 0.42, side: THREE.DoubleSide });
-    m.positionNode = place.xyz.add(world(x, y, q.z).mul(place.w));
+    m.positionNode = spot.add(world(x, y, habit.spine ? 0 : q.z).mul(place.w));
     const bent = world(n.x, n.y, n.z.sub(slope.mul(move.y.mul(n.x).add(move.z.mul(n.y))))), facing = varying(cameraViewMatrix.mul(vec4(bent, 0)).xyz).normalize();
     const col = varying(paint) as any, at = varying(p) as any, dark = smoothstep(0.075, 0.035, col.xyz.dot(vec3(0.33))); // nearly black parts are eyes and horn, and shine
     // Fine wrinkles and pits, as on the skin of the animals that are played, and soft blotches of no regular pattern.
@@ -210,7 +219,7 @@ export class Flock {
       const edge = float(1).sub(facing.dot(positionViewDirection).abs()), side = facing.dot(vec3(-0.55, 0.6, 0.58)).abs(), grain = sin(at.x.mul(211)).mul(sin(at.z.mul(187))).mul(sin(at.y.mul(233))).mul(0.05), fine = col.xyz.dot(vec3(0.33)).mul(0.22);
       m.colorNode = vec4(0, 0, 0, 1); m.emissiveNode = vec3(edge.pow(1.7).mul(0.62).add(side.mul(0.26)).add(fine).add(0.05).mul(grain.add(1))); m.envMapIntensity = 0; m.iorNode = null; m.roughness = 1;
     }
-    if (habit.clear) { m.transparent = true; m.opacityNode = mix(float(0.95), rim.mul(0.62).add(0.13), col.w); }
+    if (habit.clear) { m.transparent = true; m.userData.skin = true; m.opacityNode = mix(float(0.95), rim.mul(0.62).add(0.13), col.w); }
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = !habit.clear; if (habit.clear) this.mesh.renderOrder = 1; this.mesh.frustumCulled = false;
     const shares = () => (this.shares ??= new Shares(this.mesh, this.pose, 12, dress));
     sight.add({ mesh: this.mesh, prepare: (k) => shares().prepare(k), thin: () => { const s = shares(), t = this.told, far = s.far * 1.3; s.begin(); for (let i = 0; i < count; i++) { const o = i * 12, k = sight.judge(t[o], t[o + 1], t[o + 2], t[o + 3], far, false, s.far); if (k >= 0) s.put(this.exact.has(i) ? 0 : k, t, o); } s.end(); } });
