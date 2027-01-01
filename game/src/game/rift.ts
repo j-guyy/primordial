@@ -19,7 +19,7 @@ export function rift(x: number, z: number): number {
 
 export type Wood = 'glossopteris' | 'conifer' | 'young';
 /** A tree that can be climbed. Its stem is straight and leans a little: `ax` and `az` are how far it goes sideways for each unit up. */
-export interface Tree { i: number; x: number; z: number; foot: number; tall: number; ax: number; az: number; yaw: number; kind: Wood; /** In the storm: how far it has come down, in radians, and which way. Nothing else leans like that. */ fall?: number; way?: number }
+export interface Tree { i: number; x: number; z: number; foot: number; tall: number; ax: number; az: number; yaw: number; kind: Wood; /** In the storm: how far it has come down, in radians, and which way. Nothing else leans like that. */ fall?: number; way?: number; /** It is no rooted tree and can be put anywhere, at this share of its size. */ loose?: number }
 /** Half the width of the stem, as a share of the height of the tree, by the share of the way up. The pictures use the same numbers. */
 export const girth = (t: number): number => 0.0175 * (1 - 0.78 * clamp(t)) + 0.009 * Math.exp(-Math.max(0, t) * 34);
 export const thick = (t: Tree, h: number): number => t.tall * girth(h / t.tall);

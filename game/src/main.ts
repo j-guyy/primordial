@@ -190,9 +190,9 @@ async function main(): Promise<void> {
   let taught = 0; const teach = (dt: number, able: boolean) => {
     const l = play.life, size = play.free ? null : sizeOf(play.id, l.stage), moulting = l.moulting > 0, grown = l.adult || play.free, last = grown && !l.legacy && (l.goal < 1 || play.concluding) && !play.free;
     coach.update(dt, play.id, { stage: l.stage, food: l.food, growth: hud.level('growth'), moulting, stamina: hud.level('stamina'), fuel: hud.on('energy', 'show') ? { label: $('energy').firstChild!.nodeValue!, level: hud.level('fuel'), low: hud.on('energy', 'low') } : null });
-    if (l.stage !== taught) { taught = l.stage; hud.forget(); }
+    if (l.stage !== taught) { taught = l.stage; hud.forget(); if (labelled !== play.id + play.keys) label(play.id, play); }
     const goal = !size || !l.alive || l.ready || play.resting ? '' : `${Math.floor(l.food + 1e-6)} of ${l.now.food}: ${fill(size.goal, play.buttons, phone)}`; hud.html('aimline', goal);
-    hud.text('growname', moulting ? 'Shedding' : last ? 'Last chapter' : grown ? 'Full grown' : 'Growth'); hud.text('growwhy', moulting ? '' : l.ready ? 'Full: ready to grow.' : coach.growth); hud.text('fuelwhy', coach.fuel); hud.text('tired', play.strain || coach.stamina);
+    hud.text('growname', moulting ? 'Shedding' : last ? 'Last chapter' : grown ? 'Full grown' : play.id === 'sprout' && l.stage === 2 ? 'Ripe piece' : 'Growth'); hud.text('growwhy', moulting ? '' : l.ready ? 'Full: ready to grow.' : coach.growth); hud.text('fuelwhy', coach.fuel); hud.text('tired', play.strain || coach.stamina);
     hud.flag('state', 'counted', !!goal && !hud.on('state', 'bad') && !hud.on('state', 'good') && /\d+ of \d+$/.test($('state').textContent!));
     const hide = coach.hide(l.wound > 0 && !sea.calm, able && !play.hushed && !hud.busy && !hud.on('state', 'good')); if (hide) hud.tip(fill(hide, play.buttons, phone), 8);
     const help = coach.stuck(dt, l.stage, l.eaten + hud.level('growth'), able && !!size && !l.ready && l.soft <= 0.15 && l.wound <= 0 && !play.resting && hud.danger < 0.3 && !hud.busy); if (help) hud.tip(fill(help, play.buttons, phone), 8);
@@ -217,6 +217,11 @@ async function main(): Promise<void> {
   const naturalist = new Naturalist(journal, community, onScreen, growth.garden);
   const measure = period.size ?? ((l: number) => `${l} cm`), describe = () => { for (const b of document.querySelectorAll<HTMLButtonElement>('#choose button')) { const id = b.dataset.id!; b.setAttribute('aria-pressed', String(id === play.id)); if (FREE.includes(id)) { b.hidden = !may(id); continue; } b.querySelector<HTMLElement>('.laid')!.hidden = !fossils[id]; const l = lives[id], n = KINDS[id].stages, at = n[l?.stage] ? l.stage : 0; b.querySelector('small')!.textContent = at === n.length - 1 ? 'Fully grown' : l && (at > 0 || l.eaten > 0) ? `${n[at].name}, ${measure(n[at].length)}` : 'New life'; } $('free').hidden = !FREE.some(may); $('start').textContent = lives[play.id]?.stage > 0 || lives[play.id]?.eaten > 0 ? 'Continue' : 'Start'; };
 
+  /** The keys and buttons, and what they do for this animal at its size. */
+  let labelled = ''; const label = (id: string, c: Chapter<any>) => {
+    labelled = id + c.keys; $('help').innerHTML = [`W-A-S-D ${KINDS[id].verb}`, ...c.keys.split(', '), 'C creatures', 'P pause', 'Drag look', 'Scroll zoom', 'H hide this'].map((k) => { const i = k.indexOf(' '); return `<span><b>${k.slice(0, i).replace(/-/g, ' ')}</b> ${k.slice(i + 1)}</span>`; }).join(''); $('menukeys').innerHTML = menuKeys(KINDS[id].verb, c);
+    for (const [el, label] of [['swim', c.buttons.swim], ['dig', c.buttons.dig], ['moult', c.buttons.action], ['dash', c.buttons.dash]]) { $(el).textContent = label; $(el).hidden = !label; }
+  };
   /** Puts one animal in the water and hides the others. Each is built the first time it is chosen. */
   const choose = (id: string) => {
     if (play) play.leave();
@@ -224,8 +229,7 @@ async function main(): Promise<void> {
     else if (!c.life.alive) c.begin(); else { controls.reset(c.view.yaw); community.gather(c.view.position.x, c.view.position.z, c.roam.near, c.roam.far, c.roam.edge); }
     const own = (c as any).art; if (own instanceof Flock) own.exact.add(0); play = c; resize(); steps = c.view.steps; for (const x of made.values()) x.root.visible = x === c; document.body.classList.remove('card'); document.body.classList.toggle('free', c.free); hud.clear();
     hud.flag('energy', 'show', false); hud.flag('moult', 'show', false);
-    $('help').innerHTML = [`W-A-S-D ${KINDS[id].verb}`, ...c.keys.split(', '), 'C creatures', 'P pause', 'Drag look', 'Scroll zoom', 'H hide this'].map((k) => { const i = k.indexOf(' '); return `<span><b>${k.slice(0, i).replace(/-/g, ' ')}</b> ${k.slice(i + 1)}</span>`; }).join(''); $('menukeys').innerHTML = menuKeys(KINDS[id].verb, c);
-    for (const [el, label] of [['swim', c.buttons.swim], ['dig', c.buttons.dig], ['moult', c.buttons.action], ['dash', c.buttons.dash]]) { $(el).textContent = label; $(el).hidden = !label; }
+    label(id, c);
     canvas.setAttribute('aria-label', `${KNOWN.find((x) => x.id === id)!.name} in ${period.sea}`); describe();
   };
   const first = may(wish) ? wish : animals[era]; choose(Object.hasOwn(KINDS, first ?? '') ? first : period.first); wish = '';
@@ -241,7 +245,7 @@ async function main(): Promise<void> {
   guide.hasFossil = (id) => !!fossils[id]; guide.onFossil = (id) => { if (fossils[id]) ending.show(fossils[id]); };
   }
   $('end').onclick = () => play.onEnd();
-  const calmly = () => { $('calm').setAttribute('aria-pressed', String(sea.calm)); $('calm').querySelector('span')!.textContent = sea.calm ? 'On. Nothing hunts you, and you never starve.' : 'Off. Hunters will chase you.'; }; calmly();
+  const calmly = () => { $('calm').setAttribute('aria-pressed', String(sea.calm)); $('calm').querySelector('span')!.textContent = sea.calm ? (period.id === 'zapla' ? 'On. You never dry out.' : 'On. Nothing hunts you, and you never starve.') : period.id === 'zapla' ? 'Off. Sun and salt can kill you.' : 'Off. Hunters will chase you.'; }; calmly();
   $('calm').onclick = () => { sea.calm = !sea.calm; calmly(); store(); };
   let latest = '';
   journal.onNew = (id, level) => { const c = KNOWN.find((x) => x.id === id)!; latest = id; guide.count(); const opened = level === 3 && FREE.includes(id); if (opened) describe(); sound.cue('find'); hud[opened ? 'toast' : 'found'](`<b>${LEVELS[level]}: <i>${c.name}</i></b> ${opened ? 'You can now play as it. ' : ''}${phone ? 'Tap Creatures to read more.' : 'Press C to read more.'}`); store(); };
@@ -254,7 +258,7 @@ async function main(): Promise<void> {
   if (journal.met > 0) $('fresh').hidden = false;
   let sure = false; const wipe = $('fresh'); wipe.onblur = () => { sure = false; wipe.classList.remove('sure'); wipe.textContent = 'Erase progress'; }; wipe.onclick = () => { if (!sure) { sure = true; wipe.classList.add('sure'); wipe.textContent = `${phone ? 'Tap' : 'Click'} again to erase every life`; return; } try { localStorage.removeItem(SAVE); localStorage.removeItem(BEGUN); Progress.forget(localStorage); } catch { /* nothing was stored */ } location.reload(); };
 
-  { const home = ({ joggins: 'forest', cairo: 'forest', garnett: 'shore', rhynie: 'hot springs', greenland: 'lake', texas: 'pool', madagascar: 'lake', karoo: 'valley' } as Record<string, string>)[period.place]; if (home) for (const b of ['resume', 'closebook']) $(b).textContent = `Back to the ${home}`; }
+  { const home = ({ zapla: 'mud', joggins: 'forest', cairo: 'forest', garnett: 'shore', rhynie: 'hot springs', greenland: 'lake', texas: 'pool', madagascar: 'lake', karoo: 'valley' } as Record<string, string>)[period.place]; if (home) for (const b of ['resume', 'closebook']) $(b).textContent = `Back to the ${home}`; }
   $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
   // Coming back to the page finds the sea as it was left, and closing it loses nothing.
   document.addEventListener('visibilitychange', () => { if (document.hidden && controls.enabled) { store(); if (!manual) pause(true); } });
@@ -284,7 +288,7 @@ async function main(): Promise<void> {
     const at = play.view, scale = at.scale; Object.assign(Flock.eye, { x: camera.position.x, y: camera.position.y, z: camera.position.z }); community.update(dt, at.position, [...play.dangers, ...(ending?.danger ?? []), { ...Flock.eye, speed: 0, reach: 3 + scale * 3 }], play.roam.near, play.roam.far, play.roam.edge); if (!ending?.running) apart.update(dt, bodies(), height); if (controls.enabled && play.life.alive && play.sees && !ending?.running) naturalist.update(dt, at.position, scale, play.id); controls.scale = view.scale.value = snow.scale.value = scale; if (period.place === 'rhynie') view.keen.value = Math.max(30, 110 / scale); /* open air, and hunters a hand's breadth off have to be read at any size */ const deep = Math.max(1300, scale * 260, (isOpen(period.climate) && period.climate.air.far) || 0); if (Math.abs(camera.far - deep) > deep * 0.06) { camera.far = deep; camera.near = deep * 6.2e-5; camera.updateProjectionMatrix(); } // a giant sees as many of its own lengths as a small one
     const edge = (play.roam.edge > period.near.edge ? period.far : period.near).edge, out = Math.hypot(at.position.x, at.position.z) / edge; if (out < 1 - REACH) adrift = false; else if (!adrift && out > 1 - REACH * 0.6 && controls.enabled && !ending?.running && !play.hushed) { adrift = true; hud.tip(period.brink ?? 'The current is strong out here, and carries you back. Turn round to find more life.', 5); }
     terrain.follow(at.position.x, at.position.z); controls.update(dt, camera, at.position, at.yaw, Math.hypot(input.x, input.z) > 0.05, terrain, growth.obstacles);
-    const sky = growth.weather?.(); if (sky) { if (!ending?.running) water.cloud(sky.murk, sky.dark, sky.warm, sky.overcast, sky.moon); snow.flow.value.y -= (sky.fall ?? 0) * dt; sound.rumble(sky.roar); silt.wind.x = sky.x; silt.wind.z = sky.z; snow.flow.value.x += sky.x * dt; snow.flow.value.z += sky.z * dt; }
+    const sky = growth.weather?.(); if (sky) { if (!ending?.running) water.cloud(sky.murk, sky.dark, sky.warm, sky.overcast, sky.moon); if (sky.sun && isOpen(period.climate)) (water as unknown as Air).aim(sky.sun); snow.flow.value.y -= (sky.fall ?? 0) * dt; sound.rumble(sky.roar); silt.wind.x = sky.x; silt.wind.z = sky.z; snow.flow.value.x += sky.x * dt; snow.flow.value.z += sky.z * dt; }
     water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); growth.update(camera.position, at, camera);
     ending?.update(dt, camera); hud.flag('end', 'show', !!ending && !play.free && play.life.adult && play.life.alive && !ending.running);
     teach(dt, controls.enabled && play.life.alive && !ending?.running);

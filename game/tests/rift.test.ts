@@ -7,7 +7,8 @@ import { Kit } from '../src/creature/kit.ts';
 import * as flora from '../src/world/rift-plants.ts';
 import { play, type How } from './glider-player.ts';
 
-const born = (stage = 0) => { const l = new Life(null, COELUROSAURAVUS_STAGES); l.stage = stage; l.length = l.now.length; const G = new Glider(l); G.begin(); return G; };
+/** The same insects and the same luck in every run. */ const SEED = 11;
+const born = (stage = 0) => { const l = new Life(null, COELUROSAURAVUS_STAGES); l.stage = stage; l.length = l.now.length; const G = new Glider(l, SEED); G.begin(); return G; };
 test('the woods stand on land, apart from each other, on both sides of a cove of open water', () => {
   for (const t of TREES) { assert.ok(inland(t.x, t.z) > 30, `tree ${t.i} stands in the lake`); for (const o of TREES) if (o.i > t.i) assert.ok(Math.hypot(o.x - t.x, o.z - t.z) > thick(t, 0) + thick(o, 0) + 30, `trees ${t.i} and ${o.i} touch`); }
   assert.ok(rift(COVE.x, 0) < -20 && rift(COVE.x, -900) < -5, 'the cove is water'); for (const s of [-1, 1]) assert.ok(TREES.some((t) => t.tall > 1600 && Math.sign(t.x - COVE.x) === s && Math.abs(t.x - COVE.x) < 2000), 'tall trees to cross from');
