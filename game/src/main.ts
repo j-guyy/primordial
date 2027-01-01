@@ -29,6 +29,7 @@ import { SHELVES } from './data/record.ts';
 import { FOSSIL, FossilRecord } from './ui/record.ts';
 import { BLOOM, RING, rising } from './data/tours.ts';
 import { passageTo } from './data/passages.ts';
+import { Finds } from './game/bones.ts';
 import { after, CHAPTERS, periodOf, Progress } from './game/progress.ts';
 import { Passage } from './ui/passage.ts';
 import { Teller } from './ui/teller.ts';
@@ -68,7 +69,7 @@ function chooseMode(): void {
   $('harder').onclick = () => change(ids[(ids.indexOf(mode.id) + 1) % ids.length]);
 }
 
-const load = (): { life?: any; lives?: any; journal?: any; animal?: string; animals?: any; period?: string; fossils?: any; calm?: boolean; seen?: unknown } => { try { const v = JSON.parse(localStorage.getItem(SAVE) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+const load = (): { life?: any; lives?: any; journal?: any; animal?: string; animals?: any; period?: string; fossils?: any; calm?: boolean; seen?: unknown; finds?: unknown } => { try { const v = JSON.parse(localStorage.getItem(SAVE) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 
 /** The controls as the pause menu lists them: keys on a computer, and on a phone what each button does. */
 function menuKeys(verb: string, c: Chapter<any>): string {
@@ -86,9 +87,13 @@ const progress = async (text: string, part: number) => { $('status').textContent
 /** The level to open: the one asked for in the address, else the one played last. */
 const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? saved; return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
 
+/** A game in which the life before the search is just finished. */
+const trialSave = (of: string): ReturnType<typeof load> => { const second = of === 'eusthenodon', won = (id: string, length: number) => [id, { id, length, scar: 0 }] as const, done = { stage: 3, scar: 0, deaths: 0, eaten: 18, food: 0, legacy: 1 }; return { animals: { greenland: second ? 'acanthostega' : 'ichthyostega' }, period: 'greenland', seen: ['greenland'], fossils: Object.fromEntries([won('ichthyostega', 100), ...(second ? [won('acanthostega', 55)] : [])]), lives: { ichthyostega: done, ...(second ? { acanthostega: done } : {}) }, finds: second ? { acanthostega: ['leg', 'ribs', 'skull', 'hands', 'tail'] } : {} }; };
+
 async function main(): Promise<void> {
   chooseMode(); tendCards();
-  const saved = load(), quality = chosenQuality(), preset = PRESETS[quality], canvas = $<HTMLCanvasElement>('view'), manual = params.has('manual');
+  /** A try-out of the search for bones, from a link: as whoever has just won, with nothing read from the saved game and nothing written to it. */ const trial = params.get('period') === 'greenland' && params.has('hunt');
+  const saved = trial ? trialSave(params.get('hunt')!) : load(), quality = chosenQuality(), preset = PRESETS[quality], canvas = $<HTMLCanvasElement>('view'), manual = params.has('manual');
   // The code of the sea that comes next is fetched while the picture gets ready: at once if the address names it, else a little later, so that the title goes first.
   { const place = PLACES[params.get('place') ?? '']?.level as PeriodId | undefined, known = !!place || params.has('period') || params.has('straight') || manual; setTimeout(() => { PERIODS[place ?? chosenPeriod(saved.period)].load().catch(() => { /* asked for again when it is needed */ }); }, known ? 0 : 4000); }
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
@@ -119,7 +124,7 @@ async function main(): Promise<void> {
   };
   let lead = () => { /* set once there is a sea */ };
   const gates = () => { const b = $('allopen'); b.setAttribute('aria-pressed', String(chart.everything)); b.querySelector('b')!.textContent = `All periods open: ${chart.everything ? 'on' : 'off'}`; b.querySelector('span')!.textContent = chart.everything ? 'For testing. Switch it off to open periods one by one.' : 'Finish every life of a period to open the next.'; title?.lock(shut); };
-  $('allopen').onclick = () => { chart.everything = !chart.everything; gates(); lead(); }; record.visitable = (place) => chart.visitable(place);
+  let redraw = () => { /* set once there are animals to choose */ }; $('allopen').onclick = () => { chart.everything = !chart.everything; gates(); lead(); redraw(); }; record.visitable = (place) => chart.visitable(place);
   const marks = () => title?.mark(Object.fromEntries(SHELVES.map((s) => [s.place, s.players.filter((id) => fossils[id]).length])));
   record.onToggle = (open) => { if (title) title.covered = open; }; record.onVisit = (place, animal) => { record.toggle(false); if (chart.visitable(place)) take(animal); title!.visit(place); };
 
@@ -149,7 +154,7 @@ async function main(): Promise<void> {
     const goal = pick ? named : await picked, before = passageTo(periodOf(goal)); if (before && !params.has('from') && !manual && !chart.watched(before.opens)) { if (navigator.userActivation?.hasBeenActive) sound.start(); await passage.play(before); chart.watch(before.opens); }
     era = PLACES[goal].level; t.onChoose = (id) => travel(id);
   }
-  const period = await PERIODS[era].load(); document.body.dataset.place = period.place; $('where').textContent = `${period.where}, about ${PERIODS[era].ago}`; $('calm').hidden = !period.calm; if (period.calmName) $('calm').querySelector('b')!.textContent = period.calmName;
+  const period = await PERIODS[era].load(); document.body.dataset.place = period.place; $('where').textContent = `${period.where}, about ${PERIODS[era].ago}`;  if (trial) $('where').textContent += '. This is a try-out, and nothing in it is saved.'; $('calm').hidden = !period.calm; if (period.calmName) $('calm').querySelector('b')!.textContent = period.calmName;
   $('choose').innerHTML = Object.entries(period.kinds).map(([id, k]) => `<button data-id="${id}"><b><i>${k.name}</i><i class="laid" role="img" aria-label="Life finished" title="You have finished this life" hidden>${FOSSIL}</i></b><span>${k.blurb}</span><small></small></button>`).join('') + `<div id="free" hidden><span>Play freely as</span>${Object.entries(period.sandbox ?? {}).map(([id, k]) => `<button data-id="${id}" title="${k.blurb}"><i>${k.name}</i></button>`).join('')}</div>`;
 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.08, 1300);
@@ -180,7 +185,7 @@ async function main(): Promise<void> {
   /** Stops the sea and opens the menu. Nothing to stop while a card, the database or the ending is on the screen. */
   let halted = false; const pause = (on: boolean) => {
     if (on === halted || (on && (!controls.enabled || guide.open || ending?.running || document.body.classList.contains('card')))) return;
-    halted = controls.paused = on; document.body.classList.toggle('paused', on); $('menu').inert = !on; $('hud').inert = on; unsure(); if (on) { $('howto').innerHTML = page(play.id, KNOWN.find((x) => x.id === play.id)!.name, play.life.stage, play.buttons, phone, sea.calm); store(); $('resume').focus(); } else canvas.focus();
+    halted = controls.paused = on; document.body.classList.toggle('paused', on); $('menu').inert = !on; $('hud').inert = on; unsure(); if (on) { $('howto').innerHTML = page(play.id, KNOWN.find((x) => x.id === play.id)!.name, play.life.stage, play.buttons, phone, sea.calm, play.seek?.task); store(); $('resume').focus(); } else canvas.focus();
   };
 
   const hud = new Hud(), coach = new Coach(); sound.onCue = (kind) => { if (kind === 'danger' || kind === 'crack') hud.warn(); };
@@ -192,7 +197,7 @@ async function main(): Promise<void> {
     coach.update(dt, play.id, { stage: l.stage, food: l.food, growth: hud.level('growth'), moulting, stamina: hud.level('stamina'), fuel: hud.on('energy', 'show') ? { label: $('energy').firstChild!.nodeValue!, level: hud.level('fuel'), low: hud.on('energy', 'low') } : null });
     if (l.stage !== taught) { taught = l.stage; hud.forget(); if (labelled !== play.id + play.keys) label(play.id, play); }
     const goal = !size || !l.alive || l.ready || play.resting ? '' : `${Math.floor(l.food + 1e-6)} of ${l.now.food}: ${fill(size.goal, play.buttons, phone)}`; hud.html('aimline', goal);
-    hud.text('growname', moulting ? 'Shedding' : last ? 'Last chapter' : grown ? 'Full grown' : play.id === 'sprout' && l.stage === 2 ? 'Ripe piece' : 'Growth'); hud.text('growwhy', moulting ? '' : l.ready ? 'Full: ready to grow.' : coach.growth); hud.text('fuelwhy', coach.fuel); hud.text('tired', play.strain || coach.stamina);
+    hud.text('growname', moulting ? 'Shedding' : play.seek ? 'Bones' : last ? 'Last chapter' : grown ? 'Full grown' : play.id === 'sprout' && l.stage === 2 ? 'Ripe piece' : 'Growth'); hud.text('growwhy', moulting ? '' : l.ready ? 'Full: ready to grow.' : coach.growth); hud.text('fuelwhy', coach.fuel); hud.text('tired', play.strain || coach.stamina);
     hud.flag('state', 'counted', !!goal && !hud.on('state', 'bad') && !hud.on('state', 'good') && /\d+ of \d+$/.test($('state').textContent!));
     const hide = coach.hide(l.wound > 0 && !sea.calm, able && !play.hushed && !hud.busy && !hud.on('state', 'good')); if (hide) hud.tip(fill(hide, play.buttons, phone), 8);
     const help = coach.stuck(dt, l.stage, l.eaten + hud.level('growth'), able && !!size && !l.ready && l.soft <= 0.15 && l.wound <= 0 && !play.resting && hud.danger < 0.3 && !hud.busy); if (help) hud.tip(fill(help, play.buttons, phone), 8);
@@ -203,19 +208,22 @@ async function main(): Promise<void> {
     clear: (b) => { const A = b.anatomy, S = b.size, p = b.position; for (let i = 0; i < 20; i++) { const r = growth.solids.brace(p, b.yaw, A.half * S, A.width * S, p.y - 0.6 * S, p.y + 1.1 * S); if (r.fits) { b.yaw = r.yaw; b.place(p.x, p.z, b.yaw); return true; } b.yaw = r.yaw; } return false; } };
   const KNOWN = [...CREATURES, ...(period.rough ? period.creatures : [])], KINDS = { ...period.kinds, ...period.sandbox }, FREE = Object.keys(period.sandbox ?? {}), made = new Map<string, Chapter<any>>(); let steps = 0;
   /** An animal of the sandbox is only open once it is fully understood. */
-  const may = (id: string) => Object.hasOwn(period.kinds, id) || (FREE.includes(id) && journal.of(id) === 3);
+  const finds = new Finds(period.hunts ?? [], saved.finds), played = new Set(Object.keys(lives).filter((id) => lives[id]?.stage > 0 || lives[id]?.eaten > 0));
+  /** An animal whose bones are still out there, unless it has been played before or everything is open for testing. */
+  const buried = (id: string) => (trial || !chart.everything) && !fossils[id] && !played.has(id) && !finds.complete(id);
+  const may = (id: string) => (Object.hasOwn(period.kinds, id) && !buried(id)) || (FREE.includes(id) && journal.of(id) === 3);
   const guide = new Guide(journal, period.creatures, period.faraway); reading = () => guide.open; if (!ready.has(era)) { ready.add(era); studio.add(period.models(preset.texture / 2), scene.environment); }
   // Saves from before there were periods hold one animal, from the Cambrian.
   const animals: Record<string, string> = saved.animals && typeof saved.animals === 'object' ? { ...saved.animals } : saved.animal ? { cambrian: saved.animal } : {};
   /** Places whose opening has been watched. */
   const seen = new Set<string>(Array.isArray(saved.seen) ? saved.seen : []);
-  const store = () => { for (const [id, c] of made) if (!c.free) lives[id] = c.life.save(); try { localStorage.setItem(SAVE, JSON.stringify({ lives, journal: journal.save(), fossils, calm: sea.calm, seen: [...seen], period: period.rough ? saved.period : era, animals: play.free ? animals : (animals[era] = play.id, animals) })); } catch { /* playing without saving still works */ } };
+  const store = () => { if (trial) return; for (const [id, c] of made) if (!c.free) lives[id] = c.life.save(); try { localStorage.setItem(SAVE, JSON.stringify({ lives, journal: journal.save(), fossils, finds: { ...(saved.finds as object), ...finds.save() }, calm: sea.calm, seen: [...seen], period: period.rough ? saved.period : era, animals: play.free ? animals : (animals[era] = play.id, animals) })); } catch { /* playing without saving still works */ } };
   const probe2 = new THREE.Vector3(), probe = new THREE.Vector3(), onScreen = (p: THREE.Vector3) => { probe.copy(p).project(camera); return Math.abs(probe.x) < 0.95 && Math.abs(probe.y) < 0.95 && probe.z < 1; };
   // Once everybody has moved, those that would overlap are eased apart.
   const apart = new Apart(), height = (x: number, z: number) => terrain.height(x, z), bodies = function* () { const held = new Set<unknown>(play.clasped); for (const b of community.outlines(height)) if (!held.has(b.at)) yield b; for (const b of play.outlines()) if (!held.has(b.at)) yield b; if (play.epilogue) yield* play.epilogue.bodies(); };
   const pointer = new FoodArrow(), inView = (p: { x: number; y: number; z: number }) => onScreen(probe2.set(p.x, p.y, p.z));
   const naturalist = new Naturalist(journal, community, onScreen, growth.garden);
-  const measure = period.size ?? ((l: number) => `${l} cm`), describe = () => { for (const b of document.querySelectorAll<HTMLButtonElement>('#choose button')) { const id = b.dataset.id!; b.setAttribute('aria-pressed', String(id === play.id)); if (FREE.includes(id)) { b.hidden = !may(id); continue; } b.querySelector<HTMLElement>('.laid')!.hidden = !fossils[id]; const l = lives[id], n = KINDS[id].stages, at = n[l?.stage] ? l.stage : 0; b.querySelector('small')!.textContent = at === n.length - 1 ? 'Fully grown' : l && (at > 0 || l.eaten > 0) ? `${n[at].name}, ${measure(n[at].length)}` : 'New life'; } $('free').hidden = !FREE.some(may); $('start').textContent = lives[play.id]?.stage > 0 || lives[play.id]?.eaten > 0 ? 'Continue' : 'Start'; };
+  const measure = period.size ?? ((l: number) => `${l} cm`), describe = () => { for (const b of document.querySelectorAll<HTMLButtonElement>('#choose button')) { const id = b.dataset.id!; b.setAttribute('aria-pressed', String(id === play.id)); if (FREE.includes(id)) { b.hidden = !may(id); continue; } b.querySelector<HTMLElement>('.laid')!.hidden = !fossils[id]; const l = lives[id], n = KINDS[id].stages, at = n[l?.stage] ? l.stage : 0; const shut = buried(id), F = finds.of(id), name = F?.hunt.finder; b.classList.toggle('buried', shut); b.setAttribute('aria-disabled', String(shut)); b.querySelector('span')!.innerHTML = !shut ? period.kinds[id].blurb : fossils[F!.hunt.by] ? `Its bones lie scattered over this place. Find them as <i>${name}</i> to put it together.` : `Finish the life of <i>${name}</i> first. Then you can look for the bones of this one.`; if (shut) { b.querySelector('small')!.textContent = `${F!.have} of ${F!.all} bones found`; continue; } b.querySelector('small')!.textContent = at === n.length - 1 ? 'Fully grown' : l && (at > 0 || l.eaten > 0) ? `${n[at].name}, ${measure(n[at].length)}` : 'New life'; } $('free').hidden = !FREE.some(may); $('start').textContent = lives[play.id]?.stage > 0 || lives[play.id]?.eaten > 0 ? 'Continue' : 'Start'; };
 
   /** The keys and buttons, and what they do for this animal at its size. */
   let labelled = ''; const label = (id: string, c: Chapter<any>) => {
@@ -232,19 +240,22 @@ async function main(): Promise<void> {
     label(id, c);
     canvas.setAttribute('aria-label', `${KNOWN.find((x) => x.id === id)!.name} in ${period.sea}`); describe();
   };
-  const first = may(wish) ? wish : animals[era]; choose(Object.hasOwn(KINDS, first ?? '') ? first : period.first); wish = '';
+  redraw = () => { describe(); if (buried(play.id)) choose(period.first); };
+  sea.hunts = period.hunts && { after: (id) => (fossils[id] ? finds.after(id) : null), begin: (h) => finds.begin(h), note: (h) => { finds.note(h); store(); }, live: (id) => { store(); choose(id); enter(); } };
+  const first = may(wish) ? wish : animals[era]; choose(Object.hasOwn(KINDS, first ?? '') && may(first!) ? first : period.first); wish = '';
   if (params.has('as')) { const to = new URL(location.href); to.searchParams.delete('as'); history.replaceState(null, '', to); }
   take = (animal) => { if (!may(animal)) wish = animal; else if (animal !== play.id) choose(animal); };
-  $('choose').onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && b.dataset.id !== play.id) choose(b.dataset.id!); };
+  $('choose').onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && may(b.dataset.id!) && b.dataset.id !== play.id) choose(b.dataset.id!); };
   const ending = period.ending?.(sea, scene, water, renderer, quality, preset.texture / 2, canvas);
   if (ending) {
   ending.onFound = (r) => { fossils[r.id] = r; opened = chart.check() ?? opened; marks(); gates(); lead(); store(); };
+  ending.staying = (id) => { const h = fossils[id] ? finds.after(id) : null; return h ? `Look for the bones of ${h.name}` : 'Back to the sea'; };
   ending.onBack = () => { if (guide.open) { $('closebook').focus(); return; } play.begin(); canvas.focus(); };
   ending.onOver = () => { const l = play.life; l.stage = l.eaten = l.deaths = l.scar = l.legacy = 0; play.leave(); lives[play.id] = null; made.get(play.id)?.root.removeFromParent(); made.delete(play.id); controls.enabled = false; document.body.classList.remove('playing', 'card'); choose(play.id); store(); $('start').focus(); };
   ending.knows = (id) => journal.of(id) > 0; ending.onCard = (id) => { ending.aside = true; document.body.classList.add('aside'); guide.toggle(true, id); };
   guide.hasFossil = (id) => !!fossils[id]; guide.onFossil = (id) => { if (fossils[id]) ending.show(fossils[id]); };
   }
-  $('end').onclick = () => play.onEnd();
+  $('end').onclick = () => { play.endSearch(); play.onEnd(); };
   const calmly = () => { $('calm').setAttribute('aria-pressed', String(sea.calm)); $('calm').querySelector('span')!.textContent = sea.calm ? (period.id === 'zapla' ? 'On. You never dry out.' : 'On. Nothing hunts you, and you never starve.') : period.id === 'zapla' ? 'Off. Sun and salt can kill you.' : 'Off. Hunters will chase you.'; }; calmly();
   $('calm').onclick = () => { sea.calm = !sea.calm; calmly(); store(); };
   let latest = '';
@@ -255,7 +266,7 @@ async function main(): Promise<void> {
   guide.free = FREE; guide.playing = () => play.id;
   guide.onPlay = (id) => { if (!may(id) || ending?.running) return; store(); guide.toggle(false); choose(id); if (document.body.classList.contains('playing')) enter(); };
   guide.onShow = (id) => studio.show(id);
-  if (journal.met > 0) $('fresh').hidden = false;
+  if (journal.met > 0 && !trial) $('fresh').hidden = false;
   let sure = false; const wipe = $('fresh'); wipe.onblur = () => { sure = false; wipe.classList.remove('sure'); wipe.textContent = 'Erase progress'; }; wipe.onclick = () => { if (!sure) { sure = true; wipe.classList.add('sure'); wipe.textContent = `${phone ? 'Tap' : 'Click'} again to erase every life`; return; } try { localStorage.removeItem(SAVE); localStorage.removeItem(BEGUN); Progress.forget(localStorage); } catch { /* nothing was stored */ } location.reload(); };
 
   { const home = ({ zapla: 'mud', joggins: 'forest', cairo: 'forest', garnett: 'shore', rhynie: 'hot springs', greenland: 'lake', texas: 'pool', madagascar: 'lake', karoo: 'valley' } as Record<string, string>)[period.place]; if (home) for (const b of ['resume', 'closebook']) $(b).textContent = `Back to the ${home}`; }

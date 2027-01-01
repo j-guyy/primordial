@@ -128,7 +128,7 @@ export class LimbedHide extends Hide {
   }
 }
 /** Where the palm ends, which way the toes point, and the line across them from the leading edge. */
-function palm(l: Limb, q: 1 | -1, arm: boolean): [P3, P3, P3] { const a = arm ? 0.55 : 2.25, w: P3 = [q * Math.sin(a), 0, Math.cos(a)], c: P3 = arm ? [q * w[2] * q * -q * -1, 0, 0] : [0, 0, 0]; c[0] = -q * Math.cos(a) * 1; c[2] = Math.sin(a); const L = l.hand.long * 0.42; return [[q * l.end[0] + w[0] * L, l.end[1] - 0.009, l.end[2] + w[2] * L], w, c]; }
+export function palm(l: Limb, q: 1 | -1, arm: boolean): [P3, P3, P3] { const a = arm ? 0.55 : 2.25, w: P3 = [q * Math.sin(a), 0, Math.cos(a)], c: P3 = arm ? [q * w[2] * q * -q * -1, 0, 0] : [0, 0, 0]; c[0] = -q * Math.cos(a) * 1; c[2] = Math.sin(a); const L = l.hand.long * 0.42; return [[q * l.end[0] + w[0] * L, l.end[1] - 0.009, l.end[2] + w[2] * L], w, c]; }
 const groove = (d: number, w: number) => Math.exp(-((d / w) ** 2)), snap = (z: number, from: number, cell: number) => from + Math.round((z - from) / cell) * cell;
 /** The skull in front of the jaw joint, and the whole body behind it. */
 class Solid2 extends Solid { constructor(skull: Solid, body: Solid, z: number) { super(); this.lumps.push(...body.lumps); this.at = (x, y, w) => (w > z - 0.02 ? skull.at(x, y, w) : body.at(x, y, w)); } }

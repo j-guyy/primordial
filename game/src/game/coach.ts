@@ -135,9 +135,9 @@ export class Coach {
 }
 
 /** The page in the pause menu. */
-export function page(id: string, name: string, stage: number, names: Names, touch: boolean, calm: boolean): string {
+export function page(id: string, name: string, stage: number, names: Names, touch: boolean, calm: boolean, /** What a grown animal is busy with, if that is not its usual end. */ todo?: string): string {
   const h: HowTo | undefined = HOWTO[id]; if (!h) return ''; const s = h.sizes[stage], say = (t: string) => fill(t, names, touch), row = (t: string, d: string) => `<dt>${t}</dt><dd>${say(d)}</dd>`;
   if (!s && !h.sizes.length) return `<h3>How to play <i>${name}</i></h3><p>${say(h.grown)}</p>`;
   const bars = Object.entries(h.bars ?? {}).map(([k, v]) => row(k, v)).join('');
-  return `<h3>How to live as <i>${name}</i>${s ? '' : ', full grown'}</h3><dl>${s ? row(/You need no more food/.test(s.eat) ? 'To do' : 'To eat', s.eat) : row('To do', h.grown)}${calm ? '' : (s?.danger ? row('Danger', s.danger) : '') + row('Hide', h.hide)}${s ? row('Growth', 'The amber bar. It fills as you eat, and starts again from empty at each new size. Dying costs you part of it.') : ''}${bars}</dl>`;
+  return `<h3>How to live as <i>${name}</i>${s ? '' : ', full grown'}</h3><dl>${s ? row(/You need no more food/.test(s.eat) ? 'To do' : 'To eat', s.eat) : row('To do', todo ?? h.grown)}${calm ? '' : (s?.danger ? row('Danger', s.danger) : '') + row('Hide', h.hide)}${s ? row('Growth', 'The amber bar. It fills as you eat, and starts again from empty at each new size. Dying costs you part of it.') : ''}${bars}</dl>`;
 }
