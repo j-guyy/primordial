@@ -13,6 +13,6 @@ const stone = (form: Form): (() => Model) => () => { const group = new THREE.Gro
 export const dudleyModels = (): Record<string, () => Model> => ({
   lepidaster: () => { const s = new Star(1.3, true); let t = 0; const share = new Array(13).fill(1); return { group: s.root, size: 4.6, mid: 0.4, live: (dt) => { t += dt; s.pose(Math.max(dt, 1e-3), { x: 0, y: 0, z: 0 }, 7, { count: 13, share }, { ground: () => 0 }, { way: 0.6, pace: 0.35, hump: 0.3 + 0.3 * Math.sin(t * 0.7), flat: 0 }); } }; },
   dawsonoceras: () => { const big = bertie('dawsonoceras', 1, 2), b = big.animal(), group = new THREE.Group(); big.troupe.room = 1; group.add(big.troupe.mesh); b.length = 8; b.place(0, 2, 0, 0); return { group, size: 4.4, mid: 2, live: (dt) => { b.swim = 0.5; b.update(dt); big.troupe.show(0, b.pose); } }; },
-  phragmoceras: plain('phragmoceras'), calymene: plain('calymene'), caudatus: plain('caudatus'), poleumita: plain('poleumita'), dudleysnail: plain('snail', 5), atrypa: plain('lampshell', 5), crownsnail: plain('platyceras', 5),
+  phragmoceras: plain('phragmoceras'), phragyoung: plain('phragyoung'), calymene: plain('calymene'), caudatus: plain('caudatus'), poleumita: plain('poleumita'), dudleysnail: plain('snail', 5), seedshrimp: plain('ostracod', 5), atrypa: plain('lampshell', 5), crownsnail: plain('platyceras', 5),
   favosites: stone('honeycomb'), halysites: stone('chain'), heliolites: stone('sun'), ketophyllum: stone('horn'), fenestella: stone('lace'), stromatoporoid: stone('dome'),
 });

@@ -405,6 +405,13 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Take <i>Diplocaulus</i> from behind', eat: 'Each one turns its horns to you. Swim round it faster than it can turn, and press {act} at its tail.', again: 'When your breath is low, glide down to the deep middle and wait. Then come back, and swim round the next one.', danger: 'The foul water. Without breath you choke.' },
     ],
   },
+  meganeurites: {
+    hide: 'Get lower than the giant, close over the water or the ground. Against the dark it cannot make you out. In among the thickets it has no room for its wings.', bars: { Height: 'How high you fly. It falls when you sink, and that is often good: whoever is above you sees you poorly, and whoever is below you sees you well.' }, grown: 'You do not need to grow any more. Go on flying over the lake, and stay lower than the giant.',
+    sizes: [
+      { goal: 'Snatch small insects out of the air', eat: 'Follow the arrow to a swarm, fly in a little lower than the insects, and press {act} when the ring is gold.', again: 'If you miss, fly on straight, and turn in a wide curve. Your wings cannot turn sharply.', danger: 'A griffenfly twice as wide as you. It hunts whoever flies higher than itself.' },
+      { goal: 'Catch large sap-suckers from below', eat: 'Come from behind and below, press {act} when the ring is gold, and carry your prey to a stem. Hold {act} there to land and eat.', again: 'If its ring turns red, it has nearly seen you. Sink with {dig} and come again from farther below.', danger: 'The giant again. With heavy prey you are slow, so look for the nearest stem.' },
+    ],
+  },
   coelurosauravus: {
     hide: 'Get off the ground. Nothing that hunts here can climb: up a stem, a little above its head, you are out of reach.', bars: { Height: 'How high you are. Height is distance: the higher you start, the farther you glide. Climbing wins it back.' }, grown: 'You do not need to grow any more. Climb high at the edge of the cove, leap with {swim}, and glide across the water three times.',
     sizes: [
@@ -434,6 +441,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Grab snails while the water rests', eat: 'Crawl over a snail and wait on top of it. While the swell runs it clamps down. When the water rests it lets go: press {act}.', again: 'Follow the arrow to a snail and stay over it. Press {act} only when the line under the bars says “Still water”. Do not come with {dash}, as that scares it.', danger: '<i>Dawsonoceras</i>, a long ringed shell with arms.' },
       { goal: 'Pry lamp shells open with the swell', eat: 'Creep up to a lamp shell while the swell runs, and keep still while the water rests. Press {act} to push your arms in. Then hold {act} while the swell runs, and let go while it rests.', again: 'If the shells shut, they felt you walk in still water. Wait a moment away from them, then come closer only while the swell runs, and press {act} on an open one.', danger: '<i>Dawsonoceras</i>, a long ringed shell with arms.' },
       { goal: 'Step from crown to crown for snails', eat: 'Press {act} at a tall sea lily to hold on, then climb with {go} while the water rests. Take the snail in the crown with {act}. When the next crown swings close, press {swim} to step over.', again: 'If you fall off, climb only in still water and hang on while the swell runs. In the crown, look towards the next one and press {swim} only when they are close together.', danger: '<i>Dawsonoceras</i>, which also swims between the crowns.' },
+    ],
+  },
+  phragmoceras: {
+    hide: 'Slip in beside a coral and hold {dig}. Once your mouth has narrowed, hold {dig} anywhere to shut yourself in just before it strikes. It takes breath, so do not shut too early.', bars: { 'They notice': 'How much the young trilobites notice you. When it is full they roll up. Keep still while the water rests, and it falls. It is not your food.', 'Sand in your mouth': 'Running water carries sand, and it blocks your narrow mouth. Sip only while the water rests. It is not your food.', Together: 'How long you and the other one have stayed mouth to mouth. Stay close, and sway with it.' }, grown: LAST,
+    sizes: [
+      { goal: 'Drift with the shrimps and snap them', eat: 'While the water rests, seed shrimps hide in the sand. The swell lifts them, and carries them just as it carries you. Swim gently up to one and press {act}.', again: 'Follow the arrow to where they lie, and wait for the swell. Let go of {go} when one is close, so that you drift side by side, then press {act}. Do not puff with {dash} among them.', danger: '<i>Dawsonoceras</i>, a long ringed shell with arms.' },
+      { goal: 'Steal up on young trilobites', eat: 'They notice only what moves against the water. Swim closer while the swell runs. While it rests, hold {dig} and keep still. Press {act} when you are right over one.', again: 'If they rolled up, wait close by with {dig} held until they open. Then move only while the swell runs, and press {act} over one that walks.', danger: '<i>Dawsonoceras</i>, a long ringed shell with arms.' },
+      { goal: 'Sip clouds of food behind corals', eat: 'Follow the arrow to a cloud of specks beside a coral. Get into it, and hold {act} while the water rests. Let go when the swell runs, as it brings sand.', again: 'The cloud crosses over to the other side of the coral with every swell. Wait where it comes to rest, rise with {swim} if it hangs above you, and hold {act} only in still water.', danger: '<i>Dawsonoceras</i>. Hold {dig} to shut yourself in when it strikes.' },
     ],
   },
   falcatus: {
