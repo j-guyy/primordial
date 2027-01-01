@@ -147,6 +147,16 @@ export const PLACES: Record<string, Place> = {
       [12.8, 'The water ahead of us is shallow, pale and sometimes very salty. Few animals can live in it. Sea scorpions can.'],
     ],
   },
+  rhynie: {
+    map: 'rhynie.png', age: 'About 407 million years ago', name: 'Rhynie', today: 'Today: farm fields in north-east Scotland', level: 'rhynie', million: 407, scene: 'A valley of hot springs that turned a small world of plants and animals to stone, in what is now Scotland.', lat: -25.12, lon: -0.65, depth: 0, ground: true, side: 1.15, water: ['#d9d3bd', '#8f8a6a'],
+    lands: [{ name: 'Laurussia', lat: -3, lon: -14 }, { name: 'Gondwana', lat: -64, lon: 18 }],
+    words: [
+      [0.5, 'This is the Earth early in the Devonian. Small plants have spread over the land, but there are no forests yet.'],
+      [4.2, 'The glowing line is the coast of today’s Britain. Two old lands had collided here, and mountains still stood along the seam.'],
+      [9.2, 'The map puts our spot 25° south of the equator. Magnetism in old Scottish lava says nearly the same. An older study says 16°.'],
+      [12.8, 'We are going to a valley of hot springs. Their water turned to stone the oldest life on land that we know in fine detail.'],
+    ],
+  },
   gogo: {
     map: 'gogo.png', age: 'About 380 million years ago', name: 'Gogo', today: 'Today: dry cattle country, Western Australia', level: 'gogo', million: 380, scene: 'The steep front of a great reef built by sponges, above a basin of poisoned water, in what is now Australia.', lat: -18.81, lon: 129.47, depth: 0, side: -1.15, water: ['#2f8f96', '#0a2b38'],
     lands: [{ name: 'Gondwana', lat: -58, lon: 90 }, { name: 'Laurussia', lat: -12, lon: -22 }],
@@ -169,15 +179,4 @@ export const PLACES: Record<string, Place> = {
   },
 };
 /** Places with a way down from space that wait for Justin's word before they go on the title page. They open by their address only. Moving one up into PLACES, with its shelf in record.ts, opens it. */
-export const SOON: Record<string, Place> = {
-  rhynie: {
-    map: 'rhynie.png', age: 'About 407 million years ago', name: 'Rhynie', today: 'Today: farm fields in north-east Scotland', level: 'rhynie', million: 407, scene: 'A valley of hot springs, where a whole small world of plants and animals was turned to stone, in what is now Scotland.', lat: -25.12, lon: -0.65, depth: 0, ground: true, side: 1.15, water: ['#d9d3bd', '#8f8a6a'],
-    lands: [{ name: 'Laurussia', lat: -3, lon: -14 }, { name: 'Gondwana', lat: -64, lon: 18 }],
-    words: [
-      [0.5, 'This is the Earth early in the Devonian. Small plants have spread over the land, but there are no forests yet.'],
-      [4.2, 'The glowing line is the coast of today’s Britain. Two old lands had collided here, and mountains still stood along the seam.'],
-      [9.2, 'The map puts our spot 25° south of the equator. Magnetism in old Scottish lava says nearly the same. An older study says 16°.'],
-      [12.8, 'We are going to a valley of hot springs. Their water turned to stone the oldest life on land that we know in fine detail.'],
-    ],
-  },
-};
+export const SOON: Record<string, Place> = {};
