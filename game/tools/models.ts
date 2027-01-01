@@ -27,6 +27,7 @@ const load: Record<string, () => Promise<{ models(t: number): Record<string, () 
   gogo: async () => { const m = await import('../src/periods/gogo-models.ts'); return { models: (t) => m.gogoModels(t, q.has('open') ? Number(q.get('open')) : undefined) }; },
   beargulch: async () => { const m = await import('../src/periods/bear-gulch-models.ts'); const g = await import('../src/world/bear-gulch-growth.ts'); return { models: (t) => { const own = m.gulchModels(t, q.has('open') ? Number(q.get('open')) : undefined); return { ...own, ...(q.has('cut') ? { falcatus: own.falcatusmale } : {}), arborispongia: g.spongeModel, weed: g.weedModel, spinyshells: g.settlersModel, starfish: g.starfishModel }; } }; },
   joggins: async () => { const m = await import('../src/periods/joggins-models.ts'), n = (k: string) => Number(q.get(k) ?? 0); return { models: (t) => m.jogginsModels(t, q.has('speed') || q.has('jaw') ? { speed: n('speed'), jaw: n('jaw') } : undefined) }; },
+  garnett: async () => { const m = await import('../src/periods/garnett-models.ts'), n = (k: string) => Number(q.get(k) ?? 0); return { models: (t) => m.garnettModels(t, q.has('speed') || q.has('jaw') ? { speed: n('speed'), jaw: n('jaw') } : undefined) }; },
   herefordshire: async () => ({ models: (await import('../src/periods/herefordshire-models.ts')).herefordshireModels }),
 };
 const SIDES: [number, number, number][] = [[0.75, 0.35, 1], [Math.PI / 2, 0.06, 1], [0.12, 0.16, 0.8], [0.02, 1.45, 1], [2.5, 0.4, 1]];

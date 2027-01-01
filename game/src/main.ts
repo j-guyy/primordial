@@ -254,7 +254,7 @@ async function main(): Promise<void> {
   if (journal.met > 0) $('fresh').hidden = false;
   let sure = false; const wipe = $('fresh'); wipe.onblur = () => { sure = false; wipe.classList.remove('sure'); wipe.textContent = 'Erase progress'; }; wipe.onclick = () => { if (!sure) { sure = true; wipe.classList.add('sure'); wipe.textContent = `${phone ? 'Tap' : 'Click'} again to erase every life`; return; } try { localStorage.removeItem(SAVE); localStorage.removeItem(BEGUN); Progress.forget(localStorage); } catch { /* nothing was stored */ } location.reload(); };
 
-  { const home = ({ joggins: 'forest', rhynie: 'hot springs', greenland: 'lake', texas: 'pool', madagascar: 'lake', karoo: 'valley' } as Record<string, string>)[period.place]; if (home) for (const b of ['resume', 'closebook']) $(b).textContent = `Back to the ${home}`; }
+  { const home = ({ joggins: 'forest', garnett: 'shore', rhynie: 'hot springs', greenland: 'lake', texas: 'pool', madagascar: 'lake', karoo: 'valley' } as Record<string, string>)[period.place]; if (home) for (const b of ['resume', 'closebook']) $(b).textContent = `Back to the ${home}`; }
   $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
   // Coming back to the page finds the sea as it was left, and closing it loses nothing.
   document.addEventListener('visibilitychange', () => { if (document.hidden && controls.enabled) { store(); if (!manual) pause(true); } });
