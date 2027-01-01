@@ -69,14 +69,14 @@ export function teeth(k: Kit, f: Fish, n: number, long: number, from = 0.012): v
   if (k.detail < 0.6) return; const H = hinge(f); both((s) => { for (const low of [0, 1]) for (let i = 0; i < n; i++) { const t = lerp(from + low * (f.over ?? 0), f.jaw - 0.03, ((i + low * 0.5) / n) ** 1.1), big = long * lerp(1.15, 0.55, i / n) * (0.75 + 0.45 * ((i * 7 + low * 3) % 5) / 4), up = low ? 1 : -1, x = s * f.wide(t) * tip(f, low ? t - (f.over ?? 0) : t) * 0.92, y = f.mid(t) - up * 0.003, z = zAt(f, t); tooth(k, f, [[x, y, z], [x * 0.97, y + up * big * 0.55, z], [x * 0.9, y + up * big, z - big * 0.25]], big * 0.17, { pivot: H, axis: X, act: low ? f.open : lift(f, t) }, 3, 4); } });
 }
 /** An eye in its socket: a wet black pupil, an iris with fine streaks, and a lid of skin round it. */
-export function eye(k: Kit, f: Fish, t: number, a: number, r: number, iris: P3, forward = 0.12, deep = 0.4): void {
+export function eye(k: Kit, f: Fish, t: number, a: number, r: number, iris: P3, forward = 0.12, deep = 0.4, pupil = 0.5, lid = 1): void {
   both((s) => {
     const p = flank(f, t, s * a), e = 0.004, u1 = flank(f, t, s * a + e), u0 = flank(f, t, s * a - e), n = unit([s * Math.abs(u1[1] - u0[1]), Math.abs(u1[0] - u0[0]) * (u1[1] + u0[1] > 2 * f.mid(t) ? 1 : -1), forward * Math.hypot(u1[0] - u0[0], u1[1] - u0[1])]), A = unit(cross(n, [0, 0, 1])), B = cross(n, A), c = add(p, n, -r * deep), o = { pivot: hinge(f), axis: X, act: lift(f, t) };
     const on = (w: number, h: number, q: number): P3 => add(add(add(c, n, h), A, Math.cos(q) * w), B, Math.sin(q) * w);
-    put(k, f, many(k, 11, 5), many(k, 16, 8), (u, v) => { const g = 0.02 + u * 1.7; return on(Math.sin(g) * r, Math.cos(g) * r, v * TAU); }, { ...o, color: (u, v) => { const g = u * 1.7; return g < 0.5 ? [0.012, 0.012, 0.014] : g > 1.12 ? [0.02, 0.018, 0.016] : mix3(times(iris, 0.7 + 0.5 * Math.abs(Math.sin(v * 53) * Math.sin(v * 31 + 1))), times(iris, 0.35), smooth(0.8, 1.12, g)); } });
+    put(k, f, many(k, 11, 5), many(k, 16, 8), (u, v) => { const g = 0.02 + u * 1.7; return on(Math.sin(g) * r, Math.cos(g) * r, v * TAU); }, { ...o, color: (u, v) => { const g = u * 1.7; return g < pupil ? [0.012, 0.012, 0.014] : g > 1.12 ? [0.02, 0.018, 0.016] : mix3(times(iris, 0.7 + 0.5 * Math.abs(Math.sin(v * 53) * Math.sin(v * 31 + 1))), times(iris, 0.35), smooth(0.8, 1.12, g)); } });
     // The lid grows out of the skin round the eye.
     const near = (w: number, q: number): [number, number, P3] => { const [, y, z] = on(w, 0, q), t2 = clamp(tAt(f, z)), a2 = (s * Math.acos(clamp((y - f.mid(t2)) / (f.top(t2) * tip(f, t2)), -0.1, 0.995))) / TAU; return [t2, a2, flank(f, t2, a2)]; };
-    put(k, f, many(k, 6, 3), many(k, 18, 8), (u, v) => add(near(r * lerp(0.84, 1.65, u), v * TAU)[2], n, r * (0.1 + 0.3 * Math.sin(Math.min(1, u * 2.2) * Math.PI * 0.5) - 0.44 * smooth(0.3, 1, u))), { ...o, color: (u, v) => { const [t2, a2] = near(r * lerp(0.84, 1.65, u), v * TAU), c = f.skin(t2, a2); return matt(times(f.skull ? f.skull(t2, a2, c) : c, lerp(0.35, 1, smooth(0, 0.4, u)))); } });
+    put(k, f, many(k, 6, 3), many(k, 18, 8), (u, v) => add(near(r * lerp(0.84, 1.65, u), v * TAU)[2], n, r * (0.1 + 0.3 * lid * Math.sin(Math.min(1, u * 2.2) * Math.PI * 0.5) - (0.14 + 0.3 * lid) * smooth(0.3, 1, u))), { ...o, color: (u, v) => { const [t2, a2] = near(r * lerp(0.84, 1.65, u), v * TAU), c = f.skin(t2, a2); return matt(times(f.skull ? f.skull(t2, a2, c) : c, lerp(0.35, 1, smooth(0, 0.4, u)))); } });
   });
 }
 
@@ -87,12 +87,22 @@ export function pore(k: Kit, f: Fish, t: number, a: number, long: number, wide: 
     { color: (u, v) => { const [t2, a2] = place(u, v), c = f.skin(t2, a2); return mix3(ink, matt(times(f.skull ? f.skull(t2, a2, c) : c, 0.9)), smooth(0.4, 0.75, u)); }, pivot: hinge(f), axis: X, act: low ? f.open : lift(f, t) });
 }
 
+/** Marks the colour of a fin as belonging to one of clear skin over fine, loose rays with a worn edge, where the usual fin is ribbed like a fan. */
+export const sheer = (tint: Web['tint']): Web['tint'] => Object.assign((s: number, v: number) => tint(s, v), { sheer: true });
 export interface Web { rays: number; root: (s: number) => P3; way: (s: number) => P3; reach: Fn; tint: (s: number, v: number) => P3; across?: P3; cup?: number; o?: Partial<Part>; rows?: number }
 /** The rayed part of a fin: thin skin over fine jointed rays that fork half way out. */
 export function web(k: Kit, f: Fish, w: Web): void {
-  const per = Math.round(2 * k.detail), n = per >= 2 ? w.rays * per : Math.max(8, Math.round(w.rays * 0.6)), N = w.across ?? X, ray = (s: number, v: number) => (per < 2 ? 0.5 : 0.5 + 0.5 * Math.cos(s * w.rays * TAU) * (1 - 0.35 * smooth(0.5, 0.8, v)));
+  if ((w.tint as { sheer?: boolean }).sheer) { veil(k, f, w); return; } const per = Math.round(2 * k.detail), n = per >= 2 ? w.rays * per : Math.max(8, Math.round(w.rays * 0.6)), N = w.across ?? X, ray = (s: number, v: number) => (per < 2 ? 0.5 : 0.5 + 0.5 * Math.cos(s * w.rays * TAU) * (1 - 0.35 * smooth(0.5, 0.8, v)));
   put(k, f, n, many(k, w.rows ?? 4, 3), (s, v) => { const L = w.reach(s) * v; return add(add(w.root(s), w.way(s), L * (1 + 0.035 * (ray(s, 0) - 1) * v)), N, (w.cup ?? 0) * Math.sin(v * 2.2) * w.reach(s) + 0.0011 * (ray(s, v) - 0.5) * (1 - 0.7 * v)); },
     { color: (s, v) => { const c = w.tint(s, v), r = ray(s, v), joint = 1 - 0.14 * Math.pow(Math.abs(Math.sin(v * 24)), 6); return mix3(times(c, 0.52), times(c, 1.18 * joint), r); }, thin: (_, v) => 0.25 + 0.55 * v, ...w.o });
+}
+/** A fin of clear skin: each ray splits twice on its way out and ends a little before or beyond its neighbours, and the skin between them is nicked and wavy at the edge. */
+function veil(k: Kit, f: Fish, w: Web): void {
+  const N = w.across ?? X, near = k.detail >= 0.6, n = near ? many(k, w.rays * 5) : Math.max(8, Math.round(w.rays * 0.8)), own = (i: number, j: number) => { const x = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const rays = (s: number, v: number): number => { let m = 0; for (const [fold, from] of [[1, 0], [2, 0.38], [4, 0.72]] as const) { const x = s * w.rays * fold, d = Math.abs(x - Math.round(x)) / fold; m = Math.max(m, bump(d, 0.13 / fold ** 0.55) * smooth(from - 0.12, from + 0.12, v) * (1 - 0.45 * v)); } return m; };
+  const edge = (s: number) => { const x = s * w.rays, i = Math.floor(x), q = x - i, a = own(i, 1), b = own(i + 1, 1); return 1 - 0.07 * lerp(a, b, smooth(0, 1, q)) - 0.05 * Math.sin(q * Math.PI) ** 2 - 0.09 * smooth(0.86, 0.95, own(i, 7)) * Math.sin(q * Math.PI); };
+  put(k, f, n, many(k, (w.rows ?? 4) * 2, 3), (s, v) => { const L = w.reach(s) * v * lerp(1, edge(s), v ** 2), wave = near ? 0.035 * v * v * Math.sin(s * 15 + 1.7 * Math.sin(s * 7)) * w.reach(s) : 0; return add(add(w.root(s), w.way(s), L), N, (w.cup ?? 0) * Math.sin(v * 2.2) * w.reach(s) + wave + (near ? 0.0012 * rays(s, v) * (1 - 0.7 * v) : 0)); },
+    { color: (s, v) => { const c = w.tint(s, v), r = near ? rays(s, v) : 0.4; return mix3(c, times(c, 0.5), r * 0.8); }, thin: (s, v) => 0.35 + 0.6 * v * (1 - 0.5 * (near ? rays(s, v) : 0)), ...w.o });
 }
 export interface Limb { at: P3; out: P3; back: P3; /** Length, half width and half thickness of the fleshy part. */ long: number; wide: number; thick: number; rays: number; /** Angles of the first and last ray from the way out. */ fan: [number, number]; reach: Fn; flesh: (u: number, q: number) => P3; tint: (s: number, v: number) => P3; swing?: number; lag?: number; cup?: number; rough?: number }
 /** A fleshy fin: a scaly arm of muscle, and rays round its edge. */
