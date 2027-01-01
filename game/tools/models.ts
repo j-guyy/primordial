@@ -31,6 +31,7 @@ const load: Record<string, () => Promise<{ models(t: number): Record<string, () 
   cairo: async () => { const m = await import('../src/periods/cairo-models.ts'); return { models: (t) => m.cairoModels(t, q.has('open') ? Number(q.get('open')) : undefined) }; },
   garnett: async () => { const m = await import('../src/periods/garnett-models.ts'), n = (k: string) => Number(q.get(k) ?? 0); return { models: (t) => m.garnettModels(t, q.has('speed') || q.has('jaw') ? { speed: n('speed'), jaw: n('jaw') } : undefined) }; },
   nilpena: async () => ({ models: (await import('../src/periods/nilpena-models.ts')).nilpenaModels }),
+  dudley: async () => ({ models: (await import('../src/periods/dudley-models.ts')).dudleyModels }),
   herefordshire: async () => ({ models: (await import('../src/periods/herefordshire-models.ts')).herefordshireModels }),
 };
 const SIDES: [number, number, number][] = [[0.75, 0.35, 1], [Math.PI / 2, 0.06, 1], [0.12, 0.16, 0.8], [0.02, 1.45, 1], [2.5, 0.4, 1]];
