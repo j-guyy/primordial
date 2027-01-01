@@ -5,9 +5,10 @@ import type { Truth } from './qujing-burial.ts';
 /** What the river silt of the Nuweveld teaches, and the years between the burrow and today. No graphics here. Checked in January 2027. */
 const SPIRAL: [string, string] = ['Smith, 1987', 'https://doi.org/10.1016/0031-0182(87)90030-7'], HUDDLE: [string, string] = ['Smith and Evans, 1995', 'https://core.ac.uk/download/39674996.pdf'], NEST: [string, string] = ['Smith and others, 2021', 'https://doi.org/10.1016/j.palaeo.2021.110311'], DIG: [string, string] = ['Ray and Chinsamy, 2003', 'https://doi.org/10.1111/1475-4983.00292'], TUSK: [string, string] = ['Sullivan and others, 2003', 'https://doi.org/10.1098/rspb.2002.2189'], GORG: [string, string] = ['Bendel and others, 2023', 'https://doi.org/10.7717/peerj.15378'], CYNO: [string, string] = ['Botha and others, 2007', 'https://zenodo.org/record/5429120'];
 const NAMED: [string, string] = ['The study that named it, 2026', 'https://doi.org/10.1111/pala.70041'];
+const FACE: [string, string] = ['Benoit and others, 2021', 'https://doi.org/10.3389/fevo.2021.699298'], PARE: [string, string] = ['Lee, Gow and Kitching, 1997', 'https://www.palass.org/product/468'];
 const fossil = (text: string, source: [string, string], about?: string): Truth => ({ text, evidence: 'fossil', source, ...(about ? { about } : {}) }), likely = (text: string, source: [string, string], about?: string): Truth => ({ text, evidence: 'inferred', source, ...(about ? { about } : {}) }), guess = (text: string, about?: string): Truth => ({ text, evidence: 'guess', ...(about ? { about } : {}) });
 
-export type Digger = 'diictodon' | 'scyllacerta';
+export type Digger = 'diictodon' | 'scyllacerta' | 'gorgonops';
 export const NUWEVELD_AGE = 257e6, FIND = 0.8;
 const EPOCHS: [number, string][] = [[0, 'Silt fills your home from the door to the last chamber. You lie in it as you went to sleep.'], [0.12, 'Above you the river moves on across the plain. Others of your kind dig new doors into the new ground.'], [0.26, 'About five million years later comes the greatest of all dyings. A few burrowers live through it. One of them is a cousin of yours, <i>Lystrosaurus</i>.'], [0.46, 'The silt in your tunnel turns to stone, a little harder than the stone round it.'], [0.64, 'The great southern continent breaks apart. Rain and wind wear the land down into steep steps.'], [FIND, 'In the Karoo of South Africa, twisted casts of stone stick out of the slopes. In the 1980s, researchers find out who dug them: animals like you still lie inside.']];
 export const nuweveldEpoch = (part: number): string => EPOCHS.filter(([at]) => at <= part).pop()![1];
@@ -22,7 +23,8 @@ export const DIICTODON_NOTES: Note[] = [
   { text: 'How they died is not known. That you died asleep, and that a flood filled your burrow afterwards, is our guess.', evidence: 'guess' },
 ];
 export const NUWEVELD_REMAINS: Record<Digger, { name: string; note: Note }> = { diictodon: { name: 'Diictodon', note: { text: 'Your whole skeleton, curled up, in the stone that fills the end of your burrow. Skeletons like this were found in burrows near this farm.', evidence: 'fossil', source: HUDDLE } },
-  scyllacerta: { name: 'Scyllacerta', note: { text: 'Five skeletons side by side, back up, the longest about as long as a hand. The group that was found here lay just like this.', evidence: 'fossil', source: HUDDLE } } };
+  scyllacerta: { name: 'Scyllacerta', note: { text: 'Five skeletons side by side, back up, the longest about as long as a hand. The group that was found here lay just like this.', evidence: 'fossil', source: HUDDLE } },
+  gorgonops: { name: 'Gorgonops', note: { text: 'Almost your whole skeleton, back up, in one block of stone. Your skull is not where it belongs: it lies beside your right hind leg. That is how the real one was found.', evidence: 'fossil', source: GORG } } };
 export const NUWEVELD_PLACE = 'The rock is a grey-green and brown mudstone, like that of the slopes below the Nuweveld mountains in South Africa.', NUWEVELD_PROOF: [string, string] = ['The study that showed who dug the burrows', SPIRAL[1]];
 
 export const NUWEVELD_TRUTH: Record<Digger, Truth[]> = { diictodon: [
@@ -61,6 +63,22 @@ scyllacerta: [
   guess('That it hunted you, and that lying still fooled it.', 'microwhaitsia'),
   fossil('<i>Charassognathus</i>, one of the oldest known cynodonts.', CYNO, 'charassognathus'),
   guess('Your colors, your scales, your speed, and how you died.'),
+],
+gorgonops: [
+  fossil('You. Almost a whole skeleton from this time was found south of Fraserburg, not on this farm. An animal like it weighed about 98 kg.', GORG, 'gorgonops'),
+  likely('That you lay in wait, ran a short way, and held your prey with strong forelegs before you bit.', GORG),
+  likely('That you went after large, slow plant eaters. The same study thinks so. Another one, on how far your jaws opened, points to smaller prey.', GORG),
+  likely('That your kind bit each other. A relative from an older time had a tooth stuck in its snout, and the bone had healed round it. The finders think of a fight between two of a kind, but another hunter is possible too.', FACE, 'gorgonops'),
+  guess('That you listened for <i>Diictodon</i> under the ground, and broke in through the roof. No find shows it.', 'diictodon'),
+  fossil('The burrows, close together on the river bank.', SPIRAL),
+  guess('That a grown one watched over you as a cub.'),
+  guess('That you caught <i>Scyllacerta</i> by cutting it off from its hole.', 'scyllacerta'),
+  guess('That <i>Tropidostoma</i> walked in pairs, stood side by side and charged.', 'tropidostoma'),
+  fossil('The armor of <i>Pareiasuchus</i>, with wide flaps of bone on its cheeks. It is known from this age, but not from this farm.', PARE, 'pareiasaurus'),
+  guess('That burrows gave way under it, and that you drove it there.', 'pareiasaurus'),
+  likely('That others fed on you after you died. Something moved your bones before the mud came.', GORG),
+  guess('That it was <i>Microwhaitsia</i>.', 'microwhaitsia'),
+  guess('Your colors, your skin, your voice, your speed, and how you died. Whether your kind had hair is not known.'),
 ] };
 const LIZARD_EPOCHS: [number, string][] = [[0, 'Mud fills the hollow and covers all of you, as you lie.'], [0.12, 'The rain is back. Above you the river bank turns green, and others find new holes.'], [0.26, 'About five million years later comes the greatest of all dyings. A few small reptiles live through it. From relatives of theirs come crocodiles, dinosaurs, birds and lizards.'], [0.46, 'The mud turns to stone.'], [0.64, 'The great southern continent breaks apart. Rain and wind wear the land down into steep steps.'], [FIND, 'In the Karoo of South Africa, somebody finds a small lump of rock with a row of tiny skeletons in it.']];
 export const lizardEpoch = (part: number): string => LIZARD_EPOCHS.filter(([at]) => at <= part).pop()![1];
@@ -71,4 +89,14 @@ export const SCYLLACERTA_NOTES: Note[] = [
   { text: 'The finders read the hollow as the floor of a shelter, where small animals crowded together in a dry time.', evidence: 'inferred', source: HUDDLE },
   { text: 'Within about a hundred meters lay ten young <i>Diictodon</i>.', evidence: 'fossil', source: HUDDLE },
   { text: 'What killed you is not known. That you died in the drought, and that the first flood buried you, is our guess.', evidence: 'guess' },
+];
+const HUNTER_EPOCHS: [number, string][] = [[0, 'The river lays mud over you. Your skull already lies beside your hind leg.'], [0.12, 'Above you the burrows are dug again, and others of your kind walk over them.'], [0.26, 'About five million years later comes the greatest of all dyings. It is the end of every hunter of your kind, large and small.'], [0.46, 'The mud turns to stone.'], [0.64, 'The great southern continent breaks apart. Rain and wind wear the land down into steep steps.'], [FIND, 'In 2007, on a farm south of Fraserburg in South Africa, Georgina Farrell finds a skeleton like yours. It is dug out in one block.']];
+export const hunterEpoch = (part: number): string => HUNTER_EPOCHS.filter(([at]) => at <= part).pop()![1];
+export const hunterDate = (part: number): string => nuweveldDate(part).replace('The 1980s', '2007');
+export const GORGONOPS_LYING: [number, string][] = [[0, 'Years later, at the end of a dry season, you walk down to the river once more.'], [0.18, 'You drink.'], [0.34, 'You lie down on your belly on the cool bank.'], [0.46, 'You do not get up again.'], [0.58, 'Somebody has smelled you. Nothing goes to waste here.'], [0.88, 'Then clouds come up over the mountains.']];
+export const GORGONOPS_NOTES: Note[] = [
+  { text: 'The real skeleton lay with its back up. Most of its bones were still together, so mud must have covered it before long.', evidence: 'inferred', source: GORG },
+  { text: 'Its skull was pressed flat from the side, and lay between the right hind leg and the body. The study thinks that other animals had fed on it.', evidence: 'inferred', source: GORG },
+  { text: 'Its forelegs are sturdier than its hind legs. They were made to hold on, more than to run far.', evidence: 'inferred', source: GORG },
+  { text: 'How it died is not known. That you died old, by the river, is our guess.', evidence: 'guess' },
 ];
