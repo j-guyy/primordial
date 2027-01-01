@@ -320,6 +320,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Take insects out of the air', eat: 'Climb above a flying insect, turn towards it, and leap with {swim}. Glide right through it and press {act} when its ring is gold.', again: 'Start higher than the insect. In the air, {go} dives and gives you speed, and sideways steers.', danger: 'Grown ones own these trees. When one spreads its crest at you, leap. On the ground, a hunter with long fangs looks for you.' },
     ],
   },
+  hovasaurus: {
+    hide: 'Dive below the line where the water turns dark and cold, or swim into the shallows. The large amphibian follows to neither.', bars: { Breath: 'The one breath you took with you. Strokes use it up faster than sinking does. Hold {swim} to reach the surface, and it fills again.', 'Foul water': 'Poison from the bottom of the lake. It goes away again wherever the water is clear.' }, grown: 'You do not need to grow any more. Follow the arrow from one clear place to the next along the bottom. Hold {dig} when the water draws back, until the surge is over, and go up for air only when it is calm.',
+    sizes: [
+      { goal: 'Pick shrimps off the bottom', eat: 'Follow the arrow to a shrimp near the shore. Hold {dig} to dive to it, and press {act} when its ring is gold.', again: 'You float, so keep holding {dig} until you are at the bottom. Let go of {dash} close to a shrimp, or it snaps away.', danger: 'Running out of breath, and a large amphibian out over deeper water.' },
+      { goal: 'Swallow pebbles, then dive for fish', eat: 'Follow the arrow to a bed of pebbles and hold {dig} there until you have six. Then swim out above a shoal, sink into it, and press {act} at a gold ring.', again: 'Strokes scare the shoal. Stop above it and let the stones pull you down. Use {dig} only if you do not sink.', danger: 'The way up is harder with stones. Turn back while a third of your breath is left.' },
+      { goal: 'Drop into shoals without a sound', eat: 'Larger fish stay deeper. Get right above them, let go of everything and fall. Press {act} at a gold ring.', again: 'If they bolt, wait for them to settle, come up above them and fall again. One more pebble makes you sink faster.', danger: 'The large amphibian hears every stroke. Below the dark line it cannot follow.' },
+    ],
+  },
   falcatus: {
     hide: 'Slip under drifting weed or in between the sponges, and hold still. If a hunter rushes at you, dash aside with {dash}.', bars: { Breath: 'The breath you hold in the milky water. Swim up, out of the top of it, and it comes back. It is not your food.', 'Her hold': 'How firmly she holds on to your spine. Dashing and sharp turns shake her loose. Swim gently, and she takes hold again.' }, grown: LAST,
     sizes: [
