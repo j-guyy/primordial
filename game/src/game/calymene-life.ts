@@ -74,7 +74,7 @@ export class CalymeneLife extends Chapter<ReefCompany> {
   }
   private word(w: Word): void {
     const { sea, roller: r } = this, { hud, sound, community: C } = sea, F = key('F', this.buttons.action), E = key('E', this.buttons.dig); if (!w) return;
-    if (w === 'rolls') { sound.step(0.9, 1.7); } if (w === 'opens') sound.step(0.5, 2.2); if (w === 'lands') { sound.thud(0.35, 0, 130); C.stir(r, 4); } if (w === 'gasps') { sound.cue('danger'); hud.tip(this.once('gasps') ? `Out of breath! Your gills need running water. Let go of ${F}, and hold on with ${E} until the bar has filled.` : 'Out of breath. Open up for a while.', 4); } if (w === 'swept') { if (this.once('swept')) hud.tip(`The swell shoves you about. Hold ${E} and your claws keep you in place, or roll up with ${F} and let it carry you.`, 6); }
+    if (w === 'rolls') { sound.step(0.9, 1.7); } if (w === 'opens') sound.step(0.5, 2.2); if (w === 'lands') { sound.thud(0.35, 0, 130); C.stir(r, 4); } if (w === 'gasps') { sound.cue('danger'); hud.tip(this.once('gasps') ? `Out of breath! Your gills need running water. Let go of ${F}, and hold on with ${E} until the bar has filled.` : 'Out of breath. Open up for a while.', 4); } if (w === 'swept') { if (this.once('swept')) hud.tip(`Watch the specks lift before the swell. Hold ${E} to stay put, or roll up with ${F} to ride it.`, 6); }
   }
 
   private feed(dt: number): void {
