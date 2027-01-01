@@ -2,6 +2,7 @@ import { SHALE_ANIMALS } from '../data/cleveland.ts';
 import { CladoselacheLife } from '../game/cladoselache-life.ts';
 import { DunkleosteusLife } from '../game/dunkleosteus-life.ts';
 import { CLADO_STAGES } from '../game/fleet.ts';
+import { ShaleEnding } from '../game/shale-ending.ts';
 import { DUNK_STAGES, metres, SEA } from '../game/shale-sea.ts';
 import { buildShale, OPEN_SEA, SHALE_FLOOR } from '../world/cleveland.ts';
 import { shaleModels } from './cleveland-models.ts';
@@ -17,5 +18,6 @@ export const cleveland: Period = {
   kinds: { dunkleosteus: { make: DunkleosteusLife, stages: DUNK_STAGES, name: 'Dunkleosteus', blurb: 'The armored giant. Strike up out of the dark at schools, creep up behind sharks, break armor at full speed, and bring down an animal larger than yourself.', verb: 'swim' },
     cladoselache: { make: CladoselacheLife, stages: CLADO_STAGES, name: 'Cladoselache', blurb: 'A swift early relative of sharks. Dive into poison water on one breath, run fish down, drive whole schools together, and feed while giants burst up from below.', verb: 'swim' } },
   grow: (terrain, _silt, preset) => buildShale(terrain, preset.density, preset.texture),
+  ending: (sea, scene, water, renderer, quality, texture, canvas) => new ShaleEnding(sea, water, renderer, quality, texture, canvas, scene),
   models: (texture) => shaleModels(texture),
 };
