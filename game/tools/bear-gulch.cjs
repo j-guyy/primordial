@@ -20,6 +20,8 @@ const MOMENTS = {
   basin: "at(0, -30, -330, 0); P.step(DT, 30);",
   floor: "const y = P.terrain.height(-120, -330); at(-120, y + 16, -330, 1.2); P.step(DT, 20); return [{x:-120,y:y+4,z:-330}, 52, 24, 2.2];",
   ground: "const y = P.terrain.height(90, -380); at(90, y + 40, -380, .4); P.step(DT, 20); return [{x:90,y:y,z:-380}, 130, 48, 3.5];",
+  feet: "const s = C.sponges.find((s) => s.stand === 1), y = P.terrain.height(s.x, s.z); at(s.x + 60, y + 30, s.z, 0); P.step(DT, 20); return [{x:s.x,y:y+3,z:s.z}, 30, 11, 1.2];",
+  rim: "const t = C.stands[3], x = t.x + t.r + 4, y = P.terrain.height(x, t.z); at(x + 60, y + 30, t.z, 0); P.step(DT, 20); return [{x,y:y+4,z:t.z}, 48, 15, 1.9];",
   kalops: "const r = near(); at(r.x + 18, r.y - r.r * .72 - 8, r.z, Math.PI); const s = C.shoals.schools[0]; s.raft = r; Object.assign(s, { x: r.x, y: r.y - r.r * .72 - 8, z: r.z, rest: 1 }); for (const f of C.shoals.fish) if (f.school === 0) Object.assign(f, { x: s.x + f.off.x, y: s.y + f.off.y, z: s.z + f.off.z, gone: 0 }); P.step(DT, 20); return [s, 64, -8, 1];",
   hunter: "l.grace = 0; const h = C.hunters[0]; h.full = 0; h.keen = true; h.mind.place(a.position.x + 70, a.position.z + 30, a.position.y - 70); P.controls.yaw = Math.atan2(70, 30) + Math.PI; P.step(DT, 30); return [h.mind, 92, 12, h.mind.yaw + 1.2];",
   eel: "const t = C.stands[0], h = C.hunters[2]; at(t.x, P.terrain.height(t.x, t.z) + 20, t.z + 60, 0); P.step(DT, 2); h.mind.place(t.x + t.r + 20, t.z, P.terrain.height(t.x + t.r + 20, t.z)); P.step(DT, 8); return [h.mind, 84, 16, h.mind.yaw + 1.4];",
