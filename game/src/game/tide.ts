@@ -186,7 +186,10 @@ export function layOut(seed = 380): Wall {
   // In every other thicket, and in all the open ones, a small hole at the foot of a stem, looking down the wall.
   thickets.forEach((t, i) => { const wide = t.ways === 'wide'; if (!wide && i % 2) return; for (let k = 0; k < 30; k++) { const a = r() * 6.283, d = Math.sqrt(r()) * t.r * 0.6, x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d, e = 5; if (!free(x, z, 1.2, 0.4) || !free(x, z + 9, 1, 0.2)) continue; (wide ? cracks : nooks).push({ x, y: bed(x, z), z, yaw: Math.atan2(-(bed(x + e, z) - bed(x - e, z)), -(bed(x, z + e) - bed(x, z - e))) }); return; } });
   const put = (x: number, z: number, form: string, q: number, tall: number) => { if (Math.hypot(x, z) > WALL || !clear(x, z, q) || !free(x, z, q, form === 'twigs' ? 1 : 2.5)) return; colonies.push({ x, z, r: q, h: q * tall, form, yaw: r() * 6.283, tone: r(), thicket: -1 }); };
+  // Corals grow in clumps: most of the smaller ones stand close round a bigger one of their own kind and colour, and other spots stay bare.
+  const young = (from: number): void => { const p = colonies[from + Math.floor(r() * (colonies.length - from))]; if (!p || p.thicket >= 0) return; const q = Math.max(4.5, p.r * (0.38 + r() * 0.4)), a = r() * 6.283, d = p.r + q + 0.4 + r() ** 2 * p.r * 0.7, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (Math.hypot(x, z) > WALL || !clear(x, z, q) || !free(x, z, q, 0.3)) return; colonies.push({ x, z, r: q, h: q * (p.h / p.r) * (0.85 + r() * 0.3), form: p.form, yaw: r() * 6.283, tone: clamp(p.tone + (r() - 0.5) * 0.1), thicket: -1 }); }, first = colonies.length;
   for (let i = 0; i < 12000 && colonies.length < 1700; i++) {
+    if (i > 420 && r() < 0.78) { young(first); continue; }
     const x = (r() - 0.5) * WALL * 1.9, z = TOP - 180 + r() * (RUN + 230), t = down(x, z), k = r(), big = i < 420 ? 1.5 : i < 2500 ? 1.1 : 0.8, s = r() ** 1.5;
     if (t < -0.06) { if (k < 0.5) put(x, z, 'twigs', 8 + s * 9, 0.9); else if (k < 0.68) put(x, z, 'leaves', (15 + s * 16) * big, 0.8); else if (k < 0.84) put(x, z, 'honeycomb', 6 + s * 10, 0.8); else put(x, z, 'dome', 8 + s * 12, 0.7); }
     else if (t < 0.2) { if (k < 0.36) put(x, z, 'dome', (9 + s * 17) * big, 0.75); else if (k < 0.62) put(x, z, 'table', (12 + s * 17) * big, 0.7); else if (k < 0.84) put(x, z, 'crust', (9 + s * 12) * big, 0.62); else put(x, z, 'columns', 7 + s * 8, 1.5); }
@@ -194,7 +197,9 @@ export function layOut(seed = 380): Wall {
     else if (k < 0.12) put(x, z, k < 0.06 ? 'crust' : 'dome', 5 + s * 8, 0.55);
   }
   // The flat behind the rim is the most crowded place of all: great whorls of leaves, heads as wide as a grown fish is long, and beds of twigs between them.
+  const second = colonies.length;
   for (let i = 0, most = colonies.length + 420; i < 9000 && colonies.length < most; i++) {
+    if (i > 900 && r() < 0.7) { young(second); continue; }
     const x = (r() - 0.5) * WALL * 1.9, z = TOP - 260 + r() * 330, t = down(x, z), k = r(), s = r() ** 1.4, big = i < 900 ? 1.7 : i < 3000 ? 1.15 : 0.75; if (t > 0.12) continue;
     if (k < 0.3) put(x, z, 'leaves', (14 + s * 13) * big, 0.85); else if (k < 0.5) put(x, z, 'dome', (9 + s * 12) * big, 0.8); else if (k < 0.66) put(x, z, 'honeycomb', (7 + s * 9) * big, 0.85); else if (k < 0.78) put(x, z, 'table', (10 + s * 11) * big, 0.8); else put(x, z, 'twigs', 8 + s * 9, 0.95);
   }
