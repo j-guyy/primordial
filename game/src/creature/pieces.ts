@@ -9,9 +9,9 @@ export const mainBone = (h: Hide, i: number): number => { const { data, wide } =
 export interface Moved { x: number; y: number; z: number; yaw: number; roll?: number; pitch?: number }
 
 /** Cuts a skin along its bones, and closes every cut with a rounded, dark end, so that no piece is hollow. Gives the new skin and the piece each corner belongs to. */
-export function cut(hide: Hide, groups: string[][], kept: (p: P3) => boolean): { hide: Hide; part: number[] } {
+export function cut(hide: Hide, groups: string[][], kept: (p: P3) => boolean, own?: (p: P3, thin: number) => number | undefined): { hide: Hide; part: number[] } {
   const { data, wide, index } = hide.raw, out = new Hide(), to = out.raw, part: number[] = [], of = new Map<number, number>(), rest = groups.findIndex((g) => g.includes('*')); out.bones.push(...hide.bones); groups.forEach((g, i) => g.forEach((n) => of.set(hide.id(n), i)));
-  const piece = Array.from({ length: hide.points }, (_, i) => of.get(mainBone(hide, i)) ?? rest), here = Array.from({ length: hide.points }, (_, i) => kept([data[i * wide], data[i * wide + 1], data[i * wide + 2]])), made = new Map<number, number>(), n = hide.points, edge = (a: number, b: number) => (a < b ? a * n + b : b * n + a), whole = new Map<number, number>();
+  const piece = Array.from({ length: hide.points }, (_, i) => own?.([data[i * wide], data[i * wide + 1], data[i * wide + 2]], data[i * wide + 9]) ?? of.get(mainBone(hide, i)) ?? rest), here = Array.from({ length: hide.points }, (_, i) => kept([data[i * wide], data[i * wide + 1], data[i * wide + 2]])), made = new Map<number, number>(), n = hide.points, edge = (a: number, b: number) => (a < b ? a * n + b : b * n + a), whole = new Map<number, number>();
   const copy = (i: number, k: number): number => { const id = i * groups.length + k, had = made.get(id); if (had !== undefined) return had; const at = part.length; for (let j = 0; j < wide; j++) to.data.push(data[i * wide + j]); part.push(k); made.set(id, at); return at; };
   const open = groups.map(() => new Map<number, [number, number]>()); for (let i = 0; i < index.length; i += 3) {
     const t = [index[i], index[i + 1], index[i + 2]], q = t.map((x) => piece[x]), k = q[1] === q[2] ? q[1] : q[0]; for (let e = 0; e < 3; e++) { const id = edge(t[e], t[(e + 1) % 3]); whole.set(id, (whole.get(id) ?? 0) + 1); } if (k < 0 || !t.every((x) => here[x])) continue;
@@ -32,9 +32,9 @@ export function cut(hide: Hide, groups: string[][], kept: (p: P3) => boolean): {
 /** A body of flesh that has come apart: each piece is the skin round a few of its bones, and can lie anywhere. All of them are one draw call. */
 export class Pieces {
   readonly herd: Herd; /** 0 for the colours of life, 1 for bleached bone. */ readonly pale = uniform(0); private pivots: number[]; private own: Stance[]; private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ'); private v = new THREE.Vector3();
-  /** Each group names the bones of one piece, its own bone first; `*` stands for all that are left. What no group names is gone, and so is what `kept` turns down. */
-  constructor(whole: Hide, coat: Coat, groups: string[][], kept: (p: P3) => boolean = () => true) {
-    const { hide, part } = cut(whole, groups, kept); this.pivots = groups.map((g) => hide.id(g[0])); this.own = groups.map(() => new Stance(hide)); this.herd = new Herd(hide, groups.length, coat); this.herd.room = 0;
+  /** Each group names the bones of one piece, its own bone first; `*` stands for all that are left. What no group names is gone, and so is what `kept` turns down. `own` can give a place to a piece by where it is, as for a sail. */
+  constructor(whole: Hide, coat: Coat, groups: string[][], kept: (p: P3) => boolean = () => true, own?: (p: P3, thin: number) => number | undefined) {
+    const { hide, part } = cut(whole, groups, kept, own); this.pivots = groups.map((g) => hide.id(g[0])); this.own = groups.map(() => new Stance(hide)); this.herd = new Herd(hide, groups.length, coat); this.herd.room = 0;
     const m = this.herd.mesh.material as THREE.MeshPhysicalNodeMaterial, was = m.positionNode as any, col = m.colorNode as any; this.herd.mesh.geometry.setAttribute('aPiece', new THREE.BufferAttribute(new Float32Array(part), 1));
     m.positionNode = was.mul((attribute('aPiece', 'float') as any).sub(float(instanceIndex as any)).abs().lessThan(0.5).select(float(1), float(0))); m.colorNode = mix(col, (vec3 as any)(0.62, 0.55, 0.44).mul(col.xyz.dot(vec3(0.3, 0.5, 0.2)).mul(1.5).add(0.25)), this.pale as any) as any;
   }

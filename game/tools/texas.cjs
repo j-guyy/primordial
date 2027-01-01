@@ -20,6 +20,8 @@ const MOMENTS = {
   flood: [3, "G.flow = 1; B.level = B.goal = 20; const t = G.post(); put(t.x, t.z, Math.PI); l.length = 310; keys(['KeyE']); P.step(DT, 200); for (let i = 0; i < 200 && !G.runners.some((r) => r.pass < 0.35); i++) P.step(DT, 1); return [{ x: m.x, y: m.y + 60, z: m.z - 60 }, 560, 170, 2.2];"],
   play: [3, "G.flow = 1; B.level = B.goal = 20; const t = G.post(); put(t.x, t.z, Math.PI); l.length = 310; keys(['KeyE']); P.step(DT, 200);"],
   grown: [3, 'P.step(DT, 30); return [{ x: m.x, y: m.y + 75, z: m.z }, 430, 60, m.yaw + 1.25];'],
+  // The ending, from the last day beside the pool to the flood. `end` with a number of seconds.
+  ...Object.fromEntries([2, 8, 13, 17, 23, 31, 36].map((t) => [`end${t}`, [3, `P.ending.close(); l.length = 310; l.legacy = 1; put(${t % 2 ? 560 : 420}, 420, 0.6); P.step(DT, 5); P.play.onEnd(); P.step(DT, ${t * 30}); return [{ x: m.x, y: m.y + 30, z: m.z }, 460, 190, m.yaw + 2.6];`]])),
   under: [3, 'P.step(DT, 10); const s = B.sharks[0]; return [{ x: s.x, y: s.y, z: s.z }, 230, 25, s.yaw + 1.4];'],
 };
 (async () => {

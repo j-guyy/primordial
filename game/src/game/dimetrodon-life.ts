@@ -5,6 +5,7 @@ import { Beast, BeastHide, type BeastKind } from '../creature/redbed-beasts.ts';
 import { BEAST_COAT } from '../periods/texas-models.ts';
 import { $ } from '../ui/hud.ts';
 import type { Body } from '../world/apart.ts';
+import { RedRest } from '../world/red-rest.ts';
 import type { RedbedCompany } from '../world/texas.ts';
 import { near, type Stalker } from './basin.ts';
 import { Chapter, key, touch, type Sea, type Spot } from './chapter.ts';
@@ -21,8 +22,14 @@ export class DimetrodonLife extends Chapter<RedbedCompany> {
   readonly id = 'dimetrodon'; readonly buttons = { swim: '', dig: 'Crouch', action: 'Bite', dash: 'Run' }; readonly keys = 'F bite, hold E creep, dig, pull and stand firm, Shift run';
   readonly life: Life; readonly player = { position: new THREE.Vector3(), yaw: 0, altitude: 0 }; override readonly roam = { near: 60, far: 900, edge: REACH + 400 }; readonly game: Dimetrodon; private bodies: { herd: Herd; art: Beast }[]; private down = { bite: false }; private ring = new Ring(); private steps = 0; private jaw = 0; private nod = 0; private finish = -1; private gulp = 0; private seen: Record<string, number> = {};
   constructor(sea: Sea<RedbedCompany>, saved: Partial<Saved> | null) {
-    super(sea); const low = sea.texture <= 512; this.life = new Life(saved, DIMETRODON_STAGES); this.game = new Dimetrodon(this.life, (x, z) => sea.terrain.height(x, z)); this.bodies = (['youngdimetrodon', 'dimetrodon'] as BeastKind[]).map((k) => { const hide = new BeastHide(k, low ? 0.7 : 1.15), herd = new Herd(hide, 1, BEAST_COAT[k]); herd.room = 0.05; this.root.add(herd.mesh); return { herd, art: new Beast(hide) }; }); this.root.add(this.ring.mesh); this.begin(true);
+    super(sea); const low = sea.texture <= 512; this.rest = new RedRest(this.root, low); this.life = new Life(saved, DIMETRODON_STAGES); this.game = new Dimetrodon(this.life, (x, z) => sea.terrain.height(x, z)); this.bodies = (['youngdimetrodon', 'dimetrodon'] as BeastKind[]).map((k) => { const hide = new BeastHide(k, low ? 0.7 : 1.15), herd = new Herd(hide, 1, BEAST_COAT[k]); herd.room = 0.05; this.root.add(herd.mesh); return { herd, art: new Beast(hide) }; }); this.root.add(this.ring.mesh); this.begin(true);
   }
+  /** Dead beside the pool, and what the flood leaves of it: see `red-rest.ts`. */ private rest: RedRest;
+  override lie(part: number): void {
+    this.finish = -1; const D = this.game, m = D.me; if (part >= 0 && !this.rest.on) { D.flow = 0; D.runners.length = 0; D.basin.season(3); if (D.basin.depth(m.x, m.z) > -12) Object.assign(m, D.basin.shore(m)); m.y = this.sea.terrain.height(m.x, m.z); m.speed = m.low = 0; }
+    this.rest.lie(part, { x: m.x, z: m.z, yaw: m.yaw, length: this.life.length }, this.sea.community);
+  }
+  override swept(): void { /* the river does that: see `RedRest.update` */ }
   override leave(): void { super.leave(); this.sea.sound.plain(); }
   private get body() { return this.bodies[this.life.length < 165 ? 0 : 1]; }
   get view() { const m = this.game.me; return { position: this.player.position, yaw: this.player.yaw, scale: this.life.length / 9.5, steps: this.steps, weight: 1 + smooth(40, 300, m.L) * 1.6, digging: this.digs ? 0.8 : 0, swimming: 0, foot: 1 }; }
@@ -71,7 +78,7 @@ export class DimetrodonLife extends Chapter<RedbedCompany> {
   private hunted(playing: boolean): void { const { basin: B, me: m, runners } = this.game, on: [number, number, number][] = [...B.adults, B.lizard].filter((a: Stalker) => a.after).map((a) => [a.body.x, a.body.z, a.mood === 'search' ? 0.35 : a.mood === 'chase' ? 0.6 : 1]); for (const s of B.sharks) if (!s.prey && (s.mood === 'hunt' || s.mood === 'aim' || s.mood === 'rush')) on.push([s.x, s.z, s.mood === 'hunt' ? 0.55 : 1]); void runners; const top = on.sort((a, b) => b[2] - a[2])[0]; this.compass(top ? Math.atan2(top[0] - m.x, top[1] - m.z) : 0, playing && this.life.alive && top ? top[2] : 0); }
 
   private draw(dt: number): void {
-    const { game: D, life, sea } = this, m = D.me, L = life.length, now = this.body, a = now.art, g = (x: number, z: number) => sea.terrain.height(x, z), C = sea.community, held = D.held; this.jaw = Math.max(0, this.jaw - dt * 3.2); this.gulp = Math.max(0, this.gulp - dt); for (const b of this.bodies) if (b !== now) b.herd.mesh.visible = false; now.herd.mesh.visible = true;
+    const { game: D, life, sea } = this, m = D.me, L = life.length, now = this.body, a = now.art, g = (x: number, z: number) => sea.terrain.height(x, z), C = sea.community, held = D.held; this.jaw = Math.max(0, this.jaw - dt * 3.2); this.gulp = Math.max(0, this.gulp - dt); for (const b of this.bodies) b.herd.mesh.visible = b === now && !this.rest.on; this.rest.update(dt, C);
     const den = D.stage === 1 ? D.dens.find((d) => d.state !== 'taken' && near(d, D.mouth) < L * 0.42) : null, want = held ? -0.75 : D.adrift > 0 ? 0.6 : D.stage === 3 && m.low > 0.5 ? (m.snap > 0.1 ? -1.25 : -0.45) : m.snap > 0.15 ? (D.stage ? -0.5 : 0.1) : this.gulp > 0.2 ? 0.3 : den && !m.speed ? -0.6 : D.scent > 0.2 && m.speed < L * 0.3 ? -0.5 : 0; this.nod = damp(this.nod, want, 9, dt);
     const lookAt = D.rival && !D.kill?.safe ? D.rival : null, look = lookAt ? clamp(wrapAngle(Math.atan2(lookAt.x - m.x, lookAt.z - m.z) - m.yaw), -1, 1) : 0, chew = this.gulp > 0 ? 0.35 + 0.35 * Math.sin(this.gulp * 11) : 0;
     a.stance.length = L; a.update(dt, { speed: life.alive ? m.speed / L : 0, land: 1, turn: m.turn, jaw: Math.max(this.jaw, held ? 0.34 : 0, chew), nod: this.nod, look, crouch: life.alive ? (D.stage === 0 ? m.low : D.stage === 3 ? 0.35 * m.low : 0) : 0, dig: this.digs ? 1 : 0, shake: held && !held.fights && sea.controls.holding('KeyE', 'dig') ? 0.5 : this.gulp > 0.6 && D.stage === 3 ? 1 : 0, down: life.alive ? 0 : 1, back: m.back, at: { x: m.x, y: m.y, z: m.z, yaw: m.yaw } }, g);

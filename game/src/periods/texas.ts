@@ -1,6 +1,9 @@
 import { POOL_ANIMALS } from '../data/texas.ts';
 import { DIMETRODON_STAGES } from '../game/dimetrodon.ts';
 import { DimetrodonLife } from '../game/dimetrodon-life.ts';
+import { Ending } from '../game/ending.ts';
+import { RED_MUDSTONE, TEXAS_STORY } from '../game/texas-story.ts';
+import { FossilScene } from '../ui/fossil.ts';
 import { REACH } from '../game/redbed.ts';
 import { buildTexas, RED_AIR, TEXAS_FLOOR } from '../world/texas.ts';
 import type { Period } from './period.ts';
@@ -12,4 +15,5 @@ export const texas: Period = {
   floor: TEXAS_FLOOR, climate: RED_AIR, silt: { count: 420, color: 0x8a4a30 }, near: { edge: REACH + 400, current: 260 }, far: { edge: REACH + 400, current: 260 }, first: 'dimetrodon', creatures: POOL_ANIMALS, calm: true, size: (l) => (l >= 100 ? `${(l / 100).toFixed(1).replace(/\.0$/, '')} m` : `${l} cm`),
   kinds: { dimetrodon: { make: DimetrodonLife, stages: DIMETRODON_STAGES, name: 'Dimetrodon', blurb: 'The hunter with the sail. Hatch under a leaf and run from your own kind, track animals to their holes in the mud, and stand in the flood when the rain comes back.', verb: 'walk' } },
   grow: (terrain, silt, preset) => buildTexas(terrain, silt, preset.density, preset.texture), models: () => texasModels(),
+  ending: (sea, scene, water, renderer, quality, texture, canvas) => { const ending: Ending = new Ending(sea, scene, water, quality === 'high' ? 1 : 0.6, () => new FossilScene(renderer, quality, texture, scene.environment, canvas, () => ending.inRock && !ending.aside, RED_MUDSTONE), TEXAS_STORY); return ending; },
 };
