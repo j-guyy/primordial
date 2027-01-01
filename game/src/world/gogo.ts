@@ -181,16 +181,19 @@ export class WallCompany implements Company {
 }
 
 interface Batch { near: THREE.InstancedMesh; far: THREE.InstancedMesh; list: (Builder & { y: number; tip: THREE.Quaternion })[] }
+/** What the builders of a reef look like: their shapes, the floor they stand on, the kind that stands packed close, how far off they are drawn, and up to where in full (on the light setting, and otherwise). */
+export interface Look { shapes: Record<string, (seed: number, fine: number) => THREE.BufferGeometry>; height(x: number, z: number): number; crowd: string; reach: [number, number]; fine: [number, number]; /** How far those of a thicket lean out from a slope, 0 to 1, and how many of them are drawn in full on the light setting. */ lean?: number; near?: number; /** Kinds with a skin of their own, such as those that sway. */ soft?: Record<string, (fine: boolean) => THREE.Material> }
+const GOGO_LOOK: Look = { shapes: REEF, height: bed, crowd: 'thicket', reach: [400, 560], fine: [105, 170] };
 /** Every colony on the wall, of which those around the eye are drawn: in full close by, and more simply from afar. */
-class Builders {
-  readonly group = new THREE.Group(); private batches: Batch[] = []; private last = new THREE.Vector3(1e9, 0, 0); private low: boolean;
-  constructor(colonies: Builder[], size: number, low: boolean) {
-    this.low = low; const skin = reefSkin(size, true), plainer = low ? reefSkin(size, true, 5, true) : skin, up = new THREE.Vector3(0, 1, 0);
+export class Builders {
+  readonly group = new THREE.Group(); private batches: Batch[] = []; private last = new THREE.Vector3(1e9, 0, 0); private low: boolean; private look: Look;
+  constructor(colonies: Builder[], size: number, low: boolean, look: Look = GOGO_LOOK) {
+    this.low = low; this.look = look; const bed = look.height, skin = reefSkin(size, true), plainer = low ? reefSkin(size, true, 5, true) : skin, up = new THREE.Vector3(0, 1, 0);
     for (const m of [skin, plainer]) if (low) m.side = THREE.FrontSide; // No inner faces to paint: they are closed shapes, and it saves a sixth of the picture.
     for (const form of new Set(colonies.map((c) => c.form))) for (const seed of low ? [3] : [3, 8]) {
-      const list = colonies.filter((c) => c.form === form).filter((_, n) => low || n % 2 === (seed === 3 ? 0 : 1)).map((c) => { const e = c.r * 0.8, dx = (bed(c.x + e, c.z) - bed(c.x - e, c.z)) / (2 * e), dz = (bed(c.x, c.z + e) - bed(c.x, c.z - e)) / (2 * e), lean = c.thicket >= 0 ? 0.3 : 0.62, n = new THREE.Vector3(-dx * lean, 1, -dz * lean).normalize(); return { ...c, y: bed(c.x, c.z) - Math.hypot(dx, dz) * (1 - lean) * c.r * 0.55 - 0.3, tip: new THREE.Quaternion().setFromUnitVectors(up, n).multiply(new THREE.Quaternion().setFromAxisAngle(up, c.yaw)) }; });
-      const make = (fine: number, most: number) => { const g = REEF[form](seed, fine); g.setAttribute('hue', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); const m = new THREE.InstancedMesh(g, fine ? skin : plainer, most); m.frustumCulled = false; m.receiveShadow = !!fine || !low; m.castShadow = !!fine || !low; m.count = 0; this.group.add(m); sparing(m, ['hue']); return m; }, many = form === 'thicket';
-      this.batches.push({ near: make(1, low ? (many ? 5 : 3) : many ? 22 : 9), far: make(0, low ? (many ? 200 : 110) : many ? 260 : 150), list });
+      const list = colonies.filter((c) => c.form === form).filter((_, n) => low || n % 2 === (seed === 3 ? 0 : 1)).map((c) => { const e = c.r * 0.8, dx = (bed(c.x + e, c.z) - bed(c.x - e, c.z)) / (2 * e), dz = (bed(c.x, c.z + e) - bed(c.x, c.z - e)) / (2 * e), lean = c.thicket >= 0 ? look.lean ?? 0.3 : 0.62, n = new THREE.Vector3(-dx * lean, 1, -dz * lean).normalize(); return { ...c, y: look.lean && c.thicket >= 0 ? Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => bed(c.x + Math.cos(i * 0.785) * c.r * 1.05, c.z + Math.sin(i * 0.785) * c.r * 1.05))) - 1 : bed(c.x, c.z) - Math.hypot(dx, dz) * (1 - lean) * c.r * 0.55 - 0.3, tip: new THREE.Quaternion().setFromUnitVectors(up, n).multiply(new THREE.Quaternion().setFromAxisAngle(up, c.yaw)) }; });
+      const make = (fine: number, most: number) => { const g = look.shapes[form](seed, fine), soft = look.soft?.[form]; g.setAttribute('hue', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); const m = new THREE.InstancedMesh(g, soft ? soft(!!fine) : fine ? skin : plainer, most); m.frustumCulled = false; m.receiveShadow = !!fine || !low; m.castShadow = !!fine || !low; m.count = 0; this.group.add(m); sparing(m, ['hue']); return m; }, many = form === look.crowd;
+      this.batches.push({ near: make(1, low ? (many ? look.near ?? 5 : 3) : many ? 22 : 9), far: make(0, low ? (many ? 200 : 110) : many ? 260 : 150), list });
     }
   }
   /** How far from the middle of a colony its surface is, seen from this side at this height; 0 if there is nothing. */
@@ -200,10 +203,10 @@ class Builders {
     return 0;
   };
   update(eye: THREE.Vector3): void {
-    if (this.last.distanceTo(eye) < 8) return; this.last.copy(eye); const reach = this.low ? 400 : 560, M = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3();
+    if (this.last.distanceTo(eye) < 8) return; this.last.copy(eye); const reach = this.look.reach[this.low ? 0 : 1], M = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3();
     for (const b of this.batches) {
       const close = b.list.map((c) => ({ c, d: Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z) - c.r })).filter((e) => e.d < reach).sort((x, y) => x.d - y.d); let n = 0, f = 0;
-      for (const { c, d } of close) { const m = d < (this.low ? 105 : 170) && n < b.near.instanceMatrix.count ? b.near : b.far, i = m === b.near ? n++ : f++; if (i >= m.instanceMatrix.count) break; M.compose(at.set(c.x, c.y, c.z), c.tip, size.set(c.r, c.h, c.r)); m.setMatrixAt(i, M); (m.geometry.attributes.hue as THREE.BufferAttribute).setX(i, c.tone); }
+      for (const { c, d } of close) { const m = d < this.look.fine[this.low ? 0 : 1] && n < b.near.instanceMatrix.count ? b.near : b.far, i = m === b.near ? n++ : f++; if (i >= m.instanceMatrix.count) break; M.compose(at.set(c.x, c.y, c.z), c.tip, size.set(c.r, c.h, c.r)); m.setMatrixAt(i, M); (m.geometry.attributes.hue as THREE.BufferAttribute).setX(i, c.tone); }
       for (const [m, count] of [[b.near, n], [b.far, Math.min(f, b.far.instanceMatrix.count)]] as const) { m.count = count; m.visible = count > 0; m.instanceMatrix.needsUpdate = m.geometry.attributes.hue.needsUpdate = true; }
     }
   }
