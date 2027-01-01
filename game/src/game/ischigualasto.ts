@@ -36,7 +36,7 @@ export function nearest(x: number, z: number): { n: number; out: number } { let 
 export type Bed = (x: number, z: number) => number;
 export const plain: Bed = (x, z) => {
   const X = x + 90000, Z = z + 90000, d = Math.hypot(x, z), small = (fbm(X / 90, Z / 90, 2, 31) - 0.5) * 5;
-  let h = 58 + 250 * smooth(0.32, 0.85, fbm(X / 7200, Z / 7200, 2, 21)) + 42 * (fbm(X / 900, Z / 900, 2, 5) - 0.5), off = ashore(x, z);
+  let h = 58 + 250 * smooth(0.32, 0.85, fbm(X / 7200, Z / 7200, 2, 21)) + 42 * (fbm(X / 900, Z / 900, 2, 5) - 0.5), off = Math.abs(x - river(z)) - HALF;
   const c = channel(x, z); if (c < 420) h = lerp(h, Math.max(DRY + 4, h * 0.45), smooth(420, 60, c));
   for (const p of PANS) { const q = Math.hypot(x - p.x, z - p.z) / p.r; if (q < 1.9) h = lerp(lerp(p.low, 34, Math.min(1.3, q * q)), h, smooth(1, 1.9, q)); }
   if (off < 1400) h = lerp(lerp(-95, 52, smooth(-420, 130, off)), h, smooth(200, 1400, off));

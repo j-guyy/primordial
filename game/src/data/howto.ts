@@ -314,6 +314,13 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Cut one after another along the string', eat: 'Ammonoids drift along the edge of the reef in long strings. Press {act} at each gold ring, and steer for the next one at once. Three in a row, and each counts three times.', again: 'They look to different sides in turn, so weave from one to the next. The faint rings show which side comes next. {dash} helps between them, and a clean cut gives you back some of your strength.', danger: 'The large shark, and grown ones of your own kind. The tall sponges keep both of them out.' },
     ],
   },
+  herrerasaurus: {
+    hide: 'Shrubs hide you while you are low enough: get in between them, hold {dig}, and keep still. While you are small or half grown, you are also safe in between the big <i>Ischigualastia</i>.', bars: { Food: 'Hunger: it falls all the time, and at zero you starve. Everything you eat fills it.' }, grown: 'You do not need to grow any more. Live on, day after day: hunt, drink, follow the rain, and keep out of the way of <i>Saurosuchus</i>.',
+    sizes: [
+      { goal: 'Creep up on insects in the green', eat: 'Insects live where it is green. Hold {dig} to creep up on one, and press {act} when the ring is gold.', again: 'They leap away from fast steps. Creep the last stretch. When nothing green is left, go to where rain has fallen.', danger: '<i>Saurosuchus</i>, and grown ones of your own kind. Get in between shrubs or the big plant eaters. Drink before the blue bar is empty: step into water and hold {act}.' },
+      { goal: 'Hunt the herds, or eat what died', eat: 'Creep up with {dig} and the wind in your face. Then run with {dash}, and press {act} when the ring is gold. Hold {act} over a dead animal to eat.', again: 'Go for the young ones. A grown one that turns to face you bites with its beak, and its ring is red: get round to its side.', danger: '<i>Saurosuchus</i> smells blood from far off. Eat fast, and leave when it comes. Water dries up: follow the rain and the herds.' },
+    ],
+  },
   hylonomus: {
     hide: 'Run with {dash} through a narrow doorway or under a fallen trunk. Nothing that hunts you fits in there. Ferns hide you too while you keep still.', bars: { Breath: 'You cannot breathe well while you run, so it falls. Walk or stand still, and it comes back. It is not your food.' }, grown: LAST,
     sizes: [

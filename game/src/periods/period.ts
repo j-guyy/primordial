@@ -32,7 +32,7 @@ export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: 
 export interface Period {
   id: PeriodId;
   /** Where on the ancient Earth it lies, for the way down from space. */
-  place: 'burgess' | 'nilpena' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'dudley' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'garnett' | 'commentry' | 'texas' | 'madagascar' | 'karoo' | 'cairo' | 'southchina' | 'zapla' | 'cleveland';
+  place: 'burgess' | 'nilpena' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'dudley' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'garnett' | 'commentry' | 'texas' | 'madagascar' | 'karoo' | 'cairo' | 'southchina' | 'zapla' | 'cleveland' | 'ischigualasto';
   /** A first piece of a level, to try out: it has no place on the globe yet and opens only by its address. */ rough?: boolean;
   /** It starts with the lamp off, as its dark is part of the game. */ unlit?: boolean;
   where: string; sea: string; growing: string;
@@ -58,7 +58,7 @@ export interface Period {
   ending?(sea: Sea<any>, scene: THREE.Scene, water: Water, renderer: THREE.WebGPURenderer, quality: Quality, texture: number, canvas: HTMLElement): Finale;
 }
 
-export type PeriodId = 'commentry' | 'zapla' | 'nilpena' | 'cairo' | 'garnett' | 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'dudley' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'texas' | 'madagascar' | 'karoo' | 'southchina' | 'cleveland';
+export type PeriodId = 'commentry' | 'zapla' | 'nilpena' | 'cairo' | 'garnett' | 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'dudley' | 'greenland' | 'rhynie' | 'gogo' | 'beargulch' | 'joggins' | 'texas' | 'madagascar' | 'karoo' | 'southchina' | 'cleveland' | 'ischigualasto';
 /** Every level, oldest first, with what the title needs before any of it is loaded. */
 export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Promise<Period> }> = {
   nilpena: { name: 'Ediacaran', ago: '555 million years ago', load: async () => (await import('./nilpena.ts')).nilpena },
@@ -86,5 +86,6 @@ export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Prom
   texas: { name: 'Permian', ago: '280 million years ago', load: async () => (await import('./texas.ts')).texas },
   madagascar: { name: 'Permian', ago: '256 million years ago', load: async () => (await import('./madagascar.ts')).madagascar },
   southchina: { name: 'Permian', ago: '252 million years ago', load: async () => (await import('./south-china.ts')).southChina },
+  ischigualasto: { name: 'Triassic', ago: '230 million years ago', load: async () => (await import('./ischigualasto.ts')).ischigualasto },
   karoo: { name: 'Permian', ago: '252 million years ago', load: async () => (await import('./karoo.ts')).karooLevel },
 };
