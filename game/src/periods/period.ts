@@ -43,6 +43,7 @@ export interface Period {
   size?(length: number): string;
   /** For animals so small that the way down goes on, past a fingertip and a grain of sand: the animal to show there. */
   tiny?(id: string, stage: number): Flock;
+  /** What is said at its edge, where that is not a current in the sea. */ brink?: string;
   kinds: Record<string, Kind>;
   /** Animals without a life of their own to live here, that can be played freely once they are fully understood. */ sandbox?: Record<string, Kind>;
   first: string; creatures: Creature[];

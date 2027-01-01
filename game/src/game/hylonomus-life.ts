@@ -1,12 +1,12 @@
 import * as THREE from 'three/webgpu';
-import { clamp, damp } from '../core/noise.ts';
+import { clamp, damp, lerp } from '../core/noise.ts';
 import { Herd } from '../creature/flesh.ts';
 import { Sprawler, SKIN, WalkerHide } from '../creature/joggins-walkers.ts';
 import { $ } from '../ui/hud.ts';
 import type { Body } from '../world/apart.ts';
 import type { ForestCompany } from '../world/joggins.ts';
 import { Chapter, key, touch, type Sea, type Spot } from './chapter.ts';
-import { footing, logOver, solidAt, WOOD } from './coal-forest.ts';
+import { DENS, footing, logOver, solidAt, WOOD } from './coal-forest.ts';
 import { FireRun, type FireWord } from './fire-run.ts';
 import { HollowTrees, HYLONOMUS_STAGES } from './hollow-trees.ts';
 import { LEGACIES } from '../data/legacies.ts';
@@ -23,7 +23,7 @@ export class HylonomusLife extends Chapter<ForestCompany> {
   readonly id = 'hylonomus'; readonly buttons = { swim: 'Pounce', dig: 'Creep', action: '', dash: 'Run' }; readonly keys = 'Space pounce, Shift run, E creep or sleep';
   readonly life: Life; readonly player = { position: new THREE.Vector3(), yaw: 0, altitude: 0 }; override readonly roam = { near: 60, far: 600, edge: WOOD }; readonly rules: HollowTrees;
   /** The fire of the last chapter, once it has begun. */ fire: FireRun | null = null; private offer = 5; /** While the picture is dark, nobody moves. */ private dim = false; private shade: HTMLElement;
-  private bodies: { herd: Herd; art: Sprawler }[]; private pressed = false; private rings = [new Trace(), new Trace()]; private jaw = 0; private low = 0; private dead = 0; private meals = 0; private puffs: THREE.InstancedMesh; private cloud = { x: 0, y: 0, z: 0, t: 9 }; private steps = 0;
+  private bodies: { herd: Herd; art: Sprawler }[]; private pressed = false; private rings = [new Trace(), new Trace()]; private jaw = 0; private low = 0; private dead = 0; private rest: { x: number; z: number; yaw: number; view: number } | null = null; private meals = 0; private puffs: THREE.InstancedMesh; private cloud = { x: 0, y: 0, z: 0, t: 9 }; private steps = 0;
   constructor(sea: Sea<ForestCompany>, saved: Partial<Saved> | null) {
     super(sea); const low = sea.texture <= 512; this.shade = Object.assign(document.createElement('div'), { className: 'parched' }); document.body.append(this.shade); this.life = new Life(saved, HYLONOMUS_STAGES); this.rules = new HollowTrees(this.life); this.bodies = [1, 0.45, 0].map((youth) => { const hide = new WalkerHide('hylonomus', youth, low ? 0.7 : 1.5), herd = new Herd(hide, 1, SKIN.hylonomus); herd.room = 0.1; this.root.add(herd.mesh); return { herd, art: new Sprawler(hide) }; });
     const mist = new THREE.MeshBasicMaterial({ color: 0xa88a3a, transparent: true, opacity: 0.16, depthWrite: false }); this.puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), mist, 14); this.puffs.frustumCulled = false; this.puffs.visible = false; this.root.add(this.puffs, ...this.rings.map((r) => r.mesh)); this.begin(true);
@@ -54,7 +54,7 @@ export class HylonomusLife extends Chapter<ForestCompany> {
   private out(): { way: number; label: string; plain?: boolean } { const R = this.rules, m = R.me, h = R.danger.who!, q = R.refuge, small = this.life.stage === 0; if (small || h.home) return { way: Math.atan2(m.x - h.x, m.z - h.z), label: `${this.where(h)}. Get away!`, plain: true }; return { way: Math.atan2(q.x - m.x, q.z - m.z), label: 'Narrow hiding place' }; }
 
   private tell(n: string): void {
-    const { life, sea, rules: R } = this, { hud, sound, journal } = sea, say = (id: string, text: string, t = 5) => { if (this.once(id)) hud.tip(text, t); }, size = life.stage, E = key('E', this.buttons.dig), run = key('Shift', this.buttons.dash);
+    const { life, sea, rules: R } = this, { hud, sound, journal } = sea, say = (id: string, text: string, t = 5) => { if (!this.fire && this.once(id)) hud.tip(text, t); }, size = life.stage, E = key('E', this.buttons.dig), run = key('Shift', this.buttons.dash);
     if (n === 'leap') { this.jaw = 1; sound.step(0.7, 1.7); } if (n === 'missed') { sound.step(0.5, 2.3); say('missed' + size, size === 1 ? 'Missed. Come at it from the front, slowly.' : size === 2 ? 'Missed. Wait until it has folded its legs and sits.' : 'Missed, and the others have felt it. Creep closer first, until the ring turns gold.', 4.5); }
     if (n === 'caught') { this.meals++; this.jaw = 0.8; sound.cue('eat'); journal.learn(this.id, life.eaten > 3 ? 2 : 1); this.onSave(); } if (n === 'insect') journal.learn('litter-insect', life.eaten > 4 ? 3 : 2); if (n === 'winged') { journal.learn('brodia', this.meals > 3 ? 3 : 2); } if (n === 'millipede') { journal.learn('joggins-millipede', this.meals > 2 ? 3 : 2); say('head', 'Crunched from the head down. That way it never gets to spray.', 4); }
     if (n === 'held') { sound.cue('crack'); this.jaw = 0.5; say('held', 'You have it by the head. It swings away: get round to its head and bite once more!', 4); } if (n === 'sprayed') { sound.cue('crack'); this.hit(); const q = R.mouth; this.cloud = { x: q.x, y: footing(q.x, q.z) + 2, z: q.z, t: 0 }; say('sprayed', 'You bit its side, and it sprayed you. It stays rolled up for a while. Next time, go for the head.', 5); journal.learn('joggins-millipede', 1); }
@@ -90,11 +90,21 @@ export class HylonomusLife extends Chapter<ForestCompany> {
   }
 
   private draw(dt: number, hold: boolean): void {
-    const { rules: R, life, sea } = this, m = R.me, L = life.length, now = this.body, a = now.art, g = (x: number, z: number) => Math.max(footing(x, z, sea.terrain.height(x, z)), -L * 0.045), play = sea.controls.enabled && life.alive; this.jaw = Math.max(0, this.jaw - dt * 3.2); this.low = damp(this.low, m.sleep > 0 ? 1.3 : hold && life.alive ? 1 : 0, 7, dt); this.dead = damp(this.dead, life.alive ? 0 : 1, 3, dt); for (const b of this.bodies) b.herd.mesh.visible = b === now;
+    const { rules: R, life, sea } = this, m = R.me, L = life.length, now = this.body, a = now.art, g = (x: number, z: number) => Math.max(footing(x, z, sea.terrain.height(x, z)), -L * 0.045), play = sea.controls.enabled && life.alive; this.jaw = Math.max(0, this.jaw - dt * 3.2); this.low = damp(this.low, m.sleep > 0 || this.rest ? 1.3 : hold && life.alive ? 1 : 0, 7, dt); this.dead = damp(this.dead, this.rest ? 0.55 : life.alive ? 0 : 1, this.rest ? 0.5 : 3, dt); for (const b of this.bodies) b.herd.mesh.visible = b === now;
     a.stance.length = L; const was = a.steps; a.update(dt, { x: m.x, y: m.y, z: m.z, yaw: m.yaw, jaw: Math.max(this.jaw, m.puffed ? 0.3 + 0.12 * Math.sin(R.clock * 11) : 0), crouch: this.low, air: m.air, dead: this.dead }, g); if (a.steps > was) { this.steps += 0.5; sea.sound.step(0.06 + 0.16 * clamp(m.speed / (6 * L + 28)), 2.6); } now.herd.show(0, a.stance, 0.6);
     // One ring lies round the prey that a pounce would reach, and another where the next step is: a golden one means now.
     const ground = g, [mark, bed] = this.rings, t = play && m.leap <= 0 && !life.adult ? R.prey : null; if (t) mark.lay({ height: g }, t.x, t.z, t.r + L * 0.04, 0.25, GOLD, 0.85, 0.86); else if (play && this.fire && !this.fire.last) { const F = this.fire, q = F.damp.find((d) => Math.hypot(d.x - m.x, d.z - m.z) < d.r) ?? F.goal(m), hurry = F.phase !== 'lull'; if (q && (hurry || !('r' in q))) mark.lay({ height: ground }, q.x, q.z, 16, 0.4, hurry ? GOLD : PALE, hurry ? 0.75 : 0.35, 0.955); else mark.hide(); } else { const f = play && !life.ready && !life.adult && life.stage === 1 ? R.food() : null; if (f && Math.hypot(f.x - m.x, f.z - m.z) < L * 7) mark.lay({ height: g }, f.x, f.z, 2.1, 0.25, PALE, 0.4, 0.88); else mark.hide(); } if (play && life.ready && R.den && !R.den.taken) bed.lay({ height: g }, R.den.x, R.den.z, Math.max(L * 0.5, 9) * (1.15 - 0.5 * m.sleep), 0.3, GOLD, 0.35 + 0.4 * m.sleep, 0.92); else bed.hide();
     const c = this.cloud; c.t += dt; this.puffs.visible = c.t < 2.2; if (this.puffs.visible) { const M = new THREE.Matrix4(); for (let i = 0; i < 14; i++) { const q = i * 2.4, d = 1 + c.t * 5 * (0.4 + (i % 5) / 5), s = (0.7 + c.t * 2.2) * (1 - c.t / 2.3) * (L / 12); this.puffs.setMatrixAt(i, M.makeScale(s, s, s).setPosition(c.x + Math.cos(q) * d, c.y + (i % 4) * 0.8 + c.t * 1.6, c.z + Math.sin(q) * d)); } this.puffs.instanceMatrix.needsUpdate = true; }
+  }
+  /** The fire has hints of its own. */ override get hushed(): boolean { return !!this.fire; }
+  /** The last rest: it lies down on the floor of the trunk that sheltered it, or of the nearest one. */
+  override lie(part: number): void {
+    const { rules: R, sea } = this, m = R.me; if (part < 0) { this.rest = null; return; } if (!this.rest) { const d = this.fire?.deep ?? DENS.filter((o) => !o.taken).reduce((a, b) => (Math.hypot(a.x - m.x, a.z - m.z) < Math.hypot(b.x - m.x, b.z - m.z) ? a : b)), here = R.den === d && Math.hypot(d.x - m.x, d.z - m.z) < d.inner * 0.7; this.rest = { x: here ? m.x : d.x, z: here ? m.z : d.z, yaw: here ? m.yaw : d.way, view: sea.controls.yaw }; this.closeCard(); if (!here) { Object.assign(m, { x: d.x, z: d.z, yaw: d.way }); this.player.position.set(d.x, R.stand(d.x, d.z), d.z); this.body.art.reset(); sea.terrain.follow(d.x, d.z); this.rest.view = d.way; } }
+    const q = this.rest; Object.assign(m, { x: q.x, z: q.z, speed: 0, leap: 0, air: 0 }); sea.controls.yaw = q.view + 0.55 * part; sea.controls.pitch = 0.9 + 0.15 * part;
+  }
+  /** The last look at it, from across the hollow. */
+  frame(camera: THREE.PerspectiveCamera, part: number): void {
+    const q = this.rest; if (!q) return; const d = this.rules.den, m = this.rules.me, y = m.y + this.life.length * 0.1; if (!d) return; const out = Math.hypot(d.x - q.x, d.z - q.z), a = (out > 4 ? Math.atan2(d.x - q.x, d.z - q.z) : d.way + Math.PI - 0.7) + lerp(-0.35, 0.35, part), r = d.inner * 0.78; camera.position.set(d.x + Math.sin(a) * r, y + lerp(15, 24, part), d.z + Math.cos(a) * r); camera.lookAt(q.x, y - 3, q.z); camera.updateMatrixWorld();
   }
   private advice(): string {
     const F = this.fire; if (F) { const m = this.rules.me, E = key('E', this.buttons.dig); if (!this.life.alive || F.phase === 'over') return ''; if ((F.phase === 'warn' || F.phase === 'gust') && F.wet(m)) return `Let go, and hold ${E} to lie flat.`; if (F.last && this.rules.den === F.deep) return `Hold ${E} and press yourself to the floor.`; return ''; }
@@ -103,6 +113,6 @@ export class HylonomusLife extends Chapter<ForestCompany> {
   }
   private show(dt: number, playing: boolean): void {
     const { life, rules: R, sea: { hud } } = this, m = R.me, hid = R.hidden; hud.text('stage', `${life.now.name}, ${Math.round(life.length)} cm`); const F = this.fire; hud.bar('growth', F ? F.progress : life.adult ? 1 : life.ready && m.sleep > 0 ? m.sleep : clamp(life.food / life.now.food)); hud.flag('growbar', 'ready', life.ready); hud.flag('energy', 'show', false); hud.flag('moult', 'show', false); hud.flag('state', 'bad', life.wound > 0 || m.sprayed > 0 || m.puffed); hud.flag('state', 'good', hid && life.wound <= 0);
-    hud.text('state', F && F.phase !== 'over' && life.wound <= 0 ? (F.heat > 0.35 ? 'Too hot!' : m.puffed ? 'Out of breath' : F.last && R.den === F.deep ? 'Cool in here' : F.wet(m) ? 'On damp ground' : F.last ? 'Find the trunk without smoke' : `Fleeing: ${F.row} of 4`) : m.sprayed > 0 ? 'Sprayed! It burns' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * life.woundTime)} s` : m.puffed ? 'Out of breath' : hid ? (R.safe ? 'Safe in here' : 'Out of sight') : life.adult ? 'Fully grown' : life.ready ? 'Full: find a hollow tree' : `${FOOD[life.stage]}: ${Math.floor(life.food)} of ${life.now.food}`); hud.bar('stamina', m.breath); hud.flag('effort', 'show', m.breath < 0.98); if (!playing) return; hud.tip(this.advice()); hud.update(dt);
+    hud.text('state', F && F.phase !== 'over' && life.wound <= 0 ? (F.last && R.den === F.deep ? 'Cool in here' : F.heat > 0.35 ? 'Too hot!' : m.puffed ? 'Out of breath' : F.wet(m) ? 'On damp ground' : F.last ? 'Find the trunk without smoke' : `Fleeing: ${F.row} of 4`) : m.sprayed > 0 ? 'Sprayed! It burns' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * life.woundTime)} s` : m.puffed ? 'Out of breath' : hid ? (R.safe ? 'Safe in here' : 'Out of sight') : life.adult ? 'Fully grown' : life.ready ? 'Full: find a hollow tree' : `${FOOD[life.stage]}: ${Math.floor(life.food)} of ${life.now.food}`); hud.bar('stamina', m.breath); hud.flag('effort', 'show', m.breath < 0.98); if (!playing) return; hud.tip(this.advice()); hud.update(dt);
   }
 }
