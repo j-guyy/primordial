@@ -129,11 +129,11 @@ async function main(): Promise<void> {
   record.onToggle = (open) => { if (title) title.covered = open; }; record.onVisit = (place, animal) => { record.toggle(false); if (chart.visitable(place)) take(animal); title!.visit(place); };
 
   // How it all began: a film, the first cells and the way to the Cambrian. It comes before the title on the first visit, and can be asked for again there.
-  const sound = new Sound(), PLAIN = ['title', 'period', 'straight', 'place', 'from', 'as', 'film'].every((k) => !params.has(k)); let origins: Origins | null = null;
+  const sound = new Sound(), PLAIN = ['title', 'period', 'straight', 'place', 'from', 'as', 'film'].every((k) => !params.has(k)); let origins: Origins | null = null; /** The opening was just shown, and its last words lead into the Cambrian already. */ let began = false;
   if (params.has('beginning') || (PLAIN && !manual && !begun())) {
     const { Origins } = await import('./ui/origins.ts'), o = origins = new Origins(renderer, quality, canvas, sound); (window as any).primordial = { origins, renderer }; space(true);
     let then = performance.now(); if (!manual) renderer.setAnimationLoop((now: number) => { const real = now - then; then = now; o.update(Math.min(0.05, real / 1000)); o.render(); ease(real); });
-    try { await o.play(); } catch (e) { console.warn('The opening could not be shown.', e); o.finish(); } renderer.setAnimationLoop(null); try { localStorage.setItem(BEGUN, '1'); } catch { /* it plays when asked for */ } o.dispose(); space(false);
+    try { await o.play(); } catch (e) { console.warn('The opening could not be shown.', e); o.finish(); } renderer.setAnimationLoop(null); try { localStorage.setItem(BEGUN, '1'); } catch { /* it plays when asked for */ } o.dispose(); began = true; space(false);
     if (params.has('beginning')) { params.delete('beginning'); const to = new URL(location.href); to.searchParams.delete('beginning'); history.replaceState(null, '', to); }
   }
   $('beginning').onclick = () => { keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from', 'as', 'place', 'film']) to.searchParams.delete(k); to.searchParams.set('beginning', ''); location.href = to.href; };
@@ -151,7 +151,7 @@ async function main(): Promise<void> {
     let then = performance.now(); if (!manual) renderer.setAnimationLoop((now: number) => { const real = now - then; then = now; const dt = Math.min(0.05, real / 1000); if (passage.running) { passage.update(dt); passage.render(); } else if (!record.open) { t.update(dt); t.render(); } else if (record.staged && !t.hold) studio.render(dt); ease(real); });
     if (film) { await passage.play(film); chart.watch(film.opens); const to = new URL(location.href); to.searchParams.delete('film'); history.replaceState(null, '', to); $('when').focus({ preventScroll: true }); }
     // The first way into a period leads through its film. From one place to another in the same period there is another one.
-    const goal = pick ? named : await picked, before = passageTo(periodOf(goal)); if (before && !params.has('from') && !manual && !chart.watched(before.opens)) { if (navigator.userActivation?.hasBeenActive) sound.start(); await passage.play(before); chart.watch(before.opens); }
+    const goal = pick ? named : await picked, before = passageTo(periodOf(goal)); if (before && !(began && before.opens === 'Cambrian') && !params.has('from') && !manual && !chart.watched(before.opens)) { if (navigator.userActivation?.hasBeenActive) sound.start(); await passage.play(before); chart.watch(before.opens); }
     era = PLACES[goal].level; t.onChoose = (id) => travel(id);
   }
   const period = await PERIODS[era].load(); document.body.dataset.place = period.place; $('where').textContent = `${period.where}, about ${PERIODS[era].ago}`;  if (trial) $('where').textContent += '. This is a try-out, and nothing in it is saved.'; $('calm').hidden = !period.calm; if (period.calmName) $('calm').querySelector('b')!.textContent = period.calmName;
@@ -164,7 +164,7 @@ async function main(): Promise<void> {
   await progress(period.growing, 0.45); const growth = period.grow(terrain, silt, preset, quality), community = growth.company; scene.add(growth.group, community.root);
   await progress('Building the animals', 0.65);
   const water = isOpen(period.climate) ? (new Air(scene, renderer, preset.shadow, period.climate, preset.texture / 2) as unknown as Water) : new Water(scene, renderer, preset.shadow, period.climate, preset.texture / 2); // on land, the sky does what the water does elsewhere
-  const view = new View(renderer, scene, camera, quality, period.id === 'cleveland' || period.id === 'commentry'); if (period.id === 'greenland' || period.id === 'southchina' || period.id === 'texas' || period.id === 'madagascar' || period.id === 'karoo' || period.id === 'garnett') view.keen.value = 30; /* a wide plain in the open air is sharp farther out */
+  const view = new View(renderer, scene, camera, quality, period.id === 'cleveland' || period.id === 'commentry'); if (period.id === 'greenland' || period.id === 'southchina' || period.id === 'texas' || period.id === 'madagascar' || period.id === 'karoo' || period.id === 'garnett' || period.id === 'ischigualasto') view.keen.value = 30; /* a wide plain in the open air is sharp farther out */
 
   resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = (w < h ? 50 : 36) * (play?.sweep ?? 1); camera.updateProjectionMatrix(); };
   let play!: Chapter<any>; resize();
@@ -269,7 +269,7 @@ async function main(): Promise<void> {
   if (journal.met > 0 && !trial) $('fresh').hidden = false;
   let sure = false; const wipe = $('fresh'); wipe.onblur = () => { sure = false; wipe.classList.remove('sure'); wipe.textContent = 'Erase progress'; }; wipe.onclick = () => { if (!sure) { sure = true; wipe.classList.add('sure'); wipe.textContent = `${phone ? 'Tap' : 'Click'} again to erase every life`; return; } try { localStorage.removeItem(SAVE); localStorage.removeItem(BEGUN); Progress.forget(localStorage); } catch { /* nothing was stored */ } location.reload(); };
 
-  { const home = ({ zapla: 'mud', joggins: 'forest', cairo: 'forest', garnett: 'shore', commentry: 'lake', rhynie: 'hot springs', greenland: 'lake', texas: 'pool', madagascar: 'lake', karoo: 'valley' } as Record<string, string>)[period.place]; if (home) for (const b of ['resume', 'closebook']) $(b).textContent = `Back to the ${home}`; }
+  { const home = ({ zapla: 'mud', joggins: 'forest', cairo: 'forest', garnett: 'shore', commentry: 'lake', rhynie: 'hot springs', greenland: 'lake', texas: 'pool', madagascar: 'lake', karoo: 'valley', ischigualasto: 'plain' } as Record<string, string>)[period.place]; if (home) for (const b of ['resume', 'closebook']) $(b).textContent = `Back to the ${home}`; }
   $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
   // Coming back to the page finds the sea as it was left, and closing it loses nothing.
   document.addEventListener('visibilitychange', () => { if (document.hidden && controls.enabled) { store(); if (!manual) pause(true); } });

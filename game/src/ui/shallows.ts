@@ -16,6 +16,7 @@ import type { Sight } from '../data/passages.ts';
 import { floorAt, layGround, pause, reef, SHALLOW } from './glimpse.ts';
 import { softNoise } from './globe.ts';
 import { Drylands } from './drylands.ts';
+import { FirstBurrows } from './first-burrows.ts';
 import { FirstSeeds } from './first-seeds.ts';
 
 const STEADY = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -62,7 +63,7 @@ export class Shallows {
   private crops: Crop[] = []; private o = new THREE.Object3D(); private rand = rng(4431); private sets: Partial<Record<Sight, THREE.Object3D[]>> = {}; private now: Sight | null = null; private clock = 0;
   private crowd: { flock: Flock; list: Crawler[]; first: Crawler[] } | null = null; private mounds: [number, number, number][] = []; private billows: { mesh: THREE.InstancedMesh; seeds: number[][]; power: any } | null = null; private nets: { mesh: THREE.InstancedMesh; list: { x: number; y: number; z: number; size: number; seed: number }[] }[] = []; private squids: Flock | null = null; private fish: Record<string, Flock> = {}; private corals: Crop[] = []; private sheet: THREE.Mesh | null = null; /** The few lilies that came through the cold, and then fall in the bad water. */ private last: THREE.InstancedMesh | null = null;
   /** The bank of bad water: how far it has come (its front lies at this z), how high it reaches, how thick it is. */ private front = uniform(-400); private top = uniform(6); private thick = uniform(0);
-  /** How high the sea stands, whether the lens is out of it, and how far the floor has dried. */ private sea = uniform(400); private air = uniform(0); private dry = uniform(0); /** How dark with peat the wet ground is, how red the dry ground, how clear and blue the sky, and how thick the air. */ private peat = uniform(0); private red = uniform(0); private fair = uniform(0); private mist = uniform(0.0022); /** 1 where things stand high against the sky, so that they fade into the sky behind them and not into the horizon. */ private tall = uniform(0); private lands: Drylands | null = null; private firsts: FirstSeeds | null = null;
+  /** How high the sea stands, whether the lens is out of it, and how far the floor has dried. */ private sea = uniform(400); private air = uniform(0); private dry = uniform(0); /** How dark with peat the wet ground is, how red the dry ground, how clear and blue the sky, and how thick the air. */ private peat = uniform(0); private red = uniform(0); private fair = uniform(0); private mist = uniform(0.0022); /** 1 where things stand high against the sky, so that they fade into the sky behind them and not into the horizon. */ private tall = uniform(0); private lands: Drylands | null = null; private firsts: FirstSeeds | null = null; private burrows: FirstBurrows | null = null;
 
   /** Built a little at a time, behind a dark screen. `sights` are the ones this film needs. */
   static async make(renderer: THREE.WebGPURenderer, quality: Quality, sights: Sight[]): Promise<Shallows> {
@@ -73,6 +74,7 @@ export class Shallows {
     if (sights.includes('armour')) { await s.roll(high); s.sets.armour = [s.billows!.mesh]; }
     if (sights.includes('armour') || sights.includes('heirs')) await s.bottleneck(high);
     if (sights.includes('stems')) { if (!s.sheet) await s.surface(n); s.sets.stems = [s.sheet!]; await s.shore(high); }
+    if (sights.includes('quilts') || sights.includes('burrows')) { const b = s.burrows = await FirstBurrows.make(high, ground); s.own('quilts', ...b.quilts); s.own('burrows', ...b.worms); }
     if (sights.includes('seeds')) { s.firsts = await FirstSeeds.make(high); s.own('seeds', ...s.firsts.parts); }
     if (sights.includes('coal') || sights.includes('sails')) { if (!s.sheet) await s.surface(n); s.sets.coal = [s.sheet!]; s.lands = new Drylands(high); for (const [sight, o] of await s.lands.build()) s.own(sight, o); }
     const p = PRESETS[quality]; s.water = new Water(s.scene, renderer, p.shadow / (high ? 1 : 2), SHALLOW, p.texture / 2); renderer.toneMappingExposure = was; s.haze(); s.snow = marineSnow(high ? 1100 : 400, SHALLOW.snow); s.scene.add(s.snow.mesh); await pause();
@@ -188,6 +190,10 @@ export class Shallows {
       at.set(lerp(-9, 7, k), lerp(4.6, 8.5, smooth(0.2, 0.9, part)), lerp(33, 29, k)); to.set(lerp(3, -1, k), lerp(11, 6, smooth(0.1, 0.55, part)), -8); focus = 34; this.lands!.coal(t, this.clock);
     } else if (sight === 'sails') {
       this.air.value = 1; this.sea.value = -9; this.dry.value = 1; this.red.value = 1; this.fair.value = 1; this.mist.value = 0.0026; this.tall.value = 1; cloudy = 1; at.set(lerp(-8, 6, k), lerp(4.2, 5.6, k), lerp(25, 22, k)); to.set(lerp(1, -1, k), lerp(3, 3.6, k), 0); focus = 24; this.lands!.sails(t, this.clock, dt);
+    } else if (sight === 'quilts') {
+      dark = 0.2 * smooth(7, 17, t); cloudy = 0.5 * smooth(7, 17, t); at.set(lerp(-6, 5, k), lerp(8.6, 6.6, k), lerp(25, 22.5, k)); to.set(lerp(-1, 0.6, k), lerp(1.6, 2.2, k), 2); focus = 20; this.burrows!.fade(t, this.clock);
+    } else if (sight === 'burrows') {
+      dark = 0.16 * smooth(5, 0, t); cloudy = 0.4 * smooth(5, 0, t); at.set(lerp(5, -4, k), lerp(5.4, 4.6, k), lerp(23, 20.5, k)); to.set(lerp(0.8, -0.8, k), lerp(0.6, 0.9, k), 5); focus = 15; this.burrows!.dig(t, this.clock);
     } else if (sight === 'seeds') {
       this.air.value = 1; this.sea.value = -9; this.dry.value = 0.55; this.red.value = 0.12; this.fair.value = 0.8; this.mist.value = 0.006; this.tall.value = 1; cloudy = 1; focus = this.firsts!.look(t, k, at, to); this.firsts!.set(t, this.clock);
     } else if (sight === 'armour') {
