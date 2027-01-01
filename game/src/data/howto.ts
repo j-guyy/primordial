@@ -196,6 +196,16 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Find an open thicket, then push', eat: 'You need no more food. Follow the arrow to a thicket high on the wall, where the stems stand wide apart. Hold {act} to push while the hunter looks away.', again: 'Look for a thicket above the reach of the poison, with no other mother in it. Let go of {act} when the hunter turns its head, and when you need to catch your breath.', danger: '<i>Kimberleyichthys</i>, which circles the thicket. Keep still while it looks your way.' },
     ],
   },
+  onychodus: {
+    hide: 'Slip into a hole: let go of {go} right beside it. Nothing reaches you in there, except the poison.', bars: { Breath: 'Your breath. Gulping a big fish and the poison both use it up. It comes back when you let go of {act}, and in clean water.' }, grown: LAST,
+    sizes: [
+      { goal: 'Strike at small fish from a crack', eat: 'Sit still in a crack. Hold {act} to open your jaws when small fish come close, and let go when one is right in front of you.', again: 'Follow the arrow to a fresh crack and let go of {go} beside it. Open your jaws late: fish flee from jaws that stand open for long.', danger: '<i>Mcnamaraspis</i>, when you are out of your crack.' },
+      { goal: 'Strike at fish from the dark holes', eat: 'Find an empty dark hole high on the wall and let go of {go} beside it. Hold {act} until your jaws are wide open, and let go when somebody is right in front of you.', again: 'After each strike, fish keep away from that hole for a while. Follow the arrow to a fresh one instead of waiting.', danger: '<i>Eastmanosteus</i> in open water. Grown ones of your own kind sit in some of the holes.' },
+      { goal: 'Feed up, then win the best hole', eat: 'Strike from holes as before. Then drive the other <i>Onychodus</i> out of the best hole: open your jaws wide with {act} and strike while its mouth is shut. Three blows will do.', again: 'If it bites you, back off and wait until its jaws snap shut. Strike right after that.', danger: '<i>Eastmanosteus</i>, and the jaws of your rival.' },
+      { goal: 'Seize armoured fish, and gulp them down', eat: 'Strike at armoured fish from your hole. Then hold {act} to gulp while the fish is limp, and let go to breathe when it kicks.', again: 'Strike when an armoured fish is right in front of you. With it in your mouth, gulp in short spells and never while it kicks.', danger: 'Choking, if you hold {act} for too long.' },
+      { goal: 'Swallow a fish half as long as you', eat: 'One great fish swims along the wall. Strike at it from a hole, then gulp and breathe in turn until it is down. {dash} spits it out.', again: 'Follow the arrow to a fresh hole and wait for the great fish. Open your jaws only when it is close.', danger: 'Choking. Its struggle can be smelled as well, and brings <i>Kimberleyichthys</i>.' },
+    ],
+  },
   carimersa: {
     hide: 'Your own strokes make the light that gives you away. Let go of {go} and glide in the dark, or slip into a narrow gap between two corals.', bars: { Shell: 'How much of the shell you hold is still whole. Every press of {act} cracks it more, and when it is empty you eat.' }, grown: LAST,
     sizes: [

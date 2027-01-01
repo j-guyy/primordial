@@ -15,6 +15,8 @@ import { GUESS, WallLife } from './wall-life.ts';
 const FINS: Fins = { cruise: 60, dash: 125, turn: 3, climb: 42, keel: 5, ceiling: 130, dashTime: 1.2, rest: 5, bulk: { front: 27, back: 24, wide: 4, tall: 5 } };
 /** The best hole: in the middle of the wall. */
 const BEST = 3, PRIZE = 5;
+/** In a hole the camera stands a little to the side, so that the rock does not hide the snout. */
+const PEEK = 0.5;
 
 /** One life as Onychodus: from hole to hole as a young one, reading who swims past, winning the best hole on the wall, and at the end one meal that is nearly too big. */
 export class OnychodusLife extends WallLife {
@@ -29,6 +31,7 @@ export class OnychodusLife extends WallLife {
   get dangers() { const p = this.player; return [this.threat(p.position, this.hole >= 0 ? 1 : p.speed + 2, this.life.length * (this.hole >= 0 ? 0.15 : 0.6))]; }
   /** In a hole the camera looks down over the edge, at the snout and at the water in front of it. */
   private peek = new THREE.Vector3(); private lean = 0; override get view() { const v = super.view, k = this.lean, q = this.player, L = this.life.length; if (k < 0.01) return v; return { ...v, position: this.peek.set(q.position.x + Math.sin(q.yaw) * L * 0.52 * k, q.position.y + L * 0.1 * k, q.position.z + Math.cos(q.yaw) * L * 0.52 * k) }; }
+  override get strain(): string { return this.gape.open > 0.02 ? (this.gape.set ? 'Jaws wide open' : 'Jaws opening') : ''; }
   get hid(): boolean { return this.hole >= 0 && this.into > 0.6; }
   private get den(): Den { return this.traffic.holes[this.hole]; }
   /** Whether somebody else sits there, or the poison is at it. */
@@ -41,13 +44,13 @@ export class OnychodusLife extends WallLife {
   begin(first = false): void {
     const { life, player, sea } = this, C = sea.community, T = C.tide; life.restart(); this.breath.left = 1; this.finish = -1; this.laid = -1; this.jaw = this.gulp = 0; player.size = life.now.length / ONY_FULL; this.swallow = this.catch = null; this.gape.update(1, false); this.strike.left = 0; this.hole = -1; C.watcher = null; C.crack.drop(8); this.traffic = life.stage ? this.dens : this.cracks; if (this.duel) this.duel = null; this.tenants();
     T.level = -345; T.begin('low', first ? 14 : 8); const from = first ? START : player.position, x = clamp(from.x, -420, 420); let best = -1, d = 1e9; this.traffic.holes.forEach((h, i) => { const k = Math.abs(h.x - x) + (h.y < HIGH - 60 ? 200 : 0); if (k < d && this.vacant(i)) { d = k; best = i; } });
-    const h = this.traffic.holes[best]; sea.terrain.follow(h.x, h.z); player.place(h.x, h.z, h.yaw, 6); C.quarry = null; C.gather(h.x, h.z, this.roam.near, this.roam.far, this.roam.edge); this.traffic.gather(this.fare, h, T.level, 300); this.enter(best); this.into = 1; this.settled = 1; Object.assign(player.position, this.seat(h)); sea.controls.reset(h.yaw); sea.controls.pitch = 1; this.lean = 1; this.closeCard();
+    const h = this.traffic.holes[best]; sea.terrain.follow(h.x, h.z); player.place(h.x, h.z, h.yaw, 6); C.quarry = null; C.gather(h.x, h.z, this.roam.near, this.roam.far, this.roam.edge); this.traffic.gather(this.fare, h, T.level, 300); this.enter(best); this.into = 1; this.settled = 1; Object.assign(player.position, this.seat(h)); sea.controls.reset(h.yaw); sea.controls.pitch = 1.1; sea.controls.yaw = h.yaw + Math.PI + PEEK; this.lean = 1; this.closeCard();
   }
   private get fare(): Fare[] { return FARE[this.life.stage]; }
-  private enter(h: number): void { const p = this.player; this.hole = h; this.into = 0; this.settled = 0; this.still = this.push = 0; Object.assign(this.from, { x: p.position.x, y: p.position.y, z: p.position.z, yaw: p.yaw }); this.turnIn = wrapAngle(this.den.yaw - p.yaw); this.sea.controls.turnTo(this.den.yaw); }
+  private enter(h: number): void { const p = this.player; this.hole = h; this.into = 0; this.settled = 0; this.still = this.push = 0; Object.assign(this.from, { x: p.position.x, y: p.position.y, z: p.position.z, yaw: p.yaw }); this.turnIn = wrapAngle(this.den.yaw - p.yaw); this.sea.controls.turnTo(this.den.yaw + PEEK); }
   private out(): void { const d = this.den, p = this.player, L = this.life.length; this.hole = -1; this.into = 0; p.yaw = this.aimYaw(d); p.position.set(d.x + Math.sin(p.yaw) * L * 0.42, d.y + L * 0.16 + 3, d.z + Math.cos(p.yaw) * L * 0.42); p.speed = 20; p.turn = 0; this.still = -0.8; }
   /** The head turns after whoever is about to pass, and else where the player looks. */
-  private aimYaw(d: Den): number { const m = this.mouth, o = this.hole >= 0 && this.into >= 1 ? this.traffic.ahead(m, d.yaw, this.life.length * 1.6, 1.1) : null; if (o) return d.yaw + clamp(wrapAngle(Math.atan2(o.x - this.player.position.x, o.z - this.player.position.z) - d.yaw), -1, 1); return d.yaw + clamp(wrapAngle(this.sea.controls.yaw + Math.PI - d.yaw), -1, 1); }
+  private aimYaw(d: Den): number { const m = this.mouth, o = this.hole >= 0 && this.into >= 1 ? this.traffic.ahead(m, d.yaw, this.life.length * 1.6, 1.1) : null; if (o) return d.yaw + clamp(wrapAngle(Math.atan2(o.x - this.player.position.x, o.z - this.player.position.z) - d.yaw), -1, 1); return d.yaw + clamp(wrapAngle(this.sea.controls.yaw + Math.PI - PEEK - d.yaw), -1, 1); }
   private get mouth(): Spot { return this.at(0.44, 0.02); }
   protected letGo(): void { const c = this.catch; if (c) this.traffic.free(c); this.catch = this.swallow = null; if (this.hole >= 0) this.out(); }
 
@@ -72,7 +75,7 @@ export class OnychodusLife extends WallLife {
     C.quarry = { x: p.x, y: p.y, z: p.z, length: L, cover: this.hid ? 30 : 0, foes: this.foes, open: able && !sea.calm && life.grace <= 0 && !life.adult && (!this.hid || !!this.swallow), loud: 1 };
     const m = this.mouth, told = this.traffic.update(dt, this.clock, { x: this.hid ? m.x : p.x, y: this.hid ? m.y : p.y, z: this.hid ? m.z : p.z, length: L, hole: this.hid ? this.hole : -1, jaw: this.gape.open, held: this.gape.held }, C.tide.level, 300); if (told && able && this.sulk <= 0) { this.sulk = 6; sea.hud.tip('They saw your open jaws. Open them only when somebody comes close.', 4); }
     if (able) { this.breathe(dt); if (this.swallow) this.gorge(dt, held); else this.jaws(dt, held); if (this.duel) this.fight(dt); if (life.grow()) this.bigger(); } this.haven = able ? this.refuge() : null;
-    this.lean = damp(this.lean, this.hole >= 0 ? 1 : 0, this.strike.on ? 1.5 : 3, dt); if (this.hole >= 0) controls.tilt(1, dt * 1.6); else if (this.lean > 0.05) controls.tilt(0.4, dt * 2);
+    this.lean = damp(this.lean, this.hole >= 0 ? 1 : 0, this.strike.on ? 1.5 : 3, dt); if (this.hole >= 0) controls.tilt(1.1, dt * 1.6); else if (this.lean > 0.05) controls.tilt(0.4, dt * 2);
     this.listen(able, 'Slip into a hole: you are too slow to get away from it in the open.', this.hid); this.draw(dt); this.show(dt, playing);
     if (this.finish > 0 && (this.finish -= dt) <= 0 && life.alive) this.grown(`<p>It took your breath many times over, but it is down. You will not have to eat again for a long while.</p><p>One of your kind was not as lucky. It was found with an armoured fish about half its own length stuck inside its head.</p>${GUESS}`, 'Keep swimming');
   }
@@ -91,7 +94,7 @@ export class OnychodusLife extends WallLife {
     const o = this.traffic.ahead(m, player.yaw, L * 1.1), c = player.position, lead = o ? 0.1 + 0.15 * clamp(Math.hypot(o.x - m.x, o.z - m.z) / L) : 0, tx = o ? o.x + Math.sin(o.yaw) * o.speed * lead - c.x : 0, tz = o ? o.z + Math.cos(o.yaw) * o.speed * lead - c.z : 0, a = o ? Math.atan2(tx, tz) : player.yaw, flat = o ? Math.hypot(tx, tz) : 1; if (this.hole >= 0) { const h = this.hole, at = { ...this.seat(this.den, a) }; this.traffic.rouse(h); this.hole = -1; this.into = 0; player.position.set(at.x, at.y, at.z); if (o || life.eaten > 0) this.told.add('left'); }
     this.strike.begin(a, o ? clamp(Math.atan2(o.y - c.y, flat), -0.9, 0.9) : 0, open); sea.sound.step(1.7, 0.6); sea.community.spill(m, 2, 0.3);
   }
-  private whiff(): void { if (this.catch || this.gulp > 0) return; this.missed++; this.traffic.settle(0.45); if (this.missed < 4 || this.missed % 4 === 0) this.sea.hud.tip(this.missed === 1 ? 'Missed. Fish will keep away from this hole for a while, so try another.' : 'Missed. Wait until one stops right in front of you.', 4); }
+  private whiff(): void { if (this.catch || this.gulp > 0) return; this.missed++; this.traffic.settle(0.45 / (1 + Math.max(0, this.missed - 1) * 0.4)); this.traffic.calm = 1 + Math.max(0, this.missed) * 0.3; if (this.missed < 4 || this.missed % 4 === 0) this.sea.hud.tip(this.missed === 1 ? 'Missed. Fish will keep away from this hole for a while, so try another.' : 'Missed. Wait until one stops right in front of you.', 4); }
   private seize(o: Passer): void {
     const { sea, life } = this, m = this.mouth; this.traffic.settle(1); this.missed = 0; sea.journal.learn(o.fare.id, 1); if (life.stage < GULPER) { this.traffic.take(o); this.strike.left = Math.min(this.strike.left, 0.08); this.ate(o.fare.worth, o.fare.id, m); return; }
     o.state = 'held'; this.catch = o; this.swallow = new Swallow(life.stage === GREAT); this.strike.left = 0; sea.sound.cue('crack'); sea.community.spill(m, 5, 0.5); sea.hud.tip(this.once('gulp') ? `Too big to swallow at once. Hold ${key('F', 'Gulp')} to gulp while it is limp, and let go to breathe when it kicks.` : life.stage === GREAT ? `It is half as long as you are. Gulp, breathe, gulp. ${key('Shift', 'Spit out')} spits it out.` : 'Gulp while it is limp.', 7);
@@ -117,7 +120,7 @@ export class OnychodusLife extends WallLife {
   }
 
   private ate(worth: number, id: string, at: Spot): void {
-    const { life, sea } = this; life.eat(worth); this.gulp = 1; this.missed = -1; sea.sound.cue('eat'); sea.community.spill(at, 4, 0.4); sea.journal.learn(id, life.eaten > 3 ? 2 : 1); sea.journal.learn(this.id, 1); if (life.eaten > 8) sea.journal.learn(this.id, 2); this.onSave(); if (life.eaten === 1) this.after(() => sea.hud.tip('The others will stay away from that hole for a while. Follow the arrow to a fresh one.', 6), 0.6);
+    const { life, sea } = this; life.eat(worth); this.gulp = 1; this.missed = 0; this.traffic.calm = 1; sea.sound.cue('eat'); sea.community.spill(at, 4, 0.4); sea.journal.learn(id, life.eaten > 3 ? 2 : 1); sea.journal.learn(this.id, 1); if (life.eaten > 8) sea.journal.learn(this.id, 2); this.onSave(); if (life.eaten === 1) this.after(() => sea.hud.tip('The others will stay away from that hole for a while. Follow the arrow to a fresh one.', 6), 0.6);
   }
   private bigger(): void {
     const { life, sea } = this, s = life.stage, say = (text: string) => this.after(() => sea.hud.tip(text, 8), 2.5); sea.sound.cue('find'); life.grace = Math.max(life.grace, 6); sea.hud.toast(s >= GREAT ? `<b>${life.now.name}</b>` : `<b>${life.now.name}</b> You are now ${life.now.length} cm long.`, 5); if (this.hole >= 0 && s === 1) this.out();

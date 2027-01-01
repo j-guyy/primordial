@@ -37,7 +37,7 @@ export const STIR = 24, /** How long open jaws go unseen. */ SHY = 2.6;
  * The fish that swim along the wall from hole to hole. They do not mind a snout in a hole. They flee from a big fish out in the open, and from jaws that stand open for too long, and they give a wide berth to a hole somebody has just struck from.
  */
 export class Traffic {
-  readonly list: Passer[] = []; readonly stir: number[]; readonly holes: Den[]; /** The hole that fish come back to soonest. */ best = -1; private rand: () => number; private call = 1;
+  readonly list: Passer[] = []; readonly stir: number[]; readonly holes: Den[]; /** The hole that fish come back to soonest. */ best = -1; /** More after every miss, so that a run of bad luck ends: fish take longer to notice open jaws. */ calm = 1; private rand: () => number; private call = 1;
   constructor(holes: Den[], rand: () => number = Math.random) { this.holes = holes; this.rand = rand; this.stir = holes.map(() => 0); }
   /** Where a fish passes in front of a hole. */
   front(h: number, off: number): P3 { const d = this.holes[h], x = d.x + Math.sin(d.yaw) * off, z = d.z + Math.cos(d.yaw) * off; return { x, y: Math.max(d.y + 4 + off * 0.06, bed(x, z) + 5), z }; }
@@ -58,7 +58,7 @@ export class Traffic {
     for (const o of this.list) {
       if (o.state === 'held') continue; if (o.state === 'gone') { if ((o.left -= dt) <= 0) this.put(o, me, level, far); continue; }
       const dx = o.x - me.x, dy = o.y - me.y, dz = o.z - me.z, d = Math.hypot(dx, dy, dz); if (Math.abs(dx) > far * 1.15 || level > o.y + 40) { o.state = 'gone'; o.left = 1 + this.rand() * 2; continue; }
-      o.fear = Math.max(0, o.fear - dt); if (o.fear <= 0) { if (!hid && d < L * 1.5 + 16) o.fear = 1.8; else if (hid && me.jaw > 0.3 && me.held > SHY * mode.warn && d < L * 2.4 + 20) { o.fear = 2.2; told = 'shy'; } }
+      o.fear = Math.max(0, o.fear - dt); if (o.fear <= 0) { if (!hid && d < L * 1.5 + 16) o.fear = 1.8; else if (hid && me.jaw > 0.3 && me.held > SHY * mode.warn * this.calm && d < L * 2.4 + 20) { o.fear = 2.2; told = 'shy'; } }
       const shoal = o.fare.way === 'shoal', off = this.stir[o.to] > 0 ? L * 2.4 + 20 : L * 0.72 + 4, f = this.front(o.to, off + o.side * (shoal ? 5 + L * 0.1 : L * 0.1)), ex = f.x + (shoal ? o.seed * 3 - 13 : 0) - o.x, ey = f.y + o.high * 3 - o.y, ez = f.z - o.z, e = Math.hypot(ex, ez); let want = Math.atan2(ex, ez), pace = o.fare.pace * (1 + 0.15 * Math.sin(t + o.seed)), climb = clamp(ey * 1.1, -pace, pace);
       if (o.fear > 0) { want = Math.atan2(dx, dz); pace = 52 + L * 0.6; climb = 8; o.stop = 0; }
       else if (o.stop > 0) { o.stop -= dt; pace = 2.5; climb = clamp(ey, -5, 5); want = o.yaw + 0.8 * Math.sin(t * 0.8 + o.seed) * dt; }
