@@ -266,7 +266,7 @@ export const HOWTO: Record<string, HowTo> = {
     ],
   },
   hylonomus: {
-    hide: 'Run with {dash} through a narrow doorway or under a fallen trunk. Nothing that hunts you fits in there. Ferns hide you too while you keep still.', bars: { Breath: 'You cannot breathe well while you run, so it falls. Walk or stand still, and it comes back. It is not your food.' }, grown: 'You do not need to grow any more. This is the first piece of this place, so the end of this life is still to come.',
+    hide: 'Run with {dash} through a narrow doorway or under a fallen trunk. Nothing that hunts you fits in there. Ferns hide you too while you keep still.', bars: { Breath: 'You cannot breathe well while you run, so it falls. Walk or stand still, and it comes back. It is not your food.' }, grown: LAST,
     sizes: [
       { goal: 'Creep up on insects in the dead leaves', eat: 'Hold {dig} to creep up on an insect. When a golden ring lies round it, press {swim} to pounce.', again: 'They feel anyone who walks or runs, and leap away. Creep the last stretch with {dig}, and pounce only when the ring is gold.', danger: 'Scorpions, which feel your steps. Walk away from them, or hold {dig} and do not move.' },
       { goal: 'Bite millipedes by the head', eat: 'Get in front of a millipede and press {swim} when a golden ring lies round its head. It takes two bites.', again: 'The pale ring shows where its head is. Bite it in the side and it sprays you. Leave one that has rolled up, and look for another.', danger: '<i>Dendrerpeton</i>. Run for a narrow doorway or a gap under a fallen trunk with {dash}.' },

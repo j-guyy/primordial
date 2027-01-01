@@ -60,7 +60,7 @@ export class HollowTrees {
   /** The nearest den with a narrow doorway, and the nearest way out of sight. */
   get bed(): Flat { const m = this.me, d = DENS.filter((o) => !o.taken).reduce((a, b) => (seg(a.x, a.z, m.x, m.z) < seg(b.x, b.z, m.x, m.z) ? a : b)); return this.toward(d); }
   /** The next point on the way into a den: round its wall to the front, and then straight in. */
-  private toward(d: Den): Flat { const m = this.me, q = seg(m.x, m.z, d.x, d.z), off = wrapAngle(Math.atan2(m.x - d.x, m.z - d.z) - d.way); if (q < d.inner || onPath(d, m.x, m.z, 2)) return d; if (Math.abs(off) < 0.7 || q > d.r + 90) return porch(d); const a = d.way + off - Math.sign(off) * Math.min(Math.abs(off), 0.8), R = d.r + 16 + this.L * 0.3; return { x: d.x + Math.sin(a) * R, z: d.z + Math.cos(a) * R }; }
+  toward(d: Den): Flat { const m = this.me, q = seg(m.x, m.z, d.x, d.z), off = wrapAngle(Math.atan2(m.x - d.x, m.z - d.z) - d.way); if (q < d.inner || onPath(d, m.x, m.z, 2)) return d; if (Math.abs(off) < 0.7 || q > d.r + 90) return porch(d); const a = d.way + off - Math.sign(off) * Math.min(Math.abs(off), 0.8), R = d.r + 16 + this.L * 0.3; return { x: d.x + Math.sin(a) * R, z: d.z + Math.cos(a) * R }; }
   get refuge(): Flat { const m = this.me; let best: Flat = this.bed, d = seg(best.x, best.z, m.x, m.z); for (const l of LOGS) { const h = holeOf(l), q = seg(h.x, h.z, m.x, m.z); if (q < d) { d = q; best = h; } } return best; }
 
   /** What a pounce from here would be aimed at. */
