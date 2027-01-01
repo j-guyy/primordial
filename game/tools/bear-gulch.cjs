@@ -3,6 +3,7 @@
 //        node tools/bear-gulch.cjs play [careless|clumsy|hold|mash] [phone] [stage] [seconds of real time]
 //        node tools/bear-gulch.cjs end <folder> [phone] [high]                         the whole ending, with real clicks
 //        node tools/bear-gulch.cjs pace [period]                                       milliseconds a frame on the light setting, against the Burgess Shale
+// AS=thrinacodus or AS=typhloesus in front of it chooses the animal for `end`. Their pictures and whole lives are in tools/bay-lives.cjs.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const KEYS = () => { window.down = new Set(); window.keys = (want) => { for (const k of [...down]) if (!want.includes(k)) { dispatchEvent(new KeyboardEvent('keyup', { code: k })); down.delete(k); } for (const k of want) if (!down.has(k)) { dispatchEvent(new KeyboardEvent('keydown', { code: k })); down.add(k); } }; };
@@ -19,6 +20,8 @@ const MOMENTS = {
   basin: "at(0, -30, -330, 0); P.step(DT, 30);",
   floor: "const y = P.terrain.height(-120, -330); at(-120, y + 16, -330, 1.2); P.step(DT, 20); return [{x:-120,y:y+4,z:-330}, 52, 24, 2.2];",
   ground: "const y = P.terrain.height(90, -380); at(90, y + 40, -380, .4); P.step(DT, 20); return [{x:90,y:y,z:-380}, 130, 48, 3.5];",
+  feet: "const s = C.sponges.find((s) => s.stand === 1), y = P.terrain.height(s.x, s.z); at(s.x + 60, y + 30, s.z, 0); P.step(DT, 20); return [{x:s.x,y:y+3,z:s.z}, 30, 11, 1.2];",
+  rim: "const t = C.stands[3], x = t.x + t.r + 4, y = P.terrain.height(x, t.z); at(x + 60, y + 30, t.z, 0); P.step(DT, 20); return [{x,y:y+4,z:t.z}, 48, 15, 1.9];",
   kalops: "const r = near(); at(r.x + 18, r.y - r.r * .72 - 8, r.z, Math.PI); const s = C.shoals.schools[0]; s.raft = r; Object.assign(s, { x: r.x, y: r.y - r.r * .72 - 8, z: r.z, rest: 1 }); for (const f of C.shoals.fish) if (f.school === 0) Object.assign(f, { x: s.x + f.off.x, y: s.y + f.off.y, z: s.z + f.off.z, gone: 0 }); P.step(DT, 20); return [s, 64, -8, 1];",
   hunter: "l.grace = 0; const h = C.hunters[0]; h.full = 0; h.keen = true; h.mind.place(a.position.x + 70, a.position.z + 30, a.position.y - 70); P.controls.yaw = Math.atan2(70, 30) + Math.PI; P.step(DT, 30); return [h.mind, 92, 12, h.mind.yaw + 1.2];",
   eel: "const t = C.stands[0], h = C.hunters[2]; at(t.x, P.terrain.height(t.x, t.z) + 20, t.z + 60, 0); P.step(DT, 2); h.mind.place(t.x + t.r + 20, t.z, P.terrain.height(t.x + t.r + 20, t.z)); P.step(DT, 8); return [h.mind, 84, 16, h.mind.yaw + 1.4];",
@@ -39,7 +42,7 @@ const HELP = "const M = C.milk, near = () => C.rafts.list.slice().sort((p, q) =>
 (async () => {
   const [what = 'look', ...rest] = process.argv.slice(2), stage = Number(rest.find((x) => /^\d$/.test(x)) ?? 0), srv = http.createServer((q, r) => fs.readFile(path.join(root, path.normalize(q.url.split('?')[0]).replace(/^\/$/, '/index.html')), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(q.url.split('?')[0]) || '.html'] || 'application/octet-stream' }); r.end(d); })); await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const open = async (o, quality, period = 'beargulch') => { const c = await b.newContext(o), page = await c.newPage(); page.on('pageerror', (e) => console.log('pageerror', e.stack)); page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && console.log(m.type(), m.text().slice(0, 700))); await page.goto(`http://127.0.0.1:${srv.address().port}/?mode=${process.env.MODE || 'medium'}&manual&webgl&quality=${quality}&period=${period}&straight`); await page.waitForSelector('body.ready, body.failed', { timeout: 240000 }); await page.evaluate(KEYS); return page; };
+  const open = async (o, quality, period = 'beargulch') => { const c = await b.newContext(o), page = await c.newPage(); page.on('pageerror', (e) => console.log('pageerror', e.stack)); page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && console.log(m.type(), m.text().slice(0, 700))); await page.goto(`http://127.0.0.1:${srv.address().port}/?mode=${process.env.MODE || 'medium'}&manual&webgl&quality=${quality}&period=${period}&straight${process.env.AS ? `&as=${process.env.AS}` : ""}`); await page.waitForSelector('body.ready, body.failed', { timeout: 240000 }); await page.evaluate(KEYS); return page; };
   try {
     if (what === 'look') {
       const out = rest[0], names = rest.slice(1).filter((n) => MOMENTS[n]); fs.mkdirSync(out, { recursive: true }); const phone = rest.includes('phone'), page = await open(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : { viewport: { width: 1000, height: 562 } }, rest.includes('high') ? 'high' : 'low');

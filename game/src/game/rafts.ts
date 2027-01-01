@@ -116,9 +116,9 @@ export class Shoals {
 export type Told = 'rain' | 'sinks' | 'settles' | 'clears';
 export const CLEAR = SURFACE - 19, THICK = 60, SINK = 8.5;
 export class Milk {
-  phase: 'clear' | 'rain' | 'sink' | 'settle' = 'clear'; left = 55; /** Its underside; its top is `thick` above it. */ low = 1e4; thick = THICK; /** How hard it rains, 0 to 1. */ rain = 0;
+  phase: 'clear' | 'rain' | 'sink' | 'settle' = 'clear'; left = 55; /** Its underside; its top is `thick` above it. */ low = 1e4; thick = THICK; /** How hard it rains, 0 to 1. */ rain = 0; /** How well it hides what is in it, against usual. */ veil = 1;
   /** Rain keeps stirring air into the uppermost water, so that always stays clear: whoever swims up gets out, however early. */ get top(): number { return Math.min(CLEAR, this.low + this.thick); }
-  begin(phase: Milk['phase'], left: number): void { this.phase = phase; this.left = left; this.thick = THICK; this.low = phase === 'sink' ? CLEAR : phase === 'settle' ? LOW - 12 : 1e4; }
+  begin(phase: Milk['phase'], left: number): void { this.veil = 1; this.phase = phase; this.left = left; this.thick = THICK; this.low = phase === 'sink' ? CLEAR : phase === 'settle' ? LOW - 12 : 1e4; }
   /** How far inside it a point is, or below 0 how far outside. */
   inside(p: { y: number }): number { return Math.min(p.y - this.low, this.top - p.y); }
   update(dt: number): Told | null {

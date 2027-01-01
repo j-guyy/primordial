@@ -31,9 +31,9 @@ export class View {
     this.compile = async (painted) => { const hide = reveal(scene); try { await shot.compileAsync(renderer); await painted; p.render(); } finally { hide(); } };
     let image: any;
     if (quality === 'high') {
-      // Specks, mud clouds and shafts of light have no surface: without this they would leave dark patches on what is behind them.
+      // Specks, mud clouds and shafts of light have no surface: without this they would leave dark patches on what is behind them. Animals that are seen through do have one (`skin`), and would be shaded like the ground behind them.
       const both = mrt({ output, normal: vec4(normalView, 1) }); both.setBlendMode('normal', new THREE.BlendMode(THREE.MaterialBlending)); shot.setMRT(both);
-      this.clear = (root) => root.traverse((o) => { const m = (o as THREE.Mesh).material as any; if (m?.transparent && !m.mrtNode) m.mrtNode = mrt({ normal: vec4(0) }); }); this.clear(scene);
+      this.clear = (root) => root.traverse((o) => { const m = (o as THREE.Mesh).material as any; if (m?.transparent && !m.mrtNode) m.mrtNode = mrt({ normal: m.userData.skin ? vec4(normalView, 1) : vec4(0) }); }); this.clear(scene);
       const colour = shot.getTextureNode('output'), depth = shot.getTextureNode('depth'), normal = shot.getTextureNode('normal');
       const shade = ao(depth, normal as any, camera);
       shade.radius = this.scale.mul(1.1) as any; shade.resolutionScale = 0.5;

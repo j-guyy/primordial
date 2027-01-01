@@ -37,14 +37,14 @@ export interface Climate {
 /** The dead water of a sea that has some: the height of its top, and how far the player's eyes have got used to the dark, 0 to 1. */
 export const pit = { lid: uniform(-1e5), used: uniform(0) };
 /** The height of the edge between two layers of water. The game moves it. */
-export const layer = { at: uniform(-1e5), /** The underside of a layer that has one. */ from: uniform(-2e5) };
+export const layer = { at: uniform(-1e5), /** The underside of a layer that has one. */ from: uniform(-2e5), /** How much of its usual thickness it has. */ veil: uniform(1) };
 /** What the lower layer adds to a look along `way` for `dist`: how much of what lies behind it still shows, and its own light. Only the part of the look that runs below the edge counts. */
 function lower(L: NonNullable<Climate['layer']>, way: any, dist: any, haze: any, texSize: number): (behind: any, water: any) => any {
   const eye = cameraPosition as any, end = way.y.mul(dist), low = eye.y.add(end.min(0)), deep = (at: any) => at.sub(low).div((end as any).abs().max(0.5)).clamp(0, 1) as any, under = deep(layer.at), over = eye.y.greaterThan(layer.at).select(float(1), float(0)) as any, beneath = (L.slab ? deep(layer.from) : float(0)) as any, low_ = (L.slab ? eye.y.lessThan(layer.from).select(float(1), float(0)) : float(0)) as any;
   const share = (L.slab ? under.sub(beneath).max(0) : under) as any, above = (L.slab ? over.max(low_) : over) as any, front = (L.slab ? dist.mul(under.oneMinus().mul(over).add(beneath.mul(low_))) : dist.mul(share.oneMinus()).mul(over)) as any, path = dist.mul(share) as any;
   // Slow swirls, seen where the look meets the edge.
   const q = eye.add(way.mul(front)).xz as any, map = maskTexture(Math.min(texSize, 256)), one = (texture(map, q.div(210).add(vec2(time.mul(0.004), time.mul(0.0025))) as any) as any).g, two = (texture(map, q.yx.div(83).add(vec2(time.mul(-0.007), time.mul(0.005))) as any) as any).g, swirl = smoothstep(0.75, 1.25, one.add(two)) as any;
-  const much = exp(path.mul(-L.thick)).oneMinus() as any, stain = mix(vec3(...L.edge).mul(swirl.mul(0.9).add(0.45)), vec3(...L.deep).mul(L.slab ? vec3(1, 1, 1) : vec3(2, 1.1, 1.75)), smoothstep(12, 120, path).mul(0.9)) as any, within = mix(vec3(...L.deep).mul(way.y.mul(0.8).add(1.25)), vec3(...L.edge).mul(swirl.mul(0.5).add(0.5)), smoothstep(0.12, 0.8, way.y)) as any, tone = mix(within, stain, above) as any, seenAt = exp(front.mul(haze).negate()) as any;
+  const much = exp(path.mul(-L.thick).mul(layer.veil)).oneMinus() as any, stain = mix(vec3(...L.edge).mul(swirl.mul(0.9).add(0.45)), vec3(...L.deep).mul(L.slab ? vec3(1, 1, 1) : vec3(2, 1.1, 1.75)), smoothstep(12, 120, path).mul(0.9)) as any, within = mix(vec3(...L.deep).mul(way.y.mul(0.8).add(1.25)), vec3(...L.edge).mul(swirl.mul(0.5).add(0.5)), smoothstep(0.12, 0.8, way.y)) as any, tone = mix(within, stain, above) as any, seenAt = exp(front.mul(haze).negate()) as any;
   return (behind, water) => mix(behind, mix(water, tone, seenAt), much);
 }
 /** A glowing line on everything that the edge touches, so that its height can be read off the wall. */
