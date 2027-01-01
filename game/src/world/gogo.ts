@@ -49,15 +49,15 @@ const FOLK: Species[] = [
   { id: 'gogonasus', style: 'zip', length: [22, 32], count: 2, high: [8, 20], pace: 12, kick: 16, beat: 2.6, side: 0 },
   { id: 'ngamugawi', style: 'zip', length: [9, 12], count: 3, high: [6, 16], pace: 9, kick: 12, beat: 2, side: 0 },
   { id: 'montecaris', style: 'zip', length: [12, 19], count: 4, high: [5, 14], pace: 9, kick: 20, beat: 1.8, side: 0 },
-  { id: 'nautiloid', style: 'zip', length: [12, 18], count: 3, high: [22, 48], pace: 6, kick: 9, beat: 3, side: 0 },
+  { id: 'gogonautiloid', style: 'zip', length: [12, 18], count: 3, high: [22, 48], pace: 6, kick: 9, beat: 3, side: 0 },
   { id: 'bothriolepis', style: 'walk', length: [18, 25], count: 3, high: [0, 0], pace: 5, kick: 0, beat: 4, side: 0, lift: 0.085 },
 ];
 const DIETS: Record<string, Diet> = {
   moythomasia: { lasts: 70, fills: 15, range: 90, wakes: 220, rests: 10 }, compagopiscis: { lasts: 90, fills: 1, range: 0, hunts: ['montecaris'], sight: 95, chase: 6, wakes: 220, rests: 12 }, incisoscutum: { lasts: 80, fills: 20, range: 90, wakes: 230, rests: 12 }, gogonasus: { lasts: 100, fills: 1, range: 0, hunts: ['ngamugawi', 'moythomasia'], sight: 80, chase: 5, wakes: 220, rests: 14 },
-  ngamugawi: { lasts: 70, fills: 14, range: 60, wakes: 200, rests: 10 }, montecaris: { lasts: 75, fills: 18, range: 70, wakes: 220, rests: 12 }, nautiloid: { lasts: 90, fills: 20, range: 80, wakes: 240, rests: 16 }, bothriolepis: { lasts: 75, fills: 22, range: 60, wakes: 230, rests: 14 },
+  ngamugawi: { lasts: 70, fills: 14, range: 60, wakes: 200, rests: 10 }, montecaris: { lasts: 75, fills: 18, range: 70, wakes: 220, rests: 12 }, gogonautiloid: { lasts: 90, fills: 20, range: 80, wakes: 240, rests: 16 }, bothriolepis: { lasts: 75, fills: 22, range: 60, wakes: 230, rests: 14 },
 };
 const WALLFOLK: Folk = { species: FOLK, diets: DIETS, flock: gogoFlock, dim: () => 0.5 }, plated: Bulk = { front: 0.45, back: 0.4, wide: 0.08, tall: 0.09 }, scaled: Bulk = { front: 0.46, back: 0.42, wide: 0.06, tall: 0.09 };
-const BULKS: Record<string, Bulk> = { moythomasia: scaled, compagopiscis: plated, incisoscutum: plated, gogonasus: scaled, ngamugawi: scaled, montecaris: { front: 0.45, back: 0.45, wide: 0.08, tall: 0.11 }, nautiloid: { front: 0.45, back: 0.45, wide: 0.09, tall: 0.09 }, bothriolepis: { front: 0.45, back: 0.4, wide: 0.12, tall: 0.08 } };
+const BULKS: Record<string, Bulk> = { moythomasia: scaled, compagopiscis: plated, incisoscutum: plated, gogonasus: scaled, ngamugawi: scaled, montecaris: { front: 0.45, back: 0.45, wide: 0.08, tall: 0.11 }, gogonautiloid: { front: 0.45, back: 0.45, wide: 0.09, tall: 0.09 }, bothriolepis: { front: 0.45, back: 0.4, wide: 0.12, tall: 0.08 } };
 /** Whom Mcnamaraspis takes besides the player. No meal of it is known. */
 const MENU = ['moythomasia', 'montecaris', 'ngamugawi', 'incisoscutum'];
 

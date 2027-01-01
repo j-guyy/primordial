@@ -139,7 +139,18 @@ export const PLACES: Record<string, Place> = {
       [9.2, 'We are going south of the equator, to a dry coast. In lagoons there, so much sea water dried up that thick layers of salt were left.'],
       [12.8, 'The water ahead of us is shallow, pale and sometimes very salty. Few animals can live in it. Sea scorpions can.'],
     ],
-  },  greenland: {
+  },
+  gogo: {
+    map: 'gogo.png', age: 'About 380 million years ago', name: 'Gogo', today: 'Today: dry cattle country, Western Australia', level: 'gogo', million: 380, scene: 'The steep front of a great reef built by sponges, above a basin of poisoned water, in what is now Australia.', lat: -18.81, lon: 129.47, depth: 0, side: -1.15, water: ['#2f8f96', '#0a2b38'],
+    lands: [{ name: 'Gondwana', lat: -58, lon: 90 }, { name: 'Laurussia', lat: -12, lon: -22 }],
+    words: [
+      [0.5, 'This is the Earth late in the Devonian. Fish rule the sea, and the first forests are spreading over the land.'],
+      [4.2, 'The glowing line is the coast of today’s Australia. It was the edge of a giant land, Gondwana, and shallow sea covered parts of it.'],
+      [9.2, 'We are going to its warm northern side. A reef grows there, built by sponges and microbes more than by corals.'],
+      [12.8, 'Its front drops into a basin where the deep water holds no oxygen. Fish that sank there kept their shape in balls of lime.'],
+    ],
+  },
+  greenland: {
     map: 'greenland.png', age: 'About 360 million years ago', name: 'East Greenland', today: 'Today: bare red mountains by the fjords of East Greenland', level: 'greenland', million: 360, scene: 'A red river plain that floods and dries, where the first animals with legs meet a giant fish, in what is now Greenland.', lat: -1.54, lon: -3.74, depth: 3, side: 1.2, water: ['#a08a58', '#33261a'],
     lands: [{ name: 'Laurussia', lat: -12, lon: -22 }, { name: 'Gondwana', lat: -52, lon: 20 }],
     words: [
@@ -151,15 +162,4 @@ export const PLACES: Record<string, Place> = {
   },
 };
 /** Places with a way down from space that wait for Justin's word before they go on the title page. They open by their address only. Moving one up into PLACES, with its shelf in record.ts, opens it. */
-export const SOON: Record<string, Place> = {
-  gogo: {
-    map: 'gogo.png', age: 'About 380 million years ago', name: 'Gogo', today: 'Today: dry cattle country, Western Australia', level: 'gogo', million: 380, scene: 'The steep front of a great reef built by sponges, above a basin of poisoned water, in what is now Australia.', lat: -18.81, lon: 129.47, depth: 0, side: -1.15, water: ['#2f8f96', '#0a2b38'],
-    lands: [{ name: 'Gondwana', lat: -58, lon: 90 }, { name: 'Laurussia', lat: -12, lon: -22 }],
-    words: [
-      [0.5, 'This is the Earth late in the Devonian. Fish rule the sea, and the first forests are spreading over the land.'],
-      [4.2, 'The glowing line is the coast of today’s Australia. It was the edge of a giant land, Gondwana, and shallow sea covered parts of it.'],
-      [9.2, 'We are going to its warm northern side. A reef grows there, built by sponges and microbes more than by corals.'],
-      [12.8, 'Its front drops into a basin where the deep water holds no oxygen. Fish that sank there kept their shape in balls of lime.'],
-    ],
-  },
-};
+export const SOON: Record<string, Place> = {};
