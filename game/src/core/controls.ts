@@ -65,6 +65,7 @@ export class Controls {
   sticky = false; private keep = false; private lit: HTMLElement | null = null;
   /** How far below its animal the camera may go, to look up at what swims above: less than 0. */ under = -0.04;
   /** How high the rocks stand, where there are any that the lens has to rise over. */ over: ((x: number, z: number) => number) | null = null;
+  /** Steps back, so many times as far, to show something far larger than the animal. */ back = 1;
   /** How far the animal may run ahead of the picture, in units of `scale`, for one that leaps many times its own length. */ leash = Infinity;
   /** Whether something solid stands in this place, within so much room of it, for a lens that moves among stems. */ solid: ((x: number, y: number, z: number, room: number) => boolean) | null = null; private shut = 0;
   /** Tips the camera gently, unless the player has just moved it. */
@@ -84,7 +85,7 @@ export class Controls {
   }
 
   update(dt: number, camera: THREE.PerspectiveCamera, target: THREE.Vector3, heading: number, moving: boolean, ground: Ground, blockers: { x: number; z: number; r: number; top: number }[]): void {
-    const k = this.scale; this.idle += dt; this.distance = damp(this.distance, this.far * k, 6, dt);
+    const k = this.scale; this.idle += dt; this.distance = damp(this.distance, this.far * k * this.back, this.back > 1 ? 4 : 2.5, dt);
     if (!this.enabled) this.yaw += dt * 0.09;
     else if (this.turning !== null) { const d = Math.atan2(Math.sin(this.turning - this.yaw), Math.cos(this.turning - this.yaw)); this.yaw += d * (1 - Math.exp(-3 * dt)); if (Math.abs(d) < 0.03) this.turning = null; }
     else if ((moving || this.led) && this.idle > 1.6) {
