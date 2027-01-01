@@ -11,7 +11,7 @@ import { TIDE } from './tide.ts';
 type N = any; const TAU = Math.PI * 2;
 const sands = new Map<number, THREE.DataTexture>(), CELLS = 34;
 /** Packed grains of sand, each with a tone of its own: slope in red and green, tone in blue, height in alpha. Drawn once for each size. */
-function sandTexture(size: number): THREE.DataTexture {
+export function sandTexture(size: number): THREE.DataTexture {
   const old = sands.get(size); if (old) return old; const h = new Float32Array(size * size), out = new Uint8Array(size * size * 4), r = (i: number, j: number, k: number) => { const s = Math.sin((((i % CELLS) + CELLS) % CELLS) * 127.1 + (((j % CELLS) + CELLS) % CELLS) * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
   // Grains of three sizes lie over one another: whichever stands highest at a point is seen.
   const seeds = Array.from({ length: CELLS * CELLS }, (_, n) => { const i = n % CELLS, j = Math.floor(n / CELLS), big = r(i, j, 5) ** 2.2; return [r(i, j, 1), r(i, j, 2), 0.42 + 0.52 * big, r(i, j, 3) * Math.PI, 0.62 + 0.38 * r(i, j, 4), r(i, j, 6), 0.25 + 0.5 * big + 0.25 * r(i, j, 7)]; });
