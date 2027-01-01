@@ -14,22 +14,22 @@ import { settled } from './wet.ts';
  */
 const TAU = Math.PI * 2, mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], ridge = (d: number, w: number) => Math.exp(-((d / w) ** 2));
 const DEAD: P3 = [0.3, 0.27, 0.2], LIME: P3 = [0.6, 0.55, 0.42], BROWN: P3 = [0.36, 0.23, 0.12], GOLD: P3 = [0.68, 0.48, 0.2], OLIVE: P3 = [0.4, 0.4, 0.19], ROSE: P3 = [0.62, 0.36, 0.31], TIP: P3 = [0.95, 0.87, 0.68], DEEP: P3 = [0.13, 0.11, 0.08];
-type Shape = (k: Kit, seed: number, fine: number) => Kit;
+export type Shape = (k: Kit, seed: number, fine: number) => Kit;
 
 const spot = (i: number, j: number, l: number, s: number): number => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(l, 1440662683) ^ Math.imul(s + 11, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 /** Smooth lumps in space, from -1 to 1. */
-function lumps(x: number, y: number, z: number, s: number): number {
+export function lumps(x: number, y: number, z: number, s: number): number {
   const i = Math.floor(x), j = Math.floor(y), l = Math.floor(z), e = (t: number) => t * t * t * (t * (t * 6 - 15) + 10), u = e(x - i), v = e(y - j), w = e(z - l), at = (a: number, b: number, c: number) => spot(i + a, j + b, l + c, s);
   return lerp(lerp(lerp(at(0, 0, 0), at(1, 0, 0), u), lerp(at(0, 1, 0), at(1, 1, 0), u), v), lerp(lerp(at(0, 0, 1), at(1, 0, 1), u), lerp(at(0, 1, 1), at(1, 1, 1), u), v), w) * 2 - 1;
 }
 /** Knobs packed side by side: 1 on top of each and 0 in the clefts between. */
-function knobs(x: number, y: number, z: number, s: number): number {
+export function knobs(x: number, y: number, z: number, s: number): number {
   const i = Math.floor(x), j = Math.floor(y), l = Math.floor(z); let near = 9;
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const p = i + a, q = j + b, r = l + c; near = Math.min(near, (p + spot(p, q, r, s) - x) ** 2 + (q + spot(p, q, r, s + 7) - y) ** 2 + (r + spot(p, q, r, s + 19) - z) ** 2); }
   return clamp(1 - near);
 }
 /** Growth stops now and then, which leaves a step: a slow rise to a lip and a quick fall back, `n` of them on the way from 0 to 1. */
-const steps = (t: number, n: number): number => { const g = (((t * n) % 1) + 1) % 1; return smooth(0, 0.74, g) * smooth(1, 0.76, g); };
+export const steps = (t: number, n: number): number => { const g = (((t * n) % 1) + 1) % 1; return smooth(0, 0.74, g) * smooth(1, 0.76, g); };
 
 /** Actinostroma, the main builder of the rim: a dome with a layered flank and low bumps all over, on each of which a star of fine canals met. */
 const dome: Shape = (k, seed, fine) => {
@@ -47,7 +47,7 @@ const dome: Shape = (k, seed, fine) => {
 
 interface Plate { x: number; y: number; z: number; r: number; thick: number; seed: number; /** How far it leans, and which way. */ lean?: number; way?: number; /** How far its rim turns up. */ cup?: number; ring?: number }
 /** One thick plate: over the top, round a layered rim and back underneath. */
-function plate(k: Kit, o: Plate, fine: number, nu: number, nv: number, tone: P3): void {
+export function plate(k: Kit, o: Plate, fine: number, nu: number, nv: number, tone: P3): void {
   const wave = (a: number) => 1 + 0.1 * Math.sin(a * 2 + o.seed) + 0.075 * Math.sin(a * 3 + o.seed * 2.3) + 0.035 * Math.sin(a * 7 + o.seed * 1.7), lean = o.lean ?? 0, cx = Math.cos(o.way ?? 0), cz = Math.sin(o.way ?? 0), S = Math.round(o.seed * 10);
   const shape = (u: number, v: number) => {
     const a = v * TAU, top = u < 0.62, t = top ? u / 0.62 : (1 - u) / 0.38, rim = Math.sqrt(clamp((1 - t) / 0.12)), side = top ? 1 : -1, q = t * o.r * wave(a), x = Math.cos(a) * q, z = Math.sin(a) * q, bump = fine && top ? knobs((o.x + x) * 5.5 + 9, o.seed, (o.z + z) * 5.5 + 9, S) : 0.6;
@@ -61,7 +61,7 @@ function plate(k: Kit, o: Plate, fine: number, nu: number, nv: number, tone: P3)
   }, thin: (u) => (u < 0.62 ? 0.35 + 0.6 * smooth(0.88, 0.99, u / 0.62) : 0.1) });
 }
 /** A plain rough stump or mound that others stand on. */
-function stump(k: Kit, x: number, z: number, r: [number, number], y: [number, number], seed: number, nu: number, nv: number): void { k.surface(nu, nv, (u, v) => { const a = v * TAU, w = lerp(r[0], r[1], u ** 0.7) * (1 + 0.2 * lumps(Math.cos(a) * 1.6 + 4, u * 3, Math.sin(a) * 1.6 + 4, seed)); return [x + Math.cos(a) * w, lerp(y[0], y[1], u), z + Math.sin(a) * w]; }, { color: (u) => mix3(DEEP, DEAD, 0.35 + 0.6 * Math.abs(Math.sin(u * 11))) }); }
+export function stump(k: Kit, x: number, z: number, r: [number, number], y: [number, number], seed: number, nu: number, nv: number): void { k.surface(nu, nv, (u, v) => { const a = v * TAU, w = lerp(r[0], r[1], u ** 0.7) * (1 + 0.2 * lumps(Math.cos(a) * 1.6 + 4, u * 3, Math.sin(a) * 1.6 + 4, seed)); return [x + Math.cos(a) * w, lerp(y[0], y[1], u), z + Math.sin(a) * w]; }, { color: (u) => mix3(DEEP, DEAD, 0.35 + 0.6 * Math.abs(Math.sin(u * 11))) }); }
 
 /** Actinostroma grown out into thick tables, to 22 cm thick and a metre across: one great plate over a smaller one. */
 const table: Shape = (k, seed, fine) => {
@@ -71,7 +71,7 @@ const table: Shape = (k, seed, fine) => {
   plate(k, { x: -Math.cos(a + 0.5) * 0.26, y: 0.4, z: -Math.sin(a + 0.5) * 0.26, r: 0.56, thick: 0.17, seed: s + 2, lean: 0.12, way: a + 3.6, ring: 4 }, fine, fine ? 32 : 8, fine ? 50 : 13, tone); return k;
 };
 /** Clathrocoilona: thin crusts, one grown over the next, that sealed the rim. */
-const crust: Shape = (k, seed, fine) => {
+export const crust: Shape = (k, seed, fine) => {
   const r = rng(seed), n = 7, turn = r() * TAU, tones: P3[] = [ROSE, mix3(ROSE, BROWN, 0.5), GOLD, mix3(OLIVE, GOLD, 0.4)];
   if (fine) stump(k, 0, 0, [0.8, 0.2], [-0.06, 0.62], seed, 8, 26);
   for (let i = 0; i < n; i++) { const t = i / (n - 1), a = turn + i * 2.4 + r() * 0.4, q = lerp(0.4, 0.14, t); plate(k, { x: Math.cos(a) * q, y: lerp(0.1, 0.86, t ** 0.9), z: Math.sin(a) * q, r: lerp(0.56, 0.36, t) * lerp(0.8, 1.05, r()), thick: 0.12, seed: r() * 6, lean: lerp(-0.16, 0, t) - 0.08 * r(), way: a, cup: 0.05 + 0.05 * r(), ring: 4 }, fine, fine ? 18 : 4, fine ? 36 : 11, mix3(tones[i % 2], tones[2 + (seed % 2)], r() * 0.55)); }
@@ -79,7 +79,7 @@ const crust: Shape = (k, seed, fine) => {
 };
 
 /** A round stem that ends in a blunt, living tip. `knot` roughens it. */
-function stem(k: Kit, pts: P3[], w: (t: number) => number, paint: (t: number, p: P3) => P3, nu: number, nv: number, seed: number, knot = 0, alive = 0.4): void {
+export function stem(k: Kit, pts: P3[], w: (t: number) => number, paint: (t: number, p: P3) => P3, nu: number, nv: number, seed: number, knot = 0, alive = 0.4): void {
   const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), at = new THREE.Vector3(), t3 = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0.31, 0.1, 0.94);
   // A coarse stem keeps its last ring for the blunt tip, or it would end in a spike.
   const last = 1 - 1 / nu, way = (u: number) => (nu > 5 ? u : u <= last ? (u / last) * 0.94 : lerp(0.94, 1, (u - last) * nu));
@@ -137,7 +137,7 @@ const leaves: Shape = (k, seed, fine) => {
   } }); return k;
 };
 /** A coral head of many-sided cups, wall to wall. Corals are recorded on the reef flat; that this kind stood at Gogo itself is not confirmed. The pale mouths in the cups are borrowed from living corals. */
-const honeycomb: Shape = (k, seed, fine) => {
+export const honeycomb: Shape = (k, seed, fine) => {
   const r = rng(seed), p = r() * 6, tone = mix3(OLIVE, GOLD, 0.2 + 0.4 * r()), N = fine ? 112 : 0, body = (d: P3, lift: number): P3 => { const a = Math.atan2(d[2], d[0]), l = (0.93 + 0.07 * lumps(d[0] * 2 + 7, d[1] * 2, d[2] * 2 + 7, seed) + 0.03 * Math.sin(a * 3 + p) * (1 - d[1])) * lift; return [d[0] * l, Math.max(-0.06, d[1] * l), d[2] * l]; };
   k.surface(fine ? 14 : 12, fine ? 30 : 25, (u, v) => { const a = v * TAU, e = u * 1.64; return body([Math.sin(e) * Math.cos(a), Math.cos(e), Math.sin(e) * Math.sin(a)], fine ? 0.955 : 1); }, { color: (u) => mix3(mix3(DEAD, tone, fine ? 0.2 : 0.8), DEEP, (fine ? 0.45 : 0.15) + 0.5 * smooth(0.78, 1, u)), thin: fine ? 0 : 0.35 });
   const at = Array.from({ length: N }, (_, i): P3 => { const y = 1 - ((i + 0.5) / N) * 1.05, a = i * 2.39996 + (r() - 0.5) * 0.12, q = Math.sqrt(Math.max(0, 1 - y * y)); return [q * Math.cos(a), y, q * Math.sin(a)]; }), turn = r() * TAU;
@@ -150,7 +150,7 @@ const honeycomb: Shape = (k, seed, fine) => {
   }); return k;
 };
 /** Renalcis: microbes that wrapped dead branches like a glove in a knobbly crust of lime, and were builders here in their own right. */
-const glove: Shape = (k, seed, fine) => {
+export const glove: Shape = (k, seed, fine) => {
   const r = rng(seed), n = fine ? 8 : 7, p0 = r() * TAU, moss: P3 = [0.34, 0.37, 0.24], ash: P3 = [0.66, 0.63, 0.5], plum: P3 = [0.42, 0.29, 0.28];
   for (let i = 0; i < n; i++) {
     const a = p0 + i * 2.4 + r() * 0.5, q = Math.sqrt((i + 0.2) / n), x = Math.cos(a) * q * 0.5, z = Math.sin(a) * q * 0.5, h = lerp(1, 0.52, q) * lerp(0.8, 1, r()), o = 0.3 * q, lx = Math.cos(a) * o + (r() - 0.5) * 0.15, lz = Math.sin(a) * o + (r() - 0.5) * 0.15, W = lerp(0.11, 0.165, r()), end = lerp(0.56, 0.9, r());

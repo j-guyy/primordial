@@ -1,0 +1,163 @@
+import * as THREE from 'three/webgpu';
+import { attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
+import { clamp, damp, lerp, rng, smooth } from '../core/noise.ts';
+import { Kit, type Flock, type P3 } from '../creature/kit.ts';
+import { emptyShells, reefFlock } from '../creature/south-china.ts';
+import { cover, Prowler, type Event, type Target } from '../game/bay.ts';
+import type { Company } from '../game/chapter.ts';
+import { mode } from '../game/mode.ts';
+import type { Diet } from '../game/needs.ts';
+import { bed, Coils, CTENACANTH, down, EDGE, lane, layOut, ledge, RIVAL, SOFT, solid, START, type Coil, type Edge } from '../game/reef-edge.ts';
+import type { Body, Place } from './apart.ts';
+import { away, wanderer } from './bodies.ts';
+import type { Local } from './community.ts';
+import { seen } from './coral.ts';
+import { Dust } from './dust.ts';
+import { Dwellers, type Dweller, type Folk, type Species } from './dwellers.ts';
+import type { Obstacle } from './flora.ts';
+import { Builders, type Look } from './gogo.ts';
+import { opening, reefSkin } from './gogo-reef.ts';
+import { Offing } from './offing.ts';
+import { Lying, plain, type Spot } from './orsten.ts';
+import type { Danger } from './shoal.ts';
+import { Solids, type Bulk } from './solid.ts';
+import { PERMIAN, swaying } from './south-china-reef.ts';
+import type { Floor, Terrain } from './terrain.ts';
+import { maskTexture, mudTexture } from './textures.ts';
+import type { Climate } from './water.ts';
+
+/** Clear, warm water over white sand at midday: turquoise above, and a deep blue where the slope goes down. */
+export const BLOOM: Climate = {
+  below: [0.008, 0.085, 0.16], level: [0.045, 0.3, 0.4], above: [0.3, 0.58, 0.57], haze: 0.0032, absorb: [1.6, 0.8, 0.76], glow: 0.4, sun: 0xfff0cf, sunlight: 5.2, sky: 0x8fd6e4, bounce: 0x6e7466, skylight: 0.9, fill: 0.46,
+  mirror: [[0.05, 0.09, 0.11], [0.08, 0.34, 0.42], [0.95, 1.2, 1.15]], exposure: 1.16, ripple: 0.42, shafts: 0.14, snow: [0.75, 0.85, 0.82], lamp: 0.3,
+};
+/** White lime sand in the lanes and on the crest, rock with crusts where it is steep, and grey mud at the foot. */
+function ground(size: number): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial(), grain = mudTexture(size), mask = maskTexture(size), w = positionWorld as any, up = (normalWorldGeometry as any).y, q = w.xz.sub(w.y.mul((vec3 as any)(0.3, 0.85, 0).xy)) as any, a = texture(grain, q.div(11)) as any, b = texture(grain, q.yx.div(43).add(0.37)) as any, big = texture(mask, q.div(430)) as any, mid = texture(mask, q.yx.div(37).add(0.31)) as any, small = texture(mask, q.div(19).add(0.6)) as any;
+  const dug = smoothstep(0.06, 0.6, attribute('dug', 'float')), steep = smoothstep(0.95, 0.78, up.add(a.a.sub(0.5).mul(0.12))) as any, tone = a.a.mul(0.5).add(b.a.mul(0.3)).add(big.g.mul(0.25)) as any, deep = smoothstep(-300, -450, w.y.add(big.r.mul(60))) as any;
+  // Ripples run across the lanes, and fade where the sand is steep or turns to mud.
+  const wave = w.z.mul(0.34).add(big.g.mul(26)).add(mid.r.mul(6)).add(w.x.mul(0.05)) as any, ripple = wave.sin().mul(0.5).add(0.5).pow(1.5).mul(steep.oneMinus()).mul(deep.oneMinus()) as any;
+  const sand = mix(vec3(0.52, 0.47, 0.37), vec3(0.93, 0.88, 0.74), smoothstep(0.25, 0.85, tone).mul(0.8).add(ripple.mul(0.22))) as any, mud = mix(vec3(0.16, 0.16, 0.14), vec3(0.4, 0.38, 0.32), smoothstep(0.25, 0.9, tone)) as any, grit = a.a.sub(0.5).mul(0.5).add(b.a.sub(0.5).mul(0.45)) as any, pick = mid.g.add(big.r.mul(0.25)).add(grit.mul(0.8)) as any;
+  const lime = mix(vec3(0.2, 0.17, 0.14), vec3(0.66, 0.58, 0.46), a.a.mul(0.6).add(b.a.mul(0.45))) as any, crust = mix(mix(vec3(0.56, 0.3, 0.29), vec3(0.6, 0.46, 0.27), smoothstep(0.52, 0.66, pick)), vec3(0.36, 0.38, 0.27), smoothstep(0.78, 0.92, pick)) as any, grown = smoothstep(0.36, 0.56, small.g.mul(0.6).add(mid.r.mul(0.55)).add(grit)) as any, wall = mix(lime, crust.mul(a.a.mul(0.9).add(0.5)), grown.mul(0.72)) as any, flat = mix(mix(sand, mud, deep), crust.mul(a.a.mul(0.8).add(0.45)), grown.mul(smoothstep(0.985, 0.93, up)).mul(0.7)) as any;
+  m.colorNode = vec4(mix(mix(flat, wall, steep), vec3(0.3, 0.27, 0.21), dug.mul(0.7)), 1); m.roughnessNode = mix(float(0.95), float(0.8), steep.mul(grown)); m.metalness = 0;
+  const bump = a.xy.sub(0.5).mul(1.05).add(b.xy.sub(0.5).yx.mul(0.85)) as any; m.normalNode = (cameraViewMatrix as any).mul(vec4((normalWorldGeometry as any).add(vec3(bump.x, 0, bump.y.add(wave.cos().mul(0.2).mul(steep.oneMinus()).mul(deep.oneMinus())))).normalize(), 0)).xyz.normalize(); return m;
+}
+export const REEF_FLOOR: Floor = { size: 420, cells: 460, deep: 1, heap: 0.5, height: bed, material: ground, span: 3000, coarse: 15 };
+
+/** Lengths in cm. None of them was found in what we could open, so each is our guess from relatives. */
+const FOLK: Species[] = [
+  { id: 'sinoplatysomus', style: 'shoal', length: [10, 14], count: 30, high: [26, 70], pace: 17, kick: 50, beat: 1.1, side: 0, groups: 4 },
+  { id: 'changxingia', style: 'zip', length: [34, 42], count: 3, high: [18, 40], pace: 9, kick: 12, beat: 2.8, side: 0 },
+  { id: 'nautilid', style: 'zip', length: [8, 12], count: 6, high: [8, 22], pace: 5, kick: 8, beat: 3, side: 0 },
+];
+const DIETS: Record<string, Diet> = {
+  sinoplatysomus: { lasts: 70, fills: 16, range: 110, wakes: 220, rests: 10 }, changxingia: { lasts: 90, fills: 1, range: 0, hunts: ['sinoplatysomus'], sight: 110, chase: 5, wakes: 220, rests: 16 }, nautilid: { lasts: 90, fills: 24, range: 90, wakes: 240, rests: 14 },
+};
+const REEFFOLK: Folk = { species: FOLK, diets: DIETS, flock: reefFlock, dim: () => 0.5 };
+const BULKS: Record<string, Bulk> = { sinoplatysomus: { front: 0.44, back: 0.4, wide: 0.06, tall: 0.2 }, changxingia: { front: 0.46, back: 0.42, wide: 0.08, tall: 0.11 }, nautilid: { front: 0.4, back: 0.45, wide: 0.22, tall: 0.36 } };
+/** The large shark takes whatever it can swallow. A grown one of the player's own kind shears through soft fish, and through smaller ones of its kind. What either ate is not known. */
+const BIG = [{ id: 'ctenacanth', how: CTENACANTH, size: 1, menu: ['changxingia', 'sinoplatysomus'] }, { id: 'ctenacanth', how: CTENACANTH, size: 0.86, menu: ['sinoplatysomus', 'changxingia'] }, { id: 'sinohelicoprion', how: RIVAL, size: 1, menu: ['sinoplatysomus'] }];
+
+/** The player, as the others of the reef know it. */
+export interface Quarry extends Target { foes: string[]; open: boolean; speed: number }
+interface Hunter { mind: Prowler; art: Flock; menu: string[]; slot: number; local: Local; keen: boolean; off: number; full: number; waits: number; onMe: boolean; prey: Dweller | null; meal: { fish: Dweller; left: number } | null; look: number }
+type P = { x: number; y: number; z: number };
+export type News = { what: Event | 'seen' | 'left' | 'lunge' | 'caught'; at?: P; who: string };
+const OFF = 24, PATIENCE = 30, EMPTY = 6;
+
+/** Everybody on the reef edge, whoever is being played. */
+export class ReefCompany implements Company {
+  readonly root = new THREE.Group(); readonly small: Dwellers; readonly coils = new Coils(); readonly hunters: Hunter[] = []; readonly news: News[] = []; readonly edge: Edge;
+  quarry: Quarry | null = null; scale = 1; /** Whether ammonoids come in strings. */ strings = false; /** Whether somebody would see a place now. */ inView: (p: P) => boolean = () => false;
+  private ground: Terrain; private roof: (x: number, z: number) => number; private me = new THREE.Vector3(); private clock = 0; private shells: Flock; private husks: Flock; private left: (P & { yaw: number; roll: number; size: number; vx: number; vz: number; age: number })[] = []; private offing: Offing; private dust: Dust; private near = uniform(2); private crumbs: (P & { vx: number; vy: number; vz: number; left: number; r: number; cloud: boolean })[] = [];
+  constructor(terrain: Terrain, solids: Solids, edge: Edge, roof: (x: number, z: number) => number, low: boolean) {
+    this.ground = terrain; this.edge = edge; this.roof = roof; this.small = new Dwellers(terrain, solids, low ? 0.45 : 0.85, low ? 0.72 : 1, rng(252), REEFFOLK); this.root.add(this.small.root);
+    const arts: Record<string, Flock> = {}; for (const id of new Set(BIG.map((b) => b.id))) { const f = arts[id] = reefFlock(id, BIG.filter((b) => b.id === id).length, low ? 0.6 : 1.3); f.room = 0.22; this.root.add(f.mesh); }
+    BIG.forEach((b, i) => { const how = { ...b.how, length: b.how.length * b.size }; this.hunters.push({ mind: new Prowler(how), art: arts[b.id], menu: b.menu, slot: BIG.slice(0, i).filter((o) => o.id === b.id).length, local: { id: b.id, x: 0, y: -9999, z: 0, length: how.length }, keen: true, off: 0, full: 0, waits: 0, onMe: false, prey: null, meal: null, look: 0 }); });
+    this.shells = reefFlock('pseudotirolites', this.coils.list.length, low ? 0.45 : 0.9); this.husks = emptyShells(EMPTY, low ? 0.45 : 0.9); for (const f of [this.shells, this.husks]) { f.room = 0.4; for (let i = 0; i < f.count; i++) f.exact.add(i); this.root.add(f.mesh); }
+    const far = reefFlock('sinoplatysomus', low ? 54 : 130, low ? 0.3 : 0.6); this.offing = new Offing(far, low ? 3 : 5, ledge); this.root.add(far.mesh); this.dust = new Dust(low ? 140 : 260, { near: this.near, soft: 0 }); this.root.add(this.dust.mesh);
+  }
+  private floor = (x: number, z: number) => this.ground.height(x, z);
+  /** How far inside a grove a place is, or 0. */
+  covered(p: P): number { return cover(this.edge.bay, p, this.floor(p.x, p.z)); }
+  *all(): Generator<Local> { yield* this.small.locals(); for (const h of this.hunters) yield h.local; for (const c of this.coils.list) if (c.state !== 'gone') yield { id: 'pseudotirolites', x: c.x, y: c.y, z: c.z, length: c.size }; }
+  stinging() { return null; }
+  *outlines(): Generator<Body> {
+    for (const t of this.small.list) if (!away(t)) yield wanderer(t, BULKS[t.id]);
+    for (const h of this.hunters) { const m = h.mind, L = h.local.length, hot = m.mood === 'charge' || m.mood === 'lurk' || m.mood === 'windup', touches: Place[] = h.prey ? [h.prey] : hot && h.onMe ? [this.me] : []; yield { at: m, x: m.x, y: m.y, z: m.z, yaw: m.yaw, pitch: m.pitch, front: L * 0.46, back: L * 0.4, wide: L * 0.07, tall: L * 0.09, touches, rooted: hot || m.mood === 'feed' }; }
+  }
+
+  gather(x: number, z: number, near: number, far: number, edge: number): void {
+    this.me.set(x, bed(x, z), z); this.small.gather(x, z, near, far, edge); this.news.length = this.crumbs.length = this.left.length = 0; this.coils.gather({ x, z }, this.strings, this.edge.groves, this.clock);
+    this.hunters.forEach((h, i) => { this.drop(h); h.keen = true; h.off = 0; h.full = [12, 40, 8][i]; h.waits = 0; this.bring(h, x + (i % 2 ? -1 : 1) * 430); });
+  }
+  private bring(h: Hunter, x: number): void { x = clamp(x, -EDGE * 0.8, EDGE * 0.8); const z = ledge(x, clamp(this.me.y, -330, -40)) + 30; h.art.moved(h.slot); h.mind.place(x, z, this.roof(x, z)); this.round(h); }
+  /** Its rounds lead it along the wall, nearer to the player while it is looking for something that size. */
+  private round(h: Hunter): void { const m = h.mind, near = h.keen && this.quarry?.open ? 120 : 330, x = clamp(this.me.x + (Math.random() - 0.5) * 2 * near, -EDGE * 0.75, EDGE * 0.75), y = lerp(-340, -20, Math.random()); m.goal = { x, z: ledge(x, h.keen && this.quarry?.open ? clamp(this.me.y - 40 + (Math.random() - 0.5) * 90, -340, -20) : y) + 20 }; }
+  private drop(h: Hunter): void { if (h.meal) { h.meal.fish.held = false; h.meal.fish.fear = 2; h.meal = null; } h.prey = null; h.onMe = false; }
+  leave(h: Hunter, seconds = OFF): void { h.keen = false; h.off = seconds * mode.peace; h.onMe = false; h.waits = PATIENCE; h.mind.calm(); }
+  /** All of them turn to others for a while, after one has bitten the player. */
+  dismiss(): void { for (const h of this.hunters) if (h.keen) this.leave(h, 20); }
+
+  private hunt(dt: number, h: Hunter): void {
+    const m = h.mind, L = h.local.length, who = h.local.id, me = this.quarry, d = me ? Math.hypot(me.x - m.x, me.z - m.z) : 1e9, fair = !!me && me.open, mine = fair && me!.foes.includes(who) && h.keen && !this.hunters.some((o) => o !== h && o.onMe) && h.full <= 0 && !h.meal, tell = (what: News['what']) => this.news.push({ what, at: m, who });
+    if (Math.hypot(m.x - this.me.x, m.z - this.me.z) > 620 && !h.meal && !this.inView(m)) { this.drop(h); this.bring(h, this.me.x + (Math.random() < 0.5 ? -1 : 1) * 460); }
+    h.full -= dt; if (!h.keen && (h.off -= dt) <= 0) h.keen = true;
+    if (h.meal) { const M = h.meal, q = m.mouth; M.left -= dt; this.small.hold(M.fish, q, clamp(M.left / 3, 0.1, 1), m.yaw + 1.4 + 0.25 * Math.sin(this.clock * 9) * Math.max(0, Math.sin(this.clock * 1.3))); if (Math.random() < dt * 5) this.spill(q, 1, 0.4); if (M.left <= 0) { this.small.take(M.fish); h.meal = null; h.full = 16 + Math.random() * 12; h.keen = true; h.waits = 0; } }
+    else if (!h.onMe && !h.prey && h.full <= 0 && m.mood === 'cruise') {
+      h.waits += dt; if (mine && d < m.how.sight * mode.sight && me!.cover < m.how.reach) { h.onMe = true; h.waits = 0; tell('seen'); } else if (!mine || h.waits > PATIENCE) { if ((h.look -= dt) < 0) { h.look = 0.3; h.prey = this.pick(m, h.menu); } }
+    }
+    if (h.onMe && !fair) { h.onMe = false; m.calm(); } if (h.prey && (h.prey.gone > 0 || h.prey.held)) h.prey = null; const t = h.prey; if (m.mood === 'cruise' && Math.hypot(m.goal.x - m.x, m.goal.z - m.z) < L * 0.8) this.round(h);
+    const target: Target | null = h.onMe ? me : t ? { x: t.x, y: t.y, z: t.z, length: t.length, cover: this.covered(t) } : null, was = m.mood, event = m.update(dt, m.mood === 'feed' || m.mood === 'flee' ? null : target, this.edge.bay, this.roof, h.onMe ? Math.max(mode.sight, 0.4) : 1); if (h.onMe && event) tell(event); if (h.onMe && m.mood === 'windup' && was !== 'windup') tell('lunge');
+    if (h.onMe) { if (event === 'quit') { this.leave(h); tell('left'); } }
+    else if (target) { const q = m.mouth, near = m.mood === 'charge' ? this.small.quarry(h.menu, q, L * 0.06 + 4) : null; if (event === 'bite' || near) { const f = near ?? t!; h.meal = { fish: f, left: 4 }; f.held = true; m.feed(4.5); h.prey = null; this.spill(q, 5, 0.6); tell('caught'); } else if (event === 'quit' || event === 'miss') { h.prey = null; h.full = 3 + Math.random() * 4; m.calm(); } }
+    Object.assign(h.local, { x: m.x, y: m.y, z: m.z }); h.art.set(h.slot, m, L, m.yaw, m.pitch, m.phase, 0.5 + 0.6 * clamp((m.speed / m.how.charge) * 1.4), m.jaw, clamp(m.turn * 0.24, -0.4, 0.4), -clamp(m.turn * 0.22, -0.4, 0.4));
+  }
+  private pick(m: Prowler, menu: string[]): Dweller | null { let best: Dweller | null = null, d = m.how.sight * 0.8; for (const t of this.small.list) { if (t.gone > 0 || t.held || !menu.includes(t.id)) continue; const k = Math.hypot(t.x - m.x, t.z - m.z); if (k < d && this.covered(t) < 2) { d = k; best = t; } } return best; }
+  /** How close something is to biting the player, 0 to 1, and where it is. */
+  get threat(): { level: number; at: P; who: string } { let level = 0, at: P = this.me, who = ''; for (const h of this.hunters) if (h.onMe && h.mind.level > level) { level = h.mind.level; at = h.mind; who = h.local.id; } return { level, at, who }; }
+
+  /** Crumbs in the water, or a cloud that spreads. */
+  spill(at: P, count: number, r: number, cloud = false): void { for (let i = 0; i < count; i++) { if (this.crumbs.length > 110) this.crumbs.shift(); this.crumbs.push({ x: at.x, y: at.y, z: at.z, vx: (Math.random() - 0.5) * 26, vy: (Math.random() - 0.3) * 16, vz: (Math.random() - 0.5) * 26, left: 1.6 + Math.random() * 2, r: r * (0.6 + Math.random() * 0.8), cloud }); } }
+  /** The animal is gone, and its shell goes down. */
+  husk(c: Coil, yaw: number): void { if (this.left.length >= EMPTY) this.left.shift(); this.left.push({ x: c.x, y: c.y, z: c.z, yaw: c.yaw, roll: 0.3, size: c.size, vx: Math.sin(yaw) * 40, vz: Math.cos(yaw) * 40, age: 0 }); this.spill(c, 12, 0.5, true); this.spill(c, 5, 0.3); }
+
+  update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void {
+    this.clock += dt; this.me.copy(me); this.near.value = 1.4 * this.scale; const big = this.hunters.map((h): Danger => ({ x: h.mind.x, y: h.mind.y, z: h.mind.z, speed: h.mind.speed, reach: h.local.length * (h.mind.mood === 'charge' ? 0.7 : 0.5) }));
+    this.small.update(dt, me, [...dangers, ...big], near, far, edge); this.coils.update(dt, this.clock, this.quarry, this.edge.groves, this.inView); this.offing.update(dt, me, -430); for (const h of this.hunters) this.hunt(dt, h);
+    // Those that stray over the flat behind the reef, or down into the mud, turn back to the wall.
+    for (const t of this.small.list) { if (t.gone > 0 || t.held) continue; const q = down(t.x, t.z); if (q < -0.25 || q > 1.05) { t.goal = (q < 0 ? 0 : Math.PI) + 0.7 * Math.sin(this.clock * 0.3 + t.length * 5); t.timer = 0.4; } } this.draw(dt);
+  }
+  private draw(dt: number): void {
+    const t = this.clock; this.coils.list.forEach((c, i) => { if (c.state === 'gone') { this.shells.set(i, this.me, 0, 0, 0, 0, 0); return; } const jet = c.state === 'jet', scared = c.state === 'start' || c.state === 'spun'; this.shells.set(i, c, c.size, c.yaw, jet ? -0.25 : 0.05 * Math.sin(t * 0.9 + c.seed), t * (jet ? 9 : 1.6) + c.seed, jet ? 0.05 : scared ? 0.15 : 0.45, scared ? 0.6 : 0, 0, c.tilt); });
+    for (let i = 0; i < EMPTY; i++) { const s = this.left[i]; if (!s) { this.husks.set(i, this.me, 0, 0, 0, 0, 0); continue; } s.age += dt; const low = this.floor(s.x, s.z) + s.size * 0.2, k = Math.exp(-1.4 * dt); s.vx *= k; s.vz *= k; s.x += s.vx * dt; s.z += s.vz * dt; if (s.y > low) { s.y = Math.max(low, s.y - 17 * smooth(0, 1.2, s.age) * dt); s.yaw += 1.4 * dt; s.roll = damp(s.roll, 0.9 + 0.5 * Math.sin(s.age * 2.3), 2, dt); } else s.roll = damp(s.roll, 1.45, 4, dt); this.husks.set(i, s, s.size * smooth(40, 36, s.age), s.yaw, 0, 0, 0, 0, 0, s.roll); }
+    for (let i = this.crumbs.length - 1; i >= 0; i--) { const c = this.crumbs[i]; if ((c.left -= dt) <= 0) { this.crumbs.splice(i, 1); continue; } const k = Math.exp(-2 * dt); c.vx *= k; c.vz *= k; c.vy = c.vy * k - (c.cloud ? 0 : 3) * dt; c.x += c.vx * dt; c.y = Math.max(this.floor(c.x, c.z) + 0.3, c.y + c.vy * dt); c.z += c.vz * dt; if (c.cloud) { c.r += 1.6 * dt; this.dust.add(c.x, c.y, c.z, c.r * 2.4, [0.5, 0.2, 0.16], 0.22 * clamp(c.left)); } else this.dust.add(c.x, c.y, c.z, c.r, [0.95, 0.62, 0.45], clamp(c.left)); } this.dust.send();
+  }
+}
+
+/** A lampshell, shut or with its two valves a little apart: fluted, and hinged at the back. */
+function lampshell(): THREE.BufferGeometry {
+  const k = new Kit(0.7); for (const s of [1, -1]) k.surface(7, 20, (u, v) => { const a = v * 6.2832, c = Math.cos(a), R = Math.sin(u * 1.5708), rib = 1 + 0.07 * Math.cos(a * 9) * u; return [Math.sin(a) * 0.52 * R * rib, 0.2 + s * (0.2 * Math.cos(u * 1.5708) + 0.03 + 0.05 * u * (c + 1)), c * 0.42 * R * rib]; }, { color: (u, v) => { const n = 0.78 + 0.22 * Math.cos(v * 6.2832 * 9), g = 0.85 + 0.15 * Math.sin(u * 22); return [0.74 * n * g, 0.55 * n * g, 0.38 * n * g] as P3; } }); return plain(k);
+}
+
+export function buildReef(terrain: Terrain, density: number, size: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: ReefCompany; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number } } {
+  const group = new THREE.Group(), low = density < 1, edge = layOut(), solids = new Solids(), obstacles: Obstacle[] = [], rand = rng(79);
+  const sway = (tall: number) => (fine: boolean) => { const m = swaying(size, tall, low && !fine); m.side = THREE.DoubleSide; return m; }, look: Look = { shapes: PERMIAN, height: bed, crowd: 'trunk', reach: [500, 760], fine: [105, 230], lean: 0.1, near: 8, soft: { lily: sway(0.9), lace: sway(0.35) } }, builders = new Builders(edge.colonies, size, low, look); group.add(builders.group);
+  for (const c of edge.colonies) { if (SOFT.has(c.form)) continue; const y = bed(c.x, c.z); solids.add(c.x, c.z, solid(c)); if (c.thicket < 0) obstacles.push({ x: c.x, z: c.z, r: c.r, wide: c.r, h: c.h, top: y + c.h, slim: false }); }
+  // What lies about: lampshells in clumps, broken sponge, stalks of sea lilies and knobs of crust, thickest at the foot of each step.
+  const up = new THREE.Vector3(0, 1, 0), at = (x: number, z: number, s: number, tilt: number, sink: number): Spot => { const e = s * 0.6, dx = (bed(x + e, z) - bed(x - e, z)) / (2 * e), dz = (bed(x, z + e) - bed(x, z - e)) / (2 * e); return { x, z, size: s, yaw: rand() * 6.283, tilt: (rand() - 0.5) * tilt, sink: s * (sink + 0.08 * Math.hypot(dx, dz)), lean: new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(-dx * 0.9, 1, -dz * 0.9).normalize()) }; };
+  const strew = (count: number, size: () => number, tilt: number, sink: number, sand = 0.35): Spot[] => { const l: Spot[] = []; while (l.length < count) { const x = (rand() - 0.5) * EDGE * 1.7, z = ledge(x, lerp(-400, 10, rand() ** 0.8)) + (rand() - 0.5) * 90 - (rand() < 0.2 ? rand() * 200 : 0); if (lane(x, z) > 0.4 && rand() > sand) continue; l.push(at(x, z, size(), tilt, sink)); } return l; };
+  const clumps = (count: number): Spot[] => { const l: Spot[] = []; while (l.length < count) { const x = (rand() - 0.5) * EDGE * 1.7, z = ledge(x, lerp(-380, -10, rand())) + rand() * 40; for (let i = 0, n = 5 + rand() * 14; i < n; i++) { const a = rand() * 6.283, d = rand() * 17; l.push(at(x + Math.cos(a) * d, z + Math.sin(a) * d, 2.2 + rand() * 2.6, 1.1, 0.04)); } } return l; };
+  const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.75, side: THREE.DoubleSide }); skin.colorNode = vec4((attribute('tint', 'vec4') as any).xyz, 1); opening(skin); const bits = reefSkin(size, false, 5, low, true); if (low) bits.side = THREE.FrontSide;
+  const twig = new Kit(0.7); twig.tube([[0, 0.03, -0.5], [0.04, 0.05, -0.1], [0, 0.04, 0.2], [-0.06, 0.06, 0.5]], (t) => 0.05 * (1 + 0.16 * Math.cos(t * 100)) * (Math.sqrt(clamp(1 - Math.abs(t * 2 - 1) ** 6)) + 0.02), { color: (t) => { const n = 0.8 + 0.2 * Math.cos(t * 100); return [0.78 * n, 0.64 * n, 0.48 * n]; } }, 26, 7);
+  const stone = new Kit(0.8); stone.surface(12, 18, (u, v) => { const a = v * 6.2832, e = u * Math.PI, w = 1 + 0.1 * Math.sin(a * 2 + e * 3) + 0.05 * Math.sin(e * 5 + a * 3); return [Math.sin(e) * Math.cos(a) * 0.5 * w, 0.06 + Math.cos(e) * 0.24 * w, Math.sin(e) * Math.sin(a) * 0.4 * w]; }, { color: (u, v) => { const n = 0.75 + 0.25 * Math.sin(u * 17) * Math.sin(v * 31); return [0.66 * n, 0.57 * n, 0.44 * n]; } });
+  const little = (form: string, seed: number, from: number, more: number, many: number) => new Lying(terrain, PERMIAN[form](seed, 0), bits, low ? 150 : 260, strew(many, () => from + rand() ** 2 * more, 0.5, 0.06, 0.12), !low), things = [little('crust', 11, 4, 8, 4200), little('beads', 5, 4, 7, 4000), little('tubes', 9, 3, 6, 1500), little('glove', 7, 3, 5, 2400), new Lying(terrain, lampshell(), skin, low ? 160 : 400, clumps(5200), !low), new Lying(terrain, plain(twig), skin, low ? 80 : 240, strew(2400, () => 3 + rand() ** 2 * 7, 0.4, 0), !low), new Lying(terrain, plain(stone), skin, low ? 80 : 240, strew(2600, () => 1.4 + rand() ** 3 * 5, 0.5, 0.05), !low)]; for (const t of things) { t.every = 30; group.add(t.mesh); }
+  // How high the reef stands at every place, for big fish that swim over it.
+  const STEP = 12, W = Math.ceil((EDGE * 2) / STEP), tops = new Float32Array(W * W); for (const c of edge.colonies) { if (SOFT.has(c.form)) continue; const q = c.r + 12, y = Math.min(44, c.h * (c.thicket >= 0 ? 0.3 : 0.95)); for (let i = Math.floor((c.x - q + EDGE) / STEP); i <= (c.x + q + EDGE) / STEP; i++) for (let j = Math.floor((c.z - q + EDGE) / STEP); j <= (c.z + q + EDGE) / STEP; j++) if (i >= 0 && j >= 0 && i < W && j < W) { const e = Math.hypot(i * STEP - EDGE - c.x, j * STEP - EDGE - c.z); tops[j * W + i] = Math.max(tops[j * W + i], y * smooth(q + 6, c.r * 0.7, e)); } }
+  const roof = (x: number, z: number) => { const a = clamp((x + EDGE) / STEP, 0, W - 1.01), b = clamp((z + EDGE) / STEP, 0, W - 1.01), i = Math.floor(a), j = Math.floor(b), t = (p: number, q: number) => tops[(j + q) * W + i + p]; return terrain.height(x, z) + lerp(lerp(t(0, 0), t(1, 0), a - i), lerp(t(0, 1), t(1, 1), a - i), b - j); };
+  const company = new ReefCompany(terrain, solids, edge, roof, low); let roar = 0;
+  return { group, obstacles, solids, company,
+    update(eye, me) { company.scale = me.scale; seen.at.value.copy(me.position); seen.wide.value = 1.3 * Math.pow(Math.max(0.4, me.scale), 1.05) + 0.35; builders.update(eye); for (const t of things) t.update(eye, low ? 180 : 300); /* the surf on the crest */ roar = 0.1 + 0.4 * smooth(0.5, -0.1, down(me.position.x, me.position.z)); },
+    weather: () => ({ murk: 0, dark: 0, roar, x: 0, z: 0 }) };
+}
+export { START };
