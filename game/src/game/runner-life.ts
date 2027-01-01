@@ -10,6 +10,7 @@ import { Chapter, key, touch, type Sea, type Spot } from './chapter.ts';
 import type { Mark } from './legacy.ts';
 import { Life, type Saved } from './life.ts';
 import { around, rift, shore, stem, thick } from './rift.ts';
+import { footing, inTrunk } from './rift-logs.ts';
 import { Ring } from './ring.ts';
 import { Runner, RUNS, THADEOSAURUS_STAGES, WAVE, type Tale } from './runner.ts';
 
@@ -28,7 +29,7 @@ export class RunnerLife extends Chapter<RiftCompany> {
   override get hushed(): boolean { return true; }
   begin(): void {
     this.end = -1; const { game: G, sea, player: p } = this, c = sea.controls; sea.community.game = G; G.calm = sea.calm; G.begin(); const m = G.me; sea.terrain.follow(m.x, m.z); p.position.set(m.x, m.y, m.z); this.jaw = 0; this.finish = -1; const t = this.forage(), to = t ? Math.atan2(t.x - m.x, t.z - m.z) : 0; m.yaw = p.yaw = to; for (const b of this.bodies) b.art.put(m.x, m.y, m.z, to); sea.community.gather();
-    c.solid = (x, y, z, room) => { for (const t of around(x, z, 120)) { const h = y - t.foot; if (h < 0 || h > t.tall) continue; const s = stem(t, h); if (Math.hypot(x - s.x, z - s.z) < thick(t, h) + room * 0.5) return true; } return false; }; c.reset(to); c.pitch = 0.3; this.closeCard(); this.after(() => this.brief(), 0.8);
+    c.solid = (x, y, z, room) => { if (inTrunk(x, y, z, room * 0.5)) return true; for (const t of around(x, z, 120)) { const h = y - t.foot; if (h < 0 || h > t.tall) continue; const s = stem(t, h); if (Math.hypot(x - s.x, z - s.z) < thick(t, h) + room * 0.5) return true; } return false; }; c.reset(to); c.pitch = 0.3; this.closeCard(); this.after(() => this.brief(), 0.8);
   }
   private brief(): void {
     const { life, sea: { hud } } = this; if (!life.alive) return; const F = key('F', this.buttons.action), R = key('Shift', this.buttons.dash);
@@ -45,7 +46,7 @@ export class RunnerLife extends Chapter<RiftCompany> {
   /** How far its end has come, or -1. */ private end = -1;
   /** It crouches by the water in the rain, until brown water comes down and carries it out. */
   override lie(part: number): void {
-    const { game: G, sea, player: p } = this, m = G.me, c = sea.controls, X = -700; if (part < 0) { this.end = -1; return; } if (this.end < 0) { m.x = X; m.yaw = 1.1; c.reset(0.5); }
+    const { game: G, sea, player: p } = this, m = G.me, c = sea.controls, X = 520; G.years = part >= 0; if (part < 0) { this.end = -1; return; } if (this.end < 0) { m.x = X; m.yaw = 1.1; c.reset(0.5); }
     this.end = part; const walk = smooth(0, 0.3, part), gone = smooth(0.6, 1, part), x = X + 130 * walk + 190 * gone, z = shore(x) - 70 + 40 * walk + 520 * gone ** 1.3; m.speed = part < 0.3 ? m.L * 1.1 * Math.sin(Math.PI * clamp(part / 0.3)) : 0; m.x = x; m.z = z; m.warm = 0.3; const floor = rift(x, z), flood = 26 * smooth(0.55, 0.68, part) * (1 - 0.6 * gone), lake = flood - m.L * 0.05; m.swims = lake > floor; m.y = m.swims ? lake + 1.6 * Math.sin(part * 60) - 40 * smooth(0.88, 1, part) : floor; if (gone > 0) m.yaw = 1.1 - 1.9 * gone + 0.4 * Math.sin(part * 21); m.turn = gone ? 1.4 * Math.sin(part * 34) : 0; G.life.grace = 5;
     sea.community.tide.set(flood); if (gone > 0 && Math.random() < 0.12) sea.community.ripple(x + (Math.random() - 0.5) * 120, z + (Math.random() - 0.5) * 120, 40, 1.6); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; p.altitude = m.y - floor; c.yaw = 0.5 + 0.9 * part; c.pitch = 0.26;
   }
@@ -75,7 +76,7 @@ export class RunnerLife extends Chapter<RiftCompany> {
 
   private draw(dt: number): void {
     const { game: G, life, sea } = this, m = G.me, L = life.length, own = this.bodies[L < 30 ? 0 : 1], a = own.art, lvl = G.level; this.jaw = Math.max(0, this.jaw - dt * 3); for (const b of this.bodies) b.herd.mesh.visible = b === own; a.stance.length = L; const rest = m.speed < L * 0.1 && G.sunny;
-    a.update(dt, { speed: life.alive ? m.speed / L : 0, land: m.swims ? 0 : 1, turn: m.turn, jaw: G.held ? 0.45 : this.jaw, nod: this.jaw > 0.2 ? 0.7 : G.held ? -0.3 : 0, crouch: this.end > 0.3 ? 0.8 : rest ? 0.7 : G.covered && m.speed < 5 ? 0.5 : 0, down: life.alive ? 0 : 1, at: { x: m.x, y: m.y, z: m.z, yaw: m.yaw } }, m.swims ? (x, z) => rift(x, z) - 1e3 : rift); if (a.prints.length) { for (const q of a.prints) if (lvl - rift(q.x, q.z) > 0.3) sea.community.ripple(q.x, q.z, L * 0.16, 0.8); a.prints.length = 0; } if (m.swims) { a.stance.place.y = damp(a.stance.place.y, m.y, 20, dt); a.stance.aim.setFromEuler(E.set(0, m.yaw, -m.turn * 0.1)); } own.herd.show(0, a.stance, 1.3);
+    a.update(dt, { speed: life.alive ? m.speed / L : 0, land: m.swims ? 0 : 1, turn: m.turn, jaw: G.held ? 0.45 : this.jaw, nod: this.jaw > 0.2 ? 0.7 : G.held ? -0.3 : 0, crouch: this.end > 0.3 ? 0.8 : rest ? 0.7 : G.covered && m.speed < 5 ? 0.5 : 0, down: life.alive ? 0 : 1, at: { x: m.x, y: m.y, z: m.z, yaw: m.yaw } }, m.swims ? (x, z) => rift(x, z) - 1e3 : footing); if (a.prints.length) { for (const q of a.prints) if (lvl - rift(q.x, q.z) > 0.3) sea.community.ripple(q.x, q.z, L * 0.16, 0.8); a.prints.length = 0; } if (m.swims) { a.stance.place.y = damp(a.stance.place.y, m.y, 20, dt); a.stance.aim.setFromEuler(E.set(0, m.yaw, -m.turn * 0.1)); } own.herd.show(0, a.stance, 1.3);
     const r = this.ring, t = sea.controls.enabled && life.alive && !G.held ? G.target() : null, d = t ? G.reach(t) : 1e9; if (!t || d > L * 3.5 + 20) return r.hide(); const gold = d < G.span + (t.kind === 'carcass' || t.kind === 'fish' ? t.L * 0.25 : 0), w = t.L * 0.6 + L * 0.05; r.lay({ height: (x, z) => Math.max(rift(x, z), lvl) }, t.x, t.z, lerp(w, w * 1.5, clamp(d / (L * 3))) + 0.5, 0.5, gold ? 0xffc65a : 0xffffff, gold ? 0.95 : 0.35, 0.9);
   }
   private advice(): string {
