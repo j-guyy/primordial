@@ -75,5 +75,5 @@ export class Air {
   }
 }
 /** Soft edges of shadows. three.js turns its five looks by another angle at every point of the screen, which shows as dots on pale ground. These lie on a fixed ring. */
-const softEdge = (Fn as any)(({ depthTexture, shadowCoord, shadow }: any) => { const step = vec2(1).div(reference('mapSize', 'vec2', shadow) as any) as any, look = (x: number, y: number) => (texture(depthTexture, shadowCoord.xy.add(step.mul(vec2(x, y)))) as any).compare(shadowCoord.z); return look(0, 0).add(look(1.4, 0.5)).add(look(-0.5, 1.4)).add(look(-1.4, -0.5)).add(look(0.5, -1.4)).mul(0.2); });
+const softEdge = (Fn as any)(({ depthTexture, shadowCoord, shadow }: any) => { const step = vec2(1).div(reference('mapSize', 'vec2', shadow) as any) as any, look = (x: number, y: number) => (texture(depthTexture, shadowCoord.xy.add(step.mul(vec2(x, y)))) as any).compare(shadowCoord.z), near = look(0, 0).add(look(1.4, 0.5)).add(look(-0.5, 1.4)).add(look(-1.4, -0.5)).add(look(0.5, -1.4)).mul(0.2); const off = shadowCoord.xy.sub(0.5).abs(); /* Shadows fade out where their map ends. */ return mix(near, float(1), smoothstep(0.4, 0.49, off.x.max(off.y))); });
 const LOW = new THREE.Color(1, 0.52, 0.24), MOON = new THREE.Color(0.5, 0.66, 1);
