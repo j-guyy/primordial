@@ -1,10 +1,9 @@
 import { clamp, lerp, rng } from '../core/noise.ts';
 import { both, type Kit, type P3 } from '../creature/kit.ts';
+import { strap } from './strap.ts';
 
 /** The plants of Joggins as shapes one unit tall. Their build follows fossils (see data/joggins.ts for the sources); their colours are ours, as no fossil keeps them. */
 const TAU = Math.PI * 2, mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-/** A strap of a leaf along a curve. `over` is which way its flat side looks. */
-function strap(k: Kit, at: (t: number) => P3, side: P3, w: number, root: P3, tip: P3, n = 6, thin = 0.6): void { k.surface(n, 1, (t, v) => { const p = at(t), s = (v - 0.5) * w * Math.sin(Math.PI * clamp(0.14 + 0.84 * t)) ** 0.7; return [p[0] + side[0] * s, p[1] + side[1] * s + Math.abs(v - 0.5) * w * 0.25, p[2] + side[2] * s]; }, { color: (t) => mix3(root, tip, t), thin }); }
 const DARK: P3 = [0.045, 0.085, 0.02], LIT: P3 = [0.2, 0.29, 0.065], DRY: P3 = [0.34, 0.22, 0.09], WOODY: P3 = [0.16, 0.11, 0.065];
 
 /** The shaggy top of a Sigillaria: one or two thick arms, each with a mop of leaves like long grass. */

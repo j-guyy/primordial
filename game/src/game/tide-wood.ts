@@ -72,6 +72,10 @@ export function keepOut(p: Flat, w: number, small: boolean): boolean {
 }
 /** Whether a fallen trunk lies across the straight way from `p` to `q`, other than at its gap. */
 export function barred(p: Flat, q: Flat, w: number): boolean { const d = Math.hypot(q.x - p.x, q.z - p.z); return LOGS.some((l) => { if (Math.hypot(l.x - p.x, l.z - p.z) > d + l.long) return false; const a = beside(l, p.x, p.z), b = beside(l, q.x, q.z); if (a.side * b.side >= 0) return false; const k = a.side / (a.side - b.side), at = a.along + (b.along - a.along) * k; return Math.abs(at) < l.long / 2 + w && Math.abs(at - l.hole) > GAP - w; }); }
+/** Where to walk for `q` from `p`: straight there, or first round the nearer end of a fallen trunk that lies across the way. */
+export function rounding(p: Flat, q: Flat, w: number): Flat {
+  let to = q, d = Infinity; for (const l of LOGS) { const a = beside(l, p.x, p.z), b = beside(l, q.x, q.z); if (a.side * b.side >= 0 || Math.abs(a.side) > 160 || Math.abs(a.along) > l.long / 2 + w + 2) continue; const k = a.side / (a.side - b.side), at = a.along + (b.along - a.along) * k; if (Math.abs(at) > l.long / 2 + w || Math.abs(a.side) > d) continue; d = Math.abs(a.side); const e = (l.long / 2 + w + 16) * (Math.sign(at + a.along * 0.5) || 1), s = Math.sign(a.side) * (l.r + w + 4) * 0.8; to = { x: l.x + Math.sin(l.yaw) * e + Math.cos(l.yaw) * s, z: l.z + Math.cos(l.yaw) * e - Math.sin(l.yaw) * s }; } return to;
+}
 /** Whether something solid stands here, for the lens. */
 export function solidAt(x: number, y: number, z: number, room: number): boolean { for (const t of TREES) if (Math.abs(x - t.x) < t.r + room && Math.hypot(x - t.x, z - t.z) < t.r + room) return true; for (const l of LOGS) { const b = beside(l, x, z); if (Math.abs(b.along) < l.long / 2 && Math.hypot(b.side, y - l.y - l.r * 0.8) < l.r + room) return true; } return false; }
 

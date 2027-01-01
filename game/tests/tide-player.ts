@@ -1,7 +1,7 @@
-import { rng, wrapAngle } from '../src/core/noise.ts';
+import { rng } from '../src/core/noise.ts';
 import { Life } from '../src/game/life.ts';
 import { PETROLACOSAURUS_STAGES, TideRunner, type Order } from '../src/game/tide-runner.ts';
-import { BANK, DANCES, out, soft } from '../src/game/tide-wood.ts';
+import { BANK, out, soft } from '../src/game/tide-wood.ts';
 
 /** Plays Petrolacosaurus by the rules alone, without the game round it. `clumsy` reacts late and aims badly, `careless` never looks out for anybody, and `hold` and `mash` only press keys. */
 export type How = 'careful' | 'clumsy' | 'careless' | 'hold' | 'mash';
@@ -19,5 +19,5 @@ export function live(how: How, seed: number, max = 900, from = 0) {
     if (how === 'clumsy') { late.push(o); o = late.length > 8 ? late.shift()! : still; } const was = life.stage; R.update(DT, o, true); for (const n of R.news.splice(0)) { count[n] = (count[n] ?? 0) + 1; } if (process.env.TRAIL && t > Number(process.env.TRAIL) && t < Number(process.env.TRAIL) + 20 && Math.round(t * 30) % (Number(process.env.EVERY) || 20) === 0) trail.push(`${o.x.toFixed(1)},${o.z.toFixed(1)}${o.run ? "R" : ""}${o.snap ? "S" : ""} d${(Math.hypot((R.food()?.x ?? 0) - m.x, (R.food()?.z ?? 0) - m.z)) | 0} ${t.toFixed(0)} ${m.x | 0},${m.z | 0} v${m.speed | 0} s${m.sunk.toFixed(1)}${m.stuck} ${R.word} ${R.left | 0} f${life.food} ${JSON.stringify(R.food())} ${R.prey?.kind}`); if (life.stage > was) grew.push(Math.round(t));
   } return { t: Math.round(t), grew, deaths: life.deaths, stage: life.stage, eaten: life.eaten, count, trail };
 }
-void DANCES; void wrapAngle;
+
 if (process.argv[1]?.endsWith('tide-player.ts')) for (const how of (process.argv[2] ? [process.argv[2]] : ['careful', 'clumsy', 'careless', 'hold', 'mash']) as How[]) for (const s of (process.env.SEEDS ?? '1,2,3,4').split(',').map(Number)) { const q = live(how, s, how === 'hold' || how === 'mash' ? 200 : 700); console.log(q.trail.join('\n'), how, q.t, q.grew.join('/'), `deaths ${q.deaths}`, `stage ${q.stage}`, ['caught', 'missed', 'loose', 'flew', 'stuck', 'mired', 'swept', 'seen:haptodus', 'seen:ophiacodon', 'bogged', 'shut', 'dodged', 'hurt:haptodus', 'hurt:ophiacodon', 'stuck', 'dance', 'drink', 'bark'].map((k) => `${k} ${q.count[k] ?? 0}`).join(' ')); }
