@@ -110,7 +110,7 @@ export class Plain {
   private lead(g: Group, dt: number, me: Me): void {
     const alive = g.all.filter((w) => w.alive), [walk, run, sees] = PACE[g.kind]; if (!alive.length) return; g.timer -= dt; g.thirst = Math.min(1, g.thirst + (dt / 130) * (0.6 + this.heat)); g.x = alive.reduce((n, w) => n + w.x, 0) / alive.length; g.z = alive.reduce((n, w) => n + w.z, 0) / alive.length;
     const far = near(g, me), close = alive.reduce((n, w) => Math.min(n, near(w, me)), 1e9); let scare: Spot | null = null;
-    if (sees && me.L > 120 && far < 4500) { const eye = sees * (1 - 0.5 * me.low) * (1 - 0.45 * this.night) * (me.hidden ? 0.2 : 1) * (me.speed > me.L * 2.2 ? 1.35 : me.speed < me.L * 0.3 ? 0.6 : 1), nose = smells(g, me, this.wind, 2600); const got = smooth(eye, eye * 0.35, close) * 1.5 + nose * 0.9 * (1 - 0.8 * this.wetness(me)); g.wary = clamp(g.wary + dt * (got > 0.06 ? got : -0.16)); if (close < 260) g.wary = 1; if (g.wary >= 1 && g.mood !== 'flee') { scare = me; this.alarm = nose > 0.4 && close > eye * 0.6 ? 'smelled' : 'seen'; } } else g.wary = Math.max(0, g.wary - dt * 0.1);
+    if (sees && me.L > 120 && far < 4500) { const eye = sees * (me.L < 250 ? 0.82 : 1) * (1 - 0.5 * me.low) * (1 - 0.45 * this.night) * (me.hidden ? 0.2 : 1) * (me.speed > me.L * 2.2 ? 1.35 : me.speed < me.L * 0.3 ? 0.6 : 1), nose = smells(g, me, this.wind, 2600); const got = smooth(eye, eye * 0.35, close) * 1.5 + nose * 0.9 * (1 - 0.8 * this.wetness(me)); g.wary = clamp(g.wary + dt * (got > 0.06 ? got : -0.16)); if (close < 260) g.wary = 1; if (g.wary >= 1 && g.mood !== 'flee') { scare = me; this.alarm = nose > 0.4 && close > eye * 0.6 ? 'smelled' : 'seen'; } } else g.wary = Math.max(0, g.wary - dt * 0.1);
     for (const h of this.hunters) if (sees && near(h.body, g) < (h.hunting ? 1900 : 900) && h.mood !== 'feed') scare = h.body;
     if (scare && (g.mood !== 'flee' || g.timer < 1)) { if (g.mood !== 'flee') for (const w of alive) { w.wind = w.young ? 0.85 : 1; w.jink = 0.5 + this.rand(); } g.mood = 'flee'; g.timer = 5.5; g.from = { x: scare.x, z: scare.z }; }
     if (g.mood === 'flee') { if (close < 900 && me.L > 120) g.from = { x: me.x, z: me.z }; if (g.timer <= 0) { g.mood = 'graze'; g.wary = 0.25; const p = nearest(g.x, g.z); g.goal = { x: g.x, z: g.z }; g.timer = 7; if (this.holds(p.n)) g.pan = p.n; } }
@@ -141,6 +141,11 @@ export class Plain {
   /** The one whose bite has just met the player. */ beaked: Walker | null = null;
   /** Nobody walks through anybody. */
   private part(): void { const big = [...this.walkers, ...this.hunters.map((h) => h.body)].filter((w) => !w.gone); big.sort((a, b) => a.x - b.x); for (let i = 0; i < big.length; i++) for (let j = i + 1; j < big.length; j++) { const a = big[i], b = big[j]; if (b.x - a.x > 260) break; if (a.harm >= 1 || b.harm >= 1) continue; const d = near(a, b), room = (a.L + b.L) * 0.2; if (d < room && d > 0.1) { const k = (room - d) / 2 / d, x = (a.x - b.x) * k, z = (a.z - b.z) * k; a.x += x; a.z += z; b.x -= x; b.z -= z; } } }
+  /** The first meal of a hatchling sits in the green close by. Returns the way to it. */
+  serve(me: Me): number {
+    let yaw = me.yaw; for (let n = 0, i = 0; n < 2 && i < 60; i++) { const a = me.yaw + (i % 2 ? 1 : -1) * i * 0.1 + n * 0.25, d = 210 + n * 110, x = me.x + Math.sin(a) * d, z = me.z + Math.cos(a) * d; if (this.depth(x, z) > 0 || (i < 40 && this.lush(x, z) < 0.3)) continue; Object.assign(this.bugs[n], { x, z, y: plain(x, z), yaw: a, long: 7, leaps: 1, air: -1, up: 0, gone: false }); if (!n++) yaw = a; }
+    return yaw;
+  }
   /** Insects, which only matter to the smallest: they live where something green is. */
   private crawl(dt: number, me: Me): void {
     if (me.L > 130) { for (const b of this.bugs) b.gone = true; return; } const r = this.rand;

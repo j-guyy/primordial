@@ -5,13 +5,13 @@ import { mode } from './mode.ts';
 import { near, Plain, type Bug, type Hunter, type Me, type Walker } from './open-plain.ts';
 
 /** One life as Herrerasaurus on the open plain: no chapters, only needs. Hunger and thirst never stop, and where there is food and water changes with the rain. No graphics here. */
-export const HERRERASAURUS_STAGES: Stage[] = [{ name: 'Hatchling', length: 62, food: 12 }, { name: 'Half grown', length: 190, food: 14 }, { name: 'Nearly grown', length: 320, food: 0 }];
+export const HERRERASAURUS_STAGES: Stage[] = [{ name: 'Hatchling', length: 62, food: 12 }, { name: 'Half grown', length: 190, food: 11 }, { name: 'Nearly grown', length: 320, food: 0 }];
 export const FULL_GROWN = 450;
 /** What the player wants: which way, whether to run, to crouch, to bite now, and to keep its mouth where it is, to eat or drink. */
 export interface Wish extends Spot { run: boolean; low: boolean; bite: boolean; hold: boolean }
 export const STILL: Wish = { x: 0, z: 0, run: false, low: false, bite: false, hold: false };
 /** How fast it trots and runs, in its own lengths a second. */ const TROT = [3, 2.1, 1.65], DASH = [5.6, 4.5, 3.7];
-/** Seconds that a full stomach and a full drink last. */ export const FED = [170, 215, 230], DRUNK = [115, 125, 135];
+/** Seconds that a full stomach and a full drink last. */ export const FED = [170, 265, 240], DRUNK = [115, 125, 135];
 export type Say = 'caught' | 'missed' | 'bitten' | 'fell' | 'meal' | 'full' | 'drinks' | 'parried' | 'beaked' | 'alarm' | 'winded' | 'seen' | 'aims' | 'miss' | 'lost' | 'smells' | 'hurt' | 'dead' | 'grown' | 'thirsty' | 'hungry' | 'parched' | 'starved' | 'rain' | 'night' | 'dawn' | 'drying' | 'among' | 'chased';
 export class Herrerasaurus {
   readonly life: Life; readonly plain: Plain; readonly me: Me & { turn: number; stamina: number; snap: number; depth: number; tired: boolean } = { x: 0, y: 0, z: 0, yaw: 0, L: 62, speed: 0, low: 0, hidden: false, safe: true, guarded: false, turn: 0, stamina: 1, snap: 0, depth: 0, tired: false }; readonly news: Say[] = []; /** 1 when it has just drunk. */ water = 1; /** Eating or drinking at this moment. */ busy: 'eats' | 'drinks' | null = null; private chew = 0; /** Seconds that its jaws still close on whatever comes between them. */ private open = 0; private was = { night: false, holds: true, rain: 0, food: 1, water: 1 }; /** What took it. */ cause: 'thirst' | 'hunger' | 'saurosuchus' | 'herrerasaurus' = 'hunger'; /** How long it has lived since it hatched. */ age = 0; private bed: Bed; calm = false; home = 0;
@@ -20,9 +20,9 @@ export class Herrerasaurus {
   /** Hunters that are after the player. */ get hunters(): Hunter[] { return this.plain.hunters.filter((h) => h.onMe); }
   /** Starts a life, or goes on after a death: close to water, on a plain that has gone its own way meanwhile. */
   begin(first: boolean): void {
-    const P = this.plain, m = this.me, L = this.life; P.calm = this.calm; let n = 0; if (!first) { const wet = PANS.map((_, i) => i).filter((i) => P.holds(i)).sort((a, b) => near(m, PANS[a]) - near(m, PANS[b])); n = wet[0] ?? 0; } this.home = n; P.fresh(n); const p = PANS[n], a = 2.4, d = p.r * 1.25; m.x = p.x + Math.sin(a) * d; m.z = p.z + Math.cos(a) * d; m.y = this.bed(m.x, m.z); m.yaw = a + Math.PI * 0.75; m.L = L.now.length; m.speed = m.low = m.turn = m.snap = 0; m.stamina = 1; m.tired = false; this.water = 0.8; L.energy = 0.75; L.grace = Math.max(L.grace, 10); m.safe = true; this.busy = null; this.open = 0; this.news.length = 0; this.was = { night: P.night > 0.5, holds: true, rain: 0, food: 1, water: 1 };
+    const P = this.plain, m = this.me, L = this.life; P.calm = this.calm; let n = 0; if (!first) { const wet = PANS.map((_, i) => i).filter((i) => P.holds(i)).sort((a, b) => near(m, PANS[a]) - near(m, PANS[b])); n = wet[0] ?? 0; } this.home = n; P.fresh(n); const p = PANS[n], a = 2.4, d = p.r * 1.25; m.x = p.x + Math.sin(a) * d; m.z = p.z + Math.cos(a) * d; m.y = this.bed(m.x, m.z); m.yaw = a + Math.PI * 0.75; if (L.stage === 0) m.yaw = P.serve(m); m.L = L.now.length; m.speed = m.low = m.turn = m.snap = 0; m.stamina = 1; m.tired = false; this.water = 0.8; L.energy = 0.75; L.grace = Math.max(L.grace, 10); m.safe = true; this.busy = null; this.open = 0; this.news.length = 0; this.was = { night: P.night > 0.5, holds: true, rain: 0, food: 1, water: 1 };
   }
-  /** How close its mouth has to come. */ reach(w: { L?: number; long?: number }): number { return this.me.L * (this.stage ? 0.24 : 0.34) + (w.L ?? w.long ?? 0) * 0.3; }
+  /** How close its mouth has to come. */ reach(w: { L?: number; long?: number }): number { return this.me.L * [0.36, 0.31, 0.25][this.stage] + (w.L ?? w.long ?? 0) * 0.3; }
   bug(): Bug | null { const q = this.mouth; let best: Bug | null = null, d = 1e9; for (const b of this.plain.bugs) if (!b.gone) { const k = near(b, q); if (k < d) { d = k; best = b; } } return best; }
   /** The live animal that it would go for: the closest to its jaws that it can handle. */
   mark(far = 1e9): Walker | null { const q = this.mouth; let best: Walker | null = null, s = far; for (const w of this.plain.walkers) { if (!w.alive || w.id === 'ischigualastia') continue; const d = near(w, q) * (w.young ? 0.8 : this.stage > 1 ? 1 : 1.5); if (d < s) { s = d; best = w; } } return best; }
@@ -55,10 +55,11 @@ export class Herrerasaurus {
     w.harm += w.young ? (stage === 1 ? 0.55 : 1) : w.id === 'exaeretodon' ? (stage === 1 ? 0.2 : 0.34) : stage === 1 ? 0.26 : 0.4; w.shake = 1; w.speed *= 0.5; w.wind = Math.min(w.wind, 0.5); if (w.harm >= 0.999) { P.fell(w); done('fell'); } else done('bitten');
   }
   private peck(w: Walker): void { const L = this.life, m = this.me, d = near(w, m) || 1; m.x += ((m.x - w.x) / d) * m.L * 0.3; m.z += ((m.z - w.z) / d) * m.L * 0.3; m.speed = 0; if (L.grace > 0) return; L.wound = 1; L.grace = 1.5; L.energy = Math.max(0.03, L.energy - 0.05); this.news.push('beaked'); }
+  private sniffed = new WeakSet<Walker>();
   /** What the others did to it. */
   private hear(): void {
     const { plain: P, life: L, news } = this; if (P.beaked) { const w = P.beaked; P.beaked = null; if (L.alive && L.grace <= 0) this.peck(w); } if (P.alarm) news.push('alarm');
-    for (const t of P.told) { if (t.what === 'bite') { const r = L.bite(); if (r === 'hurt') news.push('hurt'); if (r === 'dead') { this.cause = t.who.body.id as 'saurosuchus'; news.push('dead'); } } else if (t.what === 'smells') { if (t.who.food && near(t.who.food, this.me) < 1500) news.push('smells'); } else news.push(t.what); }
+    for (const t of P.told) { if (t.what === 'bite') { const r = L.bite(); if (r === 'hurt') news.push('hurt'); if (r === 'dead') { this.cause = t.who.body.id as 'saurosuchus'; news.push('dead'); } } else if (t.what === 'smells') { const f = t.who.food; if (f && !this.sniffed.has(f) && near(f, this.me) < 1500) { this.sniffed.add(f); news.push('smells'); } } else news.push(t.what); }
   }
   /** What changes on the plain, told once each time. */
   private tell(): void {

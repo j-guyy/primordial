@@ -38,7 +38,7 @@ export function stalks(k: Kit, seed: number): Kit {
 }
 /** Thin mats that creep over wet ground, like the liverworts of today: a ring of overlapping round lobes. One unit across, and hardly any height. */
 export function mat(k: Kit, seed: number): Kit {
-  const r = rng(seed * 31 + 7), n = k.detail < 0.6 ? 11 : 20; for (let i = 0; i < n; i++) { const a = i * 2.399, d = 0.42 * Math.sqrt((i + 0.4) / n), x = Math.sin(a) * d, z = Math.cos(a) * d, R = 0.13 + 0.09 * r(), k0 = 0.75 + 0.4 * r(), p = r() * 6; k.surface(2, k.detail < 0.6 ? 10 : 15, (u, v) => { const b = v * TAU, q = R * u * (1 + 0.22 * Math.sin(b * 3 + p)); return [x + Math.sin(b) * q, 0.03 + 0.035 * u * u + 0.02 * Math.sin(b * 2 + p) * u + 0.004 * i / n, z + Math.cos(b) * q]; }, { color: (u) => mix3([0.045 * k0, 0.075 * k0, 0.022], [0.12 * k0, 0.19 * k0, 0.05], u), thin: 0.3 }); } return k;
+  const r = rng(seed * 31 + 7), n = k.detail < 0.6 ? 11 : 20; for (let i = 0; i < n; i++) { const a = i * 2.399, d = 0.42 * Math.sqrt((i + 0.4) / n), x = Math.sin(a) * d, z = Math.cos(a) * d, R = 0.13 + 0.09 * r(), k0 = 0.75 + 0.4 * r(), p = r() * 6; k.surface(2, k.detail < 0.6 ? 10 : 15, (u, v) => { const b = v * TAU, q = R * u * (1 + 0.22 * Math.sin(b * 3 + p)); return [x + Math.sin(b) * q, 0.03 + 0.035 * u * u + 0.02 * Math.sin(b * 2 + p) * u + 0.004 * i / n, z + Math.cos(b) * q]; }, { color: (u) => mix3([0.045 * k0, 0.075 * k0, 0.022], [0.1 * k0, 0.17 * k0, 0.045], u), thin: 0 }); } return k;
 }
 /** Upright stems with joints and rings of short, narrow leaves, like those of horsetails. A guess: in this part of the rocks no such plant has been found, only the soft roots of some. */
 export function jointed(k: Kit, seed: number): Kit {
