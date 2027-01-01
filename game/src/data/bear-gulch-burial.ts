@@ -24,7 +24,7 @@ const NOTES: Note[] = [
   { text: 'That they were courting is the likely reading. One slab alone can’t rule out chance.', evidence: 'inferred', source: PAIR },
   { text: 'In the best fossils from here, skin, eyes, liver, spleen and even blood vessels are still seen as coloured films.', evidence: 'fossil', source: BAY },
   { text: 'The limestone is so fine, and so evenly layered, that the fish in it are pressed to thin films.', evidence: 'fossil', source: ROCK },
-  { text: 'Scientists disagree about what buried the fish. One view is that muddy rain water without oxygen sank through the bay and smothered them, as it does here. A later study found little sign of such flows.', evidence: 'inferred', source: DOUBT },
+  { text: 'Scientists disagree about what buried the fish. One view is that rain washed mud and rotting remains into the bay, which used up the oxygen as they sank, as it does here. A later thesis argues for a different picture of the bay.', evidence: 'inferred', source: DOUBT },
 ];
 export const PLACE = 'The rock is Bear Gulch Limestone, which splits into sheets. Ranchers found the first fossils on their land in Montana in 1968.', PLACE_SOURCE: Source = RANCH;
 const FADES = 'Your outline, your skin, your teeth and your spine are known. Your colours go.';
@@ -32,7 +32,7 @@ const TRUTH: Truth[] = [
   { text: 'The spine behind your head, with small teeth on it and on the head. Only grown males have it. Females and the young lack it.', evidence: 'fossil', source: LUND, about: 'falcatus' },
   { text: 'The pair: one shark with the spine of another in her mouth, in a single slab.', evidence: 'fossil', source: PAIR },
   { text: 'That she chose him. Far more males than females were found, and the man who described them thought that males gathered to show off and females chose.', evidence: 'inferred', source: LUND },
-  { text: 'That the two died suddenly, perhaps as rain water robbed the bay of its oxygen.', evidence: 'inferred', source: MAGAZINE },
+  { text: 'That the two died suddenly, perhaps as mud washed in by rain robbed the bay of its oxygen.', evidence: 'inferred', source: MAGAZINE },
   { text: 'The patches of sunlight, the passes to and fro, and the swim with her weight on you. No fossil shows how they courted.', evidence: 'guess' },
   { text: 'That your rivals only showed off. We found no fossil with signs of a fight between males.', evidence: 'guess' },
   { text: 'The shrimps, the small fish and the drifting weed you lived under. We found no record of a meal of your kind.', evidence: 'guess' },
@@ -41,7 +41,7 @@ const TRUTH: Truth[] = [
 ];
 
 const SHEETS: [number, string] = [0.24, 'Layer comes to lie on layer, most of them thin as card. Their weight presses you as flat as a drawing.'], LAND: [number, string] = [0.66, 'The sea goes, and the land rises. Wind and water carry off what lies above you.'], HILLS: [number, string] = [0.85, 'Fergus County, Montana. Ranchers came upon the first fossils here in 1968.'], BLADE: [number, string] = [0, '<b>A thin blade, tapped in between two sheets</b> This limestone splits along its layers.'];
-const FILMS = NOTES[1], DEBATE: Note = { text: 'Scientists disagree about what killed the fish of this bay. One view is that water without oxygen spread through it after heavy rain. A later study found little sign of such flows.', evidence: 'inferred', source: DOUBT };
+const FILMS = NOTES[1], DEBATE: Note = { text: 'Scientists disagree about what killed the fish of this bay. One view is that after heavy rain, sinking mud and rotting remains used up the oxygen. A later thesis argues for a different picture of the bay.', evidence: 'inferred', source: DOUBT };
 /** By the animal that is played. What a part of an ending says happens at which point is the same for all of them, so that the pictures fit. */
 export const BURIALS: Record<string, Burial> = {
   falcatus: { title: 'Your fossil, and hers', done: 'and were chosen', mist: 'sinks', first: FIRST, then: THEN, epochs: EPOCHS, splitting: SPLITTING, remains: REMAINS, notes: NOTES, fades: FADES, truth: TRUTH },
@@ -78,7 +78,7 @@ export const BURIALS: Record<string, Burial> = {
       { text: 'The toothed organ, and that it could be turned out through the mouth.', evidence: 'inferred', source: MOUTH },
       { text: 'That you shot it at your prey. Those who described it call a quick, strong throw only conceivable.', evidence: 'guess' },
       { text: 'Your life as a tiny drifter in the currents. Nobody has found a young one that was known for sure.', evidence: 'guess' },
-      { text: 'The two rust-red patches inside you. They are rich in iron, and nobody knows what they were for. They are not eyes: no eye was found.', evidence: 'fossil', source: MOUTH },
+      { text: 'The disc-shaped organ near your tail. It was named for iron, but tests reported in 2022 found none, and nobody knows what it did. That it was rust-red is our guess.', evidence: 'fossil', source: MOUTH },
       { text: 'Folding your fin to hide, and being half see-through. No fossil shows how you hid, or from whom.', evidence: 'guess' },
       { text: 'The great swarm, and its one pass through the bay.', evidence: 'guess' },
       { text: 'What you are. Conodont animal, worm, something of its own, relative of snails: all were proposed. This one is still open.', evidence: 'inferred', source: ALIEN },

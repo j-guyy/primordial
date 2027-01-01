@@ -13,10 +13,14 @@ const LOOKS = {
     start: 'P.step(DT, 30);',
     swim: "P.controls.yaw += .6; go(50, ['KeyW']); P.controls.yaw += 1.2; go(25, ['KeyW']);",
     wind: "const c = l.stage ? null : G.shrimps.list.filter((s) => s.state === 'on').sort((p, q) => Math.hypot(p.x - a.position.x, p.z - a.position.z) - Math.hypot(q.x - a.position.x, q.z - a.position.z))[0], t = C.stands[3], s = c ? c.stem : C.sponges.filter((o) => Math.hypot(o.x - t.x, o.z - t.z) < 20)[0]; at(s.x + 5, c ? c.y : y0(s.x, s.z) + 9, s.z - 9, 0); G.trail.place(a.position, 0, l.length); go(l.stage ? 110 : 22, ['KeyE']);",
+    // As the player sees it, once the camera has had its time.
+    hold: "const t = C.stands[3], s = C.sponges.filter((o) => Math.hypot(o.x - t.x, o.z - t.z) < 20)[0]; at(s.x + 5, y0(s.x, s.z) + 9, s.z - 9, 0); G.trail.place(a.position, 0, l.length); go(200, ['KeyE']);",
     windside: "const t = C.stands[3], s = C.sponges.filter((o) => Math.hypot(o.x - t.x, o.z - t.z) < 20)[0]; at(s.x + 5, y0(s.x, s.z) + 9, s.z - 9, 0); G.trail.place(a.position, 0, l.length); go(110, ['KeyE']); return [{x:s.x,y:y0(s.x,s.z)+12,z:s.z}, 24 + l.length * .35, 9, 1];",
     strike: "const t = C.stands[3], s = C.sponges.filter((o) => Math.hypot(o.x - t.x, o.z - t.z) < 20)[0]; at(s.x + 5, y0(s.x, s.z) + 9, s.z - 9, 0); G.trail.place(a.position, 0, l.length); go(110, ['KeyE']); const c = G.callers.list[0], h = G.trail.head, w = P.controls.yaw + Math.PI; Object.assign(c, { x: h.x + Math.sin(w) * l.length * .45, y: h.y + 3, z: h.z + Math.cos(w) * l.length * .45, gone: 0, yaw: w + 1.5 }); go(1, []); go(5, ['KeyF']); return [{x:h.x,y:h.y,z:h.z}, 20 + l.length * .55, 8, w + 1.4];",
     whole: "P.controls.yaw += .6; go(50, ['KeyW']); P.controls.yaw += 1; go(25, ['KeyW']); return [G.joints[13], l.length * .95, l.length * .25, a.yaw + 1.3];",
     head: "P.step(DT, 20); return [G.joints[2], l.length * .3, l.length * .05, a.yaw + 1];",
+    // Straight down, from the side: the body must stay in one piece.
+    steep20: "G.dives.next = 99; at(0, G.dives.top + 90, -380, .8); P.step(DT, 4); go(20, ['KeyE']); return [G.joints[6], l.length * .9, l.length * .12, a.yaw + 1.3];", steep45: "G.dives.next = 99; at(0, G.dives.top + 90, -380, .8); P.step(DT, 4); go(45, ['KeyE']); return [G.joints[6], l.length * .9, l.length * .12, a.yaw + 1.3];", steep75: "G.dives.next = 99; at(0, G.dives.top + 90, -380, .8); P.step(DT, 4); go(75, ['KeyE']); return [G.joints[6], l.length * .9, l.length * .12, a.yaw + 1.3];", up: "G.dives.next = 99; at(0, G.dives.top + 20, -380, .8); P.step(DT, 4); go(45, ['Space']); return [G.joints[6], l.length * .9, l.length * .12, a.yaw + 1.3];",
     above: "P.step(DT, 60);", dive: "const f = G.dives.fish[0]; G.dives.next = 99; at(f.x - 10, G.dives.top + 8, f.z - 10, .8); go(20, ['KeyE']); go(4, []);",
     seize: "const f = G.dives.fish[0]; at(f.x - 7, f.y + 5, f.z - 7, .8); G.dives.breath = 1; go(3, []); go(6, ['KeyF']); go(4, []);",
   },

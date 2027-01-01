@@ -47,7 +47,7 @@ export class Hud {
     this.text('scentof', label); this.flag('scent', 'flee', flee); this.flag('scent', 'above', lift > 0); this.flag('scent', 'below', lift < 0);
     this.text('scentway', lift ? `${sheer ? 'right ' : back ? 'behind, ' : ''}${lift > 0 ? 'above' : 'below'} you` : back ? 'behind you' : '');
     const tag = `${label}${lift}${sheer}${back}${flee}`; if (tag !== this.tag) { this.tag = tag; const b = $('scenttag'); this.wide = b.offsetWidth / 2; this.high = b.offsetHeight / 2; } // measured only when the words change
-    this.set('scent', 'a', `${turn.toFixed(2)} ${tag}`, (e) => { e.style.setProperty('--turn', `${turn.toFixed(2)}rad`); e.style.setProperty('--in', `${((flee ? 58 : 50) + Math.abs(Math.sin(turn)) * this.wide + Math.abs(Math.cos(turn)) * this.high).toFixed(1)}px`); });
+    this.set('scent', 'a', `${turn.toFixed(2)} ${tag}`, (e) => { e.style.setProperty('--turn', `${turn.toFixed(2)}rad`); e.style.setProperty('--out', `${((Math.cos(turn) > 0 ? Math.abs(Math.sin(turn)) ** 10 : Math.abs(Math.sin(turn))) * (this.wide + 18)).toFixed(1)}px`); /* to the sides there is room, so the words keep clear of the animal; above are the messages */ e.style.setProperty('--in', `${((flee ? 58 : 50) + Math.abs(Math.sin(turn)) * this.wide + Math.abs(Math.cos(turn)) * this.high).toFixed(1)}px`); });
   }
   private tag = ''; private wide = 0; private high = 0;
   /** The pointer in the corner: which way the river is, in a sea that has one, or another place to make for. */

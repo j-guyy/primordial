@@ -10,6 +10,7 @@ tools/timeline.py makes the smaller maps for the timeline on the title page, wit
 
 Red: height, 128 at sea level, and 127 steps up or down to 10 km on a square-root scale, so that shallow water keeps its detail.
 Green: distance to the coast of today's North America, or of northern Europe, Britain, eastern Asia, north-west Africa, Greenland or Australia, moved back in one piece with one old block, 128 on the coast and 127 steps to 640 km; 0 further out.
+Blue: how much grows on the land, for maps younger than the Devonian: taken from the timeline's map of the same age, where the rule for it is, so tools/timeline.py has to have run. It is 0 in the older ones, whose ground is drawn bare.
 """
 import glob, os, sys
 import netCDF4, numpy as np, pygplates as pg
@@ -19,7 +20,7 @@ from scipy.spatial import cKDTree
 
 SRC, W, H, FAR = sys.argv[1], 2048, 1024, 640
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'earth')
-LEVELS = {'cambrian': (505, 'Burgess Shale', 51.44, -116.48, 'america'), 'ordovician': (445, 'Caesar Creek', 39.49, -84.06, 'america'), 'orsten': (500, 'Kinnekulle', 58.6, 13.4, 'europe'), 'chengjiang': (520, 'Haikou', 24.78, 102.57, 'asia'), 'fezouata': (480, 'Bni Zoli', 30.4, -6.0, 'africa'), 'qujing': (425, 'Qujing', 25.49, 103.8, 'asia'), 'bertie': (420, 'Passage Gulf', 42.95, -75.1, 'america'), 'iowa': (465, 'Decorah', 43.3, -91.79, 'america'), 'herefordshire': (430, 'Herefordshire', 52.2, -2.9, 'britain'), 'greenland': (360, 'Paralleldal', 73.4, -23.5, 'greenland'), 'gogo': (380, 'Gogo Station', -18.6, 125.9, 'australia'), 'rhynie': (405, 'Rhynie', 57.34, -2.83, 'scotland')}
+LEVELS = {'cambrian': (505, 'Burgess Shale', 51.44, -116.48, 'america'), 'ordovician': (445, 'Caesar Creek', 39.49, -84.06, 'america'), 'orsten': (500, 'Kinnekulle', 58.6, 13.4, 'europe'), 'chengjiang': (520, 'Haikou', 24.78, 102.57, 'asia'), 'fezouata': (480, 'Bni Zoli', 30.4, -6.0, 'africa'), 'qujing': (425, 'Qujing', 25.49, 103.8, 'asia'), 'bertie': (420, 'Passage Gulf', 42.95, -75.1, 'america'), 'iowa': (465, 'Decorah', 43.3, -91.79, 'america'), 'herefordshire': (430, 'Herefordshire', 52.2, -2.9, 'britain'), 'greenland': (360, 'Paralleldal', 73.4, -23.5, 'greenland'), 'gogo': (380, 'Gogo Station', -18.6, 125.9, 'australia'), 'rhynie': (405, 'Rhynie', 57.34, -2.83, 'scotland'), 'beargulch': (326, 'Bear Gulch', 46.95, -109.0, 'america')}
 # The block that each of today's coasts is moved with: the old cores of North America and northern Europe, South China, north-west Africa, England with Wales, Greenland, and western Australia. For Scotland it is all of Britain again, moved with the block that Rhynie stands on.
 BLOCK = {'america': 101, 'europe': 301, 'asia': 611, 'africa': 701, 'britain': 315, 'greenland': 102, 'australia': 801, 'scotland': 313}
 rot = pg.RotationModel(f'{SRC}/Rotations/PALEOMAP_PlateModel.rot'); coasts = pg.FeatureCollection(f'{SRC}/Coastlines/PALEOMAP_coastlines.gpmlz')
@@ -87,7 +88,8 @@ if __name__ == '__main__':
     for name, (age, spot, la, lo, near) in LEVELS.items():
         if sys.argv[2:] and name not in sys.argv[2:]: continue
         z, step = heights(age); r = red(sample(z, step, lon, lat))
-        Image.fromarray(np.dstack([r, coast(age, lon, lat, FAR, near), np.zeros_like(r)]).astype('u1')).save(f'{OUT}/{name}.png', optimize=True)
+        plants = np.asarray(Image.open(f'{OUT}/time/{round(age / 5) * 5}.webp').convert('RGB').split()[2].resize((W, H), Image.BICUBIC), float) if age < 358 else np.zeros_like(r)
+        Image.fromarray(np.dstack([r, coast(age, lon, lat, FAR, near), plants]).astype('u1')).save(f'{OUT}/{name}.png', optimize=True)
         # The rocks of the Burgess Shale were pushed towards the middle of the continent when the Rockies rose, so the spot's own block is used.
         y, x, plate = then(age, la, lo)
         print(f'{spot} (block {plate}), {age} million years ago: latitude {y:.2f}, longitude {x:.2f}; the map gives {sample(z, step, np.array([x]), np.array([y]))[0]:.0f} m there')

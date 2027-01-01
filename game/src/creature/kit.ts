@@ -155,11 +155,25 @@ export function inside(p: Placed, length: number, yaw: number, pitch: number, th
   const e = Flock.eye, x = e.x - p.x, y = e.y - p.y, z = e.z - p.z, far = 0.45 * length + thick; if (!(x * x + y * y + z * z < far * far)) return false; // nearly all of them
   const c = Math.cos(pitch), f = Math.sin(yaw) * c, g = Math.sin(pitch), h = Math.cos(yaw) * c, on = Math.max(-0.45 * length, Math.min(0.45 * length, x * f + y * g + z * h)); return Math.hypot(x - f * on, y - g * on, z - h * on) < thick;
 }
+/**
+ * Which way the side of a long body points at each point along it. Level wherever the body lies level, and carried on without a jump through the parts that stand
+ * upright, where "level" has no meaning: worked out afresh at every point, the body flipped over there and looked broken. `sides` keeps what it was the last time.
+ */
+export function unbroken(spine: readonly THREE.Vector3[], sides: readonly THREE.Vector3[]): void {
+  const n = spine.length, way = (i: number, o: THREE.Vector3) => o.copy(spine[Math.max(0, i - 1)]).sub(spine[Math.min(n - 1, i + 1)]).normalize(); let flat = 0, most = -1;
+  for (let i = 0; i < n; i++) { const d = way(i, DIR), h = Math.hypot(d.x, d.z); if (h > most) { most = h; flat = i; } }
+  const level = (d: THREE.Vector3, o: THREE.Vector3) => o.set(d.z, 0, -d.x), lay = (i: number, from: THREE.Vector3 | null) => {
+    const d = way(i, DIR), h = Math.hypot(d.x, d.z); level(d, WANT); if (from) { if (WANT.dot(from) < 0 && h < 0.8) WANT.negate(); WANT.normalize().multiplyScalar(0.5 * smooth(0.25, 0.9, h)).add(from); } WANT.addScaledVector(d, -WANT.dot(d)).normalize();
+    const was = sides[i]; if (was.lengthSq() > 0.5) { if (was.dot(WANT) > -0.9) WANT.multiplyScalar(0.3).add(was); WANT.addScaledVector(d, -WANT.dot(d)).normalize(); } was.copy(WANT);
+  };
+  lay(flat, null); for (let i = flat + 1; i < n; i++) lay(i, sides[i - 1]); for (let i = flat - 1; i >= 0; i--) lay(i, sides[i + 1]);
+}
+const DIR = new THREE.Vector3(), WANT = new THREE.Vector3();
 /** Used again for every animal in every frame, so that a sea full of them leaves nothing to clear up. */ const held = new Float64Array(10), put = { x: 0, y: 0, z: 0 };
 /** Any number of one kind of animal, in one draw call. */
 export class Flock {
   readonly mesh: THREE.Mesh; private pose: THREE.InstancedInterleavedBuffer; /** Everybody as they were told to be; `pose` holds those that are drawn. */ private told: Float32Array; private shares: Shares | null = null;
-  readonly count: number; /** Where the body of an animal with a `spine` lies. */ readonly spine: THREE.Vector3[] = []; /** One that the lens would be inside of is not drawn. This says how thick it is: about 2.4 times the half width of its body, as a share of its length. */ room = 0.62;
+  readonly count: number; /** Where the body of an animal with a `spine` lies. */ readonly spine: THREE.Vector3[] = []; /** Which way its side points at each of those points. */ readonly sides: THREE.Vector3[] = []; /** One that the lens would be inside of is not drawn. This says how thick it is: about 2.4 times the half width of its body, as a share of its length. */ room = 0.62;
   constructor(count: number, kit: Kit, habit: Habit = {}) {
     this.count = count;
     // Interleaved, because graphics cards promise only eight separate vertex buffers.
@@ -193,15 +207,15 @@ export class Flock {
     let forward = (vec3 as any)(sy.mul(cp), sp, cy.mul(cp)), level = (vec3 as any)(cy, 0, sy.negate()), spot = place.xyz as any;
     if (habit.spine) {
       // A smooth line through the points: where this slice of the body is, and which way it faces there.
-      const N = habit.spine; for (let i = 0; i < N; i++) this.spine.push(new THREE.Vector3(0, -999, -i)); const U = uniformArray(this.spine, 'vec3') as any, run = float(0.5).sub(q.z).mul(N - 1) as any, i = run.floor().clamp(0, N - 2) as any, f = run.sub(i) as any, P = (k: number) => U.element(i.add(k).clamp(0, N - 1).toInt()) as any;
+      const N = habit.spine; for (let i = 0; i < N; i++) { this.spine.push(new THREE.Vector3(0, -999, -i)); this.sides.push(new THREE.Vector3()); } const U = uniformArray(this.spine, 'vec3') as any, run = float(0.5).sub(q.z).mul(N - 1) as any, i = run.floor().clamp(0, N - 2) as any, f = run.sub(i) as any, P = (k: number) => U.element(i.add(k).clamp(0, N - 1).toInt()) as any;
       const a0 = P(-1), a1 = P(0), a2 = P(1), a3 = P(2), m1 = a2.sub(a0).mul(0.5), m2 = a3.sub(a1).mul(0.5), d = a1.sub(a2), A = d.mul(2).add(m1).add(m2), B = d.mul(-3).sub(m1.mul(2)).sub(m2); spot = A.mul(f).add(B).mul(f).add(m1).mul(f).add(a1);
-      forward = A.mul(f).mul(3).add(B.mul(2)).mul(f).add(m1).negate().normalize(); level = (vec3 as any)(forward.z, 0, forward.x.negate()).normalize();
+      forward = A.mul(f).mul(3).add(B.mul(2)).mul(f).add(m1).negate().normalize(); const S = uniformArray(this.sides, 'vec3') as any, side = mix(S.element(i.toInt()), S.element(i.add(1).toInt()), f) as any; level = side.sub(forward.mul(side.dot(forward))).normalize();
     }
     const above = cross(forward, level), right = level.mul(cr).add(above.mul(sr)), up = above.mul(cr).sub(level.mul(sr));
     const world = (vx: any, vy: any, vz: any) => right.mul(vx).add(up.mul(vy)).add(forward.mul(vz));
     const m = new THREE.MeshPhysicalNodeMaterial({ roughness: habit.roughness ?? 0.42, side: THREE.DoubleSide });
     m.positionNode = spot.add(world(x, y, habit.spine ? 0 : q.z).mul(place.w));
-    const bent = world(n.x, n.y, n.z.sub(slope.mul(move.y.mul(n.x).add(move.z.mul(n.y))))), facing = varying(cameraViewMatrix.mul(vec4(bent, 0)).xyz).normalize();
+    const bent = world(n.x, n.y, n.z.sub(slope.mul(move.y.mul(n.x).add(move.z.mul(n.y))))), facing = varying(cameraViewMatrix.mul(vec4(bent, 0)).xyz).add(1e-5).normalize();
     const col = varying(paint) as any, at = varying(p) as any, dark = smoothstep(0.075, 0.035, col.xyz.dot(vec3(0.33))); // nearly black parts are eyes and horn, and shine
     // Fine wrinkles and pits, as on the skin of the animals that are played, and soft blotches of no regular pattern.
     const pits = texture(cuticleTexture(512), varying(skinUv) as any), rough = (habit.grain ?? 0.8) * (habit.scan ? 0 : 1), dent = pits.xy.sub(0.5).mul(rough * 0.62).mul(col.w.mul(0.6).oneMinus()).mul(dark.oneMinus());
@@ -231,6 +245,7 @@ export class Flock {
   /** It is put down somewhere else, however near that is, and does not glide there. */ moved(i: number): void { this.eased[i]?.forget(); }
   /** `act` drives the special movement, `bend` curves the body into a turn, `roll` leans it over. */
   set(i: number, p: Placed, length: number, yaw: number, pitch: number, phase: number, effort: number, act = 0, bend = 0, roll = 0): void {
+    if (this.spine.length) unbroken(this.spine, this.sides);
     if (!this.exact.has(i) && Flock.clock >= 0) {
       const one = (this.eased[i] ??= new Eased()); if (!(length > 0)) one.forget(); else { const w = held; w[0] = p.x; w[1] = p.y; w[2] = p.z; w[3] = yaw; w[4] = pitch; w[5] = phase; w[6] = effort; w[7] = act; w[8] = bend; w[9] = roll; const q = one.follow(w, length, Flock.clock); put.x = q[0]; put.y = q[1]; put.z = q[2]; p = put; yaw = q[3]; pitch = q[4]; phase = q[5]; effort = q[6]; act = q[7]; bend = q[8]; roll = q[9]; }
     }

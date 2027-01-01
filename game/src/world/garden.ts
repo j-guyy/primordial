@@ -112,11 +112,11 @@ export function beds(seed: number, o: Bed): Spot[] {
 }
 /** Everything that grows in one place. Only what stands near the eye is drawn. */
 export class Garden {
-  readonly group = new THREE.Group(); private rows: { row: Lying; far: number }[] = []; private terrain: Terrain; private named: { id: string; spots: Spot[] }[] = [];
+  readonly group = new THREE.Group(); private rows: { row: Lying; far: number }[] = []; private terrain: Terrain; private named: { id: string; spots: Spot[] }[] = []; /** All that grows here. */ readonly grown: Spot[] = [];
   constructor(terrain: Terrain) { this.terrain = terrain; }
   /** `most` of these are drawn at once, out to `far` times the usual reach. `id` is its page in the database, if it has one. */
   add(shapes: THREE.BufferGeometry[], skin: THREE.Material, most: number, spots: Spot[], o: { far?: number; id?: string; shadow?: boolean } = {}): this {
-    shapes.forEach((g, i) => { const row = new Lying(this.terrain, g, skin, Math.max(4, Math.ceil(most / shapes.length)), spots.filter((_, n) => n % shapes.length === i), o.shadow ?? true); row.every = 12; bed(row.mesh, row.mesh.geometry.attributes.grow ? ['grow'] : []); this.rows.push({ row, far: o.far ?? 1 }); this.group.add(row.mesh); }); if (o.id) this.named.push({ id: o.id, spots }); return this;
+    for (const s of spots) this.grown.push(s); shapes.forEach((g, i) => { const row = new Lying(this.terrain, g, skin, Math.max(4, Math.ceil(most / shapes.length)), spots.filter((_, n) => n % shapes.length === i), o.shadow ?? true); row.every = 12; bed(row.mesh, row.mesh.geometry.attributes.grow ? ['grow'] : []); this.rows.push({ row, far: o.far ?? 1 }); this.group.add(row.mesh); }); if (o.id) this.named.push({ id: o.id, spots }); return this;
   }
   /** Small living things that move about, and that nothing but the player takes notice of. */ live: (() => Iterable<Local>) | null = null;
   /** Tells the database of plants that are drawn elsewhere. */

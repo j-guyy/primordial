@@ -13,7 +13,7 @@ import type { Period } from './period.ts';
 
 /**
  * The bay at Bear Gulch in Montana, about 326 million years ago: sunlit shallows, stands of sponges, and a bare basin over which weed drifts.
- * This is a piece to try out how it plays: a part of the bay, and one whole life from pup to fossil. It has no place on the globe yet, and opens only by its address.
+ * Three whole lives, each from birth to fossil. It waits for Justin's word before it goes on the title page (see SOON in data/places.ts), and opens only by its address.
  */
 export const bearGulch: Period = {
   id: 'beargulch', place: 'beargulch', unlit: true, rough: true, where: 'A shallow bay near the equator, in what is now Montana', sea: 'the bay', growing: 'Setting the weed adrift',

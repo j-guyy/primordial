@@ -90,13 +90,14 @@ function ribbon(k: Kit, o: Ribbon): Kit {
 /** Thrinacodus gracia, about 1 m: very slender, with a pointed snout and no fins on its back. Shrimp-like animals and small relatives of sharks were found in its gut. Its marks and its small fins are our guess. */
 const THRINA: Ribbon = { deep: 0.029, wide: 0.021, snout: 0.86, jaw: 0.088, teeth: 16, eye: [0.048, 0.17, 0.0062], iris: [0.7, 0.66, 0.28], fin: twoTone([0.26, 0.21, 0.16], [0.5, 0.4, 0.28]), tail: [0.03, 0.022], arm: 0.05,
   coat: { back: [0.16, 0.12, 0.1], side: [0.4, 0.31, 0.22], belly: [0.76, 0.68, 0.54], mark: [0.09, 0.07, 0.065], pattern: (t, x) => smooth(0.2, 0.8, Math.sin(t * 92 + 1.3 * Math.sin(x * 7))) * smooth(0.72, 0.45, x) } };
-/** Harpagofututor, to about 17 cm: eel-shaped, a crusher of shells. Two mothers were found with unborn young of different ages. Drawn as a female; males had a pair of jointed rods on the head. Its long back fin is our reading. */
+/** Harpagofututor, to about 17 cm: eel-shaped, a crusher of shells. Two mothers were found with unborn young of different ages. Drawn as a female; males had a pair of jointed rods on the head. Its long back fin is our reading, and its open gill slits are a guess. */
 const HARPA: Ribbon = { deep: 0.045, wide: 0.034, snout: 1.15, jaw: 0.07, teeth: 5, eye: [0.05, 0.16, 0.0118], iris: [0.6, 0.42, 0.2], fin: twoTone([0.42, 0.26, 0.17], [0.86, 0.66, 0.38]), tail: [0.05, 0.028], arm: 0.075, ridge: [0.2, 0.9, 0.034],
   coat: { back: [0.36, 0.17, 0.12], side: [0.66, 0.4, 0.22], belly: [0.9, 0.78, 0.57], mark: [0.95, 0.83, 0.55], pattern: (t, x, a) => 0.8 * smooth(0.62, 0.7, fbm(t * 40, a * 15, 1, 63)) * smooth(0.7, 0.5, x) } };
 
 // ---- Tall ones, a coelacanth and a small ray-fin --------------------------------------------------------------------------------------------------
 
-/** Belantsea montana: tall and flat-sided like a leaf, with big front fins, a small tail and a few large, ridged teeth. No length was found for it, and its bold bands are our guess. */
+/** Belantsea montana: tall and flat-sided like a leaf, with big front fins, two tall fins on its back, none below, hind fins set far back near a small tail, and a few large, ridged teeth; about 24 cm grown
+ * (thesoundofevolution.com/en/post/belantsea-montana). Its gill slits and its bold bands are our guess. */
 function belantsea(k: Kit): Kit {
   const g = slits(0.235, 0.285), f: Fish = {
     top: flow([0, 0.035], [0.04, 0.072], [0.12, 0.13], [0.28, 0.2], [0.46, 0.215], [0.66, 0.15], [0.84, 0.066], [1, 0.02]), bot: flow([0, 0.024], [0.04, 0.05], [0.14, 0.1], [0.3, 0.155], [0.48, 0.165], [0.68, 0.112], [0.85, 0.05], [1, 0.017]), wide: flow([0, 0.022], [0.05, 0.042], [0.15, 0.062], [0.3, 0.068], [0.5, 0.056], [0.75, 0.028], [1, 0.006]), mid: flow([0, -0.04], [0.15, -0.03], [0.45, 0], [1, 0.008]),
@@ -104,10 +105,44 @@ function belantsea(k: Kit): Kit {
     skin: coat({ back: [0.15, 0.26, 0.24], side: [0.36, 0.5, 0.4], belly: [0.76, 0.76, 0.56], mark: [0.86, 0.62, 0.2], pattern: (t, x, a) => 0.95 * smooth(0.35, 0.7, Math.sin(t * 21 - 1.1 + 1.8 * (fbm(t * 6, a * 5, 2, 8) - 0.5))) * smooth(0.95, 0.75, x) * smooth(0.1, 0.18, t) }, g), carve: (t, a) => -0.04 * g(t, Math.abs(a) * 2),
   };
   trunk(k, f, 34); eye(k, f, 0.105, 0.165, 0.021, [0.8, 0.5, 0.18], 0.1, 0.45); teeth(k, f, 3, 0.017, 0.006);
-  const fin = twoTone([0.2, 0.32, 0.28], [0.9, 0.68, 0.28]); sail(k, f, 0.24, 0.5, 1, leaf(0.15, 0.3, 0.5), [0.35, 1.0], 26, fin); sail(k, f, 0.58, 0.84, 1, leaf(0.1, 0.35, 0.45), [0.6, 1.1], 20, fin); sail(k, f, 0.6, 0.84, -1, leaf(0.075, 0.35, 0.45), [0.7, 1.15], 18, fin);
-  fins(k, f, 0.31, 0.36, { long: 0.25, wide: 0.13, rays: 30, tint: fin, droop: 0.2, rear: 0.7, swing: 0.5 }); fins(k, f, 0.5, 0.45, { long: 0.12, wide: 0.06, rays: 14, tint: fin, droop: 0.6, rear: 0.5, swing: 0.28, lag: 1.6 }); crescent(k, f, 0.88, 0.1, 0.09, 0.05, 20, fin); return k;
+  const fin = twoTone([0.2, 0.32, 0.28], [0.9, 0.68, 0.28]); sail(k, f, 0.2, 0.5, 1, leaf(0.19, 0.35, 0.55), [0.25, 0.95], 30, fin); sail(k, f, 0.54, 0.87, 1, leaf(0.16, 0.4, 0.5), [0.5, 1.1], 26, fin);
+  fins(k, f, 0.31, 0.36, { long: 0.25, wide: 0.13, rays: 30, tint: fin, droop: 0.2, rear: 0.7, swing: 0.5 }); fins(k, f, 0.74, 0.43, { long: 0.12, wide: 0.07, rays: 14, tint: fin, droop: 0.75, rear: 0.5, swing: 0.28, lag: 1.6 }); crescent(k, f, 0.88, 0.1, 0.09, 0.05, 20, fin); return k;
 }
-/** Allenypterus montanus, to about 15 cm: a coelacanth with a steep forehead, a high back and a body that runs out into a long point, with one fin all along it. Small soft prey was found in its gut, and it was probably slow. */
+/**
+ * Echinochimaera meltoni, an early rat fish. Known: males to 15 cm, females to 7, large front fins, two fins on the back, a tail like a paddle, and on males four pairs of spikes
+ * (en.wikipedia.org/wiki/Echinochimaera). Drawn as a male. Where exactly each spike stood, the spine before its first back fin and its colours are our guess.
+ */
+function echinochimaera(k: Kit): Kit {
+  const f: Fish = {
+    top: flow([0, 0.03], [0.04, 0.075], [0.12, 0.13], [0.24, 0.15], [0.42, 0.118], [0.65, 0.062], [0.85, 0.026], [1, 0.006]), bot: flow([0, 0.022], [0.04, 0.05], [0.13, 0.09], [0.26, 0.105], [0.44, 0.08], [0.66, 0.042], [0.86, 0.018], [1, 0.005]), wide: flow([0, 0.026], [0.05, 0.058], [0.14, 0.084], [0.26, 0.083], [0.46, 0.055], [0.7, 0.026], [1, 0.004]), mid: flow([0, -0.05], [0.14, -0.035], [0.4, 0], [1, 0.006]),
+    long: 0.84, blunt: 0.06, jaw: 0.085, gill: 0.27, open: 0.35, raise: 0.06, roof: 0.3, rows: 34, round: 20, edge: 0, bare: true, sleek: true, sway: (t) => 0.003 + 0.07 * smooth(0.35, 1.1, t) ** 1.5,
+    skin: coat({ back: [0.2, 0.13, 0.12], side: [0.56, 0.36, 0.24], belly: [0.9, 0.82, 0.68], mark: [0.93, 0.87, 0.74], pattern: (t, x, a) => 0.85 * smooth(0.62, 0.69, fbm(t * 19 + 4, a * 17, 1, 17)) * smooth(0.72, 0.5, x) }, () => 0), carve: (t, a) => -0.05 * bump(t - 0.255 - 0.05 * Math.abs(a), 0.006),
+  };
+  trunk(k, f, 32); eye(k, f, 0.11, 0.17, 0.027, [0.5, 0.66, 0.5], 0.1, 0.5); const fin = twoTone([0.34, 0.2, 0.15], [0.9, 0.66, 0.42]);
+  sail(k, f, 0.28, 0.4, 1, leaf(0.15, 0.2, 0.3), [0.25, 0.9], 14, fin); sail(k, f, 0.5, 0.82, 1, leaf(0.065, 0.3, 0.6), [0.7, 1.1], 26, fin); rudder(k, f, 0.8, 0.13, 0.13, 0.85, 30, fin, 0.02, 0.06);
+  fins(k, f, 0.3, 0.37, { long: 0.25, wide: 0.1, rays: 24, tint: fin, droop: 0.22, rear: 0.55, swing: 0.55 }); fins(k, f, 0.56, 0.44, { long: 0.1, wide: 0.05, rays: 12, tint: fin, droop: 0.7, rear: 0.5, swing: 0.2, lag: 1.6 });
+  const thorn = (p: P3, way: P3, r: number, o = {}) => k.tube([add(p, way, -0.15), add(p, way, 0.5), add(p, [way[0], way[1] * 1.02, way[2] * 1.25])], (t) => r * (1.06 - t), { color: (t) => matt(mix3(SPINE, WORN, t)), ...o }, 8, 7);
+  const y = f.mid(0.27) + f.top(0.27); thorn([0, y - 0.01, zAt(f, 0.27)], [0, 0.16, -0.075], 0.011, { side: f.sway(0.27) });
+  both((s) => { for (const [t, a, h] of [[0.075, 0.09, 0.026], [0.115, 0.07, 0.034], [0.16, 0.055, 0.04], [0.21, 0.05, 0.044]] as const) { const p = flank(f, t, s * a); thorn(p, [s * h * 0.45, h, -h * 0.65], 0.0068); } }); return k;
+}
+/**
+ * Squatinactis caudispinatus. Known: a flattened body with front fins as broad as the wings of a stingray or an angel shark that point forwards, about two feet across,
+ * and a long tail like a whip with a spine on it (en.wikipedia.org/wiki/Squatinactis). How long it was, its eyes on top and its colours are our guess.
+ */
+function squatinactis(k: Kit): Kit {
+  const g = slits(0.15, 0.2), f: Fish = {
+    top: flow([0, 0.012], [0.04, 0.03], [0.12, 0.046], [0.24, 0.05], [0.4, 0.036], [0.6, 0.018], [0.8, 0.0095], [1, 0.003]), bot: flow([0, 0.01], [0.04, 0.02], [0.14, 0.03], [0.26, 0.033], [0.42, 0.025], [0.6, 0.014], [0.8, 0.008], [1, 0.003]), wide: flow([0, 0.036], [0.03, 0.066], [0.09, 0.088], [0.2, 0.1], [0.32, 0.084], [0.45, 0.05], [0.62, 0.022], [0.8, 0.01], [1, 0.003]), mid: flow([0, -0.008], [0.3, 0], [1, 0.012]),
+    long: 0.97, blunt: 0.022, jaw: 0.08, gill: 0.21, open: 0.5, raise: 0.16, roof: 0.45, over: 0.006, rows: 46, round: 22, edge: 0, bare: true, sleek: true, sway: (t) => 0.002 + 0.075 * smooth(0.35, 1.1, t) ** 1.5,
+    skin: coat({ back: [0.36, 0.3, 0.19], side: [0.47, 0.4, 0.27], belly: [0.88, 0.84, 0.72], mark: [0.16, 0.13, 0.09], pattern: (t, x, a) => 0.85 * smooth(0.58, 0.66, fbm(t * 26 + 7, a * 21, 2, 91)) * smooth(0.7, 0.5, x) }, g), carve: (t, a) => -0.05 * g(t, Math.abs(a) * 2),
+  };
+  trunk(k, f, 32); eye(k, f, 0.072, 0.1, 0.0095, [0.72, 0.62, 0.3], 0.1, 0.45); teeth(k, f, 8, 0.008, 0.01);
+  const spots = (s: number, v: number) => smooth(0.58, 0.66, fbm(s * 6 + 3, v * 4 + 1, 2, 93)), wing: Web['tint'] = (s, v) => mix3(mix3([0.4, 0.335, 0.215], [0.15, 0.12, 0.085], 0.8 * spots(s, v)), [0.66, 0.56, 0.38], 0.7 * smooth(0.86, 0.98, v));
+  // The wings: rooted along the side, they reach forwards at their front corner.
+  both((s) => { const at: P3 = [s * f.wide(0.24) * 0.8, f.mid(0.24), zAt(f, 0.24)]; web(k, f, { rays: 66, rows: 13, tint: wing, across: [0, 1, 0], cup: 0.05, root: (q) => { const t = lerp(0.125, 0.4, q); return [s * f.wide(t) * 0.82, f.mid(t) - 0.004, zAt(f, t)]; }, way: (q) => { const a = lerp(0.55, -1.15, q); return [s * Math.cos(a), -0.06, Math.sin(a)]; }, reach: (q) => 0.34 * Math.sqrt(Math.max(0.02, 1 - Math.abs(2 * (q - 0.34) / (q < 0.34 ? 0.78 : 1.36)) ** 2.4)), o: { pivot: at, axis: [0, 0, s], swing: 0.16, lag: 0.3 } }); });
+  const fin = twoTone([0.34, 0.28, 0.18], [0.62, 0.52, 0.36]); fins(k, f, 0.43, 0.3, { long: 0.1, wide: 0.06, rays: 16, tint: fin, droop: 0.12, rear: 0.6, swing: 0.1, lag: 1.4 }); rudder(k, f, 0.84, 0.03, 0.022, 0.5, 20, fin, 0.02, 0.05);
+  const t0 = 0.64, p: P3 = [0, f.mid(t0) + f.top(t0) * 0.6, zAt(f, t0)]; k.tube([p, add(p, [0, 0.035, -0.045]), add(p, [0, 0.05, -0.115])], (t) => 0.0058 * (1.06 - t), { color: (t) => matt(mix3(SPINE, WORN, t)), side: f.sway(t0) }, 9, 7, 0.6); return k;
+}
+/** Allenypterus montanus, to about 15 cm: a coelacanth with a steep forehead, a high back and a body that runs out into a long point, with a fin all along it above and only a stub of one below. Small soft prey was found in its gut, and it was probably slow. */
 function allenypterus(k: Kit): Kit {
   const dark: P3 = [0.2, 0.17, 0.27], side: P3 = [0.5, 0.42, 0.5], pale: P3 = [0.88, 0.76, 0.6], f: Fish = {
     top: flow([0, 0.03], [0.03, 0.068], [0.09, 0.13], [0.2, 0.178], [0.32, 0.165], [0.52, 0.1], [0.75, 0.044], [1, 0.005]), bot: flow([0, 0.016], [0.04, 0.032], [0.14, 0.056], [0.28, 0.072], [0.45, 0.054], [0.72, 0.026], [1, 0.004]), wide: flow([0, 0.02], [0.04, 0.036], [0.14, 0.054], [0.28, 0.058], [0.5, 0.037], [0.75, 0.018], [1, 0.003]), mid: flow([0, -0.05], [0.2, -0.045], [0.5, -0.02], [1, 0]),
@@ -116,7 +151,7 @@ function allenypterus(k: Kit): Kit {
     skull: (t, a, c) => times(c, 1 - 0.4 * Math.max(bump(t - 0.13 - 0.05 * Math.abs(a), 0.004), bump(Math.abs(a) * 2 - 0.36, 0.012) * smooth(0.06, 0.1, t))), carve: (t, a) => -0.04 * bump(t - 0.13 - 0.05 * Math.abs(a), 0.006),
   };
   trunk(k, f, 26); eye(k, f, 0.075, 0.2, 0.0185, [0.76, 0.66, 0.32], 0.1, 0.45); const fin: Web['tint'] = (s, v) => mix3(mix3([0.3, 0.24, 0.34], [0.82, 0.62, 0.5], smooth(0.3, 0.95, v)), dark, 0.35 * smooth(0.4, 0.8, Math.sin(s * 44)));
-  sail(k, f, 0.24, 0.32, 1, leaf(0.075, 0.35, 0.5), [0.45, 1.1], 9, fin); sail(k, f, 0.46, 0.985, 1, leaf(0.05, 0.25, 0.4), [0.8, 1.15], 60, fin); sail(k, f, 0.56, 0.985, -1, leaf(0.042, 0.25, 0.4), [0.8, 1.15], 50, fin);
+  sail(k, f, 0.24, 0.32, 1, leaf(0.075, 0.35, 0.5), [0.45, 1.1], 9, fin); sail(k, f, 0.46, 0.985, 1, leaf(0.05, 0.25, 0.4), [0.8, 1.15], 60, fin); sail(k, f, 0.88, 0.985, -1, leaf(0.02, 0.4, 0.4), [0.9, 1.15], 14, fin);
   arms(k, f, 0.25, 0.36, { long: 0.055, wide: 0.016, thick: 0.01, rays: 14, reach: 0.058, out: [0.75, -0.3, -0.6], tint: fin, fan: [-0.55, 1.15], swing: 0.34 }); keel(k, f, 0.42, -1, { long: 0.03, wide: 0.012, thick: 0.008, rays: 10, reach: 0.045, lean: 0.8, fan: [-0.55, 1.2], tint: fin }); return k;
 }
 /** Kalops, a small ray-finned fish of an ordinary spindle shape with shining scales. That it kept in shoals and rested in the shade of weed is our guess, and so is its size here. */
@@ -145,6 +180,7 @@ const hide = { roughness: 0.36, coat: 0.6, grain: 0.35 };
 export const GULCH: Record<string, Make> = {
   falcatus: { build: (k) => falcatus(k, false), habit: { wave: 5, ...hide }, beat: 5 }, falcatusmale: { build: (k) => falcatus(k, true), habit: { wave: 5, ...hide }, beat: 5 }, stethacanthus: { build: stethacanthus, habit: { wave: 4.6, ...hide, roughness: 0.42 }, beat: 3 },
   thrinacodus: { build: (k) => ribbon(k, THRINA), habit: { wave: 11, ...hide }, beat: 3.4 }, harpagofututor: { build: (k) => ribbon(k, HARPA), habit: { wave: 9, ...hide }, beat: 4 }, belantsea: { build: belantsea, habit: { wave: 4, ...hide }, beat: 3 },
+  echinochimaera: { build: echinochimaera, habit: { wave: 4, ...hide, roughness: 0.32 }, beat: 4 }, squatinactis: { build: squatinactis, habit: { wave: 4, ...hide, roughness: 0.44 }, beat: 2.2 },
   allenypterus: { build: allenypterus, habit: { wave: 5, roughness: 0.34, coat: 0.6, grain: 0.4 }, beat: 4 }, kalops: { build: kalops, habit: { wave: 5, roughness: 0.26, coat: 0.85, grain: 0.3 }, beat: 6 }, shrimp: { build: shrimp, habit: { wave: 3, roughness: 0.3, coat: 0.7, grain: 0.2 }, beat: 7, effort: 0.8, act: 'still' },
   typhloesus: { ...SOFTLINGS.typhloesus, beat: 4 }, conodont: { ...SOFTLINGS.conodont, beat: 6 }, larva: { ...SOFTLINGS.larva, beat: 5 }, streak: { ...SOFTLINGS.streak, beat: 1 },
 };
