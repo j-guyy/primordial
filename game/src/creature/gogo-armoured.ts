@@ -10,16 +10,16 @@ const HORN: P3 = [0.74, 0.65, 0.46], WORN: P3 = [0.9, 0.85, 0.7];
 const studs = (x: number, y: number) => 0.5 * fbm(x * 0.8 + y * 0.6, y * 0.8 - x * 0.6, 2, 17) + 0.5 * fbm(x * 1.13 - y * 0.75 + 9, y * 1.13 + x * 0.75, 2, 29);
 
 /** Plates of bone laid over a fish: how near a seam is (0 to 1), and how far the edge of the armour stands proud of the skin behind it. */
-interface Armour { neck: number; /** Where the armour of the trunk ends, by the place around: 0 on the back, 1 on the belly. */ end: Fn; seams: (t: number, x: number) => number; grooves: (t: number, x: number) => number; knobs: number; step: number }
+export interface Armour { neck: number; /** Where the armour of the trunk ends, by the place around: 0 on the back, 1 on the belly. */ end: Fn; seams: (t: number, x: number) => number; grooves: (t: number, x: number) => number; knobs: number; step: number }
 const plated = (A: Armour, t: number, x: number) => smooth(0.004, -0.002, t - A.end(x));
 /** Colour of the armour: darker along the seams and the canals that feel moving water, paler on worn edges and knobs. */
-const paintOn = (A: Armour, tint: P3) => (t: number, a: number, c: P3): P3 => {
+export const paintOn = (A: Armour, tint: P3) => (t: number, a: number, c: P3): P3 => {
   const x = Math.abs(a) * 2, on = plated(A, t, x), b = a * taper(t); if (on < 0.01) return times(c, lerp(0.62, 1, smooth(0, 0.03, t - A.end(x))));
   const bone = mix3(c, tint, 0.38), knob = smooth(0.4, 0.68, studs(t * 95, b * 66)), rim = bump(t - A.end(x) + 0.006, 0.006), cloud = fbm(t * 26, b * 17, 2, 23);
   let o = times(bone, (0.82 + 0.36 * cloud) * (1 + A.knobs * (knob - 0.35))); o = mix3(o, times(tint, 1.25), 0.4 * rim); o = times(o, 1 - 0.6 * A.seams(t, x) - 0.45 * A.grooves(t, x) - 0.45 * bump(t - A.neck, 0.0035)); return mix3(c, o, on);
 };
-const carveOn = (A: Armour) => (t: number, a: number): number => { const x = Math.abs(a) * 2, b = a * taper(t), on = plated(A, t, x); return on * (A.step * smooth(0, 0.05, t) - 0.028 * A.seams(t, x) - 0.02 * A.grooves(t, x) + A.knobs * 0.016 * (smooth(0.4, 0.68, studs(t * 95, b * 66)) - 0.4)) - (t > A.neck ? 0.05 * bump(t - A.neck - 0.004, 0.006) : 0); };
-const between = (x: number, a: number, b: number, soft = 0.02) => smooth(a - soft, a + soft, x) * smooth(b + soft, b - soft, x);
+export const carveOn = (A: Armour) => (t: number, a: number): number => { const x = Math.abs(a) * 2, b = a * taper(t), on = plated(A, t, x); return on * (A.step * smooth(0, 0.05, t) - 0.028 * A.seams(t, x) - 0.02 * A.grooves(t, x) + A.knobs * 0.016 * (smooth(0.4, 0.68, studs(t * 95, b * 66)) - 0.4)) - (t > A.neck ? 0.05 * bump(t - A.neck - 0.004, 0.006) : 0); };
+export const between = (x: number, a: number, b: number, soft = 0.02) => smooth(a - soft, a + soft, x) * smooth(b + soft, b - soft, x);
 
 /** A broad fin on a short stalk, low on each side. */
 export function fins(k: Kit, f: Fish, t: number, a: number, o: { long: number; wide: number; rays: number; tint: Web['tint']; out?: P3; droop?: number; rear?: number; swing?: number; lag?: number }): void {
