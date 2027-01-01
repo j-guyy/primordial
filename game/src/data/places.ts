@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420 and 360 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 380 and 360 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -22,6 +22,8 @@
  *
  * East Greenland: the map for 360 million years ago puts it at 1.5 S. A study of these rocks puts it at 15 S (Marshall and others, 2020, doi.org/10.1007/s12549-020-00448-x, after Torsvik and Cocks), about 1000 km from the sea, so the words say that it is not settled. The coarse map has high
  * mountains there, the remains of the Caledonian range; the river plain lay in a basin among them, so its depth is set by hand and only colours the water.
+ *
+ * Gogo: the map for 380 million years ago. Australia is moved with its old western block; its east was still being added to then.
  *
  * Shells and soft bodies in the Ordovician: the sources are in tours.ts.
  *
@@ -145,6 +147,19 @@ export const PLACES: Record<string, Place> = {
       [4.2, 'The glowing line is the coast of today’s Greenland. It lay in the tropics then, in the middle of a great land.'],
       [9.2, 'This map puts our spot just south of the equator. A study of the rocks says 15° south, so that is not settled.'],
       [12.8, 'We are going to a river plain between mountains. It floods and dries out, and fish with lungs and animals with legs live in it.'],
+    ],
+  },
+};
+/** Places with a way down from space that wait for Justin's word before they go on the title page. They open by their address only. Moving one up into PLACES, with its shelf in record.ts, opens it. */
+export const SOON: Record<string, Place> = {
+  gogo: {
+    map: 'gogo.png', age: 'About 380 million years ago', name: 'Gogo', today: 'Today: dry cattle country, Western Australia', level: 'gogo', million: 380, scene: 'The steep front of a great reef built by sponges, above a basin of poisoned water, in what is now Australia.', lat: -18.81, lon: 129.47, depth: 0, side: -1.15, water: ['#2f8f96', '#0a2b38'],
+    lands: [{ name: 'Gondwana', lat: -58, lon: 90 }, { name: 'Laurussia', lat: -12, lon: -22 }],
+    words: [
+      [0.5, 'This is the Earth late in the Devonian. Fish rule the sea, and the first forests are spreading over the land.'],
+      [4.2, 'The glowing line is the coast of today’s Australia. It was the edge of a giant land, Gondwana, and shallow sea covered parts of it.'],
+      [9.2, 'We are going to its warm northern side. A reef grows there, built by sponges and microbes more than by corals.'],
+      [12.8, 'Its front drops into a basin where the deep water holds no oxygen. Fish that sank there kept their shape in balls of lime.'],
     ],
   },
 };
