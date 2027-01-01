@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bed, between, FALLEN, gap, HEAPS, POSTS, TREES, WAYS } from '../src/game/drowned-wood.ts';
-import { Groenlandaspis, GROENLANDASPIS_STAGES, IDLE } from '../src/game/groenlandaspis.ts';
+import { bed, between, FALLEN, floor, gap, HEAPS, POSTS, rootAt, ROOTS, TREES, WAYS } from '../src/game/drowned-wood.ts';
+import { CAIRO_ANIMALS } from '../src/data/cairo.ts';
+import { Groenlandaspis, GROENLANDASPIS_STAGES, Hunter, IDLE } from '../src/game/groenlandaspis.ts';
 import { Life } from '../src/game/life.ts';
 import { live } from './cairo-player.ts';
 
@@ -22,3 +23,12 @@ test('a careful life is finished, a clumsy one too, and pressing keys without lo
 test('the shark matters: whoever never looks out for it is caught', () => { let hurt = 0; for (const s of [1, 2, 3, 4]) hurt += live('careless', s, 400).count.hurt ?? 0; assert.ok(hurt >= 4, `${hurt}`); });
 test('nobody swims through a trunk, or through anybody else', () => { const { G } = start(3); let n = 0, bad = 0, met = 0; for (let t = 0; t < 90; t += DT) { const f = G.food()!, a = Math.atan2(f.x - G.me.x, f.z - G.me.z); G.update(DT, { ...IDLE, x: Math.sin(a), z: Math.cos(a) }, true); const s = G.shark; for (const k of [0.35, 0, -0.3]) { n++; const x = s.x + Math.sin(s.yaw) * s.length * k, z = s.z + Math.cos(s.yaw) * s.length * k; if (POSTS.some((p) => gap(p, x, z) < 2)) bad++; } assert.ok(POSTS.every((p) => gap(p, G.me.x, G.me.z) > 1)); if (s.mood !== 'rush' && Math.hypot(s.x - G.me.x, s.z - G.me.z) < 8 && Math.abs(s.y - G.me.y) < 15) met++; } assert.ok(bad / n < 0.01, `${bad} of ${n}`); assert.equal(met, 0); });
 test('the shark turns in a wide curve and the fish on the spot', () => { const { G } = start(), s = G.shark; s.mood = 'hunt'; let most = 0; G.calm = false; for (let t = 0; t < 3; t += DT) { G.life.grace = 0; G.update(DT, IDLE, true); if (s.mood === 'hunt') most = Math.max(most, Math.abs(s.turn)); } assert.ok(most <= 1.31); const y = G.me.yaw; for (let t = 0; t < 1; t += DT) G.update(DT, { ...IDLE, x: -Math.sin(y), z: -Math.cos(y) }, true); assert.ok(Math.cos(G.me.yaw - y) < -0.7, 'right round in a second'); });
+
+test('every entry of the first forest has facts with sources, and owns up to its guesses', () => {
+  for (const a of CAIRO_ANIMALS) { assert.ok(a.known.length >= 2 && a.lived.length >= 2, a.id); assert.ok(a.known.every((n) => n.evidence !== 'guess' && n.source), a.id); assert.ok(a.lived.some((n) => n.evidence === 'guess'), a.id); }
+});
+test('once it is grown, the shark leaves it alone for good', () => { const s = new Hunter(Math.random); s.forget(); assert.equal(s.after, false); assert.ok(s.off > 1e6); });
+test('it swims over the roots, never through them', () => {
+  for (const o of ROOTS) for (const s of [0.3, 0.5, 0.7]) { const p = rootAt(o, s); assert.ok(floor(p.x, p.z) > p.y + p.r - 0.8 || p.y + p.r - bed(p.x, p.z) < 0.5, 'the floor follows the top of the root'); }
+  const { G } = start(), m = G.me, o = ROOTS[4], p = rootAt(o, 0.4), a = o.way + Math.PI / 2; G.calm = true; m.put(p.x - Math.sin(a) * 50, p.z - Math.cos(a) * 50, a, 24); let over = false; for (let t = 0; t < 4; t += DT) { G.update(DT, { ...IDLE, x: Math.sin(a), z: Math.cos(a) }, true); const d = Math.hypot(m.x - p.x, m.z - p.z); if (d < 4) { over = true; assert.ok(m.y > p.y + p.r, `${m.y} over ${p.y + p.r}`); } } assert.ok(over, 'it gets across');
+});

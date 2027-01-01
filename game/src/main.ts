@@ -296,7 +296,7 @@ async function main(): Promise<void> {
     const find = lead ? () => lead : errand ? () => ({ x: errand.x, y: errand.y ?? me.y, z: errand.z }) : eats ? () => play.forage() : null, away = able ? play.haven : null, goal = pointer.update(dt, me, away ? null : find, inView, height, errand ? 6 : 18);
     const old = fresh && lead === fresh && goal ? play.forage() : null, other = !!old && inView(old) && Math.hypot(old.x - me.x, old.z - me.z) < Math.hypot(fresh!.x - me.x, fresh!.z - me.z) * 0.95;
     if (away) hud.scent(bearing(away.way), away.label, true, 0, false, away.plain); else hud.scent(goal && bearing(goal.way), errand?.label ?? (other ? 'New food' : play.goal), false, goal?.lift, goal?.sheer); const to = away ?? play.aim; if (to) hud.river(bearing(to.way), to.label, !!away); else hud.river(play.river === null ? null : bearing(play.river));
-    view.focus.value = Math.max(1.2, camera.position.distanceTo(at.position) - scale);
+    view.focus.value = Math.max(1.2, camera.position.distanceTo(at.position) - scale) + controls.gaze * 600; /* looking up at the trees, they are sharp */ if (period.id === 'cairo') view.keen.value = 11 + 600 * controls.gaze;
     if (at.steps !== steps) { sound.step((input.run ? 0.9 : 0.55) * at.weight); steps = at.steps; }
     sound.update(dt, { digging: at.digging, swimming: at.swimming, threat: hud.danger, size: scale });
   };

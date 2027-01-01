@@ -40,6 +40,14 @@ export function bed(x: number, z: number): number {
 }
 
 /** A heap of leaves and twigs against the foot of a trunk, with clam shrimps in it. */
+/** Where a root lies, from the trunk (0) to its tip (1): the middle of the wood and how thick it is there. */
+export function rootAt(o: Root, s: number): { x: number; y: number; z: number; r: number } { const t = TREES[o.tree], d = t.r * 0.72 + o.long * s, a = o.way + 0.34 * Math.sin(o.seed * 1.7 + s * 3) * s, x = t.x + Math.sin(a) * d, z = t.z + Math.cos(a) * d; return { x, y: bed(x, z) + o.thick * lerp(0.9, -0.62, s ** 0.8), z, r: o.thick * (1.25 - 0.9 * s) }; }
+/** The same for the two forks, left (-1) and right (1), that leave it half way. */
+export function forkAt(o: Root, side: number, s: number): { x: number; y: number; z: number; r: number } { const b = rootAt(o, 0.5), a = o.way + 0.17 * Math.sin(o.seed * 1.7 + 1.5) + side * 0.55, x = b.x + Math.sin(a) * o.long * 0.42 * s, z = b.z + Math.cos(a) * o.long * 0.42 * s; return { x, y: bed(x, z) + o.thick * lerp(-0.05, -0.5, s), z, r: o.thick * 0.52 * (1.1 - 0.85 * s) }; }
+const CELL = 40, lumps = new Map<string, { x: number; z: number; r: number; over: number }[]>(), lump = (p: { x: number; y: number; z: number; r: number }) => { const over = p.y + p.r - bed(p.x, p.z); if (over < 0.3) return; for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) { const key = `${Math.floor(p.x / CELL) + i},${Math.floor(p.z / CELL) + k}`, l = lumps.get(key); if (l) l.push({ x: p.x, z: p.z, r: p.r, over }); else lumps.set(key, [{ x: p.x, z: p.z, r: p.r, over }]); } };
+for (const o of ROOTS) { for (let i = 0; i <= 40; i++) lump(rootAt(o, i / 40)); for (const e of [-1, 1]) for (let i = 0; i <= 16; i++) lump(forkAt(o, e, i / 16)); }
+/** Height of what one swims over: the ground, and the roots on it with a gentle rise on both sides, so that nobody passes through them or bumps into them. */
+export function floor(x: number, z: number): number { let up = 0; for (const l of lumps.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? []) { const d = Math.hypot(x - l.x, z - l.z) - l.r; if (d < 20) up = Math.max(up, l.over * smooth(20, 5, d)); } return bed(x, z) + up; }
 export interface Heap { x: number; z: number; r: number; tree: number }
 export const HEAPS: Heap[] = TREES.flatMap((t, i) => [0, 1, 2].map((n) => { const a = t.seed * 1.9 + n * 2.1, r = 13 + ((t.seed * 7 + n * 5) % 4); return { x: t.x + Math.sin(a) * (t.r + r * 0.95), z: t.z + Math.cos(a) * (t.r + r * 0.95), r, tree: i }; }));
 /** Open places between the trees that the shark goes through on its rounds. */
