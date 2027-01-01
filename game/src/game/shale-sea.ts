@@ -91,17 +91,18 @@ export class Schools {
 
 // ---- Those that swim alone ------------------------------------------------------------------------------------------------------------------------
 /** How one kind lives. `blind`: how many radians either side of its tail it can't see. */
-export interface Habit { id: string; count: number; length: [number, number]; high: [number, number]; pace: number; dart: number; tired: number; wary: number; blind: number; turn: number; armour?: boolean }
+export interface Habit { id: string; count: number; length: [number, number]; high: [number, number]; pace: number; dart: number; tired: number; wary: number; blind: number; turn: number; armour?: boolean; /** Rushes into schools to snatch a fish. */ raids?: boolean }
 export const KINDS: Habit[] = [
   { id: 'cladoselache', count: 6, length: [5.5, 8.5], high: [0, 88], pace: 19, dart: 92, tired: 21, wary: 24, blind: 0.72, turn: 1.9 },
   { id: 'gymnotrachelus', count: 5, length: [6, 7.6], high: [-46, 36], pace: 15, dart: 42, tired: 14, wary: 7, blind: 0.5, turn: 1.3, armour: true },
-  { id: 'stethacanthus', count: 2, length: [13, 15], high: [0, 70], pace: 20, dart: 88, tired: 40, wary: 50, blind: 0.5, turn: 1.3 },
+  { id: 'shalestethacanthus', count: 2, length: [13, 15], high: [0, 70], pace: 20, dart: 88, tired: 40, wary: 50, blind: 0.5, turn: 1.3 },
+  { id: 'tegeolepis', count: 3, length: [6.5, 9.5], high: [0, 80], pace: 18, dart: 94, tired: 24, wary: 17, blind: 0.5, turn: 1.7, raids: true },
 ];
 export type Mood = 'cruise' | 'dart' | 'tired' | 'limp' | 'stunned';
-export interface Loner extends Swim { id: string; how: Habit; slot: number; mood: Mood; left: number; gone: number; held: boolean; goal: P; seed: number; /** Steered by the life being played. */ led: boolean; /** How often it has been bitten. */ hurt: number; way: number }
+export interface Loner extends Swim { id: string; how: Habit; slot: number; mood: Mood; left: number; gone: number; held: boolean; goal: P; seed: number; /** Steered by the life being played. */ led: boolean; /** How often it has been bitten. */ hurt: number; way: number; /** The school it is after, and how long until it goes for the next one. */ raid: School | null; rest: number }
 export class Loners {
   readonly list: Loner[] = []; private rand: () => number; private clock = 0;
-  constructor(kinds: readonly Habit[] = KINDS, share = 1, rand: () => number = Math.random) { this.rand = rand; for (const how of kinds) for (let i = 0; i < Math.max(1, Math.round(how.count * share)); i++) this.list.push({ ...swim(lerp(...how.length, rand())), id: how.id, how, slot: i, mood: 'cruise', left: 0, gone: 0, held: false, goal: { x: 0, y: 0, z: 0 }, seed: rand() * 9, led: false, hurt: 0, way: 0 }); }
+  constructor(kinds: readonly Habit[] = KINDS, share = 1, rand: () => number = Math.random) { this.rand = rand; for (const how of kinds) for (let i = 0; i < Math.max(1, Math.round(how.count * share)); i++) this.list.push({ ...swim(lerp(...how.length, rand())), id: how.id, how, slot: i, mood: 'cruise', left: 0, gone: 0, held: false, goal: { x: 0, y: 0, z: 0 }, seed: rand() * 9, led: false, hurt: 0, way: 0, raid: null, rest: 4 + i * 6 }); }
   private aim(t: Loner, me: P, wide: number): void { const a = this.rand() * 6.283, d = wide * Math.sqrt(this.rand()); let x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d; const k = Math.hypot(x, z) / (SEA * 0.92); if (k > 1) { x /= k; z /= k; } t.goal = { x, y: lerp(...t.how.high, this.rand()), z }; }
   private put(t: Loner, me: P, near: number, far: number): void { const a = this.rand() * 6.283, d = lerp(near, far, this.rand()); Object.assign(t, { x: me.x + Math.cos(a) * d, z: me.z + Math.sin(a) * d, y: lerp(...t.how.high, this.rand()), yaw: this.rand() * 6.283, speed: t.how.pace, turn: 0, vy: 0, pitch: 0, mood: 'cruise', hurt: 0, gone: 0, held: false }); this.aim(t, me, 170); }
   gather(me: P, near: number, far: number): void { this.list.forEach((t) => this.put(t, me, t.slot < 2 ? near * 0.8 : near, t.slot < 2 ? near * 1.5 : far)); }
@@ -110,13 +111,22 @@ export class Loners {
   startle(t: Loner, from: P): void { if (t.mood === 'limp' || t.mood === 'stunned' || t.held) return; t.mood = 'dart'; t.left = 1.5 + this.rand() * 0.5; t.way = Math.atan2(t.x - from.x, t.z - from.z) + (this.rand() - 0.5) * 0.9; }
   /** Bitten in the tail: it can only go round in circles. */
   cripple(t: Loner): void { t.hurt++; t.mood = 'limp'; t.left = 24; }
-  take(t: Loner): void { t.held = false; t.gone = 20 + this.rand() * 14; }
+  take(t: Loner): void { t.held = false; t.raid = null; t.gone = 20 + this.rand() * 14; }
+  /** Those that live on schools: one picks a school, rushes into it, and comes away with a fish. Schools that the player is at are left alone. Returns where a fish was snatched. */
+  raid(dt: number, schools: Schools, me: P, busy = 75): P | null {
+    let at: P | null = null; for (const t of this.list) {
+      if (!t.how.raids || t.gone > 0 || t.held || t.led) continue; if (t.mood !== 'cruise') { t.raid = null; continue; } const ok = (s: School) => !s.held && s.pack < 0.1 && gap(s, me) > busy, S = t.raid;
+      if (!S) { if ((t.rest -= dt) < 0) { t.rest = 3; t.raid = schools.list.filter((s) => ok(s) && s.calm > 5 && gap(s, t) < 220).sort((a, b) => gap(a, t) - gap(b, t))[0] ?? null; } continue; }
+      if (!ok(S) || gap(S, t) > 260) { t.raid = null; t.rest = 5; continue; } t.goal = { x: S.x + Math.sin(S.yaw) * 9, y: S.y, z: S.z + Math.cos(S.yaw) * 9 }; const q = mouthOf(t), f = schools.nearest(q, 3.4); if (f) { schools.take(f); schools.burst(q, 8); schools.scare(S, t); at = { x: q.x, y: q.y, z: q.z }; }
+      if (f || gap(S, t) < 7) { t.raid = null; t.rest = 16 + this.rand() * 12; t.mood = 'tired'; t.left = 4; t.way = t.yaw + 0.4; }
+    } return at;
+  }
   nearest(p: P, reach: number, ok: (t: Loner) => boolean): Loner | null { let best: Loner | null = null, d = reach; for (const t of this.list) { if (t.gone > 0 || t.held || !ok(t)) continue; const k = gap(t, p); if (k < d) { d = k; best = t; } } return best; }
   update(dt: number, me: P, fears: readonly Feared[], far: number, lid = LID): void {
     this.clock += dt; for (const t of this.list) {
       if (t.held || t.led) continue; if (t.gone > 0) { if ((t.gone -= dt) <= 0) this.put(t, me, far * 0.92, far * 1.1); continue; } if (Math.hypot(t.x - me.x, t.z - me.z) > far * 1.2) { this.put(t, me, far * 0.95, far * 1.1); continue; }
       const H = t.how, k = Math.sqrt(t.length / ((H.length[0] + H.length[1]) / 2)); t.left -= dt; if (t.mood === 'cruise' || (t.mood === 'dart' && t.left < 0.5)) for (const w of fears) if (w !== (t as unknown) && w.length > t.length * 1.25 && this.sees(t, w)) { this.startle(t, w); break; }
-      if (t.mood === 'cruise') { if (Math.hypot(t.goal.x - t.x, t.goal.z - t.z) < 16) this.aim(t, me, 190); steer(t, dt, Math.atan2(t.goal.x - t.x, t.goal.z - t.z) + 0.22 * Math.sin(this.clock * 0.5 + t.seed), t.goal.y, H.pace * k, H.turn * 0.45, 3); }
+      if (t.mood === 'cruise') { if (Math.hypot(t.goal.x - t.x, t.goal.z - t.z) < 16) this.aim(t, me, 190); const rush = t.raid && gap(t, t.raid) < 46; steer(t, dt, Math.atan2(t.goal.x - t.x, t.goal.z - t.z) + (rush ? 0 : 0.22 * Math.sin(this.clock * 0.5 + t.seed)), t.goal.y, H.pace * k * (rush ? 4 : t.raid ? 1.4 : 1), H.turn * (rush ? 1.3 : 0.45), rush ? 5 : 3); }
       else if (t.mood === 'dart') { steer(t, dt, t.way + 0.7 * Math.sin(this.clock * 3.4 + t.seed), t.y + 12 * Math.sin(t.seed * 5), H.dart * k, H.turn * 1.7, 7); if (t.left < 0) { t.mood = 'tired'; t.left = 6; } }
       else if (t.mood === 'tired') { steer(t, dt, t.way, t.y, H.tired * k, H.turn * 0.7, 3); if (t.left < 0) { t.mood = 'cruise'; this.aim(t, me, 190); } }
       else if (t.mood === 'limp') { steer(t, dt, t.yaw + 0.9, t.y + (t.hurt > 1 ? -5 : 3), 9, 1.2, 3); if (t.left < 0) { t.mood = 'tired'; t.left = 2; t.hurt = 0; } }
@@ -184,5 +194,19 @@ export class Swarms {
   update(dt: number, me: P, fears: readonly Feared[], far: number, lid = LID): void {
     this.clock += dt; for (const s of this.list) { if (Math.hypot(s.x - me.x, s.z - me.z) > far) this.put(s, me, far * 0.8, far * 0.97); s.way += 0.15 * Math.sin(this.clock * 0.2 + s.seed) * dt; s.x += Math.sin(s.way) * 2.4 * dt; s.z += Math.cos(s.way) * 2.4 * dt; s.y = damp(s.y, lid + 15 + 4 * Math.sin(this.clock * 0.13 + s.seed), 0.5, dt); s.fear = Math.max(0, s.fear - dt); for (const w of fears) if (w.speed > 12 && gap(s, w) < 24 + w.length * 0.5) s.fear = Math.max(s.fear, 1.4);
       for (const m of s.list) { if (m.gone > 0) { if ((m.gone -= dt) <= 0) Object.assign(m, { x: s.x + m.off.x * 1.6, y: lid - 4, z: s.z + m.off.z * 1.6 }); else continue; } const a = this.clock * 0.35 + m.seed * 0.3, c = Math.cos(a), n = Math.sin(a), k = s.fear > 0 ? 1.7 : 1, gx = s.x + (m.off.x * c - m.off.z * n) * k, gz = s.z + (m.off.x * n + m.off.z * c) * k, gy = s.y - 27 * Math.min(1, s.fear) + m.off.y * k + 1.5 * Math.sin(this.clock * 1.3 + m.seed * 4), d = Math.hypot(gx - m.x, gz - m.z); steer(m, dt, d > 1 ? Math.atan2(gx - m.x, gz - m.z) : m.yaw, gy, clamp(d * (s.fear > 0 ? 3 : 1.6), 3, s.fear > 0 ? 24 : 12), 5, 7); } }
+  }
+}
+
+// ---- Conodont animals -----------------------------------------------------------------------------------------------------------------------------
+/** Small, eel-like swimmers in loose groups. They wind through the open water, and sink away from anything that comes near. */
+export class Eels {
+  readonly list: Array<Swim & { seed: number; high: number }> = []; private rand: () => number; private clock = 0; private hubs: Array<P & { way: number }> = [];
+  constructor(groups = 3, each = 7, rand: () => number = Math.random) { this.rand = rand; for (let g = 0; g < groups; g++) { this.hubs.push({ x: 1e5, y: 0, z: 0, way: rand() * 6.283 }); for (let i = 0; i < each; i++) this.list.push({ ...swim(lerp(0.4, 0.62, rand())), seed: rand() * 9, high: 0 }); } }
+  private put(g: number, me: P, d: number): void { const h = this.hubs[g], a = this.rand() * 6.283, each = this.list.length / this.hubs.length; h.x = me.x + Math.cos(a) * d; h.z = me.z + Math.sin(a) * d; h.y = clamp(me.y + (this.rand() - 0.5) * 30, LID + 14, SURFACE - 24); for (let i = g * each; i < (g + 1) * each; i++) { const e = this.list[i], b = this.rand() * 6.283, r = 9 * Math.sqrt(this.rand()); Object.assign(e, { x: h.x + Math.cos(b) * r, z: h.z + Math.sin(b) * r, y: h.y + (this.rand() - 0.5) * 7, yaw: this.rand() * 6.283, speed: 3 }); e.high = e.y - h.y; } }
+  gather(me: P): void { this.hubs.forEach((_, g) => this.put(g, me, 18 + g * 16)); }
+  /** `far`: where they are too small to be made out, so that they can be set down there. */
+  update(dt: number, me: P, size: number, speed: number, far = 62): void {
+    this.clock += dt; const each = this.list.length / this.hubs.length; this.hubs.forEach((h, g) => { if (gap(h, me) > far * 1.25) this.put(g, me, far * (0.85 + 0.3 * this.rand())); h.way += 0.3 * Math.sin(this.clock * 0.23 + g * 2) * dt; h.x += Math.sin(h.way) * 1.6 * dt; h.z += Math.cos(h.way) * 1.6 * dt;
+      for (let i = g * each; i < (g + 1) * each; i++) { const e = this.list[i], d = gap(e, me), shy = d < 2.5 + size * 0.6 + speed * 0.12, home = Math.hypot(h.x - e.x, h.z - e.z); steer(e, dt, shy ? Math.atan2(e.x - me.x, e.z - me.z) : home > 9 ? Math.atan2(h.x - e.x, h.z - e.z) : e.yaw + 0.8 * Math.sin(this.clock * 0.6 + e.seed * 3), h.y + e.high - (shy ? 5 : 0), shy ? 17 : 3.4, shy ? 5 : 1.4, shy ? 7 : 3); } });
   }
 }

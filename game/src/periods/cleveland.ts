@@ -13,7 +13,7 @@ import type { Period } from './period.ts';
  * centimetres, as its animals are measured in metres. Its rules are in game/shale-sea.ts and game/titan.ts, its animals in creature/cleveland.ts.
  */
 export const cleveland: Period = {
-  id: 'cleveland', place: 'cleveland', rough: true, unlit: true, where: 'The open sea south of the equator, over what is now Ohio', sea: 'the open sea', growing: 'Setting the logs adrift',
+  id: 'cleveland', place: 'cleveland', unlit: true, where: 'The open sea south of the equator, over what is now Ohio', sea: 'the open sea', growing: 'Setting the logs adrift',
   floor: SHALE_FLOOR, climate: OPEN_SEA, silt: { count: 200, color: 0x6a675c }, near: { edge: SEA, current: 190 }, far: { edge: SEA, current: 190 }, first: 'dunkleosteus', creatures: SHALE_ANIMALS, calm: true, size: metres,
   kinds: { dunkleosteus: { make: DunkleosteusLife, stages: DUNK_STAGES, name: 'Dunkleosteus', blurb: 'The armored giant. Strike up out of the dark at schools, creep up behind sharks, break armor at full speed, and bring down an animal larger than yourself.', verb: 'swim' },
     cladoselache: { make: CladoselacheLife, stages: CLADO_STAGES, name: 'Cladoselache', blurb: 'A swift early relative of sharks. Dive into poison water on one breath, run fish down, drive whole schools together, and feed while giants burst up from below.', verb: 'swim' } },

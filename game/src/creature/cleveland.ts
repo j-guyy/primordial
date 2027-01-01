@@ -3,6 +3,7 @@ import { coat, crescent, GULCH, slits, twoTone } from './bear-gulch.ts';
 import { arthrodire, fins, fork, slicer, two, type Hunter } from './gogo-armoured.ts';
 import { add, bump, eye, flow, leaf, many, matt, mix3, put, sail, taper, TAU, teeth, times, trunk, zAt, type Fish } from './gogo-fish.ts';
 import type { Make } from './gogo.ts';
+import { iowagnathus } from './iowa.ts';
 import { both, Flock, Kit, type P3 } from './kit.ts';
 
 /**
@@ -32,7 +33,7 @@ const GORGON: Hunter = { ...DUNK, neck: 0.18, deep: 0.128, wide: 0.124, back: [0
   tail: (k, f) => crescent(k, f, 0.92, 0.2, 0.165, 0.045, 42, two([0.34, 0.19, 0.14], [0.17, 0.09, 0.075], [0.55, 0.38, 0.28])), fin: two([0.34, 0.19, 0.14], [0.17, 0.09, 0.075], [0.56, 0.4, 0.3]),
   pattern: (t, x) => [[0.075, 0.045, 0.045], 0.7 * smooth(0.4, 0.75, Math.sin(t * 27 + 4 * x) * 0.5 + 0.5) * smooth(0.72, 0.45, x) * smooth(0.28, 0.4, t)] };
 /** Gymnotrachelus hydei: about 70 cm by a skull roof of 12.5 cm in doi.org/10.1002/ar.70075, which is our sum. Large eyes, light armour and a slimmer body, as suspected for its family; fins and tail are borrowed. */
-const GYMNO: Hunter = { neck: 0.17, shield: 0.275, jaw: 0.128, deep: 0.082, wide: 0.066, slim: 1.12, eye: 0.0275, eyeAt: [0.066, 0.15], open: 0.72, lift: 0.3, back: [0.075, 0.14, 0.2], flank: [0.5, 0.6, 0.62], belly: [0.92, 0.92, 0.88], bone: [0.4, 0.46, 0.46], iris: [0.86, 0.8, 0.5], knobs: 0.15, upper: slicer(0.011, 0.0085), lower: slicer(0.008, 0.0078, 0.2), blade: 0.0045, fork: 0.15, dorsal: 0.095, back1: [0.38, 0.13], arm: [0.15, 0.055], sway: 0.095, rise: 0.3,
+const GYMNO: Hunter = { neck: 0.17, shield: 0.275, jaw: 0.128, deep: 0.082, wide: 0.066, slim: 1.12, eye: 0.0275, eyeAt: [0.066, 0.15], open: 0.72, lift: 0.3, back: [0.075, 0.14, 0.2], flank: [0.5, 0.6, 0.62], belly: [0.92, 0.92, 0.88], bone: [0.4, 0.46, 0.46], iris: [0.86, 0.8, 0.5], knobs: 0.15, /* no fangs, but rows of small knobs along both edges */ upper: (u) => 0.0035 + 0.0035 * Math.sin(u * 44) ** 2 * smooth(1, 0.85, u), lower: (u) => 0.0035 + 0.0032 * Math.sin(u * 44 + 0.8) ** 2 * smooth(1, 0.85, u), blade: 0.0045, fork: 0.15, dorsal: 0.095, back1: [0.38, 0.13], arm: [0.15, 0.055], sway: 0.095, rise: 0.3,
   tail: (k, f) => crescent(k, f, 0.92, 0.17, 0.145, 0.035, 32, twoTone([0.26, 0.34, 0.38], [0.6, 0.66, 0.64])), fin: twoTone([0.3, 0.38, 0.42], [0.66, 0.7, 0.68]),
   pattern: (t, x) => [[0.09, 0.2, 0.3], 0.75 * bump(x - 0.36, 0.05) * smooth(0.2, 0.32, t)] };
 
@@ -45,7 +46,7 @@ function titanichthys(k: Kit): Kit {
     top: flow([0, 0.022], [0.03, 0.045], [0.09, 0.075], [N, 0.1], [0.26, 0.116], [0.4, 0.108], [0.6, 0.066], [0.8, 0.032], [1, 0.006]), bot: flow([0, 0.022], [0.03, 0.042], [0.09, 0.068], [N, 0.094], [0.28, 0.112], [0.42, 0.098], [0.62, 0.055], [0.8, 0.027], [1, 0.006]),
     wide: flow([0, 0.07], [0.03, 0.105], [0.09, 0.132], [N, 0.142], [0.28, 0.135], [0.42, 0.102], [0.62, 0.05], [0.82, 0.02], [1, 0.004]), mid: flow([0, -0.012], [0.12, -0.02], [0.3, 0], [0.8, 0.004], [1, 0.03]),
     long: 0.95, blunt: 0.05, jaw: 0.15, gill: N + 0.01, open: 0.62, raise: 0.2, roof: 0.72, rows: 56, round: 28, edge: 0, bare: true, sway: (t) => 0.003 + 0.07 * smooth(0.25, 1.08, t) ** 1.45,
-    skin: (t, a) => { const x = Math.abs(a) * 2, b = a * taper(t), n = fbm(t * 11, b * 9, 3, 12), fine = fbm(t * 64, b * 40, 2, 14), spot = smooth(0.5, 0.72, fbm(t * 17 + 5, b * 12, 2, 15)) * smooth(0.62, 0.42, x); let c = mix3(mix3(back, side, smooth(0.1, 0.5, x + 0.35 * (n - 0.5))), pale, smooth(0.52, 0.74, x + 0.12 * (n - 0.5))); c = mix3(c, [0.68, 0.74, 0.72], 0.34 * spot); return times(c, 0.84 + 0.3 * fine); },
+    skin: (t, a) => { const x = Math.abs(a) * 2, b = a * taper(t), n = fbm(t * 11, b * 9, 3, 12), fine = fbm(t * 64, b * 40, 2, 14), spot = smooth(0.5, 0.72, fbm(t * 17 + 5, b * 12, 2, 15)) * smooth(0.62, 0.42, x); const low = 0.2 * smooth(N + 0.08, N - 0.06, t); let c = mix3(mix3(back, side, smooth(0.1, 0.5 + low, x + (0.35 - low) * (n - 0.5))), pale, smooth(0.52 + low, 0.74 + low, x + (0.12 - low * 0.4) * (n - 0.5))); c = mix3(c, [0.68, 0.74, 0.72], 0.34 * spot); return times(c, 0.84 + 0.3 * fine); },
     skull: (t, a, c) => { const x = Math.abs(a) * 2, on = smooth(0.006, -0.004, t - S - 0.03 * bump(x, 0.2) + 0.04 * bump(x - 0.5, 0.2)), seam = Math.max(bump(t - N, 0.0035), bump(x - 0.2 - 0.1 * Math.sin(t * 22), 0.011) * smooth(0.05, 0.08, t), bump(x - 0.45, 0.011) * smooth(0.07, 0.1, t), bump(t - 0.1 - 0.05 * x, 0.003) * smooth(0.5, 0.4, x), bump(t - 0.25 + 0.03 * Math.sin(x * 9), 0.003)); return mix3(c, times(mix3(c, [0.4, 0.42, 0.38], 0.3), (0.78 + 0.45 * fbm(t * 60, a * 44, 2, 16)) * (1 - 0.5 * seam)), on); },
     carve: (t, a) => { const x = Math.abs(a) * 2, on = smooth(0.005, -0.003, t - S - 0.03 * bump(x, 0.2) + 0.04 * bump(x - 0.5, 0.2)); return on * (0.03 * smooth(0, 0.05, t) - 0.022 * Math.max(bump(x - 0.2 - 0.1 * Math.sin(t * 22), 0.012), bump(t - 0.25 + 0.03 * Math.sin(x * 9), 0.004)) + 0.01 * (fbm(t * 60, a * 44, 2, 16) - 0.5)) - 0.05 * bump(t - N - 0.005, 0.006); },
   };
@@ -109,6 +110,21 @@ function kentuckia(k: Kit): Kit {
   fins(k, f, 0.24, 0.38, { long: 0.09, wide: 0.03, rays: 12, tint: fin, droop: 0.5, rear: 0.4, swing: 0.3 }); fins(k, f, 0.46, 0.44, { long: 0.05, wide: 0.026, rays: 8, tint: fin, droop: 0.8, rear: 0.5, swing: 0.15, lag: 1.6 }); fork(k, f, 0.83, 0.12, 24, fin, 0.025); return k;
 }
 /**
+ * Tegeolepis clarki, a ray-finned fish of 60 cm to 1 m, unusually large for its time. Known: a swollen bone at the tip of the snout, two rows of teeth with long, curved fangs among them, strong front fins with
+ * branching rays, and a body shaped like that of a pike, built to swim fast in open water (par.nsf.gov/servlets/purl/10183356, which cites Dunkle and Schaeffer 1973). Where the back fin stood and every colour are our guess.
+ */
+function tegeolepis(k: Kit): Kit {
+  const f: Fish = {
+    top: flow([0, 0.016], [0.022, 0.026], [0.06, 0.026], [0.13, 0.039], [0.24, 0.052], [0.45, 0.055], [0.68, 0.043], [0.84, 0.021], [1, 0.004]), bot: flow([0, 0.009], [0.03, 0.017], [0.1, 0.029], [0.22, 0.046], [0.45, 0.052], [0.68, 0.039], [0.84, 0.019], [1, 0.004]), wide: flow([0, 0.017], [0.022, 0.0235], [0.06, 0.025], [0.14, 0.036], [0.28, 0.043], [0.5, 0.041], [0.72, 0.026], [0.87, 0.011], [1, 0.003]), mid: flow([0, 0], [0.14, -0.008], [0.4, 0], [0.82, 0.005], [1, 0.07]),
+    long: 0.965, blunt: 0.03, jaw: 0.155, gill: 0.225, open: 0.68, raise: 0.1, roof: 0.45, rows: 44, round: 16, slant: 0.5, diamond: true, edge: 0.0013, sway: (t) => 0.005 + 0.085 * smooth(0.35, 1.1, t) ** 1.6,
+    skin: (t, a) => { const x = Math.abs(a) * 2, n = fbm(t * 15, a * 9, 2, 61), bar = smooth(0.35, 0.8, Math.sin(t * 52 + 2.2 * fbm(t * 7, a * 5, 2, 62))) * smooth(0.62, 0.3, x) * smooth(0.2, 0.3, t); return matt(times(mix3(mix3(mix3([0.13, 0.2, 0.15], [0.56, 0.62, 0.44], smooth(0.16, 0.44, x + 0.2 * (n - 0.5))), [0.93, 0.93, 0.82], smooth(0.48, 0.74, x)), [0.08, 0.13, 0.1], 0.5 * bar), 0.86 + 0.28 * n)); },
+    skull: (t, a, c) => { const x = Math.abs(a) * 2; return times(mix3(c, [0.44, 0.47, 0.34], 0.35 * smooth(0.6, 0.2, x)), 1 - 0.35 * Math.max(bump(t - 0.032, 0.0035) * smooth(0.5, 0.4, x), bump(x - 0.27, 0.013) * smooth(0.06, 0.08, t), bump(t - 0.15 + 0.05 * x, 0.0035))); },
+  };
+  trunk(k, f, 30); eye(k, f, 0.072, 0.17, 0.0125, [0.86, 0.72, 0.3], 0.1, 0.5); teeth(k, f, 13, 0.0135, 0.012); const fin = twoTone([0.42, 0.45, 0.3], [0.2, 0.25, 0.18]);
+  sail(k, f, 0.63, 0.77, 1, leaf(0.085, 0.3, 0.3), [0.6, 1.12], 20, fin); sail(k, f, 0.68, 0.81, -1, leaf(0.08, 0.3, 0.3), [0.6, 1.12], 20, fin);
+  fins(k, f, 0.24, 0.39, { long: 0.13, wide: 0.05, rays: 20, tint: fin, droop: 0.42, rear: 0.42, swing: 0.2 }); fins(k, f, 0.5, 0.44, { long: 0.065, wide: 0.05, rays: 12, tint: fin, droop: 0.75, rear: 0.5, swing: 0.14, lag: 1.6 }); fork(k, f, 0.84, 0.13, 32, fin, 0.03); return k;
+}
+/**
  * Concavicaris: a swimmer in a folded shield, kin of crabs and shrimps or close to them. Known: the shield with its point in front, compound eyes that fill its front, three pairs of grasping limbs, and a row of short
  * paddles behind (doi.org/10.1038/s41598-020-61770-0, on a species from Morocco). Most here are about 6 cm, and giants of over 23 cm of a related kind are reported from this shale. Its clear red skin is our guess.
  */
@@ -126,7 +142,8 @@ const hide = { roughness: 0.4, coat: 0.55, grain: 0.4 }, sleek = { roughness: 0.
 export const SHALE: Record<string, Make> = {
   dunkleosteus: { build: armour(DUNK), habit: { wave: 4, ...hide, roughness: 0.42 }, beat: 2.4 }, dunkyoung: { build: armour(YOUNG), habit: { wave: 4.3, ...hide, roughness: 0.36 }, beat: 3.6 }, gorgonichthys: { build: armour(GORGON), habit: { wave: 4, ...hide, roughness: 0.44 }, beat: 2.4 },
   gymnotrachelus: { build: armour(GYMNO), habit: { wave: 4.6, ...sleek }, beat: 4 }, titanichthys: { build: titanichthys, habit: { wave: 4, ...hide, roughness: 0.42 }, beat: 1.8 },
-  cladoselache: { build: cladoselache, habit: { wave: 4.6, ...sleek }, beat: 3.6 }, ctenacanthus: { build: ctenacanthus, habit: { wave: 4.8, ...hide, roughness: 0.44 }, beat: 2.8 }, stethacanthus: { ...GULCH.stethacanthus },
+  cladoselache: { build: cladoselache, habit: { wave: 4.6, ...sleek }, beat: 3.6 }, ctenacanthus: { build: ctenacanthus, habit: { wave: 4.8, ...hide, roughness: 0.44 }, beat: 2.8 }, shalestethacanthus: { ...GULCH.stethacanthus },
+  tegeolepis: { build: tegeolepis, habit: { wave: 5, roughness: 0.26, coat: 0.85, grain: 0.3 }, beat: 4 }, shaleconodont: { build: (k) => iowagnathus(k, 1), habit: { wave: 9.5, roughness: 0.24, coat: 0.95, grain: 0.12 }, beat: 5 },
   kentuckia: { build: kentuckia, habit: { wave: 5, roughness: 0.22, coat: 0.9, grain: 0.3 }, beat: 6 }, concavicaris: { build: concavicaris, habit: { wave: 3, roughness: 0.28, coat: 0.75, grain: 0.2 }, beat: 8, effort: 0.8, act: 'still' }, conodont: { ...GULCH.conodont },
 };
 export function shaleFlock(id: string, count: number, detail = 1): Flock { const m = SHALE[id]; return new Flock(count, m.build(new Kit(detail)), m.habit); }

@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360, 325, 320, 280 and 255 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360 (twice), 325, 320, 280 and 255 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -27,6 +27,8 @@
  *
  * East Greenland: the map for 360 million years ago puts it at 1.5 S. A study of these rocks puts it at 15 S (Marshall and others, 2020, doi.org/10.1007/s12549-020-00448-x, after Torsvik and Cocks), about 1000 km from the sea, so the words say that it is not settled. The coarse map has high
  * mountains there, the remains of the Caledonian range; the river plain lay in a basin among them, so its depth is set by hand and only colours the water.
+ *
+ * Cleveland: the map for 360 million years ago, the nearest to its 361. It has a sea about 140 m deep there. Estimates for the real one differ widely, so the depth only colours the water.
  *
  * Gogo: the map for 380 million years ago. Australia is moved with its old western block; its east was still being added to then.
  *
@@ -176,6 +178,16 @@ export const PLACES: Record<string, Place> = {
       [4.2, 'The glowing line is the coast of today’s Australia. It was the edge of a giant land, Gondwana, and shallow sea covered parts of it.'],
       [9.2, 'We are going to its warm northern side. A reef grows there, built by sponges and microbes more than by corals.'],
       [12.8, 'Its front drops into a basin where the deep water holds no oxygen. Fish that sank there kept their shape in balls of lime.'],
+    ],
+  },
+  cleveland: {
+    map: 'cleveland.png', age: 'About 361 million years ago', name: 'The Cleveland sea', today: 'Today: under the city of Cleveland in Ohio, USA', level: 'cleveland', million: 361, scene: 'Bright open water above a black, poisoned deep, where armored giants and early relatives of sharks hunt, over what is now Ohio.', lat: -28.18, lon: -30.06, depth: 140, side: 1.15, water: ['#3f93a0', '#06161c'],
+    lands: [{ name: 'Euramerica', lat: -8, lon: -28 }, { name: 'Gondwana', lat: -58, lon: 20 }, { name: 'Siberia', lat: 38, lon: 20 }],
+    words: [
+      [0.5, 'This is the Earth just before the end of the Devonian. Forests stand on land, and fish of every kind fill the seas.'],
+      [4.2, 'The glowing line is the coast of today’s North America. A warm sea lay over much of its east.'],
+      [9.2, 'We are going to open water over what is now Ohio. The top is full of light and life. The deep has no oxygen, and it is black.'],
+      [12.8, 'Whatever sank there was not eaten. So its mud kept the armor of giants, and sharklike fish with their skin and their last meals.'],
     ],
   },
   greenland: {
