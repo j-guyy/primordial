@@ -1,4 +1,5 @@
 import { clamp, lerp, noise2, rng, smooth } from '../core/noise.ts';
+import { gully, outskirts } from './cairo-map.ts';
 
 /**
  * A flooded corner of the wood at Cairo, New York: what stands where, and how deep the water is. Lengths are cm, and the water stands at 0. Where each tree stands is ours.
@@ -33,10 +34,13 @@ export interface Root { tree: number; way: number; long: number; thick: number; 
 export const ROOTS: Root[] = TREES.flatMap((t, i) => { const r = rng(t.seed * 71 + 3); return t.kind !== 'archaeopteris' ? [] : Array.from({ length: 9 }, (_, n) => ({ tree: i, way: (n / 9) * Math.PI * 2 + (r() - 0.5) * 0.5, long: 130 + r() * 190, thick: 3.6 + r() * 3.4, seed: n + i * 9 })); });
 /** Height of the ground. */
 export function bed(x: number, z: number): number {
+  if (x < -1180 || Math.hypot(x - 1950, z + 1300) < 1150) return outskirts(x, z, wood(x, z)); return wood(x, z);
+}
+function wood(x: number, z: number): number {
   const d = Math.hypot(x, z), broad = noise2(x / 210 + 40, z / 210 + 40, 5), fine = noise2(x / 46 + 9, z / 46 + 9, 7); let y = -62 + 17 * broad + 3.2 * fine; for (const t of TREES) { const g = Math.hypot(x - t.x, z - t.z) - t.r; if (g < 130) y += (t.kind === 'archaeopteris' ? 9 : 15) * Math.exp(-((Math.max(0, g) / 42) ** 1.5)); }
   for (const l of FALLEN) { const g = gap(l, x, z); if (g < 120) y = lerp(y, -l.r * 1.25, smooth(70, 0, g)); }
   // The old channel, deeper than the rest, runs past on the east side; the ground rises out of the water in the west.
-  y -= 24 * Math.exp(-(((x - 395 - 90 * Math.sin(z / 300)) / 95) ** 2)); y += 78 * smooth(-640, -1150, x - 110 * Math.sin(z / 380)); return d > WOOD ? y + 4 * smooth(WOOD, WOOD + 500, d) : y;
+  y -= 24 * Math.exp(-(((x - 395 - 90 * Math.sin(z / 300)) / 95) ** 2)); y += 78 * smooth(-640, -1150, x - 110 * Math.sin(z / 380)); if (d < 900) y = gully(x, z, y); return d > WOOD ? y + 4 * smooth(WOOD, WOOD + 500, d) : y;
 }
 
 /** A heap of leaves and twigs against the foot of a trunk, with clam shrimps in it. */

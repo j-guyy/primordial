@@ -4,10 +4,12 @@ import { bed, between, FALLEN, floor, gap, HEAPS, POSTS, rootAt, ROOTS, TREES, W
 import { CAIRO_ANIMALS } from '../src/data/cairo.ts';
 import { Groenlandaspis, GROENLANDASPIS_STAGES, Hunter, IDLE } from '../src/game/groenlandaspis.ts';
 import { Life } from '../src/game/life.ts';
+import { BURIALS, dateText, epoch } from '../src/data/cairo-burial.ts';
 import { live } from './cairo-player.ts';
+import { stretch, type Part } from './cairo-young.ts';
 
 const DT = 1 / 30;
-const start = (seed = 1) => { const life = new Life(null, GROENLANDASPIS_STAGES), G = new Groenlandaspis(life, seed); G.begin(); life.grace = 0; G.news.length = 0; return { life, G }; };
+const start = (seed = 1) => { const life = new Life({ stage: 2 }, GROENLANDASPIS_STAGES), G = new Groenlandaspis(life, seed); G.begin(); life.grace = 0; G.news.length = 0; return { life, G }; };
 
 test('every heap and every open place lies under water, clear of the trunks', () => {
   for (const h of HEAPS) { assert.ok(bed(h.x, h.z) < -25, `${h.x | 0} ${h.z | 0}: ${bed(h.x, h.z)}`); for (const p of POSTS) assert.ok(gap(p, h.x, h.z) > 5); } for (const w of WAYS) { assert.ok(bed(w.x, w.z) < -35); for (const p of POSTS) assert.ok(gap(p, w.x, w.z) > 45, `${w.x} ${w.z}`); }
@@ -31,4 +33,17 @@ test('once it is grown, the shark leaves it alone for good', () => { const s = n
 test('it swims over the roots, never through them', () => {
   for (const o of ROOTS) for (const s of [0.3, 0.5, 0.7]) { const p = rootAt(o, s); assert.ok(floor(p.x, p.z) > p.y + p.r - 0.8 || p.y + p.r - bed(p.x, p.z) < 0.5, 'the floor follows the top of the root'); }
   const { G } = start(), m = G.me, o = ROOTS[4], p = rootAt(o, 0.4), a = o.way + Math.PI / 2; G.calm = true; m.put(p.x - Math.sin(a) * 50, p.z - Math.cos(a) * 50, a, 24); let over = false; for (let t = 0; t < 4; t += DT) { G.update(DT, { ...IDLE, x: Math.sin(a), z: Math.cos(a) }, true); const d = Math.hypot(m.x - p.x, m.z - p.z); if (d < 4) { over = true; assert.ok(m.y > p.y + p.r, `${m.y} over ${p.y + p.r}`); } } assert.ok(over, 'it gets across');
+});
+
+test('the pool and the river can be finished by careful, careless and clumsy players, but not by holding or mashing keys', () => {
+  for (const part of ['pool', 'river'] as Part[]) { for (const how of ['careful', 'careless', 'clumsy'] as const) { const q = stretch(part, how, 1); assert.ok(q.done && q.t < 240, `${part} ${how} took ${q.t} s`); } for (const how of ['hold', 'rise', 'mash'] as const) assert.ok(!stretch(part, how, 1, 150).done, `${part} by ${how}`); }
+});
+test('the way out can be found, forgives a wrong turn, and asks for steering', () => {
+  for (const how of ['careful', 'careless', 'clumsy', 'lost'] as const) { const q = stretch('way', how, 1); assert.ok(q.done && q.t < 200, `${how} took ${q.t} s`); } for (const how of ['hold', 'rise', 'mash'] as const) assert.ok(!stretch('way', how, 1, 150).done, how);
+});
+test('a life saved as grown, or young, opens where it belongs', () => {
+  for (const [stage, place] of [[0, 'pool'], [1, 'river'], [2, 'wood'], [3, 'wood']] as const) { const G = new Groenlandaspis(new Life({ stage }, GROENLANDASPIS_STAGES), undefined, 5); G.begin(); assert.equal(G.place, place); for (let i = 0; i < 90; i++) G.update(1 / 30, IDLE, true); assert.ok(Number.isFinite(G.me.x + G.me.y + G.me.z) && G.life.alive); }
+});
+test('what the ending says is dated and sourced', () => {
+  const B = BURIALS.groenlandaspis; for (const n of [B.remains.note, ...B.notes, ...B.truth]) assert.ok(n.evidence === 'guess' || n.source, n.text); assert.equal(dateText(1), 'Today'); assert.equal(dateText(0), 'The first days'); let was = ''; for (let p = 0; p <= 1; p += 0.01) { const t = epoch('groenlandaspis', p); assert.ok(t); was = t; } assert.ok(was.includes('Strings')); for (const t of B.truth) if (t.about) assert.ok(CAIRO_ANIMALS.some((c) => c.id === t.about), t.about);
 });
