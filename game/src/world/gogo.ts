@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
+import { bed as sparing } from '../core/thrift.ts';
 import { gogoFlock } from '../creature/gogo.ts';
 import { Kit, type Flock, type P3 } from '../creature/kit.ts';
 import { cover, nearest, Prowler, type Bay, type Event, type Target } from '../game/bay.ts';
@@ -183,10 +184,10 @@ interface Batch { near: THREE.InstancedMesh; far: THREE.InstancedMesh; list: (Bu
 class Builders {
   readonly group = new THREE.Group(); private batches: Batch[] = []; private last = new THREE.Vector3(1e9, 0, 0); private low: boolean;
   constructor(colonies: Builder[], size: number, low: boolean) {
-    this.low = low; const skin = reefSkin(size, true), up = new THREE.Vector3(0, 1, 0);
+    this.low = low; const skin = reefSkin(size, true), plainer = low ? reefSkin(size, true, 5, true) : skin, up = new THREE.Vector3(0, 1, 0);
     for (const form of new Set(colonies.map((c) => c.form))) for (const seed of low ? [3] : [3, 8]) {
       const list = colonies.filter((c) => c.form === form).filter((_, n) => low || n % 2 === (seed === 3 ? 0 : 1)).map((c) => { const e = c.r * 0.8, dx = (bed(c.x + e, c.z) - bed(c.x - e, c.z)) / (2 * e), dz = (bed(c.x, c.z + e) - bed(c.x, c.z - e)) / (2 * e), lean = c.thicket >= 0 ? 0.3 : 0.62, n = new THREE.Vector3(-dx * lean, 1, -dz * lean).normalize(); return { ...c, y: bed(c.x, c.z) - Math.hypot(dx, dz) * (1 - lean) * c.r * 0.55 - 0.3, tip: new THREE.Quaternion().setFromUnitVectors(up, n).multiply(new THREE.Quaternion().setFromAxisAngle(up, c.yaw)) }; });
-      const make = (fine: number, most: number) => { const g = REEF[form](seed, fine); g.setAttribute('hue', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); const m = new THREE.InstancedMesh(g, skin, most); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = !!fine || !low; m.count = 0; this.group.add(m); return m; }, many = form === 'thicket';
+      const make = (fine: number, most: number) => { const g = REEF[form](seed, fine); g.setAttribute('hue', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); const m = new THREE.InstancedMesh(g, fine ? skin : plainer, most); m.frustumCulled = false; m.receiveShadow = !!fine || !low; m.castShadow = !!fine || !low; m.count = 0; this.group.add(m); sparing(m, ['hue']); return m; }, many = form === 'thicket';
       this.batches.push({ near: make(1, low ? (many ? 13 : 4) : many ? 22 : 9), far: make(0, low ? (many ? 200 : 110) : many ? 260 : 150), list });
     }
   }
