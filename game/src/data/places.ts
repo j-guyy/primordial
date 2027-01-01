@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360, 325 and 280 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360, 325, 320 and 280 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -37,6 +37,9 @@
  * Bear Gulch: the map for 325 million years ago, the nearest to its 326. The model puts it at 4.4 N; the scientists who describe the site say 10 to 12 N, so the words say that it is not settled. The coarse map has open sea 100 m deep there,
  * where the rocks show a bay at most about 30 m deep, so the depth is set by hand and only colours the water.
  *
+ * Joggins: the map for 320 million years ago, the nearest to its 318. The model puts it at 8.5 S. The coarse map has mountains there, more than 1000 m high, where the rocks show a wet plain with rivers near a coast, so the height is set by
+ * hand, and the last stretch of the way down, over the forest, is drawn in ui/globe.ts.
+ *
  * Shells and soft bodies in the Ordovician: the sources are in tours.ts.
  *
  * Our guesses: the colours of the land, the clouds, the fine shape of every coast, and the time of day.
@@ -52,7 +55,7 @@ export interface Place {
   lat: number; lon: number;
   /** Depth in metres that the water near the spot is coloured by, where the level knows better than the coarse map; 0 to follow the map, and below 0 for land that high. */
   depth: number;
-  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, or over a red plain with a dry river, and through dust. */ ground?: boolean | 'red';
+  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, over a red plain with a dry river, and through dust, or over a swamp forest, and through its mist. */ ground?: boolean | 'red' | 'wood';
   /** Which side the camera swings in from, in radians: 0 is from the south, positive from the east. */
   side: number;
   /** Colours just under the surface, above and below, for the moment of going in. On dry land, those of steam over warm ground. */
@@ -191,6 +194,16 @@ export const PLACES: Record<string, Place> = {
       [4.2, 'The glowing line is the coast of today’s North America. Shallow seas covered much of its west.'],
       [9.2, 'This map puts our spot 4° north of the equator. Those who dig there say 10 to 12°, so that is not settled.'],
       [12.8, 'We are going to a small, warm bay. Its lime mud kept whole sharks and fish, some with their last meal inside.'],
+    ],
+  },
+  joggins: {
+    map: 'joggins.png', age: 'About 318 million years ago', name: 'Joggins', today: 'Today: sea cliffs in Nova Scotia', level: 'joggins', million: 318, scene: 'A wet forest of scale trees with black pools, where small animals sleep in hollow trunks, in what is now Nova Scotia.', lat: -8.53, lon: -7.55, depth: -30, ground: 'wood', side: -1.1, water: ['#aebfa4', '#3c4a34'],
+    lands: [{ name: 'Pangaea, still coming together', lat: -24, lon: 4 }, { name: 'Siberia', lat: 50, lon: 34 }],
+    words: [
+      [0.5, 'This is the Earth of the later Carboniferous. Two great lands have met, and ice covers much of the south.'],
+      [5.2, 'The glowing line is the coast of today’s North America. Our spot lies on its eastern side, close to new mountains.'],
+      [9.2, 'It is about 9° south of the equator here, warm all year. Forests like this one turned into much of the world’s coal.'],
+      [13, 'We are going to a river plain that floods and burns. Its trees were buried standing, some with animals inside.'],
     ],
   },
   texas: {
