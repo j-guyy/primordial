@@ -30,6 +30,7 @@ const load: Record<string, () => Promise<{ models(t: number): Record<string, () 
   joggins: async () => { const m = await import('../src/periods/joggins-models.ts'), n = (k: string) => Number(q.get(k) ?? 0); return { models: (t) => m.jogginsModels(t, q.has('speed') || q.has('jaw') ? { speed: n('speed'), jaw: n('jaw') } : undefined) }; },
   cairo: async () => { const m = await import('../src/periods/cairo-models.ts'); return { models: (t) => m.cairoModels(t, q.has('open') ? Number(q.get('open')) : undefined) }; },
   garnett: async () => { const m = await import('../src/periods/garnett-models.ts'), n = (k: string) => Number(q.get(k) ?? 0); return { models: (t) => m.garnettModels(t, q.has('speed') || q.has('jaw') ? { speed: n('speed'), jaw: n('jaw') } : undefined) }; },
+  nilpena: async () => ({ models: (await import('../src/periods/nilpena-models.ts')).nilpenaModels }),
   dudley: async () => ({ models: (await import('../src/periods/dudley-models.ts')).dudleyModels }),
   herefordshire: async () => ({ models: (await import('../src/periods/herefordshire-models.ts')).herefordshireModels }),
 };
