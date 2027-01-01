@@ -192,6 +192,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Crack the shells that the poison leaves', eat: 'When the poison drains, follow its edge down. Press {act} to take a dazed shell, then {act} again to crack it. Let your jaws close between bites.', again: 'Follow the arrow to a dazed shell; one that is awake holds on too tight. Carry it into a thicket, where small fish cannot steal from you as easily, and bite slowly with {act}.', danger: '<i>Mcnamaraspis</i>, which hears shells crack, and <i>Onychodus</i> in the dark holes.' },
     ],
   },
+  carimersa: {
+    hide: 'Your own strokes make the light that gives you away. Let go of {go} and glide in the dark, or slip into a narrow gap between two corals.', bars: { Shell: 'How much of the shell you hold is still whole. Every press of {act} cracks it more, and when it is empty you eat.' }, grown: LAST,
+    sizes: [
+      { goal: 'Glide in the dark through golden clouds', eat: 'Take one good stroke towards a golden cloud, then let go of {go} and glide through it. Your strokes push the food away.', again: 'Start from further off: stroke once, let go of {go}, and look around to steer while you glide. Use {swim} and {dig} to get level with the cloud.', danger: '<i>Haliestes</i>, a sea spider that comes for the light of your strokes.' },
+      { goal: 'Feel for seed shrimps in the dark', eat: 'Glide up to a seed shrimp without a light. Press {act} to feel ahead, and when something sparks, press {act} again at once to strike.', again: 'They go dark when they see your light. Wait until they have calmed down, stroke from further off, glide in, and press {act} twice.', danger: '<i>Haliestes</i>, a sea spider that comes for the light of your strokes.' },
+      { goal: 'Catch shells and crack them in a gap', eat: 'Feel over the mud with {act} and strike at what sparks. Carry the shell into a gap between two corals, then press {act} until it opens.', again: 'Follow the arrow, glide in dark and low with {dig}, and press {act} twice. Snails take longer to crack, but feed you twice as much.', danger: 'A long, dark shell that hears you crack. It can only shoot straight ahead, so get out of its line.' },
+    ],
+  },
   eurypterus: {
     hide: 'Press {dig} beside a big empty skin, a crack in a mound or a big one of your kind. In the open, step aside when a hunter shoots forward.', bars: { Strength: 'It falls in the salty shallows and comes back in deep water. It is not your food.', Cover: 'How many others are between you and the open water. Push into the middle of the crowd to fill it.' }, grown: LAST,
     sizes: [

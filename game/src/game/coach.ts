@@ -81,7 +81,7 @@ export interface Bars { stage: number; food: number; growth: number; moulting: b
 const FALLS: Record<string, string> = {
   Energy: 'Hunger: it falls all the time. Every catch fills it.', 'Stored food': 'Your body burns this all the time. Clouds fill it.', Noise: 'Your tail is loud. Hold still to be quiet.',
   Moist: 'You are drying out. Get wet again.', Water: 'The sea is running off. Get back to the deep.', 'Calm crowd': 'They feel you row. Glide in.', Cover: 'You are near the rim. Push into the middle.',
-  Flashes: 'Every flash uses one. Every fourth meal gives one back.', Teeth: 'Fangs broken on something hard. They grow back.', Grip: 'Let go while it pulls.', Mouth: 'Swallowing: this becomes food.',
+  Flashes: 'Every flash uses one. Every fourth meal gives one back.', Teeth: 'Fangs broken on something hard. They grow back.', Grip: 'Let go while it pulls.', Mouth: 'Swallowing: this becomes food.', Shell: 'The shell is cracking. Keep biting.',
 };
 /** Where the same bar means different things. */
 const OWN: Record<string, string> = {
@@ -90,7 +90,7 @@ const OWN: Record<string, string> = {
 };
 export const why = (id: string, label: string): string => OWN[`${id} ${label}`] ?? OWN[label] ?? FALLS[label] ?? '';
 /** Those that fall all the time, or many times a minute: explained at first, and then only when they are low. */
-const STEADY = new Set(['Energy', 'Stored food', 'Mouth', 'Moist', 'Noise', 'Grip', 'Water', 'Strength megamastax']);
+const STEADY = new Set(['Energy', 'Shell', 'Stored food', 'Mouth', 'Moist', 'Noise', 'Grip', 'Water', 'Strength megamastax']);
 /** Seconds without a meal before it is said again how to get one, and how long until the next time. */
 export const STUCK = 35, AGAIN = 40;
 
