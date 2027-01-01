@@ -1,4 +1,3 @@
-import * as THREE from 'three/webgpu';
 import { clamp, lerp, smooth } from '../core/noise.ts';
 import { shells, squid } from './gogo-shells.ts';
 import type { Make } from './gogo.ts';
@@ -6,6 +5,7 @@ import { herefordshireHabit } from './herefordshire.ts';
 import { dalmanites, platyceras } from './herefordshire-rare.ts';
 import { both, Flock, Kit, type P3 } from './kit.ts';
 import { flexiFlock } from './residents.ts';
+import { SHELL_LINE, shellWide } from './shell-fossil.ts';
 
 /**
  * The neighbours on the reef at Dudley, England, about 428 million years ago. Each is one unit long with its head towards +z. Colours are ours throughout: one shell from rocks of this age in England keeps slanting bands, but none keeps a hue.
@@ -18,7 +18,7 @@ const TAU = Math.PI * 2, mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0
  */
 export function phragmoceras(k: Kit, grown = true): Kit {
   const bone: P3 = grown ? [0.84, 0.74, 0.56] : [0.9, 0.79, 0.58], rust: P3 = grown ? [0.42, 0.17, 0.08] : [0.6, 0.27, 0.1], dark: P3 = [0.1, 0.05, 0.045], skin: P3 = grown ? [0.66, 0.36, 0.3] : [0.78, 0.46, 0.34], pale: P3 = [0.95, 0.82, 0.66];
-  const line = new THREE.CatmullRomCurve3(([[-0.27, -0.2], [-0.235, -0.3], [-0.13, -0.355], [0.015, -0.3], [0.09, -0.13], [0.095, 0.06], [0.06, 0.22]] as const).map(([y, z]) => new THREE.Vector3(0, y, z))), wide = (t: number) => lerp(0.012, grown ? 0.15 : 0.155, smooth(-0.06, 0.95, t)) * Math.sqrt(clamp(t / 0.045)) * (grown ? 1 - 0.1 * smooth(0.86, 1, t) : 1);
+  const line = SHELL_LINE, wide = (t: number) => shellWide(t, grown);
   /** A place on the shell: `a` runs round it from the outer side, `out` stretches it. */
   const at = (t: number, a: number, out = 1, on = 0): P3 => { const c = line.getPoint(clamp(t)), T = line.getTangent(clamp(t)), w = wide(t) * out, h = w * 1.52, n = Math.cos(a) * h * (Math.cos(a) < 0 ? 0.93 : 1), x = Math.sin(a) * w * (1 - 0.1 * Math.cos(a)); return [x, c.y + T.z * n + T.y * on, c.z - T.y * n + T.z * on]; }, cut = (n: number) => Math.max(6, Math.round(n * k.detail));
   const band = (t: number, a: number) => smooth(0.1, 0.75, Math.sin(t * 44 - 1.9 * Math.cos(a) + 0.5 * Math.sin(a * 2 + t * 9))) * smooth(-0.95, 0.1, Math.cos(a) + 0.15), growth = (t: number, a: number) => 0.5 + 0.5 * Math.sin((t - 0.022 * Math.cos(a)) * 330), fine = clamp((k.detail - 0.5) * 2);

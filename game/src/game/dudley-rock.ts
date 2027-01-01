@@ -3,10 +3,13 @@ import { mix, uniform, vec3, vec4 } from 'three/tsl';
 import { BURIALS, dateText, epoch, PLACE, PLACE_SOURCE, REST, TOLD, YEARS } from '../data/dudley-burial.ts';
 import type { Turning } from '../creature/known-body.ts';
 import { dudleyFlock } from '../creature/dudley.ts';
+import { Known } from '../creature/known.ts';
+import { shellFossil } from '../creature/shell-fossil.ts';
 import { Star } from '../creature/star.ts';
 import { starFossil } from '../creature/star-fossil.ts';
 import type { Rock } from '../ui/fossil.ts';
 import { HillYears } from '../ui/hill-years.ts';
+import { ShellYears } from '../ui/shell-years.ts';
 import type { Story } from './stump-ending.ts';
 
 /** The starfish on the last screen. Its colours drain away, and so do its feet. */
@@ -20,11 +23,12 @@ class KnownStar implements Turning {
 }
 /** Pale limestone that set from limy mud, with the fossil in the colour of old bone. */
 export const LIMESTONE: Rock = {
-  drawn: { lepidaster: 9.4 }, sideways: new Set(), soft: new Set(), relief: { lepidaster: 1.05 }, face: [[0.17, 0.165, 0.15], [0.36, 0.345, 0.3]], edge: [[0.12, 0.115, 0.1], [0.4, 0.375, 0.315]], stain: [0.36, 0.25, 0.13], film: [[0.035, 0.026, 0.018], [0.66, 0.52, 0.33]], shine: 0.02, floor: [[0.13, 0.125, 0.105], [0.37, 0.345, 0.29]], hills: true, rise: 0.3, turns: true, lean: { lepidaster: 0.75 }, halo: 0.16, span: { lepidaster: 7.6 },
-  press(scene, _remains, size) {
+  drawn: { lepidaster: 9.4, phragmoceras: 9 }, sideways: new Set(), soft: new Set(), relief: { lepidaster: 1.05, phragmoceras: 0.75 }, face: [[0.17, 0.165, 0.15], [0.36, 0.345, 0.3]], edge: [[0.12, 0.115, 0.1], [0.4, 0.375, 0.315]], stain: [0.36, 0.25, 0.13], film: [[0.035, 0.026, 0.018], [0.66, 0.52, 0.33]], shine: 0.02, floor: [[0.13, 0.125, 0.105], [0.37, 0.345, 0.29]], hills: true, rise: 0.3, turns: true, lean: { lepidaster: 0.75, phragmoceras: 0 }, halo: 0.16, span: { lepidaster: 7.6, phragmoceras: 7 },
+  press(scene, remains, size) {
+    if (remains.id === 'phragmoceras') { const o = shellFossil(size); o.rotation.y = 0.5; o.position.set(-0.4, 0, 0.5); scene.add(o); } else
     scene.add(starFossil(size)); // Small neighbours that the same mud took.
     for (const [id, x, z, l, yaw] of [['lampshell', -5.2, 3.2, 1.5, 0.6], ['lampshell', 4.9, -4.3, 1.2, 2.4], ['snail', 5.3, 2.9, 0.9, 1.2]] as [string, number, number, number, number][]) { const f = dudleyFlock(id, 1, 1.4); f.exact.add(0); f.set(0, { x, y: 0.1, z }, l, yaw, 0, 0, 0, 0, 0, 0); scene.add(f.mesh); }
   },
-  known: (_id, high) => new KnownStar(high),
+  known: (id, high) => id === 'phragmoceras' ? new Known(dudleyFlock('phragmoceras', 1, high ? 2.4 : 1.6), {}) : new KnownStar(high),
 };
-export const DUDLEY_STORY: Story = { burials: BURIALS, dateText, epoch, place: PLACE, source: PLACE_SOURCE, rest: REST, years: YEARS, told: TOLD, rock: LIMESTONE, back: 'Back to the reef', mud: 0.7, film: (renderer, quality, environment) => new HillYears(renderer, quality, environment) };
+export const DUDLEY_STORY: Story = { burials: BURIALS, dateText, epoch, place: PLACE, source: PLACE_SOURCE, rest: REST, years: YEARS, told: TOLD, rock: LIMESTONE, back: 'Back to the reef', mud: 0.7, film: (renderer, quality, environment, id) => id === 'phragmoceras' ? new ShellYears(renderer, quality, environment) : new HillYears(renderer, quality, environment) };
