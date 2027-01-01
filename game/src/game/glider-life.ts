@@ -31,8 +31,8 @@ export class GliderLife extends Chapter<RiftCompany> {
     // It starts with its food, or the next stem, ahead of it.
     const t = G.target(), to = life.adult ? (G.storm ? Math.atan2(G.far!.x - m.x, G.far!.z - m.z) : Math.atan2(COVE.x - m.x, 100)) : t && life.stage === 1 ? Math.atan2(t.x - m.x, t.z - m.z) : this.open(); c.reset(to + 0.5); c.pitch = 0.12; p.yaw = to; this.closeCard(); this.after(() => this.brief(), 0.8);
   }
-  /** The way in which another stem can best be reached from here. */
-  private open(): number { const G = this.game, m = G.me; let best = 0, d = Infinity; for (let i = 0; i < 24; i++) { const w = (i / 24) * Math.PI * 2, a = G.ahead(w, m, 0.13); if (a && a.far < d && a.h > a.tree.tall * 0.2) { d = a.far; best = w; } } return best; }
+  /** The way in which another stem can best be reached from here, rather towards the nearest food than away from it. */
+  private open(): number { const G = this.game, m = G.me, t = G.target(), to = t && Math.hypot(t.x - m.x, t.z - m.z) > m.L ? Math.atan2(t.x - m.x, t.z - m.z) : NaN; let best = 0, d = Infinity; for (let i = 0; i < 24; i++) { const w = (i / 24) * Math.PI * 2, a = G.ahead(w, m, 0.13); const far = a ? a.far * (Number.isNaN(to) ? 1 : 1 + 2.5 * (1 - Math.cos(w - to))) : 0; if (a && far < d && a.h > a.tree.tall * 0.2) { d = far; best = w; } } return best; }
   private brief(): void {
     const { life, sea: { hud } } = this; if (!life.alive || this.game.storm) return; const W = touch ? 'Push the stick up' : 'Hold <b>W</b>';
     hud.tip([`You have just hatched, in a thicket of young trees. Insects sit on the stems. ${W} to climb.`, 'These stems stand too far apart for a hop. Insects fly in the clearings: glide through them and take them in the air.', this.game.storm ? '' : 'Every good tree on this side has an owner. Across the cove there is more room. It is wide, so start from high up.'][life.stage], 8);

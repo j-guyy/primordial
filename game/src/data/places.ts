@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360, 325, 320 and 280 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360, 325, 320, 280 and 255 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -19,6 +19,8 @@
  *
  * Texas: the map for 280 million years ago. The bones at Craddock are some 283 to 274 million years old; 280 lies within that and has a map of its own. The coarse map has shallow sea there, where the rocks show a
  * river plain near a coast, so the height is set by hand, and the last stretch of the way down, over the plain, is drawn in ui/globe.ts.
+ *
+ * Madagascar: the map nearest to 256 million years ago. The age of the rocks is not measured directly, and the lake is too small for the map, so its shores, its depth and the walls of the valley are made up.
  *
  * Herefordshire: the map for 430 million years ago, with England and Wales moved as one block. It has an island there, where the rocks show a sea floor below the light, 100 to 200 m deep, so the depth is set by hand
  * (the finders, in American Scientist; the address is with the ending, in herefordshire-burial.ts).
@@ -55,7 +57,7 @@ export interface Place {
   lat: number; lon: number;
   /** Depth in metres that the water near the spot is coloured by, where the level knows better than the coarse map; 0 to follow the map, and below 0 for land that high. */
   depth: number;
-  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, over a red plain with a dry river, and through dust, or over a swamp forest, and through its mist. */ ground?: boolean | 'red' | 'wood';
+  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, over a red plain with a dry river, and through dust, over a swamp forest, and through its mist, or over a lake between steep walls. */ ground?: boolean | 'red' | 'wood' | 'lake';
   /** Which side the camera swings in from, in radians: 0 is from the south, positive from the east. */
   side: number;
   /** Colours just under the surface, above and below, for the moment of going in. On dry land, those of steam over warm ground. */
@@ -214,6 +216,16 @@ export const PLACES: Record<string, Place> = {
       [5.6, 'The glowing line is the coast of today’s North America, deep inside the joined lands.'],
       [9.2, 'Our spot lies close to the equator. The rocks are not dated exactly: 283 to 274 million years old.'],
       [13.2, 'We are going to a river that is running dry. Around its last pool, everybody hunts everybody.'],
+    ],
+  },
+  madagascar: {
+    map: 'madagascar.png', age: 'About 256 million years ago', name: 'The deep lake', today: 'Today: dry hills in the south-west of Madagascar', level: 'madagascar', million: 256, scene: 'A deep lake in a valley that is being pulled apart, with reptiles that glide, dive and run along its shore, in what is now Madagascar.', lat: -52.38, lon: 26.42, depth: -30, ground: 'lake', side: -1.1, water: ['#b9cdd0', '#3d5c5e'],
+    lands: [{ name: 'Pangaea', lat: -14, lon: 4 }, { name: 'South Pole', lat: -88, lon: 20 }],
+    words: [
+      [0.5, 'This is the Earth of the late Permian. The great ice of the south has melted, and woods grow close to the pole.'],
+      [5.4, 'The glowing line is the coast of today’s Madagascar. It is no island yet, but lies deep inside the joined lands.'],
+      [9.4, 'Our spot is about as far from the equator as London is today. It was warm here, with strong seasons.'],
+      [13.2, 'We are going to a deep lake. The land is pulling apart here, and the valley has filled with water.'],
     ],
   },
 };
