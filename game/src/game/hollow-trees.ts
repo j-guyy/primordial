@@ -143,7 +143,7 @@ export class HollowTrees {
     for (const k of this.kin) {
       const foe = this.hunters.find((h) => h.kind === 'dendrerpeton' && !h.home && seg(h.x, h.z, k.x, k.z) < (h.prey === 'kin' ? 170 : 95)); if (foe && k.fear <= 0) { k.den = DENS.filter((d) => !d.taken).reduce((a, b) => (seg(a.x, a.z, k.x, k.z) + 0.6 * -seg(a.x, a.z, foe.x, foe.z) < seg(b.x, b.z, k.x, k.z) + 0.6 * -seg(b.x, b.z, foe.x, foe.z) ? a : b)); k.fear = 9; } k.fear = Math.max(0, k.fear - dt); k.rest = Math.max(0, k.rest - dt); if (k.fear <= 0) k.den = null;
       const inDen = k.den && seg(k.den.x, k.den.z, k.x, k.z) < k.den.inner * 0.8, goal = k.den ? (inDen ? k : seg(k.x, k.z, k.den.x, k.den.z) < k.den.r + 24 ? k.den : porch(k.den)) : k.goal, d = seg(goal.x, goal.z, k.x, k.z), v = inDen || k.rest > 0 ? 0 : k.fear > 0 ? 128 : 46; k.speed = damp(k.speed, v, 7, dt);
-      if (!k.den && d < 14 && k.rest <= 0) { k.rest = 1.5 + this.r() * 4; const b = this.insects.filter((q) => q.winged && q.gone <= 0 && q.fly <= 0).sort((a, c) => seg(a.x, a.z, k.x, k.z) - seg(c.x, c.z, k.x, k.z))[0]; if (b && seg(b.x, b.z, k.x, k.z) < 22) b.gone = 20; k.goal = this.r() < 0.5 && b ? { x: b.x, z: b.z } : this.place(k, 90, 380); } this.drive(k, goal, dt, 1.2, 5);
+      if (!k.den && d < 14 && k.rest <= 0) { k.rest = 1.5 + this.r() * 4; const b = this.insects.filter((q) => q.winged && q.gone <= 0 && q.fly <= 0).sort((a, c) => seg(a.x, a.z, k.x, k.z) - seg(c.x, c.z, k.x, k.z))[0]; if (b && seg(b.x, b.z, k.x, k.z) < 22) b.gone = 20; k.goal = this.r() < 0.2 && b ? { x: b.x, z: b.z } : this.place(k, 90, 380); } this.drive(k, goal, dt, 1.2, 5);
     }
   }
   /** Walks somebody towards a place and round whatever stands in the way. */
@@ -181,7 +181,7 @@ export class HollowTrees {
       } else { h.speed = damp(h.speed, 0, 10, dt); if (h.timer <= 0) { if (h.prey === 'me' && h.off <= 0) { h.mood = 'stalk'; h.timer = 6; } else h.mood = 'roam'; } }
     }
   }
-  /** How often a hunter with nothing to do comes back to where the player is. */ protected get linger(): number { return 0.6; }
+  /** How often a hunter with nothing to do comes back to where the player is. */ protected get linger(): number { return 0.1; }
   /** Whether anybody would hunt it at this size. */ protected get prized(): boolean { return !this.life.adult; }
   /** From how far a hunter on four legs sees the player. */ protected get sight(): number { return 210; }
   /** Whether this one hunts the player at its size. */ protected eats(h: Hunter): boolean { return this.life.stage === 0 ? h.kind === 'scorpion' : h.kind === 'dendrerpeton'; }
