@@ -45,14 +45,14 @@ export function dotted(at: THREE.Vector3[], bare: any, size = 0.0036): THREE.Ins
 }
 
 /** How a model is told what in it is made up: the parts its maker marked with `guess`, except where `kept` says that a fossil shows them after all. */
-export interface Marked { kept?: (p: THREE.Vector3) => boolean; /** More that no fossil shows, such as flesh. */ lost?: (p: THREE.Vector3) => boolean; /** How far apart the dots lie. */ step?: number }
+export interface Marked { kept?: (p: THREE.Vector3) => boolean; /** More that no fossil shows, such as flesh. */ lost?: (p: THREE.Vector3) => boolean; /** What is taken away to show what lies inside. It leaves no dots. */ cut?: (p: THREE.Vector3) => boolean; /** How far apart the dots lie. */ step?: number }
 /** A model that can lose what is made up: its colours drain away, and its fins, or whatever is marked in it, thin out to a dotted line. */
 export class Known {
   readonly group = new THREE.Group(); private bare = uniform(0); private dots: THREE.InstancedMesh;
   constructor(private flock: Flock, marked?: Marked) {
     const m = flock.mesh.material as THREE.MeshPhysicalNodeMaterial, col = varying(attribute('aColor', 'vec4') as any) as any, grey = m.colorNode as any, light = grey.xyz.dot(vec3(0.3, 0.5, 0.2));
     let skin = col.w.greaterThan(SKIN); flock.exact.add(0);
-    if (marked) { mark(flock.mesh.geometry, marked.kept, marked.lost); skin = (varying(attribute('aMade', 'float') as any) as any).greaterThan(0.5); m.emissiveNode = (m.emissiveNode as any).mul((this.bare as any).mul(0.75).oneMinus()); }
+    if (marked) { mark(flock.mesh.geometry, marked.kept, marked.lost, marked.cut); skin = (varying(attribute('aMade', 'float') as any) as any).greaterThan(0.5); m.emissiveNode = (m.emissiveNode as any).mul((this.bare as any).mul(0.75).oneMinus()); }
     m.colorNode = (vec4 as any)(mix(grey.xyz, (vec3 as any)(0.62, 0.56, 0.45).mul(light.mul(2.1).add(0.18)), this.bare as any), 1); (m as any).maskNode = skin.not().or(stays(this.bare));
     this.dots = dotted(marked ? [...scatter(madeUp(flock.mesh.geometry), marked.step ?? 0.016)] : edges(flock.mesh.geometry), this.bare); this.group.add(flock.mesh, this.dots);
   }
@@ -61,9 +61,9 @@ export class Known {
   set(at: { x: number; y: number; z: number }, size: number, yaw: number, bare: number): void { this.flock.room = 0; this.flock.set(0, at, size, yaw, 0, 0, 0); this.dots.position.set(at.x, at.y, at.z); this.dots.rotation.y = yaw; this.dots.scale.setScalar(size); this.dots.visible = this.traced && bare > 0.02; this.bare.value = bare; }
 }
 /** Hands the marks to the graphics card. They share a buffer with the grain of the skin, as graphics cards promise only eight. */
-function mark(g: THREE.BufferGeometry, kept?: (p: THREE.Vector3) => boolean, lost?: (p: THREE.Vector3) => boolean): void {
+function mark(g: THREE.BufferGeometry, kept?: (p: THREE.Vector3) => boolean, lost?: (p: THREE.Vector3) => boolean, cut?: (p: THREE.Vector3) => boolean): void {
   const made = g.userData.made as number[], skin = g.attributes.aSkin, p = g.attributes.position, v = new THREE.Vector3(), all = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (made[i] && kept?.(v)) made[i] = 0; else if (lost?.(v)) made[i] = 1; all.set([skin.getX(i), skin.getY(i), made[i]], i * 3); }
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (made[i] && kept?.(v)) made[i] = 0; else if (lost?.(v)) made[i] = 1; all.set([skin.getX(i), skin.getY(i), cut?.(v) ? 1 : made[i]], i * 3); }
   const b = new THREE.InterleavedBuffer(all, 3); g.setAttribute('aSkin', new THREE.InterleavedBufferAttribute(b, 2, 0)); g.setAttribute('aMade', new THREE.InterleavedBufferAttribute(b, 1, 2));
 }
 function* madeUp(g: THREE.BufferGeometry): Generator<THREE.Vector3> { const made = g.userData.made as number[], v = new THREE.Vector3(); for (let i = 0; i < made.length; i++) if (made[i]) yield v.fromBufferAttribute(g.attributes.position, i); }

@@ -87,7 +87,7 @@ const FALLS: Record<string, string> = {
 /** Where the same bar means different things. */
 const OWN: Record<string, string> = {
   'ampyx Oxygen': 'Black mud has no oxygen. Get out of it.', Oxygen: 'No oxygen here. Rise into clear water.', 'eurypterus Strength': 'The salt wears you out. Go down into the deep.', 'entelognathus Strength': 'Each hit takes some. Eat to get over it.',
-  Breath: 'No oxygen under the haze. Rise above it.', Threads: 'Let go for a moment to clean your limbs.', 'falcatus Breath': 'No oxygen in the milky water. Swim up through it.', 'austroptyctodus Breath': 'No oxygen in the poison. Swim up out of it.', 'pentecopterus Grip': 'Push the other way when it pulls.', 'megamastax Strength': 'Let go while it jerks, push while it rests.', Strength: 'This water harms you. Follow the blue arrow.',
+  Breath: 'No oxygen under the haze. Rise above it.', Threads: 'Let go for a moment to clean your limbs.', 'falcatus Breath': 'No oxygen in the milky water. Swim up through it.', 'austroptyctodus Breath': 'No oxygen in the poison. Swim up out of it.', 'onychodus Breath': 'Gulping and poison both cost breath. Let go, or swim up.', 'eastmanosteus Breath': 'No oxygen in the poison. Swim up out of it.', 'pentecopterus Grip': 'Push the other way when it pulls.', 'megamastax Strength': 'Let go while it jerks, push while it rests.', Strength: 'This water harms you. Follow the blue arrow.',
 };
 export const why = (id: string, label: string): string => OWN[`${id} ${label}`] ?? OWN[label] ?? FALLS[label] ?? '';
 /** Those that fall all the time, or many times a minute: explained at first, and then only when they are low. */
