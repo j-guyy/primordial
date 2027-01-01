@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, cameraViewMatrix, float, frontFacing, mix, normalWorld, positionGeometry, positionWorld, sin, smoothstep, texture, time, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
-import { clamp, fbm, lerp, noise2, rng, smooth } from '../core/noise.ts';
+import { clamp, fbm, lerp, rng, smooth } from '../core/noise.ts';
 import type { Preset } from '../core/view.ts';
+import { broken, FLAT, rind } from '../game/rising.ts';
 import type { RhynieLayout, RhynieSpecies } from '../game/rhynie-land.ts';
 import { heaven, SUNLIT } from './air.ts';
 import { Stems, sub, unit, type V3 } from './footing.ts';
@@ -169,9 +170,9 @@ export class Floats {
 
 /** The broken piece of Prototaxites: dull outside, and light brown with dark round spots where it broke, as in the largest piece found here (Loron 2026). */
 function trunk(line: V3[], size: number, detail: number): THREE.Mesh {
-  const s = none(), a = line[0], b = line[line.length - 1], L = Math.hypot(...sub(b, a)), R = 28, nu = Math.round(26 * detail), nv = Math.round(56 * detail), lump = (x: number, q: number) => 1 + 0.07 * (fbm(x / 21 + 30, Math.cos(q) * 1.6 + 30, 3, 4) - 0.5) * 2 + 0.05 * (noise2(x / 60 + 9, Math.sin(q) * 7 + Math.cos(q) * 5 + 40, 8) - 0.5) * 2;
-  const end = (q: number, side: number) => side * (L / 2 + 7 * (noise2(Math.cos(q) * 2 + 20, Math.sin(q) * 2 + 20 + side, 6) - 0.5) * 2 + 9 * Math.cos(q + side)); skin(s, nu, nv, (u, v) => { const q = v * TAU, x = lerp(end(q, -1), end(q, 1), u), r = R * lump(x, q) * (0.975 + 0.025 * Math.cos(u * 3)); return [x, Math.sin(q) * r * 0.86, Math.cos(q) * r]; }, () => [0, 0, 0]);
-  for (const k of [-1, 1]) skin(s, Math.round(16 * detail), nv, (u, v) => { const q = (k < 0 ? 1 - v : v) * TAU, x = end(q, k), r = R * lump(x, q) * (1 - u) * 0.952, dip = 9 * (fbm(Math.cos(q) * (1 - u) * 3 + 20, Math.sin(q) * (1 - u) * 3 + 20, 4, 11) - 0.5) * smooth(0, 0.15, u); return [lerp(x, k * (L / 2 - 3), smooth(0, 0.9, u)) + dip * 1.6, Math.sin(q) * r * 0.86, Math.cos(q) * r]; }, () => [1, 0, 0]);
+  const s = none(), a = line[0], b = line[line.length - 1], L = Math.hypot(...sub(b, a)), nu = Math.round(26 * detail), nv = Math.round(56 * detail), end = (q: number, side: number) => broken(q, side, L);
+  skin(s, nu, nv, (u, v) => { const q = v * TAU, x = lerp(end(q, -1), end(q, 1), u), r = rind(x, q, L); return [x, Math.sin(q) * r * FLAT, Math.cos(q) * r]; }, () => [0, 0, 0]);
+  for (const k of [-1, 1]) skin(s, Math.round(16 * detail), nv, (u, v) => { const q = (k < 0 ? 1 - v : v) * TAU, x = end(q, k), r = rind(x, q, L) * (1 - u), dip = 9 * (fbm(Math.cos(q) * (1 - u) * 3 + 20, Math.sin(q) * (1 - u) * 3 + 20, 4, 11) - 0.5) * smooth(0, 0.15, u); return [lerp(x, k * (L / 2 - 3), smooth(0, 0.9, u)) + dip * 1.6, Math.sin(q) * r * FLAT, Math.cos(q) * r]; }, () => [1, 0, 0]);
   const g = new THREE.BufferGeometry().copy(shaped(s) as THREE.BufferGeometry); const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), p = positionGeometry as N, inside = (attribute('tint', 'vec3') as N).x, q = p.z.atan(p.y).div(TAU) as N, bark = texture(mudTexture(size), vec2(p.x.div(58), q.mul(3))) as N, grain = texture(cuticleTexture(size), vec2(p.x.div(70), q.mul(11))) as N, cut = texture(mudTexture(size), p.zy.div(17)) as N, wide = texture(maskTexture(size), vec2(p.x.div(130), q.add(0.2))) as N;
   const f = p.zy.div(1.25) as N, id = f.floor(), h = (n: number) => id.x.mul(12.99 + n).add(id.y.mul(78.23)).sin().mul(43758.5).fract() as N, spot = smoothstep(0.24, 0.17, f.fract().sub(vec2(h(0), h(3)).mul(0.5).add(0.25)).length().sub(h(5).mul(0.06))).mul(h(9).lessThan(0.7).select(float(1), float(0))), rings = sin(p.zy.length().mul(1.15).add(cut.a.mul(5))).mul(0.5).add(0.5) as N;
   const skinny = mix(vec3(0.06, 0.05, 0.036), vec3(0.23, 0.19, 0.13), bark.a.mul(0.6).add(grain.a.mul(0.55)).sub(0.1).clamp(0, 1)).mul(bark.b.sub(0.5).mul(1.5).add(1).clamp(0.3, 1.4)) as N, mossy = mix(skinny, vec3(0.035, 0.06, 0.022), smoothstep(0.5, 0.75, wide.r).mul(0.75).mul(smoothstep(-0.2, 0.7, (normalWorld as N).y))) as N; m.colorNode = vec4(mix(mossy, mix(mix(vec3(0.19, 0.115, 0.05), vec3(0.34, 0.22, 0.105), rings.mul(0.45).add(cut.a.mul(0.6))), vec3(0.045, 0.022, 0.01), spot.mul(0.85)), inside), 1); m.roughnessNode = float(0.86).sub(bark.a.mul(0.12));

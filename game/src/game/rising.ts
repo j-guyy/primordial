@@ -1,4 +1,4 @@
-import { clamp, damp, lerp, rng } from '../core/noise.ts';
+import { clamp, damp, fbm, lerp, noise2, rng } from '../core/noise.ts';
 import type { Stem, V3 } from '../world/footing.ts';
 import { mode } from './mode.ts';
 
@@ -78,7 +78,7 @@ export class Rising {
   }
   private dry(p: V3): boolean { return this.wood(p[0], p[2]) > this.level + 0.5; }
   /** The back of the trunk at this place, or nothing. */
-  wood(x: number, z: number): number { const { a, b, r } = this.trunk; return trunkTop(a, b, r, x, z); }
+  wood(x: number, z: number): number { const { a, b } = this.trunk; return trunkTop(a, b, x, z); }
   /** After a death: back on the last pale straw, or on the ground by the tall stem. */
   resume(): { x: number; z: number; yaw: number } | null { this.surge = -1; this.calm = this.swell = 0; this.level = this.still; for (const o of this.rafts) o.sag = 0; if (!this.wet) return null; const o = this.last ?? this.rafts.find((q) => q.step === 0)!; return { x: o.x, z: o.z, yaw: Math.atan2(this.goal.x - o.x, this.goal.z - o.z) }; }
   /** The water runs off once it is over. */ ebb(dt: number, low: number): void { this.level = damp(this.level, low, 0.35, dt); }
@@ -94,5 +94,11 @@ function path(a: [number, number], b: [number, number], cost: (x: number, z: num
 }
 /** Where a stem passes this height. */
 export const where = (s: Stem, y: number): V3 => { const P = s.points; for (let i = 1; i < P.length; i++) if (P[i][1] >= y) { const k = clamp((y - P[i - 1][1]) / (P[i][1] - P[i - 1][1] || 1)); return [lerp(P[i - 1][0], P[i][0], k), y, lerp(P[i - 1][2], P[i][2], k)]; } return P[P.length - 1]; };
-/** The upper side of a trunk that lies on the ground, or far below where there is none. */
-export function trunkTop(a: V3, b: V3, r: number, x: number, z: number): number { const ux = b[0] - a[0], uz = b[2] - a[2], k = ((x - a[0]) * ux + (z - a[2]) * uz) / (ux * ux + uz * uz); if (k < 0 || k > 1) return -1e9; const d = Math.hypot(x - a[0] - ux * k, z - a[2] - uz * k); return d >= r ? -1e9 : a[1] + (b[1] - a[1]) * k + Math.sqrt(r * r - d * d); }
+/** The shape of the great trunk, for the picture and for the rules alike: how far out its bark is `q` round, `x` along from its middle, and where its broken ends are. It lies a little flattened. */
+export const FLAT = 0.86, GIRTH = 28, rind = (x: number, q: number, long: number): number => GIRTH * (1 + 0.07 * (fbm(x / 21 + 30, Math.cos(q) * 1.6 + 30, 3, 4) - 0.5) * 2 + 0.05 * (noise2(x / 60 + 9, Math.sin(q) * 7 + Math.cos(q) * 5 + 40, 8) - 0.5) * 2) * (0.975 + 0.025 * Math.cos(clamp(x / long + 0.5) * 3));
+export const broken = (q: number, side: number, long: number): number => side * (long / 2 + 7 * (noise2(Math.cos(q) * 2 + 20, Math.sin(q) * 2 + 20 + side, 6) - 0.5) * 2 + 9 * Math.cos(q + side));
+/** The upper side of the trunk at this place, or far below where there is none. */
+export function trunkTop(a: V3, b: V3, x: number, z: number): number {
+  const dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz), cx = dx / L, cz = dz / L, px = x - a[0], pz = z - a[2], u = px * cx + pz * cz - L / 2, w = pz * cx - px * cz; if (Math.abs(u) > L / 2 + 16 || Math.abs(w) > GIRTH * 1.1) return -1e9;
+  let r = GIRTH, q = 0; for (let k = 0; k < 4; k++) { if (Math.abs(w) >= r) return -1e9; q = Math.acos(w / r); r = rind(u, q, L); } return Math.abs(w) >= r || u < broken(q, -1, L) || u > broken(q, 1, L) ? -1e9 : a[1] + Math.sqrt(r * r - w * w) * FLAT;
+}
