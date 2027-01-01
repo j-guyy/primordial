@@ -9,7 +9,7 @@ import { mode } from '../game/mode.ts';
 import type { Diet } from '../game/needs.ts';
 import { bed, down, GULCH, hangs, layOut, LOW, LOWDOWN, Milk, Rafts, shelters, Shoals, START, STETHACANTHUS, SURFACE, THRINACODUS, type Fish, type Raft, type Sponge, type Told } from '../game/rafts.ts';
 import type { Body, Place } from './apart.ts';
-import { Sponges, Weed } from './bear-gulch-growth.ts';
+import { Sponges, Weed, fallen, shellbank, wreck } from './bear-gulch-growth.ts';
 import { away, wanderer } from './bodies.ts';
 import type { Local } from './community.ts';
 import { seen } from './coral.ts';
@@ -199,6 +199,11 @@ export function buildBay(terrain: Terrain, density: number, size: number): { gro
   const things = [new Lying(terrain, plain(valve), skin, low ? 190 : 420, strew(5200, () => 1 + rand() ** 2 * 3.4, shore), !low), new Lying(terrain, plain(stone), skin, low ? 130 : 280, strew(3000, () => 0.9 + rand() ** 3 * 6, shore), !low), new Lying(terrain, plain(twig), skin, low ? 90 : 200, strew(1700, () => 2.5 + rand() ** 2 * 6, slope), !low)]; 
   // The basin has nothing that is rooted in its mud, but much that lies on it: tangles of algae, scraps of their film, and the mouths of burrows.
   things.push(...[3, 8].map((n) => new Lying(terrain, plain(litter(new Kit(fine), n)), skin, low ? 60 : 130, strew(1100, () => 5 + rand() ** 2 * 10, deep), !low)), ...[5, 11].map((n) => new Lying(terrain, plain(flake(new Kit(fine), n)), skin, low ? 45 : 110, strew(900, () => 3 + rand() ** 2 * 9, deep), !low)), new Lying(terrain, plain(burrow(new Kit(fine), 4)), skin, low ? 26 : 70, strew(620, () => 7 + rand() ** 2 * 10, (q) => smooth(0.45, 0.8, q)), !low));
+  // What makes one part of the basin differ from the next: heaps of sunken weed, drifts of shells that fell from it, and sponges that storms tore off the slope.
+  const apart: Spot[] = [], lone = (count: number, gap: number, big: () => number, thick: (q: number) => number, sink: number): Spot[] => { const out: Spot[] = []; for (let i = 0; i < 6000 && out.length < count; i++) { const a = rand() * 6.283, d = Math.sqrt(rand()) * (GULCH + 40), x = Math.cos(a) * d, z = Math.sin(a) * d, s = big(); if (rand() > thick(down(x, z)) || sponges.some((o) => Math.hypot(o.x - x, o.z - z) < s + 9) || apart.some((o) => Math.hypot(o.x - x, o.z - z) < gap + (o.size + s) * 0.6)) continue; const spot = { x, z, size: s, yaw: rand() * 6.283, tilt: 0, sink: s * sink }; out.push(spot); apart.push(spot); } return out; };
+  const heaps = lone(34, 48, () => 13 + rand() * 15, deep, 0.02), banks = lone(40, 34, () => 13 + rand() * 17, deep, 0), logs = lone(34, 26, () => 20 + rand() * 16, (q) => smooth(0.5, 0.75, q) * lerp(1, 0.35, smooth(0.85, 1, q)), 0.02);
+  things.push(...[6, 17].map((n, i) => new Lying(terrain, plain(wreck(new Kit(fine), n)), skin, low ? 5 : 9, heaps.filter((_, j) => j % 2 === i), !low)), new Lying(terrain, plain(shellbank(new Kit(fine), 9)), skin, low ? 7 : 14, banks, !low), new Lying(terrain, fallen(new Kit(low ? 0.5 : 0.8), 12), skin, low ? 6 : 12, logs, !low));
+  for (const s of logs) { const lumps: number[] = []; for (const t of [0.1, 0.35, 0.6, 0.85]) { const x = s.x + Math.cos(s.yaw) * s.size * t, z = s.z - Math.sin(s.yaw) * s.size * t; lumps.push(x, bed(x, z) + s.size * 0.08, z, s.size * (0.06 + t * 0.1)); } solids.add(s.x, s.z, lumps); }
   // Starfish on the slope and the mud.
   things.push(new Lying(terrain, plain(starfish(new Kit(fine), 3)), skin, low ? 14 : 36, strew(150, () => 7 + rand() * 6, (q) => smooth(0.2, 0.5, q) * 0.9), !low)); garden.note('starfish', things[things.length - 1].spots); for (const t of things) { t.every = 24; t.flat = true; group.add(t.mesh); }
   const beam = sunbeam(); group.add(beam); let sunny = 0;

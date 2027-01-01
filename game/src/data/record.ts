@@ -1,5 +1,6 @@
 import { PERIODS } from '../periods/period.ts';
 import { BURGESS_SHALE, type Creature } from './creatures.ts';
+import { GULCH_ANIMALS } from './bear-gulch.ts';
 import { BERTIE } from './bertie.ts';
 import { CHENGJIANG } from './chengjiang.ts';
 import { FARAWAY } from './faraway.ts';
@@ -31,6 +32,7 @@ export const SHELVES: Shelf[] = [
   { place: 'rhynie', creatures: [...RHYNIE_ANIMALS, ...MORE_RHYNIE], players: ['palaeocharinus', 'rhyniella', 'crussolum'], free: [] },
   { place: 'gogo', creatures: GOGO_ANIMALS, players: ['austroptyctodus', 'onychodus', 'eastmanosteus'], free: [] },
   { place: 'greenland', creatures: PLAIN_ANIMALS, players: ['ichthyostega', 'acanthostega', 'eusthenodon'], free: [] },
+  { place: 'beargulch', creatures: GULCH_ANIMALS, players: ['falcatus', 'thrinacodus', 'typhloesus'], free: [] },
 ];
 /** Animals of other seas that no place here holds. Ohio's own cards also tell of Aegirocassis and Pentecopterus, which can be met in Morocco and Iowa. */
 export const FAR = FARAWAY.filter((c) => c.id !== 'farAegirocassis' && c.id !== 'farPentecopterus');

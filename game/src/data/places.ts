@@ -180,9 +180,6 @@ export const PLACES: Record<string, Place> = {
       [12.8, 'We are going to a river plain between mountains. It floods and dries out, and fish with lungs and animals with legs live in it.'],
     ],
   },
-};
-/** Places with a way down from space that wait for Justin's word before they go on the title page. They open by their address only. Moving one up into PLACES, with its shelf in record.ts, opens it. */
-export const SOON: Record<string, Place> = {
   beargulch: {
     map: 'beargulch.png', age: 'About 326 million years ago', name: 'Bear Gulch', today: 'Today: dry ranch country in central Montana', level: 'beargulch', million: 326, scene: 'A warm, sunlit bay full of strange sharks, where milky water sinks after the rain, in what is now Montana.', lat: 4.35, lon: -36.34, depth: 20, side: -1.1, water: ['#7cc4ae', '#12403c'],
     lands: [{ name: 'Pangaea, still coming together', lat: -14, lon: -12 }, { name: 'Siberia', lat: 46, lon: 30 }],
@@ -194,3 +191,5 @@ export const SOON: Record<string, Place> = {
     ],
   },
 };
+/** Places with a way down from space that wait for Justin's word before they go on the title page. They open by their address only. Moving one up into PLACES, with its shelf in record.ts, opens it. */
+export const SOON: Record<string, Place> = {};

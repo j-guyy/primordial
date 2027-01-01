@@ -4,6 +4,8 @@ import { PRESETS, View, type Quality } from '../core/view.ts';
 import { clamp, damp, lerp, rng, smooth } from '../core/noise.ts';
 import { makeFlock } from '../creature/fauna.ts';
 import { treptocerasFlock } from '../creature/treptoceras.ts';
+import { gulchFlock } from '../creature/bear-gulch.ts';
+import { gogoFlock } from '../creature/gogo.ts';
 import { qujingFlock } from '../creature/qujing.ts';
 import type { Flock } from '../creature/kit.ts';
 import { horn, lily, mossy, plump, thicket, valve } from '../world/ohio.ts';
@@ -66,6 +68,8 @@ export class Shallows {
     if (sights.includes('smother') || sights.includes('nets')) { await s.cambrian(high); await s.roll(high); }
     if (sights.includes('ebb')) await s.meadow(high, n);
     if (sights.includes('return') || sights.includes('jaws')) await s.recovery(high);
+    if (sights.includes('armour')) { await s.roll(high); s.sets.armour = [s.billows!.mesh]; }
+    if (sights.includes('armour') || sights.includes('heirs')) await s.bottleneck(high);
     if (sights.includes('stems')) { if (!s.sheet) await s.surface(n); s.sets.stems = [s.sheet!]; await s.shore(high); }
     const p = PRESETS[quality]; s.water = new Water(s.scene, renderer, p.shadow / (high ? 1 : 2), SHALLOW, p.texture / 2); renderer.toneMappingExposure = was; s.haze(); s.snow = marineSnow(high ? 1100 : 400, SHALLOW.snow); s.scene.add(s.snow.mesh); await pause();
     await texturesReady(); s.view = new View(renderer, s.scene, s.camera, quality); s.view.scale.value = 2.2;
@@ -175,6 +179,12 @@ export class Shallows {
       this.sheet!.position.y = sea;
     } else if (sight === 'stems') {
       this.air.value = 1; cloudy = 1; const sea = SHORE + Math.sin(t * 0.5) * 0.05; this.sea.value = sea; this.sheet!.position.y = sea; at.set(lerp(-7, 5, k), lerp(5, 7.2, k), lerp(29, 25, k)); to.set(lerp(-2, 1, k), lerp(1.6, 2.6, k), -2); focus = 26; this.sprout(t);
+    } else if (sight === 'armour') {
+      this.front.value = lerp(-130, 50, clamp((t - 6) / 13) ** 0.85); this.top.value = lerp(8, 30, smooth(7, 18, t)); this.thick.value = 0.05 * smooth(6, 9, t); dark = 0.22 + 0.09 * smooth(12, 20, t); cloudy = smooth(9, 17, t);
+      at.set(lerp(7, -3, k), lerp(5.6, 7.4, k), lerp(31, 27, k)); to.set(lerp(-3, 1, k), lerp(7.2, 5.4, smooth(0.4, 0.9, part)), 0); focus = 27; this.stand(400, 99); this.tumble(t - 1); this.rule(t);
+    } else if (sight === 'heirs') {
+      const over = smooth(0, 5, t); this.front.value = 70; this.thick.value = 0.03 * (1 - over); this.top.value = lerp(24, 3, over); dark = 0.3 * (1 - over); cloudy = 1 - over;
+      at.set(lerp(-8, 5, k), lerp(6.2, 9.4, k), lerp(29, 25, k)); to.set(lerp(1, -0.6, k), lerp(5, 7, k), 0); focus = 25; this.stand(400, 99); this.inherit(t);
     } else if (sight === 'jaws') {
       this.thick.value = 0; at.set(lerp(-7, 6, k), lerp(7, 9, k), lerp(28, 25, k)); to.set(lerp(1, -0.6, k), lerp(5, 6.4, k), 0); focus = 25; this.stand(400, 99); this.grow(99); this.swim(t + 15.5);
     } else {
@@ -212,6 +222,32 @@ export class Shallows {
     }); mesh.instanceMatrix.needsUpdate = true; }
   }
   private grow(t: number): void { const o = this.o; for (const { mesh, spots } of this.corals) { spots.forEach((s, i) => { const at = 11.5 + s.at * 8, k = smooth(at, at + 3.6, t); o.position.set(s.x, floorAt(s.x, s.z) - 0.15 * s.size, s.z); o.rotation.set(0, s.turn, 0, 'YXZ'); o.scale.set(s.size * Math.max(1e-4, k), s.size * Math.max(1e-4, k) * lerp(0.75, 1.15, s.fall), s.size * Math.max(1e-4, k)); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }); mesh.instanceMatrix.needsUpdate = true; } }
+  /** The sea floor on both sides of the end of the Devonian: a few small lilies and armoured fish before it, a meadow of lilies and the heirs of the sea after it. */
+  private async bottleneck(high: boolean): Promise<void> {
+    const painted = () => new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }), bone = new THREE.MeshPhysicalNodeMaterial({ color: 0x9c8f72, roughness: 0.6, side: THREE.DoubleSide }), fine = high ? 1 : 0.6;
+    const shells = this.crop(valve(), bone, this.spread(260, [0.5, 1.2], 6)); this.own('armour', shells.mesh, this.crop(lily(44, fine), painted(), this.spread(34, [0.16, 0.26], 15, 90), 24).mesh); (this.sets.heirs ??= []).push(shells.mesh); await pause();
+    for (let i = 0; i < 3; i++) { const spots = this.spread(44, [0.3, 0.62], 19, 100); spots.unshift({ x: [-9, 9.4, 3][i], z: [5, 3, -7][i], size: [0.5, 0.56, 0.66][i], turn: i * 2, at: 0, fall: 0.3 }, { x: [-12, 12.5, -3][i], z: [0, -2, -12][i], size: 0.52, turn: i, at: 0, fall: 0.6 }); this.own('heirs', this.crop(lily(50 + i, fine, i === 1), painted(), spots, 24).mesh); await pause(); }
+    for (const [id, count] of [['eastmanosteus', 3], ['goniatite', high ? 12 : 7]] as const) { this.fish[id] = gogoFlock(id, count, high ? 1.3 : 0.7); this.own('armour', this.fish[id].mesh); await pause(); }
+    for (const [id, count] of [['stethacanthus', 1], ['falcatus', 3], ['falcatusmale', 2], ['echinochimaera', 2], ['belantsea', 1], ['kalops', high ? 18 : 11]] as const) { this.fish[id] = gulchFlock(id, count, high ? 1.3 : 0.7); this.own('heirs', this.fish[id].mesh); await pause(); }
+    for (const id in this.fish) { this.fish[id].room = 0; for (let i = 0; i < this.fish[id].count; i++) this.fish[id].exact.add(i); }
+  }
+  /** One fish on its way: where it is comes from `path`, and where it looks from where it goes next. `limp` rolls it over. */
+  private lead(t: number, id: string, i: number, start: number, path: (s: number) => [number, number, number], length: number, beat: number, act = 0, limp = 0): void {
+    const s = t - start, f = this.fish[id]; if (s < 0) { f.set(i, { x: 0, y: -90, z: 0 }, 0, 0, 0, 0, 0); return; } const a = path(s), b = path(s + 0.05), c = path(s + 0.6), d = path(s + 0.55), yaw = Math.atan2(b[0] - a[0], b[2] - a[2]), next = Math.atan2(c[0] - d[0], c[2] - d[2]);
+    f.set(i, { x: a[0], y: a[1], z: a[2] }, length, yaw, clamp(Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2])), -0.5, 0.5) * (1 - limp), t * beat * (1 - 0.6 * limp) + i * 2, lerp(0.65, 0.04, limp), act, clamp((((next - yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 0.5, -0.4, 0.4), limp * 1.35);
+  }
+  /** Armoured hunters cruise, until the bad water takes them. */
+  private rule(t: number): void {
+    const out = (from: number, way: number, slow: number) => (s: number) => from + way * (1 - Math.exp(-s / slow)), sink = (at: number) => smooth(at, at + 7, t), x0 = out(-27, 31, 8), x1 = out(30, -25, 9), x2 = out(-44, 60, 11);
+    this.lead(t, 'eastmanosteus', 0, 0, (s) => [x0(s), 10.5 - 6.5 * smooth(13.5, 21, s) + Math.sin(s * 0.5) * 0.5, 5 + Math.sin(s * 0.22) * 4], 15, 4, 0.25 * Math.max(0, Math.sin(t * 0.8)), sink(13.5)); this.lead(t, 'eastmanosteus', 1, 0, (s) => [x1(s), 14 - 9 * smooth(11, 20, s), -14 + Math.sin(s * 0.3) * 3], 12, 4.4, 0, sink(11.5)); this.lead(t, 'eastmanosteus', 2, 0, (s) => [x2(s), 19 - 9 * smooth(10, 20, s), -32], 14, 4, 0, sink(10));
+    for (let i = 0; i < this.fish.goniatite.count; i++) { const r = rng(i * 17 + 3), x = r() * 44 - 22, y = 3 + r() * 9, z = 8 - r() * 30, w = r() * 6, v = (r() - 0.5) * 1.4, down = smooth(12 + r() * 3, 21, t); this.lead(t, 'goniatite', i, 0, (s) => [x + v * s + 0.04 * s, lerp(y + Math.sin(s * 0.9 + w) * 0.5, 0.6 + floorAt(x, z), down), z + 0.5 * Math.sin(s * 0.3 + w)], lerp(1.3, 2.3, r()), 3, 0, down * 0.9); }
+  }
+  /** Sharks small and strange, and a shoal of fish with rayed fins. */
+  private inherit(t: number): void {
+    this.lead(t, 'stethacanthus', 0, 5.5, (s) => [25 - s * 3, 10.4 + Math.sin(s * 0.5) * 0.6, 3 + Math.sin(s * 0.34) * 5], 11.5, 5, 0.1); for (let i = 0; i < 3; i++) this.lead(t, 'falcatus', i, 7 + i * 0.5, (s) => [-22 + s * 3.1 - i * 1.6, 7 + i * 1.5 + Math.sin(s * 0.7 + i) * 0.4, 7 - i * 3.4 + Math.sin(s * 0.4 + i) * 1.4], 4.6, 7); for (let i = 0; i < 2; i++) this.lead(t, 'falcatusmale', i, 7.6 + i, (s) => [-25 + s * 3.2 - i * 2, 9.6 + i * 1.2 + Math.sin(s * 0.6 + i * 2) * 0.4, 2 - i * 6], 4.8, 7);
+    for (let i = 0; i < 2; i++) this.lead(t, 'echinochimaera', i, 8.5 + i * 1.4, (s) => [14 - s * 1.5 + i * 3, 4.2 + i * 1.2 + Math.sin(s * 0.8 + i) * 0.3, 11 - i * 5 - s * 0.3], 3.4, 7); this.lead(t, 'belantsea', 0, 9.5, (s) => [-14 + s * 1.3, 3.4 + Math.sin(s * 0.7) * 0.3, 10 - s * 0.4], 4.2, 5);
+    for (let i = 0; i < this.fish.kalops.count; i++) { const r = rng(i * 13 + 5), ox = r() * 12 - 6, oy = r() * 5 - 2.5, oz = r() * 8 - 4, w = r() * 6; this.lead(t, 'kalops', i, 11.5, (s) => [-29 + s * 4.1 + ox, 11 + Math.sin(s * 0.5) * 1.1 + oy * 0.9 + Math.sin(s * 1.1 + w) * 0.3, 9 + Math.sin(s * 0.42) * 3 + oz * 0.7], lerp(2.6, 3.5, r()), 8); }
+  }
   private swim(t: number): void {
     const put = (id: string, i: number, start: number, path: (s: number) => [number, number, number], length: number, beat: number, act = 0) => {
       const s = t - start, f = this.fish[id]; if (s < 0) { f.set(i, { x: 0, y: -90, z: 0 }, 0, 0, 0, 0, 0); return; } const a = path(s), b = path(s + 0.05), c = path(s + 0.6), yaw = Math.atan2(b[0] - a[0], b[2] - a[2]), next = Math.atan2(c[0] - path(s + 0.55)[0], c[2] - path(s + 0.55)[2]);

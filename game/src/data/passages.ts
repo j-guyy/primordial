@@ -12,6 +12,11 @@
  * End of the Silurian. No great dying marks it: the boundary is drawn where one kind of graptolite, Monograptus uniformis, first appears in a cliff at Klonk in Czechia (en.wikipedia.org/wiki/Lochkovian).
  *   The Lau event, a few million years before, was a "minor mass extinction" (en.wikipedia.org/wiki/Silurian; for fish and conodonts: Eriksson, Nilsson and Jeppsson 2009, lup.lub.lu.se/record/1460007: two thirds of the kinds of fish around the Baltic). Jawless fish were still the more common ones in the Silurian: doi.org/10.1038/nature10207. Avalonia, Baltica and Laurentia joined, and mountains rose (same page).
  *   Plants with veins are first known from the second half of the Silurian; how fast they spread is blurred by which rocks have been searched, and more kinds are found from about 411 million years ago on (doi.org/10.1016/j.earscirev.2022.104109).
+ * End of the Devonian. A first crisis about 372 million years ago ended most of the great reefs (en.wikipedia.org/wiki/Late_Devonian_mass_extinction). The second, the Hangenberg event at the boundary, is the one in this film:
+ *   a black, oxygen-free mud spread over sea floors, then ice grew in what is now South America and the sea fell by about 100 m (en.wikipedia.org/wiki/Hangenberg_event, which also lists the losses by group; for the bad water: doi.org/10.1038/s41586-023-05716-2).
+ *   Backboned animals lost over half of their diversity, in the sea and in fresh water; few sharks, ray-finned fish and limbed animals had lived before, and they filled the world after it (Sallan and Coates 2010, doi.org/10.1073/pnas.0914000107). Relatives of rat fish rose most (Schnetz and others 2024, doi.org/10.1017/pab.2024.1).
+ *   Dunkleosteus, the best-known armoured fish: about 3.4 m, at most about 4.1 (Engelman 2023, doi.org/10.3390/d15030318). Sea lilies multiplied once fish that cracked shells were fewer (Sallan and others 2011, doi.org/10.1073/pnas.1100631108).
+ *   Volcanoes, a lack of oxygen, cold, a thinner ozone layer and even an exploding star have all been proposed as the cause (doi.org/10.1038/s41598-021-85043-6, doi.org/10.1126/sciadv.aba0768, doi.org/10.1073/pnas.2013774117).
  * Dates of the periods: ages.ts. Sea level, ice and their colours on the globe: tours.ts.
  *
  * Our guesses: how the bad water looked and how fast it came, how the drained sea floor looked, which animals stand in each picture, and all colours and speeds.
@@ -19,7 +24,7 @@
 import type { Leg } from './tours.ts';
 
 /** What can be seen from close by. */
-export type Sight = 'smother' | 'nets' | 'ebb' | 'return' | 'jaws' | 'stems';
+export type Sight = 'smother' | 'nets' | 'ebb' | 'return' | 'jaws' | 'stems' | 'armour' | 'heirs';
 /** A part of a film: the Earth going through time, or a look at the sea floor. */
 export type Part = { earth: Leg[] } | { sight: Sight; long: number; age: [number, number]; words: [number, string][] };
 export interface Passage { /** The period that it leads to. */ opens: string; name: string; parts: Part[]; /** The last screen: a heading, and what to say under it. */ facts: [string, string][] }
@@ -60,6 +65,18 @@ export const PASSAGES: Passage[] = [
     ['New', 'Fish with jaws in ever more kinds, and green land: first ankle-high stems, and forests before the period ends.'],
     ['Still debated', 'How fast plants spread. More kinds are found where more rock of the right age has been searched.'],
     ['Our guess', 'How thickly the plants stood, their colours, and which ones grew side by side. The fish are ones known from about 423 million years ago.'],
+  ] },
+  { opens: 'Carboniferous', name: 'The end of the Devonian', parts: [
+    { earth: [{ long: 14, age: [374, 359.4], over: 'home', words: [[0.6, 'The Devonian seas are full of fish, and the first forests stand on land.'], [5.4, 'A first crisis has already killed most of the great reefs. About 13 million years later comes a second one.']] }] },
+    { sight: 'armour', long: 24, age: [359.4, 359], words: [[0.6, 'Armoured fish rule the open sea. The largest grow to about four metres.'], [6.6, 'Then water without oxygen spreads over the sea floor. The black mud it left is found in many parts of the world.'], [14.6, 'Of all the armoured fish, not one kind lives on.']] },
+    { earth: [{ long: 18, age: [359, 358.2], over: [-58, -50], ice: [84, 62], fall: [0, 100], words: [[0.6, 'It also turns cold. Ice grows in what is now South America, and the sea falls by about 100 metres.'], [7, 'Fish lose more than half of their diversity, in the sea and in rivers.'], [12.2, 'Why all this happened is still argued about.']] }] },
+    { sight: 'heirs', long: 25, age: [358.2, 345], words: [[0.6, 'Those that are left spread into an emptier sea. Sea lilies grow in whole meadows.'], [6.6, 'Small sharks and relatives of today’s rat fish become common, and some look very strange.'], [13.4, 'Fish with fins on fine rays were rare before. Now they multiply, and nearly all fish of today are like them.']] },
+    { earth: [{ long: 14, age: [345, 328], over: 'home', words: [[0.6, 'This is the Carboniferous. In warm swamps grow the forests that will turn into coal.'], [6.4, 'A few animals with legs came through as well. All four-legged animals come from them, and so do we.']] }] },
+  ], facts: [
+    ['Lost', 'All armoured fish, most of the coiled ammonoids, and more than half of the diversity of animals with a backbone.'],
+    ['New', 'Sharks, relatives of rat fish and ray-finned fish take over the sea, and sea lilies grow in meadows. Animals with legs spread on land.'],
+    ['Still debated', 'The cause. Water without oxygen and cold are seen in the rocks. What set them off may have been volcanoes, and even an exploding star has been proposed.'],
+    ['Our guess', 'How fast the bad water came and how it looked. The armoured fish are older relatives from Australia, and the later fish are ones known from about 326 million years ago.'],
   ] },
 ];
 export const passageTo = (period: string): Passage | undefined => PASSAGES.find((p) => p.opens === period);
