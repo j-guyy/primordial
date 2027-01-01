@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { DIICTODON_LYING, DIICTODON_NOTES, nuweveldDate, nuweveldEpoch, NUWEVELD_REMAINS, NUWEVELD_TRUTH } from '../src/data/nuweveld-burial.ts';
 import { test } from 'node:test';
 import { old } from '../src/game/burrow.ts';
 import { Diictodon, DIICTODON_STAGES } from '../src/game/diictodon.ts';
@@ -21,3 +22,4 @@ test('the whole life ends with both young carried out of the flood, in burrows o
   for (const [how, seed] of [['careful', 1], ['careful', 4], ['clumsy', 1], ['clumsy', 3], ['careless', 2]] as [How, number][]) { const life = new Life(null, DIICTODON_STAGES), G = new Diictodon(life, undefined, seed), c = mind(); let t = 0, deaths = 0; G.begin(); while (t < 500 && !life.legacy) { G.update(DT, think(G, how, c)); c.t += DT; t += DT; G.news.length = 0; if (!life.alive) { deaths++; G.begin(); } } assert.ok(life.legacy, `${how} ${seed}: still at size ${life.stage}`); assert.equal(G.night.left, 0); assert.ok(deaths < 5, `${deaths} deaths`); }
 });
 test('the flood drowns whoever does nothing, and keys held or mashed never get the young out', () => { for (const how of ['hold', 'mash'] as How[]) { const r = play(3, how, 2, 150); assert.ok(!r.G.life.legacy && r.deaths > 0, how); } });
+test('the ending says what is known with a source, and what is guessed', () => { let was = -1; for (const [at, text] of DIICTODON_LYING) { assert.ok(at > was && text); was = at; } assert.ok(nuweveldEpoch(0) && nuweveldEpoch(1)); assert.equal(nuweveldDate(1), 'Today'); assert.match(nuweveldDate(0), /^257 million/); for (const n of [...DIICTODON_NOTES, NUWEVELD_REMAINS.diictodon.note, ...NUWEVELD_TRUTH.diictodon]) assert.ok(n.evidence === 'guess' || n.source?.[1].startsWith('https://'), n.text); for (const k of ['fossil', 'inferred', 'guess']) assert.ok(NUWEVELD_TRUTH.diictodon.some((n) => n.evidence === k), k); });
