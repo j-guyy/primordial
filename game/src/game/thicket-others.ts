@@ -8,12 +8,12 @@ const TAU = Math.PI * 2;
 const turn = (from: number, to: number, most: number): number => { const d = Math.atan2(Math.sin(to - from), Math.cos(to - from)); return from + clamp(d, -most, most); };
 
 /** A grown one of the player's own kind. It waits on a stem and drops on whoever walks below, as the player will do later. */
-export interface Kin { stem: number; x: number; y: number; z: number; ahead: V3; up: V3; length: number; mood: 'wait' | 'aim' | 'drop' | 'run' | 'eat' | 'back'; t: number; along: number; aim: { x: number; z: number }; prey: Tail | null; v: V3; peace: number }
+export interface Kin { stem: number; x: number; y: number; z: number; ahead: V3; up: V3; length: number; mood: 'wait' | 'aim' | 'drop' | 'run' | 'eat' | 'back' | 'held'; t: number; along: number; aim: { x: number; z: number }; prey: Tail | null; v: V3; peace: number }
 export const KIN = { near: 13, high: 17, hit: 2.3, warn: 1.25, lock: 0.5 };
 export class Perched {
   readonly list: Kin[] = []; private readonly T: Thicket; private readonly r: () => number;
   constructor(T: Thicket, r: () => number) { this.T = T; this.r = r; for (let i = 0; i < 3; i++) this.list.push({ stem: -1, x: 0, y: -99, z: 0, ahead: [0, -1, 0], up: [0, 0, 1], length: 3.9, mood: 'wait', t: 0, along: 0, aim: { x: 0, z: 0 }, prey: null, v: [0, 0, 0], peace: 6 }); }
-  private seat(k: Kin): void { const h = this.T.footing.stems.hold(k.stem, k.along), flat = add(k.up, h.way, -dot(k.up, h.way)); k.up = unit(flat); const p = add(h.middle, k.up, h.r + k.length * 0.185); [k.x, k.y, k.z] = p; k.ahead = [-h.way[0], -h.way[1], -h.way[2]]; }
+  seat(k: Kin): void { const h = this.T.footing.stems.hold(k.stem, k.along), flat = add(k.up, h.way, -dot(k.up, h.way)); k.up = unit(flat); const p = add(h.middle, k.up, h.r + k.length * 0.185); [k.x, k.y, k.z] = p; k.ahead = [-h.way[0], -h.way[1], -h.way[2]]; }
   /** Finds each a strong stem near here, out of sight if it can. */
   settle(k: Kin, near: number, far: number): void { const { T } = this, p = T.body.p, S = T.footing.stems.list, fit = T.strongs.filter((i) => { const q = S[i].points[0], d = Math.hypot(q[0] - p[0], q[2] - p[2]); return d > near && d < far && !this.list.some((o) => o !== k && o.stem === i) && i !== T.stem; }); if (!fit.length) { k.stem = -1; k.y = -99; return; } const i = fit[Math.floor(this.r() * fit.length)], a = this.r() * TAU; Object.assign(k, { stem: i, along: KIN.high, up: [Math.cos(a), 0, Math.sin(a)], mood: 'wait', t: 2 + this.r() * 3, prey: null, peace: 2 }); this.seat(k); }
   begin(): void { for (const k of this.list) this.settle(k, 32, 110); }
@@ -22,7 +22,7 @@ export class Perched {
   /** How much the player has to fear one of them, 0 to 1, and from where. */
   threat = 0; from: { x: number; z: number } = { x: 0, z: 0 }; /** Where one is about to come down, and how soon, 1 to 0. */ mark: { x: number; z: number; left: number } | null = null;
   update(dt: number, playing: boolean): void {
-    const { T } = this, me = T.body.p, small = T.life.stage === 0, open = playing && T.life.alive && !T.calm && small && T.body.stem === null && !T.hidden && T.life.grace <= 0 && !T.catch; this.threat = 0; this.mark = null;
+    const { T } = this, me = T.body.p, small = T.perils.kin, open = playing && T.life.alive && !T.calm && small && T.body.stem === null && !T.hidden && T.life.grace <= 0 && !T.catch; this.threat = 0; this.mark = null;
     for (const k of this.list) {
       if (k.stem < 0) { if ((k.t -= dt) < 0) { k.t = 2; this.settle(k, 50, 110); } continue; } k.t -= dt; k.peace -= dt; const f = T.footing.stems.hold(k.stem, 0).middle, d = Math.hypot(me[0] - f[0], me[2] - f[2]), warn = KIN.warn * mode.warn;
       if (k.mood === 'wait') {
@@ -61,14 +61,14 @@ export class Reapers {
   }
   begin(): void { for (const h of this.list) h.mood = 'gone'; for (const h of this.list) this.settle(h, 16, 90); }
   /** Those that are far off come nearer, out of sight, once the player is after them. */ closer(): void { const p = this.T.body.p; for (const h of this.list) if (h.mood === 'gone' || (h.mood === 'graze' && Math.hypot(h.x - p[0], h.z - p[2]) > 90)) { h.mood = 'gone'; this.settle(h, 30, 90); } }
-  private settle(h: Reaper, near: number, far: number): void {
+  settle(h: Reaper, near: number, far: number): void {
     const { T } = this, p = T.body.p, F = T.footing.stems; let best = null, score = 1e9; const all = this.survey(); for (let k = 0; k < all.length; k++) { const s = all[k], q = F.list[s.stem].points[0], d = Math.hypot(q[0] - p[0], q[2] - p[2]); if (d < near || d > far * 2.5 || this.list.some((o) => o !== h && o.mood !== 'gone' && Math.hypot(o.x - q[0], o.z - q[2]) < 14)) continue; const v = Math.abs(d - (near + far) / 2 + (this.r() - 0.5) * (far - near)); if (v < score) { score = v; best = s; } }
     if (!best) { h.mood = 'gone'; h.t = 2; return; } /* On the side that faces the stem beside it: whoever climbs that one could not reach across otherwise. */ const S = this.T.footing.stems, at = S.hold(best.stem, best.along).middle, by = S.near(at, 20, (o) => o === S.list[best.beside])?.middle ?? at, a = Math.atan2(by[2] - at[2], by[0] - at[0]) + (this.r() - 0.5) * 1.8; Object.assign(h, { stem: best.stem, along: best.along, home: best.along, go: best.along, beside: best.beside, up: [Math.cos(a), 0, Math.sin(a)], mood: 'graze', t: 2, alarm: 0, speed: 0 }); this.seat(h);
   }
   private seat(h: Reaper): void { const o = this.T.footing.stems.hold(h.stem, h.along); h.up = unit(add(h.up, o.way, -dot(h.up, o.way))); [h.x, h.y, h.z] = add(o.middle, h.up, o.r + h.length * 0.55); h.ahead = h.go >= h.along ? o.way : [-o.way[0], -o.way[1], -o.way[2]]; }
   update(dt: number): void {
     const { T } = this, p = T.body.p, b = T.body; for (const h of this.list) {
-      if (h.mood === 'held') continue; h.t -= dt; if (h.mood === 'gone') { if (h.t <= 0) this.settle(h, 45, 100); continue; } const d = Math.hypot(h.x - p[0], h.z - p[2]);
+      if (h.mood === 'held' || T.drives(h, dt)) continue; h.t -= dt; if (h.mood === 'gone') { if (h.t <= 0) this.settle(h, 45, 100); continue; } const d = Math.hypot(h.x - p[0], h.z - p[2]);
       if (h.mood === 'graze') {
         if (d > 230) { this.settle(h, 60, 110); continue; } const near = b.stem !== null && T.plantOf(b.stem) === T.plantOf(h.stem) && d < 26; h.alarm = clamp(h.alarm + (near && b.pace > 0.8 ? (b.pace / T.life.length / 3.2) * 0.75 * mode.sight : -0.45) * dt); if (h.alarm >= 1) { h.mood = 'fall'; T.news.push('startled'); continue; }
         if (h.t <= 0) { h.t = 3 + this.r() * 5; h.go = clamp(h.home + (this.r() - 0.5) * 12, 1, T.footing.stems.list[h.stem].long - 1); } const v = h.alarm > 0.3 ? 0 : clamp((h.go - h.along) * 1.5, -3, 3); h.speed = damp(h.speed, v, 5, dt); h.along += h.speed * dt; const q = T.footing.stems.hold(h.beside, 0).middle; void q; this.seat(h);
@@ -89,7 +89,7 @@ export class Stalking {
   readonly it: Giant; private readonly T: Thicket; private readonly r: () => number;
   constructor(T: Thicket, r: () => number) { this.T = T; this.r = r; this.it = { x: 300, y: 0, z: 300, yaw: 0, length: 14.5, speed: 0, mood: 'roam', t: 0, to: { x: 0, z: 0 }, peace: 16, noise: 0, climb: 0, stem: -1, up: [1, 0, 0] }; }
   begin(): void { const p = this.T.body.p, a = this.r() * TAU; Object.assign(this.it, { x: p[0] + Math.cos(a) * 105, z: p[2] + Math.sin(a) * 105, mood: 'roam', t: 0, peace: 16 * mode.peace, noise: 0, climb: 0, speed: 0 }); this.it.to = { x: this.it.x, z: this.it.z }; this.it.y = this.T.floor(this.it.x, this.it.z); }
-  get active(): boolean { return this.T.life.stage === 2; }
+  get active(): boolean { return this.T.perils.giant; }
   get threat(): number { const m = this.it.mood; return m === 'lunge' ? 1 : m === 'listen' ? 0.75 : m === 'come' ? 0.6 : 0; }
   /** Whether it listens for steps now. */ get listening(): boolean { return this.it.mood === 'come' || this.it.mood === 'listen'; }
   update(dt: number, playing: boolean): void {
