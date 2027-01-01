@@ -4,7 +4,7 @@
 // `turn` does the same all the way round while everybody moves on, and names the worst moment: what pops, or throws a shadow only while it is in view, shows up as a spot full of changed dots.
 // `detail` lists the things with the most triangles. `than` sets the numbers next to those that an earlier run saved. `pics` saves the picture that was measured.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const ALL = { cambrian: 'olenoides', orsten: 'henningsmoenicaris', chengjiang: 'fuxianhuia', fezouata: 'aegirocassis', ordovician: 'isotelus', qujing: 'entelognathus', bertie: 'eurypterus', iowa: 'iowagnathus', gogo: 'austroptyctodus', rhynie: 'palaeocharinus', beargulch: 'falcatus', herefordshire: 'pauline', greenland: 'acanthostega' };
+const ALL = { texas: 'dimetrodon', cambrian: 'olenoides', orsten: 'henningsmoenicaris', chengjiang: 'fuxianhuia', fezouata: 'aegirocassis', ordovician: 'isotelus', qujing: 'entelognathus', bertie: 'eurypterus', iowa: 'iowagnathus', gogo: 'austroptyctodus', rhynie: 'palaeocharinus', beargulch: 'falcatus', herefordshire: 'pauline', greenland: 'acanthostega' };
 const args = process.argv.slice(2), opt = (k) => args.find((a) => a.startsWith(k + '='))?.slice(k.length + 1), levels = Object.keys(ALL).filter((l) => args.includes(l)), high = args.includes('high'), root = path.resolve(opt('dist') ?? path.join(__dirname, '../dist'));
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.json': 'application/json', '.wasm': 'application/wasm' };
 (async () => {
