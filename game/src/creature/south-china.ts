@@ -1,6 +1,7 @@
 import { fbm, lerp, smooth } from '../core/noise.ts';
 import { twoTone } from './bear-gulch.ts';
 import { carved, foil } from './carved.ts';
+import { amorphognathus, SWIM } from './conodonts.ts';
 import { fins, fork } from './gogo-armoured.ts';
 import { add, arms, bump, eye, flow, hinge, keel, leaf, many, matt, mix3, put, rudder, sail, sheer, taper, TAU, teeth, times, tip, trunk, unit, X, zAt, type Fish } from './gogo-fish.ts';
 import { squid } from './gogo-shells.ts';
@@ -133,6 +134,7 @@ const nautilid = (k: Kit): Kit => coiled(k, { grow: 2.9, turns: 1.5, line: 0.64,
 const hide = { roughness: 0.27, coat: 0.85, grain: 0.35 }, shell = { wave: 0, roughness: 0.3, coat: 0.6 };
 export const REEF_FOLK: Record<string, Make> = {
   sinohelicoprion: { build: sinohelicoprion, habit: { wave: 4.4, ...hide }, beat: 4 }, ctenacanth: { build: ctenacanth, habit: { wave: 4.6, ...hide, roughness: 0.42 }, beat: 3 }, changxingia: { build: changxingia, habit: { wave: 4, ...hide, roughness: 0.4 }, beat: 2.4 },
+  /* Of Clarkina only the teeth are known. The body is that of its relatives whose soft parts were kept. */ clarkina: { build: (k) => amorphognathus(k), habit: { ...SWIM, wave: 9 }, beat: 6 },
   sinoplatysomus: { build: sinoplatysomus, habit: { wave: 5, roughness: 0.26, coat: 0.8, grain: 0.2 }, beat: 6 }, pseudotirolites: { build: (k) => pseudotirolites(k), habit: shell, beat: 1.6, pitch: 0 }, nautilid: { build: nautilid, habit: { ...shell, roughness: 0.22 }, beat: 1.4, pitch: 0 },
 };
 export const reefFlock = (id: string, count: number, detail = 1): Flock => { const m = REEF_FOLK[id]; return new Flock(count, m.build(new Kit(detail)), m.habit); };

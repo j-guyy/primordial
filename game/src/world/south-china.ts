@@ -6,6 +6,8 @@ import { emptyShells, reefFlock } from '../creature/south-china.ts';
 import { cover, Prowler, type Event, type Target } from '../game/bay.ts';
 import type { Company } from '../game/chapter.ts';
 import { mode } from '../game/mode.ts';
+import { Lurkers, Ribbons, type Leap } from '../game/reef-pup.ts';
+import { SkyFall } from '../game/sky-fall.ts';
 import type { Diet } from '../game/needs.ts';
 import { bed, Coils, CTENACANTH, down, EDGE, lane, layOut, ledge, RIVAL, SOFT, solid, START, type Coil, type Edge } from '../game/reef-edge.ts';
 import type { Body, Place } from './apart.ts';
@@ -14,6 +16,7 @@ import type { Local } from './community.ts';
 import { seen } from './coral.ts';
 import { Dust } from './dust.ts';
 import { Dwellers, type Dweller, type Folk, type Species } from './dwellers.ts';
+import { Flakes } from './flakes.ts';
 import type { Obstacle } from './flora.ts';
 import { Builders, type Look } from './gogo.ts';
 import { opening, pores, reefSkin } from './gogo-reef.ts';
@@ -73,25 +76,28 @@ const BIG = [{ id: 'ctenacanth', how: CTENACANTH, size: 1, menu: ['changxingia',
 export interface Quarry extends Target { foes: string[]; open: boolean; speed: number }
 interface Hunter { mind: Prowler; art: Flock; menu: string[]; slot: number; local: Local; keen: boolean; off: number; full: number; waits: number; onMe: boolean; prey: Dweller | null; meal: { fish: Dweller; left: number } | null; look: number }
 type P = { x: number; y: number; z: number };
-export type News = { what: Event | 'seen' | 'left' | 'lunge' | 'caught'; at?: P; who: string };
+export type News = { what: Event | 'seen' | 'left' | 'lunge' | 'caught' | `hole ${Leap}`; at?: P; who: string };
 const OFF = 24, PATIENCE = 30, EMPTY = 6;
 
 /** Everybody on the reef edge, whoever is being played. */
 export class ReefCompany implements Company {
-  readonly root = new THREE.Group(); readonly small: Dwellers; readonly coils = new Coils(); readonly hunters: Hunter[] = []; readonly news: News[] = []; readonly edge: Edge;
+  readonly root = new THREE.Group(); readonly small: Dwellers; readonly coils = new Coils(); readonly ribbons: Ribbons; readonly lurkers: Lurkers; readonly sky = new SkyFall(); /** Ash is falling. */ ash = false; /** Somebody small enough for a coelacanth. */ pup = false; private flicks: Flock; private lurk: Flock; private rain: Flock; private flakes: Flakes; private seeds: number[][]; readonly hunters: Hunter[] = []; readonly news: News[] = []; readonly edge: Edge;
   quarry: Quarry | null = null; scale = 1; /** Whether ammonoids come in strings. */ strings = false; /** Whether somebody would see a place now. */ inView: (p: P) => boolean = () => false;
-  private ground: Terrain; private roof: (x: number, z: number) => number; private me = new THREE.Vector3(); private clock = 0; private shells: Flock; private husks: Flock; private left: (P & { yaw: number; roll: number; size: number; vx: number; vz: number; age: number })[] = []; private offing: Offing; private dust: Dust; private near = uniform(2); private crumbs: (P & { vx: number; vy: number; vz: number; left: number; r: number; cloud: boolean })[] = [];
+  private ground: Terrain; private roof: (x: number, z: number) => number; private me = new THREE.Vector3(); private clock = 0; private shells: Flock; private husks: Flock; private left: (P & { yaw: number; roll: number; size: number; vx: number; vz: number; age: number })[] = []; private offing: Offing; private dust: Dust; private near = uniform(2); /** How much ash lies on the shells. They catch what light is left. */ private pale = uniform(0); private crumbs: (P & { vx: number; vy: number; vz: number; left: number; r: number; cloud: boolean })[] = [];
   constructor(terrain: Terrain, solids: Solids, edge: Edge, roof: (x: number, z: number) => number, low: boolean) {
     this.ground = terrain; this.edge = edge; this.roof = roof; this.small = new Dwellers(terrain, solids, low ? 0.38 : 0.85, low ? 0.72 : 1, rng(252), REEFFOLK); this.root.add(this.small.root);
     const arts: Record<string, Flock> = {}; for (const id of new Set(BIG.map((b) => b.id))) { const f = arts[id] = reefFlock(id, BIG.filter((b) => b.id === id).length, low ? 0.42 : 1.2); f.room = 0.22; this.root.add(f.mesh); }
     BIG.forEach((b, i) => { const how = { ...b.how, length: b.how.length * b.size }; this.hunters.push({ mind: new Prowler(how), art: arts[b.id], menu: b.menu, slot: BIG.slice(0, i).filter((o) => o.id === b.id).length, local: { id: b.id, x: 0, y: -9999, z: 0, length: how.length }, keen: true, off: 0, full: 0, waits: 0, onMe: false, prey: null, meal: null, look: 0 }); });
     this.shells = reefFlock('pseudotirolites', this.coils.list.length, low ? 0.45 : 0.9); this.husks = emptyShells(EMPTY, low ? 0.45 : 0.9); for (const f of [this.shells, this.husks]) { f.room = 0.4; for (let i = 0; i < f.count; i++) f.exact.add(i); this.root.add(f.mesh); }
+    this.ribbons = new Ribbons(edge.groves, edge.colonies); this.lurkers = new Lurkers(edge.groves, edge.colonies); this.flicks = reefFlock('clarkina', this.ribbons.list.length, low ? 0.4 : 0.9); this.lurk = reefFlock('changxingia', this.lurkers.list.length, low ? 0.5 : 1.1); for (const f of [this.flicks, this.lurk]) { f.room = 0.3; for (let i = 0; i < f.count; i++) f.exact.add(i); this.root.add(f.mesh); }
+    // Shells that sink farther off on the last day, out of reach and only there to be seen.
+    const r = rng(25); this.rain = reefFlock('pseudotirolites', low ? 170 : 380, low ? 0.26 : 0.5); this.rain.room = 0.4; this.seeds = Array.from({ length: this.rain.count }, () => [r(), r(), r(), r()]); for (let i = 0; i < this.rain.count; i++) this.rain.exact.add(i); this.rain.mesh.visible = false; for (const f of [this.shells, this.rain]) { const m = f.mesh.material as any; m.colorNode = mix(m.colorNode, (vec4 as any)(0.86, 0.8, 0.68, 1), (this.pale as any).mul(0.5)); m.emissiveNode = (vec3 as any)(0.5, 0.44, 0.34).mul(this.pale as any).mul(0.16); } this.root.add(this.rain.mesh); this.flakes = new Flakes(low ? 2000 : 5200); this.root.add(this.flakes.mesh);
     const far = reefFlock('sinoplatysomus', low ? 48 : 130, low ? 0.2 : 0.6); this.offing = new Offing(far, low ? 3 : 5, ledge); this.root.add(far.mesh); this.dust = new Dust(low ? 140 : 260, { near: this.near, soft: 0 }); this.root.add(this.dust.mesh);
   }
   private floor = (x: number, z: number) => this.ground.height(x, z);
   /** How far inside a grove a place is, or 0. */
   covered(p: P): number { return cover(this.edge.bay, p, this.floor(p.x, p.z)); }
-  *all(): Generator<Local> { yield* this.small.locals(); for (const h of this.hunters) yield h.local; for (const c of this.coils.list) if (c.state !== 'gone') yield { id: 'pseudotirolites', x: c.x, y: c.y, z: c.z, length: c.size }; }
+  *all(): Generator<Local> { yield* this.small.locals(); for (const h of this.hunters) yield h.local; for (const q of this.lurkers.list) yield { id: 'changxingia', x: q.x, y: q.y, z: q.z, length: q.length }; for (const f of this.ribbons.list) if (f.state !== 'gone' && f.slot % 3 === 0) yield { id: 'clarkina', x: f.x, y: f.y, z: f.z, length: f.size }; for (const c of this.coils.list) if (c.state !== 'gone') yield { id: 'pseudotirolites', x: c.x, y: c.y, z: c.z, length: c.size }; }
   stinging() { return null; }
   *outlines(): Generator<Body> {
     for (const t of this.small.list) if (!away(t)) yield wanderer(t, BULKS[t.id]);
@@ -99,7 +105,7 @@ export class ReefCompany implements Company {
   }
 
   gather(x: number, z: number, near: number, far: number, edge: number): void {
-    this.me.set(x, bed(x, z), z); this.small.gather(x, z, near, far, edge); this.news.length = this.crumbs.length = this.left.length = 0; this.coils.gather({ x, z }, this.strings, this.edge.groves, this.clock);
+    this.me.set(x, bed(x, z), z); this.small.gather(x, z, near, far, edge); this.news.length = this.crumbs.length = this.left.length = 0; this.coils.gather({ x, z }, this.strings, this.edge.groves, this.clock); this.ribbons.gather({ x, z }); this.lurkers.reset(); this.sky.reset(); if (this.ash) this.coils.rain();
     this.hunters.forEach((h, i) => { this.drop(h); h.keen = true; h.off = 0; h.full = [12, 40, 8][i]; h.waits = 0; this.bring(h, x + (i % 2 ? -1 : 1) * 430); });
   }
   private bring(h: Hunter, x: number): void { x = clamp(x, -EDGE * 0.8, EDGE * 0.8); const z = ledge(x, clamp(this.me.y, -330, -40)) + 30; h.art.moved(h.slot); h.mind.place(x, z, this.roof(x, z)); this.round(h); }
@@ -107,6 +113,16 @@ export class ReefCompany implements Company {
   private round(h: Hunter): void { const m = h.mind, near = h.keen && this.quarry?.open ? 120 : 330, x = clamp(this.me.x + (Math.random() - 0.5) * 2 * near, -EDGE * 0.75, EDGE * 0.75), y = lerp(-340, -20, Math.random()); m.goal = { x, z: ledge(x, h.keen && this.quarry?.open ? clamp(this.me.y - 40 + (Math.random() - 0.5) * 90, -340, -20) : y) + 20 }; }
   private drop(h: Hunter): void { if (h.meal) { h.meal.fish.held = false; h.meal.fish.fear = 2; h.meal = null; } h.prey = null; h.onMe = false; }
   leave(h: Hunter, seconds = OFF): void { h.keen = false; h.off = seconds * mode.peace; h.onMe = false; h.waits = PATIENCE; h.mind.calm(); }
+  /** The day the ash comes. */
+  darken(): void { this.ash = true; this.sky.reset(); this.coils.rain(); }
+  /** The large shark in this cloud has found the player. It comes from where nobody sees it. */
+  hail(at: P): void {
+    const l = this.hunters.filter((h) => h.local.id === 'ctenacanth'), h = l.sort((a, b) => Math.hypot(a.mind.x - at.x, a.mind.z - at.z) - Math.hypot(b.mind.x - at.x, b.mind.z - at.z))[0]; this.drop(h); h.keen = true; h.full = h.off = 0;
+    if (Math.hypot(h.mind.x - at.x, h.mind.z - at.z) > 300) { const a = Math.random() * 6.283; let x = at.x, z = at.z; for (let i = 0; i < 12; i++) { x = at.x + Math.cos(a + i) * 235; z = at.z + Math.sin(a + i) * 235; if (!this.inView({ x, y: at.y, z })) break; } h.art.moved(h.slot); h.mind.place(x, z, this.roof(x, z)); h.mind.y = Math.max(h.mind.y, at.y - 50); }
+    h.onMe = true; this.news.push({ what: 'seen', at: h.mind, who: 'ctenacanth' });
+  }
+  /** Out of the cloud, and out of its reach. */
+  slip(): void { for (const h of this.hunters) if (h.onMe) { this.leave(h, 5); this.news.push({ what: 'left', at: h.mind, who: h.local.id }); } }
   /** All of them turn to others for a while, after one has bitten the player. */
   dismiss(): void { for (const h of this.hunters) if (h.keen) this.leave(h, 20); }
 
@@ -135,12 +151,14 @@ export class ReefCompany implements Company {
 
   update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void {
     this.clock += dt; this.me.copy(me); this.near.value = 1.4 * this.scale; const big = this.hunters.map((h): Danger => ({ x: h.mind.x, y: h.mind.y, z: h.mind.z, speed: h.mind.speed, reach: h.local.length * (h.mind.mood === 'charge' ? 0.7 : 0.5) }));
-    this.small.update(dt, me, [...dangers, ...big], near, far, edge); this.coils.update(dt, this.clock, this.quarry, this.edge.groves, this.inView); this.offing.update(dt, me, -430); for (const h of this.hunters) this.hunt(dt, h);
+    this.small.update(dt, me, [...dangers, ...big], near, far, edge); this.coils.update(dt, this.clock, this.quarry, this.edge.groves, this.inView); this.offing.update(dt, me, -430); this.ribbons.update(dt, this.clock, this.quarry, this.inView); this.lurkers.update(dt, this.pup && this.quarry?.open ? this.quarry : null, (what, q) => this.news.push({ what: `hole ${what}`, at: q, who: 'changxingia' })); for (const h of this.hunters) this.hunt(dt, h);
     // Those that stray over the flat behind the reef, or down into the mud, turn back to the wall.
     for (const t of this.small.list) { if (t.gone > 0 || t.held) continue; const q = down(t.x, t.z); if (q < -0.25 || q > 1.05) { t.goal = (q < 0 ? 0 : Math.PI) + 0.7 * Math.sin(this.clock * 0.3 + t.length * 5); t.timer = 0.4; } } this.draw(dt);
   }
   private draw(dt: number): void {
     const t = this.clock; this.coils.list.forEach((c, i) => { if (c.state === 'gone') { this.shells.set(i, this.me, 0, 0, 0, 0, 0); return; } const jet = c.state === 'jet', scared = c.state === 'start' || c.state === 'spun'; this.shells.set(i, c, c.size, c.yaw, jet ? -0.25 : 0.05 * Math.sin(t * 0.9 + c.seed), t * (jet ? 9 : 1.6) + c.seed, jet ? 0.05 : scared ? 0.15 : 0.45, scared ? 0.6 : 0, 0, c.tilt); });
+    this.ribbons.list.forEach((f, i) => this.flicks.set(i, f, f.state === 'gone' ? 0 : f.size, f.yaw, f.pitch, t * 11 + f.seed, 1)); this.lurkers.list.forEach((q, i) => this.lurk.set(i, q, q.length, q.yaw, q.mood === 'leap' ? 0.12 : 0, q.phase, q.mood === 'leap' ? 1.1 : 0.3, q.jaw));
+    const gloom = this.ash ? this.sky.dark : 0; this.pale.value = gloom; this.flakes.update(dt, gloom, 1 - 0.55 * gloom); this.rain.mesh.visible = this.ash && this.sky.t > 5; if (this.rain.mesh.visible) this.seeds.forEach(([a, b, c, d], i) => { const S = 1150, wrap = (v: number, o: number) => ((((v * S - o) % S) + S * 1.5) % S) - S / 2 + o, x = wrap(a, this.me.x), z = wrap(b, this.me.z), low = this.floor(x, z), y = 40 - ((t * (13 + 8 * d) + c * 420) % 420), D = Math.hypot(x - this.me.x, z - this.me.z); this.rain.set(i, { x, y, z }, y < low + 4 ? 0 : (12 + 6 * d) * smooth(150, 200, D) * smooth(5, 9, this.sky.t), t * (0.4 + d) + i, 0.2, 0, 0.05, 0, 0, 0.3 + 0.4 * Math.sin(t + i)); });
     for (let i = 0; i < EMPTY; i++) { const s = this.left[i]; if (!s) { this.husks.set(i, this.me, 0, 0, 0, 0, 0); continue; } s.age += dt; const low = this.floor(s.x, s.z) + s.size * 0.2, k = Math.exp(-1.4 * dt); s.vx *= k; s.vz *= k; s.x += s.vx * dt; s.z += s.vz * dt; if (s.y > low) { s.y = Math.max(low, s.y - 17 * smooth(0, 1.2, s.age) * dt); s.yaw += 1.4 * dt; s.roll = damp(s.roll, 0.9 + 0.5 * Math.sin(s.age * 2.3), 2, dt); } else s.roll = damp(s.roll, 1.45, 4, dt); this.husks.set(i, s, s.size * smooth(40, 36, s.age), s.yaw, 0, 0, 0, 0, 0, s.roll); }
     for (let i = this.crumbs.length - 1; i >= 0; i--) { const c = this.crumbs[i]; if ((c.left -= dt) <= 0) { this.crumbs.splice(i, 1); continue; } const k = Math.exp(-2 * dt); c.vx *= k; c.vz *= k; c.vy = c.vy * k - (c.cloud ? 0 : 3) * dt; c.x += c.vx * dt; c.y = Math.max(this.floor(c.x, c.z) + 0.3, c.y + c.vy * dt); c.z += c.vz * dt; if (c.cloud) { c.r += 1.6 * dt; this.dust.add(c.x, c.y, c.z, c.r * 2.4, [0.5, 0.2, 0.16], 0.22 * clamp(c.left)); } else this.dust.add(c.x, c.y, c.z, c.r, [0.95, 0.62, 0.45], clamp(c.left)); } this.dust.send();
   }
@@ -151,7 +169,7 @@ function lampshell(): THREE.BufferGeometry {
   const k = new Kit(0.7); for (const s of [1, -1]) k.surface(7, 20, (u, v) => { const a = v * 6.2832, c = Math.cos(a), R = Math.sin(u * 1.5708), rib = 1 + 0.07 * Math.cos(a * 9) * u; return [Math.sin(a) * 0.52 * R * rib, 0.2 + s * (0.2 * Math.cos(u * 1.5708) + 0.03 + 0.05 * u * (c + 1)), c * 0.42 * R * rib]; }, { color: (u, v) => { const n = 0.78 + 0.22 * Math.cos(v * 6.2832 * 9), g = 0.85 + 0.15 * Math.sin(u * 22); return [0.74 * n * g, 0.55 * n * g, 0.38 * n * g] as P3; } }); return plain(k);
 }
 
-export function buildReef(terrain: Terrain, density: number, size: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: ReefCompany; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void; weather(): { murk: number; dark: number; roar: number; x: number; z: number } } {
+export function buildReef(terrain: Terrain, density: number, size: number): { group: THREE.Group; obstacles: Obstacle[]; solids: Solids; company: ReefCompany; update(eye: THREE.Vector3, me: { scale: number; position: THREE.Vector3 }): void; weather(): { murk: number; dark: number; roar: number; warm: number; fall: number; x: number; z: number } } {
   const group = new THREE.Group(), low = density < 1, edge = layOut(), solids = new Solids(), obstacles: Obstacle[] = [], rand = rng(79);
   const sway = (tall: number) => (fine: boolean) => { const m = swaying(size, tall, low && !fine); m.side = THREE.DoubleSide; return m; }, look: Look = { shapes: PERMIAN, height: bed, crowd: 'trunk', reach: [500, 760], fine: [90, 230], lean: 0.1, near: 4, rugged: true, soft: { lily: sway(0.9), lace: sway(0.35) } }, builders = new Builders(edge.colonies, size, low, look); group.add(builders.group);
   for (const c of edge.colonies) { if (SOFT.has(c.form)) continue; const y = bed(c.x, c.z); solids.add(c.x, c.z, solid(c)); if (c.thicket < 0) obstacles.push({ x: c.x, z: c.z, r: c.r, wide: c.r, h: c.h, top: y + c.h, slim: false }); }
@@ -170,6 +188,6 @@ export function buildReef(terrain: Terrain, density: number, size: number): { gr
   const company = new ReefCompany(terrain, solids, edge, roof, low); let roar = 0, before = 0;
   return { group, obstacles, solids, company,
     update(eye, me) { company.scale = me.scale; seen.at.value.copy(me.position); seen.wide.value = 1.3 * Math.pow(Math.max(0.4, me.scale), 1.05) + 0.35; builders.update(eye); { const now = performance.now(); builders.reveal(eye, me.position, seen.wide.value, clamp((now - before) / 1000, 0, 0.05)); before = now; } for (const t of things) t.update(eye, low ? 150 : 300); /* the surf on the crest */ roar = 0.1 + 0.4 * smooth(0.5, -0.1, down(me.position.x, me.position.z)); },
-    weather: () => ({ murk: 0, dark: 0, roar, x: 0, z: 0 }) };
+    weather: () => { const d = company.ash ? company.sky.dark : 0, t = company.sky.t; return { murk: 0.66 * d, dark: 0.34 * d + (company.ash ? 0.04 * d * Math.sin(t * 0.9) : 0), warm: 0.3 * d, fall: 14 * d, roar: roar + (company.ash ? 0.5 * smooth(0.8, 2, t) * smooth(16, 6, t) + 0.12 * d : 0), x: 0, z: 0 }; } };
 }
 export { START };
