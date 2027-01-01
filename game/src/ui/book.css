@@ -45,3 +45,7 @@
 }
 @media (pointer: coarse) { .how summary { min-height: 44px; line-height: 44px; } #found .more { min-height: 44px; padding: 0 14px; } .cards button { min-height: 44px; } }
 .cards .pips { display: flex; justify-content: center; margin: 2px 0 3px; }
+/* A search for bones is the next thing to do, so its button stands out. An animal whose bones are still missing stands back. */
+.bones #stay { background: var(--amber); color: #1a1206; border-color: var(--amber); font-weight: 600; } .bones #again2 { background: #0a1516d9; color: inherit; border: 1px solid #ffffff38; font-weight: 400; }
+#choose .buried { border-style: dashed; background: rgb(6 20 20 / .72); } #choose .buried b { opacity: .62; } #choose .buried small { color: #e7c389; }
+#found #gate { flex: none; margin: 0; padding: 0 30px 14px; background: #0b0d0e; font-size: 14px; } @media (max-height: 560px) { #found #gate { padding: 0 20px 8px; font-size: 12.5px; line-height: 1.35; } }
