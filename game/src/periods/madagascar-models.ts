@@ -10,6 +10,7 @@ import type { Model } from '../ui/studio.ts';
 import { rooted, shaped } from '../world/garden.ts';
 import { stonewort } from '../world/rift-deep.ts';
 import * as flora from '../world/rift-plants.ts';
+import { still, tree } from './plant-models.ts';
 import { BEAST_COAT } from './texas-models.ts';
 
 /** The animals of the rift lake, as they stand on their cards and on the sheets of tools/models.cjs (there `pose=air`, `stem` or `ground`, with `speed`, `flare`, `bank`, `facing` and `jaw`). */
@@ -27,12 +28,6 @@ const swimmer = (kind: RiftKind, o: Posing) => (): Model => { const hide = new R
 /** A large amphibian, drawn like its relative from Texas: of this one only scraps are known. */
 const amphibian = (o: Posing) => (): Model => { const hide = new BeastHide('eryops'), herd = new Herd(hide, 1, BEAST_COAT.eryops), a = new Beast(hide), group = new THREE.Group(); group.add(herd.mesh); a.stance.length = 8; return { group, size: 4.4, mid: 0, live: (dt) => { a.update(dt, { speed: 0.4, land: 0, ...o, at: { x: 0, y: 0, z: 0, yaw: 0 } }, () => -9); herd.show(0, a.stance, 1); } }; };
 const small = (id: string, L: number) => (): Model => { const f: Flock = gulchFlock(id, 1, 1.6), group = new THREE.Group(); f.exact.add(0); group.add(f.mesh); let t = 0; return { group, size: 4.2, mid: 0, live: (dt) => { t += dt; f.set(0, { x: 0, y: 0, z: 0 }, L, 0, 0, t * 5, 0, 0, 0, 0.2); } }; };
-/** Plants and insects in the colours of their own leaves and shells. `set`: where each stands, and how large it is. */
-const still = (make: (k: Kit, s: number) => Kit, size: number, mid: number, set: [number, number, number][], skin?: () => THREE.Material) => (): Model => {
-  const group = new THREE.Group(), g = shaped(make(new Kit(1.2), 2)), m = skin?.() ?? new THREE.MeshStandardNodeMaterial({ roughness: 0.9, side: THREE.DoubleSide, colorNode: attribute('tint', 'vec4') as any }); g.setAttribute('grow', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1.0006), 1));
-  for (const [x, z, s] of set) { const o = new THREE.Mesh(g, m); o.position.set(x, 0, z); o.scale.setScalar(s); o.rotation.y = x * 2 + 0.4; o.castShadow = o.receiveShadow = true; group.add(o); } return { group, size, mid };
-};
-const tree = (crown: (k: Kit, s: number) => Kit) => (): Model => { const M = still(crown, 4.6, 3.7, [[0, 0, 7.4]])(), t = new THREE.Mesh(flora.bole(20, 14), new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 0.95 })); t.scale.setScalar(7.4); t.castShadow = true; M.group.add(t); return M; };
 const PLANTS: Record<string, () => Model> = {
   glossopteris: tree((k, s) => flora.glossopteris(k, s, 1)), conifer: tree((k, s) => flora.conifer(k, s, 0)), schizoneura: still(flora.schizoneura, 4.4, 2.6, [[0, 0, 5.4], [1.5, -1, 4.4], [-1.4, -0.8, 4.8]]), lepidopteris: still(flora.lepidopteris, 4.4, 1.9, [[0, 0, 4.6]]), thinnfeldia: still(flora.thinnfeldia, 4.4, 1.6, [[0, 0, 4.6]]), lycopod: still(flora.lycopod, 4.2, 2, [[0, 0, 4.4], [1.6, -1, 3.4], [-1.5, -0.7, 3.8]]),
   stonewort: still(stonewort, 4.2, 2, [[0, 0, 4.4], [1.4, -1, 3.6]], () => rooted([0.2, 0.18, 0.13], 0, 9)), riftbug: still((k) => flora.sitter(k), 4.2, 0.6, [[0, 0, 6]]),

@@ -7,7 +7,7 @@ import { mode } from './mode.ts';
  * Everybody in the drying valley besides the player: groups of Lystrosaurus that graze, drink and keep watch, the few big plant eaters that are left, and the hunters. Each goes after its
  * own needs. Lengths are cm and times are seconds. No graphics here, so that whole lives can be played in tests.
  */
-export type ValeId = 'lystrosaurus' | 'daptocephalus' | 'moschorhinus' | 'inostrancevia';
+export type ValeId = 'lystrosaurus' | 'daptocephalus' | 'moschorhinus' | 'inostrancevia' | 'dicynodontoides' | 'ictidosuchoides' | 'olivierosuchus' | 'karoocynodont';
 /** What the others can notice of the player. `smell` is whether it smells of danger to them. */
 export interface Scent extends Me { crouch: number; tall: number }
 
