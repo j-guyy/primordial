@@ -42,10 +42,10 @@ const clouds = (way: any): any => {
  */
 export class Air {
   readonly sun: THREE.DirectionalLight; readonly lamp = new THREE.SpotLight(0xffe8cc, 0, 0, 0.62, 0.85, 1.1); lampOn = false; readonly sky: Sky;
-  private readonly heavenly: THREE.HemisphereLight; private climate: OpenAir; private mist = uniform(0); private high = uniform(1); private haze = uniform(0); private level = 0; private scene: THREE.Scene; private dir = new THREE.Vector3(); private thick: number; /** The sun's light before leaves take their share of it, where there are any. */ private beam = uniform(new THREE.Vector3());
+  private readonly heavenly: THREE.HemisphereLight; private climate: OpenAir; private mist = uniform(0); private high = uniform(1); private haze = uniform(0); private level = 0; private scene: THREE.Scene; private dir = new THREE.Vector3(); private thick: number; private plain: number; /** The sun's light before leaves take their share of it, where there are any. */ private beam = uniform(new THREE.Vector3());
   constructor(scene: THREE.Scene, renderer: THREE.WebGPURenderer, shadowSize: number, climate: OpenAir, texSize = 512) {
     const S = this.sky = climate.air; this.scene = scene; this.climate = climate; zenith.value.set(...S.zenith); horizon.value.set(...S.horizon); low.value.set(...S.low); glow.value = S.glow; cover.value = S.cloud; dark.value = dusk.value = night.value = 0; const c0 = new THREE.Color(climate.sun); tint.value.set(c0.r, c0.g, c0.b);
-    this.haze.value = S.haze; this.thick = this.mist.value = S.mist?.thick ?? 0; this.high.value = S.mist?.high ?? 1; steamy.value.set(...(S.mist?.color ?? S.horizon)); veilOfCloud = maskTexture(texSize); this.aim(S.sun);
+    this.haze.value = this.plain = S.haze; this.thick = this.mist.value = S.mist?.thick ?? 0; this.high.value = S.mist?.high ?? 1; steamy.value.set(...(S.mist?.color ?? S.horizon)); veilOfCloud = maskTexture(texSize); this.aim(S.sun);
     this.sun = new THREE.DirectionalLight(climate.sun, climate.sunlight); this.heavenly = new THREE.HemisphereLight(climate.sky, climate.bounce, climate.skylight); renderer.toneMappingExposure = climate.exposure;
     const w = normalWorldGeometry as any, near = w.dot(toSun), disc = smoothstep(0.99955, 0.9998, near).mul(9), puff = clouds(w), lit = mix(horizon.mul(0.82), tint.mul(1.25), smoothstep(-0.2, 1, near).mul(0.5).add(0.32)).mul(mix(float(1), float(0.4), dark)).mul(mix(vec3(1), (vec3 as any)(0.03, 0.045, 0.08), night));
     const water = S.water, tideY = TIDE.level as any, inside = (y: any) => y.lessThan(tideY); scene.backgroundNode = vec4(mix(heaven(w).add(tint.mul(disc).mul(dark.oneMinus()).mul(night.oneMinus())), lit, puff.mul(0.88)).max(0), 1);
@@ -63,6 +63,7 @@ export class Air {
   aim(way: RGB): void { this.dir.set(...way).normalize(); toSun.value.copy(this.dir); }
   /** How much steam lies on the ground, as a share of the usual. */
   steam(share: number): void { this.mist.value = this.thick * share; }
+  /** Clearer air than usual, for a look from high up. */ thin(share: number): void { this.haze.value = this.plain * share; this.mist.value = this.thick * share; }
   fit(scale: number): void { const S = this.sky, r = S.shade * Math.max(0.5, scale), c = this.sun.shadow.camera, deep = r * 2 + S.tall * 1.6; if (Math.abs(c.top - r) < r * 0.02 && Math.abs(c.far - deep * 2) < 1) return; c.left = c.bottom = -r; c.right = c.top = r; c.near = 0.5; c.far = deep * 2; c.updateProjectionMatrix(); }
   /** The same call as for water: here `murk` is steam, `gloom` heavy cloud, `warm` a low sun, and `moon` the night. */
   cloud(murk: number, gloom: number, warm = 0, overcast = 0, moon = 0): void { this.steam(1 + murk * 6); dark.value = Math.max(gloom, overcast); dusk.value = warm; night.value = moon; cover.value = Math.min(1, this.sky.cloud + overcast * 0.8); }

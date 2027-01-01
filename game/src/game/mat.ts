@@ -1,4 +1,4 @@
-import { clamp, fbm, lerp, noise2, rng, smooth } from '../core/noise.ts';
+import { clamp, fbm, lerp, noise2, rng, smooth, wrapAngle } from '../core/noise.ts';
 
 /**
  * The sea floor of Nilpena as the rules see it, in cm: where the mat of microbes is thick, thin or missing, and what stands on it. Nobody here has a mouth to bite with. Dickinsonia lies
@@ -7,7 +7,7 @@ import { clamp, fbm, lerp, noise2, rng, smooth } from '../core/noise.ts';
 export interface Flat { x: number; z: number }
 /** Where somebody lies: which way its head points, how long it is, and how far it is bent, in radians from tail to head. */
 export interface Lie extends Flat { yaw: number; length: number; bend: number }
-export interface Print extends Lie { /** Laid by the player. */ mine: boolean; /** How much it took from the mat, 0 to 1. */ deep: number; t: number; /** Its place in an unbroken row, from 1. */ row: number }
+export interface Print extends Lie { /** Laid by the player. */ mine: boolean; /** How much it took from the mat, 0 to 1. */ deep: number; t: number; /** Its place in an unbroken row, from 1. */ row: number; /** Raked by a Kimberella: half the angle of the fan. It opens from `x`, `z`, and is half of `length` deep. */ fan?: number }
 export interface Pad extends Flat { r: number; seed: number }
 /** A frond on a round foot. */ export interface Frond extends Flat { tall: number; foot: number; seed: number }
 /** How far the animals that live on the floor can go. */ export const HOME = 700;
@@ -22,7 +22,7 @@ export const girth = (s: number): number => Math.sqrt(Math.max(0, 1 - Math.abs(s
 /** A point of a lying body: `s` from the tail (-1) to the head (1), `v` from its left rim (-1) to its right (1). */
 export function spot(q: Lie, s: number, v: number): Flat { const a = s * q.length * 0.5, w = (q.length / slim(q.length)) * 0.5 * girth(s) * v + q.bend * q.length * (s * s / 8 - 1 / 24), S = Math.sin(q.yaw), C = Math.cos(q.yaw); return { x: q.x + S * a + C * w, z: q.z + C * a - S * w }; }
 /** Whether a point lies under a body. `more` makes the body so much larger. */
-export function under(q: Lie, x: number, z: number, more = 1): boolean { const dx = x - q.x, dz = z - q.z, S = Math.sin(q.yaw), C = Math.cos(q.yaw), s = (dx * S + dz * C) / (q.length * 0.5 * more); if (Math.abs(s) >= 1) return false; return Math.abs(dx * C - dz * S - q.bend * q.length * (s * s / 8 - 1 / 24)) < (q.length / slim(q.length)) * 0.5 * more * girth(s); }
+export function under(q: Lie & { fan?: number }, x: number, z: number, more = 1): boolean { const dx = x - q.x, dz = z - q.z; if (q.fan !== undefined) { const d = Math.hypot(dx, dz), R = q.length / 2; return d < R * more && d > R * 0.2 && Math.abs(wrapAngle(Math.atan2(dx, dz) - q.yaw)) < q.fan * more; } const S = Math.sin(q.yaw), C = Math.cos(q.yaw), s = (dx * S + dz * C) / (q.length * 0.5 * more); if (Math.abs(s) >= 1) return false; return Math.abs(dx * C - dz * S - q.bend * q.length * (s * s / 8 - 1 / 24)) < (q.length / slim(q.length)) * 0.5 * more * girth(s); }
 
 const r0 = rng(560), ring = (least: number, most: number, r = r0): Flat => { const a = r() * TAU, d = Math.sqrt(lerp(least * least, most * most, r())); return { x: Math.sin(a) * d, z: Math.cos(a) * d }; }, apart = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
 /** Large stretches of thick mat, out where nothing breaks the surges, and small ones among the thickets. */
@@ -71,3 +71,6 @@ export class Mat {
   /** What lying down here would give: the share of the ground under it that nobody has fed on, and how much food that is, 0 to 1. */
   taste(q: Lie): { fresh: number; food: number } { let n = 0, fresh = 0, food = 0; for (const s of [-0.88, -0.55, -0.18, 0.18, 0.55, 0.88]) for (const v of [-0.8, 0, 0.8]) { const p = spot(q, s, v), m = matAt(p.x, p.z); n++; if (this.used(p.x, p.z)) continue; if (m > 0.2) fresh++; food += m; } return { fresh: fresh / n, food: food / n }; }
 }
+
+/** What the eye sees of the mat: as thick as `matAt` says, and a lush ring round every dense thicket, where storms do not reach it. */
+export function coverAt(x: number, z: number): number { let m = matAt(x, z); for (const t of near(THICK, x, z)) { const d = Math.hypot(t.x - x, t.z - z) + (noise2(x / 3.1 + 80, z / 3.1 + 80, 6) - 0.5) * 4; m = Math.max(m, 0.95 * smooth(t.r + 6, t.r + 2, d) * smooth(t.r - 15, t.r - 10, d)); } return m; }

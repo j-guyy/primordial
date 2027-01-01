@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, positionGeometry, positionLocal, sin, time, uniform, vec3 } from 'three/tsl';
 import { lerp, rng } from '../core/noise.ts';
 import { Kit } from '../creature/kit.ts';
-import { arborea, coronacollina, flabellophyton, funisia, tribrachidium } from '../creature/nilpena.ts';
+import { arborea, coronacollina, flabellophyton, funisia, obamus, tribrachidium } from '../creature/nilpena.ts';
 import { FRONDS, HOME, LANE, LAST, matAt, PADS, SPINES, THICKETS } from '../game/mat.ts';
 import { Garden, rooted, shaped } from './garden.ts';
 import type { Spot } from './orsten.ts';
@@ -30,5 +30,12 @@ export function plantNilpena(terrain: Terrain, low: boolean): Garden {
   for (let i = 0; i < 9000 && weed.length < 2500; i++) { const c = i % 3 ? home() : lane(), m = matAt(c.x, c.z), thick = Math.sin(c.x / 47 + 1.3 * Math.sin(c.z / 61)) * Math.sin(c.z / 43 + Math.sin(c.x / 58)); if (m > 0.65 || Math.hypot(c.x - LAST.x, c.z - LAST.z) < LAST.r || thick < 0.1 + 0.5 * r() || !fits(c.x, c.z, 2)) continue; const n = 2 + Math.floor(r() * 6); for (let k = 0; k < n; k++) { const x = c.x + (r() - 0.5) * 17, z = c.z + (r() - 0.5) * 17; if (matAt(x, z) < 0.65) weed.push(spot(x, z, 4 + r() ** 1.6 * 15, 0.35)); } }
   garden.add([1, 2, 3].map((s) => shaped(flabellophyton(new Kit(fine), s))), swaying(rooted(SAND, 1, 8, false, true), 0.85), low ? 150 : 420, weed, { id: 'flabellophyton', shadow: !low });
   for (const p of PADS) { const n = Math.round(p.r / 7) + 1; for (let k = 0; k < n; k++) { const a = r() * 6.283, d = p.r * (0.95 + r() * 0.5); discs.push(spot(p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, 1.4 + r() * 2.4, 0.2)); } } for (let i = 0; i < 800; i++) { const c = home(); discs.push(spot(c.x, c.z, 1.2 + r() * 2, 0.2)); }
-  garden.add([shaped(tribrachidium(new Kit(fine)))], swaying(rooted(SAND, 0, 5), 0), low ? 70 : 180, discs, { id: 'tribrachidium', shadow: !low, far: 0.7 }); return garden;
+  garden.add([shaped(tribrachidium(new Kit(fine)))], swaying(rooted(SAND, 0, 5), 0), low ? 70 : 180, discs, { id: 'tribrachidium', shadow: !low, far: 0.7 });
+  // Obamus sat only where the mat was thick, and close to others of its kind (UC Riverside, 2023).
+  GROUPS.length = 0; const rings: Spot[] = []; for (const p of PADS) for (let c = 0; c < 2; c++) { const a = r() * 6.283, d = p.r * (0.35 + r() * 0.5), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; GROUPS.push({ x, z }); for (let k = 0; k < 7; k++) { const q = { x: x + (r() - 0.5) * 16, z: z + (r() - 0.5) * 16 }; if (matAt(q.x, q.z) > 0.55) rings.push(spot(q.x, q.z, 0.8 + r() * 1.2, 0.2)); } } garden.add([shaped(obamus(new Kit(fine)))], swaying(rooted(SAND, 0, 5), 0), low ? 60 : 140, rings, { id: 'obamus', shadow: !low, far: 0.6 });
+  // Blisters: in sunlight a living mat makes oxygen, which lifts it into small, shiny domes.
+  const domes: Spot[] = []; for (const p of PADS) { const n = Math.round(p.r / 2.2); for (let k = 0; k < n; k++) { const a = r() * 6.283, d = p.r * Math.sqrt(r()) * 1.1, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (matAt(x, z) > 0.5) domes.push(spot(x, z, 0.7 + r() ** 2 * 3.2, 0.3)); } } garden.add([1, 2].map((s) => shaped(blister(new Kit(fine), s))), swaying(rooted([0.06, 0.08, 0.02], 0, 4), 0), low ? 110 : 320, domes, { shadow: false, far: 0.6 }); return garden;
 }
+/** Where the groups of ring animals stand, for those that walk. */ export const GROUPS: { x: number; z: number }[] = [];
+/** A dome of mat with gas under it, and a few beads of oxygen on top. */
+function blister(k: Kit, seed: number): Kit { const r = rng(seed + 40), few = k.detail < 0.7; k.surface(few ? 9 : 14, few ? 24 : 40, (u, v) => { const a = v * 6.2832, w = 1 + 0.16 * Math.sin(a * 3 + seed * 2) * u + 0.05 * Math.sin(a * 7); return [Math.sin(a) * u * 0.5 * w, 0.3 * (1 - u * u) ** 0.8 * (1 + 0.12 * Math.sin(a * 2 + u * 7)) - 0.015, Math.cos(a) * u * 0.5 * w]; }, { color: (u, v) => { const t = 0.5 + 0.5 * Math.sin(v * 40 + u * 22); return [lerp(0.1, 0.2, t) * (1.35 - u), lerp(0.14, 0.24, t) * (1.35 - u), 0.045]; } }); for (let i = 0; i < 4; i++) { const a = r() * 6.28, d = r() * 0.25, R = 0.022 + r() * 0.03, x = Math.sin(a) * d, z = Math.cos(a) * d, y = 0.3 * (1 - 4 * d * d) ** 0.8 + R * 0.6; k.surface(5, 8, (u, v) => [x + Math.sin(v * 6.2832) * Math.sin(u * Math.PI) * R, y + Math.cos(u * Math.PI) * R, z + Math.cos(v * 6.2832) * Math.sin(u * Math.PI) * R], { color: [0.75, 0.9, 0.85] }); } return k; }
