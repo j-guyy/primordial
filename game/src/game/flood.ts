@@ -8,7 +8,7 @@ import { Arm, Swimmer, weedAt, WEED } from './shallows.ts';
  * The rules of a river plain that floods and dries: how the water stands, how a limbed animal hauls itself over mud, how fish are cut off in hollows, and how a
  * big fish strikes at the water's edge. Lengths are cm and times are seconds. No graphics here, so that whole lives can be played in tests.
  */
-export { ARM_END, armAt, armZ, brink, FULL, HOLLOWS, LEDGE, LOW, PLAIN, plain, type Bed, type Hollow } from './river-plain.ts';
+export { ARM_END, armAt, armZ, brink, edge, FULL, HOLLOWS, inside, LEDGE, LOW, PLAIN, plain, type Bed, type Hollow } from './river-plain.ts';
 export const ICHTHYOSTEGA_STAGES: Stage[] = [{ name: 'Young', length: 15, food: 7 }, { name: 'Half grown', length: 45, food: 6 }, { name: 'Nearly grown', length: 75, food: 5 }, { name: 'Grown', length: 100, food: 0 }];
 
 /** What the player asks for in one moment. `push` and `snap` are true only when the key goes down. */

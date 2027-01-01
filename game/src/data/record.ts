@@ -12,6 +12,8 @@ import { OHIO } from './ohio.ts';
 import { ORSTEN } from './orsten.ts';
 import { PLACES } from './places.ts';
 import { QUJING } from './qujing.ts';
+import { RHYNIE_ANIMALS } from './rhynie.ts';
+import { MORE_RHYNIE } from './rhynie-more.ts';
 
 /** One place in the Fossil Record: everything that lived there, which of it can be lived as, and which can be played freely once it is fully understood. Kept apart from the levels, so that the title knows it without loading one. */
 export interface Shelf { place: string; creatures: Creature[]; players: string[]; free: string[] }
@@ -26,6 +28,7 @@ export const SHELVES: Shelf[] = [
   { place: 'herefordshire', creatures: REEF_ANIMALS, players: ['pauline', 'carimersa'], free: [] },
   { place: 'qujing', creatures: QUJING, players: ['entelognathus', 'dunyu', 'megamastax'], free: [] },
   { place: 'bertie', creatures: BERTIE, players: ['eurypterus', 'acutiramus', 'proscorpius'], free: [] },
+  { place: 'rhynie', creatures: [...RHYNIE_ANIMALS, ...MORE_RHYNIE], players: ['palaeocharinus', 'rhyniella', 'crussolum'], free: [] },
   { place: 'gogo', creatures: GOGO_ANIMALS, players: ['austroptyctodus', 'onychodus', 'eastmanosteus'], free: [] },
   { place: 'greenland', creatures: PLAIN_ANIMALS, players: ['ichthyostega', 'acanthostega', 'eusthenodon'], free: [] },
 ];

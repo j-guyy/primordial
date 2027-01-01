@@ -65,6 +65,7 @@ export class Controls {
   sticky = false; private keep = false; private lit: HTMLElement | null = null;
   /** How far below its animal the camera may go, to look up at what swims above: less than 0. */ under = -0.04;
   /** How high the rocks stand, where there are any that the lens has to rise over. */ over: ((x: number, z: number) => number) | null = null;
+  /** Steps back, so many times as far, to show something far larger than the animal. */ back = 1;
   /** How far the animal may run ahead of the picture, in units of `scale`, for one that leaps many times its own length. */ leash = Infinity;
   /** Whether something solid stands in this place, within so much room of it, for a lens that moves among stems. */ solid: ((x: number, y: number, z: number, room: number) => boolean) | null = null; private shut = 0;
   /** Tips the camera gently, unless the player has just moved it. */
@@ -84,7 +85,7 @@ export class Controls {
   }
 
   update(dt: number, camera: THREE.PerspectiveCamera, target: THREE.Vector3, heading: number, moving: boolean, ground: Ground, blockers: { x: number; z: number; r: number; top: number }[]): void {
-    const k = this.scale; this.idle += dt; this.distance = damp(this.distance, this.far * k, 6, dt);
+    const k = this.scale; this.idle += dt; this.distance = damp(this.distance, this.far * k * this.back, this.back > 1 ? 4 : 2.5, dt);
     if (!this.enabled) this.yaw += dt * 0.09;
     else if (this.turning !== null) { const d = Math.atan2(Math.sin(this.turning - this.yaw), Math.cos(this.turning - this.yaw)); this.yaw += d * (1 - Math.exp(-3 * dt)); if (Math.abs(d) < 0.03) this.turning = null; }
     else if ((moving || this.led) && this.idle > 1.6) {
@@ -96,7 +97,7 @@ export class Controls {
     const c = Math.cos(this.pitch);
     // Come closer when a sponge would stand between the lens and the animal.
     const ux = Math.sin(this.yaw) * c, uy = Math.sin(this.pitch), uz = Math.cos(this.yaw) * c; let clear = this.distance;
-    for (const o of blockers) {
+    for (const o of this.solid ? [] : blockers) { // among stems, `squeeze` sees to it
       const dx = o.x - this.look.x, dz = o.z - this.look.z, along = (dx * ux + dz * uz) / (c * c), miss = Math.hypot(dx - ux * along, dz - uz * along);
       if (along > 3 * k && along < clear + 2 && miss < o.r + 0.5 * k && this.look.y + uy * along < o.top) clear = Math.max(5 * k, along - o.r - 1.6 * k);
     }
@@ -121,12 +122,12 @@ export class Controls {
   private slid = 1;
   private squeeze(at: THREE.Vector3, dt: number, ground: Ground): void {
     const { solid, look, scale: k } = this; if (!solid) { veil.part.value = 0; return; }
-    const way = at.clone().sub(look), far = way.length(), least = Math.min(1, (7 * k) / far), N = 28, hit = (t: number, room: number) => solid(look.x + way.x * t, look.y + way.y * t, look.z + way.z * t, room);
+    const way = at.clone().sub(look), far = way.length(), least = Math.min(1, Math.max(0.74, (7 * k) / far)), N = 28, hit = (t: number, room: number) => solid(look.x + way.x * t, look.y + way.y * t, look.z + way.z * t, room);
     let open = 1, across = false; for (let i = 1; i <= N; i++) { const t = (i / N) * 0.97 + 0.03, d = t * far; if (d < 1.2 * k) continue; if (hit(t, 0.12 * k)) { across = true; if (t > least) { open = Math.max(least, t - (1.1 * k) / far); break; } } }
     this.shut = across ? Math.min(1, this.shut + dt) : Math.max(0, this.shut - dt * 2);
     // What only passes by is thinned out; what stays makes the lens come closer.
     const want = open < 1 && this.shut > 0.35 ? open : 1; this.slid = damp(this.slid, want, want < this.slid ? 7 : 1.6, dt); let t = Math.min(1, this.slid);
     for (let i = 0; i < 24 && t > least && hit(t, 0.7 * k); i++) t = Math.max(least, t - 0.04); this.slid = Math.min(this.slid, t + 0.12);
-    at.copy(look).addScaledVector(way, t); at.y = Math.max(at.y, (this.over ? this.over(at.x, at.z) : ground.height(at.x, at.z)) + 0.6 * k); veil.part.value = damp(veil.part.value as number, across ? 1 : 0, across ? 14 : 5, dt); veil.at.value.copy(look); veil.wide.value = 2.6 * k;
+    at.copy(look).addScaledVector(way, t); at.y = Math.max(at.y, (this.over ? this.over(at.x, at.z) : ground.height(at.x, at.z)) + 0.6 * k); veil.part.value = damp(veil.part.value as number, across ? 1 : 0, across ? 14 : 5, dt); veil.at.value.copy(look); veil.wide.value = 3.1 * k;
   }
 }

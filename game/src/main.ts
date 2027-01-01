@@ -149,7 +149,7 @@ async function main(): Promise<void> {
     const goal = pick ? named : await picked, before = passageTo(periodOf(goal)); if (before && !params.has('from') && !manual && !chart.watched(before.opens)) { if (navigator.userActivation?.hasBeenActive) sound.start(); await passage.play(before); chart.watch(before.opens); }
     era = PLACES[goal].level; t.onChoose = (id) => travel(id);
   }
-  const period = await PERIODS[era].load(); document.body.dataset.place = period.place; $('where').textContent = `${period.where}, about ${PERIODS[era].ago}`; $('calm').hidden = !period.calm;
+  const period = await PERIODS[era].load(); document.body.dataset.place = period.place; $('where').textContent = `${period.where}, about ${PERIODS[era].ago}`; $('calm').hidden = !period.calm; if (period.calmName) $('calm').querySelector('b')!.textContent = period.calmName;
   $('choose').innerHTML = Object.entries(period.kinds).map(([id, k]) => `<button data-id="${id}"><b><i>${k.name}</i><i class="laid" role="img" aria-label="Life finished" title="You have finished this life" hidden>${FOSSIL}</i></b><span>${k.blurb}</span><small></small></button>`).join('') + `<div id="free" hidden><span>Play freely as</span>${Object.entries(period.sandbox ?? {}).map(([id, k]) => `<button data-id="${id}" title="${k.blurb}"><i>${k.name}</i></button>`).join('')}</div>`;
 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.08, 1300);
