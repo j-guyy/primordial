@@ -53,8 +53,10 @@ const fordAt = (t: Trough, u: number, z: number): { k: number; sill: number } =>
 const inTrough = (t: Trough, u: number, z: number, edge: number): number => { const a = t.from + 26 + 24 * Math.sin(z / 118 + t.from) + 12 * Math.sin(z / 43), b = t.to - 30 - 26 * Math.sin(z / 151 + t.to) - 12 * Math.sin(z / 51 + 2); return smooth(a, a + edge, u) * smooth(b, b - edge, u); };
 function bedAt(u: number, z: number): number { let h = (u < 1350 ? lerp(-3, -10, smooth(CHANNEL, 1230, u)) : BAR) + 1.1 * Math.sin(u / 37 + Math.sin(z / 90) * 2) * smooth(1180, 1300, u); for (const t of TROUGHS) { if (u < t.from || u > t.to) continue; const k = inTrough(t, u, z, (t.to - t.from) * 0.34), f = fordAt(t, u, z); h = lerp(h, lerp(t.bottom, f.sill, f.k), k); } return h; }
 function bedSoft(u: number, z: number): number { let s = 0.1 + 0.08 * Math.sin(u / 61 + z / 83); for (const t of TROUGHS) if (u > t.from && u < t.to) s = lerp(s, 0.62 * (1 - fordAt(t, u, z).k), inTrough(t, u, z, 45)); if (u > 1500) for (const f of FEASTS) s = Math.max(s, 0.33 * smooth(84, 46, seg(f.x, f.z, u + brow(z), z))); return s; }
+/** How far the sun has baked the flat, when no tide has reached it for weeks: 0 to 1. */ export const baked = { k: 0 };
 /** How soft the ground is: 0 for firm, 1 for mud that holds nobody. */
-export function soft(x: number, z: number): number {
+export const soft = (x: number, z: number): number => (baked.k > 0 ? moist(x, z) * (1 - baked.k) : moist(x, z));
+export function moist(x: number, z: number): number {
   const u = out(x, z); if (u < BANK - 30) return 0; if (u > CHANNEL - 10) return bedSoft(u, z); const hump = raised(x, z).k; if (hump > 0.12) return 0; const n = fbm((x + 9000) / 120, (z + 9000) / 120, 2, 51), d = road(x, z), creek = smooth(26, -4, creekAt(x, z).d); const s = clamp(Math.max(smooth(17, 120, d) * (0.5 + 0.9 * (n - 0.2)), creek * 0.9 * smooth(14, 40, d)) * smooth(BANK - 20, BANK + 60, u) * (1 - hump / 0.12), 0, 1); return u > CHANNEL - 70 ? lerp(s, bedSoft(u, z), smooth(CHANNEL - 70, CHANNEL - 10, u)) : s;
 }
 /** The ground. The tide stands between `EBB` and `FULL`. */

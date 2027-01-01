@@ -5,14 +5,14 @@ import type { Burial } from './joggins-burial.ts';
 type Source = [string, string];
 const REISZ: Source = ['Reisz, 1981', 'https://kuscholarworks.ku.edu/bitstream/1808/24948/1/Reisz_1981.pdf'], SITE: Source = ['Wehrbein, 2017', 'https://esirc.emporia.edu/handle/123456789/3564'], WIKI: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/Petrolacosaurus'];
 const KIN: Source = ['Peer Community Journal, 2025', 'https://doi.org/10.24072/pcjournal.620'], BLOCK: Source = ['Spindler and others, 2015', 'https://fr.copernicus.org/articles/18/17/2015/'];
-const HAP: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/%22Haptodus%22_garnettensis'], KENO: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/Kenomagnathus'], TEETH: Source = ['Huttenlocker and others, 2021', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8672069'], COEL: Source = ['Echols, 1963', 'https://www.gutenberg.org/files/33560/33560-h/33560-h.htm'];
+const HAP: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/%22Haptodus%22_garnettensis'], KENO: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/Kenomagnathus'], TEETH: Source = ['Huttenlocker and others, 2021', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8672069'], SPINES: Source = ['Huttenlocker and others, 2011', 'https://www.palass.org/publications/palaeontology-journal/archive/54/3/article_pp573-590'], IAN: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/Ianthasaurus'], MELA: Source = ['Mann and others, 2023', 'https://doi.org/10.1038/s41598-023-30626-8'], COEL: Source = ['Echols, 1963', 'https://www.gutenberg.org/files/33560/33560-h/33560-h.htm'];
 /** Seconds: the last rest, the years, and when the words come up beside the open slab. */
 export const REST = 12, YEARS = 25, TOLD = 6.8, GARNETT_AGE = 304;
 /** When each part of the years begins. The pictures in `tide-years.ts` follow the same marks. */
 export const MARKS = { layers: 0.14, deep: 0.36, land: 0.58, found: 0.76 };
 export const dateText = (part: number): string => (part >= MARKS.found ? 'Today' : part < MARKS.layers ? 'The first days' : part < MARKS.deep ? 'Tide after tide' : `${Math.max(1, Math.round(GARNETT_AGE * (1 - smooth(0.5, MARKS.found + 0.01, clamp(part)))))} million years ago`);
 export const PLACE = 'The rock is a shale near Garnett in Kansas. Its plants and insects are as well kept as its animals.', PLACE_SOURCE: Source = SITE;
-export type Resting = 'petrolacosaurus' | 'haptodus';
+export type Resting = 'petrolacosaurus' | 'haptodus' | 'ianthasaurus';
 export const BURIALS: Record<Resting, Burial> = {
   petrolacosaurus: {
     title: 'Whole, in the quietest mud', done: 'and outran the highest tide of the year', first: 'Many low tides later, you lie down on the cool mud. You are tired, and the swarms can wait.', then: 'The water comes in without a wave. This time you let it.',
@@ -72,6 +72,36 @@ export const BURIALS: Record<Resting, Burial> = {
       { text: 'Your full length of 95 cm. No source that we read gives one.', evidence: 'guess' },
       { text: 'How you hunted: the stolen scraps, the wait beside fallen trunks, and the islands that the tide made.', evidence: 'guess' },
       { text: 'Your last island, and everybody on it. How you died, and when.', evidence: 'guess' },
+    ],
+  },
+  ianthasaurus: {
+    title: 'In pieces, and in a slice', done: 'and answered another sail across the bare ground', first: 'Years later, you walk along the edge of the wood in the evening light. Your shadow is as tall as the reeds.', then: 'You lie down on the cool mud. When the tide comes, your sail is the last of you above the water.',
+    epochs: [
+      [0, 'The water tips you gently on your side. Your sail lies flat on the mud, as wide as a fan.'], [MARKS.layers, 'Every tide leaves a skin of mud. It fills the gaps between the spines, one after another.'], [MARKS.deep, 'The sea rises over the wood and the flat. Your mud sinks deep, and is pressed to shale.'],
+      [MARKS.land, 'The sea leaves for good. A creek cuts down towards you, and frost and rain take some of your bones.'], [MARKS.found, 'Garnett, Kansas. Part of a skeleton lies in the shale: a back, and long thin spines with knobs on them. In 1986 your kind gets its name.'], [0.885, 'A slice of a spine, thinner than a hair, under the microscope. What you were for may be written inside your bones.'],
+    ],
+    splitting: [[0, '<b>A slab of shale</b> It splits along the thin layers that the tides laid down.'], [2.4, '<b>Part of a skeleton</b> Look at the spines: each carries small knobs on both sides.'], [TOLD, '']],
+    remains: { name: 'Ianthasaurus hardestiorum', note: { text: 'Several fossils of your kind come from this rock, each of them only a part. The best skull is 8 cm long.', evidence: 'fossil', source: IAN } },
+    notes: [
+      { text: 'Robert Reisz and David Berman named your kind in 1986. Better fossils were described in 1990 and 2010.', evidence: 'fossil', source: IAN },
+      { text: 'In 2011, three researchers cut spines of sail-backed animals, yours among them, into thin slices. They found little that fits a sail for warming up, and some things that fit showing off.', evidence: 'inferred', source: SPINES },
+      { text: 'The knobs grew slowly and step by step, as the slices show.', evidence: 'fossil', source: SPINES },
+      { text: 'Our picture of the slice is a drawing of ours, not the real one. So is the choice of bones that are missing here.', evidence: 'guess' },
+    ],
+    fades: 'Your skull, your back and your spines are known, from several animals. The skin of your sail, its stripes and its height go: nobody has seen them.',
+    truth: [
+      { text: 'Your slender build, your small skull, and the long spines with their knobs.', evidence: 'fossil', source: IAN, about: 'ianthasaurus' },
+      { text: 'Your food. Slender, pointed teeth that bend back fit an eater of insects, but no meal was found in one of you.', evidence: 'inferred', source: IAN },
+      { text: 'Your family. You belong to the edaphosaurids, and most of them ate plants. You had none of their crushing teeth.', evidence: 'inferred', source: MELA },
+      { text: 'An early one, but not the oldest. <i>Melanedaphodon</i> from Ohio lived about three million years before you, and is the oldest known of your family.', evidence: 'fossil', source: MELA },
+      { text: 'Your sail as a sign to others of your kind. The inside of the spines speaks for it, but nobody can be sure.', evidence: 'inferred', source: SPINES },
+      { text: 'Your scorpions. One kind, <i>Garnettius</i>, was found in this rock. We made up its size, and that it lived under bark.', evidence: 'fossil', source: SITE, about: 'garnettius' },
+      { text: 'The cockroaches and the large insects. Their wings are found in this rock.', evidence: 'fossil', source: SITE },
+      { text: '“<i>Haptodus</i>” and the relative of <i>Ophiacodon</i>. Both lived here. That they hunted you is not shown.', evidence: 'fossil', source: BLOCK, about: 'haptodus' },
+      { text: 'Mud that dried and cracked. The rock shows it. That it lay dry for weeks, and how far, is made up.', evidence: 'fossil', source: SITE },
+      { text: 'How high your sail stood when it was whole, and its colours.', evidence: 'guess' },
+      { text: 'That you hid by turning its edge, and that hunters backed off from its side.', evidence: 'guess' },
+      { text: 'How you died, and when.', evidence: 'guess' },
     ],
   },
 };

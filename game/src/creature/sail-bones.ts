@@ -1,0 +1,34 @@
+import * as THREE from 'three/webgpu';
+import { mix, mx_noise_float, positionGeometry, vec3, vec4 } from 'three/tsl';
+import { clamp, lerp, rng, smooth } from '../core/noise.ts';
+import { Stance } from './flesh.ts';
+import { SAIL_COAT, SailHide } from './ianthasaurus.ts';
+import { rib, shaft, spool } from './loose-bones.ts';
+import { Pieces } from './pieces.ts';
+
+const V = THREE.Vector3;
+/** One spine of the sail, 1 long along z, thin and round, with small knobs in pairs that get smaller towards the tip. */
+export function spine(high: boolean): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [new THREE.LatheGeometry([[0, 0], [0.031, 0], [0.026, 0.05], [0.019, 0.14], [0.0165, 0.5], [0.0125, 0.85], [0.006, 0.99], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), high ? 10 : 7).rotateX(Math.PI / 2).toNonIndexed()]; for (let i = 0; i < 7; i++) for (const s of [1, -1]) { const t = 0.2 + i * 0.105, r = 0.021 * (1 - 0.5 * t); parts.push(new THREE.SphereGeometry(1, high ? 8 : 6, high ? 6 : 4).scale(r * 0.8, r * 1.25, r).translate(0.004 * Math.sin(i * 5), s * (0.014 - 0.005 * t + r * 0.45), t).toNonIndexed()); }
+  const g = new THREE.BufferGeometry(); for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.Float32BufferAttribute(parts.flatMap((q) => [...q.attributes[n].array]), 3)); return g;
+}
+/**
+ * The fossil of an Ianthasaurus: it lies on its side with the spines of its sail spread, and only part of it is left. The end of the tail, one front leg and most of the toes are missing. Which bones are
+ * missing is our choice: no whole skeleton is known. On y = 0, head towards +z, sail towards +x; `length` is that of the whole animal.
+ */
+export class SailBones {
+  readonly group = new THREE.Group();
+  constructor(length: number, high: boolean, whole = false) {
+    const L = length, r = rng(17), hide = new SailHide(0, high ? 1.6 : 0.8), P = hide.plan, S = P.sail!, bone = new THREE.MeshStandardMaterial({ color: 0xd3bf98, roughness: 0.6 }), M = new THREE.Matrix4(), X = new V(), Y = new V(0, 1, 0), Z = new V(), at = new V(), size = new V(), q = new THREE.Quaternion();
+    interface Bit { a: [number, number]; b: [number, number]; wide?: number; y?: number; /** Turned about its own length. */ turn?: number }
+    const lay = (g: THREE.BufferGeometry, all: Bit[], from = false) => { const o = new THREE.InstancedMesh(g, bone, all.length); all.forEach((k, i) => { Z.set(k.b[0] - k.a[0], 0, k.b[1] - k.a[1]); const long = Z.length(); Z.normalize(); X.crossVectors(Y, Z); M.makeBasis(X, Y, Z); q.setFromRotationMatrix(M).multiply(new THREE.Quaternion().setFromAxisAngle(new V(0, 0, 1), k.turn ?? 0)); at.set(from ? k.a[0] : (k.a[0] + k.b[0]) / 2, k.y ?? 0.006, from ? k.a[1] : (k.a[1] + k.b[1]) / 2).multiplyScalar(L); const w = long * (k.wide ?? 1) * L; o.setMatrixAt(i, M.compose(at, q, size.set(w, w, long * L))); }); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; this.group.add(o); };
+    // The back lies in a shallow bow, as it dries or sags; points are given along the back and above it.
+    const line = (z: number) => P.mid(z) * 0.5 + 0.018 * Math.sin((z + 0.1) * 5) - 0.5 * clamp(-0.06 - z) ** 1.7, back: Bit[] = [], ribs: Bit[] = []; for (let z = P.neck - 0.004; z > (whole ? -0.48 : -0.17);) { const tail = clamp((P.hip - z) / 0.5), long = lerp(0.0165, 0.0095, tail), b = z - long; back.push({ a: [line(z), z], b: [line(b), b], wide: 1.05 - 0.45 * tail, y: 0.01, turn: Math.PI / 2 + (r() - 0.5) * 0.25 }); if (z < P.neck - 0.05 && z > P.hip + 0.02) { const l = 0.045 + 0.034 * Math.exp(-(((z - 0.19) / 0.09) ** 2)), lean = 0.3 + (r() - 0.5) * 0.14; for (const s of [0, 1]) ribs.push({ a: [line(z) - 0.008, z - s * 0.004], b: [line(z) - 0.008 - l * Math.cos(lean), z - s * 0.006 - l * Math.sin(lean)], y: 0.004 + 0.006 * s, wide: 1, turn: 0 }); } z = b - 0.0012; } lay(spool(), back); lay(rib(), ribs.map((k) => k)); 
+    const spines: Bit[] = []; for (let i = 0; i < S.spines; i++) { const t = i / (S.spines - 1), z = lerp(S.from, S.to, t), h = S.high(1 - t) || S.high(t), fan = (0.5 - t) * S.fan * 0.55 + (r() - 0.5) * 0.06, low = line(z) + 0.011; if (!whole && (i === 17 || i === 22)) continue; const snapped = !whole && (i === 4 || i === 13) ? 0.55 : 1; spines.push({ a: [low, z], b: [low + h * snapped * Math.cos(fan), z + h * snapped * Math.sin(fan)], wide: 1 / snapped * 1.15, y: 0.007, turn: (r() - 0.5) * 0.5 }); if (snapped < 1) spines.push({ a: [low + h * 0.58, z + h * 0.58 * Math.sin(fan) + 0.012], b: [low + h * 0.97, z + h * Math.sin(fan) - 0.008], wide: 1.9, y: 0.004, turn: 0.4 }); } lay(spine(high), spines, true);
+    const limbs: Bit[] = [], rod = (a: [number, number], b: [number, number], wide: number, y = 0.006): [number, number] => { limbs.push({ a, b, wide, y }); return b; }, toes = (p: [number, number], way: number, n: number) => { for (let i = 0; i < n; i++) { const w = way + (i / 4 - 0.5) * 1.1; let c: [number, number] = [p[0] + Math.cos(w) * 0.012, p[1] + Math.sin(w) * 0.012]; for (const long of [0.017, 0.011, 0.008]) c = rod(c, [c[0] + Math.cos(w) * long, c[1] + Math.sin(w) * long], 1.15, 0.003); } };
+    for (const [z, fore] of [[P.chest, 1], [P.hip, 0]] as const) for (const near of [1, 0]) { if (!whole && !near) continue; const s = near ? 1 : -1, root: [number, number] = [line(z) - (fore ? 0.046 : 0.02), z + 0.008 * s], knee = rod(root, [root[0] - 0.052, root[1] + (fore ? -0.03 : 0.035) * (near ? 1 : 0.3)], 1.2, near ? 0.01 : 0.004), foot: [number, number] = [knee[0] - 0.05, knee[1] + (fore ? 0.022 : -0.03) * (near ? 1 : -0.6)]; rod([knee[0], knee[1] + 0.005], [foot[0], foot[1] + 0.005], 0.85, near ? 0.008 : 0.004); rod([knee[0], knee[1] - 0.005], [foot[0], foot[1] - 0.005], 0.8, near ? 0.008 : 0.004); toes(foot, Math.PI + (fore ? -0.7 : -0.5), whole ? 5 : fore ? 3 : 0); rod([line(z) - 0.005, z + 0.012 * s], [line(z) - 0.042, z + 0.016 * s + (fore ? 0.012 : -0.008)], 1.9, 0.004); } lay(shaft(), limbs);
+    // The skull on its side, a little open. The holes for the eyes are left free.
+    const E = P.eye, s = new Stance(hide); s.length = L; s.place.set(0, 0, 0); const skull = new Pieces(hide, { ...SAIL_COAT, blotch: undefined } as any, [['head'], ['jaw']], (p) => p[2] > P.neck + 0.005 && p[1] < P.mid(p[2]) + P.up(p[2]) * 1.25 && Math.hypot(p[1] - E.at[1], p[2] - E.at[2]) > E.r * 1.3 && Math.hypot((p[1] - P.mid(0.413)) * 0.8, p[2] - 0.413) > 0.0052), m = skull.herd.mesh.material as THREE.MeshPhysicalNodeMaterial; m.colorNode = vec4(mix(vec3(0.46, 0.36, 0.2), vec3(0.67, 0.54, 0.33), (mx_noise_float((positionGeometry as any).mul(60)) as any).add(0.7).clamp(0, 1)), 1) as any;
+    for (const i of [0, 1]) { const c = skull.middle(i, s), own = [line(P.neck) + c.y / L - P.mid(P.neck), i ? 0.003 : 0]; skull.show(i, s, { x: own[0] * L - c.x - (i ? 0.004 * L : 0), y: 0.016 * L - c.y, z: -own[1] * L, yaw: i ? 0.1 : 0, roll: -Math.PI / 2 }, 0); } this.group.add(skull.herd.mesh); void smooth;
+  }
+}

@@ -289,6 +289,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Wait for winged insects at their stems', eat: 'Winged insects fly off as you come near, and sit down again on a broken stem. Keep still close to one, and press {swim} when a golden ring lies round it.', again: 'Follow the arrow to where one is about to land. Stop there, let go of {go}, and wait. Or creep up to it with {dig}.', danger: '<i>Dendrerpeton</i>, also inside hollows with a wide doorway. Broad footprints lead into those.' },
     ],
   },
+  ianthasaurus: {
+    hide: 'While you are small, run with {dash} to the gap under a fallen trunk. Later, hold {dig} while a hunter is still far off: you turn your edge to it and look like a stem.', bars: { Breath: 'It falls while you run. Walk or stand, and it comes back. It is not your food.' }, grown: 'You do not need to grow any more. Roam the wood. Turn your edge to hunters far off, and your sail to those that come close.',
+    sizes: [
+      { goal: 'Turn over bark and catch what runs out', eat: 'Walk to a piece of bark and press {swim} to turn it over. A cockroach stops for a moment in the light. Press {swim} again when a golden ring lies round it.', again: 'If it slips under the next piece, turn that one over. You are as quick as it is when you run with {dash}.', danger: 'Low brown hunters in the wood. Run with {dash} for a gap under a fallen trunk. Nothing that hunts you fits in there.' },
+      { goal: 'Take scorpions from behind', eat: 'Turn over a large slab of bark with {swim}. The scorpion turns to face you. Walk round it, and press {swim} when the ring changes from red to gold.', again: 'Step close to its front and back again: it strikes into the air, and its tail lies flat for a moment.', danger: 'Hunters see your sail from the side. While they are far off, hold {dig} to turn your edge to them and keep still.' },
+      { goal: 'Come along the row, head on', eat: 'Follow the arrow to the end of a row of large insects. Then walk straight along the row, so that they see only your edge, and press {swim}.', again: 'They fly when your sail shows from the side, or when you run. They come down again not far away.', danger: 'Far off, hold {dig} and be a stem. When a low brown hunter is close, hold {act} and show it your sail. The largest hunter does not care.' },
+    ],
+  },
   haptodus: {
     hide: 'While you are small, run with {dash} to the gap under a fallen trunk. Later you no longer fit in there: get a trunk between you and the hunter, and stay behind it.', bars: { Breath: 'It falls while you run. Walk or stand, and it comes back. It is not your food.' }, grown: 'You do not need to grow any more. Roam the wood and the flat, and keep a trunk between you and the largest hunter.',
     sizes: [
