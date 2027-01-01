@@ -22,9 +22,13 @@ function pipe(k: Kit, pts: P3[], w: (t: number) => number, tone: P3, seed: numbe
 }
 /** A tall sponge of the groves, as thick as a leg and taller than most swimmers are long, with a smaller one at its foot. */
 const trunk: Shape = (k, seed, fine) => {
-  const r = rng(seed), tone = FLESH[seed % 3], bow = (r() - 0.5) * 0.24; stump(k, 0, 0, [1.06, 0.7], [-0.05, 0.05], seed, fine ? 6 : 2, fine ? 26 : 9);
-  pipe(k, [[0, -0.03, 0], [bow * 0.5, 0.3, 0.06], [bow, 0.66, -0.08], [bow * 0.2, 0.97, 0]], (t) => 0.72 * (0.84 + 0.2 * Math.sin(t * (2.2 + (seed % 3)) + 0.3) + 0.1 * Math.sin(t * 9 + seed)) * (1 + 0.5 * smooth(0.14, 0, t)) * (1 - 0.2 * smooth(0.8, 1, t)), tone, seed, fine ? 84 : 24, fine ? 38 : 11, { ring: [7, 11, 9][seed % 3], rough: 0.3, ridges: fine ? 9 : 0, flat: 0.12, pores: 1 });
-  if (fine) for (let i = 0; i < 2; i++) { const a = r() * TAU, x = Math.cos(a) * 0.72, z = Math.sin(a) * 0.72, h = 0.16 + 0.16 * r(); pipe(k, [[x * 0.9, -0.02, z * 0.9], [x, h * 0.5, z], [x * 1.08, h, z * 1.08]], () => 0.24, mix3(tone, CREAM, 0.2), seed + i, 20, 14, { ring: 4 }); }
+  const r = rng(seed), tone = FLESH[seed % 3], bow = (r() < 0.5 ? -1 : 1) * (0.2 + 0.22 * r()), way = r() * TAU;
+  // It is cemented to the rock by a spreading foot, and a smaller branch leaves it on one side.
+  k.surface(fine ? 14 : 7, fine ? 40 : 14, (u, v) => { const a = v * TAU, root = 0.5 + 0.5 * Math.cos(a * 5 + seed + 1.4 * Math.sin(a * 2)), w = lerp(1.25 + 0.42 * root, 0.66, clamp((u - 0.42) / 0.58) ** 0.6) * (1 + 0.1 * lumps(Math.cos(a) * 2 + 4, u * 3, Math.sin(a) * 2 + 4, seed)); return [Math.cos(a) * w, u < 0.3 ? lerp(-0.42, -0.06, u / 0.3) /* deep enough for the lower side of a slope */ : lerp(-0.06, 0.14 + 0.03 * root, ((u - 0.3) / 0.7) ** 1.5), Math.sin(a) * w]; }, { color: (u, v) => mix3(mix3(DEEP, DEAD, 0.25 + 0.5 * u), tone, 0.55 * smooth(0.35, 0.9, u + 0.25 * Math.sin(v * TAU * 5))), thin: (u) => 0.5 * smooth(0.4, 1, u) });
+  const wide = (t: number) => 0.72 * (0.84 + 0.2 * Math.sin(t * (2.2 + (seed % 3)) + 0.3) + 0.1 * Math.sin(t * 9 + seed)) * (1 + 0.45 * smooth(0.16, 0, t)) * (1 - 0.2 * smooth(0.8, 1, t));
+  pipe(k, [[0, -0.05, 0], [bow * 0.5, 0.3, 0.06], [bow, 0.66, -0.08], [bow * 0.2, 0.97, 0]], wide, tone, seed, fine ? 84 : 28, fine ? 38 : 16, { ring: [7, 11, 9][seed % 3], rough: 0.3, ridges: fine ? 9 : 0, flat: 0.12, pores: 1 });
+  { const c = Math.cos(way), s = Math.sin(way), h = 0.5 + 0.25 * r(); pipe(k, [[bow * 0.5 + c * 0.2, 0.2, s * 0.2], [bow * 0.6 + c * 0.66, 0.33, s * 0.66], [bow * 0.5 + c * 0.88, h * 0.8, s * 0.88], [bow * 0.5 + c * 0.92, h, s * 0.92]], (t) => 0.33 * (1 + 0.14 * Math.sin(t * 8 + seed)), mix3(tone, CREAM, 0.06), seed + 4, fine ? 34 : 12, fine ? 22 : 10, { ring: 6, rough: 0.3, flat: 0.12, pores: 1 }); }
+  if (fine) for (let i = 0; i < 2; i++) { const a = way + 2 + i * 1.7 + r(), x = Math.cos(a) * 0.86, z = Math.sin(a) * 0.86, h = 0.14 + 0.16 * r(); pipe(k, [[x * 0.9, -0.05, z * 0.9], [x, h * 0.5, z], [x * 1.08, h, z * 1.08]], (t) => 0.27 * (1 - 0.22 * t), mix3(tone, CREAM, 0.08), seed + i, 26, 18, { ring: 4, rough: 0.3, flat: 0.12, pores: 1 }); }
   return k;
 };
 /** Sponges like organ pipes, in a bunch that spreads. */
@@ -83,6 +87,6 @@ export const PERMIAN: Record<string, (seed: number, fine: number) => THREE.Buffe
 
 /** The skin of those that sway: they lean with the water, and away from whoever swims through them. */
 export function swaying(size: number, tall: number, plainer: boolean): THREE.MeshStandardNodeMaterial {
-  const m = reefSkin(size, true, 5, plainer), q = positionLocal as any, h = (positionGeometry as any).y.max(0).pow(1.6).mul(tall) as any, w = time.mul(0.9).add(q.x.mul(0.013)).add(q.z.mul(0.017)) as any, off = q.xz.sub((seen.at as any).xz) as any, d = off.length().max(0.5), push = off.div(d).mul((d.div((seen.wide as any).mul(3).add(8)).oneMinus() as any).clamp(0, 1)).mul((q.y.sub((seen.at as any).y).abs().div(70).oneMinus() as any).clamp(0, 1)).mul(h).mul(4.5) as any;
+  const m = reefSkin(size, true, 5, plainer, true, true), q = positionLocal as any, h = (positionGeometry as any).y.max(0).pow(1.6).mul(tall) as any, w = time.mul(0.9).add(q.x.mul(0.013)).add(q.z.mul(0.017)) as any, off = q.xz.sub((seen.at as any).xz) as any, d = off.length().max(0.5), push = off.div(d).mul((d.div((seen.wide as any).mul(3).add(8)).oneMinus() as any).clamp(0, 1)).mul((q.y.sub((seen.at as any).y).abs().div(70).oneMinus() as any).clamp(0, 1)).mul(h).mul(4.5) as any;
   m.positionNode = q.add((vec3 as any)(sin(w).mul(h).add(push.x), 0, sin(w.mul(0.83).add(1.7)).mul(h).mul(0.7).add(push.y))); return m;
 }
