@@ -26,6 +26,7 @@ const STEP = 24, COLS = Math.ceil((2 * 4200) / STEP) + 2, ROWS = Math.ceil((2 * 
 /** How deep in a gully a place lies, in cm below the plain: 0 outside. */
 export function sunken(x: number, z: number): number { const u = (x + 4200) / STEP, v = (z + 4700) / STEP, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i > COLS - 2 || j > ROWS - 2) return 0; const a = u - i, b = v - j, k = j * COLS + i; return lerp(lerp(CUTS[k], CUTS[k + 1], a), lerp(CUTS[k + COLS], CUTS[k + COLS + 1], a), b); }
 export const PLAINLY = 74;
+/** The deepest hollow in the bed: here the last water stands when everything else is dry. */ export const LAST = { x: 93, z: 2910 };
 export type Bed = (x: number, z: number) => number;
 export const karoo: Bed = (x, z) => {
   const X = x + 9000, Z = z + 9000, off = inland(x, z), bank = smooth(-90, 60, off + (fbm(X / 230, Z / 230, 2, 5) - 0.5) * 90), m = x - middle(z);
@@ -33,6 +34,7 @@ export const karoo: Bed = (x, z) => {
   const thread = (k: number, w: number) => Math.exp(-(((m - k * half(z) * Math.sin(z / 330 + k * 3)) / w) ** 2)), bar = -24 + 9 * Math.sin(z / 260 + m / 130) + (fbm(X / 170, Z / 170, 2, 9) - 0.5) * 22 - 44 * thread(0.52, 90) - 30 * thread(-0.4, 62);
   const plain = PLAINLY + 16 * Math.exp(-(((off - 130) / 120) ** 2)) + (fbm(X / 620, Z / 620, 3, 21) - 0.5) * 54 * smooth(150, 700, off) + 60 * smooth(1200, 3400, off) * (fbm(X / 1500, Z / 1500, 2, 33) - 0.25);
   let h = lerp(bar, plain, bank); if (off > -70 && off < 2500) h = lerp(h, Math.max(h - sunken(x, z), -20), smooth(-70, 30, off));
+  const u = x - LAST.x, v = z - LAST.z; if (u * u + v * v < 90000) h -= 20 * Math.exp(-(u * u + v * v) / 17000);
   return h + (fbm(X / 58, Z / 58, 2, 31) - 0.5) * 4 + 900 * smooth(6500, 15000, Math.hypot(x * 1.25, z)) * (0.3 + 0.7 * fbm(X / 2600, Z / 2600, 3, 41));
 };
 
@@ -54,7 +56,7 @@ export const TREES: Tree[] = (() => {
 const CELL = 400, grid = new Map<string, Tree[]>(); for (const t of TREES) { const k = `${Math.floor(t.x / CELL)} ${Math.floor(t.z / CELL)}`; (grid.get(k) ?? grid.set(k, []).get(k)!).push(t); }
 /** Pushes somebody of this half width out of any stem and off the fallen trunk. */
 export function solid(o: { x: number; z: number }, half_: number): void {
-  for (let i = Math.floor((o.x - 120) / CELL); i <= Math.floor((o.x + 120) / CELL); i++) for (let j = Math.floor((o.z - 120) / CELL); j <= Math.floor((o.z + 120) / CELL); j++) for (const t of grid.get(`${i} ${j}`) ?? []) { const d = Math.hypot(o.x - t.x, o.z - t.z), room = half_ + t.tall * girth(0.03); if (d < room && d > 0.1) { o.x = t.x + ((o.x - t.x) / d) * room; o.z = t.z + ((o.z - t.z) / d) * room; } }
+  for (let i = Math.floor((o.x - 120) / CELL); i <= Math.floor((o.x + 120) / CELL); i++) for (let j = Math.floor((o.z - 120) / CELL); j <= Math.floor((o.z + 120) / CELL); j++) for (const t of grid.get(`${i} ${j}`) ?? []) { if ((t.fall ?? 0) > 0.6) continue; const d = Math.hypot(o.x - t.x, o.z - t.z), room = half_ + t.tall * girth(0.03); if (d < room && d > 0.1) { o.x = t.x + ((o.x - t.x) / d) * room; o.z = t.z + ((o.z - t.z) / d) * room; } }
   const s = Math.sin(TRUNK.yaw), c = Math.cos(TRUNK.yaw), a = clamp((o.x - TRUNK.x) * s + (o.z - TRUNK.z) * c, -TRUNK.L / 2, TRUNK.L / 2), x = TRUNK.x + s * a, z = TRUNK.z + c * a, d = Math.hypot(o.x - x, o.z - z), room = half_ + TRUNK.r; if (d < room && d > 0.1) { o.x = x + ((o.x - x) / d) * room; o.z = z + ((o.z - z) / d) * room; }
 }
 /** The plants that hide somebody here. `tall` is how high it carries its back: lying down, a large one fits behind a low stand. */

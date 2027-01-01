@@ -347,6 +347,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Hunt when the dust storm hides you', eat: 'Lie flat with {dig} in the clear air. When dust blows over, get closer and run in, then press {act} to grab, and hold on.', again: 'Do not move towards them while the air is clear. Wait for the next gust, then cover the last stretch quickly.', danger: 'Another grown <i>Inostrancevia</i>. <i>Moschorhinus</i> steals your kill: run at it.' },
     ],
   },
+  daptocephalus: {
+    hide: 'You are too heavy to hide. While you are small, keep a grown one between you and the hunter. Later, turn your tusks to it, and run at it when it stands in your way.', bars: { Water: 'How much water is left in you. Drink before it is empty.', Weight: 'How much weight is behind you. Hit when the bar is full.' }, grown: 'You do not need to grow any more. Follow the dry river through the night to the last pool. When you hear the hunter behind you, hold {dig} to turn and face it. At the water, hold {dash} and run it out of the way, then press {act} to drink.',
+    sizes: [
+      { goal: 'Eat the branches that the grown ones pull down', eat: 'Walk with the grown ones. When a branch falls, go to its leaves and press {act}.', again: 'Branches come down where a grown one stands at a tree. Wait beside it, not under it, and be quicker than the other young one.', danger: '<i>Moschorhinus</i>. Get behind a grown one and stay there while it circles.' },
+      { goal: 'Push young trees over', eat: 'Go back a few steps, hold {dash} and run into the trunk. When the tree lies on the ground, press {act} at its leaves.', again: 'From a standstill nothing happens. Take a run-up until the bar is full, and hit the same tree again.', danger: '<i>Moschorhinus</i>. Run at it while it circles.' },
+      { goal: 'Dig for water in the dry river', eat: 'Dark patches in the sand are damp. Stand on one and hold {dig} until water wells up, then press {act} to drink.', again: 'If the patch is pale it is used up. Follow the river bed to the next dark one.', danger: '<i>Inostrancevia</i>, which waits at the river. Turn to face it, and run at it.' },
+    ],
+  },
   lystrosaurus: {
     hide: 'While you are small, run to the nearest hole and press {dig}. Later you are too big to hide: turn your tusks to the hunter and hold {dig}. In the river, get out on the other side.', bars: { Heat: 'How hot you are. Sun and digging fill it. Shade, wet ground or the bottom of a gully cool you.', Flood: 'How high the river has come up. Stay on the bank until it falls.', 'The night': 'How long the door has held.' }, grown: 'You do not need to grow any more. Stand in front of the burrow. The hunter runs from side to side: stay between it and the door, and when it crouches, turn to face it and hold {dig}.',
     sizes: [
