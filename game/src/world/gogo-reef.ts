@@ -188,7 +188,8 @@ export function reefSkin(size: number, own = false, tile = 5, /** For colonies f
   m.normalNode = plainer ? face : face.add((cameraViewMatrix as any).mul(vec4(dent, 0)).xyz).normalize();
   // Bare flanks show the lime in thin layers.
   const stain = texture(maskTexture(Math.min(size, 256)), p.xz.add(p.y.mul(0.7)).div(tile * 3.1)) as any, layer = p.y.mul(26 / tile).add(stain.g.mul(5)).sin().mul(0.5).add(0.5), side = w.y.oneMinus().mul(live.oneMinus());
-  let paint = tint.xyz.pow(1.5).mul(1.12).mul(s.z.mul(0.95).add(0.47)).mul(stain.a.mul(0.5).add(0.76)).mul(mix(float(1), layer.mul(0.55).add(0.7), side)) as any; if (own) { const t = attribute('hue', 'float') as any; paint = paint.mul(mix(vec3(0.94, 0.9, 1.0), vec3(1.1, 1.03, 0.82), smoothstep(0, 0.5, t))).mul(mix(vec3(1), vec3(0.8, 0.94, 0.86), smoothstep(0.55, 1, t))); }
+  let paint = tint.xyz.pow(1.5).mul(1.12).mul(s.z.mul(0.95).add(0.47)).mul(stain.a.mul(0.5).add(0.76)).mul(mix(float(1), layer.mul(0.55).add(0.7), side)) as any; if (own) { const t = attribute('hue', 'float') as any; // Four liveries, and every shade between them: coral red, plum, gold and sea green. Each colony keeps its own.
+    const on = (a: number, b: number) => smoothstep(a, b, t) as any, own4 = mix(mix(mix(vec3(1.75, 0.62, 0.42), vec3(1.15, 0.52, 1.2), on(0.22, 0.34)), vec3(1.6, 1.0, 0.3), on(0.46, 0.58)), vec3(0.5, 1.15, 0.78), on(0.76, 0.88)) as any, lum = paint.dot(vec3(0.35, 0.5, 0.15)); paint = mix(paint, own4.mul(lum), live.mul(0.72).add(0.08)).mul(plainer ? 0.85 : 1); }
   const h = (positionGeometry as any).y, done = settled(paint, [0.21, 0.19, 0.125], 0.45, tile * 5, smoothstep(0.08, -0.02, h)), rest = mix(done, paint, live.mul(0.85)) as any, rim = float(1).sub(face.dot(positionViewDirection).abs()).pow(2.5);
   m.colorNode = vec4(rest, 1); m.emissiveNode = rest.mul(live.mul(0.1).add(rim.mul(live).mul(0.35)).add(0.03)); m.roughnessNode = mix(float(0.9), float(0.62), live.mul(s.z));
   if (own) {

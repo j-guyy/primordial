@@ -193,5 +193,10 @@ export function layOut(seed = 380): Wall {
     else if (t < 0.92) { if (k < 0.3) put(x, z, 'columns', (6.5 + s * 9) * big, 1.6); else if (k < 0.55) put(x, z, 'crust', (8 + s * 13) * big, 0.6); else if (k < 0.75) put(x, z, 'glove', 6 + s * 9, 1.3); else if (k < 0.9) put(x, z, 'table', (10 + s * 12) * big, 0.75); else put(x, z, 'dome', 7 + s * 10, 0.7); }
     else if (k < 0.12) put(x, z, k < 0.06 ? 'crust' : 'dome', 5 + s * 8, 0.55);
   }
+  // The flat behind the rim is the most crowded place of all: great whorls of leaves, heads as wide as a grown fish is long, and beds of twigs between them.
+  for (let i = 0, most = colonies.length + 420; i < 9000 && colonies.length < most; i++) {
+    const x = (r() - 0.5) * WALL * 1.9, z = TOP - 260 + r() * 330, t = down(x, z), k = r(), s = r() ** 1.4, big = i < 900 ? 1.7 : i < 3000 ? 1.15 : 0.75; if (t > 0.12) continue;
+    if (k < 0.3) put(x, z, 'leaves', (14 + s * 13) * big, 0.85); else if (k < 0.5) put(x, z, 'dome', (9 + s * 12) * big, 0.8); else if (k < 0.66) put(x, z, 'honeycomb', (7 + s * 9) * big, 0.85); else if (k < 0.78) put(x, z, 'table', (10 + s * 11) * big, 0.8); else put(x, z, 'twigs', 8 + s * 9, 0.95);
+  }
   return { colonies, thickets, dens, nooks, cracks, bay: { thickets, colonies: colonies as unknown as Bay['colonies'] } };
 }
