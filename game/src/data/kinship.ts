@@ -206,6 +206,12 @@ export const KIN: Record<string, Placed> = {
   atherstonia: { from: 'bonyfish' }, riftshrimp: { from: 'crustaceans' }, riftbug: { from: 'sixlegged', unsure: 'This page stands for insects in general. None has been named from these rocks.' }, riftflyer: { from: 'sixlegged', unsure: 'This page stands for insects in general. None has been named from these rocks.' },
   stonewort: { from: 'greens' }, glossopteris: { from: 'plants', unsure: 'It is a seed plant. Which of the living ones it is closest to is not settled.' }, schizoneura: { from: 'plants' }, lepidopteris: { from: 'plants', unsure: SEEDFERN }, thinnfeldia: { from: 'plants', unsure: SEEDFERN }, conifer: { from: 'plants' }, lycopod: { from: 'plants' },
 
+  // The burrow town in South Africa
+  diictodon: { from: 'beaked' }, endothiodon: { from: 'beaked' }, tropidostoma: { from: 'beaked' }, microwhaitsia: { from: 'nearmammals' }, lophorhinus: { from: 'nearmammals', unsure: 'Only the front of one skull is known.' }, charassognathus: { from: 'nearmammals' }, rhinesuchus: { from: 'temnospondyls' },
+  gorgonops: { from: 'synapsids', unsure: 'It is a gorgonopsian. That these stand close to the line that led to mammals is clear, but not which of the other branches was nearest to them.' },
+  scyllacerta: { from: 'reptiles', unsure: EARLY_REPTILE }, pareiasaurus: { from: 'reptiles', unsure: 'It is a pareiasaur. Its kind was long set apart as the parareptiles, and whether those are one branch of their own is argued about.' },
+  nuweveldglossopteris: { from: 'plants', unsure: 'It is a seed plant. Which of the living ones it is closest to is not settled.' }, nuweveldschizoneura: { from: 'plants' }, nuweveldhorsetail: { from: 'plants' }, nuweveldfern: { from: 'plants' },
+
   // The dying valley in South Africa
   inostrancevia: { from: 'synapsids', unsure: 'It is a gorgonopsian. That these stand close to the line that led to mammals is clear, but not which of the other branches was nearest to them.' },
   moschorhinus: { from: 'nearmammals' }, ictidosuchoides: { from: 'nearmammals' }, olivierosuchus: { from: 'nearmammals' }, karoocynodont: { from: 'nearmammals', unsure: 'It is a cynodont, but which one is not settled.', source: ['Botha and others, 2020', 'https://nationalmuseum.co.za/wp-content/uploads/2019/02/Botha-et-al-2020-PTB-paper.pdf'] },

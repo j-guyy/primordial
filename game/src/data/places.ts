@@ -255,6 +255,16 @@ export const PLACES: Record<string, Place> = {
       [13.2, 'We are going to a river that is running dry. Around its last pool, everybody hunts everybody.'],
     ],
   },
+  nuweveld: {
+    map: 'nuweveld.png', age: 'About 257 million years ago', name: 'The burrow town', today: 'Today: dry farmland under the Nuweveld mountains, near Beaufort West in South Africa', level: 'nuweveld', million: 257, scene: 'A river bank full of burrows, where small diggers live under the feet of large hunters, in what is now South Africa.', lat: -60.2, lon: -30.84, depth: -30, ground: 'dust', side: -1.1, water: ['#d5cda4', '#7d7448'],
+    lands: [{ name: 'Pangaea', lat: -18, lon: 2 }, { name: 'South Pole', lat: -88, lon: 20 }],
+    words: [
+      [0.5, 'This is the Earth about 257 million years ago, in the late Permian. The greatest of all dyings is still about five million years away.'],
+      [5.6, 'The glowing line is the coast of today’s southern Africa. Back then it was joined to South America and Antarctica.'],
+      [9.6, 'Our spot lies farther from the equator than any part of Africa does today. Wet times and long droughts took turns here.'],
+      [13.4, 'We are going to the bank of a wide river. Look at the ground there: it is full of holes.'],
+    ],
+  },
   madagascar: {
     map: 'madagascar.png', age: 'About 256 million years ago', name: 'The deep lake', today: 'Today: dry hills in the south-west of Madagascar', level: 'madagascar', million: 256, scene: 'A deep lake in a valley that is being pulled apart, with reptiles that glide, dive and run along its shore, in what is now Madagascar.', lat: -52.38, lon: 26.42, depth: -30, ground: 'lake', side: -1.1, water: ['#b9cdd0', '#3d5c5e'],
     lands: [{ name: 'Pangaea', lat: -14, lon: 4 }, { name: 'South Pole', lat: -88, lon: 20 }],

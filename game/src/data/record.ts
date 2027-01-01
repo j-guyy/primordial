@@ -17,6 +17,7 @@ import { PLACES } from './places.ts';
 import { QUJING } from './qujing.ts';
 import { POOL_ANIMALS } from './texas.ts';
 import { KAROO_ANIMALS } from './karoo.ts';
+import { NUWEVELD_ANIMALS } from './nuweveld.ts';
 import { RIFT_ANIMALS } from './madagascar.ts';
 import { FOREST_ANIMALS } from './joggins.ts';
 import { TIDE_ANIMALS } from './garnett.ts';
@@ -45,6 +46,7 @@ export const SHELVES: Shelf[] = [
   { place: 'joggins', creatures: FOREST_ANIMALS, players: ['hylonomus', 'dendrerpeton', 'arthropleura'], free: [] },
   { place: 'garnett', creatures: TIDE_ANIMALS, players: ['petrolacosaurus', 'haptodus', 'ianthasaurus'], free: [] },
   { place: 'texas', creatures: POOL_ANIMALS, players: ['dimetrodon', 'diplocaulus', 'orthacanthus'], free: [] },
+  { place: 'nuweveld', creatures: NUWEVELD_ANIMALS, players: ['diictodon', 'scyllacerta', 'gorgonops'], free: [] },
   { place: 'madagascar', creatures: RIFT_ANIMALS, players: ['coelurosauravus', 'hovasaurus', 'thadeosaurus'], free: [] },
   { place: 'karoo', creatures: KAROO_ANIMALS, players: ['inostrancevia', 'daptocephalus', 'lystrosaurus'], free: [] },
 ];
