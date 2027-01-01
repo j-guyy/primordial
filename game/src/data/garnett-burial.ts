@@ -5,13 +5,14 @@ import type { Burial } from './joggins-burial.ts';
 type Source = [string, string];
 const REISZ: Source = ['Reisz, 1981', 'https://kuscholarworks.ku.edu/bitstream/1808/24948/1/Reisz_1981.pdf'], SITE: Source = ['Wehrbein, 2017', 'https://esirc.emporia.edu/handle/123456789/3564'], WIKI: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/Petrolacosaurus'];
 const KIN: Source = ['Peer Community Journal, 2025', 'https://doi.org/10.24072/pcjournal.620'], BLOCK: Source = ['Spindler and others, 2015', 'https://fr.copernicus.org/articles/18/17/2015/'];
+const HAP: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/%22Haptodus%22_garnettensis'], KENO: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/Kenomagnathus'], TEETH: Source = ['Huttenlocker and others, 2021', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8672069'], COEL: Source = ['Echols, 1963', 'https://www.gutenberg.org/files/33560/33560-h/33560-h.htm'];
 /** Seconds: the last rest, the years, and when the words come up beside the open slab. */
 export const REST = 12, YEARS = 25, TOLD = 6.8, GARNETT_AGE = 304;
 /** When each part of the years begins. The pictures in `tide-years.ts` follow the same marks. */
 export const MARKS = { layers: 0.14, deep: 0.36, land: 0.58, found: 0.76 };
 export const dateText = (part: number): string => (part >= MARKS.found ? 'Today' : part < MARKS.layers ? 'The first days' : part < MARKS.deep ? 'Tide after tide' : `${Math.max(1, Math.round(GARNETT_AGE * (1 - smooth(0.5, MARKS.found + 0.01, clamp(part)))))} million years ago`);
 export const PLACE = 'The rock is a shale near Garnett in Kansas. Its plants and insects are as well kept as its animals.', PLACE_SOURCE: Source = SITE;
-export type Resting = 'petrolacosaurus';
+export type Resting = 'petrolacosaurus' | 'haptodus';
 export const BURIALS: Record<Resting, Burial> = {
   petrolacosaurus: {
     title: 'Whole, in the quietest mud', done: 'and outran the highest tide of the year', first: 'Many low tides later, you lie down on the cool mud. You are tired, and the swarms can wait.', then: 'The water comes in without a wave. This time you let it.',
@@ -41,6 +42,36 @@ export const BURIALS: Record<Resting, Burial> = {
       { text: 'How you ran over mud that swallowed heavier animals, and how you lay safe under fallen trunks.', evidence: 'guess' },
       { text: 'Your last crossing. That the channel ever fell dry, how high the water rose, and that swarms danced on the far side are made up.', evidence: 'guess' },
       { text: 'How you died, and when.', evidence: 'guess' },
+    ],
+  },
+  haptodus: {
+    title: 'At the end of its own trail', done: 'and ate first on the closing island', first: 'Many tides later, you walk out over the wet flat once more. Your feet sink in a little, and every step stays.', then: 'You lie down. Behind you runs a line of footprints, and the water comes in without a wave.',
+    epochs: [
+      [0, 'The water over you hardly moves. Your footprints are still there.'], [MARKS.layers, 'The first tide fills them with fine mud. The next one covers them, and then it covers you.'], [MARKS.deep, 'The sea rises over the wood and the flat. Your mud sinks deep, and is pressed to shale.'],
+      [MARKS.land, 'The sea leaves for good. Grass grows where the channel was, and a creek cuts down towards you.'], [MARKS.found, 'Garnett, Kansas. Frank Peabody finds trails of footprints in this rock in 1953 and 1954. Somebody walked here while the mud lay open.'], [0.9, 'At the end of this one lies somebody. In truth, no trail here was found with its maker.'],
+    ],
+    splitting: [[0, '<b>A slab of shale</b> It splits along the thin layers that the tides laid down.'], [2.4, '<b>Every bone beside the next</b> Look at the deep skull, the long ribs and the strong legs.'], [TOLD, '']],
+    remains: { name: '“Haptodus” garnettensis', note: { text: 'More than sixteen good fossils of your kind come from this one quarry, from young to grown.', evidence: 'fossil', source: HAP } },
+    notes: [
+      { text: 'Philip Currie named your kind in 1977, from the skeleton of a young animal that is not complete. Michel Laurin described better and older ones in 1993.', evidence: 'fossil', source: HAP },
+      { text: 'Two kinds of trails of land animals are known from this rock. They become more common in its upper layers, where the mud dried and cracked more often.', evidence: 'fossil', source: SITE },
+      { text: 'A name can be wrong. Yours was borrowed from an animal of France, and your kind will probably get a new one. One jaw from here that was counted as yours already has: <i>Kenomagnathus</i>, in 2020.', evidence: 'inferred', source: KENO },
+      { text: 'That a body ever lay at the end of its own trail here is our picture. We do not know who made the trails.', evidence: 'guess' },
+    ],
+    fades: 'Your bones are known, from animals of many ages. Your colours and your smooth skin go: nobody has seen them.',
+    truth: [
+      { text: 'Your deep skull, your pointed teeth and your strong legs. Many good skeletons show them.', evidence: 'fossil', source: HAP, about: 'haptodus' },
+      { text: 'Your ages. Young and grown animals were found side by side. Your hatchling is smaller than any of them.', evidence: 'fossil', source: HAP },
+      { text: 'Your place in the tree of life. You look like a lizard, but you belong to the group that later led to mammals, near the start of it.', evidence: 'inferred', source: HAP },
+      { text: 'Your food. Teeth without cutting edges fit a hunter of small animals, but no meal was found in one of you.', evidence: 'inferred', source: TEETH },
+      { text: '<i>Petrolacosaurus</i> as your neighbour. Its bones lay in one block with yours. That you hunted it is likely, but not shown.', evidence: 'fossil', source: BLOCK, about: 'petrolacosaurus' },
+      { text: 'The larger hunter. Bones of a relative of <i>Ophiacodon</i> were found here, but nobody has described them.', evidence: 'fossil', source: BLOCK, about: 'garnett-ophiacodont' },
+      { text: 'The little coelacanth. It comes from the same shale, about ten kilometres away.', evidence: 'fossil', source: COEL, about: 'synaptotylus' },
+      { text: 'Footprints of land animals in mud that dried and cracked.', evidence: 'fossil', source: SITE },
+      { text: 'The tides. Most have read the fine layers as the work of tides. The newest study of the place prefers an estuary or a lagoon.', evidence: 'inferred', source: SITE },
+      { text: 'Your full length of 95 cm. No source that we read gives one.', evidence: 'guess' },
+      { text: 'How you hunted: the stolen scraps, the wait beside fallen trunks, and the islands that the tide made.', evidence: 'guess' },
+      { text: 'Your last island, and everybody on it. How you died, and when.', evidence: 'guess' },
     ],
   },
 };

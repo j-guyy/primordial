@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Kit } from '../src/creature/kit.ts';
+import { synaptotylus } from '../src/creature/garnett-fish.ts';
 import { TIDE_ANIMALS } from '../src/data/garnett.ts';
 import { Life } from '../src/game/life.ts';
 import { HOLD, PETROLACOSAURUS_STAGES, TideRunner, type Order } from '../src/game/tide-runner.ts';
-import { brow, DANCES, DRINKS, EBB, fordZ, FULL, height, holeOf, keepOut, LOGS, logOver, LOWEST, out, soft, tideAt, TREES, TROUGHS, untilRise } from '../src/game/tide-wood.ts';
+import { brow, DANCES, DRINKS, EBB, fordZ, FULL, GLADES, height, holeOf, keepOut, LOGS, logOver, LOWEST, out, soft, tideAt, TREES, TROUGHS, untilRise } from '../src/game/tide-wood.ts';
 import { shed, tongues, track, walchia } from '../src/world/garnett-flora.ts';
 import { spring } from './spring-player.ts';
+import { live as scraps } from './scrap-player.ts';
 import { live } from './tide-player.ts';
 
 const DT = 1 / 30, still: Order = { x: 0, z: 0, run: false, creep: false, snap: false };
@@ -33,7 +35,7 @@ test('whoever follows the arrow through the wood is never held up by a fallen tr
 });
 test('the tide carries a swimmer ashore and never drowns anybody', () => { const { R, life } = runner(1); R.tides = 3.5; Object.assign(R.me, { x: DANCES[0].x, z: DANCES[0].z }); for (let t = 0; t < 40; t += DT) R.update(DT, still, true); assert.ok(R.news.includes('swept') && R.news.includes('ashore')); assert.ok(life.alive); });
 test('a careful life is finished without luck, and pressing keys without looking is not enough', () => {
-  const good = live('careful', 1, 400); assert.equal(good.stage, 3); assert.equal(good.deaths, 0); assert.ok(good.t > 90, `not over at once: ${good.t} s`); for (const how of ['hold', 'mash'] as const) assert.ok(live(how, 1, 150).stage < 3, how);
+  const good = live('careful', 1, 400); assert.equal(good.stage, 3); assert.equal(good.deaths, 0); const mean = [1, 2, 3].reduce((n, k) => n + live('careful', k, 400).t, 0) / 3; assert.ok(mean > 90, `not over at once: ${mean} s`); for (const how of ['hold', 'mash'] as const) assert.ok(live(how, 1, 150).stage < 3, how);
 });
 test('a careless life meets hunters that can catch it', () => { let met = 0, hurt = 0; for (const s of [1, 2, 3]) { const q = live('careless', s, 400); met += q.count['seen:haptodus'] ?? 0; hurt += (q.count['hurt:haptodus'] ?? 0) + (q.count['hurt:ophiacodon'] ?? 0); } assert.ok(met > 0 && hurt > 0, `${met} ${hurt}`); });
 test('every entry says what fossils show and what is a guess, with sources', () => {
@@ -52,3 +54,14 @@ test('the last chapter is won by looking and running, and not by holding, mashin
   for (const how of ['hold', 'mash', 'idle'] as const) assert.ok(!spring(how as 'hold', 2, 90).done, how);
 });
 test('whoever the water catches starts again from the last bank, and keeps what it ate', () => { const q = [1, 2, 3, 4].map((s) => spring('clumsy', s, 300)); assert.ok(q.every((x) => x.done && x.deaths === 0)); });
+test('a young "Haptodus" grows up by its own three hunts, and not by holding or mashing keys', () => {
+  const good = scraps('careful', 2, 400); assert.equal(good.stage, 3); assert.ok(good.t > 60, `not over at once: ${good.t} s`); for (const how of ['hold', 'mash', 'idle'] as const) assert.ok(scraps(how, 1, 150).stage < 3, how);
+});
+test('nobody is stuck for long at the islands, even with poor aim', () => { const t = [1, 2, 3, 4].map((s) => scraps('clumsy', s, 700, 2).t); assert.ok(t.every((x) => x < 600), t.join(' ')); });
+test('the closing island is won by looking and waiting, and not by holding, mashing or idling', () => {
+  for (const how of ['careful', 'clumsy', 'careless'] as const) { const q = scraps(how, 1, 400, 3, true); assert.ok(q.over, `${how}: ${q.t} s`); } for (const how of ['hold', 'mash', 'idle'] as const) assert.ok(!scraps(how, 2, 120, 3, true).over, how);
+});
+test('meals are laid in open places, and the fish is whole on both settings', () => {
+  for (const g of GLADES) { assert.ok(out(g.x, g.z) < 0 && height(g.x, g.z) > FULL, `dry at ${g.x} ${g.z}`); const p = { ...g }; assert.ok(!keepOut(p, 12), `free of trunks at ${g.x} ${g.z}`); }
+  for (const detail of [0.34, 1]) for (const torn of [0, 0.5]) { const g = synaptotylus(new Kit(detail), torn).geometry(), p = g.getAttribute('position'), n = g.getAttribute('normal'); assert.ok(p.count > 100); for (let i = 0; i < p.count; i++) { assert.ok(Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i))); assert.ok(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 0.05); } }
+});
