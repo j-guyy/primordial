@@ -20,6 +20,12 @@ const eggs = guess('That a pair buried eggs in several places and guarded them i
 const fight = guess('No fossil shows two of them fighting over a place to feed. This fight is our guess.');
 
 export const LEGACIES: Record<string, Tale> = {
+  lepidaster: {
+    button: 'Climb to the top of the reef', about: 'Evening comes, and the swell is growing. All over the reef, others of your kind are climbing. At the top the water runs fastest, and it carries eggs far away.',
+    news: {},
+    title: 'What the swell took', done: '<p>Your eggs are mixed with those of the others now, and the swell carries them out over the sand. Each could become a speck that drifts for weeks, before it settles somewhere and grows arms.</p>',
+    proof: [{ text: 'Many starfish alive today let their eggs and milt go into the open water. Sunflower stars rise onto the tips of their arms to do it.', evidence: 'inferred', source: ['Animal Diversity Web', 'https://animaldiversity.org/accounts/Pycnopodia_helianthoides/'] }, guess('That <i>Lepidaster</i> climbed to the top of a reef, met others there and rose on its arms. No fossil shows how it bred.'), guess('How strong the swells were, and that they came in sets with one great one.')], fossil: 'Before the end, you climbed to the top of the reef one evening, and gave your eggs to the swell.',
+  },
   palaeocharinus: {
     button: 'Feel the ground', about: 'Something is changing. The stems tremble more often, and the water leaves less of the ground dry each time. Climb a tall stem and feel what is coming.',
     news: { spring: 'All stems tremble at once. This time the water will not stop. Hold on!', floods: 'The great fallen trunk is the only place that stays dry. Cross over the <b>pale stems</b>, as they still hold air. <b>Dark ones sink.</b>', swells: 'The stems tremble: the water is about to surge. Climb a <b>living stem</b>!', surge: 'The water surges!', ebbs: 'The surge is over. Go on, over the pale stems.', ashore: 'You are on the great trunk, high and dry.' },

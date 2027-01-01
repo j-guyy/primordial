@@ -7,6 +7,12 @@ const root = path.join(__dirname, '..', 'dist'), types = { '.html': 'text/html',
 const { KEYS, hands } = require('./hands.cjs'); // TOUCH=1 in front of the command plays with a phone's stick and buttons
 /** Moments to look at. Each sets the scene and may return where the camera goes: a point, how far off, how much higher, and from which side. */
 const MOMENTS = {
+  landed: "l.stage = 3; play.launchNow(true); P.step(DT, 20); for (let i = 0; i < 400 && !play.dusk.sent; i++) { const D = play.dusk; keys(S.calm > 0 || D.pull < .5 ? (D.now ? ['Space', 'KeyF'] : ['Space']) : []); P.step(DT, 1); } keys([]); P.step(DT, 22); return [a.position, 12, 9, .8];",
+  evening: 'l.stage = 3; play.launchNow(); P.step(DT, 170);',
+  eve: 'l.stage = 3; play.launchNow(true); P.step(DT, 40); return [a.position, 30, 12, .8];',
+  raised: "l.stage = 3; play.launchNow(true); P.step(DT, 20); S.t = .2; for (let i = 0; i < 200 && !(S.calm > 0 && play.dusk.sent === 0); i++) P.step(DT, 1); keys(['Space']); for (let i = 0; i < 90 && play.dusk.up < .99; i++) P.step(DT, 1); return [a.position, 22, 7, .8];",
+  eggs: "l.stage = 3; play.launchNow(true); P.step(DT, 20); for (let i = 0; i < 400 && !play.dusk.sent; i++) { const D = play.dusk; keys(S.calm > 0 || D.pull < .5 ? (D.now ? ['Space', 'KeyF'] : ['Space']) : []); P.step(DT, 1); } keys([]); P.step(DT, 22); return [a.position, 46, 14, .8];",
+  eggsplay: "l.stage = 3; play.launchNow(true); P.step(DT, 20); for (let i = 0; i < 400 && !play.dusk.sent; i++) { const D = play.dusk; keys(S.calm > 0 || D.pull < .5 ? (D.now ? ['Space', 'KeyF'] : ['Space']) : []); P.step(DT, 1); } keys([]); P.step(DT, 22);",
   start: 'P.step(DT, 30);',
   walk: "keys(['KeyW']); P.step(DT, 60);",
   close: 'P.step(DT, 40); return [a.position, L * 1.5 + 2, L * .9 + 1, a.yaw + .8];',
@@ -34,7 +40,7 @@ const MOMENTS = {
   const open = async (o, quality, period = 'dudley') => { const c = await b.newContext(o), page = await c.newPage(); page.on('pageerror', (e) => console.log('pageerror', e.stack)); page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && console.log(m.type(), m.text().slice(0, 700))); await page.goto(`http://127.0.0.1:${srv.address().port}/?mode=${process.env.MODE || 'medium'}&manual&webgl&quality=${quality}&period=${period}&straight`); await page.waitForSelector('body.ready, body.failed', { timeout: 240000 }); await page.evaluate(KEYS); return page; };
   try {
     if (what === 'look') {
-      const out = rest[0], names = rest.slice(1).filter((n) => MOMENTS[n]), phone = rest.includes('phone'); fs.mkdirSync(out, { recursive: true }); const page = await open(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : { viewport: { width: 1000, height: 562 }, deviceScaleFactor: rest.includes('x2') ? 2 : 1 }, rest.includes('high') ? 'high' : 'low'); await page.addStyleTag({ content: rest.includes('ui') ? '' : '#hud, #keys, #journalbutton, .panel { opacity: 0 !important }' }); await page.evaluate(() => document.body.classList.add('playing')); await page.waitForTimeout(1500);
+      const out = rest[0], names = rest.slice(1).filter((n) => MOMENTS[n]), phone = rest.includes('phone'); fs.mkdirSync(out, { recursive: true }); const page = await open(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : { viewport: { width: 1000, height: 562 }, deviceScaleFactor: rest.includes('x2') ? 2 : 1 }, rest.includes('high') ? 'high' : 'low'); await page.addStyleTag({ content: rest.includes('ui') ? ' ' : '#hud, #keys, #journalbutton, .panel { opacity: 0 !important }' }); await page.evaluate(() => document.body.classList.add('playing')); await page.waitForTimeout(1500);
       for (const n of names.length ? names : Object.keys(MOMENTS)) {
         await page.evaluate(([js, stage]) => {
           const P = window.primordial, play = P.play, l = play.life, a = play.player, DT = 1 / 30, C = P.community; keys([]); l.stage = stage; l.length = l.now.length; document.body.classList.add('playing'); P.controls.enabled = true; play.begin(true); P.step(DT, 6);
@@ -42,6 +48,21 @@ const MOMENTS = {
           const at = new Function('P', 'l', 'a', 'DT', 'C', 'S', 'play', 'L', 'lily', 'near', js)(P, l, a, DT, C, C.swell, play, l.now.length, lily, near); if (at) { const [o, d, up, yaw] = at, c = P.camera, put = () => { c.position.set(o.x + Math.sin(yaw) * d, o.y + up, o.z + Math.cos(yaw) * d); c.lookAt(o.x, o.y, o.z); c.updateMatrixWorld(); }; P.step(DT, 1); put(); P.growth.update(P.camera.position, play.view, P.camera); if (P.view?.focus) P.view.focus.value = Math.hypot(d, up); } P.render();
         }, [MOMENTS[n], stage]); await page.screenshot({ path: path.join(out, `${n}${stage || ''}${phone ? '-phone' : ''}.png`) });
       }
+    }
+    if (what === 'dusk') { // The last evening alone: dusk [clumsy|hold|mash|still]
+      const how = ['clumsy', 'hold', 'mash', 'still'].find((x) => rest.includes(x)) ?? '', page = await open(hands({ viewport: { width: 400, height: 240 } }), 'low'), began = Date.now(); let out;
+      await page.evaluate(() => { const P = window.primordial, l = P.play.life; l.stage = 3; l.length = l.now.length; document.body.classList.add('playing'); P.controls.enabled = true; P.play.launchNow(); Object.assign(window, { T: 0, log: [], seen: {}, late: [] }); });
+      do out = await page.evaluate((how) => {
+        const P = window.primordial, C = P.community, S = C.swell, DT = 1 / 30, until = Date.now() + 1500, play = P.play, D = play.dusk, p = play.player.position;
+        while (Date.now() < until && T < 200) {
+          if (document.body.classList.contains('card')) return { done: true, T: Math.round(T), card: document.getElementById('cardtitle').textContent, log };
+          let want = [], yaw = Math.atan2(D.top.x - p.x, D.top.z - p.z) + Math.PI;
+          if (how === 'hold') want = ['KeyW', 'Space', 'KeyF', 'ShiftLeft']; else if (how === 'mash') want = ['KeyW', 'Space', ...(Math.floor(T * 5) % 2 ? ['KeyF'] : [])]; else if (how === 'still') want = [];
+          else if (D.phase === 'climb') { if (D.looms) want.push('KeyE'); else want.push('KeyW', 'ShiftLeft'); } else if (D.phase === 'stand') { if (S.calm > 0 || D.pull < 0.5) want.push('Space'); if (D.now) want.push('KeyF'); }
+          if (how === 'clumsy') { late.push(want); want = late.length > 10 ? late.shift() : []; yaw += Math.sin(T) * 0.4; } P.controls.yaw = yaw; keys(want); P.step(DT, 1); T += DT;
+          for (const e of document.querySelectorAll('#tip, #toast')) { const s = e.textContent; if (s && !seen[s]) { seen[s] = 1; log.push(`${T.toFixed(0)}s "${s.slice(0, 110)}"`); } }
+        } return { T: Math.round(T), phase: D.phase, sent: D.sent, x: Math.round(p.x), z: Math.round(p.z), log };
+      }, how); while (!out.done && out.T < 199 && Date.now() - began < 100000); out.log.forEach((x) => console.log(' ', x)); delete out.log; console.log(how || 'careful', JSON.stringify(out));
     }
     if (what === 'play') {
       const how = ['careless', 'clumsy', 'hold', 'mash'].find((x) => rest.includes(x)) ?? '', max = Number(rest.find((x) => /^\d\d+$/.test(x)) ?? 60) * 1000, page = await open(hands({ viewport: { width: 400, height: 240 } }), 'low'), began = Date.now(); let out;
