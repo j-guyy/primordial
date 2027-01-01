@@ -5,6 +5,7 @@ import { SUNLIT } from '../world/air.ts';
 import { Herd, type Coat } from './flesh.ts';
 import { line } from './greenland-limbed.ts';
 import { both, type P3 } from './kit.ts';
+import { stays } from './known.ts';
 import { Beast, BeastHide, row, type Plan } from './redbed-beasts.ts';
 
 /** The animals of the rift lake in Madagascar, about 256 million years ago. What is known of each, and what we chose, is in data/madagascar.ts. */
@@ -70,7 +71,7 @@ const RODS = 29, LONG = (i: number) => (i < 8.5 ? lerp(1.5, 16, Math.sin((Math.P
 /** The wing of one glider: 29 thin rods a side, jointed to the belly ribs low on the flank, with skin between them. It is drawn apart from the body, as it opens like a fan. */
 export class Wings {
   readonly mesh: THREE.Mesh; private pos: THREE.BufferAttribute; private readonly m: number; private v = new THREE.Vector3();
-  constructor(low = false) {
+  /** `bare`: when it rises to 1, the skin between the rods thins out, and only they are left. */ constructor(low = false, bare?: any) {
     const M = (this.m = low ? 5 : 9), n = RODS * (M + 1) * 2, g = new THREE.BufferGeometry(), at = new Float32Array(n * 2), idx: number[] = []; this.pos = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
     for (let s = 0; s < 2; s++) for (let i = 0; i < RODS; i++) for (let j = 0; j <= M; j++) { const o = (s * RODS + i) * (M + 1) + j; at[o * 2] = i; at[o * 2 + 1] = j / M; if (i < RODS - 1 && j < M) { const a = o, b = o + 1, c = o + M + 1, d = c + 1; if (s) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); } }
     g.setAttribute('position', this.pos); g.setAttribute('fan', new THREE.BufferAttribute(at, 2)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setIndex(idx);
@@ -78,6 +79,7 @@ export class Wings {
     // Bars and a pale edge, like the wings of the flying dragon lizards of today: our guess, as no fossil keeps a colour.
     const arc = v.mul(3.1).add(i.mul(0.05)).add(i.mul(0.9).sin().mul(0.06)) as any, band = smoothstep(0.2, 0.55, arc.mul(6.283).sin()) as any, spots = smoothstep(0.72, 0.9, i.mul(1.9).sin().mul(v.mul(27).add(i).sin())) as any, warm = mix(vec3(0.5, 0.11, 0.02), vec3(0.72, 0.33, 0.06), v) as any, skin = mix(mix(warm, vec3(0.035, 0.018, 0.016), band.mul(0.92)), vec3(0.85, 0.62, 0.28), spots.mul(0.6).mul(band.oneMinus())), rim = smoothstep(0.9, 0.98, v), col = mix(mix(skin, vec3(0.78, 0.5, 0.2), rim.mul(0.7)), vec3(0.16, 0.07, 0.03), rod.mul(0.6)).mul(mix(float(0.55), float(1), smoothstep(0, 0.16, v))) as any;
     const N = normalWorld as any, V = cameraPosition.sub(positionWorld).normalize() as any, sunny = N.dot(SUNLIT.way) as any, behind = sunny.mul(N.dot(V)).lessThan(0).select(sunny.abs(), float(0)) as any; m.colorNode = vec4(col, 1); m.emissiveNode = col.mul(behind.mul(SUNLIT.on).mul(1.5).mul(rod.mul(0.6).oneMinus())); m.normalNode = (cameraViewMatrix as any).mul(vec4(N.add(vec3(0, 0, 0)), 0)).xyz.normalize();
+    if (bare) { (m as any).maskNode = rod.greaterThan(0.35).or(stays(bare)); m.colorNode = vec4(mix(col, vec3(0.62, 0.56, 0.45).mul(0.9), bare), 1); }
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = true; this.mesh.frustumCulled = false;
   }
   /** `open`: 0 folded along the sides, 1 spread. `cup`: how far it is braced against the air. */

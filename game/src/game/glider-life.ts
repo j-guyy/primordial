@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { clamp, damp, wrapAngle } from '../core/noise.ts';
+import { clamp, damp, lerp, smooth, wrapAngle } from '../core/noise.ts';
 import { Herd } from '../creature/flesh.ts';
 import { GliderArt, RIFT_COAT, RiftHide, type RiftKind } from '../creature/rift-beasts.ts';
 import { $ } from '../ui/hud.ts';
@@ -9,9 +9,9 @@ import { Chapter, key, touch, type Sea, type Spot } from './chapter.ts';
 import { COELUROSAURAVUS_STAGES, CROSSINGS, Glider, type Say } from './glider.ts';
 import type { Mark } from './legacy.ts';
 import { Life, type Saved } from './life.ts';
-import { around, COVE, rift, stem, thick } from './rift.ts';
+import { around, COVE, rift, stem, thick, shore } from './rift.ts';
 
-const GUESS = '<p class="proof"><b class="guess">Our guess</b></p>', ME = '<i>Coelurosauravus</i>';
+const GUESS = '<p class="proof"><b class="guess">Our guess</b></p>';
 /** A band of light: round a stem, to show where a landing will be, or round an insect, turned to the lens. */
 class Band { readonly mesh: THREE.Mesh; private glow = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }); constructor(shape: THREE.BufferGeometry) { this.mesh = new THREE.Mesh(shape, this.glow); this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; this.mesh.visible = false; } hide(): void { this.mesh.visible = false; } show(color: number, opacity: number): void { this.mesh.visible = true; this.glow.color.setHex(color); this.glow.opacity = opacity; } }
 
@@ -27,7 +27,7 @@ export class GliderLife extends Chapter<RiftCompany> {
   override leave(): void { super.leave(); this.game.mend(); this.sea.sound.rumble(0); this.sea.sound.plain(); const c = this.sea.controls; c.solid = null; c.back = 1; c.leash = Infinity; }
   override get hushed(): boolean { return true; }
   begin(): void {
-    const { game: G, sea, player: p, life } = this, c = sea.controls; sea.community.game = G; G.calm = sea.calm; G.begin(); const m = G.me; sea.terrain.follow(m.x, m.z); p.position.set(m.x, m.y, m.z); this.jaw = 0; this.finish = -1; for (const a of this.arts) a.art.hide(); sea.community.gather(); c.solid = (x, y, z, room) => { for (const t of around(x, z, 120)) { const h = y - t.foot; if (h < 0 || h > t.tall) continue; const s = stem(t, h); if (Math.hypot(x - s.x, z - s.z) < thick(t, h) + room * 0.5) return true; } return false; }; c.leash = 2.2;
+    this.end = -1; const { game: G, sea, player: p, life } = this, c = sea.controls; sea.community.game = G; G.calm = sea.calm; G.begin(); const m = G.me; sea.terrain.follow(m.x, m.z); p.position.set(m.x, m.y, m.z); this.jaw = 0; this.finish = -1; for (const a of this.arts) a.art.hide(); sea.community.gather(); c.solid = (x, y, z, room) => { for (const t of around(x, z, 120)) { const h = y - t.foot; if (h < 0 || h > t.tall) continue; const s = stem(t, h); if (Math.hypot(x - s.x, z - s.z) < thick(t, h) + room * 0.5) return true; } return false; }; c.leash = 2.2;
     // It starts with its food, or the next stem, ahead of it.
     const t = G.target(), to = life.adult ? (G.storm ? Math.atan2(G.far!.x - m.x, G.far!.z - m.z) : Math.atan2(COVE.x - m.x, 100)) : t && life.stage === 1 ? Math.atan2(t.x - m.x, t.z - m.z) : this.open(); c.reset(to + 0.5); c.pitch = 0.12; p.yaw = to; this.closeCard(); this.after(() => this.brief(), 0.8);
   }
@@ -40,7 +40,15 @@ export class GliderLife extends Chapter<RiftCompany> {
   override forage(): Spot | null { const b = this.life.adult ? null : this.game.target(); this.goal = this.life.stage ? 'Insect in flight' : 'Insect on a stem'; return b && { x: b.x, y: b.y, z: b.z }; }
   override get errand(): Mark | null { const t = this.life.alive && !this.life.legacy ? this.game.far : null; return t ? { x: t.x, y: t.foot + t.tall * (this.game.storm ? 0.5 : 0.4), z: t.z, label: !this.game.storm ? 'Across the cove' : t === this.game.storm.goal ? 'The old tree' : 'Next stem' } : null; }
 
+  /** How far its end has come, or -1. */ private end = -1; private tug = 0;
+  /** A gust takes it out over the lake and down to the water. */
+  override lie(part: number): void {
+    const { game: G, sea, player: p } = this, m = G.me, c = sea.controls; if (part < 0) { this.end = -1; return; } if (this.end < 0) { G.mend(); G.state = 'air'; G.tree = null; m.yaw = 0.25; this.tug = 0; }
+    this.end = part; const f = Math.min(1, part / 0.9), x0 = COVE.x - 500, z0 = shore(x0) - 260, out = 420 * f + 2300 * f * f, t = part * 14, gust = smooth(0.25, 0.4, f); this.tug = gust * (0.5 + 0.5 * Math.sin(t * 2.7)); m.x = x0 + 0.25 * out + 40 * Math.sin(t * 0.8); m.z = z0 + out; const drop = lerp(760, 0, smooth(0, 1, f) * 0.35 + 0.65 * f ** 1.6), high = drop + gust * (1 - f) * 90 * Math.sin(t * 1.3), wet = f >= 1;
+    if (wet && G.state === 'air') { sea.community.ripple(m.x, m.z, m.L * 1.8, 2); sea.community.ripple(m.x, m.z, m.L * 3, 2.6); sea.sound.thud(0.6, 0, 70); } G.state = wet ? 'swim' : 'air'; m.y = Math.max(wet ? -m.L * 0.05 - 260 * (part - 0.9) * 2 : 4, high); m.speed = wet ? 0 : 300; m.pitch = wet ? 0 : -0.2 - 0.25 * f + 0.28 * this.tug; m.bank = wet ? 0 : 0.6 * gust * Math.sin(t * 1.9); m.flare = 0.5 * this.tug; m.open = wet ? 0.6 : 1; G.life.grace = 5; p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; p.altitude = m.y; sea.terrain.follow(m.x, m.z); c.yaw = m.yaw + Math.PI + 0.5 - 0.9 * f; c.pitch = lerp(0.12, 0.42, smooth(0.5, 1, f)); c.back = 2.2;
+  }
   update(dt: number): void {
+    if (this.end >= 0) { const m = this.game.me; this.sea.sound.plain(0.3 + 0.6 * (this.game.state === 'air' ? 1 : 0), 0); this.out.set(0, 0, 0); m.L = this.life.length; this.sea.hud.update(dt); return this.draw(dt); }
     const { life, sea, game: G, player: p } = this, { controls: c, sound } = sea, playing = c.enabled, i = c.read(), m = G.me, s = Math.sin(c.yaw), q = Math.cos(c.yaw), ahead = -(i.x * s + i.z * q), side = i.x * q - i.z * s, leap = c.holding('Space', 'swim'), bite = c.holding('KeyF', 'moult'), jump = leap && !this.down.leap, hit = bite && !this.down.bite, was = G.state; this.down = { leap, bite }; G.calm = sea.calm;
     if (document.body.classList.contains('card') && life.alive) return this.draw(dt); G.update(dt, { side, ahead, look: c.yaw + Math.PI, leap, jump, run: c.dash, bite: hit }, playing); if (hit) { this.jaw = 1; sound.step(0.5, 1.9); }
     // On a stem the stick looks about; in the air the lens flies along behind.
@@ -69,7 +77,7 @@ export class GliderLife extends Chapter<RiftCompany> {
     if (n === 'struck') { this.hit(); sound.cue('crack'); this.fallen('Under the falling forest', '<p>Branches came down all around you. On a stem you could have leapt away. Leave each tree as soon as it creaks.</p><p>That a storm struck this lake again and again is read from its rocks. That it broke the forest is made up.</p>'); } if (n === 'safe') { sound.cue('find'); hud.toast('<b>The old tree holds</b> You have come through the night.', 6); this.onSave(); this.finish = 6; }
   }
   private fallen(title: string, html: string): void { this.onSave(); this.after(() => { if (!this.life.alive) this.card(title, html + GUESS, this.life.stage ? 'Start again from this size' : 'Start again'); }, 1.6); }
-  private over(): void { if (!this.life.alive || !this.sea.controls.enabled) return; this.card('Home through the storm', `<p>You hatched in a thicket and hopped from stem to stem. Now you cross open water on wings of skin, something that few animals with a backbone had ever done. When the storm broke the forest, those wings brought you home.</p>${GUESS}<p>This is a first piece of a level. The rest of ${ME}’s life, its end and its fossil are still to come.</p>`, 'Keep gliding'); $('again').onclick = () => this.closeCard(); }
+  private over(): void { if (!this.life.alive || !this.sea.controls.enabled) return; this.card('Home through the storm', `<p>You hatched in a thicket and hopped from stem to stem. Now you cross open water on wings of skin, something that few animals with a backbone had ever done. When the storm broke the forest, those wings brought you home.</p>${GUESS}<p>When you are ready, let time pass and see what becomes of you.</p>`, 'Let time pass'); $('stayon').textContent = 'Keep gliding'; $('stayon').hidden = false; $('stayon').onclick = () => this.closeCard(); $('again').onclick = () => { this.closeCard(); this.onEnd(); }; }
   private hunted(playing: boolean): void { const G = this.game, m = G.me, p = G.prowler, q = G.rivals.find((o) => o.mood === 'warns' || o.mood === 'charges'), on: [number, number, number][] = []; if (p.mood === 'chase' || p.mood === 'aim' || p.mood === 'snap') on.push([p.x, p.z, p.mood === 'chase' ? 0.7 : 1]); if (q) on.push([q.x + Math.sin(q.a) * 9, q.z + Math.cos(q.a) * 9, q.mood === 'warns' ? 0.6 : 1]); if (G.lurker.on && G.state === 'swim') on.push([G.lurker.x, G.lurker.z, 0.8]); const top = on.sort((a, b) => b[2] - a[2])[0]; this.compass(top ? Math.atan2(top[0] - m.x, top[1] - m.z) : 0, playing && this.life.alive && top ? top[2] : 0); }
 
   private draw(dt: number): void {

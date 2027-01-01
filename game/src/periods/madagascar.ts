@@ -3,6 +3,7 @@ import { HOVASAURUS_STAGES } from '../game/diver.ts';
 import { DiverLife } from '../game/diver-life.ts';
 import { COELUROSAURAVUS_STAGES } from '../game/glider.ts';
 import { GliderLife } from '../game/glider-life.ts';
+import { RiftEnding } from '../game/rift-ending.ts';
 import { RunnerLife } from '../game/runner-life.ts';
 import { THADEOSAURUS_STAGES } from '../game/runner.ts';
 import { buildRift, RIFT_AIR, RIFT_FLOOR } from '../world/rift.ts';
@@ -17,4 +18,5 @@ export const madagascar: Period = {
     hovasaurus: { make: DiverLife, stages: HOVASAURUS_STAGES, name: 'Hovasaurus', blurb: 'The diver. Every dive is one held breath. Swallow pebbles to sink without a sound, drop into shoals, and walk out of a lake that turns over.', verb: 'swim' },
     thadeosaurus: { make: RunnerLife, stages: THADEOSAURUS_STAGES, name: 'Thadeosaurus', blurb: 'The thief of the shore. Warm up in the sun, snatch what the waves leave behind, and lose the hunters of each side in the world of the other.', verb: 'walk' } },
   grow: (terrain, silt, preset) => buildRift(terrain, silt, preset.density, preset.texture), models: () => madagascarModels(),
+  ending: (sea, scene, water, renderer, quality, _texture, canvas) => new RiftEnding(sea, water, renderer, quality, canvas, scene),
 };
