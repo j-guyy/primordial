@@ -78,7 +78,7 @@ export interface Quarry extends Target { foes: string[]; open: boolean; speed: n
 interface Hunter { mind: Prowler; art: Flock; menu: string[]; slot: number; local: Local; keen: boolean; off: number; full: number; waits: number; onMe: boolean; prey: Dweller | null; meal: { fish: Dweller; left: number } | null; look: number }
 type P = { x: number; y: number; z: number };
 export type News = { what: Event | 'seen' | 'left' | 'lunge' | 'caught' | `hole ${Leap}`; at?: P; who: string };
-const OFF = 24, PATIENCE = 30, EMPTY = 6;
+const OFF = 34, /** How long the other big ones leave the player alone as well, seconds. */ LULL = 24, PATIENCE = 30, EMPTY = 6;
 
 /** Everybody on the reef edge, whoever is being played. */
 export class ReefCompany implements Company {
@@ -113,7 +113,7 @@ export class ReefCompany implements Company {
   /** Its rounds lead it along the wall, nearer to the player while it is looking for something that size. */
   private round(h: Hunter): void { const m = h.mind, near = h.keen && this.quarry?.open ? 120 : 330, x = clamp(this.me.x + (Math.random() - 0.5) * 2 * near, -EDGE * 0.75, EDGE * 0.75), y = lerp(-340, -20, Math.random()); m.goal = { x, z: ledge(x, h.keen && this.quarry?.open ? clamp(this.me.y - 40 + (Math.random() - 0.5) * 90, -340, -20) : y) + 20 }; }
   private drop(h: Hunter): void { if (h.meal) { h.meal.fish.held = false; h.meal.fish.fear = 2; h.meal = null; } h.prey = null; h.onMe = false; }
-  leave(h: Hunter, seconds = OFF): void { h.keen = false; h.off = seconds * mode.peace; h.onMe = false; h.waits = PATIENCE; h.mind.calm(); }
+  leave(h: Hunter, seconds = OFF): void { h.keen = false; h.off = seconds * mode.peace; h.onMe = false; h.waits = PATIENCE; h.mind.calm(); for (const o of this.hunters) if (o !== h && !o.onMe) { o.off = Math.max(o.keen ? 0 : o.off, Math.min(seconds, LULL) * mode.peace); o.keen = false; } }
   /** The day the ash comes. */
   darken(): void { this.ash = true; this.sky.reset(); this.coils.rain(); }
   /** The large shark in this cloud has found the player. It comes from where nobody sees it. */

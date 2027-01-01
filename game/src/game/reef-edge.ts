@@ -12,7 +12,7 @@ import { sink, type Fall } from './sky-fall.ts';
 export const EDGE = 1200;
 /** Only its teeth were ever found, so its length is a guess from relatives that are known whole. At full size it has to live through the day that ash fell. */
 export const CUTTER_FULL = 150, PUP = 0, HALF = 1, NEARLY = 2, GREAT = 3;
-export const CUTTER_STAGES: Stage[] = [{ name: 'Pup', length: 30, food: 15 }, { name: 'Half grown', length: 65, food: 9 }, { name: 'Nearly grown', length: 110, food: 24 }, { name: 'Full grown', length: 150, food: 40 }, { name: 'Full grown', length: 150, food: 0 }];
+export const CUTTER_STAGES: Stage[] = [{ name: 'Pup', length: 30, food: 15 }, { name: 'Half grown', length: 65, food: 9 }, { name: 'Nearly grown', length: 110, food: 20 }, { name: 'Full grown', length: 150, food: 40 }, { name: 'Full grown', length: 150, food: 0 }];
 
 type P2 = { x: number; z: number }; type P3 = P2 & { y: number };
 const TOP = -230, RUN = 640, DROP = 430, LEDGES = 4;
