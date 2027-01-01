@@ -12,7 +12,7 @@ import { Chapter, key, touch, type Sea, type Spot } from './chapter.ts';
 import type { Mark } from './legacy.ts';
 import { Life, type Saved } from './life.ts';
 import { CRUSSOLUM_STAGES, LongRun } from './long-run.ts';
-import { Ring } from './ring.ts';
+import { Trace } from './ring.ts';
 import { THICKET } from './thicket.ts';
 
 const GUESS = '<p class="proof"><b class="guess">Our guess</b></p>', ME = '<i>Crussolum</i>', TALE = LEGACIES.crussolum, GOLD = 0xffd27a, RED = 0xff4a2a, BLUE = 0x8fd0ff, PALE = 0xffffff;
@@ -27,10 +27,10 @@ const COUNT = 340; function flakes(): THREE.InstancedMesh { const m = new THREE.
 export class CrussolumLife extends Chapter<ThicketCompany> {
   readonly id = 'crussolum'; readonly buttons = { swim: 'Strike', dig: 'Hide', action: '', dash: 'Run' }; readonly keys = 'Space strike, Shift run, E hide';
   readonly life: Life; readonly player = { position: new THREE.Vector3(), yaw: 0, altitude: 0 }; override readonly roam = { near: 10, far: 90, edge: THICKET }; readonly rules: LongRun;
-  private kind; private art; private rings = Array.from({ length: 6 }, () => new Ring()); private focus = new THREE.Vector3(); private struck = false; private steps = 0; private stride = 0; private caught = 0; /** Meals at this size, for the hints. */ private meals = 0; /** Seconds until the last chapter begins. */ private pause = 4; /** How deep it lies in the litter, and the litter that lies on it. */ private sunk = 0; private cover = flakes(); /** The nearest litter and wet ground, looked for now and then. */ private near: { litter: Spot | null; wet: Spot | null; t: number } = { litter: null, wet: null, t: 0 };
+  private kind; private art; private rings = Array.from({ length: 5 }, () => new Trace()); private focus = new THREE.Vector3(); private struck = false; private steps = 0; private stride = 0; private caught = 0; /** Meals at this size, for the hints. */ private meals = 0; /** Seconds until the last chapter begins. */ private pause = 4; /** How deep it lies in the litter, and the litter that lies on it. */ private sunk = 0; private cover = flakes(); /** The nearest litter and wet ground, looked for now and then. */ private near: { litter: Spot | null; wet: Spot | null; t: number } = { litter: null, wet: null, t: 0 };
   /** Lying at the water's edge at the end, and what was before. */ private laid: { part: number; p: V3; up: V3; ahead: V3; level: number; from: V3; to: V3; way: V3 } | null = null;
   constructor(sea: Sea<ThicketCompany>, saved: Partial<Saved> | null) {
-    super(sea); this.life = new Life(saved, CRUSSOLUM_STAGES); const C = sea.community, all = C.footing.stems.list; this.rules = new LongRun(C.footing, this.life, (s) => C.hollow(all.indexOf(s as typeof all[number]))); this.kind = rhynie('crussolum', 1, sea.texture <= 512 ? 0.8 : 1.5); this.kind.troupe.room = 0.1; this.art = this.kind.animal(); for (const r of this.rings) (r.mesh.material as THREE.Material).depthTest = false; this.root.add(this.kind.troupe.mesh, this.cover, ...this.rings.map((r) => r.mesh)); this.begin(true);
+    super(sea); this.life = new Life(saved, CRUSSOLUM_STAGES); const C = sea.community, all = C.footing.stems.list; this.rules = new LongRun(C.footing, this.life, (s) => C.hollow(all.indexOf(s as typeof all[number]))); this.kind = rhynie('crussolum', 1, sea.texture <= 512 ? 0.8 : 1.5); this.kind.troupe.room = 0.1; this.art = this.kind.animal(); this.rules.lens = () => this.lens; this.root.add(this.kind.troupe.mesh, this.cover, ...this.rings.map((r) => r.mesh)); this.begin(true);
   }
   get view() { return { position: this.focus, yaw: this.rules.yaw, scale: this.life.length / 8, steps: this.steps, weight: 0.2, digging: 0, swimming: 0, foot: 0.08 }; }
   get dangers() { return []; } *outlines(): Generator<Body> { /* the rules keep everybody apart */ }
@@ -55,8 +55,8 @@ export class CrussolumLife extends Chapter<ThicketCompany> {
   }
   private spot(q: { x: number; z: number } | null): Spot | null { return q && { x: q.x, y: this.rules.floor(q.x, q.z), z: q.z }; }
   /** Out of the way of a strike, or to water. */
-  private way(): { way: number; label: string } | null {
-    const R = this.rules, p = R.body.p, S = R.strike; if (S && S.left > 0) { const own = R.raiding === 'rear', f = own ? R.hunter : S, to = Math.atan2(p[0] - f.x, p[2] - f.z); if (own) { const off = wrapAngle(Math.atan2(p[0] - f.x, p[2] - f.z) - Math.atan2(S.x - f.x, S.z - f.z)); return { way: to + (off < 0 ? -1.35 : 1.35), label: 'Step aside!' }; } return R.near(S.x, S.z) < S.wide + 3 ? { way: to, label: 'Get away!' } : null; }
+  private way(): { way: number; label: string; plain?: boolean } | null {
+    const R = this.rules, p = R.body.p, S = R.strike; if (S && S.left > 0) { const own = R.raiding === 'rear', f = own ? R.hunter : S, to = Math.atan2(p[0] - f.x, p[2] - f.z); if (own) { const off = wrapAngle(Math.atan2(p[0] - f.x, p[2] - f.z) - Math.atan2(S.x - f.x, S.z - f.z)); return { way: to + (off < 0 ? -1.35 : 1.35), label: `${this.where(f)}. Step aside!`, plain: true }; } return R.near(S.x, S.z) < S.wide + 3 ? { way: to, label: `${this.where(f)}. Get away!`, plain: true } : null; }
     const w = this.near.wet; return w && R.water < 0.3 && !R.drinks && !R.hidden ? { way: Math.atan2(w.x - p[0], w.z - p[2]), label: 'Wet ground' } : null;
   }
   /** The last chapter begins by itself, once the player has seen how large it is now. */
@@ -114,11 +114,12 @@ export class CrussolumLife extends Chapter<ThicketCompany> {
   private draw(dt: number): void {
     const { rules: R, life, sea, art: a } = this, b = R.body, T = { height: (x: number, z: number) => R.floor(x, z) }, L = life.length, on = R.lunge > 0, eats = R.held.length > 0 && R.speed < 30, won = R.chase?.part === 'done', dead = !life.alive; this.sunk = damp(this.sunk, R.hidden ? 1 : 0, 7, dt); a.length = L; a.youth = clamp((35 - L) / 27); [a.x, a.y, a.z] = [b.p[0], b.p[1] - this.sunk * L * 0.09, b.p[2]]; a.ahead = b.ahead; a.up = b.up;
     a.reach = on || R.raiding === 'spent' && !!R.reach ? 1 : 0; a.grip = on && R.lunge < 0.13 || R.held.length > 0 ? 1 : 0; a.feed = eats || won ? 1 : 0; a.search = R.speed < 6 && !dead ? 0.8 : 0.15; a.crouch = R.hidden ? 1 : R.reach ? 0.3 : 0; a.tuck = dead ? 1 : R.hidden ? 0.3 : 0; this.litter(this.sunk); a.update(dt, (p) => this.foot(p)); this.kind.troupe.show(0, a.pose, life.soft);
-    const [hit, aim, goal, red, path, far] = this.rings, r = R.reach, S = R.strike, pulse = Math.sin(R.clock * 4), able = life.alive && sea.controls.enabled; for (const q of this.rings) q.hide(); if (!able) return;
+    Trace.body.middle.set(...b.p); Trace.body.eye.copy(this.eye); Trace.body.r = L * 0.24; const [hit, aim, goal, red, far] = this.rings, r = R.reach, S = R.strike, pulse = Math.sin(R.clock * 4), able = life.alive && sea.controls.enabled; for (const q of this.rings) q.hide(); if (!able) return;
+    // While something is about to strike, the red ring is the only one.
+    if (S) { red.lay(T, S.x, S.z, S.wide + (R.raiding === 'rear' || R.raiding === 'charge' ? 0 : S.left * 4), 0.6, RED, 0.7 + 0.3 * (1 - S.left), 0.8); return; }
     if (r) { const w = r.shake ? 4 : r.on && r.on === R.giant.it ? 8 : life.stage === 0 ? 1.9 : life.stage === 1 ? 3.1 : 4.4; hit.lay(T, r.x, r.z, w + 0.15 * pulse, 0.25, GOLD, 0.95, 0.86); } else if (!R.hidden && !life.ready && !life.adult) { const f = R.at(0.44 + R.span / L); aim.lay(T, f.x, f.z, L * 0.07 + 0.4, 0.2, PALE, R.rest > 0 ? 0.1 : 0.28, 0.86); }
     // The stem that somebody runs for, the hole that the giant makes for, litter to hide in, or water to drink.
     const hole = R.chase?.hole, run = life.stage === 1 && !life.ready ? this.runs() : null, lie = life.ready && !R.hidden ? this.near.litter : null, wet = R.water < 0.3 && !R.drinks ? this.near.wet : null; if (run) goal.lay(T, run.x, run.z, 4.5 + 0.3 * pulse, 0.25, PALE, 0.7, 0.88); else if (hole) goal.lay(T, hole.x, hole.z, 8 + 0.5 * pulse, 0.3, PALE, 0.8, 0.86); else if (lie) goal.lay(T, lie.x, lie.z, L * 0.5 + 0.5 * pulse, 0.25, GOLD, 0.7); if (wet) far.lay(T, wet.x, wet.z, 7 + 0.5 * pulse, 0.25, BLUE, 0.8);
-    if (S) { const k = 1 - S.left; if (R.raiding === 'rear' || R.raiding === 'charge') { const h = R.hunter; red.lay(T, S.x, S.z, S.wide, 0.3, RED, 0.55 + 0.4 * k, 0.8); path.lay(T, lerp(h.x, S.x, 0.62), lerp(h.z, S.z, 0.62), S.wide * 0.8, 0.3, RED, 0.4 + 0.3 * k, 0.8); } else red.lay(T, S.x, S.z, S.wide + S.left * 4, 0.3, RED, 0.55 + 0.4 * k, 0.8); }
   }
   /** Covers its back with litter, 0 to 1. */
   private litter(k: number): void {

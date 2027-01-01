@@ -1,10 +1,11 @@
 import { Life } from '../../src/game/life.ts';
+import { follow } from './lens.ts';
 import { ground, layOut } from '../../src/game/rhynie-land.ts';
 import { PALAEOCHARINUS_STAGES, Thicket, type Wants } from '../../src/game/thicket.ts';
 import { Footing, Stems, type V3 } from '../../src/world/footing.ts';
 
 /** How densely plants stand: 0.45 on the light setting and 1 on the high one. */ const plan = layOut(7, Number(process.env.DENSE ?? 0.45)), stems = new Stems(); for (const s of plan.stems) stems.add(s);
-export const thicket = (stage = 0, at = [4, -34]): Thicket => { const life = new Life(null, PALAEOCHARINUS_STAGES); life.stage = stage; life.length = life.now.length; const T = new Thicket(new Footing({ height: ground }, stems), life, (s) => !!plan.stems[stems.list.indexOf(s)].hollow); T.begin(at[0], at[1], 2.6); return T; };
+export const thicket = (stage = 0, at = [4, -34]): Thicket => { const life = new Life(null, PALAEOCHARINUS_STAGES); life.stage = stage; life.length = life.now.length; const T = new Thicket(new Footing({ height: ground }, stems), life, (s) => !!plan.stems[stems.list.indexOf(s)].hollow); if (process.env.LENS) T.lens = follow(T); T.begin(at[0], at[1], 2.6); return T; };
 export type How = 'careful' | 'clumsy' | 'careless' | 'hold';
 const STILL: Wants = { x: 0, z: 0, up: 0, round: 0, run: false, leap: false, hide: false };
 /** Plays a life with no graphics, by the rings and the arrow that a player sees, to the end of the last chapter. Clumsy aims badly and acts late, careless never flees, and hold only holds keys. */

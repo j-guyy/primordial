@@ -9,7 +9,7 @@ import { Chapter, key, touch, type Sea, type Spot } from './chapter.ts';
 import type { Mark } from './legacy.ts';
 import { wrapAngle } from '../core/noise.ts';
 import { Life, type Saved } from './life.ts';
-import { Ring } from './ring.ts';
+import { Trace } from './ring.ts';
 import { LEGACIES } from '../data/legacies.ts';
 import { note } from '../ui/guide.ts';
 import { HOT, PALAEOCHARINUS_STAGES, SAFE, SCALD, Thicket, THICKET } from './thicket.ts';
@@ -24,9 +24,9 @@ const GUESS = '<p class="proof"><b class="guess">Our guess</b></p>', CENTIPEDE =
 export class PalaeocharinusLife extends Chapter<ThicketCompany> {
   readonly id = 'palaeocharinus'; readonly buttons = { swim: 'Leap', dig: 'Hide', action: '', dash: 'Run' }; readonly keys = 'Space leap, Shift run, E hide';
   readonly life: Life; readonly player = { position: new THREE.Vector3(), yaw: 0, altitude: 0 }; override readonly roam = { near: 10, far: 90, edge: THICKET }; readonly rules: Thicket;
-  private kind; private art; private rings = [new Ring(), new Ring(), new Ring()]; private focus = new THREE.Vector3(); private still = 0; private leapt = false; private steps = 0; private stride = 0; private caught = 0; private climbed = 0; /** Meals at this size, for the hints. */ private meals = 0; /** Seconds until the last chapter begins. */ private pause = 4; /** Lying in the empty stem at the end, and what was before. */ private laid: { part: number; p: V3; up: V3; ahead: V3; level: number; from: V3; to: V3; way: V3 } | null = null;
+  private kind; private art; private rings = [new Trace(), new Trace(), new Trace()]; private focus = new THREE.Vector3(); private still = 0; private leapt = false; private steps = 0; private stride = 0; private caught = 0; private climbed = 0; /** Meals at this size, for the hints. */ private meals = 0; /** Seconds until the last chapter begins. */ private pause = 4; /** Lying in the empty stem at the end, and what was before. */ private laid: { part: number; p: V3; up: V3; ahead: V3; level: number; from: V3; to: V3; way: V3 } | null = null;
   constructor(sea: Sea<ThicketCompany>, saved: Partial<Saved> | null) {
-    super(sea); this.life = new Life(saved, PALAEOCHARINUS_STAGES); const C = sea.community, all = C.footing.stems.list; this.rules = new Thicket(C.footing, this.life, (s) => C.hollow(all.indexOf(s as typeof all[number]))); this.kind = rhynie('palaeocharinus', 1, sea.texture <= 512 ? 0.8 : 1.5); this.kind.troupe.room = 0.1; this.art = this.kind.animal(); for (const r of this.rings) (r.mesh.material as THREE.Material).depthTest = false; this.root.add(this.kind.troupe.mesh, ...this.rings.map((r) => r.mesh)); this.begin(true);
+    super(sea); this.life = new Life(saved, PALAEOCHARINUS_STAGES); const C = sea.community, all = C.footing.stems.list; this.rules = new Thicket(C.footing, this.life, (s) => C.hollow(all.indexOf(s as typeof all[number]))); this.kind = rhynie('palaeocharinus', 1, sea.texture <= 512 ? 0.8 : 1.5); this.kind.troupe.room = 0.1; this.art = this.kind.animal(); this.rules.lens = () => this.lens; this.root.add(this.kind.troupe.mesh, ...this.rings.map((r) => r.mesh)); this.begin(true);
   }
   get view() { const b = this.rules.body, yaw = b.stem === null ? b.yaw : this.sea.controls.yaw + Math.PI; return { position: this.focus, yaw, scale: this.life.length / 5.6, steps: this.steps, weight: 0.12, digging: 0, swimming: 0, foot: 0.05 }; }
   get dangers() { return []; } *outlines(): Generator<Body> { /* the rules keep everybody apart */ }
@@ -58,7 +58,7 @@ export class PalaeocharinusLife extends Chapter<ThicketCompany> {
   /** From the animal to where the middle of the picture meets the ground. */
   private sight(): V3 { const { eye, focus: f } = this, b = this.rules.body, d = f.clone().sub(eye).normalize(); d.y += 0.035; const sink = Math.max(0.09, -d.y), y = this.rules.floor(b.p[0], b.p[2]), far = Math.max(0, eye.y - y) / sink; return [eye.x + d.x * far - b.p[0], y - b.p[1], eye.z + d.z * far - b.p[2]]; }
   private get fleeing(): boolean { const R = this.rules; return R.rising ? R.swims : R.flood.phase === 'warn' || R.flood.phase === 'rise' || R.threat > 0; }
-  /** Out from under the one that is about to drop. */ private away(): { way: number; label: string } | null { const { foe, body: { p } } = this.rules; return { way: Math.atan2(p[0] - foe.x, p[2] - foe.z), label: 'Get away!' }; }
+  /** Out from under the one that is about to drop. */ private away(): { way: number; label: string; plain?: boolean } | null { const { foe, body: { p } } = this.rules; return { way: Math.atan2(p[0] - foe.x, p[2] - foe.z), label: `${this.where(foe, !!this.rules.kin.mark)}. Get away!`, plain: true }; }
   /** The nearest thing to climb out of the water on. */
   private toHold(): { way: number; label: string } | null { const S = this.rules.rising!, p = this.rules.body.p; let best = null, d = 1e9; for (const h of S.holds) { const k = Math.hypot(h[0] - p[0], h[2] - p[2]); if (k < d) { d = k; best = { x: h[0], z: h[2] }; } } if (S.surge < 0) for (const o of S.rafts) if (!o.low) { const s = S.spot(o, p[0], p[2]), k = Math.hypot(s.x - p[0], s.z - p[2]); if (k < d) { d = k; best = s; } } return best && { way: Math.atan2(best.x - p[0], best.z - p[2]), label: 'Get out!' }; }
   /** The last chapter begins by itself, once the player has seen how large it is now. */
@@ -112,10 +112,10 @@ export class PalaeocharinusLife extends Chapter<ThicketCompany> {
   private draw(dt: number): void {
     const { rules: R, life, sea, art: a } = this, b = R.body, F = R.steps, T = { height: (x: number, z: number) => R.floor(x, z) }, L = life.length; a.length = L; a.youth = clamp((4 - L) / 3); [a.x, a.y, a.z] = b.p; a.ahead = b.ahead; a.up = b.up; const G = R.grip, eating = !!R.catch; a.jump = b.loose && !eating && !G ? 1 : 0; a.reach = (b.loose && b.v[1] < 0) || !!G || (eating && R.chew < 0.2) ? 1 : 0; a.grip = G || (eating && R.chew < 0.35) ? 1 : 0; a.feed = eating && R.chew >= 0.25 ? 1 : 0; a.tuck = damp(a.tuck, R.hidden || !life.alive ? 1 : 0, 6, dt); a.crouch = b.stem !== null && (R.aim?.on || R.aim?.reaper) ? 1 : 0; a.groom = R.dazed > 0 ? 1 : 0;
     const on = b.stem; a.update(dt, b.loose || G ? undefined : (p) => F.foot(p, L * 0.5, on)); this.kind.troupe.show(0, a.pose, life.soft);
-    const [spot, straw, mark] = this.rings, A = R.aim, K = R.kin.mark; if (K && life.alive) mark.lay(T, K.x, K.z, KIN.hit + K.left * 2.2, 0.15, 0xff4a2a, 0.55 + 0.4 * (1 - K.left), 0.8); else mark.hide();
+    Trace.body.middle.set(...b.p); Trace.body.eye.copy(this.eye); Trace.body.r = L * 0.6; const [spot, straw, mark] = this.rings, A = R.aim, K = R.kin.mark; if (K && life.alive) mark.lay(T, K.x, K.z, KIN.hit + K.left * 2.2, 0.15, 0xff4a2a, 0.55 + 0.4 * (1 - K.left), 0.8); else mark.hide();
     // While it rolls over in the air with a harvestman, the ring round both is gold for as long as it is on top.
     if (G && !G.done) { const top = Math.abs(wrapAngle(G.roll)) < UPPER(), y = b.p[1]; spot.lay({ height: () => y }, b.p[0], b.p[2], L * (top ? 1.5 : 1.25), 0, top ? 0xffd27a : 0xffffff, top ? 1 : 0.3, top ? 0.8 : 0.9); }
-    else if (A && (A.on || A.reaper || A.dry || b.stem !== null) && life.alive && sea.controls.enabled) { const good = !!(A.on || A.reaper || A.dry), h = A.reaper; spot.lay(h ? { height: () => h.y } : T, A.x, A.z, h ? 2.6 : A.dry ? 2 : A.on?.mite ? 0.75 : A.on ? 1.5 : 1.2, 0.12, good ? 0xffd27a : 0xffffff, good ? 0.95 : 0.34, good ? 0.84 : 0.9); } else spot.hide(); const d = life.ready && life.alive && !R.hidden ? R.shelter() : null; if (d) straw.lay(T, d[0], d[2], 3 + 0.3 * Math.sin(R.clock * 3), 0.2, 0xffd27a, 0.7); else straw.hide();
+    else if (A && !K && (A.on || A.reaper || A.dry || b.stem !== null) && life.alive && sea.controls.enabled) { const good = !!(A.on || A.reaper || A.dry), h = A.reaper; spot.lay(h ? { height: () => h.y } : T, A.x, A.z, h ? 2.6 : A.dry ? 2 : A.on?.mite ? 0.75 : A.on ? 1.5 : 1.2, 0.12, good ? 0xffd27a : 0xffffff, good ? 0.95 : 0.34, good ? 0.84 : 0.9); } else spot.hide(); const d = life.ready && life.alive && !R.hidden ? R.shelter() : null; if (d) straw.lay(T, d[0], d[2], 3 + 0.3 * Math.sin(R.clock * 3), 0.2, 0xffd27a, 0.7); else straw.hide();
   }
   /** Whether it knows by now how to cross. */ private get crossed(): boolean { return (this.rules.rising?.last?.step ?? 0) > 5; }
   private advice(): string {
