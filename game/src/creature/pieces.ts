@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { attribute, float, instanceIndex, mix, uniform, vec3 } from 'three/tsl';
+import { attribute, float, instanceIndex, mix, positionGeometry, smoothstep, texture, uniform, vec2, vec3 } from 'three/tsl';
+import { mudTexture } from '../world/textures.ts';
 import { Herd, Hide, Stance, type Coat } from './flesh.ts';
 import type { P3 } from './kit.ts';
 
@@ -33,10 +34,12 @@ export function cut(hide: Hide, groups: string[][], kept: (p: P3) => boolean, ow
 export class Pieces {
   readonly herd: Herd; /** 0 for the colours of life, 1 for bleached bone. */ readonly pale = uniform(0); private pivots: number[]; private own: Stance[]; private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ'); private v = new THREE.Vector3();
   /** Each group names the bones of one piece, its own bone first; `*` stands for all that are left. What no group names is gone, and so is what `kept` turns down. `own` can give a place to a piece by where it is, as for a sail. */
-  constructor(whole: Hide, coat: Coat, groups: string[][], kept: (p: P3) => boolean = () => true, own?: (p: P3, thin: number) => number | undefined) {
+  constructor(whole: Hide, coat: Coat, groups: string[][], kept: (p: P3) => boolean = () => true, own?: (p: P3, thin: number) => number | undefined, /** Dried hide still clings to it, dark and torn, above this height. */ hung?: number) {
     const { hide, part } = cut(whole, groups, kept, own); this.pivots = groups.map((g) => hide.id(g[0])); this.own = groups.map(() => new Stance(hide)); this.herd = new Herd(hide, groups.length, coat); this.herd.room = 0;
     const m = this.herd.mesh.material as THREE.MeshPhysicalNodeMaterial, was = m.positionNode as any, col = m.colorNode as any; this.herd.mesh.geometry.setAttribute('aPiece', new THREE.BufferAttribute(new Float32Array(part), 1));
     m.positionNode = was.mul((attribute('aPiece', 'float') as any).sub(float(instanceIndex as any)).abs().lessThan(0.5).select(float(1), float(0))); m.colorNode = mix(col, (vec3 as any)(0.62, 0.55, 0.44).mul(col.xyz.dot(vec3(0.3, 0.5, 0.2)).mul(1.5).add(0.25)), this.pale as any) as any;
+    if (hung === undefined) return; const g = positionGeometry as any, rough = texture(mudTexture(256), vec2(g.z.mul(2.3), g.y.add(g.x).mul(2.3)) as any) as any, fine = texture(mudTexture(256), vec2(g.z.mul(9), g.y.sub(g.x).mul(9)) as any) as any, worn = rough.a.mul(0.65).add(fine.a.mul(0.35)), high = smoothstep(hung, hung + 0.03, g.y);
+    m.colorNode = mix(col, mix(vec3(0.075, 0.032, 0.02), vec3(0.5, 0.36, 0.23), smoothstep(0.4, 0.58, worn)).mul(fine.a.mul(0.9).add(0.5)), this.pale as any) as any; m.maskNode = worn.greaterThan((this.pale as any).mul(high).mul(0.47));
   }
   get count(): number { return this.pivots.length; }
   /** Shows piece `i` of a body held like `s`. */

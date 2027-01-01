@@ -29,7 +29,7 @@ export class RedRest {
   on = false; private me: Beast | null = null; private pieces!: Pieces; private other!: Beast; private guest!: Herd; /** The body while it is whole. */ private whole!: Herd; private teeth!: THREE.InstancedMesh; private at: Dead = { x: 0, z: 0, yaw: 0, length: 1 }; private part = 0; private went = RED_APART.map(() => ({ x: 0, z: 0, turn: 0 })); private time = 0; private root: THREE.Object3D; private low: boolean; private way = { x: 0, z: 0, yaw: 0 };
   constructor(root: THREE.Object3D, low: boolean) { this.root = root; this.low = low; }
   private make(): void {
-    if (this.me) return; const h = new BeastHide('dimetrodon', this.low ? 0.6 : 1); this.me = new Beast(h); this.pieces = new Pieces(h, BEAST_COAT.dimetrodon, RED_APART, undefined, sailed); this.other = new Beast(h, 3); this.guest = new Herd(h, 1, BEAST_COAT.dimetrodon); this.guest.room = 0; this.whole = new Herd(h, 1, BEAST_COAT.dimetrodon); this.whole.room = 0;
+    if (this.me) return; const h = new BeastHide('dimetrodon', this.low ? 0.6 : 1); this.me = new Beast(h); this.pieces = new Pieces(h, BEAST_COAT.dimetrodon, RED_APART, undefined, sailed, 0.1); this.other = new Beast(h, 3); this.guest = new Herd(h, 1, BEAST_COAT.dimetrodon); this.guest.room = 0; this.whole = new Herd(h, 1, BEAST_COAT.dimetrodon); this.whole.room = 0;
     this.teeth = new THREE.InstancedMesh(tooth(), new THREE.MeshStandardNodeMaterial({ color: 0xe9dcc0, roughness: 0.35 }), SHED.length); this.teeth.frustumCulled = false; this.teeth.castShadow = true; this.root.add(this.whole.mesh, this.pieces.herd.mesh, this.guest.mesh, this.teeth);
   }
   private seen(yes: boolean): void { if (this.me) for (const m of [this.whole.mesh, this.pieces.herd.mesh, this.guest.mesh, this.teeth]) m.visible = yes; }

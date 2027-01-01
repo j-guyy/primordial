@@ -313,6 +313,13 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Take <i>Diplocaulus</i> from behind', eat: 'Each one turns its horns to you. Swim round it faster than it can turn, and press {act} at its tail.', again: 'When your breath is low, glide down to the deep middle and wait. Then come back, and swim round the next one.', danger: 'The foul water. Without breath you choke.' },
     ],
   },
+  coelurosauravus: {
+    hide: 'Get off the ground. Nothing that hunts here can climb: up a stem, a little above its head, you are out of reach.', bars: { Height: 'How high you are. Height is distance: the higher you start, the farther you glide. Climbing wins it back.' }, grown: 'You do not need to grow any more. Climb high at the edge of the cove, leap with {swim}, and glide across the water three times.',
+    sizes: [
+      { goal: 'Catch insects on young stems', eat: 'Climb until an insect is right in front of your nose, and press {act}. To reach another stem, turn until a band lights up on it and press {swim}.', again: 'Insects feel you hurry. Let go of {dash} when you come close. If a stem has none, leap to the next one.', danger: 'The ground. Hold {swim} just before a stem to land on your feet, and if you drop, press it again to grab hold.' },
+      { goal: 'Take insects out of the air', eat: 'Climb above a flying insect, turn towards it, and leap with {swim}. Glide right through it and press {act} when its ring is gold.', again: 'Start higher than the insect. In the air, {go} dives and gives you speed, and sideways steers.', danger: 'Grown ones own these trees. When one spreads its crest at you, leap. On the ground, a hunter with long fangs looks for you.' },
+    ],
+  },
   falcatus: {
     hide: 'Slip under drifting weed or in between the sponges, and hold still. If a hunter rushes at you, dash aside with {dash}.', bars: { Breath: 'The breath you hold in the milky water. Swim up, out of the top of it, and it comes back. It is not your food.', 'Her hold': 'How firmly she holds on to your spine. Dashing and sharp turns shake her loose. Swim gently, and she takes hold again.' }, grown: LAST,
     sizes: [

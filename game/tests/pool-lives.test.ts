@@ -9,3 +9,8 @@ for (const [name, play] of [['Diplocaulus', playFlat], ['Orthacanthus', playShar
     assert.ok(!play(stage, 'hold', 1, 150).done, 'holding every key is no way to live');
   });
 }
+
+test('the burrow is no place to hold one key down in, and one wild start does not end a young life without food', () => {
+  for (const seed of [1, 2, 3]) { assert.ok(!playFlat(3, 'hold', seed, 200).done); assert.ok(!playFlat(3, 'mash', seed, 200).done); const r = playFlat(0, 'careful', seed + 3, 240); assert.ok(r.done, `seed ${seed + 3}: ${r.food}`); }
+});
+test('whoever fails on the flood again and again gets through in the end', () => { const r = playShark(3, 'careless', 1, 400); assert.ok(r.done, `${r.deaths} deaths`); });

@@ -15,6 +15,7 @@ import { marineSnow, Water } from '../world/water.ts';
 import type { Sight } from '../data/passages.ts';
 import { floorAt, layGround, pause, reef, SHALLOW } from './glimpse.ts';
 import { softNoise } from './globe.ts';
+import { Drylands } from './drylands.ts';
 
 const STEADY = matchMedia('(prefers-reduced-motion: reduce)').matches;
 type Spot = { x: number; z: number; size: number; turn: number; /** When it appears, 0 to 1, for what grows. */ at: number; fall: number };
@@ -60,7 +61,7 @@ export class Shallows {
   private crops: Crop[] = []; private o = new THREE.Object3D(); private rand = rng(4431); private sets: Partial<Record<Sight, THREE.Object3D[]>> = {}; private now: Sight | null = null; private clock = 0;
   private crowd: { flock: Flock; list: Crawler[]; first: Crawler[] } | null = null; private mounds: [number, number, number][] = []; private billows: { mesh: THREE.InstancedMesh; seeds: number[][]; power: any } | null = null; private nets: { mesh: THREE.InstancedMesh; list: { x: number; y: number; z: number; size: number; seed: number }[] }[] = []; private squids: Flock | null = null; private fish: Record<string, Flock> = {}; private corals: Crop[] = []; private sheet: THREE.Mesh | null = null; /** The few lilies that came through the cold, and then fall in the bad water. */ private last: THREE.InstancedMesh | null = null;
   /** The bank of bad water: how far it has come (its front lies at this z), how high it reaches, how thick it is. */ private front = uniform(-400); private top = uniform(6); private thick = uniform(0);
-  /** How high the sea stands, whether the lens is out of it, and how far the floor has dried. */ private sea = uniform(400); private air = uniform(0); private dry = uniform(0);
+  /** How high the sea stands, whether the lens is out of it, and how far the floor has dried. */ private sea = uniform(400); private air = uniform(0); private dry = uniform(0); /** How dark with peat the wet ground is, how red the dry ground, how clear and blue the sky, and how thick the air. */ private peat = uniform(0); private red = uniform(0); private fair = uniform(0); private mist = uniform(0.0022); /** 1 where things stand high against the sky, so that they fade into the sky behind them and not into the horizon. */ private tall = uniform(0); private lands: Drylands | null = null;
 
   /** Built a little at a time, behind a dark screen. `sights` are the ones this film needs. */
   static async make(renderer: THREE.WebGPURenderer, quality: Quality, sights: Sight[]): Promise<Shallows> {
@@ -71,6 +72,7 @@ export class Shallows {
     if (sights.includes('armour')) { await s.roll(high); s.sets.armour = [s.billows!.mesh]; }
     if (sights.includes('armour') || sights.includes('heirs')) await s.bottleneck(high);
     if (sights.includes('stems')) { if (!s.sheet) await s.surface(n); s.sets.stems = [s.sheet!]; await s.shore(high); }
+    if (sights.includes('coal') || sights.includes('sails')) { if (!s.sheet) await s.surface(n); s.sets.coal = [s.sheet!]; s.lands = new Drylands(high); for (const [sight, o] of await s.lands.build()) s.own(sight, o); }
     const p = PRESETS[quality]; s.water = new Water(s.scene, renderer, p.shadow / (high ? 1 : 2), SHALLOW, p.texture / 2); renderer.toneMappingExposure = was; s.haze(); s.snow = marineSnow(high ? 1100 : 400, SHALLOW.snow); s.scene.add(s.snow.mesh); await pause();
     await texturesReady(); s.view = new View(renderer, s.scene, s.camera, quality); s.view.scale.value = 2.2;
     // Everything is shown once in the dark, so that nothing stops when its turn comes.
@@ -82,8 +84,8 @@ export class Shallows {
   /** Dries the ground where the sea has left it: paler, and torn into plates. */
   private mud(ground: THREE.Mesh): void {
     const m = ground.material as THREE.MeshStandardNodeMaterial, p = positionWorld as any, wet = m.colorNode as any, rough = m.roughnessNode as any, bare = p.y.sub(this.sea), left = smoothstep(0, 0.8, bare), dried = smoothstep(0.35, 0.75, this.dry.mul(1.25).add(mx_noise_float(p.xz.mul(0.05)) as any).mul(left).sub(0.05));
-    const cell = (mx_worley_noise_float as any)(vec2(p.x, p.z).mul(0.42).add((mx_noise_float(p.xz.mul(0.5)) as any).mul(0.35))), split = smoothstep(0.44, 0.66, cell), clay = mix(vec3(0.36, 0.3, 0.215), vec3(0.5, 0.43, 0.32), mx_noise_float(p.xz.mul(0.13)) as any).mul(split.mul(-0.62).add(1));
-    m.colorNode = vec4(mix(wet.rgb.mul(left.mul(-0.38).add(1)), clay, dried), 1); m.roughnessNode = mix(mix(rough, float(0.24), left.mul(dried.oneMinus()).mul(0.9)), float(0.96), dried);
+    const cell = (mx_worley_noise_float as any)(vec2(p.x, p.z).mul(0.42).add((mx_noise_float(p.xz.mul(0.5)) as any).mul(0.35))), split = smoothstep(0.44, 0.66, cell), clay = mix(vec3(0.36, 0.3, 0.215), vec3(0.5, 0.43, 0.32), mx_noise_float(p.xz.mul(0.13)) as any).mul(split.mul(-0.62).add(1)).mul(mix(vec3(1), vec3(1.02, 0.56, 0.4), this.red));
+    m.colorNode = vec4(mix(mix(wet.rgb, wet.rgb.mul(vec3(0.34, 0.26, 0.2)).add(vec3(0.02, 0.013, 0.007)), this.peat).mul(left.mul(-0.38).add(1)), clay, dried), 1); m.roughnessNode = mix(mix(rough, float(0.24), left.mul(dried.oneMinus()).mul(0.9)), float(0.96), dried);
   }
 
   /** Lays the bank of bad water, and the open air, over what the water does to every colour. */
@@ -92,9 +94,9 @@ export class Shallows {
     // Along the line from the lens to a point, only the stretch that lies within the bank darkens it.
     const n = (texture(noise, p.xz.mul(0.011).add(vec2(time.mul(0.006), time.mul(-0.012)))) as any).r.sub(0.5), m = (texture(noise, p.xz.mul(0.045).add(vec2(p.y.mul(0.03), time.mul(-0.03)))) as any).g.sub(0.5), edge = this.front.add(n.mul(46)).add(m.mul(15)), into = edge.sub(p.z).div(cam.z.sub(p.z).max(1)).clamp(0, 1), high = this.top.add(n.mul(13)).add(m.mul(7));
     const murk = exp(dist.mul(into).mul(this.thick).negate()).oneMinus().mul(smoothstep(high.add(6), high.sub(5), p.y)), foul = vec3(0.0105, 0.0165, 0.0125).mul(m.mul(1.6).add(1)), way = normalWorldGeometry as any;
-    const sky = (d: any) => { const y = d.y.max(0.012), c = (texture(noise, d.xz.div(y.add(0.16)).mul(0.07).add(vec2(time.mul(0.0012), 0))) as any), cloud = smoothstep(0.36, 0.72, c.r.mul(0.7).add(c.g.mul(0.3))); return mix(vec3(0.27, 0.285, 0.29), mix(vec3(0.05, 0.105, 0.185), mix(vec3(0.33, 0.33, 0.33), vec3(0.1, 0.115, 0.135), smoothstep(0.55, 0.85, c.r)), cloud.mul(0.92)), smoothstep(0, 0.13, y)).add(vec3(0.24, 0.165, 0.08).mul(d.dot(vec3(-0.42, 0.13, -0.9).normalize()).max(0).pow(7))); };
-    const seen = mix(inSea.rgb, foul, murk), clear = exp(dist.mul(-0.0022)), low = this.sea.sub(p.y).max(0), damp = mix((output as any).rgb, vec3(0.03, 0.085, 0.08), exp(low.mul(-0.4)).oneMinus());
-    s.fogNode = vec4(mix(seen, mix(sky(off.div(dist).mul(vec3(1, 0, 1)).normalize()), damp, clear), this.air), inSea.a);
+    const sky = (d: any) => { const y = d.y.max(0.012), c = (texture(noise, d.xz.div(y.add(0.16)).mul(0.07).add(vec2(time.mul(0.0012), 0))) as any), cloud = smoothstep(0.36, 0.72, c.r.mul(0.7).add(c.g.mul(0.3))).mul(this.fair.mul(-0.72).add(1)); return mix(mix(vec3(0.27, 0.285, 0.29), vec3(0.5, 0.4, 0.3), this.fair), mix(mix(vec3(0.05, 0.105, 0.185), vec3(0.07, 0.17, 0.34), this.fair), mix(vec3(0.33, 0.33, 0.33), vec3(0.1, 0.115, 0.135), smoothstep(0.55, 0.85, c.r)), cloud.mul(0.92)), smoothstep(0, 0.13, y)).add(vec3(0.24, 0.165, 0.08).mul(d.dot(vec3(-0.42, 0.13, -0.9).normalize()).max(0).pow(7))); };
+    const seen = mix(inSea.rgb, foul, murk), clear = exp(dist.mul(this.mist).negate()), low = this.sea.sub(p.y).max(0), damp = mix((output as any).rgb, vec3(0.03, 0.085, 0.08), exp(low.mul(-0.4)).oneMinus());
+    s.fogNode = vec4(mix(seen, mix(sky(off.div(dist).mul(vec3(1, this.tall, 1)).normalize()), damp, clear), this.air), inSea.a);
     const reached = smoothstep(-230, -10, this.front).mul(smoothstep(0, 0.02, this.thick)); s.backgroundNode = vec4(mix(mix(seaBack.rgb, foul, reached.mul(smoothstep(this.top.mul(0.011).add(0.03), -0.02, way.y))), sky(way), this.air), 1);
   }
 
@@ -166,7 +168,7 @@ export class Shallows {
 
   /** Goes on with one look. `t` is in seconds from its start, and `long` is how long it lasts. */
   set(sight: Sight, t: number, long: number, dt = 0): void {
-    if (sight !== this.now) { this.now = sight; this.clock = 0; const mine = new Set(this.sets[sight]); for (const list of Object.values(this.sets)) for (const o of list!) o.visible = mine.has(o); this.front.value = -400; this.thick.value = this.air.value = this.dry.value = 0; this.sea.value = 400; if (this.crowd) this.crowd.list.forEach((a, i) => Object.assign(a, this.crowd!.first[i])); if (sight === 'nets') this.few(); }
+    if (sight !== this.now) { this.now = sight; this.clock = 0; const mine = new Set(this.sets[sight]); for (const list of Object.values(this.sets)) for (const o of list!) o.visible = mine.has(o); this.front.value = -400; this.thick.value = this.air.value = this.dry.value = this.peat.value = this.red.value = this.fair.value = this.tall.value = 0; this.mist.value = 0.0022; this.sea.value = 400; if (this.crowd) this.crowd.list.forEach((a, i) => Object.assign(a, this.crowd!.first[i])); if (sight === 'nets') this.few(); }
     this.clock += dt; const part = clamp(t / long), k = STEADY ? 0.55 : smooth(0, 1, part) * 0.6 + part * 0.4, tall = innerWidth < innerHeight, c = this.camera, at = new THREE.Vector3(), to = new THREE.Vector3(); let focus = 24, murk = 0, dark = 0, cloudy = 0;
     if (sight === 'smother') {
       this.front.value = lerp(-120, 46, clamp((t - 5) / 12.5) ** 0.85); this.top.value = lerp(7, 22, smooth(6, 17, t)); this.thick.value = 0.06 * smooth(5, 8, t) * lerp(1, 0.5, smooth(14, 18, t)); dark = 0.2 * smooth(12, 18, t); cloudy = smooth(9, 16, t);
@@ -179,6 +181,11 @@ export class Shallows {
       this.sheet!.position.y = sea;
     } else if (sight === 'stems') {
       this.air.value = 1; cloudy = 1; const sea = SHORE + Math.sin(t * 0.5) * 0.05; this.sea.value = sea; this.sheet!.position.y = sea; at.set(lerp(-7, 5, k), lerp(5, 7.2, k), lerp(29, 25, k)); to.set(lerp(-2, 1, k), lerp(1.6, 2.6, k), -2); focus = 26; this.sprout(t);
+    } else if (sight === 'coal') {
+      const dries = smooth(6, 15, t), sea = lerp(0.55, -2.2, dries); this.air.value = 1; this.sea.value = sea; this.sheet!.position.y = sea; this.dry.value = smooth(11, 21, t); this.peat.value = 1; this.red.value = 0.35 * dries; this.mist.value = lerp(0.0062, 0.0036, dries); this.tall.value = 1; this.fair.value = 0.15 + 0.4 * smooth(9, 22, t); cloudy = 1;
+      at.set(lerp(-9, 7, k), lerp(4.6, 8.5, smooth(0.2, 0.9, part)), lerp(33, 29, k)); to.set(lerp(3, -1, k), lerp(11, 6, smooth(0.1, 0.55, part)), -8); focus = 34; this.lands!.coal(t, this.clock);
+    } else if (sight === 'sails') {
+      this.air.value = 1; this.sea.value = -9; this.dry.value = 1; this.red.value = 1; this.fair.value = 1; this.mist.value = 0.0026; this.tall.value = 1; cloudy = 1; at.set(lerp(-8, 6, k), lerp(4.2, 5.6, k), lerp(25, 22, k)); to.set(lerp(1, -1, k), lerp(3, 3.6, k), 0); focus = 24; this.lands!.sails(t, this.clock, dt);
     } else if (sight === 'armour') {
       this.front.value = lerp(-130, 50, clamp((t - 6) / 13) ** 0.85); this.top.value = lerp(8, 30, smooth(7, 18, t)); this.thick.value = 0.05 * smooth(6, 9, t); dark = 0.22 + 0.09 * smooth(12, 20, t); cloudy = smooth(9, 17, t);
       at.set(lerp(7, -3, k), lerp(5.6, 7.4, k), lerp(31, 27, k)); to.set(lerp(-3, 1, k), lerp(7.2, 5.4, smooth(0.4, 0.9, part)), 0); focus = 27; this.stand(400, 99); this.tumble(t - 1); this.rule(t);
