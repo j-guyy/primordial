@@ -1,0 +1,71 @@
+import * as THREE from 'three/webgpu';
+import { attribute, float, mix, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, texture, time, vec3, vec4 } from 'three/tsl';
+import { clamp, lerp, rng, smooth } from '../core/noise.ts';
+import { Kit, type P3 } from '../creature/kit.ts';
+import { bed, type Raft, type Rafts, type Sponge } from '../game/rafts.ts';
+import type { Model } from '../ui/studio.ts';
+import { lookThrough } from './coral.ts';
+import { reefSkin } from './gogo-reef.ts';
+import { plain } from './orsten.ts';
+import { mudTexture } from './textures.ts';
+
+/** What grows in the bay: sponges that branch like small trees, and tangles of seaweed with clams on them. Their outlines follow what is written about the fossils; the finer shape and every colour are ours. */
+const TAU = Math.PI * 2, mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+/** Arborispongia, one unit tall: a stout foot that forks again and again into blunt fingers. Every branch keeps clear of the others. */
+export function arborispongia(k: Kit, seed: number, fine: number): Kit {
+  const r = rng(seed), foot: P3 = [0.42, 0.33, 0.22], live: P3 = [0.94, 0.66, 0.34], tip: P3 = [1, 0.85, 0.6], branch = (at: P3, way: number, out: number, long: number, wide: number, step: number): void => {
+    const bend = (r() - 0.5) * 0.9, end: P3 = [at[0] + Math.sin(way) * long * out, at[1] + long * Math.sqrt(Math.max(0.2, 1 - out * out)), at[2] + Math.cos(way) * long * out], mid: P3 = [(at[0] + end[0]) / 2 + Math.sin(way + 1.57) * bend * wide, (at[1] + end[1]) / 2 - long * out * 0.12, (at[2] + end[2]) / 2 + Math.cos(way + 1.57) * bend * wide], last = step >= (fine ? 4 : 2);
+    const round = (t: number) => (last ? Math.sqrt(clamp((1.02 - t) / 0.14)) : 1); k.tube([at, mid, end], (t) => wide * lerp(1, last ? 0.9 : 0.8, t) * (1 + 0.13 * Math.sin(t * 9 + seed + step)) * round(t), { color: (t) => mix3(mix3(foot, live, smooth(0.05, 0.45, at[1] + t * (end[1] - at[1]))), tip, last ? smooth(0.4, 1, t) : 0), thin: (t) => lerp(0.6, 1, smooth(0.05, 0.4, at[1] + t * 0.2)) }, fine ? 9 : 4, fine ? 10 : 5);
+    if (last) return; const n = step === 0 ? 3 : 2, turn = r() * TAU; for (let i = 0; i < n; i++) branch([end[0], end[1] - wide * 0.3, end[2]], step === 0 ? turn + (i * TAU) / n : way + (i - 0.5) * 1.9 + (r() - 0.5) * 0.5, clamp(out * 0.75 + 0.26 + r() * 0.16, 0, 0.72), long * lerp(0.78, 1.02, r()), wide * (fine ? 0.82 : 0.86), step + 1);
+  };
+  branch([0, -0.05, 0], r() * TAU, 0.05, 0.2, 0.044, 0); k.surface(4, fine ? 16 : 8, (u, v) => { const a = v * TAU, q = 0.12 - 0.08 * u; return [Math.cos(a) * q * (1 + 0.2 * Math.sin(a * 5 + seed)), -0.03 + 0.1 * u * u, Math.sin(a) * q * (1 + 0.2 * Math.sin(a * 5 + seed))]; }, { color: foot, thin: 0.2 }); return k;
+}
+/** The sponge on the turntable. */
+export const spongeModel = (): Model => { const g = new THREE.Group(), m = new THREE.Mesh(plain(arborispongia(new Kit(1.4), 3, 1)), reefSkin(512, false, 1.1)); m.scale.setScalar(4.4); g.add(m); return { group: g, size: 4.4, mid: 2.1 }; };
+
+/** Every sponge in the bay, of which those around the eye are drawn: in full close by, and more simply from afar. */
+export class Sponges {
+  readonly group = new THREE.Group(); private batches: { near: THREE.InstancedMesh; far: THREE.InstancedMesh; list: (Sponge & { y: number })[] }[] = []; private last = new THREE.Vector3(1e9, 0, 0); private low: boolean;
+  constructor(list: Sponge[], size: number, low: boolean) {
+    this.low = low; const skin = reefSkin(size, true, 4.2), seeds = low ? [3, 12] : [3, 12, 27];
+    seeds.forEach((seed, i) => { const make = (fine: number, most: number) => { const g = plain(arborispongia(new Kit(fine ? 1 : 0.8), seed, fine)); g.setAttribute('hue', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); const m = new THREE.InstancedMesh(g, skin, most); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = !!fine || !low; m.count = 0; this.group.add(m); return m; }; this.batches.push({ near: make(1, low ? 14 : 30), far: make(0, 170), list: list.filter((_, n) => n % seeds.length === i).map((s) => ({ ...s, y: bed(s.x, s.z) })) }); });
+  }
+  update(eye: THREE.Vector3): void {
+    if (this.last.distanceTo(eye) < 9) return; this.last.copy(eye); const reach = this.low ? 380 : 520, M = new THREE.Matrix4(), at = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), size = new THREE.Vector3();
+    for (const b of this.batches) {
+      const close = b.list.map((s) => ({ s, d: Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z) })).filter((e) => e.d < reach).sort((x, y) => x.d - y.d); let n = 0, f = 0;
+      for (const { s, d } of close) { const m = d < 130 && n < b.near.instanceMatrix.count ? b.near : b.far, i = m === b.near ? n++ : f++; if (i >= m.instanceMatrix.count) break; m.setMatrixAt(i, M.compose(at.set(s.x, s.y, s.z), q.setFromAxisAngle(up, s.yaw), size.set(s.h * 0.92, s.h, s.h * 0.92))); (m.geometry.attributes.hue as THREE.BufferAttribute).setX(i, s.tone); }
+      for (const [m, count] of [[b.near, n], [b.far, Math.min(f, b.far.instanceMatrix.count)]] as const) { m.count = count; m.visible = count > 0; m.instanceMatrix.needsUpdate = m.geometry.attributes.hue.needsUpdate = true; }
+    }
+  }
+}
+
+/** A raft of weed, one unit from its middle to its rim: a matted top, ribbons that hang from it, and clams that hold on to them. */
+export function weed(k: Kit, seed: number, many: number): Kit {
+  const r = rng(seed), lobes = [r() * 6, r() * 6], rim = (a: number) => 0.86 + 0.1 * Math.sin(a * 2 + lobes[0]) + 0.08 * Math.sin(a * 5 + lobes[1]), olive: P3 = [0.25, 0.27, 0.07], gold: P3 = [0.66, 0.5, 0.13], rust: P3 = [0.38, 0.2, 0.08];
+  const ribbon = (way: P3[], wide: number, side: number, tone: number, bits: number) => { const c = new THREE.CatmullRomCurve3(way.map((p) => new THREE.Vector3(...p))), q = new THREE.Vector3(), x = Math.cos(side), z = Math.sin(side), body = tone < 0.55 ? mix3(olive, gold, tone) : mix3(olive, rust, tone - 0.3); k.surface(bits, 1, (u, v) => { c.getPoint(u, q); const w = (v - 0.5) * wide * Math.sqrt(clamp((1.03 - u) / 0.18)) * (1 + 0.5 * Math.sin(u * 19 + side * 3)); return [q.x + x * w, q.y + 0.2 * Math.abs(w), q.z + z * w]; }, { color: (u) => mix3(mix3([body[0] * 0.5, body[1] * 0.5, body[2] * 0.5], body, smooth(0, 0.4, u)), gold, 0.5 * smooth(0.7, 1, u)), thin: 0.8 }); };
+  // The mat: long ribbons that wind about each other, a hand high.
+  for (let i = 0; i < many * 0.55; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 0.8 * rim(a), t = r() * TAU, l = 0.16 + r() * 0.3, x = Math.cos(a) * d, z = Math.sin(a) * d, y = -0.16 * d * d - 0.06 + 0.3 * r() * (1 - d * d), at = (s: number, h: number): P3 => { const X = x + Math.cos(t + s * 1.2) * l * s, Z = z + Math.sin(t + s * 1.2) * l * s, e = Math.hypot(X, Z), f = e > 0.98 ? 0.98 / e : 1; return [X * f, y + h, Z * f]; }; ribbon([at(-1, -0.04 * r()), at(-0.4, 0.07 * r()), at(0.4, 0.07 * r()), at(1, -0.1 * r())], 0.035 + r() * 0.045, r() * TAU, r(), 7); }
+  // The fringe, longest under the middle.
+  for (let i = 0; i < many; i++) { const a = i * 2.4, d = Math.sqrt((i + r()) / many) * 0.84 * rim(a), top = 0.06 - 0.2 * d * d, long = lerp(0.74, 0.16, d ** 1.5) * lerp(0.4, 1, r()) * (0.8 + 0.2 * Math.sin(a * 3 + lobes[1])), x = Math.cos(a) * d, z = Math.sin(a) * d, s = 0.16 * (r() - 0.5), c = 0.16 * (r() - 0.5); ribbon([[x, top, z], [x + s, top - long * 0.33, z + c], [x - s * 0.6, top - long * 0.68, z - c * 0.6], [x + s * 1.3, top - long, z + c * 1.3]], 0.014 + r() ** 2 * 0.05, r() * TAU, r(), 8); }
+  for (let i = 0; i < many * 0.16; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 0.7, c: P3 = [Math.cos(a) * d, -r() * 0.42 * (1 - d * 0.6), Math.sin(a) * d], t = r() * TAU, s = 0.022 + r() * 0.02; for (const h of [-1, 1]) k.surface(4, 8, (u, v) => { const q = v * TAU, w = s * u; return [c[0] + Math.cos(t) * Math.cos(q) * w - Math.sin(t) * h * s * 0.45 * Math.sqrt(1 - u * u * 0.98), c[1] + Math.sin(q) * w * 0.75, c[2] + Math.sin(t) * Math.cos(q) * w + Math.cos(t) * h * s * 0.45 * Math.sqrt(1 - u * u * 0.98)]; }, { color: (u) => mix3([0.42, 0.45, 0.5], [0.86, 0.84, 0.76], Math.abs(Math.sin(u * 11))), thin: 0 }); }
+  return k;
+}
+function weedSkin(own: boolean): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.5, side: THREE.DoubleSide }), tint = attribute('tint', 'vec4') as any, p = positionWorld as any, g = positionGeometry as any, map = texture(mudTexture(256), g.xz.add(g.y.mul(0.7)).mul(2.3)) as any, paint = tint.xyz.mul(map.a.mul(0.7).add(0.6)) as any, face = (normalView as any).dot(positionViewDirection).abs();
+  // Light from above shines through the ribbons, which is what one sees of them from below.
+  m.colorNode = vec4(paint, 1); m.emissiveNode = paint.mul(vec3(1.15, 1.2, 0.5)).mul(tint.w).mul(smoothstep(-0.75, 0.15, g.y).mul(0.3).add(0.1)).add(paint.mul(face.oneMinus().pow(2)).mul(0.14));
+  if (own) { const q = positionLocal as any, hang = g.y.negate().add(0.06).max(0) as any, w = time.mul(1.05).add(q.x.mul(0.06)).add(q.z.mul(0.045)) as any; m.positionNode = q.add((vec3 as any)(sin(w.add(g.y.mul(3.2))).mul(hang).mul(4.2), sin(w.mul(0.8).add(g.x.mul(3))).mul(0.55), sin(w.mul(0.83).add(1.7).add(g.y.mul(2.7))).mul(hang).mul(3.4))); }
+  m.roughnessNode = mix(float(0.75), float(0.42), tint.w); void p; return own ? lookThrough(m) : m;
+}
+export const weedModel = (): Model => { const g = new THREE.Group(), m = new THREE.Mesh(plain(weed(new Kit(1), 5, 300)), weedSkin(false)); m.scale.setScalar(3); m.position.y = 3; g.add(m); return { group: g, size: 4.4, mid: 2.4 }; };
+/** All rafts, drawn where the rules have them. */
+export class Weed {
+  readonly group = new THREE.Group(); private meshes: THREE.InstancedMesh[]; private X = new THREE.Vector3(); private Y = new THREE.Vector3(0, 1, 0); private a = new THREE.Quaternion(); private b = new THREE.Quaternion(); private at = new THREE.Vector3(); private s = new THREE.Vector3(); private M = new THREE.Matrix4();
+  constructor(count: number, low: boolean) { const skin = weedSkin(true); this.meshes = [5, 14, 23].map((seed) => { const m = new THREE.InstancedMesh(plain(weed(new Kit(1), seed, low ? 210 : 420)), skin, Math.ceil(count / 3) + 1); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.group.add(m); return m; }); }
+  update(rafts: Rafts, eye: { x: number; z: number }): void {
+    const n = [0, 0, 0], turn = (r: Raft) => this.a.setFromAxisAngle(this.X.set(Math.cos(r.lean), 0, -Math.sin(r.lean)), r.tilt).multiply(this.b.setFromAxisAngle(this.Y, r.yaw)); for (const r of rafts.list) { if (Math.hypot(r.x - eye.x, r.z - eye.z) > 560) continue; this.meshes[r.form].setMatrixAt(n[r.form]++, this.M.compose(this.at.set(r.x, r.y, r.z), turn(r), this.s.setScalar(r.r))); }
+    this.meshes.forEach((m, i) => { m.count = n[i]; m.visible = n[i] > 0; m.instanceMatrix.needsUpdate = true; });
+  }
+}

@@ -10,7 +10,9 @@ import { mode } from './mode.ts';
 export const WALL = 760;
 /** No length of a whole one was found. A near relative, Materpiscis, was about 28 cm long, so this one is made to grow to the same. */
 export const FULL = 28;
-export const AUSTRO_STAGES: Stage[] = [{ name: 'Half grown', length: 14, food: 24 }, { name: 'Nearly grown', length: 20, food: 26 }, { name: 'Grown', length: 28, food: 0 }];
+/** The unborn young of its near relative were about a quarter as long as their mother, so a life starts at that size. The last three are all full grown: she looks for a mate, carries her young, and gives birth. */
+export const AUSTRO_STAGES: Stage[] = [{ name: 'Newborn', length: 7, food: 12 }, { name: 'Half grown', length: 14, food: 24 }, { name: 'Nearly grown', length: 20, food: 18 }, { name: 'Grown', length: 28, food: 3 }, { name: 'Carrying young', length: 28, food: 24 }, { name: 'Giving birth', length: 28, food: 3 }, { name: 'Mother', length: 28, food: 0 }];
+export const WED = 3, HEAVY = 4, LABOR = 5;
 
 type P2 = { x: number; z: number }; type P3 = P2 & { y: number };
 const TOP = -190, RUN = 550, DROP = 380, LEDGES = 5;
@@ -79,18 +81,19 @@ export class Clouds {
   nearest(p: P3): Cloud | null { let best: Cloud | null = null, d = 1e9; for (const c of this.list) { const k = Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z); if (k < d && c.list.filter((m) => m.gone <= 0).length > 7) { d = k; best = c; } } return best; }
 }
 
-export type Kind = 'goniatite' | 'snail' | 'lampshell';
-/** How long each is, how many bites open it, and how many meals are in it. */
-export const SHELLS: Record<Kind, { size: number; bites: number; worth: number }> = { lampshell: { size: 3.6, bites: 2, worth: 2 }, snail: { size: 3.4, bites: 3, worth: 3 }, goniatite: { size: 5.4, bites: 4, worth: 4 } };
+export type Kind = 'goniatite' | 'snail' | 'lampshell' | 'great';
+/** How long each is, how many bites open it, and how many meals are in it. `great` is a goniatite too thick for any jaws but those of a grown fish. */
+export const SHELLS: Record<Kind, { size: number; bites: number; worth: number }> = { great: { size: 8.6, bites: 6, worth: 8 }, lampshell: { size: 3.6, bites: 2, worth: 2 }, snail: { size: 3.4, bites: 3, worth: 3 }, goniatite: { size: 5.4, bites: 4, worth: 4 } };
 export interface Shell extends P3 { kind: Kind; yaw: number; roll: number; state: 'well' | 'dazed' | 'held' | 'gone'; /** Seconds until it comes to, or until another one turns up. */ left: number; vx: number; vz: number; jet: number; high: number; seed: number }
 export const DAZED = 15;
+export const jets = (k: Kind): boolean => k === 'goniatite' || k === 'great';
 /**
  * What can be cracked. In clean water a snail clamps itself to the rock and a goniatite jets away. Once the poison has been over them they lie dazed for a while, and anybody can pick them up.
  */
 export class Shells {
   readonly list: Shell[]; private rand: () => number;
-  constructor(count = 34, rand: () => number = Math.random) { this.rand = rand; const kinds: Kind[] = ['snail', 'goniatite', 'lampshell', 'snail', 'goniatite']; this.list = Array.from({ length: count }, (_, i) => ({ kind: kinds[i % 5], x: 0, y: 0, z: 0, yaw: rand() * 6.283, roll: 0, state: 'gone' as const, left: 0, vx: 0, vz: 0, jet: 0, high: 6 + rand() * 10, seed: rand() * 9 })); }
-  private put(s: Shell, x: number, tide: Tide): void { const deep = lerp(LOW + 15, HIGH + 30, this.rand()); s.x = clamp(x, -WALL * 0.7, WALL * 0.7); s.z = ledge(s.x, deep); s.y = bed(s.x, s.z) + (s.kind === 'goniatite' ? s.high : SHELLS[s.kind].size * 0.3); s.state = tide.under(s) > 0 ? 'dazed' : 'well'; s.left = DAZED; s.vx = s.vz = s.jet = 0; s.roll = 0; }
+  constructor(count = 34, rand: () => number = Math.random) { this.rand = rand; const kinds: Kind[] = ['snail', 'goniatite', 'lampshell', 'great', 'goniatite']; this.list = Array.from({ length: count }, (_, i) => ({ kind: kinds[i % 5], x: 0, y: 0, z: 0, yaw: rand() * 6.283, roll: 0, state: 'gone' as const, left: 0, vx: 0, vz: 0, jet: 0, high: 6 + rand() * 10, seed: rand() * 9 })); }
+  private put(s: Shell, x: number, tide: Tide): void { const deep = lerp(LOW + 15, HIGH + 30, this.rand()); s.x = clamp(x, -WALL * 0.7, WALL * 0.7); s.z = ledge(s.x, deep); s.y = bed(s.x, s.z) + (jets(s.kind) ? s.high : SHELLS[s.kind].size * 0.3); s.state = tide.under(s) > 0 ? 'dazed' : 'well'; s.left = DAZED; s.vx = s.vz = s.jet = 0; s.roll = 0; }
   gather(me: P2, tide: Tide): void { for (const s of this.list) this.put(s, me.x + (this.rand() - 0.5) * 520, tide); }
   update(dt: number, t: number, tide: Tide, floor: (x: number, z: number) => number, me: P3 & { r: number }, far = 300): void {
     for (const s of this.list) {
@@ -99,7 +102,7 @@ export class Shells {
       const g = floor(s.x, s.z) + SHELLS[s.kind].size * 0.3, wet = tide.under(s) > 0; if (wet) { s.state = 'dazed'; s.left = DAZED; }
       if (s.state === 'dazed') { s.y = s.y > g ? Math.max(g, s.y - 16 * dt) : g; s.roll = damp(s.roll, 1, 2, dt); s.vx *= Math.exp(-3 * dt); s.vz *= Math.exp(-3 * dt); if (!wet && (s.left -= dt) <= 0) s.state = 'well'; }
       else {
-        s.roll = damp(s.roll, 0, 2, dt); if (s.kind !== 'goniatite') { s.y = g; s.yaw += 0.03 * Math.sin(t * 0.3 + s.seed) * dt; continue; }
+        s.roll = damp(s.roll, 0, 2, dt); if (!jets(s.kind)) { s.y = g; s.yaw += 0.03 * Math.sin(t * 0.3 + s.seed) * dt; continue; }
         const dx = s.x - me.x, dz = s.z - me.z, d = Math.hypot(dx, s.y - me.y, dz); s.jet = Math.max(0, s.jet - dt); if (d < me.r + 16 && s.jet <= 0) { s.jet = 1.1; const q = Math.hypot(dx, dz) + 0.1; s.vx = (dx / q) * 78; s.vz = (dz / q) * 50 - 14; s.yaw = Math.atan2(-s.vx, -s.vz); }
         const k = Math.exp(-1.7 * dt); s.vx = s.vx * k + Math.sin(t * 0.21 + s.seed * 3) * 2.4 * dt; s.vz *= k; s.y = damp(s.y, g + s.high + 2 * Math.sin(t * 0.7 + s.seed), 1.5, dt);
       }
@@ -123,8 +126,11 @@ export class Crack {
   bite(): 'slip' | 'crack' | 'open' | null { if (!this.shell) return null; if (this.set > 0) { this.set = Math.min(Crack.rest, this.set + 0.1); return 'slip'; } this.bites++; this.set = Crack.rest; return this.bites >= this.need ? 'open' : 'crack'; }
 }
 
-/** Mcnamaraspis, the hunter in the open water of this piece. About 50 cm is as long as it is said to have got. */
+/** Mcnamaraspis, the hunter in the open water. About 50 cm is as long as it is said to have got. */
 export const MCNAMARA: Build = { length: 46, cruise: 24, stalk: 40, charge: 118, sight: 190, reach: 4, wind: 0.8, tries: 2, high: [14, 40], lurks: [2.5, 4.5] };
+
+/** Kimberleyichthys, whose fang and long jaw were fit to break into armour. No length was found; this one is a guess. It comes slower, reaches deeper into a thicket and does not give up as soon. */
+export const KIMBER: Build = { length: 66, cruise: 22, stalk: 38, charge: 128, sight: 230, reach: 13, wind: 0.95, tries: 3, high: [18, 46], lurks: [4, 7] };
 
 export interface Den extends P3 { /** Which way its mouth looks: down the wall. */ yaw: number }
 export type Lurk = 'wait' | 'gape' | 'strike' | 'back' | 'eat' | 'sulk';
@@ -135,20 +141,20 @@ export const GAPE = 0.85, OUT = 62;
  * That it lay in wait in holes is an idea from its long body and small fins.
  */
 export class Lurker {
-  mood: Lurk = 'wait'; timer = 0; /** How far out it is, 0 to 1, and how wide its mouth is open. */ out = 0; jaw = 0; aim = 0; pitch = 0; mine = false; readonly den: Den; private rand: () => number;
-  constructor(den: Den, rand: () => number = Math.random) { this.den = den; this.rand = rand; this.aim = den.yaw; this.timer = rand() * 3; }
-  get length(): number { return 60; }
-  get mouth(): P3 { const d = 4 + this.out * OUT, c = Math.cos(this.pitch); return { x: this.den.x + Math.sin(this.aim) * d * c, y: this.den.y + 6 + Math.sin(this.pitch) * d, z: this.den.z + Math.cos(this.aim) * d * c }; }
+  mood: Lurk = 'wait'; timer = 0; /** How far out it is, 0 to 1, and how wide its mouth is open. */ out = 0; jaw = 0; aim = 0; pitch = 0; mine = false; readonly den: Den; /** 1 for a grown one; a young one sits among the stems of a thicket. */ readonly size: number; private rand: () => number;
+  constructor(den: Den, rand: () => number = Math.random, size = 1) { this.den = den; this.size = size; this.rand = rand; this.aim = den.yaw; this.timer = rand() * 3; }
+  get length(): number { return 60 * this.size; } /** How high over the ground its hole is. */ get lip(): number { return 6 * Math.max(0.6, this.size); }
+  get mouth(): P3 { const d = (4 + this.out * OUT) * this.size, c = Math.cos(this.pitch); return { x: this.den.x + Math.sin(this.aim) * d * c, y: this.den.y + this.lip + Math.sin(this.pitch) * d, z: this.den.z + Math.cos(this.aim) * d * c }; }
   /** Whether a point is where it can strike. */
-  within(p: P3, share = 1): boolean { const dx = p.x - this.den.x, dy = p.y - this.den.y - 6, dz = p.z - this.den.z, d = Math.hypot(dx, dy, dz); return d < (OUT + 6) * share && Math.abs(wrapAngle(Math.atan2(dx, dz) - this.den.yaw)) < 1.15 && Math.abs(dy) < d * 0.85 + 4; }
+  within(p: P3, share = 1): boolean { const dx = p.x - this.den.x, dy = p.y - this.den.y - this.lip, dz = p.z - this.den.z, d = Math.hypot(dx, dy, dz); return d < (OUT + 6) * this.size * share && Math.abs(wrapAngle(Math.atan2(dx, dz) - this.den.yaw)) < 1.15 && Math.abs(dy) < d * 0.85 + 4; }
   /** `me` is the player if it may be hunted, `other` somebody else in front of the hole. */
   update(dt: number, me: (P3 & { length: number }) | null, other: (P3 & { length: number }) | null): 'gape' | 'bite' | 'caught' | 'miss' | null {
     this.timer -= dt; let out = 0.02, jaw = 0.06, firm = 3, told: ReturnType<Lurker['update']> = null; const t = this.mine ? me : other;
     switch (this.mood) {
       case 'wait': out = 0.1; if (this.timer > 0) break; if (me && this.within(me, 0.88 * mode.sight)) { this.mine = true; this.mood = 'gape'; this.timer = GAPE * mode.warn; told = 'gape'; } else if (other && this.within(other, 0.8)) { this.mine = false; this.mood = 'gape'; this.timer = 0.5; } break;
-      case 'gape': out = 0.14; jaw = 1; firm = 6; if (t) { const m = this.den, dx = t.x - m.x, dz = t.z - m.z; this.aim += clamp(wrapAngle(Math.atan2(dx, dz) - this.aim), -3 * dt, 3 * dt); this.pitch = damp(this.pitch, clamp(Math.atan2(t.y - m.y - 6, Math.hypot(dx, dz)), -0.9, 0.9), 6, dt); } if (this.timer <= 0) { this.mood = t && this.within(t, 1.15) ? 'strike' : 'back'; this.timer = this.mood === 'strike' ? 0.32 : 0.8; if (this.mood === 'back' && this.mine) told = 'miss'; } break;
+      case 'gape': out = 0.14; jaw = 1; firm = 6; if (t) { const m = this.den, dx = t.x - m.x, dz = t.z - m.z; this.aim += clamp(wrapAngle(Math.atan2(dx, dz) - this.aim), -3 * dt, 3 * dt); this.pitch = damp(this.pitch, clamp(Math.atan2(t.y - m.y - this.lip, Math.hypot(dx, dz)), -0.9, 0.9), 6, dt); } if (this.timer <= 0) { this.mood = t && this.within(t, 1.15) ? 'strike' : 'back'; this.timer = this.mood === 'strike' ? 0.32 : 0.8; if (this.mood === 'back' && this.mine) told = 'miss'; } break;
       case 'strike': {
-        out = 1.08; jaw = 1; firm = 13; const m = this.mouth, hit = (p: P3 & { length: number }) => Math.hypot(p.x - m.x, p.y - m.y, p.z - m.z) < 7 + p.length * 0.3; if (t && hit(t)) { told = this.mine ? 'bite' : 'caught'; this.mood = this.mine ? 'back' : 'eat'; this.timer = this.mine ? 1 : 5; break; }
+        out = 1.08; jaw = 1; firm = 13; const m = this.mouth, hit = (p: P3 & { length: number }) => Math.hypot(p.x - m.x, p.y - m.y, p.z - m.z) < 7 * this.size + p.length * 0.3; if (t && hit(t)) { told = this.mine ? 'bite' : 'caught'; this.mood = this.mine ? 'back' : 'eat'; this.timer = this.mine ? 1 : 5; break; }
         if (this.timer <= 0) { told = this.mine ? 'miss' : null; this.mood = 'back'; this.timer = 1.1; } break;
       }
       case 'back': jaw = 0.3; firm = 3.5; if (this.timer <= 0) { this.mood = 'sulk'; this.timer = (this.mine ? 9 * mode.peace : 6) + this.rand() * 4; } break;
@@ -161,16 +167,21 @@ export class Lurker {
 
 /** A colony of a reef builder. `form` names its shape in `world/gogo-reef.ts`, and `thicket` the hiding place it belongs to, or -1. */
 export interface Builder { x: number; z: number; r: number; h: number; form: string; yaw: number; tone: number; thicket: number }
-export interface Wall { colonies: Builder[]; thickets: Thicket[]; dens: Den[]; bay: Bay }
+export interface Wall { colonies: Builder[]; thickets: Thicket[]; dens: Den[]; /** Small holes at the foot of the stems, for young ones. */ nooks: Den[]; bay: Bay }
 /** Where a life begins: a third of the way down, beside a thicket. */
 export const START = { x: 0, z: ledge(0, -205) };
 /** Sets out the reef: domes and tables on the rim, columns and crusts down the wall, twigs and leaves in the quiet water behind it, and thickets to hide in. */
 export function layOut(seed = 380): Wall {
-  const r = rng(seed), colonies: Builder[] = [], thickets: Thicket[] = [], dens: Den[] = [], free = (x: number, z: number, q: number, gap: number) => colonies.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + q + gap), clear = (x: number, z: number, q: number) => Math.hypot(x - START.x, z - START.z) > q + 24 && thickets.every((t) => Math.hypot(t.x - x, t.z - z) > t.r + q + 6) && dens.every((d) => Math.hypot(d.x - x, d.z - z - 26) > q + 34);
+  const r = rng(seed), colonies: Builder[] = [], thickets: Thicket[] = [], dens: Den[] = [], nooks: Den[] = [], free = (x: number, z: number, q: number, gap: number) => colonies.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + q + gap), clear = (x: number, z: number, q: number) => Math.hypot(x - START.x, z - START.z) > q + 24 && thickets.every((t) => Math.hypot(t.x - x, t.z - z) > t.r + q + 6) && dens.every((d) => Math.hypot(d.x - x, d.z - z - 26) > q + 34);
   // Holes just above the highest mark of the poison, one every few body lengths.
   for (let i = 0; i < 7; i++) { const x = -470 + i * 157 + (r() - 0.5) * 50, z = ledge(x, lerp(...DENS, r())), e = 9, dx = bed(x + e, z) - bed(x - e, z), dz = bed(x, z + e) - bed(x, z - e); dens.push({ x, y: bed(x, z), z, yaw: Math.atan2(-dx, -dz) }); }
+  // Open thickets of tall stems high on the wall, out of reach of the poison and wide enough for a grown fish.
+  const wide = (x: number, y: number) => { const z = ledge(x, y), R = 48 + r() * 5; if (dens.some((d) => Math.hypot(d.x - x, d.z - z) < R + 24)) return; const n = thickets.length; thickets.push({ x, z, r: R, top: 40, ways: 'wide' }); for (let i = 0; i < 420; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * (R - 6), q = 5.4 + r() * 1.8, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (d > 17 && free(X, Z, q, 9.5)) colonies.push({ x: X, z: Z, r: q, h: q * (5.4 + r() * 1.6), form: 'thicket', yaw: r() * 6.283, tone: r(), thicket: n }); } };
   const thick = (x: number, y: number) => { const z = ledge(x, y), R = 29 + r() * 9; if (thickets.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + R + 30) || !clear(x, z, R)) return; const n = thickets.length; thickets.push({ x, z, r: R, top: 25, ways: 'middling' }); for (let i = 0; i < 320; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * (R - 4), q = 4 + r() * 1.8, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (free(X, Z, q, 4)) colonies.push({ x: X, z: Z, r: q, h: q * (4.4 + r() * 1.5), form: 'thicket', yaw: r() * 6.283, tone: r(), thicket: n }); } };
   thick(58, -190); thick(-70, -240); for (let i = 0; i < 260 && thickets.length < 24; i++) thick((r() - 0.5) * WALL * 1.4, lerp(-325, -62, r()));
+  for (const d of [...dens.slice(0, -1)].map((e, i) => (e.x + dens[i + 1].x) / 2)) wide(d, -44 - r() * 12);
+  // In every other thicket a small hole at the foot of a stem, looking down the wall.
+  thickets.forEach((t, i) => { if (t.ways === 'wide' || i % 2) return; for (let k = 0; k < 30; k++) { const a = r() * 6.283, d = Math.sqrt(r()) * t.r * 0.6, x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d, e = 5; if (!free(x, z, 1.2, 0.4) || !free(x, z + 9, 1, 0.2)) continue; nooks.push({ x, y: bed(x, z), z, yaw: Math.atan2(-(bed(x + e, z) - bed(x - e, z)), -(bed(x, z + e) - bed(x, z - e))) }); return; } });
   const put = (x: number, z: number, form: string, q: number, tall: number) => { if (Math.hypot(x, z) > WALL || !clear(x, z, q) || !free(x, z, q, form === 'twigs' ? 1 : 2.5)) return; colonies.push({ x, z, r: q, h: q * tall, form, yaw: r() * 6.283, tone: r(), thicket: -1 }); };
   for (let i = 0; i < 12000 && colonies.length < 1700; i++) {
     const x = (r() - 0.5) * WALL * 1.9, z = TOP - 180 + r() * (RUN + 230), t = down(x, z), k = r(), big = i < 420 ? 1.5 : i < 2500 ? 1.1 : 0.8, s = r() ** 1.5;
@@ -179,5 +190,5 @@ export function layOut(seed = 380): Wall {
     else if (t < 0.92) { if (k < 0.3) put(x, z, 'columns', (6.5 + s * 9) * big, 1.6); else if (k < 0.55) put(x, z, 'crust', (8 + s * 13) * big, 0.6); else if (k < 0.75) put(x, z, 'glove', 6 + s * 9, 1.3); else if (k < 0.9) put(x, z, 'table', (10 + s * 12) * big, 0.75); else put(x, z, 'dome', 7 + s * 10, 0.7); }
     else if (k < 0.12) put(x, z, k < 0.06 ? 'crust' : 'dome', 5 + s * 8, 0.55);
   }
-  return { colonies, thickets, dens, bay: { thickets, colonies: colonies as unknown as Bay['colonies'] } };
+  return { colonies, thickets, dens, nooks, bay: { thickets, colonies: colonies as unknown as Bay['colonies'] } };
 }
