@@ -13,6 +13,7 @@ import { wrapAngle } from './core/noise.ts';
 import { FoodArrow } from './game/food-arrow.ts';
 import { texturesReady } from './world/textures.ts';
 import { marineSnow, Silt, skylight, Water } from './world/water.ts';
+import { Air, isOpen } from './world/air.ts';
 import { Flock } from './creature/kit.ts';
 import { watch } from './core/watch.ts';
 import { Descent } from './ui/descent.ts';
@@ -129,7 +130,7 @@ async function main(): Promise<void> {
     const goal = pick ? named : await picked, before = passageTo(periodOf(goal)); if (before && !params.has('from') && !manual && !chart.watched(before.opens)) { if (navigator.userActivation?.hasBeenActive) sound.start(); await passage.play(before); chart.watch(before.opens); }
     era = PLACES[goal].level; t.onChoose = (id) => travel(id);
   }
-  const period = await PERIODS[era].load(); $('where').textContent = `${period.where}, about ${PERIODS[era].ago}`; $('calm').hidden = !period.calm;
+  const period = await PERIODS[era].load(); document.body.dataset.place = period.place; $('where').textContent = `${period.where}, about ${PERIODS[era].ago}`; $('calm').hidden = !period.calm;
   $('choose').innerHTML = Object.entries(period.kinds).map(([id, k]) => `<button data-id="${id}"><b><i>${k.name}</i><i class="laid" role="img" aria-label="Life finished" title="You have finished this life" hidden>${FOSSIL}</i></b><span>${k.blurb}</span><small></small></button>`).join('') + `<div id="free" hidden><span>Play freely as</span>${Object.entries(period.sandbox ?? {}).map(([id, k]) => `<button data-id="${id}" title="${k.blurb}"><i>${k.name}</i></button>`).join('')}</div>`;
 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.08, 1300);
@@ -138,7 +139,7 @@ async function main(): Promise<void> {
   const snow = marineSnow(preset.snow, period.climate.snow); scene.add(snow.mesh);
   await progress(period.growing, 0.45); const growth = period.grow(terrain, silt, preset, quality), community = growth.company; scene.add(growth.group, community.root);
   await progress('Building the animals', 0.65);
-  const water = new Water(scene, renderer, preset.shadow, period.climate, preset.texture / 2);
+  const water = isOpen(period.climate) ? (new Air(scene, renderer, preset.shadow, period.climate, preset.texture / 2) as unknown as Water) : new Water(scene, renderer, preset.shadow, period.climate, preset.texture / 2); // on land, the sky does what the water does elsewhere
   const view = new View(renderer, scene, camera, quality);
 
   resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = (w < h ? 50 : 36) * (play?.sweep ?? 1); camera.updateProjectionMatrix(); };
@@ -247,11 +248,11 @@ async function main(): Promise<void> {
     if (guide.open || ending?.inDark || ending?.inRock) { ending?.update(dt, camera); if (ending?.running) sound.update(dt, { digging: 0, swimming: 0, threat: 0, size: 1 }); return; } // reading pauses the sea
     const input = controls.read(); play.eye.copy(camera.position); play.tick(dt);
     // Everything about the camera follows the size of the animal, so that a young one sees a bigger world.
-    const at = play.view, scale = at.scale; Object.assign(Flock.eye, { x: camera.position.x, y: camera.position.y, z: camera.position.z }); community.update(dt, at.position, [...play.dangers, ...(ending?.danger ?? []), { ...Flock.eye, speed: 0, reach: 3 + scale * 3 }], play.roam.near, play.roam.far, play.roam.edge); if (!ending?.running) apart.update(dt, bodies(), height); if (controls.enabled && play.life.alive && play.sees && !ending?.running) naturalist.update(dt, at.position, scale, play.id); controls.scale = view.scale.value = snow.scale.value = scale; const deep = Math.max(1300, scale * 260); if (Math.abs(camera.far - deep) > deep * 0.06) { camera.far = deep; camera.near = deep * 6.2e-5; camera.updateProjectionMatrix(); } // a giant sees as many of its own lengths as a small one
+    const at = play.view, scale = at.scale; Object.assign(Flock.eye, { x: camera.position.x, y: camera.position.y, z: camera.position.z }); community.update(dt, at.position, [...play.dangers, ...(ending?.danger ?? []), { ...Flock.eye, speed: 0, reach: 3 + scale * 3 }], play.roam.near, play.roam.far, play.roam.edge); if (!ending?.running) apart.update(dt, bodies(), height); if (controls.enabled && play.life.alive && play.sees && !ending?.running) naturalist.update(dt, at.position, scale, play.id); controls.scale = view.scale.value = snow.scale.value = scale; const deep = Math.max(1300, scale * 260, (isOpen(period.climate) && period.climate.air.far) || 0); if (Math.abs(camera.far - deep) > deep * 0.06) { camera.far = deep; camera.near = deep * 6.2e-5; camera.updateProjectionMatrix(); } // a giant sees as many of its own lengths as a small one
     const edge = (play.roam.edge > period.near.edge ? period.far : period.near).edge, out = Math.hypot(at.position.x, at.position.z) / edge; if (out < 1 - REACH) adrift = false; else if (!adrift && out > 1 - REACH * 0.6 && controls.enabled && !ending?.running) { adrift = true; hud.tip('The current is strong out here, and carries you back. Turn round to find more life.', 5); }
     terrain.follow(at.position.x, at.position.z); controls.update(dt, camera, at.position, at.yaw, Math.hypot(input.x, input.z) > 0.05, terrain, growth.obstacles);
     const sky = growth.weather?.(); if (sky) { if (!ending?.running) water.cloud(sky.murk, sky.dark, sky.warm, sky.overcast, sky.moon); snow.flow.value.y -= (sky.fall ?? 0) * dt; sound.rumble(sky.roar); silt.wind.x = sky.x; silt.wind.z = sky.z; snow.flow.value.x += sky.x * dt; snow.flow.value.z += sky.z * dt; }
-    water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); growth.update(camera.position, at);
+    water.update(dt, at.position, camera, scale); snow.centre.value.copy(camera.position).lerp(at.position, 0.6); silt.update(dt, camera); growth.update(camera.position, at, camera);
     ending?.update(dt, camera); hud.flag('end', 'show', !!ending && !play.free && play.life.adult && play.life.alive && !ending.running);
     // The way out of bad water, or else to food; and the way to the river. Straight ahead of the camera is 0.
     // Food comes in this order: the first meals and whatever is new at this size, then a place the animal has to go to, then the nearest thing to eat for as long as it still grows or is hungry.
@@ -284,7 +285,7 @@ async function main(): Promise<void> {
   // What a fossil leads on to: the next period once it is open, and before that the next place of the Ordovician. While the next one is shut, it says what is left to do.
   let opened: string | null = null;
   lead = () => {
-    const onward = $('onward'), gate = $('gate'), to = ending && after(periodOf(period.place)), way = (text: string, go: () => void) => { onward.hidden = false; onward.textContent = text; onward.onclick = go; }; onward.hidden = gate.hidden = true; if (!to) return;
+    const onward = $('onward'), gate = $('gate'), to = ending && !period.rough && after(periodOf(period.place)), way = (text: string, go: () => void) => { onward.hidden = false; onward.textContent = text; onward.onclick = go; }; onward.hidden = gate.hidden = true; if (!to) return;
     const { left, of } = chart.missing(to), won = chart.won(to), todo = [...left].sort((a, b) => Number(b.place === period.place) - Number(a.place === period.place)).slice(0, 3).map((x) => `<i>${nameOf(x.id)}</i> in ${PLACES[x.place].name}`);
     if (won) { gate.hidden = opened !== to; gate.textContent = `You have finished every life so far. The ${to} is open.`; } else { gate.hidden = false; gate.innerHTML = `${of - left.length} of ${of} lives finished on the way to the ${to}. Still to come: ${todo.join(', ')}${left.length > 3 ? ` and ${left.length - 3} more` : ''}.`; }
     if (era === 'fezouata' && !won) way('Go on to Iowa, 14 million years later', () => travel('iowa', period.place)); else if (era === 'iowa' && !won) way('Go on to Ohio, 18 million years later', () => travel('ohio', period.place)); else if (chart.open(to)) way(opened === to ? `See how the ${to} begins` : `Go on to the ${to}`, () => show(to));
