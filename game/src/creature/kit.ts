@@ -62,6 +62,12 @@ export class Kit {
     return this;
   }
 
+  /** A skin that was cut elsewhere, such as one carved from a solid: corners with their normals, and triangles between them. `o` says how each corner looks and moves. */
+  skin(points: P3[], normals: P3[], index: ArrayLike<number>, o: (i: number) => { color: P3; thin?: number; pivot?: P3; axis?: P3; act?: number; side?: number; at: [number, number] }): this {
+    const d = this.data, base = d.position.length / 3; points.forEach((p, i) => { const q = o(i); d.position.push(...p); d.normal.push(...normals[i]); d.aColor.push(...q.color, q.thin ?? 0); d.aPivot.push(...(q.pivot ?? [0, 0, 0]), 0); d.aAxis.push(...(q.axis ?? [1, 0, 0]), 0); d.aMove.push(q.act ?? 0, q.side ?? 0, 0); d.aSkin.push(q.at[0] * GRAIN, q.at[1] * GRAIN); for (let k = 0; k < 6; k++) this.knees.push(0); this.made.push(this.guessing ? 1 : 0); });
+    for (let i = 0; i < index.length; i++) this.index.push(base + index[i]); return this;
+  }
+
   /** A round or flattened tube through points. `r` gives its half width, and `flat` its height over its width. */
   tube(points: P3[], r: (t: number) => number, o: Part, steps = 12, sides = 6, flat = 1): this {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), c = new THREE.Vector3(), t = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();

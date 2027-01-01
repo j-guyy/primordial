@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Arms, bed, exposure, FEWEST, flowAt, gap, Ground, Lamps, layOut, leanAt, PERIOD, Pry, PUSH, REEFS, REST, rise, ROUND, Snails, spans, START, Swell } from '../src/game/dudley.ts';
+import { Arms, bed, crawl, exposure, FEWEST, flowAt, gap, Ground, Lamps, layOut, leanAt, PERIOD, Pry, PUSH, REEFS, REST, rise, ROUND, Snails, spans, START, Swell } from '../src/game/dudley.ts';
+import { crest, Dusk, FOOT, TOP_REEF } from '../src/game/dudley-dusk.ts';
 
 const L = layOut(), G = new Ground(L.colonies), DT = 1 / 30;
 test('the swell pushes, rests, draws back and rests, and what it carries follows', () => {
@@ -38,3 +39,15 @@ test('arms are lost on the side that is bitten, and grow again', () => {
 test('stands stop a starfish without throwing it, round colonies are climbed', () => {
   const c = G.stands[0], p = { x: c.x + c.r * 0.5, z: c.z }; G.push(p, 2); assert.ok(Math.abs(Math.hypot(p.x - c.x, p.z - c.z) - c.r * 0.86 - 2) < 0.01); assert.ok(G.nook(p.x, p.z, 4)); const d = L.colonies.find((o) => ROUND.has(o.form))!; assert.ok(G.height(d.x, d.z) > bed(d.x, d.z) + d.h * 0.5);
 });
+
+// ---------------------------------------------------------------- the last evening
+/** Plays the evening by the rules alone. `plan` says what a player does each moment. */
+function evening(plan: (D: Dusk, S: Swell, t: number) => { go: boolean; flat: boolean; rise: boolean; let: boolean }, most = 300): { D: Dusk; t: number; words: Record<string, number> } {
+  const S = new Swell(), walk = new Ground(layOut().colonies), D = new Dusk(S, walk), me = { ...FOOT }, words: Record<string, number> = {}; let flat = 0, t = 0; for (; t < most && D.phase !== 'over'; t += 1 / 30) {
+    S.update(1 / 30); const p = plan(D, S, t); flat += ((p.flat ? 1 : 0) - flat) * 0.26; D.update(1 / 30, me, flat, p.rise, p.let, exposure(me.x, me.z, S.flow)); const T = D.tumble, dx = D.top.x - me.x, dz = D.top.z - me.z, d = Math.hypot(dx, dz) || 1, v = D.phase === 'climb' && p.go && T.left <= 0 ? crawl(10.8) * 0.62 * (1 - flat) : 0; me.x += ((dx / d) * v + (T.left > 0 ? T.x / 1.3 : 0)) / 30; me.z += ((dz / d) * v + (T.left > 0 ? T.z / 1.3 : 0)) / 30; for (const n of D.news.splice(0)) words[n] = (words[n] ?? 0) + 1;
+  } return { D, t, words };
+}
+test('the top of the reef is an open, high place', () => { const walk = new Ground(layOut().colonies), c = crest(walk); assert.ok(bed(c.x, c.z) > TOP_REEF.h * 0.75, `height ${bed(c.x, c.z)}`); assert.equal(walk.nook(c.x, c.z, 1), null); });
+test('whoever lies flat for the great swells and lets go in time finishes the evening', () => { const r = evening((D, S) => ({ go: !D.looms, flat: D.looms, rise: D.phase === 'stand' && (S.calm > 0 || D.now), let: D.now && S.calm < 0.2 })); assert.equal(r.D.phase, 'over', JSON.stringify(r)); assert.ok(r.t > 25 && r.t < 110, `${r.t} s`); assert.ok(!r.words.swept); });
+test('one who reacts a third of a second late still gets there', () => { const q: boolean[][] = []; const r = evening((D, S) => { q.push([D.looms, S.calm > 0 || D.now, D.now]); const [a, b, c] = q[Math.max(0, q.length - 11)], d = q[Math.max(0, q.length - 12)][2]; return { go: !a, flat: a, rise: D.phase === 'stand' && b, let: c && !d }; }); assert.equal(r.D.phase, 'over', JSON.stringify(r.words)); });
+test('holding or hammering the keys never ends the evening', () => { for (const [n, plan] of Object.entries({ hold: () => ({ go: true, flat: false, rise: true, let: false }), mash: (_: Dusk, __: Swell, t: number) => ({ go: true, flat: false, rise: true, let: Math.round(t * 30) % 4 === 0 }), slow: (_: Dusk, __: Swell, t: number) => ({ go: true, flat: false, rise: true, let: Math.round(t * 30) % 31 === 0 }) })) { const r = evening(plan, 150); assert.notEqual(r.D.phase, 'over', `${n} ${JSON.stringify(r.words)}`); } });
