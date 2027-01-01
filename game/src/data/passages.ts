@@ -1,7 +1,7 @@
 /**
  * What happened between two periods, for the film that plays when the later one opens.
  *
- * End of the Ediacaran. About 80% of the kinds of large animals known from the White Sea time were gone before the Nama time, about 550 million years ago. How they fed, moved or how large they were made no difference, but those with much skin for their bulk came through,
+ * End of the Ediacaran. About 80% of the kinds of large animals known from the White Sea time were gone before the Nama time, about 550 million years ago. How they fed and where on the floor they lived made no difference, but those with much skin for their bulk came through,
  *   as would fit a loss of oxygen in the sea (Evans and others 2022, doi.org/10.1073/pnas.2207475119). A second loss lies at the boundary itself, and worms that stirred the floor are a rival explanation (Darroch and others 2018, doi.org/10.1016/j.tree.2018.06.003).
  *   Tubes of Cloudina, made of limestone, some with small round holes that may have been drilled by a hunter: en.wikipedia.org/wiki/Cloudinidae. Burrows that go down into the floor and the end of the mats: en.wikipedia.org/wiki/Cambrian_substrate_revolution.
  * End of the Cambrian. No single great event is known. Trilobites of the shallow seas were cut back several times in the late Cambrian, and once more in two steps at its end:
@@ -41,7 +41,7 @@ export interface Passage { /** The period that it leads to. */ opens: string; na
 export const PASSAGES: Passage[] = [
   { opens: 'Cambrian', name: 'The end of the soft world', parts: [
     { earth: [{ long: 13, age: [557, 551], over: [12, -165], words: [[0.6, 'For millions of years, large soft animals have lain in peace on floors of living mat.'], [6.2, 'Then, about 550 million years ago, most of them vanish from the rocks.']] }] },
-    { sight: 'quilts', long: 21, age: [551, 548], words: [[0.6, 'A floor like the one you knew. Nothing here has a shell, a claw or a tooth.'], [6.2, 'Kind after kind is gone. Of those known from your time, about four in five do not come back.'], [13.2, 'The leading idea is that the sea lost oxygen. Animals with much skin for their bulk fared better.']] },
+    { sight: 'quilts', long: 21, age: [551, 548], words: [[0.6, 'A floor like the one you knew. Almost nothing here has hard parts, and nothing hunts large prey.'], [6.2, 'Kind after kind is gone. Of those known from your time, about four in five do not come back.'], [13.2, 'The leading idea is that the sea lost oxygen. Animals with much skin for their bulk fared better.']] },
     { sight: 'burrows', long: 21, age: [548, 539], words: [[0.6, 'Others take their place. These stacked cups are Cloudina, one of the oldest known animals with a hard skeleton.'], [6.8, 'Some of its tubes have small round holes. They may be the work of one of the oldest known hunters.'], [13.6, 'And worms dig into the floor. They stir up the mats, and a whole way of life comes to an end.']] },
     { earth: [{ long: 11, age: [539, 530], over: 'home', words: [[0.6, 'The Cambrian has begun. Animals now burrow, bite and build shells.'], [5.4, 'Within some 20 million years, most of the great groups of animals appear.']] }] },
   ], facts: [
