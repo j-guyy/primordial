@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraPosition, cameraViewMatrix, float, mix, normalWorldGeometry, positionGeometry, positionLocal, positionWorld, sin, smoothstep, texture, vec2, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraPosition, cameraViewMatrix, float, mix, normalWorldGeometry, positionGeometry, positionLocal, positionWorld, sin, smoothstep, texture, time, vec2, vec3, vec4 } from 'three/tsl';
 import { damp, lerp, rng, smooth } from '../core/noise.ts';
 import { parts } from '../core/veil.ts';
 import { bertie } from '../creature/bertie.ts';
@@ -14,7 +14,9 @@ import type { HollowTrees } from '../game/hollow-trees.ts';
 import { Listener, REEDS } from '../game/listener.ts';
 import { Plougher } from '../game/plougher.ts';
 import type { Flood } from '../game/river-flood.ts';
-import type { OpenAir } from './air.ts';
+import { SUNLIT, type OpenAir } from './air.ts';
+import { Dust } from './dust.ts';
+import { JogginsMotes, MOTES } from './joggins-motes.ts';
 import type { Body } from './apart.ts';
 import type { Local } from './community.ts';
 import type { Obstacle } from './flora.ts';
@@ -105,7 +107,8 @@ export class ForestCompany implements Company {
     if (R instanceof Listener) { for (const q of R.quarry) if (q.gone <= 0 && q.out > 0.5) yield { id: R.larva ? 'pygocephalus' : 'litter-insect', x: q.x, y: this.height(q.x, q.z), z: q.z, length: q.size }; if (R.larva) yield { id: 'channel-shark', x: R.fish.x, y: R.fish.y, z: R.fish.z, length: R.fish.length }; } }
   private walkers(R: HollowTrees) { return R instanceof Listener ? [...R.hunters, ...R.guests] : R.hunters; }
   gather(): void { for (const a of [...this.kin.art, ...this.big.art, ...this.great.art]) a.reset(); } stinging() { return null; } *outlines(): Generator<Body> { /* the rules keep everybody apart */ }
-  look(eye: THREE.Vector3): void { this.eye.copy(eye); }
+  morning?: (eye: THREE.Vector3, clock: number) => void;
+  look(eye: THREE.Vector3): void { this.eye.copy(eye); this.morning?.(eye, this.clock); }
   update(dt: number): void {
     const R = this.rules; if (!R) return; settle.at.value.set(R.me.x, R.me.z); settle.wide.value = R.L; settle.on.value = R instanceof Listener || R instanceof Plougher ? 0 : 1; this.fire.update(dt, this.burning, this.eye, R.me); this.clock += dt; const t = this.clock, g = this.height, e = this.eye; this.plough.update(dt, R instanceof Plougher ? R : null, this.flood, e, g); const near = (x: number, z: number, d: number) => Math.hypot(x - e.x, z - e.z) < d;
     this.snails.begin(); if (!this.flood && !this.burning) SNAILS.forEach((s, i) => { if (near(s.x, s.z, 170)) this.snails.show(s.x + 0.8 * Math.sin(t * 0.05 + i) * Math.sin(s.yaw), g(s.x, s.z), s.z + 0.8 * Math.sin(t * 0.05 + i) * Math.cos(s.yaw), s.yaw, s.size, t + i); }); this.snails.end();
@@ -147,5 +150,17 @@ export function buildJoggins(terrain: Terrain, _silt: Silt, density: number, tex
   garden.add([1, 2].map((s) => shaped(stub(new Kit(D), s))), soft(0), 40, PERCHES.map((p, i) => ({ x: p.x, z: p.z, size: p.high, yaw: i, tilt: 0, sink: 0 })), { far: 2, shadow: true });
   // Broad footprints lead into the wide hollows, and none come out.
   { const ink = new THREE.MeshStandardNodeMaterial({ roughness: 0.4, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }); ink.colorNode = vec4(0.018, 0.012, 0.008, 0.78); const own = DENS.filter((d) => d.taken), o = new THREE.InstancedMesh(shaped(print(new Kit(1))), ink, own.length * 7); own.forEach((d, i) => { for (let j = 0; j < 7; j++) { const p = porch(d, 4 + j * 11), a = d.way + 0.16 * Math.sin(j * 1.3 + i), x = p.x + Math.cos(a) * 3 * Math.sin(j), z = p.z - Math.sin(a) * 3 * Math.sin(j); o.setMatrixAt(i * 7 + j, M.compose(at.set(x, height(x, z) + 0.35, z), q.setFromEuler(e.set(0, a + Math.PI, 0)), one.setScalar(17))); } }); o.frustumCulled = false; o.receiveShadow = true; o.renderOrder = 1; group.add(o); }
+  // Match the three moving canopy masks used by Air so flecks brighten as they cross shafts of sunlight.
+  // One sprite batch on high only. The phone path keeps its existing draw budget.
+  if (!low) {
+    const motes = new JogginsMotes(), dust = new Dust(MOTES, { near: float(24), soft: 0.06 });
+    const m = dust.mesh.material as unknown as THREE.SpriteNodeMaterial, sun = SUNLIT.way as any;
+    const p = positionWorld as any, q = p.xz.sub(sun.xz.div(sun.y.max(0.01)).mul(p.y)), t = time.mul(0.016);
+    const mask = maskTexture(tex), sample = (scale: number, offset: any) => (texture(mask, q.div(150 * scale).add(offset)) as any).r;
+    const leaves = sample(3.1, vec2(0.13, t.mul(0.3))).mul(0.5).add(sample(1.03, vec2(t, 0.4)).mul(0.34)).add(sample(0.37, vec2(0.7, t.mul(-1.6))).mul(0.2));
+    m.opacityNode = (m.opacityNode as any).mul(smoothstep(0.43, 0.6, leaves)).mul(SUNLIT.on);
+    group.add(dust.mesh);
+    company.morning = (eye, clock) => motes.draw(dust, eye, clock, company.burning || company.flood ? 0 : 1 - company.dark);
+  }
   group.add(garden.group); return { group, obstacles: [], solids: new Solids(), company, garden, update(eye, me) { company.look(eye); garden.update(eye, me, Math.min(900, 250 + 70 * me.scale)); if (company.swept || bare) { bare = company.swept; for (const o of stems) o.visible = !bare; } }, weather: () => { const n = company.dark; return n > 0 && !company.burning ? { murk: 0, dark: 0.1 * n, roar: 0.05 * n, x: 0, z: 0, warm: 0, overcast: 0, moon: 0.64 * n } : company.flood && !company.burning ? { murk: 0.12, dark: 0.12, roar: 0.35, x: -0.5, z: -0.8, warm: 0, overcast: 0.85, moon: 0 } : ForestFire.weather(company.burning); } };
 }
