@@ -200,6 +200,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Catch shells and crack them in a gap', eat: 'Feel over the mud with {act} and strike at what sparks. Carry the shell into a gap between two corals, then press {act} until it opens.', again: 'Follow the arrow, glide in dark and low with {dig}, and press {act} twice. Snails take longer to crack, but feed you twice as much.', danger: 'A long, dark shell that hears you crack. It can only shoot straight ahead, so get out of its line.' },
     ],
   },
+  palaeocharinus: {
+    hide: 'Climb a stem: a little way up, the centipede cannot reach you. If something huge comes to the foot of your plant, hold still. When warm water rises, climb as well.', bars: { Heat: 'How long you can still bear the warm water. Get out of it, up a stem. It is not your food.' }, grown: LAST,
+    sizes: [
+      { goal: 'Walk up to mites and pounce on them', eat: 'Mites crowd together on the ground. Walk up to them without {dash}, and press {swim} to pounce when the ring turns gold.', again: 'Follow the arrow along the ground, go slowly, and wait for the gold ring before you press {swim}.', danger: 'The centipede, which feels your steps on the ground, and warm water that rises from the spring.' },
+      { goal: 'Drop on springtails from up a stem', eat: 'Walk up against a stem to climb it. From a little way up, look down at a springtail, and press {swim} to drop on it when the ring turns gold.', again: 'On the ground they feel you and leap away. Follow the arrow to a stem above them, climb, wait for the gold ring, and press {swim}.', danger: 'The centipede, which feels your steps on the ground, and warm water that rises from the spring.' },
+      { goal: 'Leap at harvestmen from the next stem', eat: 'Harvestmen hang on the stems, on long thin legs. Climb the stem beside one, up to its height, look at it, and press {swim} when the ring turns gold.', again: 'It feels you on its own stem, so take the one that the arrow shows. Climb slowly, and do not leap before the ring is gold.', danger: 'A huge hunter that listens at the foot of your plant. Hold still until it goes.' },
+    ],
+  },
   eurypterus: {
     hide: 'Press {dig} beside a big empty skin, a crack in a mound or a big one of your kind. In the open, step aside when a hunter shoots forward.', bars: { Strength: 'It falls in the salty shallows and comes back in deep water. It is not your food.', Cover: 'How many others are between you and the open water. Push into the middle of the crowd to fill it.' }, grown: LAST,
     sizes: [
