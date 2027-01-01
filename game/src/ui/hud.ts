@@ -42,8 +42,8 @@ export class Hud {
   threat(angle: number, level: number): void { this.danger = level; const v = level.toFixed(2), a = angle.toFixed(2); this.set('threat', 'o', v, (e) => (e.style.opacity = v)); if (level > 0) this.set('threat', 'a', a, (e) => (e.style.transform = `rotate(${a}rad)`)); }
 
   /** Points to food, to what the last chapter is about, or with `flee` the way out of water that harms it. Null hides it. `lift` says whether that is above (1) or below (-1), and `sheer` that it is straight up or down, where a way round would mean nothing. */
-  scent(angle: number | null, label = 'Food', flee = false, lift = 0, sheer = false): void {
-    this.flag('scent', 'show', angle !== null); if (angle === null) return; const turn = sheer ? (lift > 0 ? 0 : Math.PI) : angle, back = !sheer && Math.abs(angle) > 2.36;
+  scent(angle: number | null, label = 'Food', flee = false, lift = 0, sheer = false, plain = false): void {
+    this.flag('scent', 'show', angle !== null); if (angle === null) return; const turn = sheer ? (lift > 0 ? 0 : Math.PI) : angle, back = !plain && !sheer && Math.abs(angle) > 2.36;
     this.text('scentof', label); this.flag('scent', 'flee', flee); this.flag('scent', 'above', lift > 0); this.flag('scent', 'below', lift < 0);
     this.text('scentway', lift ? `${sheer ? 'right ' : back ? 'behind, ' : ''}${lift > 0 ? 'above' : 'below'} you` : back ? 'behind you' : '');
     const tag = `${label}${lift}${sheer}${back}${flee}`; if (tag !== this.tag) { this.tag = tag; const b = $('scenttag'); this.wide = b.offsetWidth / 2; this.high = b.offsetHeight / 2; } // measured only when the words change

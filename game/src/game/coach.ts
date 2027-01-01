@@ -87,13 +87,15 @@ const FALLS: Record<string, string> = {
 /** Where the same bar means different things. */
 const OWN: Record<string, string> = {
   'ichthyostega Skin': 'Your skin is drying out. Get into water.', 'eusthenodon Strength': 'Out of the water you weaken. Wriggle back in.', 'acanthostega Air': 'Little oxygen down here. Go up for a breath.', 'acanthostega Grip': 'Your hands tire. Let go when it is calm.',
-  'rhyniella Fork': 'Your fork is folding up for the next leap.', 'crussolum Water': 'The open ground dries you out. Find dark, wet ground.',
+  'rhyniella Leap': 'Wait: you can leap again when this is full.', 'crussolum Water': 'The open ground dries you out. Find dark, wet ground.',
   'ampyx Oxygen': 'Black mud has no oxygen. Get out of it.', Oxygen: 'No oxygen here. Rise into clear water.', 'eurypterus Strength': 'The salt wears you out. Go down into the deep.', 'entelognathus Strength': 'Each hit takes some. Eat to get over it.',
   Breath: 'No oxygen under the haze. Rise above it.', Threads: 'Let go for a moment to clean your limbs.', 'falcatus Breath': 'No oxygen in the milky water. Swim up through it.', 'austroptyctodus Breath': 'No oxygen in the poison. Swim up out of it.', 'onychodus Breath': 'Gulping and poison both cost breath. Let go, or swim up.', 'eastmanosteus Breath': 'No oxygen in the poison. Swim up out of it.', 'pentecopterus Grip': 'Push the other way when it pulls.', 'megamastax Strength': 'Let go while it jerks, push while it rests.', Strength: 'This water harms you. Follow the blue arrow.',
 };
 export const why = (id: string, label: string): string => OWN[`${id} ${label}`] ?? OWN[label] ?? FALLS[label] ?? '';
 /** Those that fall all the time, or many times a minute: explained at first, and then only when they are low. */
-const STEADY = new Set(['Energy', 'Shell', 'Stored food', 'Mouth', 'Moist', 'Noise', 'Grip', 'Water', 'Strength megamastax', 'Fork']);
+const STEADY = new Set(['Energy', 'Shell', 'Stored food', 'Mouth', 'Moist', 'Noise', 'Grip', 'Water', 'Strength megamastax', 'Leap']);
+/** Explained only when it is low, as it falls all through the life and the words would never go. */
+const LATE = new Set(['crussolum Water']), /** At Rhynie lines take room that the small ground needs: the note about a new size goes sooner. */ BRIEF = new Set(['rhyniella', 'palaeocharinus', 'crussolum']);
 /** Seconds without a meal before it is said again how to get one, and how long until the next time. */
 export const STUCK = 35, AGAIN = 40;
 
@@ -105,10 +107,10 @@ export class Coach {
   update(dt: number, id: string, b: Bars): void {
     if (id !== this.id) { this.id = id; this.was = null; this.growth = this.fuel = this.stamina = ''; this.grow = this.down = this.dry = this.times = this.slope = 0; this.best = -1; this.hints = 0; this.hurt = false; }
     const w = this.was; this.was = { ...b, fuel: b.fuel && { ...b.fuel } }; if (!w) return;
-    this.grow -= dt; if (b.stage > w.stage) { this.growth = 'New size: the bar starts again.'; this.grow = 9; } else if (b.stage === w.stage && b.food < w.food) { this.growth = 'You died, and lost some of your food.'; this.grow = 12; } else if (this.grow <= 0) this.growth = '';
+    this.grow -= dt; if (b.stage > w.stage) { this.growth = 'New size: the bar starts again.'; this.grow = BRIEF.has(id) ? 5 : 9; } else if (b.stage === w.stage && b.food < w.food) { this.growth = 'You died, and lost some of your food.'; this.grow = 12; } else if (this.grow <= 0) this.growth = '';
     const f = b.fuel; if (!f || f.label !== w.fuel?.label) { this.fuel = ''; this.slope = this.down = 0; } else {
       this.slope += ((f.level - w.fuel.level) / Math.max(dt, 1e-3) - this.slope) * Math.min(1, dt * 2.5); this.down -= dt; const rises = f.label === 'Noise', bad = rises ? this.slope > 0.05 : this.slope < -0.004, name = `${id} ${f.label}`, steady = STEADY.has(f.label) || STEADY.has(`${f.label} ${id}`);
-      if (f.low || (bad && (!steady || (this.told[name] ?? 0) < 10))) { if (bad) this.told[name] = (this.told[name] ?? 0) + dt; this.fuel = why(id, f.label); this.down = 2.5; } else if (this.down <= 0) this.fuel = '';
+      if (f.low || (bad && !LATE.has(name) && (!steady || (this.told[name] ?? 0) < 10))) { if (bad) this.told[name] = (this.told[name] ?? 0) + dt; this.fuel = why(id, f.label); this.down = 2.5; } else if (this.down <= 0 || LATE.has(name)) this.fuel = '';
     }
     this.tired -= dt; if (b.stamina < 0.25) this.tired = 1.5; this.stamina = this.tired > 0 ? 'Tired: slow down for a moment' : 'Stamina';
   }

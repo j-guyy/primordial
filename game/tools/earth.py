@@ -19,9 +19,9 @@ from scipy.spatial import cKDTree
 
 SRC, W, H, FAR = sys.argv[1], 2048, 1024, 640
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'earth')
-LEVELS = {'cambrian': (505, 'Burgess Shale', 51.44, -116.48, 'america'), 'ordovician': (445, 'Caesar Creek', 39.49, -84.06, 'america'), 'orsten': (500, 'Kinnekulle', 58.6, 13.4, 'europe'), 'chengjiang': (520, 'Haikou', 24.78, 102.57, 'asia'), 'fezouata': (480, 'Bni Zoli', 30.4, -6.0, 'africa'), 'qujing': (425, 'Qujing', 25.49, 103.8, 'asia'), 'bertie': (420, 'Passage Gulf', 42.95, -75.1, 'america'), 'iowa': (465, 'Decorah', 43.3, -91.79, 'america'), 'herefordshire': (430, 'Herefordshire', 52.2, -2.9, 'britain'), 'greenland': (360, 'Paralleldal', 73.4, -23.5, 'greenland'), 'gogo': (380, 'Gogo Station', -18.6, 125.9, 'australia')}
-# The block that each of today's coasts is moved with: the old cores of North America and northern Europe, South China, north-west Africa, England with Wales, Greenland, and western Australia.
-BLOCK = {'america': 101, 'europe': 301, 'asia': 611, 'africa': 701, 'britain': 315, 'greenland': 102, 'australia': 801}
+LEVELS = {'cambrian': (505, 'Burgess Shale', 51.44, -116.48, 'america'), 'ordovician': (445, 'Caesar Creek', 39.49, -84.06, 'america'), 'orsten': (500, 'Kinnekulle', 58.6, 13.4, 'europe'), 'chengjiang': (520, 'Haikou', 24.78, 102.57, 'asia'), 'fezouata': (480, 'Bni Zoli', 30.4, -6.0, 'africa'), 'qujing': (425, 'Qujing', 25.49, 103.8, 'asia'), 'bertie': (420, 'Passage Gulf', 42.95, -75.1, 'america'), 'iowa': (465, 'Decorah', 43.3, -91.79, 'america'), 'herefordshire': (430, 'Herefordshire', 52.2, -2.9, 'britain'), 'greenland': (360, 'Paralleldal', 73.4, -23.5, 'greenland'), 'gogo': (380, 'Gogo Station', -18.6, 125.9, 'australia'), 'rhynie': (405, 'Rhynie', 57.34, -2.83, 'scotland')}
+# The block that each of today's coasts is moved with: the old cores of North America and northern Europe, South China, north-west Africa, England with Wales, Greenland, and western Australia. For Scotland it is all of Britain again, moved with the block that Rhynie stands on.
+BLOCK = {'america': 101, 'europe': 301, 'asia': 611, 'africa': 701, 'britain': 315, 'greenland': 102, 'australia': 801, 'scotland': 313}
 rot = pg.RotationModel(f'{SRC}/Rotations/PALEOMAP_PlateModel.rot'); coasts = pg.FeatureCollection(f'{SRC}/Coastlines/PALEOMAP_coastlines.gpmlz')
 parts = pg.PlatePartitioner(glob.glob(f'{SRC}/StaticPolygons/*')[0], rot)
 
@@ -45,6 +45,7 @@ def america(plate, p):
 HOMES = {}
 def home(name):
     """Today's coast of one part of the world: its land, and a tree of the points on its edge."""
+    if name == 'scotland': name = 'britain'
     if name not in HOMES:
         if name == 'america': land, y, x = shape(america)
         elif name == 'greenland': land, y, x = shape(lambda plate, p: plate == 102)
