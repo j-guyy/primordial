@@ -213,11 +213,12 @@ export const HOWTO: Record<string, HowTo> = {
     ],
   },
   falcatus: {
-    hide: 'Slip under drifting weed or in between the sponges, and hold still. If a hunter rushes at you, dash aside with {dash}.', bars: { Breath: 'The breath you hold in the milky water. Swim up, out of the top of it, and it comes back. It is not your food.' }, grown: LAST,
+    hide: 'Slip under drifting weed or in between the sponges, and hold still. If a hunter rushes at you, dash aside with {dash}.', bars: { Breath: 'The breath you hold in the milky water. Swim up, out of the top of it, and it comes back. It is not your food.', 'Her hold': 'How firmly she holds on to your spine. Dashing and sharp turns shake her loose. Swim gently, and she takes hold again.' }, grown: LAST,
     sizes: [
       { goal: 'Snap shrimps from under drifting weed', eat: 'Shrimps cling to the underside of the drifting weed. Swim up close beneath one and press {act}. Go gently, or the weed shakes and they all let go.', again: 'Follow the arrow to a raft of weed, rise to its underside with {swim}, and press {act} when a shrimp is right before your mouth. If it shakes, wait a moment.', danger: '<i>Stethacanthus</i> in open water, and <i>Thrinacodus</i> near the bottom.' },
       { goal: 'Ram the weed and chase what falls out', eat: 'Hold {dash} and rush through a raft of weed: the shrimps come loose. Chase them and press {act}.', again: 'Follow the arrow to the weed and hit it at full speed with {dash}. Then turn round and snap at the loose shrimps with {act}.', danger: '<i>Stethacanthus</i> in open water, and <i>Thrinacodus</i> near the bottom.' },
       { goal: 'Wait in the shade for small fish', eat: 'Keep still in the shade under weed until a shoal comes to rest there. Then dash at it with {dash}, and press {act} when one is before your mouth.', again: 'In the open they see you coming. Follow the arrow to the shade, let go of {go}, and wait until fish are close.', danger: '<i>Stethacanthus</i> in open water, and <i>Thrinacodus</i> near the bottom.' },
+      { goal: 'Show a female your colours in the sun', eat: 'You need no food for this. Follow the arrow into the sunlight, to a female. Swim to and fro before her eyes, side on, and closer to her than your rivals. When she comes to you, keep still.', again: 'Stay in the bright patch and swim across in front of her, not towards her. Turn, and pass again. Do not use {dash} close to her, as it startles her.', danger: '<i>Stethacanthus</i>. When one comes, she leaves. Once it has gone, begin again.' },
     ],
   },
   eurypterus: {
