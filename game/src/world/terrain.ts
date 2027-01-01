@@ -121,7 +121,7 @@ export class Terrain {
   /** Slides the square along when the player nears its rim. Only the strip that comes into it has to be worked out. */
   follow(x: number, z: number): void {
     const N = this.floor.cells, move = (v: number, o: number) => { const d = v / this.cell - o; return Math.abs(d) < SLIDE * 1.2 ? 0 : Math.round(d / SLIDE) * SLIDE; };
-    const dx = move(x, this.ox), dz = move(z, this.oz); if (!dx && !dz) return;
+    const dx = move(x, this.ox), dz = move(z, this.oz); if (!dx && !dz) return; this.cutaway(null);
     this.ox += dx; this.oz += dz; const ROW = N + 1; this.near.position.set(this.ox * this.cell, 0, this.oz * this.cell); this.middle.value.set(this.near.position.x, this.near.position.z);
     if (Math.abs(dx) >= N || Math.abs(dz) >= N) { this.fill(0, 0, N, N); this.normals(0, 0, N, N); }
     else {
@@ -168,8 +168,24 @@ export class Terrain {
     if (Math.abs(lx) > size / 2 - 1 || Math.abs(lz) > size / 2 - 1) return height(x, z) - 0.05; // outside the square that can be dug
     const u = clamp((lx + size / 2) / this.cell, 0, N - 1e-3), v = clamp((lz + size / 2) / this.cell, 0, N - 1e-3);
     const i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, n = j * ROW + i;
-    const h = (k: number) => this.base[k] + this.delta[k];
+    const S = this.sunk, h = (k: number) => this.base[k] + this.delta[k] - (S ? S[k] : 0);
     return lerp(lerp(h(n), h(n + 1), f), lerp(h(n + ROW), h(n + ROW + 1), f), g);
+  }
+
+  /** The ground as it is, also where it is cut open to show what lies under it. */
+  surface(x: number, z: number): number { const S = this.sunk; this.sunk = null; const h = this.height(x, z); this.sunk = S; return h; }
+  /** How far the ground is cut away in each cell, and the cells where it is. */ private sunk: Float32Array | null = null; private open: [number, number, number, number] | null = null;
+  /**
+   * Cuts the ground open around a place, out to `r`, so that the player can look into a tunnel. `shape` is given a place and the height of the ground there, and says how high the cut lies.
+   * In the material `dug` is below 0 there: how deep the place lay. With no shape the ground closes again.
+   */
+  cutaway(shape: ((x: number, z: number, ground: number) => number) | null, x = 0, z = 0, r = 0): void {
+    if (!shape && !this.open) return; const { cells: N } = this.floor, CELL = this.cell, ROW = N + 1, S = (this.sunk ??= new Float32Array(ROW * ROW)), p = this.pos.array as Float32Array, d = this.dug.array as Float32Array, was = this.open, on = (v: number) => clamp(Math.round(v), 0, N);
+    if (was) for (let j = was[1]; j <= was[3]; j++) for (let i = was[0]; i <= was[2]; i++) { const n = j * ROW + i, v = this.delta[n]; if (!S[n]) continue; S[n] = 0; p[n * 3 + 1] = this.base[n] + v; d[n] = Math.max(-v, Math.max(0, v) * 1.4); }
+    const ci = x / CELL + N / 2 - this.ox, cj = z / CELL + N / 2 - this.oz, k = r / CELL, now = (this.open = shape ? [on(ci - k), on(cj - k), on(ci + k), on(cj + k)] : null);
+    if (shape && now) for (let j = now[1]; j <= now[3]; j++) for (let i = now[0]; i <= now[2]; i++) { const n = j * ROW + i, h = this.base[n] + this.delta[n], y = Math.min(h, shape((i - N / 2 + this.ox) * CELL, (j - N / 2 + this.oz) * CELL, h)); if (h - y < 0.02) continue; S[n] = h - y; p[n * 3 + 1] = y; d[n] = y - h; }
+    const all = was && now ? [Math.min(was[0], now[0]), Math.min(was[1], now[1]), Math.max(was[2], now[2]), Math.max(was[3], now[3])] : (was ?? now)!; this.normals(all[0] - 1, all[1] - 1, all[2] + 1, all[3] + 1);
+    const start = Math.max(0, all[1] - 1) * ROW, count = (Math.min(N, all[3] + 1) - Math.max(0, all[1] - 1) + 1) * ROW; for (const [a, s] of [[this.pos, 3], [this.nor, 3], [this.dug, 1]] as const) { if (!this.whole) { if (a.updateRanges.length > 6) a.clearUpdateRanges(), a.addUpdateRange(0, a.array.length); else a.addUpdateRange(start * s, count * s); } a.needsUpdate = true; }
   }
 
   /** New mud settles in every furrow and leaves only this share of its depth. */
