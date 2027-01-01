@@ -231,6 +231,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Leap at harvestmen from the next stem', eat: 'Harvestmen hang on the stems, on long thin legs. Climb the stem beside one, up to its height, look at it, and press {swim} when the ring turns gold.', again: 'It feels you on its own stem, so take the one that the arrow shows. Climb slowly, and do not leap before the ring is gold.', danger: 'A huge hunter that listens at the foot of your plant. Hold still until it goes.' },
     ],
   },
+  rhyniella: {
+    hide: 'You cannot hide. Your fork is your way out: press {swim} to leap. In a crowd of your own kind, hold {dig} and nobody touches you.', bars: { Fork: 'The fork under your tail. It snaps down to throw you, and then has to fold up again. Leap only when you have to. It is not your food.' }, grown: LAST,
+    sizes: [
+      { goal: 'Graze on slime', eat: 'Green slime grows on wet ground. Walk onto it and stand still until you have eaten.', again: 'Follow the arrow to green slime, and let go of all keys on it. It is used up after two meals.', danger: 'Cousins of spiders that drop from stems. Leap out of the red ring.' },
+      { goal: 'Climb for spores', eat: 'Spores stick to some stems. Walk up against the stem to climb it, go slowly to the spores, and hold still to eat.', again: 'Climb without {dash}, and rest when the stem shows red rings. At the gold ring, let go of all keys.', danger: '<i>Palaeocharinus</i> sits higher up on the same stem and feels you walk. When it comes down, leap off with {swim}.' },
+      { goal: 'Eat rotting plants in the open', eat: 'Dark, rotting plants lie on open ground. Stand still on them to eat.', again: 'Follow the arrow to dark, rotting plants, and let go of all keys on them.', danger: 'The centipede. You cannot outrun it. Press {swim} when it rears up, and it bites into air. Twice, and it gives up.' },
+    ],
+  },
   crussolum: {
     hide: 'Creep in under dark, loose litter and hold {dig}. Nobody feels you there. If a red ring shows, get out of it: something is about to spring.', bars: { Water: 'The water in you. It falls while you run, and fills again on dark, wet ground. If it runs out, you dry up. It is not your food.' }, grown: LAST,
     sizes: [
