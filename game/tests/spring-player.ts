@@ -1,0 +1,21 @@
+import { rng } from '../src/core/noise.ts';
+import { Life } from '../src/game/life.ts';
+import { SpringTide } from '../src/game/spring-tide.ts';
+import { PETROLACOSAURUS_STAGES, TideRunner, type Order } from '../src/game/tide-runner.ts';
+import { out, soft } from '../src/game/tide-wood.ts';
+import type { How } from './tide-player.ts';
+
+/** Plays the last chapter of Petrolacosaurus by the rules alone. `walk` follows the arrow but never runs. */
+export function spring(how: How | 'walk' | 'idle', seed: number, max = 400) {
+  const r = rng(seed), life = new Life({ stage: 3 }, PETROLACOSAURUS_STAGES), R = new TideRunner(life), S = new SpringTide(), DT = 1 / 30, late: Order[] = [], still: Order = { x: 0, z: 0, run: false, creep: false, snap: false }, count: Record<string, number> = {}, marks: string[] = [], m = R.me; (R as unknown as { r: () => number }).r = rng(seed * 31 + 7); R.begin(); R.launch(S); let t = 0, err = 0, wind = 0, side = 1;
+  for (; t < max && S.phase !== 'over'; t += DT) {
+    if (!life.alive) { R.begin(); R.launch(S); life.grace = 3; continue; } let o = still; const go = (q: { x: number; z: number }, run: boolean, creep = false): Order => { const a = Math.atan2(q.x - m.x, q.z - m.z) + err; return { x: Math.sin(a), z: Math.cos(a), run, creep, snap: false }; }; if ((wind -= DT) < 0) { wind = 0.5 + r(); err = how === 'clumsy' ? (r() - 0.5) * 0.6 : 0; if (r() < 0.2) side = -side; }
+    if (how === 'hold') o = { x: 1, z: 0, run: true, creep: false, snap: true }; else if (how === 'mash') o = { x: r() - 0.5, z: r() - 0.5, run: r() < 0.5, creep: r() < 0.3, snap: r() < 0.2 }; else if (how !== 'idle') {
+      const w = S.goal(m), eat = S.hungry(S.bar(m)), d = R.danger, run = how !== 'walk' && m.breath > (S.rising ? 0.06 : 0.5) && !m.puffed;
+      if (m.stuck) o = go(eat ? R.bank : w ?? R.bank, false, true); else if (d.who && how !== 'careless') { const h = d.who, away = Math.atan2(m.x - h.x, m.z - h.z), q = R.refuge; o = R.safe ? still : h.mood === 'aim' ? go({ x: m.x + Math.cos(away) * 90 * side, z: m.z - Math.sin(away) * 90 * side }, true) : go(out(m.x, m.z) > 60 ? { x: m.x + Math.sin(away) * 60 - 40, z: m.z + Math.cos(away) * 60 } : q, run); }
+      else if (eat) { const f = w!, far = Math.hypot(f.x - m.x, f.z - m.z); if (R.prey) o = { ...go(R.prey, false), snap: how !== 'clumsy' || r() < 0.12 }; else if (far < 55) { const a = Math.atan2(m.x - f.x, m.z - f.z) + 0.9; o = go({ x: f.x + Math.sin(a) * 26, z: f.z + Math.cos(a) * 26 }, m.sunk > 0.25 && m.breath > 0.1 && how !== 'walk'); } else o = go(f, m.breath > 0.5 && how !== 'walk'); }
+      else if (w?.label === 'The wood') o = go(R.route(w), soft(m.x, m.z) > R.hold || run); else if (w) o = go(w, run); }
+    if (how === 'clumsy') { late.push(o); o = late.length > 8 ? late.shift()! : still; } R.update(DT, o, true); if (process.env.TR && t > +process.env.TR && t < +process.env.TR + 12 && Math.round(t * 30) % 12 === 0) console.log(t.toFixed(1), Math.round(out(m.x, m.z)), Math.round(m.z), 'v' + Math.round(m.speed), 's' + m.sunk.toFixed(1), m.stuck, 'b' + m.breath.toFixed(1), o.x.toFixed(1), o.z.toFixed(1), o.run, o.snap, R.prey?.kind, R.danger.who?.mood, R.bugs.filter((b) => b.home >= 26 && b.kind === 'dance' && Math.hypot(b.x - m.x, b.z - m.z) < 120).map((b) => `${b.gone.toFixed(0)}/${b.up.toFixed(1)}/${(b.y - m.y).toFixed(0)}`).join(' ')); for (const n of [...S.news.splice(0), ...R.news.splice(0)]) { count[n] = (count[n] ?? 0) + 1; if (['bar', 'eaten', 'turns', 'shut', 'taken', 'home', 'done', 'mired'].includes(n)) marks.push(`${n}@${t.toFixed(0)}/${S.t.toFixed(0)}`); if (n === 'taken') { R.launch(S); late.length = 0; } }
+  } return { t: Math.round(t), done: S.phase === 'over', phase: S.phase, deaths: life.deaths, count, marks, at: [Math.round(out(m.x, m.z)), Math.round(m.z)] };
+}
+if (process.argv[1]?.endsWith('spring-player.ts')) for (const how of (process.argv[2] ? process.argv[2].split(',') : ['careful', 'clumsy', 'careless', 'walk', 'hold', 'mash', 'idle']) as How[]) for (const s of [1, 2, 3, 4]) { const q = spring(how, s, ['hold', 'mash', 'idle'].includes(how) ? 120 : 300); console.log(how, s, q.t, q.done, q.phase, 'deaths', q.deaths, q.at.join(), q.marks.join(' '), JSON.stringify({ seen: q.count['seen:ophiacodon'], bog: q.count.bogged })); }

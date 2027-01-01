@@ -10,10 +10,10 @@ import { JointedBones } from '../creature/jointed-bones.ts';
 import { LooseBones } from '../creature/loose-bones.ts';
 import type { Rock } from '../ui/fossil.ts';
 
-/** An animal of Joggins on the last screen: it walks on the spot, and the colours that nobody knows drain away. */
-class KnownWalker implements Turning {
+/** An animal on the last screen: it walks on the spot, and the colours that nobody knows drain away. */
+export class KnownWalker implements Turning {
   readonly group = new THREE.Group(); private bare = uniform(0); private herd: Herd; private art: Sprawler; private was = 0;
-  constructor(id: 'hylonomus' | 'dendrerpeton', high: boolean) {
+  constructor(id: 'hylonomus' | 'dendrerpeton' | 'petrolacosaurus', high: boolean) {
     const hide = new WalkerHide(id, 0, high ? 1.8 : 1); this.art = new Sprawler(hide); this.herd = new Herd(hide, 1, SKIN[id]); this.herd.room = 0; const m = this.herd.mesh.material as THREE.MeshPhysicalNodeMaterial, c = m.colorNode as any, bare = this.bare as any; m.colorNode = (vec4 as any)(mix(c.xyz, (vec3 as any)(0.62, 0.56, 0.45).mul(c.xyz.dot(vec3(0.3, 0.5, 0.2)).mul(1.6).add(0.2)), bare), 1); this.group.add(this.herd.mesh);
   }
   set(at: { x: number; y: number; z: number }, size: number, yaw: number, bare: number): void { const now = performance.now() / 1000, dt = Math.min(0.05, Math.max(0.004, now - this.was)), s = this.art.stance; this.was = now; s.length = size; this.art.reset(); this.art.update(dt, { x: at.x, y: at.y, z: at.z, yaw }, () => at.y - size * 0.06); s.place.set(at.x, at.y, at.z); this.herd.show(0, s, 0); this.bare.value = bare; }
