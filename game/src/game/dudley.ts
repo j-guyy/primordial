@@ -19,6 +19,20 @@ const turned = (u: number): number => 1 - Math.cos(Math.PI * clamp(u)), phaseOf 
 export const leanAt = (t: number): number => { const c = phaseOf(t); return -1 + turned(c / PUSH) - turned((c - PUSH - REST) / PUSH); };
 /** How fast the water runs now, from -1 to 1. */
 export const flowAt = (t: number): number => { const c = phaseOf(t); return c < PUSH ? Math.sin((Math.PI * c) / PUSH) : c > PUSH + REST && c < PERIOD - REST ? -Math.sin((Math.PI * (c - PUSH - REST)) / PUSH) : 0; };
+/** Suspended grains lift ahead of a push. Time is measured from the nearest
+ * reversal, so the same crest travels through zero even on a replay or a skipped frame.
+ * This is a visual warning. Lily contact, food and actual drift still use the local swell. */
+export function swellFront(t: number) {
+  const half = PUSH + REST, turn = Math.round(t / half), seconds = t - turn * half;
+  const direction = turn % 2 === 0 ? 1 : -1;
+  return { direction, seconds, rumble: smooth(-0.95, -0.1, seconds) * smooth(0.42, 0, seconds) };
+}
+
+/** Signed distance along the current in units of the visible half-width. */
+export function liftAt(seconds: number, upstream: number): number {
+  return smooth(0.34, 0, Math.abs(seconds + 0.82 * upstream));
+}
+
 export class Swell {
   t = PUSH; /** How strong it is: 1 as usual. */ power = 1;
   get flow(): number { return flowAt(this.t); } get lean(): number { return leanAt(this.t); } get still(): boolean { return Math.abs(this.flow) < 0.3; }

@@ -7,7 +7,7 @@ import { Kit, type Flock } from '../creature/kit.ts';
 import { Star } from '../creature/star.ts';
 import { Prowler, type Bay, type Event, type Target } from '../game/bay.ts';
 import type { Company } from '../game/chapter.ts';
-import { bed, DAWSONOCERAS, Ground, Lamps, layOut, REEFS_EDGE, rise, rocky, ROUND, Snails, START, sway, Swell, WAY, type Layout, type Lily } from '../game/dudley.ts';
+import { bed, DAWSONOCERAS, Ground, Lamps, layOut, REEFS_EDGE, rise, rocky, ROUND, Snails, START, sway, Swell, WAY, liftAt, swellFront, type Layout, type Lily } from '../game/dudley.ts';
 import { mode } from '../game/mode.ts';
 import { Broth, Bugs, carry, CLOUDED, HELPING, Seeds, type Rider } from '../game/phragmoceras.ts';
 import type { Diet } from '../game/needs.ts';
@@ -145,8 +145,18 @@ export class ReefCompany implements Company {
     this.seeds.list.forEach((s, i) => { const on = s.gone <= 0 && (s.x - me.x) ** 2 + (s.z - me.z) ** 2 < far2; this.art.ostracod.set(i, s, on ? SEED : 0, s.seed * 3 + this.clock * (0.3 + s.up), (s.up - 0.5) * 0.4, this.clock * 14 + i, 0.2 + 0.8 * s.up, 0.3 * s.up); if (on && s.up > 0.1 && this.scale < 0.8) this.dust.add(s.x, s.y + 0.1, s.z, 0.8, MILLET[1], 0.3 * s.up); });
     this.bugs.list.forEach((b, i) => { const on = b.gone <= 0 && (b.x - me.x) ** 2 + (b.z - me.z) ** 2 < far2 * 2, slope = (H(b.x + Math.sin(b.yaw) * 0.6, b.z + Math.cos(b.yaw) * 0.6) - H(b.x - Math.sin(b.yaw) * 0.6, b.z - Math.cos(b.yaw) * 0.6)) / 1.2; this.art.calymene.set(i, { x: b.x, y: H(b.x, b.z) + b.size * (b.ball > 0 ? 0.17 : 0.005), z: b.z }, on ? b.size : 0, b.yaw, Math.atan(slope) + 0.2 * b.wary, this.clock * 7 + b.seed, b.ball > 0 || b.wary > 0.25 ? 0 : 0.8, b.ball > 0 ? 1 : 0); });
     for (const c of this.broth.list) { const d = Math.hypot(c.x - me.x, c.z - me.z); if (c.food <= 0 || d > 150 || this.ash > 0.05) continue; const n = Math.ceil((this.low ? 34 : 60) * (0.35 + 0.65 * c.food / HELPING)), big = lerp(0.3, 0.95, clamp(d / 80)); for (let i = 0; i < 7; i++) { const a = i * 2.4 + this.clock * 0.12, r = CLOUDED * 0.5 * Math.sqrt(i / 7); this.dust.add(c.x + Math.cos(a) * r, c.y + Math.sin(i * 3.1) * 1.6, c.z + Math.sin(a) * r, CLOUDED * 0.75, MILLET[0], 0.17 * (0.4 + 0.6 * c.food / HELPING)); } for (let i = 0; i < n; i++) { const a = i * 2.4 + this.clock * 0.35 * (i % 2 ? 1 : -1), r = CLOUDED * 0.86 * Math.sqrt((i + 0.5) / n) * (0.85 + 0.15 * Math.sin(this.clock * 0.9 + i)), y = Math.sin(i * 5.1 + this.clock * 0.5) * CLOUDED * 0.5; this.dust.add(c.x + Math.cos(a) * r, c.y + y, c.z + Math.sin(a) * r, big * (0.8 + 0.5 * ((i * 7) % 5) / 5), MILLET[i % 3], 0.8); } }
-    // Motes in the water show which way it runs.
-    const fx = WAY.x * S.flow * S.power * 15 * dt, fz = WAY.z * S.flow * S.power * 15 * dt, W = 24 + 40 * this.scale, wrap = (v: number, c: number) => c + ((((v - c + W) % (2 * W)) + 2 * W) % (2 * W)) - W; for (const q of this.drift) { q.x = wrap(q.x + fx, me.x); q.z = wrap(q.z + fz, me.z); this.dust.add(q.x, me.y + (q.y / 46) * W * 0.55 - 1, q.z, 0.1 + 0.07 * this.scale, BONE, 0.34); }
+    // A ripple passes through the suspended grains from the side of the next push.
+    // Offset only the picture, so the cue cannot build up extra drift over successive cycles.
+    const { direction, seconds } = swellFront(S.t), drift = S.flow * S.power * 15 * dt;
+    const W = 24 + 40 * this.scale, wrap = (v: number, c: number) => c + ((((v - c + W) % (2 * W)) + 2 * W) % (2 * W)) - W;
+    for (const q of this.drift) {
+      q.x = wrap(q.x + WAY.x * drift, me.x); q.z = wrap(q.z + WAY.z * drift, me.z);
+      const x = (q.x - me.x) / W, z = (q.z - me.z) / W;
+      const fade = smooth(1, 0.78, Math.max(Math.abs(x), Math.abs(z)));
+      const lift = liftAt(seconds, -direction * (WAY.x * x + WAY.z * z)) * Math.min(1.3, S.power);
+      const y = me.y + W * (0.55 * q.y / 46 + 0.045 * lift) - 1;
+      this.dust.add(q.x, y, q.z, (0.1 + 0.07 * this.scale) * (1 + 0.42 * lift), BONE, fade * (0.34 + 0.36 * lift));
+    }
     this.eggs = this.eggs.filter((q) => (q.left -= dt) > 0); for (const q of this.eggs) { const k = Math.exp(-1.1 * dt); q.vx = q.vx * k + WAY.x * S.flow * S.power * 16 * (1 - k); q.vz = q.vz * k + WAY.z * S.flow * S.power * 16 * (1 - k); q.vy = q.vy * k + 1.5 * (1 - k); q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; this.dust.add(q.x, q.y, q.z, q.r, EGGS, 0.95 * clamp(q.left / 2)); }
     this.specks = this.specks.filter((q) => (q.left -= dt) > 0); for (const q of this.specks) { const k = Math.exp(-2 * dt); q.vx = q.vx * k + WAY.x * S.flow * 12 * (1 - k); q.vz = q.vz * k + WAY.z * S.flow * 12 * (1 - k); q.vy = q.vy * k - 1.2 * dt; q.x += q.vx * dt; q.y = Math.max(H(q.x, q.z), q.y + q.vy * dt); q.z += q.vz * dt; this.dust.add(q.x, q.y, q.z, q.r, q.c, 0.75 * clamp(q.left)); } this.dust.send();
   }
@@ -172,5 +182,5 @@ export function buildReef(terrain: Terrain, density: number, size: number): { gr
   return { group, obstacles, solids, company,
     garden: { *near(p, r) { for (const c of layout.colonies) { const id = PAGE[c.form]; if (id && Math.hypot(c.x - p.x, c.z - p.z) < r + c.r) yield { id, x: c.x, y: bed(c.x, c.z) + c.h * 0.6, z: c.z, length: c.r * 2 }; } for (const l of layout.lilies) if (l.h > 16 && Math.hypot(l.x - p.x, l.z - p.z) < r) yield { id: 'gissocrinus', ...company.crown(l, 0.3), length: l.h }; } },
     update(eye, me) { company.scale = me.scale; PRESS.value = company.me.length * 0.5; BARE.value.set(company.bare.x, company.bare.z, company.bare.r); seen.at.value.copy(me.position); seen.wide.value = Math.min(4, 1.1 * Math.pow(Math.max(0.3, me.scale), 0.9) + 0.25); builders.update(eye); lilies.update(eye, S); for (const t of things) t.update(eye, low ? 75 : 120); },
-    weather: () => { const d = company.dusk, a = company.ash, f = S.flow * S.power; return { murk: 0.55 * a, dark: 0.62 * d + 0.2 * a, warm: 0.75 * d, overcast: 0.7 * d + 0.85 * a, moon: 0.15 * d, roar: 0.08 + 0.3 * Math.min(1.6, Math.abs(f)), x: WAY.x * f * 9, z: WAY.z * f * 9 }; } };
+    weather: () => { const d = company.dusk, a = company.ash, f = S.flow * S.power; return { murk: 0.55 * a, dark: 0.62 * d + 0.2 * a, warm: 0.75 * d, overcast: 0.7 * d + 0.85 * a, moon: 0.15 * d, roar: 0.08 + 0.3 * Math.min(1.6, Math.abs(f) + 0.32 * S.power * swellFront(S.t).rumble), x: WAY.x * f * 9, z: WAY.z * f * 9 }; } };
 }
