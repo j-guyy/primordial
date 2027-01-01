@@ -186,6 +186,25 @@ const SHAPES: Record<string, string> = {
   orthacanthus: `<path d="M-.03 -.5C.04 -.48 .06 -.36 .055 -.2L.035 .15L.008 .5L-.012 .5L-.03 .15C-.055 -.1 -.06 -.4 -.03 -.5z"/><path d="M.05 -.25Q.1 -.2 .085 .1Q.06 .36 .008 .5L.03 .15z" opacity=".8"/><path d="M-.05 -.24L-.13 -.1L-.045 -.16zM-.035 .05L-.085 .15L-.028 .12z"/>${stroke(0.01, 'M.035 -.4L.13 -.26')}<circle cx=".01" cy="-.43" r=".012" fill="#000" fill-opacity=".6"/>`,
   sanctacaris: twice(`<path d="M0 -.5C.12 -.5 .2 -.36 .17 -.2L.15 -.1Q.13 .2 .06 .34L.1 .44Q.06 .5 0 .5z"/>${stroke(0.016, 'M.04 -.46L.07 -.58M.08 -.44L.14 -.55')}`),
 };
+/** A flat body of many ribs that lean back from a middle line: how wide it is, how many ribs, and how blunt its ends are. */
+const ribbed = (wide: number, ribs: number, blunt = 0.5): string => `<path d="M0 -.5C${wide * blunt * 1.6} -.5 ${wide} -.34 ${wide} -.06C${wide} .24 ${wide * blunt} .5 0 .5C${-wide * blunt} .5 ${-wide} .24 ${-wide} -.06C${-wide} -.34 ${-wide * blunt * 1.6} -.5 0 -.5z" opacity=".72"/>${stroke(0.014, 'M0 -.44V.46')}${twice(stroke(0.011, Array.from({ length: ribs }, (_, i) => { const t = (i + 0.5) / ribs, y = -0.42 + 0.86 * t, w = wide * 0.93 * Math.sqrt(Math.max(0, 1 - ((y + 0.06 * (1 - t)) / 0.5) ** 2)), lean = -0.09 + 0.17 * t; return `M.004 ${y.toFixed(3)}L${w.toFixed(3)} ${Math.min(0.47, Math.max(-0.47, y + lean * (w / wide))).toFixed(3)}`; }).join('')))}`;
+// The sea of the first large animals, in South Australia. Those that stood upright are seen from the side.
+Object.assign(SHAPES, {
+  dickinsonia: ribbed(0.3, 26, 0.55), costata: ribbed(0.43, 15, 0.62), yorgia: `${ribbed(0.45, 13, 0.62)}${stroke(0.03, 'M-.3 -.36Q-.02 -.3 .12 -.47')}`,
+  kimberella: twice(`<path d="M0 -.3C.13 -.3 .2 -.14 .2 .1S.12 .47 0 .47z"/><path d="M0 -.34Q.2 -.3 .22 -.16L.26 -.08L.24 .02L.28 .12L.24 .22L.25 .33L.17 .39L.13 .48L0 .5z" opacity=".55"/>${stroke(0.06, 'M0 -.28V-.44')}${stroke(0.012, 'M.01 -.45L.05 -.5M.01 -.45L.03 -.52M.01 -.45L.075 -.47')}`),
+  ikaria: twice(`<path d="M0 -.5C.13 -.5 .21 -.34 .22 -.1C.23 .2 .13 .5 0 .5z"/>`),
+  quaestio: `<circle r=".49" opacity=".72"/>${stroke(0.06, 'M-.14 -.14C-.12 -.34 .18 -.34 .16 -.1C.15 .04 .02 .06 .01 .2')}`,
+  obamus: `<path fill-rule="evenodd" d="M0 -.5A.5 .5 0 1 1 0 .5A.5 .5 0 1 1 0 -.5zM0 -.17A.17 .17 0 1 0 0 .17A.17 .17 0 1 0 0 -.17z"/>`,
+  attenborites: twice('<path d="M0 -.5C.2 -.48 .3 -.2 .29 .04S.16 .5 0 .5z"/>'),
+  spriggina: twice(`<path d="M0 -.5Q.2 -.48 .2 -.3Q.12 -.38 .05 -.36H0z"/>${Array.from({ length: 15 }, (_, i) => { const y = -0.32 + i * 0.054, w = 0.15 * (1 - (i / 15) ** 2) + 0.02; return `<path d="M0 ${y.toFixed(3)}L${w.toFixed(3)} ${(y + 0.03).toFixed(3)}L${(w * 0.96).toFixed(3)} ${(y + 0.07).toFixed(3)}L0 ${(y + 0.05).toFixed(3)}z"/>`; }).join('')}`),
+  parvancorina: twice('<path d="M0 -.5C.26 -.5 .36 -.34 .3 -.14L.13 .36Q.08 .5 0 .5z" opacity=".65"/>' + stroke(0.06, 'M0 -.36Q.18 -.34 .26 -.16M0 -.36V.36')),
+  uncus: stroke(0.13, 'M-.2 .34C-.1 .48 .16 .42 .14 .16C.12 -.1 .02 -.2 .06 -.43'),
+  tribrachidium: `<circle r=".49" opacity=".6"/>${[0, 120, 240].map((a) => `<g transform="rotate(${a})">${stroke(0.075, 'M0 0C.02 -.16 .16 -.26 .32 -.2')}${stroke(0.035, 'M.1 -.2L.06 -.4M.2 -.25L.2 -.42M.02 -.12L-.1 -.32')}</g>`).join('')}`,
+  coronacollina: `<path d="M-.08 .16L-.045 -.02Q0 -.06 .045 -.02L.08 .16z"/>${twice(stroke(0.012, 'M.03 .04L.5 .16M.02 .02L.34 -.3'))}`,
+  funisia: [[-0.17, -0.34, -0.1], [-0.05, -0.5, -0.03], [0.08, -0.42, 0.04], [0.2, -0.26, 0.11]].map(([x, y, b]) => Array.from({ length: 12 }, (_, i) => { const t = (i + 0.5) / 12; return `<circle cx="${(b + (x - b) * t).toFixed(3)}" cy="${(0.47 + (y - 0.47) * t).toFixed(3)}" r=".034"/>`; }).join('')).join(''),
+  arborea: `${stroke(0.03, 'M0 .46V-.4')}<ellipse cy=".47" rx=".1" ry=".03"/>${twice(Array.from({ length: 13 }, (_, i) => { const y = 0.16 - i * 0.05, w = 0.2 * Math.sin(Math.PI * (0.18 + 0.76 * ((i + 1) / 14))) + 0.02; return stroke(0.034, `M.01 ${y.toFixed(3)}L${w.toFixed(3)} ${(y - 0.07).toFixed(3)}`); }).join(''))}`,
+  flabellophyton: `${Array.from({ length: 11 }, (_, i) => { const a = (i - 5) / 5; return stroke(0.014, `M${(a * 0.015).toFixed(3)} .46Q${(a * 0.05).toFixed(3)} .1 ${(a * 0.17).toFixed(3)} ${(-0.5 + 0.1 * a * a + 0.03 * (i % 2)).toFixed(3)}`); }).join('')}<circle cy=".47" r=".03"/>`,
+});
 SHAPES.karooglossopteris = SHAPES.glossopteris; SHAPES.karootree = SHAPES.conifer;
 // Kinds that two places share, and close relatives of the same outline.
 for (const [id, like] of [['garnett-cordaites', 'cordaites'], ['garnett-calamites', 'calamites'], ['neuropteris', 'seedfern'], ['garnett-roach', 'litter-insect'], ['garnett-swarm', 'brodia'], ['garnettius', 'joggins-scorpion']]) SHAPES[id] = SHAPES[like];

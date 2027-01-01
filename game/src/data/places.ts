@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360 (twice), 325, 320, 280, 255 and 250 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 540, 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360 (twice), 325, 320, 280, 255 and 250 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -11,6 +11,9 @@
  *
  * Chengjiang: this model puts it at 35.5 N. Rock magnetism puts it at about 13.6 S (doi.org/10.1029/2026JB035049), so the words on the way down say that it is not settled.
  * Its depth only colours the water; no source gives one that all agree on.
+ *
+ * Nilpena: about 555 million years old. The height maps and the plate model stop at 540, so that map is used, and the words say so. It puts the spot at 16 N. Another model, Merdith and others 2021 (doi.org/10.1016/j.earscirev.2020.103477), which does go back to 555, puts it at 4 N.
+ * The map has a sea 150 m deep there, where the rocks show a floor within reach of light and storms, so the depth is set by hand and only colours the water.
  *
  * Fezouata: this model puts it at about 75 S; others give 65 to 74 S, so the words say that estimates differ. Its depth is estimated at 30 to 150 m; 70 is used.
  *
@@ -72,6 +75,16 @@ export interface Place {
   words: [number, string][];
 }
 export const PLACES: Record<string, Place> = {
+  nilpena: {
+    map: 'nilpena.png', age: 'About 555 million years ago', name: 'Nilpena', today: 'Today: dry hills in a national park in the Flinders Ranges, South Australia', level: 'nilpena', million: 555, scene: 'A sunlit sea floor under a skin of microbes, home to some of the oldest known large animals, in what is now South Australia.', lat: 16.01, lon: -161.84, depth: 15, side: 1.05, water: ['#4f9a8c', '#123a36'],
+    lands: [{ name: 'Gondwana', lat: -30, lon: -172 }, { name: 'South China', lat: 32, lon: 158 }],
+    words: [
+      [0.5, 'This is the Earth long before the first shells and the first fish. On land, nothing stands taller than a crust of microbes.'],
+      [4.2, 'The glowing line is the coast of today’s Australia. No map reaches back quite far enough, so this one is about 15 million years too young.'],
+      [9.2, 'Our spot lay in the warm north. How far from the equator is not settled: one map says 16 degrees, another 4.'],
+      [12.8, 'We are going to a shallow sea floor that is soft and alive. Some of the oldest known large animals lie on it, and nobody hunts them.'],
+    ],
+  },
   chengjiang: {
     map: 'chengjiang.png', age: 'About 518 million years ago', name: 'Chengjiang', today: 'Today: hills near Kunming in Yunnan, China', level: 'chengjiang', million: 518, scene: 'The muddy front of a river delta, rich in food and shaken by floods, in what is now China.', lat: 35.53, lon: 162.09, depth: 40, side: 1.1, water: ['#8a9a5a', '#2c2a14'],
     lands: [{ name: 'Gondwana', lat: -40, lon: -150 }],

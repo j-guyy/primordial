@@ -14,7 +14,7 @@ import type { Period } from './period.ts';
 
 /** Nilpena in South Australia, about 560 to 550 million years ago: a sunlit sea floor under a skin of microbes, and the first big animals. Nobody hunts here. */
 export const nilpena: Period = {
-  id: 'nilpena', place: 'nilpena', rough: true, where: 'A shallow sea floor covered in microbes, in what is now South Australia', sea: 'the sea', growing: 'Letting the mats grow',
+  id: 'nilpena', place: 'nilpena', where: 'A shallow sea floor covered in microbes, in what is now South Australia', sea: 'the sea', growing: 'Letting the mats grow',
   floor: NILPENA_FLOOR, climate: MATLIGHT, silt: { count: 520, color: 0xd6bd8c }, size: (l) => (l < 1 ? `${(l * 10).toFixed(1)} mm` : `${l} cm`), near: { edge: 3200, current: 300 }, far: { edge: 3200, current: 300 }, first: 'dickinsonia', creatures: MAT_ANIMALS, calm: false,
   kinds: { dickinsonia: { make: DickinsoniaLife, stages: DICKINSONIA_STAGES, name: 'Dickinsonia', blurb: 'Flat, ribbed, and without a mouth. Lie down on living mat and lay print beside print, hold on when the sea pulls, and ride the storm that carries you off.', verb: 'move' },
     kimberella: { make: KimberellaLife, stages: KIMBERELLA_STAGES, name: 'Kimberella', blurb: 'The one with a cape and two small rakes. Stand still and rake the mat into fans, left and right in turn, lean against the surges, and climb out when a storm buries you.', verb: 'move' },

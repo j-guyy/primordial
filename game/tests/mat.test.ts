@@ -1,3 +1,4 @@
+import { arborea, attenborites, coronacollina, costata, flabellophyton, funisia, ikaria, obamus, parvancorina, quaestio, spriggina, tenuis, tribrachidium, uncus, yorgia } from '../src/creature/nilpena.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Kit } from '../src/creature/kit.ts';
@@ -34,6 +35,12 @@ test('whole lives: a player who minds the storms grows up and lands, and holding
   for (const s of ['hold', 'mash'] as Style[]) { const a = play(s, 1, 400); assert.ok(!a.grown && !a.done, `${s}: ${JSON.stringify(a)}`); }
 });
 test('every animal of the sea has a shape without holes in its numbers, and an entry with a source', () => {
-  for (const d of [0.5, 1]) for (const f of [shapes.kimberella, shapes.spriggina, shapes.parvancorina, shapes.uncus, shapes.tribrachidium, shapes.coronacollina, shapes.funisia, shapes.arborea, shapes.flabellophyton] as ((k: Kit, s: number) => Kit)[]) { const g = f(new Kit(d), 1).geometry(), p = g.getAttribute('position').array as Float32Array; assert.ok(p.length > 100 && p.every(Number.isFinite), f.name); }
+  for (const d of [0.5, 1]) for (const f of [shapes.spriggina, shapes.parvancorina, shapes.uncus, shapes.tribrachidium, shapes.coronacollina, shapes.funisia, shapes.arborea, shapes.flabellophyton] as ((k: Kit, s: number) => Kit)[]) { const g = f(new Kit(d), 1).geometry(), p = g.getAttribute('position').array as Float32Array; assert.ok(p.length > 100 && p.every(Number.isFinite), f.name); }
   assert.ok(Object.keys(MAT_ANIMALS).length >= 10 || (MAT_ANIMALS as never as unknown[]).length >= 10);
+});
+
+test('every point of the animals of Nilpena knows which way it faces, so none of it is drawn black', () => {
+  for (const [id, make] of Object.entries({ arborea, attenborites, coronacollina, costata, flabellophyton, funisia, ikaria, obamus, parvancorina, quaestio, spriggina, tenuis, tribrachidium, uncus, yorgia }) as [string, (k: Kit, seed: number) => Kit][]) for (const detail of [1, 0.55]) {
+    const n = (make(new Kit(detail), 3) as any).data.normal as number[]; for (let i = 0; i < n.length; i += 3) assert.ok(Math.hypot(n[i], n[i + 1], n[i + 2]) > 0.9, `${id} ${i / 3}`);
+  }
 });

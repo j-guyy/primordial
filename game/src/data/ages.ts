@@ -1,9 +1,10 @@
 /**
- * The time line of the title page: the periods since the first animals with shells, and how the Earth looked in each.
+ * The time line of the title page: the periods since the first large animals, and how the Earth looked in each.
  *
  * Dates of the periods: International Chronostratigraphic Chart 2026/06 (stratigraphy.org).
  * Maps: Scotese and Wright 2018, one every 5 million years, made by tools/timeline.py. The paths of the lands come from the plate model made with them.
  * First land plants about 470 million years ago (spores), Pangaea from about 335 to 175: Wikipedia, "Timeline of plant evolution" and "Pangaea".
+ * No map goes back further than 540 million years, so the globe stands still before that, and the words say so. The line begins at 560, as the best-known beds with large animals in Australia and Russia are about 560 to 550 million years old (the White Sea assemblage, en.wikipedia.org/wiki/Ediacaran_biota).
  * Ice of the Carboniferous and Permian about 360 to 260 million years ago, Antarctica from about 35: Earle, Physical Geology.
  *
  * Oldest wildfires: charcoal about 430 million years old, from Wales and Poland (eurekalert.org/news-releases/955967).
@@ -15,9 +16,10 @@ import LANDS from './lands.json' with { type: 'json' };
 import { PLACES, type Place } from './places.ts';
 
 /** Where the line begins, in millions of years ago. */
-export const OLDEST = 538;
+export const OLDEST = 560;
 export interface Age { name: string; from: number; to: number; color: string; tale: string }
 export const AGES: Age[] = [
+  { name: 'Ediacaran', from: 635, to: 538.8, color: '#8c7a4e', tale: 'The oldest known large animals live on the sea floor. They are soft, without shells or claws, and no hunter of big prey is known. The globe shows the very end of this time, as its maps go no further back.' },
   { name: 'Cambrian', from: 538.8, to: 486.85, color: '#5f8a5a', tale: 'Most of the big groups of animals appear, and nearly all of them live in the sea. No plants grow on land yet, at most thin crusts of tiny living things.' },
   { name: 'Ordovician', from: 486.85, to: 443.1, color: '#2f8f7f', tale: 'High, warm seas cover much of the continents and fill with shells. The first small plants reach the land. It ends in an ice age and a mass extinction.' },
   { name: 'Silurian', from: 443.1, to: 419.62, color: '#7fae9f', tale: 'Life recovers in warm seas, and fish with jaws spread. On land, small plants with veins stand up along the water. The oldest known traces of wildfire are from this time.' },

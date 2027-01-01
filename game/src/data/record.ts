@@ -10,6 +10,7 @@ import { GOGO_ANIMALS } from './gogo.ts';
 import { PLAIN_ANIMALS } from './greenland-plain.ts';
 import { IOWA } from './iowa.ts';
 import { REEF_ANIMALS } from './herefordshire-reef.ts';
+import { MAT_ANIMALS } from './nilpena.ts';
 import { OHIO } from './ohio.ts';
 import { ORSTEN } from './orsten.ts';
 import { PLACES } from './places.ts';
@@ -26,6 +27,7 @@ import { MORE_RHYNIE } from './rhynie-more.ts';
 export interface Shelf { place: string; creatures: Creature[]; players: string[]; free: string[] }
 /** Oldest first. A new place needs a line here. */
 export const SHELVES: Shelf[] = [
+  { place: 'nilpena', creatures: MAT_ANIMALS, players: ['dickinsonia', 'kimberella', 'ikaria'], free: [] },
   { place: 'chengjiang', creatures: CHENGJIANG, players: ['haikouichthys', 'fuxianhuia', 'amplectobelua'], free: ['omnidens'] },
   { place: 'burgess', creatures: BURGESS_SHALE, players: ['olenoides', 'pikaia', 'anomalocaris'], free: ['cambroraster', 'sidneyia', 'hallucigenia'] },
   { place: 'orsten', creatures: ORSTEN, players: ['henningsmoenicaris', 'rehbachiella', 'agnostus'], free: [] },

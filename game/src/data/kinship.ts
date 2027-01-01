@@ -81,8 +81,17 @@ const JAW: Placed['source'] = ['Ahlberg and Clack, 2020', 'https://doi.org/10.10
 
 const EARLY_REPTILE = 'It is one of several early reptiles that look alike. Most place them on side branches before the living reptiles went separate ways, and in which order is not settled.', SEEDFERN = 'The seed ferns are several lines of early seed plants, and how they belong together is not settled.';
 
+const FAT: Placed['source'] = ['Bobrovskiy and others, 2018', 'https://doi.org/10.1126/science.aat7228'];
 /** The branch each animal grows from, including the ones that lived far away. */
 export const KIN: Record<string, Placed> = {
+  // The sea of the first large animals. Most of them fit no living group, and all that can be said is that they were animals
+  dickinsonia: { from: 'animals', unsure: 'Traces of animal fat show that it was one. Which living animals it stood closest to is not settled.', source: FAT }, costata: { from: 'animals', unsure: 'It belongs beside <i>Dickinsonia tenuis</i>, whose own place is not settled.', source: FAT }, yorgia: { from: 'animals', unsure: 'It is a relative of <i>Dickinsonia</i>, whose own place is not settled.' },
+  kimberella: { from: 'twosided', unsure: 'Many place it near the molluscs, as it had a stiff back and raked for food. Others keep it outside them.', source: ['Wikipedia', 'https://en.wikipedia.org/wiki/Kimberella'] }, ikaria: { from: 'twosided', unsure: 'Its shape and its trails suggest a front, a back and muscles. The fossils are too small to show more.', source: ['Evans and others, 2020', 'https://doi.org/10.1073/pnas.2001045117'] },
+  uncus: { from: 'moulters', unsure: 'It is the oldest one named so far, and known only by its outline.', source: ['Hughes and others, 2024', 'https://doi.org/10.1016/j.cub.2024.10.030'] },
+  spriggina: { from: 'animals', unsure: 'It was once taken for a worm or an early trilobite. What it was is still open.' }, parvancorina: { from: 'animals', unsure: 'It was once placed near the arthropods for its shield. No legs have been found to prove that.' }, quaestio: { from: 'animals', unsure: 'It moved by itself, and its left and right sides differed. No living group is known to hold it.' },
+  tribrachidium: { from: 'animals', unsure: 'No living animal is built in threes as it was.' }, obamus: { from: 'animals', unsure: 'Only its ring shape is known.' }, attenborites: { from: 'animals', unsure: 'It is a wrinkled bag without any organs, so even this much is not certain.' }, funisia: { from: 'animals', unsure: 'It may stand near the corals or the sponges. Nothing in it proves either.' }, arborea: { from: 'animals', unsure: 'It was probably an animal or a colony of them, and it is not clear which.' },
+  coronacollina: { from: 'sponges', unsure: 'It is built much like a sponge of the Cambrian, and may not be one.' }, flabellophyton: { from: 'greens', unsure: 'It was most likely a seaweed. Of which colour is not known.' },
+
   // Seaweeds, and animals that look like plants
   sinocylindra: { from: 'greens', unsure: 'It is only a bare thread, so there is little to tell which seaweeds it belongs with.' }, dictyophycus: { from: 'reds', unsure: 'Its net-like lobes suggest a red seaweed. Nothing finer is preserved that could prove it.' },
   cyclocrinites: { from: 'greens' }, medusaegraptus: { from: 'greens' }, kuanticrinoid: { from: 'echinoderms' },

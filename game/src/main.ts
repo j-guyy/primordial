@@ -124,11 +124,11 @@ async function main(): Promise<void> {
   record.onToggle = (open) => { if (title) title.covered = open; }; record.onVisit = (place, animal) => { record.toggle(false); if (chart.visitable(place)) take(animal); title!.visit(place); };
 
   // How it all began: a film, the first cells and the way to the Cambrian. It comes before the title on the first visit, and can be asked for again there.
-  const sound = new Sound(), PLAIN = ['title', 'period', 'straight', 'place', 'from', 'as', 'film'].every((k) => !params.has(k)); let origins: Origins | null = null;
+  const sound = new Sound(), PLAIN = ['title', 'period', 'straight', 'place', 'from', 'as', 'film'].every((k) => !params.has(k)); let origins: Origins | null = null; /** The opening was just shown, and its last words lead into the Cambrian already. */ let began = false;
   if (params.has('beginning') || (PLAIN && !manual && !begun())) {
     const { Origins } = await import('./ui/origins.ts'), o = origins = new Origins(renderer, quality, canvas, sound); (window as any).primordial = { origins, renderer }; space(true);
     let then = performance.now(); if (!manual) renderer.setAnimationLoop((now: number) => { const real = now - then; then = now; o.update(Math.min(0.05, real / 1000)); o.render(); ease(real); });
-    try { await o.play(); } catch (e) { console.warn('The opening could not be shown.', e); o.finish(); } renderer.setAnimationLoop(null); try { localStorage.setItem(BEGUN, '1'); } catch { /* it plays when asked for */ } o.dispose(); space(false);
+    try { await o.play(); } catch (e) { console.warn('The opening could not be shown.', e); o.finish(); } renderer.setAnimationLoop(null); try { localStorage.setItem(BEGUN, '1'); } catch { /* it plays when asked for */ } o.dispose(); began = true; space(false);
     if (params.has('beginning')) { params.delete('beginning'); const to = new URL(location.href); to.searchParams.delete('beginning'); history.replaceState(null, '', to); }
   }
   $('beginning').onclick = () => { keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from', 'as', 'place', 'film']) to.searchParams.delete(k); to.searchParams.set('beginning', ''); location.href = to.href; };
@@ -146,7 +146,7 @@ async function main(): Promise<void> {
     let then = performance.now(); if (!manual) renderer.setAnimationLoop((now: number) => { const real = now - then; then = now; const dt = Math.min(0.05, real / 1000); if (passage.running) { passage.update(dt); passage.render(); } else if (!record.open) { t.update(dt); t.render(); } else if (record.staged && !t.hold) studio.render(dt); ease(real); });
     if (film) { await passage.play(film); chart.watch(film.opens); const to = new URL(location.href); to.searchParams.delete('film'); history.replaceState(null, '', to); $('when').focus({ preventScroll: true }); }
     // The first way into a period leads through its film. From one place to another in the same period there is another one.
-    const goal = pick ? named : await picked, before = passageTo(periodOf(goal)); if (before && !params.has('from') && !manual && !chart.watched(before.opens)) { if (navigator.userActivation?.hasBeenActive) sound.start(); await passage.play(before); chart.watch(before.opens); }
+    const goal = pick ? named : await picked, before = passageTo(periodOf(goal)); if (before && !(began && before.opens === 'Cambrian') && !params.has('from') && !manual && !chart.watched(before.opens)) { if (navigator.userActivation?.hasBeenActive) sound.start(); await passage.play(before); chart.watch(before.opens); }
     era = PLACES[goal].level; t.onChoose = (id) => travel(id);
   }
   const period = await PERIODS[era].load(); document.body.dataset.place = period.place; $('where').textContent = `${period.where}, about ${PERIODS[era].ago}`; $('calm').hidden = !period.calm; if (period.calmName) $('calm').querySelector('b')!.textContent = period.calmName;
