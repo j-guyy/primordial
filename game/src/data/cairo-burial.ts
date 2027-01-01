@@ -13,7 +13,7 @@ export const dateText = (part: number): string => (part >= MARKS.found ? 'Today'
 export const PLACE = 'The place is an old quarry at Cairo, New York. It is fenced in, to protect what may be the best map of so old a forest.', PLACE_SOURCE: Source = FOUND;
 export const BURIALS: Record<'groenlandaspis', Burial> = {
   groenlandaspis: {
-    title: 'The one that stayed behind', done: 'and found the way out of the falling flood', first: 'You are out. But in the forest, one of your kind is still looking for the way.', then: 'It lies between the roots of a great tree. The last of the water is going.',
+    title: 'The one that stayed behind', done: 'and found the way out of the falling flood', first: 'You reached the river. Back in the wood, the fish with two pale stripes is still searching.', then: 'The last of the flood slips between the roots. The striped fish cannot follow.',
     epochs: [
       [0, 'The water is gone by evening. The roots on both sides hold the fish where it is.'], [MARKS.silt, 'The flood has left fine, green-grey silt behind. It covers the fish, the roots, and the whole floor of the wood.'], [MARKS.deep, 'The trees rot, but the channels of their roots stay. River upon river lays sand and mud over them, hundreds of metres deep.'],
       [0.43, 'Mud and sand turn to stone. Mountains rise from it, and are worn down again.'], [MARKS.ice, 'Then the ice comes. A sheet as thick as a mountain is high grinds over the land, and melts.'], [MARKS.found, 'Cairo, New York, 2009. In an old quarry, a geologist sees gutters in the stone. He follows eleven of them, and they all lead to one point: a tree.'], [0.87, 'Strings are laid over the floor, and every root is drawn. Close to the largest trees lie fish.'],
@@ -23,7 +23,7 @@ export const BURIALS: Record<'groenlandaspis', Burial> = {
     notes: [
       { text: 'Well-kept fish lay close to the largest trees, as if the trees had held them back.', evidence: 'fossil', source: FLOOR },
       { text: 'Some were found between the roots of two trees that stood side by side. They were probably trapped there when a flood ran off.', evidence: 'inferred', source: POOL },
-      { text: 'Which kind those fish were, we have not found printed anywhere. That one of them was yours is our guess.', evidence: 'guess' },
+      { text: 'We could not confirm the species of the fish between the roots. We invented the stripes and the story of one fish growing up alongside you.', evidence: 'guess' },
       { text: 'Our picture shows your kind as good as whole. The real plates from here may lie apart.', evidence: 'guess' },
     ],
     fades: 'Your armour is known. Your fins and most of your tail go: they are borrowed from relatives. So are your colours.',

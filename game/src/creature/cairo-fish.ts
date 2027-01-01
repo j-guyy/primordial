@@ -12,7 +12,7 @@ const twoTone = (root: P3, edge: P3): Web['tint'] => (s, v) => mix3(times(root, 
  * belly, a tail of about 55% of the length, eyes high on the head, the mouth underneath, a short broad front fin, and a tall three-cornered plate on the back whose rear edge is set with knobs.
  * A report of 1997 on a relative from Antarctica found cells of colour, red and silver; we paint it red-brown above and silver below. The end of the tail fin and the back fin are borrowed from other arthrodires.
  */
-function groenlandaspis(k: Kit): Kit {
+function groenlandaspis(k: Kit, marked = false): Kit {
   const N = 0.235, END = 0.45, A: Armour = {
     neck: N, end: (x) => END + 0.018 * bump(x, 0.2) - 0.06 * bump(x - 0.5, 0.16) + 0.03 * smooth(0.72, 1, x), knobs: 0.34, step: 0.05,
     seams: (t, x) => Math.max(bump(x - 0.15 - 0.1 * Math.sin(t * 20), 0.012) * between(t, 0.09, N), bump(t - 0.135 - 0.06 * x, 0.003) * between(x, 0, 0.34), bump(x - 0.4 - 0.5 * (t - 0.14), 0.012) * between(t, 0.13, N), bump(x - 0.15 - 0.55 * (END - t), 0.012) * between(t, N, END), bump(t - 0.335 - 0.05 * Math.sin(x * 9), 0.0034) * between(x, 0.2, 0.62), bump(x - 0.62, 0.012) * smooth(N, N + 0.01, t)),
@@ -24,7 +24,13 @@ function groenlandaspis(k: Kit): Kit {
     long: 0.97, blunt: 0.05, jaw: 0.1, gill: N, open: 0.45, raise: 0.08, roof: 0.35, over: 0.03, rows: 52, round: 20, edge: 0, bare: true, sway: (t) => 0.003 + 0.15 * smooth(0.4, 1.1, t) ** 1.5,
     skin: (t, a) => {
       const x = Math.abs(a) * 2, b = a * taper(t), net = fbm(t * 15 + 2, b * 11 + 7, 3, 41), fine = fbm(t * 70, b * 44, 2, 44), tile = t > END ? 0.82 + 0.3 * Math.abs(Math.sin(t * 150 + x * 22) * Math.sin(t * 150 - x * 22)) : 1;
-      let c = mix3(mix3(dark, red, smooth(0, 0.3, x + 0.35 * (net - 0.45))), silver, smooth(0.36, 0.62, x + 0.2 * (net - 0.5))); c = mix3(c, dark, 0.55 * smooth(0.56, 0.68, fbm(t * 24 + 5, b * 17, 2, 61)) * smooth(0.6, 0.35, x)); return matt(times(c, (0.84 + 0.32 * fine) * tile));
+      let c = mix3(mix3(dark, red, smooth(0, 0.3, x + 0.35 * (net - 0.45))), silver, smooth(0.36, 0.62, x + 0.2 * (net - 0.5))); c = mix3(c, dark, 0.55 * smooth(0.56, 0.68, fbm(t * 24 + 5, b * 17, 2, 61)) * smooth(0.6, 0.35, x)); // Two pale bars behind the armour identify a single imagined fish in the flood.
+      if (marked) {
+        const u = t - 0.042 * x + 0.009 * (net - 0.5);
+        const bars = Math.min(Math.abs(u - 0.52), Math.abs(u - 0.655));
+        c = mix3(c, [0.95, 0.79, 0.45], smooth(0.048, 0.021, bars) * smooth(0.68, 0.42, x));
+      }
+      return matt(times(c, (0.84 + 0.32 * fine) * tile));
     },
   };
   f.skull = paintOn(A, [0.42, 0.27, 0.18]); f.carve = carveOn(A); trunk(k, f, 46); eye(k, f, 0.072, 0.135, 0.0175, [0.62, 0.44, 0.16], 0.16, 0.42);
@@ -86,4 +92,7 @@ export const CAIRO: Record<string, Make> = {
   groenlandaspis: { build: groenlandaspis, habit: { wave: 4.2, ...wet, roughness: 0.44, grain: 0.6 }, beat: 4 }, portalodus: { build: portalodus, habit: { wave: 4.6, ...wet, roughness: 0.42 }, beat: 3 }, 'cairo-acanthodian': { build: acanthodian, habit: { wave: 5, ...wet, roughness: 0.3 }, beat: 6 },
   'clam-shrimp': { build: clamshrimp, habit: { roughness: 0.24, coat: 0.9, grain: 0.2 }, beat: 9, act: 'still' }, 'cairo-crawler': { build: crawler, habit: { wave: 6, ...wet }, beat: 4, act: 'still' },
 };
+export function stripedFish(detail: number): Flock {
+  return new Flock(1, groenlandaspis(new Kit(detail), true), CAIRO.groenlandaspis.habit);
+}
 export function cairoFlock(id: string, count: number, detail = 1): Flock { const m = CAIRO[id]; return new Flock(count, m.build(new Kit(detail)), m.habit); }
