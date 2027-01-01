@@ -132,6 +132,9 @@ export const MCNAMARA: Build = { length: 46, cruise: 24, stalk: 40, charge: 118,
 /** Kimberleyichthys, whose fang and long jaw were fit to break into armour. No length was found; this one is a guess. It comes slower, reaches deeper into a thicket and does not give up as soon. */
 export const KIMBER: Build = { length: 66, cruise: 22, stalk: 38, charge: 128, sight: 230, reach: 13, wind: 0.95, tries: 3, high: [18, 46], lurks: [4, 7] };
 
+/** Eastmanosteus: teeth like shears, a body compared to a reef shark's, and a length of about 1.5 m for the largest. This one is not full grown. */
+export const EAST: Build = { length: 108, cruise: 30, stalk: 46, charge: 150, sight: 250, reach: 4, wind: 0.9, tries: 2, high: [26, 60], lurks: [2, 4] };
+
 export interface Den extends P3 { /** Which way its mouth looks: down the wall. */ yaw: number }
 export type Lurk = 'wait' | 'gape' | 'strike' | 'back' | 'eat' | 'sulk';
 /** How long it holds its mouth open before it strikes, and how far it comes out of its hole, in cm. */
@@ -141,7 +144,7 @@ export const GAPE = 0.85, OUT = 62;
  * That it lay in wait in holes is an idea from its long body and small fins.
  */
 export class Lurker {
-  mood: Lurk = 'wait'; timer = 0; /** How far out it is, 0 to 1, and how wide its mouth is open. */ out = 0; jaw = 0; aim = 0; pitch = 0; mine = false; readonly den: Den; /** 1 for a grown one; a young one sits among the stems of a thicket. */ readonly size: number; private rand: () => number;
+  mood: Lurk = 'wait'; timer = 0; /** How far out it is, 0 to 1, and how wide its mouth is open. */ out = 0; jaw = 0; aim = 0; pitch = 0; mine = false; /** Nobody sits in it, or somebody else moves it. */ idle = false; readonly den: Den; /** 1 for a grown one; a young one sits among the stems of a thicket. */ readonly size: number; private rand: () => number;
   constructor(den: Den, rand: () => number = Math.random, size = 1) { this.den = den; this.size = size; this.rand = rand; this.aim = den.yaw; this.timer = rand() * 3; }
   get length(): number { return 60 * this.size; } /** How high over the ground its hole is. */ get lip(): number { return 6 * Math.max(0.6, this.size); }
   get mouth(): P3 { const d = (4 + this.out * OUT) * this.size, c = Math.cos(this.pitch); return { x: this.den.x + Math.sin(this.aim) * d * c, y: this.den.y + this.lip + Math.sin(this.pitch) * d, z: this.den.z + Math.cos(this.aim) * d * c }; }
@@ -167,12 +170,12 @@ export class Lurker {
 
 /** A colony of a reef builder. `form` names its shape in `world/gogo-reef.ts`, and `thicket` the hiding place it belongs to, or -1. */
 export interface Builder { x: number; z: number; r: number; h: number; form: string; yaw: number; tone: number; thicket: number }
-export interface Wall { colonies: Builder[]; thickets: Thicket[]; dens: Den[]; /** Small holes at the foot of the stems, for young ones. */ nooks: Den[]; bay: Bay }
+export interface Wall { colonies: Builder[]; thickets: Thicket[]; dens: Den[]; /** Small holes at the foot of the stems, for young ones. */ nooks: Den[]; /** The same in the open thickets high up. */ cracks: Den[]; bay: Bay }
 /** Where a life begins: a third of the way down, beside a thicket. */
 export const START = { x: 0, z: ledge(0, -205) };
 /** Sets out the reef: domes and tables on the rim, columns and crusts down the wall, twigs and leaves in the quiet water behind it, and thickets to hide in. */
 export function layOut(seed = 380): Wall {
-  const r = rng(seed), colonies: Builder[] = [], thickets: Thicket[] = [], dens: Den[] = [], nooks: Den[] = [], free = (x: number, z: number, q: number, gap: number) => colonies.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + q + gap), clear = (x: number, z: number, q: number) => Math.hypot(x - START.x, z - START.z) > q + 24 && thickets.every((t) => Math.hypot(t.x - x, t.z - z) > t.r + q + 6) && dens.every((d) => Math.hypot(d.x - x, d.z - z - 26) > q + 34);
+  const r = rng(seed), colonies: Builder[] = [], thickets: Thicket[] = [], dens: Den[] = [], nooks: Den[] = [], cracks: Den[] = [], free = (x: number, z: number, q: number, gap: number) => colonies.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + q + gap), clear = (x: number, z: number, q: number) => Math.hypot(x - START.x, z - START.z) > q + 24 && thickets.every((t) => Math.hypot(t.x - x, t.z - z) > t.r + q + 6) && dens.every((d) => Math.hypot(d.x - x, d.z - z - 26) > q + 34);
   // Holes just above the highest mark of the poison, one every few body lengths.
   for (let i = 0; i < 7; i++) { const x = -470 + i * 157 + (r() - 0.5) * 50, z = ledge(x, lerp(...DENS, r())), e = 9, dx = bed(x + e, z) - bed(x - e, z), dz = bed(x, z + e) - bed(x, z - e); dens.push({ x, y: bed(x, z), z, yaw: Math.atan2(-dx, -dz) }); }
   // Open thickets of tall stems high on the wall, out of reach of the poison and wide enough for a grown fish.
@@ -180,8 +183,8 @@ export function layOut(seed = 380): Wall {
   const thick = (x: number, y: number) => { const z = ledge(x, y), R = 29 + r() * 9; if (thickets.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + R + 30) || !clear(x, z, R)) return; const n = thickets.length; thickets.push({ x, z, r: R, top: 25, ways: 'middling' }); for (let i = 0; i < 320; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * (R - 4), q = 4 + r() * 1.8, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (free(X, Z, q, 4)) colonies.push({ x: X, z: Z, r: q, h: q * (4.4 + r() * 1.5), form: 'thicket', yaw: r() * 6.283, tone: r(), thicket: n }); } };
   thick(58, -190); thick(-70, -240); for (let i = 0; i < 260 && thickets.length < 24; i++) thick((r() - 0.5) * WALL * 1.4, lerp(-325, -62, r()));
   for (const d of [...dens.slice(0, -1)].map((e, i) => (e.x + dens[i + 1].x) / 2)) wide(d, -44 - r() * 12);
-  // In every other thicket a small hole at the foot of a stem, looking down the wall.
-  thickets.forEach((t, i) => { if (t.ways === 'wide' || i % 2) return; for (let k = 0; k < 30; k++) { const a = r() * 6.283, d = Math.sqrt(r()) * t.r * 0.6, x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d, e = 5; if (!free(x, z, 1.2, 0.4) || !free(x, z + 9, 1, 0.2)) continue; nooks.push({ x, y: bed(x, z), z, yaw: Math.atan2(-(bed(x + e, z) - bed(x - e, z)), -(bed(x, z + e) - bed(x, z - e))) }); return; } });
+  // In every other thicket, and in all the open ones, a small hole at the foot of a stem, looking down the wall.
+  thickets.forEach((t, i) => { const wide = t.ways === 'wide'; if (!wide && i % 2) return; for (let k = 0; k < 30; k++) { const a = r() * 6.283, d = Math.sqrt(r()) * t.r * 0.6, x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d, e = 5; if (!free(x, z, 1.2, 0.4) || !free(x, z + 9, 1, 0.2)) continue; (wide ? cracks : nooks).push({ x, y: bed(x, z), z, yaw: Math.atan2(-(bed(x + e, z) - bed(x - e, z)), -(bed(x, z + e) - bed(x, z - e))) }); return; } });
   const put = (x: number, z: number, form: string, q: number, tall: number) => { if (Math.hypot(x, z) > WALL || !clear(x, z, q) || !free(x, z, q, form === 'twigs' ? 1 : 2.5)) return; colonies.push({ x, z, r: q, h: q * tall, form, yaw: r() * 6.283, tone: r(), thicket: -1 }); };
   for (let i = 0; i < 12000 && colonies.length < 1700; i++) {
     const x = (r() - 0.5) * WALL * 1.9, z = TOP - 180 + r() * (RUN + 230), t = down(x, z), k = r(), big = i < 420 ? 1.5 : i < 2500 ? 1.1 : 0.8, s = r() ** 1.5;
@@ -190,5 +193,5 @@ export function layOut(seed = 380): Wall {
     else if (t < 0.92) { if (k < 0.3) put(x, z, 'columns', (6.5 + s * 9) * big, 1.6); else if (k < 0.55) put(x, z, 'crust', (8 + s * 13) * big, 0.6); else if (k < 0.75) put(x, z, 'glove', 6 + s * 9, 1.3); else if (k < 0.9) put(x, z, 'table', (10 + s * 12) * big, 0.75); else put(x, z, 'dome', 7 + s * 10, 0.7); }
     else if (k < 0.12) put(x, z, k < 0.06 ? 'crust' : 'dome', 5 + s * 8, 0.55);
   }
-  return { colonies, thickets, dens, nooks, bay: { thickets, colonies: colonies as unknown as Bay['colonies'] } };
+  return { colonies, thickets, dens, nooks, cracks, bay: { thickets, colonies: colonies as unknown as Bay['colonies'] } };
 }
