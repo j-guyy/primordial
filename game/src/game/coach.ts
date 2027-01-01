@@ -87,6 +87,7 @@ const FALLS: Record<string, string> = {
 /** Where the same bar means different things. */
 const OWN: Record<string, string> = {
   'dickinsonia Energy': 'Hunger: it falls all the time. Clean prints fill it.', 'dickinsonia Grip': 'Holding on and hurrying tire you. Let go between two pulls.',
+  'sinohelicoprion Run': 'The time left for the next clean cut in a row.',
   'thadeosaurus Warmth': 'Cold makes you slow. Lie in the sun for a moment.', 'hovasaurus Breath': 'One breath for each dive. Hold on for the surface to fill it.', 'hovasaurus Foul water': 'Poison from the deep. Rest where the water is clear.',
   'coelurosauravus Height': 'You are getting low. Land on a stem and climb.', 'diplocaulus Air': 'No air while you dig. Let go and rest.', 'diplocaulus Depth': 'Not deep enough yet. Dig on when nobody is near.', 'diplocaulus Hold': 'You are pressing it into the mud. Do not let go.', 'diplocaulus Mud soaks': 'The rain is soaking down to you. Wait.', 'orthacanthus Breath': 'A dash or a bite costs breath. Glide to the deep middle.', 'orthacanthus River': 'The water between the pools. At the end nobody can cross.',
   'inostrancevia They notice': 'They notice you. Stop and lie flat.', 'inostrancevia Your grip': 'It is shaking you off. Steer towards the arrow.', 'inostrancevia Your kill': 'This is the meat that is left.', 'inostrancevia It notices': 'It heard you. Lie flat.', 'inostrancevia Its strength': 'Your bites are working. Wait for the next opening.',
