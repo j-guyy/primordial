@@ -231,6 +231,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Leap at harvestmen from the next stem', eat: 'Harvestmen hang on the stems, on long thin legs. Climb the stem beside one, up to its height, look at it, and press {swim} when the ring turns gold.', again: 'It feels you on its own stem, so take the one that the arrow shows. Climb slowly, and do not leap before the ring is gold.', danger: 'A huge hunter that listens at the foot of your plant. Hold still until it goes.' },
     ],
   },
+  crussolum: {
+    hide: 'Creep in under dark, loose litter and hold {dig}. Nobody feels you there. If a red ring shows, get out of it: something is about to spring.', bars: { Water: 'The water in you. It falls while you run, and fills again on dark, wet ground. If it runs out, you dry up. It is not your food.' }, grown: LAST,
+    sizes: [
+      { goal: 'Strike springtails where they land', eat: 'Hold {dash} and run at a springtail. It leaps away, but cannot leap again for a moment after it lands. Run to that place and press {swim} when the ring turns gold.', again: 'Do not strike while it is in the air. Follow it with {dash}, and press {swim} at the gold ring, right after it comes down.', danger: 'A huge hunter that lies in wait between the stems, and drying out.' },
+      { goal: 'Cut off spider cousins from their stem', eat: '<i>Palaeocharinus</i> walks between the stems and runs for one as soon as it feels you. Hold {dash}, get to the white ring before it does, and press {swim} when the ring turns gold.', again: 'You cannot climb. Creep up without {dash} until it runs, then run to the white ring and not after the animal.', danger: 'A huge hunter that lies in wait, and drying out. You lose water faster now.' },
+      { goal: 'Shake harvestmen down and strike', eat: 'Go to a stem with a harvestman on it and press {swim} to shake it. Strike with {swim} as soon as the harvestman lands.', again: 'Follow the arrow to the foot of the stem and press {swim} there. Then turn to where it falls and press {swim} again when the ring is gold.', danger: 'Another <i>Crussolum</i>. When it rears up, step aside, and strike it after it has charged past.' },
+    ],
+  },
   falcatus: {
     hide: 'Slip under drifting weed or in between the sponges, and hold still. If a hunter rushes at you, dash aside with {dash}.', bars: { Breath: 'The breath you hold in the milky water. Swim up, out of the top of it, and it comes back. It is not your food.', 'Her hold': 'How firmly she holds on to your spine. Dashing and sharp turns shake her loose. Swim gently, and she takes hold again.' }, grown: LAST,
     sizes: [

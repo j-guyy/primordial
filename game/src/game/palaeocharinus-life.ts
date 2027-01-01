@@ -47,7 +47,7 @@ export class PalaeocharinusLife extends Chapter<ThicketCompany> {
 
   update(dt: number): void {
     if (this.laid) { this.lull(dt); return; }
-    const { rules: R, sea, player: p, life } = this, { controls } = sea, playing = controls.enabled && !document.body.classList.contains('card'), i = controls.read(), b = R.body; R.calm = sea.calm; const jump = controls.holding('Space', 'swim'), leap = jump && !this.leapt; this.leapt = jump;
+    const { rules: R, sea, player: p, life } = this, { controls } = sea, playing = controls.enabled && !document.body.classList.contains('card'), i = controls.read(), b = R.body; R.calm = sea.calm; sea.community.rules = R; const jump = controls.holding('Space', 'swim'), leap = jump && !this.leapt; this.leapt = jump;
     const s = Math.sin(controls.yaw), c = Math.cos(controls.yaw), facing = b.up[0] * s + b.up[2] * c >= -0.15 ? 1 : -1, up = -(i.x * s + i.z * c), side = i.x * c - i.z * s, look = this.sight();
     // Left to itself on a stem, it creeps round to the side that one looks past, so that neither it nor the stem is in the way of a drop.
     let round = side * facing; this.still = Math.hypot(i.x, i.z) > 0.1 || jump || R.giant.threat > 0 ? 0 : this.still + dt; if (b.stem !== null && this.still > 0.3) { const out = Math.atan2(b.up[0], b.up[2]), ahead = controls.yaw + Math.PI, off = wrapAngle(out - ahead), want = (off < 0 ? -1 : 1) * 1.25; round = clamp(wrapAngle(want - off) * 2.2, -0.8, 0.8); if (Math.abs(round) < 0.08) round = 0; }
