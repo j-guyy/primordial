@@ -45,7 +45,7 @@ function landPlan(): THREE.DataTexture {
 }
 
 /**
- * Wet sand and peat, films of slime, and white stone with orange and brown mats where the water is hot. Six looks at a texture, as many as lime mud needs.
+ * Wet sand and peat, films of slime, and white stone with orange and brown mats where the water is hot. Seven looks at a texture, one more than lime mud needs.
  * The colours of the mats are those of living springs (Channing 2018), so at Rhynie they are a guess.
  */
 function hotGround(size: number): THREE.MeshStandardNodeMaterial {
@@ -64,6 +64,8 @@ function hotGround(size: number): THREE.MeshStandardNodeMaterial {
   const film = smoothstep(0.5, 0.6, mid.r.mul(0.6).add(big.b.mul(0.12)).add(clod.a.mul(0.22)).add(wet.mul(0.24)).sub(0.16)).mul(smoothstep(0.4, 0.8, wet)).mul(mix(float(1), float(0.35), white)) as N, glow = smoothstep(0.16, 0.34, hot).mul(smoothstep(0.98, 0.72, hot)).mul(smoothstep(0.28, 0.5, mid.r.mul(0.6).add(big.r.mul(0.35)).add(clod.a.mul(0.25)).sub(0.06))) as N;
   const slime = mix(vec3(0.006, 0.017, 0.011), vec3(0.03, 0.062, 0.02), clod.a.mul(0.7).add(mid.g.mul(0.4))) as N, warm = mix(mix(vec3(0.33, 0.24, 0.11), vec3(0.5, 0.17, 0.022), smoothstep(0.22, 0.46, hot.add(mid.g.sub(0.5).mul(0.16)))), vec3(0.13, 0.042, 0.014), smoothstep(0.52, 0.8, hot.add(clod.a.sub(0.5).mul(0.3)))).mul(clod.a.mul(0.9).add(0.45)) as N;
   c = mix(c, slime, film.mul(glow.oneMinus()).mul(0.92)); c = mix(c, warm, glow.mul(0.9)); const skin = film.max(glow) as N; relief = mix(relief, clod.xy.sub(0.5).mul(0.8).add(mid.a.sub(0.5).mul(0.2)), skin.mul(0.8));
+  // Close to the eye, crumbs and fibres show that are too small to see from further off: the smallest animals here are half a millimetre long.
+  const close = smoothstep(11, 2, (positionWorld as N).sub(cameraPosition).length()) as N, fine = texture(litterTexture(size), vec2(p.y.mul(0.94).add(p.x.mul(0.34)), p.y.mul(0.34).sub(p.x.mul(0.94))).div(3.3)) as N; c = c.mul(mix(float(1), fine.b.mul(1.35).add(fine.a.mul(0.95)).add(0.2), close)); relief = relief.mul(mix(float(1), float(0.7), close)).add(fine.xy.sub(0.5).mul(close).mul(1.1));
   // Water darkens the ground and stands in the lowest gaps between the grains, where it shines.
   c = c.mul(mix(float(1), mix(float(0.42), float(0.82), white), wet)); c = mix(c, c.mul(0.5), dug.mul(0.7)); const low = mix(sand.a, clod.a, rich.max(white)) as N, pond = smoothstep(float(0.02), float(0.4), wet.mul(0.78).sub(low.mul(0.62)).add(big.g.sub(0.5).mul(0.3))) as N; relief = relief.mul(mix(float(1), float(0.12), pond));
   m.colorNode = vec4(c.mul(mix(float(1), float(0.72), pond)), 1); m.roughnessNode = mix(mix(float(0.92), float(0.5), wet.mul(0.8).max(skin.mul(0.7))), float(0.07), pond.mul(0.95)); m.normalNode = (cameraViewMatrix as N).mul(vec4((normalWorldGeometry as N).add((vec3 as N)(relief.x, 0, relief.y)).normalize(), 0)).xyz.normalize(); return m;
