@@ -1,3 +1,4 @@
+import { bed } from '../core/thrift.ts';
 import * as THREE from 'three/webgpu';
 import { attribute, bool, cameraPosition, cameraViewMatrix, float, mix, normalView, normalWorldGeometry, positionGeometry, positionWorld, screenCoordinate, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { clamp, lerp, rng, smooth } from '../core/noise.ts';
@@ -67,7 +68,7 @@ export class Corals {
   constructor(terrain: Terrain, colonies: Colony[], size: number, low: boolean, dead = false) {
     this.terrain = terrain; this.low = low; const skin = coralSkin(size, true, dead), forms: [Form, number][] = [['bush', 3], ['bush', 11], ['fence', 5], ['fence', 9], ['dome', 7]];
     forms.forEach(([form, seed], i) => { const twin = forms.filter(([f]) => f === form).length, mine = forms.slice(0, i).filter(([f]) => f === form).length, list = colonies.filter((c) => c.form === form).filter((_, n) => n % twin === mine);
-      const make = (fine: number, most: number) => { const g = coral(form, seed, fine); g.setAttribute('hue', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); const m = new THREE.InstancedMesh(g, skin, most); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = !!fine || !low; m.count = 0; this.group.add(m); return m; };
+      const make = (fine: number, most: number) => { const g = coral(form, seed, fine); g.setAttribute('hue', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); const m = new THREE.InstancedMesh(g, skin, most); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = !!fine || !low; m.count = 0; this.group.add(m); bed(m, ['hue']); return m; };
       this.batches.push({ near: make(dead && !low ? 2 : 1, low ? 24 : 64), far: make(0, low ? 200 : 380), list }); });
   }
   /** How far they are drawn at most. In a dark sea nobody sees the far ones. */ most = 1e9;

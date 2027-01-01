@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attribute, float, hash, instanceIndex, mix, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, texture, time, uv, vec3, vec4, cameraViewMatrix, smoothstep, uniform, vertexColor } from 'three/tsl';
 import { lerp, noise2, rng, smooth } from '../core/noise.ts';
+import { bed, cluster } from '../core/thrift.ts';
 import { Kit } from '../creature/kit.ts';
 import type { Model } from '../ui/studio.ts';
 import type { Spot } from './orsten.ts';
@@ -199,7 +200,7 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
       list.forEach((m, i) => mesh.setMatrixAt(i, m)); mesh.computeBoundingSphere();
       // One tint for about every clump, a little different from one sponge to the next.
       if (solid) list.forEach((m, i) => { const e = m.elements, t = TINTS[Math.floor(noise2(e[12] / 21 + 300, e[14] / 21 + 300, 61) * 37) % TINTS.length], k = 0.86 + hue() * 0.28; mesh.setColorAt(i, tint.setRGB(t[0] * k, t[1] * k, t[2] * k)); }); mesh.matrixAutoUpdate = false;
-      mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); parts.push({ mesh, range });
+      mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); parts.push({ mesh, range }); if (material === glass && !mesh.instanceColor) bed(mesh); else if (material !== thread) cluster(mesh);
     }
   };
 
@@ -232,7 +233,8 @@ export function buildFlora(terrain: Terrain, density: number, texSize: number): 
   const small = new Garden(terrain), mud: [number, number, number] = [0.15, 0.128, 0.096], lush = 0.5 + density / 2, low = density < 1, built = low ? 0.6 : 1, near = (r: () => number): [number, number] => { const c = patches[Math.floor(r() * patches.length)], a = r() * 6.2832, d = r() ** 0.7 * 15; return [c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d]; }, open = (x: number, z: number) => Math.hypot(x, z) > 5 && Math.hypot(x, z) < INNER;
   const fins = beds(5051, { clumps: Math.round(250 * lush), each: [2, 7], apart: 4.5, size: [2.2, 4.4], at: near, ok: open }), nets = beds(5052, { clumps: Math.round(210 * lush), each: [2, 6], apart: 4, size: [1.6, 4.6], mostly: 2, tilt: 0.4, at: near, ok: open }), tall = beds(5053, { clumps: 46, each: [1, 2], apart: 6, size: [7, 18], mostly: 2, at: near, ok: open });
   small.add([1, 2].map((s) => shaped(finsponge(new Kit(built), s))), rooted(mud, 0.55, 2), Math.round(190 * lush), fins, { id: 'takakkawia', shadow: !low }).add([3, 4, 5].map((s) => shaped(netweed(new Kit(built), s))), rooted(mud, 1, 2, true), Math.round(190 * lush), nets, { id: 'dictyophycus', shadow: !low }).add([shaped(thornbag(new Kit(built), 7, 0.1, 0.075))], rooted(mud, 0.3), 26, tall, { id: 'chancelloria' }); group.add(small.group); for (const [id, spots] of Object.entries(met)) small.note(id, spots);
-  const update = (from: THREE.Vector3, me: { position: THREE.Vector3; scale: number }) => { eye.value.copy(from); small.update(from, me, 150);
+  const seen = new THREE.Vector3(1e9, 0, 0);
+  const update = (from: THREE.Vector3, me: { position: THREE.Vector3; scale: number }) => { eye.value.copy(from); small.update(from, me, 150); if (seen.distanceToSquared(from) < 1) return; seen.copy(from); // there are thousands of these
     for (const { mesh, range } of parts) { const b = mesh.boundingSphere!; mesh.visible = b.center.distanceTo(from) - b.radius < range; }
   };
   // Each sponge is felt for by itself, as a mesh that is never drawn: trying all of them held up the picture.

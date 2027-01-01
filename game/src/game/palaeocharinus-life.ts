@@ -46,7 +46,7 @@ export class PalaeocharinusLife extends Chapter<ThicketCompany> {
   override get errand(): Mark | null { const R = this.rules, L = this.life; if (R.rising && !L.legacy && L.alive && !this.laid) { const g = R.rising.guide(R.body.p[0], R.body.p[2], R.stem); return g && (g as Mark); } if (!this.life.ready || !this.life.alive) return null; const s = this.rules.shelter(); return s ? { x: s[0], y: s[1], z: s[2], label: 'Empty stem' } : null; }
 
   update(dt: number): void {
-    if (this.laid) { this.resting(dt); return; }
+    if (this.laid) { this.lull(dt); return; }
     const { rules: R, sea, player: p, life } = this, { controls } = sea, playing = controls.enabled && !document.body.classList.contains('card'), i = controls.read(), b = R.body; R.calm = sea.calm; sea.community.rules = R; const jump = controls.holding('Space', 'swim'), leap = jump && !this.leapt; this.leapt = jump;
     const s = Math.sin(controls.yaw), c = Math.cos(controls.yaw), facing = b.up[0] * s + b.up[2] * c >= -0.15 ? 1 : -1, up = -(i.x * s + i.z * c), side = i.x * c - i.z * s, look = this.sight();
     // Left to itself on a stem, it creeps round to the side that one looks past, so that neither it nor the stem is in the way of a drop.
@@ -76,7 +76,7 @@ export class PalaeocharinusLife extends Chapter<ThicketCompany> {
       const at = (k: number, y: number): V3 => [end[0] + way[0] * k, y, end[2] + way[2] * k], out = at(-L * 1.7, 0); out[1] = R.floor(out[0], out[2]) + L * 0.185; this.laid = { part: 0, p: [...b.p], up: [...b.up], ahead: [...b.ahead], level: R.level, from: out, to: at(L * 0.75, end[1] - r * 0.75 + L * 0.13), way }; b.place(out[0], out[2], Math.atan2(way[0], way[2]), L * 0.185); this.player.position.set(...out); this.focus.set(...out); this.art.place([...out], [...way], [0, 1, 0]); this.sea.controls.reset(Math.atan2(way[0], way[2]) + 0.75); this.sea.controls.pitch = 0.3; for (const q of this.rings) q.hide();
     } this.laid.part = part;
   }
-  private resting(dt: number): void {
+  private lull(dt: number): void {
     const o = this.laid!, { rules: R, art: a, life } = this, b = R.body, k = smooth(0.02, 0.24, o.part), L = life.length; b.stem = null; b.p = [0, 1, 2].map((i) => lerp(o.from[i], o.to[i], k)) as V3; b.up = [0, 1, 0]; b.ahead = o.way; this.player.position.set(...b.p); for (const [i, c] of (['x', 'y', 'z'] as const).entries()) this.focus[c] = damp(this.focus[c], b.p[i], 6, dt);
     life.soft = smooth(0.32, 0.5, o.part); R.level = lerp(o.level, Math.max(o.level, o.to[1] + 7), smooth(0.5, 0.95, o.part)); a.length = L; a.youth = 0; [a.x, a.y, a.z] = b.p; a.ahead = o.way; a.up = [0, 1, 0]; a.jump = a.reach = a.grip = a.feed = a.crouch = a.groom = 0; a.tuck = smooth(0.2, 0.34, o.part); a.update(dt, (p) => [p[0], o.part > 0.1 ? Math.max(R.floor(p[0], p[2]), b.p[1] - L * 0.185) : R.floor(p[0], p[2]), p[2]]); this.kind.troupe.show(0, a.pose, life.soft); this.sea.hud.flag('energy', 'show', false);
   }

@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraViewMatrix, float, instanceIndex, int, ivec2, mix, positionGeometry, normalGeometry, positionViewDirection, sin, smoothstep, texture, textureLoad, varying, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraViewMatrix, float, int, ivec2, mix, positionGeometry, normalGeometry, positionViewDirection, sin, smoothstep, texture, textureLoad, varying, vec3, vec4 } from 'three/tsl';
 import { clamp, lerp } from '../core/noise.ts';
 import { cuticleTexture } from '../world/textures.ts';
 import { EYE, HIDE, hollow } from '../world/wet.ts';
+import { Shares, sight } from '../core/thrift.ts';
 import { watch } from '../core/watch.ts';
 import { Flock, Kit, type P3, type Part } from './kit.ts';
 
@@ -46,6 +47,12 @@ export class Shape {
     const g = this.geometry = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'normal', 'aColor', 'aSkin']) g.setAttribute(k, a.g.attributes[k]); g.setAttribute('aBone', new THREE.BufferAttribute(bone, 1)); g.setAttribute('aYoung', new THREE.BufferAttribute(change, 3)); g.setIndex(a.g.index);
   }
   get bones(): number { return this.parent.length; }
+  /** How far any of it can ever be from the first joint, with every limb stretched out. */
+  get reach(): number {
+    const g = this.geometry.attributes, p = g.position.array, q = g.aYoung.array, bone = g.aBone.array, size = new Float32Array(this.bones), chain: number[] = []; let most = 0;
+    for (let i = 0; i < bone.length; i++) { const o = i * 3; size[bone[i]] = Math.max(size[bone[i]], Math.hypot(p[o], p[o + 1], p[o + 2]), Math.hypot(p[o] + q[o], p[o + 1] + q[o + 1], p[o + 2] + q[o + 2])); }
+    this.parent.forEach((up, b) => { chain[b] = up < 0 ? 0 : chain[up] + Math.max(Math.hypot(...this.grown[b]), Math.hypot(...this.young[b])); most = Math.max(most, chain[b] + size[b]); }); return most;
+  }
 }
 
 /** How one animal holds itself: three turns for each bone (nod down, turn to the side, roll), and the place of each bone that follows from them. */
@@ -62,15 +69,16 @@ export class Pose {
     const { turn: T, world: W, size: S } = this, P = this.shape.parent;
     for (let b = from; b <= to; b++) {
       const i = b * 3, cx = Math.cos(T[i]), sx = Math.sin(T[i]), cy = Math.cos(T[i + 1]), sy = Math.sin(T[i + 1]), cz = Math.cos(T[i + 2]), sz = Math.sin(T[i + 2]), s = S[b], o = b * 12, up = P[b];
-      const a = [(cy * cz + sy * sx * sz) * s, (sy * sx * cz - cy * sz) * s, sy * cx * s, cx * sz * s, cx * cz * s, -sx * s, (cy * sx * sz - sy * cz) * s, (sy * sz + cy * sx * cz) * s, cy * cx * s];
-      if (up < 0) { for (let r = 0; r < 3; r++) { W[o + r * 4] = a[r * 3]; W[o + r * 4 + 1] = a[r * 3 + 1]; W[o + r * 4 + 2] = a[r * 3 + 2]; W[o + r * 4 + 3] = this.place[r]; } continue; }
+      // The turn, written out row by row: this runs for every bone of every animal, so it makes nothing new.
+      const a = (cy * cz + sy * sx * sz) * s, d = (sy * sx * cz - cy * sz) * s, g = sy * cx * s, e = cx * sz * s, f = cx * cz * s, h = -sx * s, j = (cy * sx * sz - sy * cz) * s, k = (sy * sz + cy * sx * cz) * s, l = cy * cx * s;
+      if (up < 0) { W[o] = a; W[o + 1] = d; W[o + 2] = g; W[o + 3] = this.place[0]; W[o + 4] = e; W[o + 5] = f; W[o + 6] = h; W[o + 7] = this.place[1]; W[o + 8] = j; W[o + 9] = k; W[o + 10] = l; W[o + 11] = this.place[2]; continue; }
       const p = up * 12, x = this.offset(b, 0), y = this.offset(b, 1), z = this.offset(b, 2);
-      for (let r = 0; r < 3; r++) { const m = p + r * 4, A = W[m], B = W[m + 1], C = W[m + 2], w = o + r * 4; W[w] = A * a[0] + B * a[3] + C * a[6]; W[w + 1] = A * a[1] + B * a[4] + C * a[7]; W[w + 2] = A * a[2] + B * a[5] + C * a[8]; W[w + 3] = A * x + B * y + C * z + W[m + 3]; }
+      for (let r = 0; r < 3; r++) { const m = p + r * 4, A = W[m], B = W[m + 1], C = W[m + 2], w = o + r * 4; W[w] = A * a + B * e + C * j; W[w + 1] = A * d + B * f + C * k; W[w + 2] = A * g + B * h + C * l; W[w + 3] = A * x + B * y + C * z + W[m + 3]; }
     }
   }
   /** From the frame of a bone to the sea, and back. */
-  out(bone: number, p: P3): P3 { const W = this.world, o = bone * 12; return [0, 1, 2].map((r) => W[o + r * 4] * p[0] + W[o + r * 4 + 1] * p[1] + W[o + r * 4 + 2] * p[2] + W[o + r * 4 + 3]) as P3; }
-  into(bone: number, p: P3): P3 { const W = this.world, o = bone * 12, d = [p[0] - W[o + 3], p[1] - W[o + 7], p[2] - W[o + 11]], s = W[o] ** 2 + W[o + 4] ** 2 + W[o + 8] ** 2 || 1; return [0, 1, 2].map((c) => (W[o + c] * d[0] + W[o + 4 + c] * d[1] + W[o + 8 + c] * d[2]) / s) as P3; }
+  out(bone: number, p: P3): P3 { const W = this.world, o = bone * 12; const [x, y, z] = p; return [W[o] * x + W[o + 1] * y + W[o + 2] * z + W[o + 3], W[o + 4] * x + W[o + 5] * y + W[o + 6] * z + W[o + 7], W[o + 8] * x + W[o + 9] * y + W[o + 10] * z + W[o + 11]]; }
+  into(bone: number, p: P3): P3 { const W = this.world, o = bone * 12, x = p[0] - W[o + 3], y = p[1] - W[o + 7], z = p[2] - W[o + 11], s = W[o] ** 2 + W[o + 4] ** 2 + W[o + 8] ** 2 || 1; return [(W[o] * x + W[o + 4] * y + W[o + 8] * z) / s, (W[o + 1] * x + W[o + 5] * y + W[o + 9] * z) / s, (W[o + 2] * x + W[o + 6] * y + W[o + 10] * z) / s]; }
 }
 
 /**
@@ -97,8 +105,8 @@ export class Troupe {
   constructor(shape: Shape, count: number, look: Look = {}) {
     this.shape = shape; this.count = count; const n = shape.bones, W = this.wide = n * 3 + 1; this.data = new Float32Array(W * count * 4);
     const map = this.map = new THREE.DataTexture(this.data, W, count, THREE.RGBAFormat, THREE.FloatType); map.minFilter = map.magFilter = THREE.NearestFilter; map.generateMipmaps = false; map.needsUpdate = true;
-    const g = shape.geometry.clone() as THREE.InstancedBufferGeometry; g.instanceCount = count;
-    const a = (name: string, t: string) => attribute(name, t as 'vec4') as any, row = int(instanceIndex as any), at = (x: any) => textureLoad(map, (ivec2 as any)(x, row)) as any;
+    const g = shape.geometry.clone() as THREE.InstancedBufferGeometry; g.instanceCount = count; const dress = (to: THREE.InstancedBufferGeometry, n: number) => { const b = new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => i), 1); b.setUsage(THREE.DynamicDrawUsage); to.setAttribute('iRow', b); return b; }, rows = dress(g, count);
+    const a0 = (name: string, t: string) => attribute(name, t as 'vec4') as any, a = a0, row = int(a0('iRow', 'float').add(0.5)), at = (x: any) => textureLoad(map, (ivec2 as any)(x, row)) as any;
     const bone = int(a('aBone', 'float').add(0.5)).mul(3), R0 = at(bone), R1 = at(bone.add(1)), R2 = at(bone.add(2)), state = varying(at(int(n * 3))) as any, now = at(int(n * 3));
     const p = (positionGeometry as any).add(a('aYoung', 'vec3').mul(now.y)), q = (vec4 as any)(p, 1), N = normalGeometry as any;
     const m = new THREE.MeshPhysicalNodeMaterial({ roughness: look.roughness ?? 0.45, side: THREE.DoubleSide }); m.positionNode = (vec3 as any)(R0.dot(q), R1.dot(q), R2.dot(q));
@@ -120,6 +128,9 @@ export class Troupe {
     }
     if (look.clear) { m.transparent = true; m.opacityNode = mix(float(0.95), rim.mul(0.62).add(0.16), paint.w); }
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = !look.clear; this.mesh.receiveShadow = !look.clear; this.mesh.frustumCulled = false; if (look.husk || look.clear) this.mesh.renderOrder = 1;
+    let shares: Shares | null = null; const D = this.data, step = W * 4, one = [0]; let reach = 0;
+    const all = () => (shares ??= new Shares(this.mesh, rows, 1, dress));
+    sight.add({ mesh: this.mesh, prepare: (k) => all().prepare(k), thin: () => { const s = all(); reach ||= shape.reach; s.begin(); for (let i = 0; i < count; i++) { const o = i * step, k = sight.judge(D[o + 3], D[o + 7], D[o + 11], Math.hypot(D[o], D[o + 4], D[o + 8]), reach, false, s.far); one[0] = i; if (k >= 0) s.put(k, one, 0); } s.end(); } });
   }
   /** Shows one animal as it is held now. `soft` is 1 just after a moult. */
   show(i: number, pose: Pose, soft = 0): void {

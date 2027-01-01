@@ -9,6 +9,9 @@
  * End of the Ordovician. Ice on Gondwana, a sea about 100 m lower and at least 5 °C of cooling, then warming and water without oxygen; losses by group: Harper and others 2024 (doi.org/10.1093/nsr/nwad319).
  *   Two short pulses, each with less oxygen: doi.org/10.1093/nsr/nwag616 (2026), which gives about 85% of species. What started it is not settled; volcanoes are one idea.
  *   Fish with jaws came through in separate corners of the sea, and took about 40 million years to spread: doi.org/10.1126/sciadv.aeb2297 (2026).
+ * End of the Silurian. No great dying marks it: the boundary is drawn where one kind of graptolite, Monograptus uniformis, first appears in a cliff at Klonk in Czechia (en.wikipedia.org/wiki/Lochkovian).
+ *   The Lau event, a few million years before, was a "minor mass extinction" (en.wikipedia.org/wiki/Silurian; for fish and conodonts: Eriksson, Nilsson and Jeppsson 2009, lup.lub.lu.se/record/1460007: two thirds of the kinds of fish around the Baltic). Jawless fish were still the more common ones in the Silurian: doi.org/10.1038/nature10207. Avalonia, Baltica and Laurentia joined, and mountains rose (same page).
+ *   Plants with veins are first known from the second half of the Silurian; how fast they spread is blurred by which rocks have been searched, and more kinds are found from about 411 million years ago on (doi.org/10.1016/j.earscirev.2022.104109).
  * Dates of the periods: ages.ts. Sea level, ice and their colours on the globe: tours.ts.
  *
  * Our guesses: how the bad water looked and how fast it came, how the drained sea floor looked, which animals stand in each picture, and all colours and speeds.
@@ -16,7 +19,7 @@
 import type { Leg } from './tours.ts';
 
 /** What can be seen from close by. */
-export type Sight = 'smother' | 'nets' | 'ebb' | 'return';
+export type Sight = 'smother' | 'nets' | 'ebb' | 'return' | 'jaws' | 'stems';
 /** A part of a film: the Earth going through time, or a look at the sea floor. */
 export type Part = { earth: Leg[] } | { sight: Sight; long: number; age: [number, number]; words: [number, string][] };
 export interface Passage { /** The period that it leads to. */ opens: string; name: string; parts: Part[]; /** The last screen: a heading, and what to say under it. */ facts: [string, string][] }
@@ -46,6 +49,17 @@ export const PASSAGES: Passage[] = [
     ['New', 'The same large groups fill the sea again with new species. Fish with jaws slowly spread, and small plants with stems grow on land.'],
     ['Still debated', 'What set off the ice, and how much of the dying was due to cold, to lost shallows, to a lack of oxygen or to volcanoes.'],
     ['Our guess', 'How the drained sea floor looked, and which animals swim in each picture. The fish are ones known from about 423 million years ago.'],
+  ] },
+  { opens: 'Devonian', name: 'The end of the Silurian', parts: [
+    { earth: [{ long: 19, age: [425, 420], over: 'home', words: [[0.6, 'No great disaster ended the Silurian. A smaller one a few million years before cut back some of the animals that swim and drift.'], [7.4, 'Meanwhile an ocean has closed. North America and northern Europe have run into each other.'], [13, 'Mountains rise along the seam, and rivers carry their red sand and mud down to the coast.']] }] },
+    { sight: 'jaws', long: 20, age: [420, 418], words: [[0.6, 'In the sea, fish with jaws are on the rise.'], [5, 'Jawless fish still live beside them, and are the more common ones.'], [11, 'The next period is often called the Age of Fishes. Among them are the forebears of all animals with four legs, and of us.']] },
+    { sight: 'stems', long: 24, age: [418, 411], words: [[0.6, 'The larger change is on land. Along the water, small plants with stems stand up.'], [7, 'They have no leaves and no true roots. Inside are fine tubes that carry water, as in every tree today.'], [14.6, 'Over millions of years they spread and grow taller. Tiny animals already live on the ground beneath them.']] },
+    { earth: [{ long: 11, age: [411, 408], over: 'home', words: [[0.6, 'This is the Devonian. When it ends, forests will stand on land.'], [5.6, 'And the first animals with legs and toes will live in its rivers.']] }] },
+  ], facts: [
+    ['Lost', 'Little at the boundary itself. A few million years earlier, a smaller dying took about two thirds of the kinds of fish around the Baltic.'],
+    ['New', 'Fish with jaws in ever more kinds, and green land: first ankle-high stems, and forests before the period ends.'],
+    ['Still debated', 'How fast plants spread. More kinds are found where more rock of the right age has been searched.'],
+    ['Our guess', 'How thickly the plants stood, their colours, and which ones grew side by side. The fish are ones known from about 423 million years ago.'],
   ] },
 ];
 export const passageTo = (period: string): Passage | undefined => PASSAGES.find((p) => p.opens === period);

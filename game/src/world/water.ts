@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, color, exp, float, Fn, If, Loop, output, uniformArray, instancedBufferAttribute, mix, normalWorldGeometry, positionLocal, positionWorld, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4, sin, mod } from 'three/tsl';
+import { sight } from '../core/thrift.ts';
 import { damp, lerp, rng } from '../core/noise.ts';
 import { maskTexture, rippleTexture } from './textures.ts';
 import { Shade } from './shade.ts';
@@ -23,7 +24,7 @@ export interface Climate {
   /** What shiny things reflect: from below, from the side, and the glow from the surface. */
   mirror: [RGB, RGB, RGB]; exposure: number;
   /** How strongly the waves above throw moving light on the floor, and how bright the shafts of light are. 0 is none. */
-  ripple: number; shafts: number; snow: RGB;
+  ripple: number; /** The net of light blurs and fades with depth: between these two heights, down to this share of it. */ blur?: [number, number, number]; shafts: number; snow: RGB;
   /** Strength of the film crew's lamp. */
   lamp: number;
   /** How fast the edge of a shadow blurs with the height of what throws it. */ soft?: number;
@@ -153,7 +154,7 @@ export class Water {
     if (climate.ripple) {
       // Two copies of the net slide over each other, and only where both are bright does the floor light up. On average they change nothing.
       const net = rippleTexture(texSize), p = positionWorld.xz.add(positionWorld.y.mul(0.27)), a = texture(net, p.div(172).add(vec2(time.mul(0.013), time.mul(0.009)))).a, b = texture(net, p.yx.div(137).add(vec2(time.mul(-0.011), time.mul(0.014)))).a;
-      const tint = vec3(...new THREE.Color(climate.sun).toArray()), both = a.min(b).mul(4 / 0.73), glint = both.mul(both).mul(both.mul(0.3).add(0.62)).min(2.5); (this.sun as any).colorNode = tint.mul(mix(vec3(1), vec3(1, 0.62, 0.3), amber)).mul(mix(vec3(1), vec3(0.5, 0.78, 1.25), moon)).mul(this.power).mul(mix(float(1), glint, dull.oneMinus().mul(climate.ripple).mul(air.oneMinus())));
+      const tint = vec3(...new THREE.Color(climate.sun).toArray()), both = a.min(b).mul(4 / 0.73), glint = both.mul(both).mul(both.mul(0.3).add(0.62)).min(2.5); (this.sun as any).colorNode = tint.mul(mix(vec3(1), vec3(1, 0.62, 0.3), amber)).mul(mix(vec3(1), vec3(0.5, 0.78, 1.25), moon)).mul(this.power).mul(mix(float(1), glint, dull.oneMinus().mul(climate.ripple).mul(air.oneMinus()).mul(climate.blur ? mix(float(climate.blur[2]), float(1), smoothstep(climate.blur[0], climate.blur[1], positionWorld.y)) : 1)));
     }
     if (climate.ripple) {
       // The waves far overhead, blurred by all the water in between: a slow, bright unrest in the part of the sea one looks up into.
@@ -200,6 +201,7 @@ export class Water {
     this.lamp.color.set(LAMP).lerp(MOONLIT, night); this.lamp.intensity = (1 + 1.5 * pit.used.value) * (1 - v) * light * (1 - 0.35 * night) * this.level * 6.2 * W.lamp * Math.pow(Math.max(8 * scale, this.lamp.position.distanceTo(focus)), 1.1);
     // Under a moon the shadows go deep and blue, so that whatever its light falls on stands out.
     this.scene.environmentIntensity = lerp(W.fill * light * (1 - 0.45 * night), 0.7, v); this.sky.intensity = lerp(W.skylight * light * (1 - 0.5 * night), 1.25, v); if (night > 0 || this.blue) { this.blue = night > 0; this.sky.color.set(W.sky).lerp(MOONLIT, night * 0.7); this.sky.groundColor.set(W.bounce).lerp(NIGHT_MUD, night); } if (W.veil) { this.sky.color.set(W.sky).lerp(PALE_SKY, v); this.sky.groundColor.set(W.bounce).lerp(PALE_MUD, v); this.sun.color.set(W.sun).lerp(PALE_SUN, v); }
+    sight.near = Math.max(15, 26 * scale); // whatever is this close is drawn also behind the lens, for the sake of its shadow
   }
 }
 

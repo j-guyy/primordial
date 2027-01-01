@@ -1,5 +1,6 @@
 import { GULCH_ANIMALS } from '../data/bear-gulch.ts';
 import { FalcatusLife } from '../game/falcatus-life.ts';
+import { MilkEnding } from '../game/milk-ending.ts';
 import { FALCATUS_STAGES, GULCH } from '../game/rafts.ts';
 import { spongeModel, weedModel } from '../world/bear-gulch-growth.ts';
 import { BAY_FLOOR, buildBay, SUNLIT } from '../world/bear-gulch.ts';
@@ -8,12 +9,13 @@ import type { Period } from './period.ts';
 
 /**
  * The bay at Bear Gulch in Montana, about 326 million years ago: sunlit shallows, stands of sponges, and a bare basin over which weed drifts.
- * This is a first rough piece to try out how it plays: a part of the bay, one life, and milky water that sinks after rain. It has no place on the globe yet, and opens only by its address.
+ * This is a piece to try out how it plays: a part of the bay, and one whole life from pup to fossil. It has no place on the globe yet, and opens only by its address.
  */
 export const bearGulch: Period = {
   id: 'beargulch', place: 'beargulch', unlit: true, rough: true, where: 'A shallow bay near the equator, in what is now Montana', sea: 'the bay', growing: 'Setting the weed adrift',
   floor: BAY_FLOOR, climate: SUNLIT, silt: { count: 500, color: 0xc6bb98 }, near: { edge: GULCH, current: 170 }, far: { edge: GULCH, current: 260 }, first: 'falcatus', creatures: GULCH_ANIMALS, calm: true,
-  kinds: { falcatus: { make: FalcatusLife, stages: FALCATUS_STAGES, name: 'Falcatus', blurb: 'A small, slim shark of the open water. Feed and hide under drifting weed, and when milky water sinks after the rain, swim up through it.', verb: 'swim' } },
+  kinds: { falcatus: { make: FalcatusLife, stages: FALCATUS_STAGES, name: 'Falcatus', blurb: 'A small, slim shark of the open water. Feed and hide under drifting weed, swim up through the milky water that sinks after rain, and win over a female.', verb: 'swim' } },
   grow: (terrain, _silt, preset) => buildBay(terrain, preset.density, preset.texture),
+  ending: (sea, scene, water, renderer, quality, texture, canvas) => new MilkEnding(sea, water, renderer, quality, texture, canvas, scene),
   models: () => ({ ...gulchModels(), falcatus: gulchModels().falcatusmale, arborispongia: spongeModel, weed: weedModel }),
 };

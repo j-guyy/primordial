@@ -1,3 +1,4 @@
+import { bed, cluster } from '../core/thrift.ts';
 import type { Model } from '../ui/studio.ts';
 import * as THREE from 'three/webgpu';
 import { Kit } from '../creature/kit.ts';
@@ -95,7 +96,7 @@ class Litter {
 
   constructor(terrain: Terrain, kinds: Kind[]) {
     this.terrain = terrain; this.kinds = kinds;
-    for (let i = 0; i < SPAN * SPAN; i++) this.free.push(kinds.map((k) => { const mesh = new THREE.InstancedMesh(k.shape, k.material, k.many); mesh.receiveShadow = true; mesh.castShadow = k.sink > -1; mesh.visible = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(mesh); return mesh; }));
+    for (let i = 0; i < SPAN * SPAN; i++) this.free.push(kinds.map((k) => { const mesh = new THREE.InstancedMesh(k.shape, k.material, k.many); mesh.receiveShadow = true; mesh.castShadow = k.sink > -1; mesh.visible = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(mesh); cluster(mesh); return mesh; }));
   }
 
   private fill(a: number, b: number, meshes: THREE.InstancedMesh[]): void {
@@ -314,7 +315,7 @@ export function buildOhio(terrain: Terrain, density: number, texSize: number, ed
     if (clams) to = settle(x, z, y, to, clams);
     solids.add(x, z, to); mounds.push({ x, z, wide, y, top: to.reduce((a, _, n) => (n % 4 === 1 ? Math.max(a, to[n] + to[n + 2]) : a), -1e9), lumps: to }); const tallest = g.userData.tall * k; obstacles.push({ x, z, r: wide * 0.6, wide, h: tallest, top: y + tallest, slim: false }); tall.push({ x, z, r: wide, top: y + tallest }); taken.push([x, z, wide]);
   };
-  const stand = (g: THREE.BufferGeometry, m: THREE.Material, most: number, range: number) => { const st = new Stand(g, m, Math.max(8, Math.round(most * (0.4 + 0.6 * density))), range); stands.push(st); group.add(st.mesh); return st; };
+  const stand = (g: THREE.BufferGeometry, m: THREE.Material, most: number, range: number) => { const st = new Stand(g, m, Math.max(8, Math.round(most * (0.4 + 0.6 * density))), range); stands.push(st); group.add(st.mesh); bed(st.mesh, ['root']); return st; };
 
   const nauti = stand(cone(), stony(tex, 9), 8, 500), shells: Lying[] = [];
   const lay = (x: number, z: number) => { const a = rand() * 6.2832, k = 0.8 + rand() * 0.35, L = 20 * k, slope = Math.atan2(terrain.height(x - Math.sin(a) * L, z - Math.cos(a) * L) - terrain.height(x + Math.sin(a) * L, z + Math.cos(a) * L), 2 * L); put(nauti, x, z, k, -1.7, 0, true, a, slope + 0.045); shells.push({ x, z });

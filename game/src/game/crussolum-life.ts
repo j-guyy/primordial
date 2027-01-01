@@ -45,7 +45,7 @@ export class CrussolumLife extends Chapter<ThicketCompany> {
   override get errand(): Mark | null { const R = this.rules, l = this.life; if (!l.alive || this.laid || R.hidden) return null; if (l.ready) return this.near.litter && { ...this.near.litter, label: 'Litter' }; if (R.chase && !l.legacy) return R.chase.guide(R); return null; }
 
   update(dt: number): void {
-    if (this.laid) { this.resting(dt); return; }
+    if (this.laid) { this.lull(dt); return; }
     const { rules: R, sea, player: p, life } = this, { controls } = sea, playing = controls.enabled && !document.body.classList.contains('card'), i = controls.read(), b = R.body; R.calm = sea.calm; sea.community.rules = R; /* The lens rises over the great trunk, which could swallow it. */ controls.over = (x, z) => R.top(x, z); const press = controls.holding('Space', 'swim'), leap = press && !this.struck; this.struck = press;
     R.playRun(dt, playing ? { x: i.x, z: i.z, run: controls.dash, leap, hide: i.dig } : { x: 0, z: 0, run: false, leap: false, hide: false }, playing);
     p.position.set(...b.p); p.yaw = R.yaw; p.altitude = 0; const L = life.length, e = 1 - Math.exp(-16 * dt), lead = R.at(0.16); this.focus.x += (lead.x - this.focus.x) * e; this.focus.y += (b.p[1] + L * 0.06 - this.focus.y) * (1 - Math.exp(-8 * dt)); this.focus.z += (lead.z - this.focus.z) * e;
@@ -80,7 +80,7 @@ export class CrussolumLife extends Chapter<ThicketCompany> {
       const a = (k / n) * 6.283, x = p[0] + Math.cos(a) * d, z = p[2] + Math.sin(a) * d; if (Math.hypot(x, z) > THICKET - 60) continue; const y = R.footing.ground.height(x, z), high = y - R.lowest; if (high < 1 || high > 7) continue; const log = R.footing.stems.near([x, y + 2, z], 16, (s) => !!s.lies && s.kind !== 'prototaxites'), yaw = log ? Math.atan2(log.way[0], log.way[2]) : a;
       let clear = true; for (let t = -1.8; t <= 0.5 && clear; t += 0.2) { const u = x + Math.sin(yaw) * L * t, v = z + Math.cos(yaw) * L * t; if (!R.room(u, v, L * 0.07) || R.footing.ground.height(u, v) < R.lowest + 0.3) clear = false; } if (!clear) continue; const v = d * 0.2 + high * 3 + (log ? 0 : 60) + (R.litter(x, z) ? 0 : 25); if (v < score) { score = v; best = { x, z, yaw }; } } return best;
   }
-  private resting(dt: number): void {
+  private lull(dt: number): void {
     const o = this.laid!, { rules: R, art: a, life } = this, b = R.body, k = smooth(0.02, 0.42, o.part), L = life.length, down = smooth(0.3, 0.55, o.part), x = lerp(o.from[0], o.to[0], k), z = lerp(o.from[2], o.to[2], k), H = (t: number) => R.footing.ground.height(x + o.way[0] * L * t, z + o.way[2] * L * t), y1 = H(0.34), y0 = H(-0.34), rise = Math.atan2(y1 - y0, L * 0.68), c = Math.cos(rise); b.stem = null; b.p = [x, (y0 + y1) / 2 + L * (0.1 - 0.035 * down), z]; b.ahead = [o.way[0] * c, Math.sin(rise), o.way[2] * c]; b.up = [-o.way[0] * Math.sin(rise), c, -o.way[2] * Math.sin(rise)];
     this.player.position.set(...b.p); for (const [i, q] of (['x', 'y', 'z'] as const).entries()) this.focus[q] = damp(this.focus[q], b.p[i], 6, dt); R.level = lerp(o.level, Math.max(o.level, o.to[1] + L * 0.28), smooth(0.55, 0.97, o.part)); a.length = L; a.youth = 0; [a.x, a.y, a.z] = b.p; a.ahead = b.ahead; a.up = b.up; a.reach = a.grip = a.feed = 0; this.litter(down); a.search = 0.7 * (1 - down); a.crouch = down; a.tuck = 0.35 * down; a.update(dt, (p) => [p[0], R.footing.ground.height(p[0], p[2]), p[2]]); this.kind.troupe.show(0, a.pose, life.soft); this.sea.hud.flag('energy', 'show', false);
   }
