@@ -66,7 +66,7 @@ export abstract class Crawler {
   /** Puts it somewhere new, without stepping there. */
   place(p: V3, ahead: V3 = this.ahead, up: V3 = this.up): void { [this.x, this.y, this.z] = p; this.ahead = [...ahead]; this.up = [...up]; this.ready = false; }
 
-  update(dt: number, foot: (p: V3) => V3 = (p) => add(p, this.up, -dot(sub(p, [this.x, this.y, this.z]), this.up) - this.ride * this.length)): void {
+  update(dt: number, foot: (p: V3, hip?: V3) => V3 = (p) => add(p, this.up, -dot(sub(p, [this.x, this.y, this.z]), this.up) - this.ride * this.length)): void {
     const L = this.length, P = this.pose, p: V3 = [this.x, this.y, this.z], n = this.now; this.clock += dt; this.tick++; P.youth = this.youth;
     const u = unit(this.up), a = unit(add(this.ahead, u, -dot(this.ahead, u))); if (Math.hypot(...sub(p, this.was)) > 2 * L) this.ready = false;
     for (const k of Object.keys(n) as (keyof typeof n)[]) n[k] = this.ready ? damp(n[k], this[k], k === 'grip' || k === 'jump' ? 22 : this[k] > n[k] ? 13 : 7, dt) : this[k];
@@ -82,11 +82,12 @@ export abstract class Crawler {
   /** Where a foot hangs when there is nothing to stand on. */ protected hang(l: Limb, home: P3): P3 { return [home[0] * 0.86, home[1] * 0.75, home[2] * 0.94 - 0.03 * l.row]; }
   /** How far apart it sets its feet: 1 is as usual. */ protected spread(): number { return 1; }
   /** Where a foot belongs just now, from its place on level ground. */ protected stance(_l: Limb, home: P3): P3 { return home; }
+  /** Moves a foot out of the way of something between it and the body, or gives back the same place. */ comb: ((foot: V3, hip: V3) => V3) | null = null;
   /** Which way a knee points, instead of up and out. */ protected knee(_l: Limb): { way: P3; w: number } | null { return null; }
 
   private bent(l: Limb): Bent { const y = Math.round(clamp(this.youth) * 40) / 40, key = `${this.id} ${l.base} ${y}`; let r = reaches.get(key); if (!r) { const S = this.pose.shape, long = Array.from({ length: l.joints }, (_, j) => lerp(S.grown[l.first + j + 1][2], S.young[l.first + j + 1][2], y)); r = new Reach(long, l.share, l.most) as Bent; const most = r.solve(1e-4, 0).bend; let a = 0, x = 0, z = 0; long.forEach((q, j) => { a += most * l.share[j]; x += Math.cos(a) * q; z += Math.sin(a) * q; }); r.near = Math.hypot(x, z); reaches.set(key, r); } return r; }
 
-  private step(dt: number, foot: (p: V3) => V3, u: V3): void {
+  private step(dt: number, foot: (p: V3, hip?: V3) => V3, u: V3): void {
     const L = this.length, P = this.pose, G = this.walk, limbs = this.plan.limbs, D = Math.max(dt, 1e-3), fresh = !this.ready, y = clamp(this.youth), wide = this.spread(), big = G.leggy ?? 1; let sum = 0, legs = 0, off = 0;
     limbs.forEach((l, i) => { const F = this.feet[i], m = mix(l.home[0], l.home[1], y), h = P.out(l.rest, this.stance(l, [m[0] * wide, m[1], m[2]])) as V3, v = sub(h, F.home); F.v = fresh || F.w > 0.5 ? [0, 0, 0] : (F.v.map((a, c) => damp(a, clamp(v[c] / D, -14 * L, 14 * L), 16, dt)) as V3); F.home = h; if (!l.arm) { sum += Math.hypot(...F.v) / L; legs++; if (F.far) off++; } });
     const quick = sum / Math.max(1, legs), moving = quick > 0.09, stride = clamp(G.stride[0] + quick * G.grow, G.stride[0], G.stride[1]), freq = moving ? clamp(quick / stride, 0.9, 16) : 0; if (moving && !this.going) { this.gait = Math.ceil(this.gait * 2) / 2 - 0.03; limbs.forEach((l, i) => { this.feet[i].last = (((this.gait + l.turn) % 1) + 1) % 1; }); } this.going = moving; // it sets off with a step
@@ -99,7 +100,7 @@ export abstract class Crawler {
         // Where it should come down: so far ahead of its place that its place passes over it halfway through its stand.
         const left = moving ? ((1 - G.swing) * 0.5 + (F.t >= 0 ? (1 - F.t) * G.swing : 0)) / freq : 0, go = Math.hypot(...F.v) * left, cap = go > 0.32 * big * L ? (0.32 * big * L) / go : 1;
         // A swinging foot aims for where its hip will be when it lands, and less far ahead if it could not stand there.
-        const want = () => { const then = F.t >= 0 && moving ? add(hip, F.v, cap * (1 - F.t) * (G.swing / freq)) : hip, rest = moving && F.t >= 0 ? (cap * (1 - F.t) * G.swing) / freq : 0, lead = left * cap - rest; for (const k of [1, 0.65, 0.3, 0]) { F.aim = foot(add(F.home, F.v, rest + lead * k)); const d = Math.hypot(...sub(F.aim, then)); F.far = d > most * 1.12; if (d < most * 0.93) return; } };
+        const want = () => { const then = F.t >= 0 && moving ? add(hip, F.v, cap * (1 - F.t) * (G.swing / freq)) : hip, rest = moving && F.t >= 0 ? (cap * (1 - F.t) * G.swing) / freq : 0, lead = left * cap - rest; for (const k of [1, 0.65, 0.3, 0]) { F.aim = foot(add(F.home, F.v, rest + lead * k), then); const d = Math.hypot(...sub(F.aim, then)); F.far = d > most * 1.12; if (d < most * 0.93) return; } };
         if (fresh || F.t >= 0 || F.w > 0.01 || (this.tick + i) % 4 === 0) want();
         if (fresh) { F.p = F.aim; F.t = -1; F.w = F.far ? 1 : 0; F.led = P.out(0, this.hang(l, P.into(0, F.home))) as V3; }
         const mine = l.turn % 1 < 0.5 ? 0 : 1, wrong = Math.hypot(...sub(F.p, F.aim)) / L, soon = Math.hypot(...sub(F.p, add(hip, F.v, dt * 1.2))), d = Math.hypot(...sub(F.p, hip)), far = Math.max(d, soon), near = Math.min(d, soon);
@@ -115,6 +116,8 @@ export abstract class Crawler {
           }
         }
       }
+      // A stem that the body passes combs its legs aside, instead of cutting through them.
+      if (this.comb && !l.arm && F.w < 0.3) { const q = this.comb(F.p, hip); if (q !== F.p) F.p = mix(F.p, q, 1 - Math.exp(-40 * dt)); }
       // Whatever else it is doing: feeling, grabbing, cleaning, or hanging in the air.
       const ask = this.lead(l, i), w = Math.max(ask?.w ?? 0, F.far && !l.arm ? 1 : 0, l.arm ? 1 : 0); F.w = fresh && l.arm ? 1 : damp(F.w, w, w < F.w ? 24 : 16, dt); if (F.w < 0.002) F.w = 0;
       if (F.w > 0) { const hung = this.hang(l, P.into(0, F.home)), to = P.out(0, ask ? (F.far ? mix(hung, ask.to, ask.w) : ask.to) : hung) as V3, far = Math.hypot(...sub(F.led, to)) > L * big; const k = fresh || far || F.w < 0.03 ? 1 : 1 - Math.exp(-26 * dt); F.led = mix(add(F.led, sub(q0(this), F.last0 ?? q0(this))), to, k); if (!l.arm && F.w > 0.25) { F.t = -1; F.p = mix(F.p, F.far ? F.led : F.aim, fresh ? 1 : 1 - Math.exp(-14 * dt)); } }
@@ -126,7 +129,8 @@ export abstract class Crawler {
    * a thin stem the knees stay beside the body while the feet close in under it, and never fold over its back.
    */
   private bend(l: Limb, to: P3, r: Reach): void {
-    const P = this.pose, H: V3 = [P.offset(l.base, 0), P.offset(l.base, 1), P.offset(l.base, 2)], hold = P.offset(l.first, 2), d = sub(to, H), dl = Math.hypot(...d) || 1, way: V3 = unit([l.side * (Math.sin(l.way) * 0.7 + 0.45) + (d[0] / dl) * 0.7, 0, Math.cos(l.way) * 0.7 + (d[2] / dl) * 0.7]), raised = smooth(-0.35, 0.3, d[1] / dl), out = l.out * (1 - raised * 0.85), under = smooth(0.5, -0.1, (l.side * d[0]) / dl) * (1 - raised); let pole = unit([way[0] * out * (1 - under) + l.side * under, (1 - 0.4 * l.out * (1 - raised)) * (1 - under * 0.7), way[2] * out * (1 - under)]); const own = this.knee(l); if (own) pole = unit(mix(pole, own.way, own.w));
+    const P = this.pose, H: V3 = [P.offset(l.base, 0), P.offset(l.base, 1), P.offset(l.base, 2)], hold = P.offset(l.first, 2), d = sub(to, H), dl = Math.hypot(...d) || 1, way: V3 = unit([l.side * (Math.sin(l.way) * 0.7 + 0.45) + (d[0] / dl) * 0.7, 0, Math.cos(l.way) * 0.7 + (d[2] / dl) * 0.7]), raised = smooth(-0.35, 0.3, d[1] / dl), out = l.out * (1 - raised * 0.85), under = smooth(0.5, -0.1, (l.side * d[0]) / dl) * (1 - raised); let pole = unit([way[0] * out * (1 - under) + l.side * under, (1 - 0.4 * l.out * (1 - raised)) * (1 - under * 0.7), way[2] * out * (1 - under)]); if (this.comb) { const h = Math.hypot(d[0], d[2]) || 1, o = Math.max(0, (pole[0] * d[0] + pole[2] * d[2]) / h), k = smooth(0.15, 0.4, h / dl); pole = unit([lerp(pole[0], (d[0] / h) * o, k), pole[1], lerp(pole[2], (d[2] / h) * o, k)]); } // seen from above, a leg that may meet stems is straight
+    const own = this.knee(l); if (own) pole = unit(mix(pole, own.way, own.w));
     let n = cross(pole, d); n = Math.hypot(...n) > 1e-6 ? unit(n) : unit(cross(pole, way)); let b = add(way, n, -dot(way, n)); b = Math.hypot(...b) > 0.05 ? unit(b) : unit(cross(n, pole)); const up = unit(add(pole, b, -dot(pole, b))), g = sub(sub(to, H), [b[0] * hold, b[1] * hold, b[2] * hold]), s = r.solve(dot(g, b), -dot(g, up));
     P.set(l.base, ...frame(b, up)); for (let j = 0; j < l.joints; j++) P.set(l.first + j, j ? s.bend * l.share[j] : s.first, 0);
   }
