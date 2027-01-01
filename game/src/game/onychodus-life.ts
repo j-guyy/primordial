@@ -15,8 +15,8 @@ import { GUESS, WallLife } from './wall-life.ts';
 const FINS: Fins = { cruise: 60, dash: 125, turn: 3, climb: 42, keel: 5, ceiling: 130, dashTime: 1.2, rest: 5, bulk: { front: 27, back: 24, wide: 4, tall: 5 } };
 /** The best hole: in the middle of the wall. */
 const BEST = 3, PRIZE = 5;
-/** In a hole the camera stands a little to the side, so that the rock does not hide the snout. */
-const PEEK = 0.5;
+/** In a hole the camera stands well to the side, so that the rock does not hide the snout and the jaws are seen as they open. */
+const PEEK = 1.15;
 
 /** One life as Onychodus: from hole to hole as a young one, reading who swims past, winning the best hole on the wall, and at the end one meal that is nearly too big. */
 export class OnychodusLife extends WallLife {
@@ -44,7 +44,7 @@ export class OnychodusLife extends WallLife {
   begin(first = false): void {
     const { life, player, sea } = this, C = sea.community, T = C.tide; life.restart(); this.breath.left = 1; this.finish = -1; this.laid = -1; this.jaw = this.gulp = 0; player.size = life.now.length / ONY_FULL; this.swallow = this.catch = null; this.gape.update(1, false); this.strike.left = 0; this.hole = -1; C.watcher = null; C.crack.drop(8); this.traffic = life.stage ? this.dens : this.cracks; if (this.duel) this.duel = null; this.tenants();
     T.level = -345; T.begin('low', first ? 14 : 8); const from = first ? START : player.position, x = clamp(from.x, -420, 420); let best = -1, d = 1e9; this.traffic.holes.forEach((h, i) => { const k = Math.abs(h.x - x) + (h.y < HIGH - 60 ? 200 : 0); if (k < d && this.vacant(i)) { d = k; best = i; } });
-    const h = this.traffic.holes[best]; sea.terrain.follow(h.x, h.z); player.place(h.x, h.z, h.yaw, 6); C.quarry = null; C.gather(h.x, h.z, this.roam.near, this.roam.far, this.roam.edge); this.traffic.gather(this.fare, h, T.level, 300); this.enter(best); this.into = 1; this.settled = 1; Object.assign(player.position, this.seat(h)); sea.controls.reset(h.yaw); sea.controls.pitch = 1.1; sea.controls.yaw = h.yaw + Math.PI + PEEK; this.lean = 1; this.closeCard();
+    const h = this.traffic.holes[best]; sea.terrain.follow(h.x, h.z); player.place(h.x, h.z, h.yaw, 6); C.quarry = null; C.gather(h.x, h.z, this.roam.near, this.roam.far, this.roam.edge); this.traffic.gather(this.fare, h, T.level, 300); this.enter(best); this.into = 1; this.settled = 1; Object.assign(player.position, this.seat(h)); sea.controls.reset(h.yaw); sea.controls.pitch = 0.5; sea.controls.yaw = h.yaw + Math.PI + PEEK; this.lean = 1; this.closeCard();
   }
   private get fare(): Fare[] { return FARE[this.life.stage]; }
   private enter(h: number): void { const p = this.player; this.hole = h; this.into = 0; this.settled = 0; this.still = this.push = 0; Object.assign(this.from, { x: p.position.x, y: p.position.y, z: p.position.z, yaw: p.yaw }); this.turnIn = wrapAngle(this.den.yaw - p.yaw); this.sea.controls.turnTo(this.den.yaw + PEEK); }

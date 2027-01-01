@@ -176,25 +176,27 @@ function pores(): THREE.DataTexture {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4, sx = H(x - 1, y) - H(x + 1, y), sy = H(x, y - 1) - H(x, y + 1); data[i] = 255 * clamp(0.5 + sx * 0.75); data[i + 1] = 255 * clamp(0.5 + sy * 0.75); data[i + 2] = 255 * clamp(H(x, y)); data[i + 3] = 255 * near(x / N, y / N, 7, 5)[0]; }
   canals = new THREE.DataTexture(data, N, N, THREE.RGBAFormat); canals.wrapS = canals.wrapT = THREE.RepeatWrapping; canals.magFilter = THREE.LinearFilter; canals.minFilter = THREE.LinearMipmapLinearFilter; canals.generateMipmaps = true; canals.anisotropy = 8; canals.needsUpdate = true; return canals;
 }
+/** Lets a thing thin out where it would hide the player, or where the lens stands right in front of it. */
+export function opening(m: THREE.MeshStandardNodeMaterial): void {
+  const p = positionWorld as any, eye = cameraPosition as any, to = (seen.at as any).sub(eye), far = to.dot(to).max(1e-3), along = p.sub(eye).dot(to).div(far), off = p.sub(eye.add(to.mul(along.clamp(0, 1)))).length(), W = seen.wide as any, open = smoothstep(W.mul(1.5), W.mul(0.75), off).mul(smoothstep(1.04, 0.9, along)).max(smoothstep(W.mul(3.4), W.mul(1.6), p.sub(eye).length())), sc = screenCoordinate as any, dots = sc.x.mul(0.06711056).add(sc.y.mul(0.00583715)).fract().mul(52.9829189).fract();
+  m.maskNode = open.mul(1.02).lessThan(dots.add(0.015)); m.maskShadowNode = bool(true);
+}
 /**
  * The skin of every reef builder. The geometry brings the colour; this adds pores, canals, layers and mud. With `own`, each colony takes a tone of its own from an instanced `hue` (0 to 1), and thins out where it
  * would hide the player, as the corals of the bay do (see coralSkin). `tile` is how wide one patch of pores is in the sea.
  */
-export function reefSkin(size: number, own = false, tile = 5, /** For colonies farther off: one look at the grain instead of three, and no dents. */ plainer = false): THREE.MeshStandardNodeMaterial {
+export function reefSkin(size: number, own = false, tile = 5, /** For colonies farther off: one look at the grain instead of three, and no dents. */ plainer = false, /** Opens where it would hide the player, also without a tone of its own. */ opens = own): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.8, side: THREE.DoubleSide }), tint = attribute('tint', 'vec4') as any, live = tint.w, p = positionWorld as any, n = normalWorldGeometry as any, map = pores();
   // Seen from above, from the side or from the front, whichever a surface faces most.
   const w3 = n.abs().pow(4), w = w3.div(w3.x.add(w3.y).add(w3.z).max(1e-3)) as any, q = p.div(tile), a = texture(map, plainer ? q.xz.add(q.y.mul((vec3 as any)(0.83, 0.57, 0).xy)) : q.zy) as any, b = plainer ? a : texture(map, q.xz) as any, c = plainer ? a : texture(map, q.xy) as any, s = plainer ? a : a.mul(w.x).add(b.mul(w.y)).add(c.mul(w.z)) as any;
   const da = a.xy.sub(0.5).mul(w.x), db = b.xy.sub(0.5).mul(w.y), dc = c.xy.sub(0.5).mul(w.z), dent = vec3(db.x.add(dc.x), da.y.add(dc.y), da.x.add(db.y)).mul(1.15), g = (cameraViewMatrix as any).mul(vec4(n, 0)).xyz, face = g.mul(g.dot(positionViewDirection).greaterThanEqual(0).select(float(1), float(-1)));
   m.normalNode = plainer ? face : face.add((cameraViewMatrix as any).mul(vec4(dent, 0)).xyz).normalize();
   // Bare flanks show the lime in thin layers.
-  const stain = texture(maskTexture(Math.min(size, 256)), p.xz.add(p.y.mul(0.7)).div(tile * 3.1)) as any, layer = p.y.mul(26 / tile).add(stain.g.mul(5)).sin().mul(0.5).add(0.5), side = w.y.oneMinus().mul(live.oneMinus());
-  let paint = tint.xyz.pow(1.5).mul(1.12).mul(s.z.mul(0.95).add(0.47)).mul(stain.a.mul(0.5).add(0.76)).mul(mix(float(1), layer.mul(0.55).add(0.7), side)) as any; if (own) { const t = attribute('hue', 'float') as any; // Four liveries, and every shade between them: coral red, plum, gold and sea green. Each colony keeps its own.
+  const stain = texture(maskTexture(Math.min(size, 256)), p.xz.add(p.y.mul(0.7)).div(tile * 3.1)) as any, layer = p.y.mul(15 / tile).add(stain.g.mul(11)).add(s.w.mul(3)).sin().mul(0.5).add(0.5).mul(smoothstep(0.35, 0.75, stain.r)).add(smoothstep(0.75, 0.35, stain.r).mul(0.55)) /* in patches, or they run on from one colony into the next like the lines of a screen */, side = w.y.oneMinus().mul(live.oneMinus());
+  let paint = tint.xyz.pow(1.5).mul(1.12).mul(s.z.mul(0.95).add(0.47)).mul(stain.a.mul(0.5).add(0.76)).mul(mix(float(1), layer.mul(0.4).add(0.78), side)) as any; if (own) { const t = attribute('hue', 'float') as any; // Four liveries, and every shade between them: coral red, plum, gold and sea green. Each colony keeps its own.
     const on = (a: number, b: number) => smoothstep(a, b, t) as any, own4 = mix(mix(mix(vec3(1.75, 0.62, 0.42), vec3(1.15, 0.52, 1.2), on(0.22, 0.34)), vec3(1.6, 1.0, 0.3), on(0.46, 0.58)), vec3(0.5, 1.15, 0.78), on(0.76, 0.88)) as any, lum = paint.dot(vec3(0.35, 0.5, 0.15)); paint = mix(paint, own4.mul(lum), live.mul(0.72).add(0.08)).mul(plainer ? 0.85 : 1); }
   const h = (positionGeometry as any).y, done = settled(paint, [0.21, 0.19, 0.125], 0.45, tile * 5, smoothstep(0.08, -0.02, h)), rest = mix(done, paint, live.mul(0.85)) as any, rim = float(1).sub(face.dot(positionViewDirection).abs()).pow(2.5);
   m.colorNode = vec4(rest, 1); m.emissiveNode = rest.mul(live.mul(0.1).add(rim.mul(live).mul(0.35)).add(0.03)); m.roughnessNode = mix(float(0.9), float(0.62), live.mul(s.z));
-  if (own) {
-    const eye = cameraPosition as any, to = (seen.at as any).sub(eye), far = to.dot(to).max(1e-3), along = p.sub(eye).dot(to).div(far), off = p.sub(eye.add(to.mul(along.clamp(0, 1)))).length(), W = seen.wide as any, open = smoothstep(W.mul(1.5), W.mul(0.75), off).mul(smoothstep(1.04, 0.9, along)).max(smoothstep(W.mul(2.4), W.mul(1.1), p.sub(eye).length())), sc = screenCoordinate as any, dots = sc.x.mul(0.06711056).add(sc.y.mul(0.00583715)).fract().mul(52.9829189).fract();
-    m.maskNode = open.mul(1.02).lessThan(dots.add(0.015)); m.maskShadowNode = bool(true);
-  }
+  if (opens) opening(m);
   return m;
 }

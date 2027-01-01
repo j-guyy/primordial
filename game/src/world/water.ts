@@ -48,7 +48,7 @@ function lower(L: NonNullable<Climate['layer']>, way: any, dist: any, haze: any,
   return (behind, water) => mix(behind, mix(water, tone, seenAt), much);
 }
 /** A glowing line on everything that the edge touches, so that its height can be read off the wall. */
-const brim = (L: NonNullable<Climate['layer']>): any => { const p = positionWorld as any, w = sin(p.x.div(17).add(time.mul(0.7))).add(sin(p.z.div(11).sub(time.mul(0.9)))).mul(0.7), d = p.y.sub(layer.at).add(w) as any; return vec3(...L.edge).mul(exp(d.mul(d).div(-5)).mul(1.5).add(exp((d as any).abs().div(-9)).mul(0.35))); };
+const brim = (L: NonNullable<Climate['layer']>): any => { const p = positionWorld as any, far = p.sub(cameraPosition).length().div(130).clamp(0, 3).add(1) as any /* softer from afar, or it looks drawn on */, w = sin(p.x.div(17).add(time.mul(0.7))).add(sin(p.z.div(11).sub(time.mul(0.9)))).mul(0.7), d = p.y.sub(layer.at).add(w).div(far) as any; return vec3(...L.edge).mul(exp(d.mul(d).div(-5)).mul(float(1.3).div(far.mul(far))).add(exp((d as any).abs().div(-9)).mul(0.35))); };
 /** Deep and dim: the foot of the Burgess Shale escarpment. */
 export const DIM: Climate = {
   below: [0.006, 0.02, 0.026], level: [0.018, 0.068, 0.082], above: [0.055, 0.2, 0.225], haze: 0.0084, absorb: [1.7, 0.92, 0.86], glow: 0.3, sun: 0x9fd8e0, sunlight: 2.1, sky: 0x6fb6bd, bounce: 0x4a3f30, skylight: 0.55, fill: 0.95,
