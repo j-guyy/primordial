@@ -30,6 +30,10 @@ test('careful, clumsy and careless players all get through, in two to seven minu
   for (const how of ['careful', 'clumsy', 'careless'] as const) { const r = grow(how, 2, 600); assert.equal(r.stage, 3, how); assert.ok(r.t > 120 && r.t < 420, `${how}: ${r.t} s`); assert.ok(r.deaths <= 3); }
 });
 test('holding keys, mashing them, doing nothing or staying in the shade never gets anyone through', () => { for (const how of ['hold', 'mash', 'idle', 'shade'] as const) assert.ok(grow(how, 1, 200).stage < 2, how); });
+test('the whole life ends on the wind, for a careful, a clumsy and a careless player, and never by holding, mashing or waiting', () => {
+  for (const how of ['careful', 'clumsy', 'careless'] as const) { const r = grow(how, 4, 500, 3, true); assert.ok(r.done, `${how}: ${JSON.stringify(r)}`); assert.ok(r.t > 70 && r.t < 420, `${how}: ${r.t} s`); }
+  for (const how of ['hold', 'mash', 'idle'] as const) assert.ok(!grow(how, 4, 300, 3, true).done, how);
+});
 test('every claim taken from a rock or a study names its source, and the plant is never called the first', () => {
   for (const c of ZAPLA_LIFE) { for (const n of [...c.known]) assert.ok(n.source || n.evidence === 'guess', `${c.id}: ${n.text}`); const all = JSON.stringify(c); assert.ok(!/(?<!one of )the first (land )?plant/i.test(all), c.id); }
 });

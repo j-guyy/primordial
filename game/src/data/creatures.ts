@@ -4,6 +4,7 @@ import { NEIGHBOURS } from './neighbours.ts';
 import { OHIO } from './ohio.ts';
 import { CHENGJIANG } from './chengjiang.ts';
 import { FEZOUATA } from './fezouata.ts';
+import { ZAPLA_LIFE } from './zapla.ts';
 import { IOWA } from './iowa.ts';
 import { REEF_ANIMALS } from './herefordshire-reef.ts';
 import { QUJING } from './qujing.ts';
@@ -138,6 +139,6 @@ export const BURGESS_SHALE: Creature[] = [
   DICTYOPHYCUS, HAZELIA, VAUXIA, TAKAKKAWIA, CHANCELLORIA, CANADACHOIA, MARPOLIA,
 ];
 /** Every period together. The journal keeps them all, whichever level is open. */
-export const CREATURES: Creature[] = [...BURGESS_SHALE, ...CHENGJIANG, ...ORSTEN, ...FEZOUATA, ...IOWA, ...OHIO, ...REEF_ANIMALS, ...QUJING, ...BERTIE, ...RHYNIE_ANIMALS, ...MORE_RHYNIE, ...CAIRO_ANIMALS, ...GOGO_ANIMALS, ...SHALE_ANIMALS, ...PLAIN_ANIMALS, ...GULCH_ANIMALS, ...FOREST_ANIMALS, ...TIDE_ANIMALS, ...POOL_ANIMALS, ...RIFT_ANIMALS, ...KAROO_ANIMALS];
+export const CREATURES: Creature[] = [...BURGESS_SHALE, ...CHENGJIANG, ...ORSTEN, ...FEZOUATA, ...ZAPLA_LIFE, ...IOWA, ...OHIO, ...REEF_ANIMALS, ...QUJING, ...BERTIE, ...RHYNIE_ANIMALS, ...MORE_RHYNIE, ...CAIRO_ANIMALS, ...GOGO_ANIMALS, ...SHALE_ANIMALS, ...PLAIN_ANIMALS, ...GULCH_ANIMALS, ...FOREST_ANIMALS, ...TIDE_ANIMALS, ...POOL_ANIMALS, ...RIFT_ANIMALS, ...KAROO_ANIMALS];
 
 export const EVIDENCE: Record<Evidence, string> = { fossil: 'Fossil evidence', inferred: 'Inferred', guess: 'Our guess' };

@@ -1,7 +1,7 @@
 /**
  * Where each level takes place, on the Earth of its time. The maps and the positions come from tools/earth.py.
  *
- * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 445, 430, 425, 420, 405, 380, 360 (twice), 325, 320, 280, 255 and 250 million years ago.
+ * Heights: Scotese and Wright 2018, PALEOMAP (doi.org/10.5281/zenodo.5460860, CC BY 4.0), the maps for 500, 505, 520, 480, 470, 445, 430, 425, 420, 405, 380, 360 (twice), 325, 320, 280, 255 and 250 million years ago.
  * Positions and today's coastline: the plate model made with them (doi.org/10.5281/zenodo.10596610). Other models differ, by several
  * hundred kilometres or more this far back, so the latitudes are a reconstruction and not a measurement.
  *
@@ -13,6 +13,9 @@
  * Its depth only colours the water; no source gives one that all agree on.
  *
  * Fezouata: this model puts it at about 75 S; others give 65 to 74 S, so the words say that estimates differ. Its depth is estimated at 30 to 150 m; 70 is used.
+ *
+ * Zapla: the map for 470 million years ago. This model puts it at about 42 S; another (Merdith and others, 2021) at 28.5 S, so the words say that it is not settled. The coarse map has land 750 m high there, where the rocks show mud
+ * between the tides, so the height only tells the way down that it lies on land, and the flat is drawn in ui/globe.ts.
  *
  * Qujing: the map for 425 million years ago; another model puts it at about 2 S, so the words say that it is not settled. The coarse map has low land there, so the depth is set by hand, and only
  * colours the water: the study of the rocks says below low tide, and gives no metres.
@@ -61,7 +64,7 @@ export interface Place {
   lat: number; lon: number;
   /** Depth in metres that the water near the spot is coloured by, where the level knows better than the coarse map; 0 to follow the map, and below 0 for land that high. */
   depth: number;
-  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, over a red plain with a dry river, and through dust, over a swamp forest, and through its mist, over a forest that a river has flooded, over a lake between steep walls, over mud by the sea, or over a valley that is drying out, and through dust. */ ground?: boolean | 'red' | 'wood' | 'flood' | 'lake' | 'shore' | 'dust';
+  /** It lies on dry land: the fall ends over a valley with hot springs, and through steam instead of water, over a red plain with a dry river, and through dust, over a swamp forest, and through its mist, over a forest that a river has flooded, over a lake between steep walls, over mud by the sea, over a valley that is drying out, and through dust, or over a bare red mudflat. */ ground?: boolean | 'red' | 'wood' | 'flood' | 'lake' | 'shore' | 'dust' | 'mud';
   /** Which side the camera swings in from, in radians: 0 is from the south, positive from the east. */
   side: number;
   /** Colours just under the surface, above and below, for the moment of going in. On dry land, those of steam over warm ground. */
@@ -110,6 +113,16 @@ export const PLACES: Record<string, Place> = {
       [4.2, 'The glowing line is the coast of today’s Africa. It lay in the far south, at the edge of a great land, Gondwana.'],
       [9.2, 'We are going close to the South Pole. Estimates run from 65 to 75 degrees south. In summer the sun does not set.'],
       [12.8, 'The mud there keeps even soft bodies. Some are of kinds known from the Cambrian, and one is a giant.'],
+    ],
+  },
+  zapla: {
+    map: 'zapla.png', age: 'About 472 million years ago', name: 'The bare shore', today: 'Today: forested mountains, the Sierra de Zapla, in the far north of Argentina', level: 'zapla', million: 472, scene: 'Red, cracked mud by the sea, where perhaps one of the first land plants drifts in as a speck of spores, in what is now Argentina.', lat: -42.14, lon: -131.34, depth: -30, ground: 'mud', side: -1.1, water: ['#dcb79c', '#8a5440'],
+    lands: [{ name: 'Gondwana', lat: -20, lon: 170 }, { name: 'South Pole', lat: -88, lon: 20 }],
+    words: [
+      [0.5, 'This is the Earth in the Ordovician. The seas are full of life, but the land looks empty from up here. No animal is known to live on it.'],
+      [4.8, 'The glowing line is the coast of today’s South America. It was one corner of Gondwana, the largest land of its time.'],
+      [9.2, 'Our spot lies at its edge, south of the equator. How far south is not settled.'],
+      [13, 'We are going to a shore of bare mud. Spores from its rocks are among the oldest signs of plants on land.'],
     ],
   },
   iowa: {

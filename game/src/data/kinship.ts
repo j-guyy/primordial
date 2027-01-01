@@ -17,6 +17,7 @@ export const BRANCHES: Record<string, Branch> = {
   life: { from: '', name: 'All life', plain: 'Everything that lives' },
   bacteria: { from: 'life', name: 'Bacteria', plain: 'The smallest living things, each a single cell' },
   greens: { from: 'life', name: 'Viridiplantae', plain: 'Green seaweeds and the plants on land' },
+  fungi: { from: 'life', name: 'Fungi', plain: 'Moulds, yeasts and mushrooms, closer to animals than to plants' },
   reds: { from: 'life', name: 'Rhodophyta', plain: 'Red seaweeds' },
   plants: { from: 'greens', name: 'Embryophyta', plain: 'Plants that live on land' },
   animals: { from: 'life', name: 'Animalia', plain: 'All animals' },
@@ -148,6 +149,9 @@ export const KIN: Record<string, Placed> = {
   dunyu: { from: 'vertebrates', unsure: 'It is one of the galeaspids, armoured fish without jaws from China and Vietnam. They stand closer to the fish with jaws than lampreys do.' },
   megamastax: { from: 'bonyfish', unsure: 'It was first seen as a relative of lungfish. A study of 2026 places it before all the bony fish alive today split up.', source: ['Nature, 2026', 'https://doi.org/10.1038/s41586-025-10008-y'] }, guiyu: { from: 'bonyfish', unsure: 'It was first seen as a relative of lungfish. Some newer studies place it before the bony fish of today split up.' },
   spinyfish: { from: 'jawedfish', unsure: 'Most now count the spiny fish among the first relatives of the sharks, but those of this bay are known only from scraps.' }, kuantitrilobite: { from: 'trilobites' }, kuantibrachiopod: { from: 'lampshells' }, kuanticoral: { from: 'corals' },
+  // The mudflat at the Sierra de Zapla
+  sprout: { from: 'plants', unsure: 'Only its spores are known. Most place their maker with the first land plants or just before them, and some doubt that it lived on land at all.', source: ['Strother and Taylor, 2024', 'https://www.mdpi.com/1424-2818/16/7/428'] },
+  'zapla-fungus': { from: 'fungi', unsure: 'No fungus was found in these rocks. We guess that one lived here, as the partners of living land plants do.' }, 'zapla-mat': { from: 'bacteria', unsure: 'Films like these are made by many microbes together, bacteria and algae among them. Which ones lived here is not known.' },
   // The lagoon at Passage Gulf
   eurypterus: { from: 'spiderkin' }, acutiramus: { from: 'spiderkin' }, dolichopterus: { from: 'spiderkin' }, proscorpius: { from: 'spiderkin' }, diploaspis: { from: 'spiderkin', unsure: 'It belongs to the chasmataspidids. Whether they are one group, and how close it stands to the sea scorpions, is still argued about.' },
   leperditia: { from: 'crustaceans', unsure: 'Long counted among the seed shrimps. Its soft parts are hardly known, and those who studied its group call them only arthropods.' },
