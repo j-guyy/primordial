@@ -14,7 +14,7 @@ import { Valley, Walker, type Scent } from './valley.ts';
  */
 export const DAPTOCEPHALUS_STAGES: Stage[] = [{ name: 'Small', length: 72, food: 11 }, { name: 'Half grown', length: 128, food: 4 }, { name: 'Nearly grown', length: 185, food: 5 }, { name: 'Grown', length: 232, food: 0 }];
 /** How low the river lies when even its pools are gone. */ export const DRY = -138;
-/** And in the last night, when one pool is left. */ export const NIGHT = -112;
+/** And in the last night, when one pool is left. */ export const NIGHT = -105;
 /** A branch that a grown one has pulled down. */ export interface Branch extends Spot { age: number; yaw: number; left: number; size: number }
 /** A place in the dry river where water lies under the sand: how far it is dug, and how much has come up. */ export interface Well extends Spot { dug: number; left: number; r: number; old: number; /** Where whoever dug it stood. */ yaw: number }
 export type Say = 'pulls' | 'eats' | 'caught' | 'comes' | 'circles' | 'crouches' | 'dash' | 'shielded' | 'hurt' | 'dead' | 'miss' | 'gone' | 'grown' | 'hit' | 'weak' | 'falls' | 'guests' | 'flanks' | 'runs' | 'tossed' | 'grazed' | 'water' | 'drinks' | 'dry' | 'thirst' | 'creeps' | 'spotted' | 'rush' | 'struck' | 'follows' | 'slinks' | 'dust' | 'deep' | 'dawn' | 'bars' | 'yields' | 'pool' | 'over' | 'left';
@@ -78,6 +78,7 @@ export class Daptocephalus {
     const here = [lead, this.mate].every((w, i) => near(w, { x: t.x + Math.sin(i * 2.4 + this.step) * 165, z: t.z + Math.cos(i * 2.4 + this.step) * 165 }) < 150); if (here && this.pulled >= 5 && !this.branches.some((b) => b.left > 0 && b.age < 14) && !foe) { this.step++; this.pulled = 0; if (this.step >= this.stop.length) { this.stop.reverse(); this.step = 1; } }
     // The other small one does the same as you, and gets there first now and then.
     const s = this.sib; s.ease(dt); s.timer -= dt; const b = [...this.branches].filter((b) => b.age > 3).sort((a, c) => near(a, s) - near(c, s))[0], far = foe ? { x: lead.x + ((lead.x - foe.x) / near(lead, foe)) * 150, z: lead.z + ((lead.z - foe.z) / near(lead, foe)) * 150 } : null, g = far ?? b ?? { x: this.mate.x + Math.cos(this.mate.yaw) * 150, z: this.mate.z - Math.sin(this.mate.yaw) * 150 }, d = near(g, s); if (d > 46) s.go(dt, this.bed, V.level, Math.atan2(g.x - s.x, g.z - s.z), far || d > 320 ? 150 : 72, 2.6); else { s.go(dt, this.bed, V.level, s.yaw, 0); if (!far && b) { s.nod = -0.7; s.jaw = 0.4 + 0.3 * Math.sin(V.clock * 9); b.left -= dt * 0.13; } }
+    for (const o of [this.me, lead, this.mate]) { const e = near(o, s) || 1, room = o === this.me ? 62 : o.L * 0.36; if (e < room) { const k = ((room - e) / e) * Math.min(1, dt * 5); s.x += (s.x - o.x) * k; s.z += (s.z - o.z) * k; s.y = this.bed(s.x, s.z); } }
     const all = [...this.kin]; for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) { const a = all[i], c = all[j], e = near(a, c), room = (a.L + c.L) * 0.24; if (e < room && e > 0.1) { const k = (room - e) / e / (a.L + c.L), x = a.x - c.x, z = a.z - c.z; a.x += x * k * c.L; a.z += z * k * c.L; c.x -= x * k * a.L; c.z -= z * k * a.L; } }
   }
   /** What it would bite. */
