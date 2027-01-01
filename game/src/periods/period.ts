@@ -24,7 +24,7 @@ export type Finale = Pick<Ending, 'running' | 'inRock' | 'inDark' | 'danger' | '
 /** Everything that stands or lives on the sea floor. */
 export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: Solids; company: Company; /** What grows here and has a page in the database. */ garden?: { near(p: { x: number; z: number }, r: number): Iterable<Local> }; update(eye: THREE.Vector3, player: Seen, camera?: THREE.PerspectiveCamera): void;
   /** A storm overhead: how muddy and dark the water is and how loud, each 0 to 1, and the current in cm/s. */
-  weather?(): { murk: number; dark: number; roar: number; x: number; z: number; /** How brown the light is, 0 to 1, and how fast mud rains down, in cm/s. */ warm?: number; fall?: number; /** How far cloud or night has put out the dancing light, and how much of the light that is left comes from the moon. */ overcast?: number; moon?: number; /** The way to the sun, where it moves across the sky. */ sun?: [number, number, number] } }
+  weather?(): { murk: number; dark: number; roar: number; x: number; z: number; /** How brown the light is, 0 to 1, and how fast mud rains down, in cm/s. */ warm?: number; fall?: number; /** How far cloud or night has put out the dancing light, and how much of the light that is left comes from the moon. */ overcast?: number; moon?: number; /** The way to the sun, where it moves across the sky. */ sun?: [number, number, number]; /** How much of the usual haze is left, for a look from high up. */ clear?: number } }
 
 /**
  * One level: a place at a time, with its own ground, water, life and database. Each is its own file, loaded only when it is
