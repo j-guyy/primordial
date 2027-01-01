@@ -1,6 +1,7 @@
 import { GOGO_ANIMALS } from '../data/gogo.ts';
 import { AustroptyctodusLife } from '../game/austroptyctodus-life.ts';
 import { AUSTRO_STAGES, WALL } from '../game/tide.ts';
+import { LimeEnding } from '../game/lime-ending.ts';
 import { buildWall, DUSK, WALL_FLOOR } from '../world/gogo.ts';
 import { gogoModels } from './gogo-models.ts';
 import type { Period } from './period.ts';
@@ -15,4 +16,5 @@ export const gogo: Period = {
   kinds: { austroptyctodus: { make: AustroptyctodusLife, stages: AUSTRO_STAGES, name: 'Austroptyctodus', blurb: 'An armoured fish with jaws that crack shells. Poisoned water climbs the reef and drains away. Follow its edge: it brings your food, and it hides you, for one breath.', verb: 'swim' } },
   grow: (terrain, _silt, preset) => buildWall(terrain, preset.density, preset.texture),
   models: () => gogoModels(),
+  ending: (sea, scene, water, renderer, quality, _texture, canvas) => new LimeEnding(sea, water, renderer, quality, canvas, scene),
 };
