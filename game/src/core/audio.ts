@@ -61,6 +61,10 @@ export class Sound {
     const c = this.ctx; if (!c || (!this.hum && level < 0.01)) return; if (!this.hum) { const g = c.createGain(); g.gain.value = 0; g.connect(this.master); this.hum = { g, o: [1, 1.5, 2.005].map((k) => { const o = c.createOscillator(); o.frequency.value = 196 * k; o.connect(g); o.start(); return o; }) }; }
     const t = c.currentTime; this.hum.g.gain.setTargetAtTime(level * 0.07, t, 0.12); this.hum.o.forEach((o, i) => o.frequency.setTargetAtTime(196 * [1, 1.5, 2.005][i] * 2 ** (rise * 0.8), t, 0.25));
   }
+  /** A frog-like call: a few short pulses of a low tone. `far` makes it faint. */
+  croak(level: number, hz = 120, side = 0): void {
+    const c = this.ctx; if (!c) return; for (let i = 0; i < 4; i++) { const t = c.currentTime + i * 0.13, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); o.type = 'sawtooth'; o.frequency.setValueAtTime(hz * 0.85, t); o.frequency.linearRampToValueAtTime(hz * 1.12, t + 0.08); f.type = 'bandpass'; f.frequency.value = hz * 4; f.Q.value = 1.6; g.gain.setValueAtTime(0.0005, t); g.gain.linearRampToValueAtTime(level * 0.5, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.11); p.pan.value = clamp(side, -1, 1); o.connect(f).connect(g).connect(p); p.connect(this.master); p.connect(this.wet); o.start(t); o.stop(t + 0.13); }
+  }
   /** A thud that comes through the mud. `side` runs from -1 (left) to 1 (right). */
   thud(level: number, side: number, hz = 62): void {
     const c = this.ctx; if (!c || level < 0.02) return; const t = c.currentTime, o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(); o.frequency.setValueAtTime(hz * 1.7, t); o.frequency.exponentialRampToValueAtTime(hz, t + 0.09); g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.3); p.pan.value = clamp(side, -1, 1); o.connect(g).connect(p).connect(this.master); o.start(t); o.stop(t + 0.32);

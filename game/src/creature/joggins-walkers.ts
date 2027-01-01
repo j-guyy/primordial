@@ -9,9 +9,9 @@ import { EYE, line } from './greenland-limbed.ts';
  * are not, so both are ours. What is known of each is in data/joggins.ts. One unit is the whole length with the tail, and the head is towards +z.
  */
 const TAU = Math.PI * 2, mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-export type WalkerKind = 'hylonomus' | 'dendrerpeton';
+export type WalkerKind = 'hylonomus' | 'dendrerpeton' | 'calligenethlon';
 interface Leg { root: P3; joint: P3; end: P3; thick: [number, number, number]; toes: number[]; foot: number }
-interface Plan { neck: number; hip: number; jaw: number; wide: (z: number) => number; up: (z: number) => number; down: (z: number) => number; mid: (z: number) => number; box: number; eye: { x: number; z: number; r: number }; arm: Leg; leg: Leg; ride: number; claws: boolean; notch: boolean; teeth: [number, number]; skin: { back: P3; side: P3; belly: P3; dark: P3; stripe: number; spots: number }; scales: number }
+interface Plan { neck: number; hip: number; jaw: number; wide: (z: number) => number; up: (z: number) => number; down: (z: number) => number; mid: (z: number) => number; box: number; eye: { x: number; z: number; r: number }; arm: Leg; leg: Leg; ride: number; claws: boolean; notch: boolean; teeth: [number, number]; /** Feathery gills outside, as in a larva. */ gills?: boolean; skin: { back: P3; side: P3; belly: P3; dark: P3; stripe: number; spots: number }; scales: number }
 /** `y` is 1 for a hatchling: a larger head and eyes on a shorter body. No young one this small is described, so this follows lizards of today. */
 const hylonomus = (y: number): Plan => { const H = lerp(0.5 - 0.135, 0.5 - 0.17, y), hw = lerp(0.034, 0.043, y), s = H - 0.05, hip = lerp(0.03, 0.0, y); return {
   neck: H, hip, jaw: H + 0.016, box: 2.15, ride: 0.062, claws: true, notch: false, teeth: [22, 0.0042], scales: 92,
@@ -23,7 +23,7 @@ const hylonomus = (y: number): Plan => { const H = lerp(0.5 - 0.135, 0.5 - 0.17,
   arm: { root: [0.028, -0.006, s - 0.012], joint: [0.073, 0.001, s - 0.032], end: [0.088, -0.05, s + 0.004], thick: [0.0112, 0.0085, 0.0058], toes: [0.55, 0.78, 1, 1.05, 0.68], foot: 0.034 }, leg: { root: [0.022, -0.006, hip], joint: [0.073, 0.004, hip + 0.03], end: [0.092, -0.05, hip - 0.012], thick: [0.0142, 0.01, 0.0064], toes: [0.48, 0.72, 0.98, 1.22, 0.78], foot: 0.042 },
   skin: { back: [0.33, 0.2, 0.095], side: [0.46, 0.31, 0.155], belly: [0.74, 0.64, 0.45], dark: [0.07, 0.045, 0.028], stripe: 1, spots: 0.35 } }; };
 /** Dendrerpeton: a broad flat skull with a notch behind for an ear, big eyes, a stout body, four fingers and a shorter tail. */
-const dendrerpeton = (): Plan => { const H = 0.5 - 0.2, s = H - 0.055, hip = -0.07; return {
+const grown = (): Plan => { const H = 0.5 - 0.2, s = H - 0.055, hip = -0.07; return {
   neck: H, hip, jaw: H + 0.012, box: 2.35, ride: 0.074, claws: false, notch: true, teeth: [20, 0.0074], scales: 70,
   wide: line([-0.5, 0.003], [-0.38, 0.011], [-0.22, 0.024], [hip - 0.03, 0.041], [hip + 0.1, 0.064], [s - 0.06, 0.068], [s, 0.064], [H - 0.004, 0.066], [H + 0.03, 0.079], [H + 0.08, 0.075], [0.44, 0.058], [0.478, 0.037], [0.494, 0.02], [0.5, 0.007]),
   up: line([-0.5, 0.003], [-0.38, 0.013], [-0.22, 0.026], [hip, 0.041], [hip + 0.1, 0.05], [s - 0.03, 0.05], [H, 0.042], [H + 0.05, 0.039], [H + 0.1, 0.034], [0.46, 0.02], [0.49, 0.012], [0.5, 0.004]),
@@ -31,8 +31,28 @@ const dendrerpeton = (): Plan => { const H = 0.5 - 0.2, s = H - 0.055, hip = -0.
   mid: line([-0.5, -0.044], [-0.25, -0.022], [hip, 0], [s, 0.002], [H + 0.04, 0.006], [0.5, -0.002]), eye: { x: 0.046, z: H + 0.098, r: 0.0172 },
   arm: { root: [0.053, -0.012, s - 0.005], joint: [0.108, -0.004, s - 0.03], end: [0.122, -0.06, s + 0.012], thick: [0.019, 0.0145, 0.0105], toes: [0.75, 1, 0.98, 0.7], foot: 0.038 }, leg: { root: [0.04, -0.01, hip], joint: [0.1, 0, hip + 0.03], end: [0.118, -0.06, hip - 0.014], thick: [0.0215, 0.016, 0.0115], toes: [0.6, 0.82, 1, 0.98, 0.7], foot: 0.044 },
   skin: { back: [0.125, 0.14, 0.085], side: [0.29, 0.27, 0.15], belly: [0.66, 0.58, 0.36], dark: [0.035, 0.04, 0.028], stripe: 0, spots: 1 } }; };
-const PLAN: Record<WalkerKind, (y: number) => Plan> = { hylonomus, dendrerpeton };
-export const SKIN = { hylonomus: { scales: 120, blotch: [26, 0.22] as [number, number], roughness: 0.5 }, dendrerpeton: { scales: 84, blotch: [19, 0.4] as [number, number], roughness: 0.34 } };
+/**
+ * Its larva: a big soft head with three feathery gills on each side, thin short legs and a tail with a fin above and below. No larva is known from Joggins, so this
+ * follows the young of relatives in other rocks.
+ */
+const larva = (): Plan => { const H = 0.5 - 0.2, s = H - 0.05, hip = -0.02, P = grown(); return { ...P, neck: H, hip, jaw: H + 0.014, ride: 0.055, gills: true, scales: 0, teeth: [12, 0.003], box: 2.1,
+  wide: line([-0.5, 0.0012], [-0.36, 0.005], [-0.2, 0.013], [hip - 0.03, 0.026], [hip + 0.1, 0.046], [s - 0.05, 0.052], [s, 0.05], [H, 0.056], [H + 0.04, 0.076], [H + 0.09, 0.074], [0.45, 0.056], [0.484, 0.033], [0.496, 0.015], [0.5, 0.006]),
+  up: line([-0.5, 0.004], [-0.44, 0.026], [-0.3, 0.05], [-0.14, 0.049], [hip, 0.042], [hip + 0.1, 0.04], [s, 0.041], [H + 0.05, 0.04], [H + 0.11, 0.033], [0.47, 0.018], [0.5, 0.004]),
+  down: line([-0.5, 0.004], [-0.44, 0.022], [-0.3, 0.037], [-0.14, 0.036], [hip, 0.036], [hip + 0.1, 0.044], [s, 0.042], [H + 0.05, 0.031], [0.46, 0.018], [0.5, 0.003]), mid: line([-0.5, 0.006], [-0.25, 0.002], [hip, 0], [s, 0.002], [H + 0.04, 0.004], [0.5, -0.002]), eye: { x: 0.05, z: H + 0.105, r: 0.0205 },
+  arm: { root: [0.04, -0.014, s - 0.012], joint: [0.074, -0.014, s - 0.03], end: [0.092, -0.044, s - 0.008], thick: [0.0095, 0.0068, 0.0045], toes: [0.75, 1, 0.98, 0.7], foot: 0.022 }, leg: { root: [0.026, -0.012, hip], joint: [0.055, -0.01, hip - 0.014], end: [0.073, -0.042, hip - 0.03], thick: [0.0095, 0.0068, 0.0045], toes: [0.6, 0.82, 1, 0.98, 0.7], foot: 0.02 },
+  skin: { back: [0.24, 0.2, 0.1], side: [0.42, 0.34, 0.18], belly: [0.68, 0.58, 0.4], dark: [0.07, 0.055, 0.03], stripe: 0, spots: 0.9 } }; };
+const dendrerpeton = (y: number): Plan => (y >= 1 ? larva() : grown());
+/** Calligenethlon: the largest four-legged animal found in the trees. A deep narrow skull with long jaws, a long body on short legs, and a tall tail for swimming. Its length and its skin are ours. */
+const calligenethlon = (): Plan => { const H = 0.5 - 0.15, s = H - 0.06, hip = -0.06; return {
+  neck: H, hip, jaw: H + 0.006, box: 2.3, ride: 0.056, claws: false, notch: true, teeth: [24, 0.0075], scales: 96,
+  wide: line([-0.5, 0.0015], [-0.4, 0.006], [-0.22, 0.016], [hip - 0.04, 0.029], [hip + 0.12, 0.046], [s - 0.07, 0.047], [s, 0.04], [H - 0.004, 0.036], [H + 0.03, 0.043], [H + 0.06, 0.039], [0.44, 0.027], [0.478, 0.0205], [0.493, 0.014], [0.5, 0.005]),
+  up: line([-0.5, 0.004], [-0.42, 0.022], [-0.28, 0.036], [-0.14, 0.033], [hip, 0.034], [hip + 0.12, 0.039], [s - 0.03, 0.037], [H - 0.005, 0.03], [H + 0.035, 0.036], [H + 0.075, 0.029], [0.455, 0.018], [0.49, 0.0115], [0.5, 0.004]),
+  down: line([-0.5, 0.004], [-0.42, 0.017], [-0.28, 0.028], [-0.14, 0.03], [hip, 0.032], [hip + 0.12, 0.042], [s - 0.03, 0.038], [H, 0.029], [H + 0.04, 0.0285], [0.455, 0.016], [0.49, 0.009], [0.5, 0.003]),
+  mid: line([-0.5, -0.022], [-0.25, -0.01], [hip, 0], [s, 0.002], [H + 0.04, 0.01], [0.5, 0.002]), eye: { x: 0.026, z: H + 0.072, r: 0.0098 },
+  arm: { root: [0.034, -0.014, s - 0.008], joint: [0.072, -0.008, s - 0.026], end: [0.084, -0.046, s + 0.004], thick: [0.0135, 0.0105, 0.0078], toes: [0.7, 0.95, 1.05, 0.95, 0.65], foot: 0.029 }, leg: { root: [0.027, -0.012, hip], joint: [0.07, -0.004, hip + 0.022], end: [0.084, -0.046, hip - 0.01], thick: [0.0155, 0.0115, 0.0084], toes: [0.6, 0.85, 1.02, 1.05, 0.7], foot: 0.033 },
+  skin: { back: [0.075, 0.068, 0.052], side: [0.2, 0.165, 0.105], belly: [0.56, 0.45, 0.29], dark: [0.022, 0.02, 0.017], stripe: 0.25, spots: 0.75 } }; };
+const PLAN: Record<WalkerKind, (y: number) => Plan> = { hylonomus, dendrerpeton, calligenethlon };
+export const SKIN = { hylonomus: { scales: 120, blotch: [26, 0.22] as [number, number], roughness: 0.5 }, dendrerpeton: { scales: 84, blotch: [19, 0.4] as [number, number], roughness: 0.34 }, calligenethlon: { scales: 110, blotch: [15, 0.35] as [number, number], roughness: 0.38 } };
 const CHAIN = ['tail6', 'tail5', 'tail4', 'tail3', 'tail2', 'tail1', 'hip', 'loin', 'chest', 'neck'] as const;
 
 export class WalkerHide extends Hide {
@@ -54,10 +74,13 @@ export class WalkerHide extends Hide {
       let c = mix3(mix3(C.belly, C.side, smooth(-0.75, -0.2, up + wave)), C.back, smooth(0.1, 0.75, up + wave)); const stripe = Math.max(groove(Math.abs(x) - P.wide(z) * 0.55, P.wide(z) * 0.13), 0.75 * groove(x, P.wide(z) * 0.09)) * smooth(0.1, 0.5, up) * (1 - isHead * 0.6), spot = smooth(0.35, 0.75, Math.sin(z * 128 + Math.sin(x * 130) * 1.4) * Math.sin(x * 150 + z * 47)) * smooth(-0.3, 0.3, up); c = mix3(c, C.dark, 0.8 * C.stripe * stripe); c = mix3(c, C.dark, 0.7 * C.spots * spot); c = mix3(c, mix3(C.side, C.back, smooth(-0.2, 0.7, n[1])), limb * 0.9);
       if (P.notch) { const d = Math.hypot((z - P.neck - 0.014) / 0.0095, (y - P.mid(P.neck) - P.up(P.neck) * 0.36) / 0.0095); if (Math.abs(x) > P.wide(z) * 0.55) c = mix3(c, mix3(C.belly, C.side, 0.6), smooth(1.05, 0.85, d)); } else c = mix3(c, C.dark, 0.6 * isHead * groove(y - eyeY, 0.0045) * smooth(E.z - 0.06, E.z - 0.012, z) * (z < E.z ? 1 : 0.5)); // a dark line through the eye
       c = mix3(c, mix3(C.belly, C.dark, 0.35), 0.5 * isHead * (z > P.jaw ? 1 : 0) * groove(y - lip(z), 0.0016)); const inside = z > P.jaw - 0.004 && trunk(x, y, z) < -0.0022 && Math.hypot(Math.abs(x) - E.x, y - eyeY, z - E.z) > E.r * 1.5 ? smooth(-0.0022, -0.0045, trunk(x, y, z)) : 0; c = mix3(c, mix3([0.52, 0.25, 0.2], [0.16, 0.06, 0.05], smooth(0.48, P.jaw, z)), inside);
-      return { color: c, thin: 0.05 + 0.1 * limb, scales: (1 - inside) * (1 - 0.75 * limb) * (kind === 'hylonomus' ? 1 - 0.4 * isHead : smooth(0, -0.6, up) * (1 - isHead)) * 0.8, bone: inside > 0.3 ? -inside : P.notch ? isHead * smooth(-0.3, 0.2, up) * 0.5 : 0 };
+      return { color: c, thin: 0.05 + 0.1 * limb, scales: (1 - inside) * (1 - 0.75 * limb) * (kind === 'hylonomus' ? 1 - 0.4 * isHead : smooth(0, -0.6, up) * (1 - isHead)) * (P.gills ? 0 : 0.8), bone: inside > 0.3 ? -inside : P.notch ? isHead * smooth(-0.3, 0.2, up) * 0.5 : 0 };
     };
     const k = 1 / Math.sqrt(detail), fine = (P.notch ? 0.0031 : 0.0025) * k, rough = (P.notch ? 0.0052 : 0.0042) * k, split = P.neck - 0.02, cut = -0.506 + Math.round((split + 0.506) / rough) * rough; class Front extends Solid { constructor() { super(); this.lumps.push(...body.lumps); this.at = (x, y, z) => (z > P.jaw - 0.022 ? skull.at(x, y, z) : body.at(x, y, z)); } }
     const wideHead = P.wide(P.neck + 0.05) + 0.014; this.skin(new Front(), [-Math.max(wideHead, 0.06), -0.07, cut], [Math.max(wideHead, 0.06), 0.07, 0.505], fine, paint, 0.005, P.mid); this.skin(chin, [-wideHead, -0.06, P.jaw - 0.036], [wideHead, 0.05, 0.505], fine, paint, 0.005, P.mid); this.skin(body, [-0.16, -0.085, -0.506], [0.16, 0.075, cut + rough * 0.5], rough, paint, 0.007, P.mid);
+    if (P.gills) both((q) => { for (let g = 0; g < 3; g++) { const o: P3 = [q * P.wide(P.neck + 0.01) * 0.86, P.mid(P.neck) + 0.012 - g * 0.011, P.neck + 0.008 - g * 0.008], long = 0.082 - g * 0.009, out = new V(q * (0.95 - g * 0.1), 0.42 - g * 0.3, -0.75).normalize(), up = new V(0, 1, 0).addScaledVector(out, -out.y).normalize(), stem = (t: number): P3 => [o[0] + out.x * long * t, o[1] + out.y * long * t - 0.018 * t * t, o[2] + out.z * long * t]; // a stem with a fringe above and below
+      this.sheet(8, 6, (u, v) => { const c = stem(u), a = v * TAU, w = 0.0045 * (1 - 0.75 * u); return [c[0] + up.x * Math.cos(a) * w, c[1] + up.y * Math.cos(a) * w, c[2] + Math.sin(a) * w]; }, () => ({ color: [0.5, 0.17, 0.12], thin: 0.5 }), this.id('neck'));
+      for (let j = 0; j < 9; j++) for (const k of [-1, 1]) { const t = 0.15 + 0.85 * (j / 8), b = stem(t), l = 0.026 * (1 - 0.5 * t); this.sheet(3, 4, (u, v) => { const a = v * TAU, w = 0.0016 * (1 - 0.7 * u), d = u * l; return [b[0] + (up.x * k + out.x * 0.7) * d + Math.cos(a) * w, b[1] + (up.y * k + out.y * 0.7) * d, b[2] + (up.z * k + out.z * 0.7) * d + Math.sin(a) * w]; }, () => ({ color: [0.62, 0.2, 0.15], thin: 0.8 }), this.id('neck')); } } });
     both((q) => {
       const neck = this.id('neck'), c: P3 = [q * (E.x + E.r * 0.02), eyeY, E.z], look = new THREE.Vector3(q, P.notch ? 0.75 : 0.18, 0.28).normalize(), a = new THREE.Vector3(0, 1, 0).cross(look).normalize(), b = look.clone().cross(a); this.ball(c, [E.r, E.r, E.r], { color: EYE }, neck, 16);
       this.sheet(3, 24, (u, v) => { const t = lerp(0.5, 1.25, u), w = v * TAU, r = E.r * 1.004, s = Math.sin(t) * r, o = Math.cos(t) * r; return [c[0] + (a.x * Math.cos(w) + b.x * Math.sin(w)) * s + look.x * o, c[1] + (a.y * Math.cos(w) + b.y * Math.sin(w)) * s + look.y * o, c[2] + (a.z * Math.cos(w) + b.z * Math.sin(w)) * s + look.z * o]; }, (u, v) => ({ color: mix3(mix3([0.46, 0.29, 0.09], [0.28, 0.17, 0.06], 0.6 * Math.abs(Math.sin(v * 50))), C.dark, smooth(0.4, 1, u) * 0.8) }), neck);

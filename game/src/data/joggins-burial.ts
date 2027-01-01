@@ -2,8 +2,9 @@ import { clamp, smooth } from '../core/noise.ts';
 import type { Burial as Common } from './bear-gulch-burial.ts';
 import type { Note } from './creatures.ts';
 
-/** What becomes of an animal in a hollow tree at Joggins, how it is found, and what was real of its life. No graphics here. */
+/** What becomes of an animal at Joggins, how it is found, and what was real of its life. No graphics here. */
 type Source = [string, string]; export type Burial = Omit<Common, 'mist'>;
+const BEACH: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/Dendrepeton'], FINDERS: Source = ['Nova Scotia Museum', 'https://museum.novascotia.ca/node/248'], BIG: Source = ['Zoological Journal of the Linnean Society, 2025', 'https://par.nsf.gov/biblio/10579943'], FISH: Source = ['Carpenter and others, 2015', 'https://palass.org/publications/palaeontology-journal/archive/58/4/article_pp661-690'];
 const TREES: Source = ['Calder and others, 2026', 'https://doi.org/10.1016/j.pgeola.2026.101177'], KIN: Source = ['Peer Community Journal, 2025', 'https://doi.org/10.24072/pcjournal.620'], WIKI: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/Hylonomus'], CLIFFS: Source = ['The Canadian Encyclopedia', 'https://www.thecanadianencyclopedia.ca/en/article/joggins-fossil-cliffs'], FIRE: Source = ['Scott and Glasspool, 2006', 'https://doi.org/10.1073/pnas.0604090103'], BEDS: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/Joggins_Formation'];
 /** Seconds: the last rest, the years, and when the words come up beside the open block. */
 export const REST = 12, YEARS = 25, TOLD = 6.8, JOGGINS_AGE = 318;
@@ -12,7 +13,8 @@ export const MARKS = { bones: 0.15, flood: 0.3, press: 0.5, cliff: 0.69, found: 
 export const dateText = (part: number): string => (part >= MARKS.found ? 'Today' : part < MARKS.flood ? 'The first years' : part < MARKS.press ? 'Some decades later' : `${Math.max(1, Math.round(JOGGINS_AGE * (1 - smooth(0.62, MARKS.found + 0.01, clamp(part)))))} million years ago`);
 export const PLACE = 'The rock is part of the sea cliffs at Joggins in Nova Scotia, a World Heritage site since 2008. The tide goes on uncovering new trunks there.', PLACE_SOURCE: Source = CLIFFS;
 const unsure: Note = { text: 'How they came to lie in the trees is still argued over. For a long time it was said that they fell in from above and could not get out. The newest study prefers dens with a door that fire had burnt, and says that this is not proven.', evidence: 'inferred', source: TREES };
-export const BURIALS: Record<'hylonomus', Burial> = {
+export type Buried = 'hylonomus' | 'dendrerpeton';
+export const BURIALS: Record<Buried, Burial> = {
   hylonomus: {
     title: 'Your bones, in a tree of stone', done: 'and came through the fire', first: 'It is quiet again. You lie down on the cool floor, deep inside the trunk.', then: 'You will not wake up from this sleep. Why your kind died in these trees, nobody knows.',
     epochs: [
@@ -41,5 +43,31 @@ export const BURIALS: Record<'hylonomus', Burial> = {
       { text: 'How you died, and when. That you never woke up is made up.', evidence: 'guess' },
     ],
   },
+  dendrerpeton: {
+    title: 'Whole, in a stone on the beach', done: 'and were answered in the dark', first: 'You lie on the sandy bank. Upstream it has been raining for days.', then: 'The river comes over its bank at night, thick with sand. You are too tired to climb.',
+    epochs: [
+      [0, 'You die on the bank, beside the river.'], [0.05, 'Before anyone can find you, the flood lays its sand over you.'], [MARKS.bones, 'Under the sand nothing can pull you apart. Your flesh goes, and every bone stays beside the next.'],
+      [MARKS.flood, 'Flood after flood. Sand and mud pile up, metre by metre.'], [MARKS.press, 'Forests grow on top, one after another. Their peat turns to coal, and your sand turns to stone.'], [MARKS.cliff, 'The land is lifted and tilted. Then the sea comes, with tides 12 metres high, and cuts a cliff.'], [MARKS.found - 0.02, 'Joggins, Nova Scotia. A block breaks out of the cliff and lies on the beach, until two scientists walk past.'],
+    ],
+    splitting: [[0, '<b>A boulder from the beach</b> Most of your kind were found in trees of stone. This one was not.'], [2.4, '<b>A whole skeleton</b> Every bone is still in its place. Only the tip of the tail is missing.'], [TOLD, '']],
+    remains: { name: 'Dendrerpeton acadianum', note: { text: 'The first nearly whole skeleton of your kind lay in a boulder on this beach. It had not been disturbed, and nothing ties it to a hollow tree. Until then your kind was known from loose bones.', evidence: 'fossil', source: BEACH } },
+    notes: [
+      { text: 'Lin Kebang and Wu Xiao-chun found it, on a visit with the Redpath Museum of Montreal. It was described in 1998.', evidence: 'fossil', source: FINDERS },
+      { text: 'Your kind is the commonest animal in the hollow trees: about half of all that were found there.', evidence: 'fossil', source: TREES }, unsure,
+      { text: 'That it was a flood that covered this one on a river bank. The bones were still joined, so it was buried fast, but how is not known.', evidence: 'guess' },
+    ],
+    fades: 'Your bones are known, nearly all of them from one animal. Your colours go: nobody has seen them.',
+    truth: [
+      { text: 'Your shape, with the broad, flat skull, four fingers and short ribs. The best skeleton is about 35 cm long without the tip of its tail.', evidence: 'fossil', source: BEACH, about: 'dendrerpeton' },
+      { text: 'That you heard sounds in the air. Behind your skull is a notch, and a small ear bone points to it, as in a frog. Not everyone agrees that an eardrum was there.', evidence: 'inferred', source: BEACH },
+      { text: 'That you called at night, and that others answered. Frogs do, but no fossil can show a voice.', evidence: 'guess' },
+      { text: 'Your first weeks in the water with feathery gills. Young of related animals had them. No larva of yours was ever found.', evidence: 'guess' },
+      { text: 'Your way of hunting: lying still, listening, and one short lunge. Your teeth say that you ate other animals, but not how you caught them.', evidence: 'guess' },
+      { text: '<i>Calligenethlon</i>, the largest four-legged animal from the trees. Its length here is ours, and nobody knows if it ate you.', evidence: 'fossil', source: BIG, about: 'calligenethlon' },
+      { text: 'The sharks in the channel. Teeth and spines of two kinds were found at Joggins, in waters from fresh to salty.', evidence: 'fossil', source: FISH, about: 'channel-shark' },
+      { text: '<i>Hylonomus</i> in the same trees as your kind.', evidence: 'fossil', source: TREES, about: 'hylonomus' },
+      { text: 'How you died, and when. The flood is made up.', evidence: 'guess' },
+    ],
+  },
 };
-export const epoch = (id: string, part: number): string => BURIALS[id as 'hylonomus'].epochs.filter(([at]) => at <= part).pop()![1];
+export const epoch = (id: string, part: number): string => BURIALS[id as Buried].epochs.filter(([at]) => at <= part).pop()![1];

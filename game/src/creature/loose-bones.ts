@@ -7,14 +7,14 @@ import { Pieces } from './pieces.ts';
 
 const V = THREE.Vector3;
 /** A long bone along z, 1 long, thin in the middle and knobbed at both ends. */
-function shaft(): THREE.BufferGeometry { const p: THREE.Vector2[] = [[0, -0.5], [0.08, -0.49], [0.105, -0.45], [0.085, -0.4], [0.052, -0.3], [0.043, 0], [0.05, 0.28], [0.075, 0.4], [0.092, 0.45], [0.07, 0.49], [0, 0.5]].map(([x, y]) => new THREE.Vector2(x, y)); return new THREE.LatheGeometry(p, 9).rotateX(Math.PI / 2); }
+export function shaft(): THREE.BufferGeometry { const p: THREE.Vector2[] = [[0, -0.5], [0.08, -0.49], [0.105, -0.45], [0.085, -0.4], [0.052, -0.3], [0.043, 0], [0.05, 0.28], [0.075, 0.4], [0.092, 0.45], [0.07, 0.49], [0, 0.5]].map(([x, y]) => new THREE.Vector2(x, y)); return new THREE.LatheGeometry(p, 9).rotateX(Math.PI / 2); }
 /** One bone of the back: a spool with a low crest and two stubs at its sides. */
-function spool(): THREE.BufferGeometry {
+export function spool(): THREE.BufferGeometry {
   const body = new THREE.LatheGeometry([[0, -0.5], [0.3, -0.5], [0.33, -0.42], [0.2, -0.1], [0.2, 0.1], [0.33, 0.42], [0.3, 0.5], [0, 0.5]].map(([x, y]) => new THREE.Vector2(x, y)), 9).rotateX(Math.PI / 2).toNonIndexed(), crest = new THREE.BoxGeometry(0.1, 0.42, 0.6).translate(0, 0.36, 0).toNonIndexed(), side = new THREE.BoxGeometry(1.15, 0.1, 0.26).translate(0, 0.14, 0).toNonIndexed(), parts = [body, crest, side], g = new THREE.BufferGeometry();
   for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.Float32BufferAttribute(parts.flatMap((q) => [...q.attributes[n].array]), 3)); return g;
 }
 /** A rib, bent like a bow, 1 from end to end. */
-const rib = (): THREE.BufferGeometry => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V(-0.5, 0, 0), new V(-0.34, 0, 0.13), new V(0, 0, 0.21), new V(0.33, 0, 0.13), new V(0.5, 0, -0.01)]), 14, 0.024, 6);
+export const rib = (): THREE.BufferGeometry => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V(-0.5, 0, 0), new V(-0.34, 0, 0.13), new V(0, 0, 0.21), new V(0.33, 0, 0.13), new V(0.5, 0, -0.01)]), 14, 0.024, 6);
 /** A splinter of charcoal: a broken block with sharp edges. */
 function coal(): THREE.BufferGeometry { const c: number[][] = []; for (let i = 0; i < 8; i++) { const w = (k: number) => 0.13 * Math.sin(i * 7.3 + k * 2.9); c.push([(i & 1 ? 0.5 : -0.5) + w(1), (i & 2 ? 0.2 : -0.2) + w(2) * 0.4, (i & 4 ? 0.27 : -0.27) + w(3) * 0.8]); } const p: number[] = []; for (const [a, b, d, e] of [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]) for (const i of [a, d, b, a, e, d]) p.push(...c[i]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.rotateY(Math.PI / 2); g.computeVertexNormals(); return g; }
 

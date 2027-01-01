@@ -265,6 +265,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Fill yourself from the great swarm', eat: 'Swim along with the swarm, and shoot with {act} while they swim straight. When they twitch, they are about to swerve: wait.', again: 'They swim faster and faster. Keep up with {dash}, and save your shots: every miss tires your mouthpart.', danger: 'The milky water that rises from below. It holds no oxygen.' },
     ],
   },
+  dendrerpeton: {
+    hide: 'Lie still with {dig} between stems, in ferns or in a black pool. What hunts you follows what moves. Running takes you there, but only for a short way.', bars: { Breath: 'You are heavy, and running uses it up fast. Walk or lie still, and it comes back. It is not your food.' }, grown: LAST,
+    sizes: [
+      { goal: 'Listen for shrimps in the mud', eat: 'Hold {dig} and lie still. A ring spreads from every hop that you hear. Turn towards it, and press {swim} when a golden ring lies round the shrimp.', again: 'Swimming makes them stop. Lie still a little longer: the small ring ahead shows how far you can strike, and it moves out while you listen.', danger: 'A shark in the channel. Get between the stems of horsetails and lie still.' },
+      { goal: 'Listen for insects under the leaves', eat: 'Nobody can see them, but you can hear them. Hold {dig}, turn towards the rings, and press {swim} when a golden ring lies round one.', again: 'A miss makes everybody near you silent for a while. Strike only when the ring is gold.', danger: '<i>Calligenethlon</i>, three times as long as you. Run with {dash} to ferns, a pool or a gap under a fallen trunk, and lie still.' },
+      { goal: 'Lie in wait for young <i>Hylonomus</i>', eat: 'They run from anyone they see. Lie down in ferns or a pool with {dig}, listen, and let one walk past. Press {swim} when a golden ring lies round it.', again: 'Follow the arrow to ferns or a pool near one of them. Then do not move. Sooner or later one comes by.', danger: '<i>Calligenethlon</i>. You no longer fit under a fallen trunk. Ferns and pools hide you while you lie still.' },
+    ],
+  },
   hylonomus: {
     hide: 'Run with {dash} through a narrow doorway or under a fallen trunk. Nothing that hunts you fits in there. Ferns hide you too while you keep still.', bars: { Breath: 'You cannot breathe well while you run, so it falls. Walk or stand still, and it comes back. It is not your food.' }, grown: LAST,
     sizes: [
