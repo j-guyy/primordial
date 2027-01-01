@@ -20,6 +20,12 @@ const eggs = guess('That a pair buried eggs in several places and guarded them i
 const fight = guess('No fossil shows two of them fighting over a place to feed. This fight is our guess.');
 
 export const LEGACIES: Record<string, Tale> = {
+  palaeocharinus: {
+    button: 'Feel the ground', about: 'Something is changing. The stems tremble more often, and the water leaves less of the ground dry each time. Climb a tall stem and feel what is coming.',
+    news: { spring: 'All stems tremble at once. This time the water will not stop. Hold on!', floods: 'The great fallen trunk is the only place that stays dry. Cross over the <b>pale stems</b>, as they still hold air. <b>Dark ones sink.</b>', swells: 'The stems tremble: the water is about to surge. Climb a <b>living stem</b>!', surge: 'The water surges!', ebbs: 'The surge is over. Go on, over the pale stems.', ashore: 'You are on the great trunk, high and dry.' },
+    title: 'The rising spring', done: '<p>Steam drifts over the drowned thicket. You sit on the great trunk, and the water comes no higher.</p>',
+    proof: [{ text: 'Hot springs flooded this place again and again. Silica in their water filled and coated the plants, and turned them to stone.', evidence: 'fossil', source: ['Dunlop and Garwood, 2018', 'https://doi.org/10.1098/rstb.2016.0493'] }, guess('That dead stems floated, and that animals crossed on them, is our guess. So is how hot the water was here, and how fast it rose.'), guess('Nobody knows whether <i>Prototaxites</i>, the great trunk, stood or lay here. It matches no fungus known today.')], fossil: 'Before the end, you crossed a drowned thicket over floating stems.',
+  },
   pauline: {
     button: 'Go to the lights', about: 'Far above the mud, small lights blink in the dark. They are your own kind. Rise to them, call, and answer when they call back.',
     news: { there: 'You are among your own kind.', step: '', gone: 'That string has faded. Call again.', joined: 'It swims with you now.', clear: 'The hunter has passed, and the lights come back.' },
