@@ -300,4 +300,15 @@ export const PLACES: Record<string, Place> = {
   },
 };
 /** Places with a way down from space that wait for Justin's word before they go on the title page. They open by their address only. Moving one up into PLACES, with its shelf in record.ts, opens it. */
-export const SOON: Record<string, Place> = {};
+export const SOON: Record<string, Place> = {
+  southchina: {
+    map: 'southchina.png', age: 'About 252 million years ago', name: 'One of the last reefs', today: 'Today: green hills in western Hubei, China', level: 'southchina', million: 252, scene: 'The steep edge of a reef built by sponges, in the last clear sea before the worst of all dyings, in what is now South China.', lat: 9.95, lon: 97.16, depth: 60, side: 1.1, water: ['#3fa3b4', '#06202e'],
+    lands: [{ name: 'Pangaea', lat: -12, lon: 2 }, { name: 'South China', lat: 1, lon: 101 }, { name: 'Tethys Ocean', lat: -8, lon: 62 }],
+    words: [
+      [0.5, 'This is the Earth at the very end of the Permian. Nearly all land is one. A few pieces lie apart from it, in a warm ocean.'],
+      [4.6, 'The glowing line is the coast of today’s eastern Asia. One of those pieces, South China, lay close to the equator.'],
+      [9.2, 'Shallow sea covers most of it. Along steep edges, sponges and crusts of algae have built reefs. We are going to one of the last.'],
+      [13, 'The time left for it is short. Ash from volcanoes near this sea keeps the date of what comes next.'],
+    ],
+  },
+};

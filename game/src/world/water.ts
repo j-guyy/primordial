@@ -56,7 +56,7 @@ export const DIM: Climate = {
 };
 const below = uniform(new THREE.Vector3(...DIM.below)), level = uniform(new THREE.Vector3(...DIM.level)), above = uniform(new THREE.Vector3(...DIM.above));
 /** Water colour by view direction: dim blue-green from above, near black below. */
-const clearWater = (y: any) => mix(mix(below, level, smoothstep(-0.35, 0.12, y)), above, smoothstep(0.05, 0.95, y).pow(1.4));
+/** The color of open water when looking this way, for ground that melts into it far off. */ export const clearWater = (y: any) => mix(mix(below, level, smoothstep(-0.35, 0.12, y)), above, smoothstep(0.05, 0.95, y).pow(1.4));
 /** How much stirred-up mud hangs in the water, and how much of the light it has taken, each 0 to 1. */
 const mud = uniform(0), gloom = uniform(0);
 /** How far heavy cloud above the sea has put out the moving light, 0 to 1. */

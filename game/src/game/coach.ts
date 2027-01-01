@@ -88,6 +88,7 @@ const FALLS: Record<string, string> = {
 const OWN: Record<string, string> = {
   'kimberella Energy': 'Hunger: it falls all the time. Every fan fills it.', 'kimberella Strength': 'Your cape and hurrying tire you. Let go to rest.', 'ikaria Energy': 'Hunger: it falls all the time. Every mouthful fills it.', 'ikaria Oxygen': 'It falls in dark sand, and comes back under pale sand.',
   'dickinsonia Energy': 'Hunger: it falls all the time. Clean prints fill it.', 'dickinsonia Grip': 'Holding on and hurrying tire you. Let go between two pulls.',
+  'sinohelicoprion Shark nears': 'Leave this cloud of shells before it is full.',
   'sinohelicoprion Run': 'The time left for the next clean cut in a row.',
   'thadeosaurus Warmth': 'Cold makes you slow. Lie in the sun for a moment.', 'hovasaurus Breath': 'One breath for each dive. Hold on for the surface to fill it.', 'hovasaurus Foul water': 'Poison from the deep. Rest where the water is clear.',
   'meganeurites Height': 'The giant sees you against the sky up here. Get lower than it.', 'coelurosauravus Height': 'You are getting low. Land on a stem and climb.', 'diplocaulus Air': 'No air while you dig. Let go and rest.', 'diplocaulus Depth': 'Not deep enough yet. Dig on when nobody is near.', 'diplocaulus Hold': 'You are pressing it into the mud. Do not let go.', 'diplocaulus Mud soaks': 'The rain is soaking down to you. Wait.', 'orthacanthus Breath': 'A dash or a bite costs breath. Glide to the deep middle.', 'orthacanthus River': 'The water between the pools. At the end nobody can cross.',
