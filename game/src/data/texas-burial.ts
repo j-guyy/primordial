@@ -18,32 +18,32 @@ export const texasDate = (id: Pool) => (part: number): string => (part >= 0.97 ?
 /** The dead animal, before the river comes back, by the share of that time that has passed. */
 export const TEXAS_LYING: Record<Pool, [number, string][]> = { dimetrodon: [[0, 'You rule the last pool for years. Then, at the end of another dry season, you lie down beside it and do not get up.'], [0.26, 'The smell carries far over the plain.'], [0.46, 'One of your own kind has come to feed. It loses teeth while it pulls at you, as you always did.'], [0.84, 'Far away in the hills it begins to rain.']], diplocaulus: [[0, 'You live through many droughts. Then comes one that lasts longer. You dig yourself in again, beside another of your kind.'], [0.28, 'Weeks pass. The mud dries from above, and there is no rain.'], [0.44, 'A hunter has found the place. It bites off what sticks out, and cannot pull you free.'], [0.8, 'Far away in the hills it begins to rain. You do not wake.']], orthacanthus: [[0, 'Years later you swim up a river again, to hunt. It falls behind you, and you cannot get back.'], [0.25, 'The pool is warm, and there is no air left in it. You turn on your side.'], [0.45, 'You are easy food. Somebody chews on your head, and leaves a tooth behind.'], [0.82, 'Far away in the hills it begins to rain.']] };
 
-const SETTING: Note = { text: 'The bed is a trough of mudstone about 200 metres long, 35 metres wide and 3 metres deep. It filled up in many layers, one on top of the other, and the soils around it cracked in dry seasons.', evidence: 'fossil', source: CARVED };
+const SETTING: Note = { text: 'The bed is a trough of mudstone about 200 meters long, 35 meters wide and 3 meters deep. It filled up in many layers, one on top of the other.', evidence: 'fossil', source: CARVED };
 export const TEXAS_NOTES: Record<Pool, Note[]> = { dimetrodon: [
   { text: 'Your kind is the most common animal in many digs here. Nearly complete skeletons are rare. Most bones lie apart.', evidence: 'fossil', source: DIG },
-  { text: 'Nearly half of the larger bones of prey bear deep tooth marks, most of them where big muscles were attached.', evidence: 'fossil', source: CARVED },
+  { text: 'Nearly half of the larger bones of prey bear deep tooth marks, most of them where big muscles were attached. This was reported at a meeting. A full study has not appeared yet.', evidence: 'fossil', source: CARVED },
   { text: 'Teeth that your kind lost while feeding lie in or near the old ponds, and not on what was dry land.', evidence: 'fossil', source: DIG }, SETTING,
   { text: 'That one of your own kind fed on you, and that a flood carried your bones apart, is our guess.', evidence: 'guess' },
 ], diplocaulus: [
-  { text: 'Eight of your kind were found here nearly complete. Seven lay above one another in 43 centimeters of clay, curled up, with their snouts tilted upwards.', evidence: 'fossil', source: BURROWS },
+  { text: 'Eight of your kind were found here nearly complete. Seven lay above one another in 43 centimeters of clay, curled up, with their snouts tilted upwards. They were young ones, the diggers told reporters.', evidence: 'fossil', source: BURROWS },
   { text: 'Three of them had bites that took a part of the snout, and one had lost its whole skull.', evidence: 'fossil', source: BURROWS },
   { text: 'Those who dug them up think that <i>Dimetrodon</i> bit them and could not get them out. They reported this at a meeting. A full study has not appeared yet.', evidence: 'inferred', source: BURROWS }, SETTING,
-  { text: 'That you slept through many droughts before this one is our guess.', evidence: 'guess' },
+  { text: 'That grown ones dug in the same way, and that you slept through many droughts before this one, is our guess.', evidence: 'guess' },
 ], orthacanthus: [
-  { text: 'The spines grew in layers, one or more each year. Those studied from Texas came from animals of about one to more than four years, all shorter than 2 meters.', evidence: 'fossil', source: RIVERS },
-  { text: 'So few old ones and no newborn ones in the rivers: the researchers think that your kind was born in shallow seas at the coast, and grew up in rivers.', evidence: 'inferred', source: RIVERS },
+  { text: 'The spines grew in layers, probably one each year. Those studied from Texas came from animals of about one to more than four years, all shorter than 2 meters.', evidence: 'inferred', source: RIVERS },
+  { text: 'So few old ones and no newborn ones in the rivers: the researchers think that your kind hatched in shallow seas at the coast, and grew up in rivers.', evidence: 'inferred', source: RIVERS },
   { text: 'Skulls of sharks like you were found here with the marks of chewing on them.', evidence: 'fossil', source: DIG }, SETTING,
   { text: 'That you came back, and how you died in the pool, is our guess.', evidence: 'guess' },
 ] };
 export const TEXAS_REMAINS: Record<Pool, { name: string; note: Note }> = { dimetrodon: { name: 'Dimetrodon', note: { text: 'Your skull and lower jaw, a row of your backbone with its long spines, a foot, and teeth that fell out while others fed.', evidence: 'fossil', source: DIG } }, diplocaulus: { name: 'Diplocaulus', note: { text: 'Your skull with its two long horns, and your backbone, curled up as you lay in your burrow. A part of the snout is bitten off.', evidence: 'fossil', source: BURROWS } }, orthacanthus: { name: 'Orthacanthus', note: { text: 'The barbed spine from behind your head, your crushed skull, and some of your two-pronged teeth. The rest of you was gristle, and is gone.', evidence: 'fossil', source: RIVERS } } };
-export const TEXAS_PLACE: Record<Pool, string> = { dimetrodon: 'The rock is a red mudstone from a ranch near Seymour in Texas, today a dry scrubland of low red hills.', diplocaulus: 'The rock is a red mudstone from a ranch near Seymour in Texas. The mud in your burrow is a little finer than the mud round it.', orthacanthus: 'The rock is a red mudstone from a ranch near Seymour in Texas, hundreds of kilometers from any sea of today.' };
+export const TEXAS_PLACE: Record<Pool, string> = { dimetrodon: 'The rock is a red mudstone from a ranch near Seymour in Texas, today a dry scrubland of low red hills.', diplocaulus: 'The rock is a red mudstone from a ranch near Seymour in Texas. The layers with the burrows hold more clay than those round them.', orthacanthus: 'The rock is a red mudstone from a ranch near Seymour in Texas, hundreds of kilometers from any sea of today.' };
 export const TEXAS_PROOF: Record<Pool, [string, string]> = { dimetrodon: ['The report from the dig', DIG[1]], diplocaulus: ['The report on the burrows', BURROWS[1]], orthacanthus: ['The study of the spines', RIVERS[1]] };
 
 const PLANTS = guess('Which plants stood at this very spot. Seed plants with fern-like leaves, among them <i>Comia</i>, and conifers are known from rocks of this age in the region. There was no grass yet, and no flower.');
 export const TEXAS_TRUTH: Record<Pool, Truth[]> = { dimetrodon: [
   fossil('Your shape: long spines on your back, two kinds of teeth, and a deep, narrow skull.', SAIL, 'dimetrodon'),
   likely('That you were no dinosaur, but a distant relative of the line that led to mammals, and so to us.', SAIL),
-  likely('That your sail was there to be seen. It was long taken for a radiator that warmed you in the morning. Newer studies find that less likely.', SAIL),
+  likely('That your sail was there to be seen. It was long taken for a radiator that warmed you in the morning. Newer studies find that less likely, but do not rule it out.', SAIL),
   guess('How two rivals used their sails. Standing side-on and keeping still is made up.'),
   fossil('That your kind lived here at all sizes. Even bones of tiny hatchlings have been found.', DIG),
   guess('That hatchlings crept up on insects while giants walked by, and that grown ones ate their young.'),
@@ -51,10 +51,11 @@ export const TEXAS_TRUTH: Record<Pool, Truth[]> = { dimetrodon: [
   guess('That you could pull it out. The people who found the burrows think that the bodies stayed stuck.', 'diplocaulus'),
   guess('That you bit <i>Eryops</i>, let go and followed it. No fossil shows how you hunted large prey.', 'eryops'),
   likely('That you ate river sharks. Their chewed skulls lie in the old ponds.', DIG, 'orthacanthus'),
+  fossil('It went both ways. Sharks gnawed the bones of your kind here too.', DIG, 'orthacanthus'),
   guess('That you stood in the first flood to snatch them as they passed.'),
   likely('The river that dried out in some seasons. How fast, and that only one pool was left, is ours.', RIVERS),
-  fossil('How fast you grew is known from slices of bones. The few minutes here are ours.', LIVES), PLANTS,
-  guess('That no insect sang. None is known to have done so this early, so you only hear wings.'),
+  likely('That you grew fast. Slices of bones show quick growth in the larger kinds, but how many years it took is still argued. The few minutes here are ours.', LIVES), PLANTS,
+  guess('That no insect sang. The oldest known to have chirped by rubbing its wings lived about 15 million years later. An older one may have crackled with its wings, or flashed them.'),
   guess('Your colors, your speed, and your end.'),
 ], diplocaulus: [
   fossil('Your head with its two long horns, your flat body and your small legs.', HORNS, 'diplocaulus'),
@@ -64,17 +65,19 @@ export const TEXAS_TRUTH: Record<Pool, Truth[]> = { dimetrodon: [
   likely('That your horns made you hard to swallow. They could be over 35 centimeters wide, and the mouth of a river shark opened about 20 to 30. It is an idea, not a proof.', HORNS),
   guess('That you turned your horns to sharks, and pinned others in the mud with your head.'),
   fossil('You dug yourself into the mud and lay there curled, with your snout raised.', BURROWS, 'diplocaulus'),
+  guess('That you were fully grown when you did it. Those found in burrows were young ones.'),
+  fossil('That sharks hunted you. Fossil droppings of their family hold what is left of your kind.', HORNS, 'orthacanthus'),
   guess('What you needed down there: how long your breath lasted, how deep was deep enough, and that you kept still when you heard steps.'), PLANTS,
   guess('The tiny swimmers you ate as a young one. Small crustaceans are common in ponds like this. Which of them lived here is not known to us.'),
   guess('Your colors, your speed, and your end.'),
 ], orthacanthus: [
   fossil('The barbed spine behind your head, and your teeth with two long points.', SHARK, 'orthacanthus'),
   likely('Your shape: long and slim, with one fin all along the back. It comes from relatives that were found whole.', SHARK),
-  fossil('That your kind ate its own young. Droppings of such sharks hold the teeth of young ones.', SHARK),
-  likely('That you grew up in rivers and were born at the coast.', RIVERS),
+  likely('That your kind ate its own young. Droppings of an older relative in Canada hold the teeth of young ones.', SHARK),
+  likely('That you grew up in rivers and hatched at the coast.', RIVERS),
   guess('That you already hunted in a stream when you were so small. Newborn ones have not been found here.'),
   guess('That <i>Eryops</i> snapped at you from the bank. With its wide mouth it may well have eaten fish.'),
-  likely('The river that dried out in some seasons. The soils beside it cracked in the heat, and the channel filled in many layers.', CARVED),
+  likely('The river that dried out in some seasons. The soils beside it cracked in the heat.', RIVERS),
   guess('That <i>Diplocaulus</i> turned its horns to you. That they were too wide for your mouth is one of several ideas.', 'diplocaulus'),
   guess('That <i>Dimetrodon</i> stood in the flood and fished. Chewed shark skulls show that your kind was eaten here, but not how it was caught.', 'dimetrodon'),
   guess('How little air there was in the last pool. Warm, still water is like that today.'), PLANTS,
