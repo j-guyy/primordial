@@ -59,7 +59,9 @@ export const BRANCHES: Record<string, Branch> = {
   spiderkin: { from: 'arthropods', name: 'Chelicerata and kin', plain: 'Spiders, scorpions, horseshoe crabs and sea scorpions' },
   jawed: { from: 'arthropods', name: 'Mandibulata and kin', plain: 'Arthropods with jaws: insects, crabs and centipedes' },
   shieldbearers: { from: 'jawed', name: 'Hymenocarina', plain: 'Early arthropods under a folded shield' },
+  centipedes: { from: 'jawed', name: 'Myriapoda', plain: 'Centipedes and millipedes' },
   crustaceans: { from: 'jawed', name: 'Crustacea and kin', plain: 'Crabs, shrimps and their early relatives' },
+  sixlegged: { from: 'crustaceans', name: 'Hexapoda', plain: 'Insects, springtails and all others with six legs' },
 };
 
 const AGNOSTID: Placed['source'] = ['Moysiuk and Caron, 2019', 'https://doi.org/10.1098/rspb.2018.2314'];
@@ -141,6 +143,11 @@ export const KIN: Record<string, Placed> = {
   leperditia: { from: 'crustaceans', unsure: 'Long counted among the seed shrimps. Its soft parts are hardly known, and those who studied its group call them only arthropods.' },
   ceratiocaris: { from: 'crustaceans', unsure: 'Most place it near the first relatives of the mantis shrimps and crabs, but its soft parts are poorly known.' }, naraoia: { from: 'trilobitelike' },
   mound: { from: 'bacteria', unsure: 'Mounds like these are built by mats of many microbes, mostly bacteria. Which ones lived here is not known.' }, cooksonia: { from: 'plants', unsure: 'It is one of the first plants with stalks that fork. Plants under this name may not all be closely related.' },
+  // The hot springs of Rhynie
+  palaeocharinus: { from: 'spiderkin', unsure: 'It belongs to the trigonotarbids, which died out. They stand close to the spiders, but how close is still argued about.', source: ['Dunlop and Garwood, 2018', 'https://doi.org/10.1098/rstb.2016.0493'] },
+  giant: { from: 'spiderkin', unsure: 'It is known only from thin slices through its body. They show a trigonotarbid, but not of which kind.', source: ['Dunlop and Garwood, 2018', 'https://doi.org/10.1098/rstb.2016.0493'] },
+  eophalangium: { from: 'spiderkin' }, protacarus: { from: 'spiderkin' }, rhyniella: { from: 'sixlegged' },
+  crussolum: { from: 'centipedes', unsure: 'Only pieces of it are known. They look most like the house centipedes alive today.', source: ['Dunlop and Garwood, 2018', 'https://doi.org/10.1098/rstb.2016.0493'] },
   // The reef front at Gogo
   austroptyctodus: { from: 'jawedfish', unsure: PLACODERM }, mcnamaraspis: { from: 'jawedfish', unsure: PLACODERM }, kimberleyichthys: { from: 'jawedfish', unsure: PLACODERM }, eastmanosteus: { from: 'jawedfish', unsure: PLACODERM }, compagopiscis: { from: 'jawedfish', unsure: PLACODERM }, incisoscutum: { from: 'jawedfish', unsure: PLACODERM }, bothriolepis: { from: 'jawedfish', unsure: PLACODERM },
   onychodus: { from: 'lobefins', unsure: 'Most place it among the first lobe-finned fish. Exactly where it branches off is not settled.' }, gogonasus: { from: 'lobefins' }, ngamugawi: { from: 'lobefins' }, moythomasia: { from: 'bonyfish' },

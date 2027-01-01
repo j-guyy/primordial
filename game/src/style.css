@@ -125,6 +125,7 @@ figure { margin: 14px 0 0; } figure svg { width: 100%; max-height: 260px; color:
 @media (max-height: 700px) { #now small { display: none; } }
 /* Three places in one period leave no room for a text under each. */
 @media (max-height: 960px) { #spots:has(button[data-id]:nth-of-type(3)) button span { display: none; } }
+@media (max-height: 800px), (max-aspect-ratio: 1/1) and (max-height: 860px) { #spots:has(button[data-id]:nth-of-type(2)) button span { display: none; } }
 @media (prefers-reduced-motion: reduce) { .pin i { animation: none; } }
 /* In a short window, such as a phone on its side, the title gives up its name and long texts, and scrolls if that is still too much. */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) { .ready:not(.exploring) #title { bottom: 14px; max-height: calc(100vh - 28px); overflow-y: auto; } .ready:not(.exploring) h1, .ready #choose span { display: none; } .ready #choose { margin-top: 8px; } .ready #back { margin-bottom: 8px; } }
