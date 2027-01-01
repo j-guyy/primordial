@@ -289,6 +289,10 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Wait for winged insects at their stems', eat: 'Winged insects fly off as you come near, and sit down again on a broken stem. Keep still close to one, and press {swim} when a golden ring lies round it.', again: 'Follow the arrow to where one is about to land. Stop there, let go of {go}, and wait. Or creep up to it with {dig}.', danger: '<i>Dendrerpeton</i>, also inside hollows with a wide doorway. Broad footprints lead into those.' },
     ],
   },
+  groenlandaspis: {
+    hide: 'Get to a tree and keep its trunk between you and the shark. It hunts by sight, and gives up when it cannot see you. In the open, press {dash} and turn aside when it draws itself together.', grown: 'You do not need to grow any more. Roam the wood as long as you like.',
+    sizes: [{ goal: 'Dig shrimps out of the leaf heaps', eat: 'Swim to a heap of leaves at the foot of a tree and hold {dig}. Clam shrimps dart out and soon tire. Swim over them to eat them.', again: 'Follow the arrow until a golden ring lies round a heap, hold {dig} until it bursts open, then swim slowly over what comes out.', danger: 'A shark, which hears you dig. It is fast but turns wide. If it runs into a trunk, more food falls from the tree.' }],
+  },
   petrolacosaurus: {
     hide: 'Run with {dash} to the gap under a fallen trunk. Nothing that hunts you fits in there. Soft mud stops heavy hunters too, as long as you keep running on it.', bars: { Breath: 'It falls while you run. Walk or stand on firm ground, and it comes back. It is not your food.' }, grown: 'You do not need to grow any more. Roam the wood and the flat, but be back before the water is.',
     sizes: [
