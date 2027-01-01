@@ -5,6 +5,7 @@ import type { Truth } from './qujing-burial.ts';
 /** What the mud of the Gogo basin does to a fish, how it is found and freed from its stone, and what was real of each life. No graphics here. */
 type Source = [string, string];
 const PREY: Source = ['Long, 1991', 'https://museum.wa.gov.au/research/records-supplements/records/arthrodire-predation-oncychodus-pisces-crossopterygii-late-devo'], TUSKS: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/Onychodus'];
+const SIZE: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/Eastmanosteus'], SHAPE: Source = ['Study of reef fish armour', 'https://doi.org/10.1002/ar.70075'];
 const BIRTH: Source = ['Long and others, 2008', 'https://doi.org/10.1038/nature06966'], REVIEW: Source = ['Trinajstic and others, 2022', 'https://doi.org/10.1144/jgs2021-105'], MUSEUM: Source = ['Western Australian Museum', 'https://museum.wa.gov.au/explore/articles/gogo-fish'], JAWS: Source = ['Mitchell and others, 2026', 'https://doi.org/10.1038/s41598-026-57261-3'], MATER: Source = ['Wikipedia', 'https://en.wikipedia.org/wiki/Materpiscis'];
 /** How long it sinks, how long the years last, and when the stone is open and when it has dissolved, in seconds. */
 export const SINK = 12, YEARS = 20, STRIKES = [1.4, 2.5, 3.6], SPLIT = 3.6, BATH = 7.4, FREED = 16.5;
@@ -51,6 +52,23 @@ export const STONES: Record<string, Stone> = {
       { text: 'What kind of armoured fish it was is not known. We used <i>Incisoscutum</i>, which grew to about that size.', evidence: 'guess', about: 'incisoscutum' },
       { text: 'The holes, the fish that learn to avoid them, and the fight for the best one. No fossil shows any of it.', evidence: 'guess' },
       { text: 'The poisoned water. Traces in the mud show that it reached up into the light. That it climbed the reef like a tide is our guess.', evidence: 'guess', source: REVIEW },
+    ],
+  },
+  eastmanosteus: {
+    name: 'Eastmanosteus calliaspis', first: 'The poison climbs over the crest this time, and there is no shallow water left to flee to.', then: 'The largest hunter of the reef sinks down the wall like everybody else, into the mud of the basin.',
+    still: 'Black mud without a breath of oxygen. Even your great body lies here untouched.', inside: 'Your armour is all here, plate by plate, and the blades of your jaws are still sharp. We know of no fossil that shows your tail.',
+    note: { text: 'The biggest skull of your kind from here is about 27 cm long. That points to a fish of about a metre and a half.', evidence: 'fossil', source: SIZE },
+    fades: 'Your skull, the armour round your shoulders and your jaws are known. Everything behind them, your fins and your colours go.', flesh: 0.155,
+    cargo: [],
+    truth: [
+      { text: 'Your skull and armour. The biggest skull from here is about 27 cm long.', evidence: 'fossil', source: SIZE, about: 'eastmanosteus' },
+      { text: 'Your jaws. Each had a single slicing edge, good for small armoured prey as well as soft flesh.', evidence: 'inferred', source: JAWS },
+      { text: 'Your length of about a metre and a half. It is worked out from skulls.', evidence: 'inferred', source: SIZE },
+      { text: 'That you lived as a reef shark does today. Your shape has been compared to one, but your way of life left no trace.', evidence: 'inferred', source: SHAPE },
+      { text: 'Your tail and the outline of your fins. We borrowed them from relatives.', evidence: 'guess' },
+      { text: 'Every meal. None of your kind has been found with food inside. We chose fish from the same reef.', evidence: 'guess', about: 'incisoscutum' },
+      { text: 'The shoal that hid you, the attack from below, the cuts in passing and the rival at your kill. No fossil shows any of it.', evidence: 'guess' },
+      { text: 'The poisoned water. Traces in the mud show that it reached up into the light. That it climbed over the crest is our guess.', evidence: 'guess', source: REVIEW },
     ],
   },
 };
