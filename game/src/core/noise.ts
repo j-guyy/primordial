@@ -18,7 +18,9 @@ export const smooth = (a: number, b: number, x: number) => {
 };
 /** Frame-rate independent easing towards a target. */
 export const damp = (a: number, b: number, rate: number, dt: number) => lerp(a, b, 1 - Math.exp(-rate * dt));
-export const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const TAU = Math.PI * 2;
+/** The same direction, between -PI and PI. */
+export const wrapAngle = (a: number) => (a > -Math.PI && a <= Math.PI ? a : a - TAU * Math.round(a / TAU));
 
 function hash(x: number, y: number, seed: number): number {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 2147483647 ^ 0x5bd1e995);

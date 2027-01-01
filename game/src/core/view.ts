@@ -3,6 +3,8 @@ import { mrt, normalView, output, pass, renderOutput, screenUV, uniform, vec3, v
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
+import { sight } from './thrift.ts';
+import { reveal } from './warm.ts';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 
 export type Quality = 'high' | 'low';
@@ -17,15 +19,21 @@ export class View {
   readonly focus = uniform(14);
   /** 1 for a full-grown trilobite. Smaller animals need a shallower focus and finer contact shading. */
   readonly scale = uniform(1); /** How deep the sharp part of the picture is, in units of `scale`. */ readonly keen = uniform(11);
-  private pipeline: THREE.RenderPipeline;
+  readonly sight = sight; private pipeline: THREE.RenderPipeline; private look: () => void; private compile: (painted: Promise<void>) => Promise<void>;
+
+  /** Marks what is see-through in something added to the sea later, such as the food of an animal that is chosen. */
+  clear: (root: THREE.Object3D) => void = () => { /* only high graphics needs it */ };
 
   constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, quality: Quality) {
     const p = new THREE.RenderPipeline(renderer), shot = pass(scene, camera, { samples: 0 });
+    const size = new THREE.Vector2(); this.look = () => sight.look(scene, camera, renderer.getDrawingBufferSize(size).y);
+    // Built for the same target as the pictures: shaders for the bare screen are other ones, and would only be thrown away.
+    this.compile = async (painted) => { const hide = reveal(scene); try { await shot.compileAsync(renderer); await painted; p.render(); } finally { hide(); } };
     let image: any;
     if (quality === 'high') {
       // Specks, mud clouds and shafts of light have no surface: without this they would leave dark patches on what is behind them.
       const both = mrt({ output, normal: vec4(normalView, 1) }); both.setBlendMode('normal', new THREE.BlendMode(THREE.MaterialBlending)); shot.setMRT(both);
-      scene.traverse((o) => { const m = (o as THREE.Mesh).material as any; if (m?.transparent) m.mrtNode = mrt({ normal: vec4(0) }); });
+      this.clear = (root) => root.traverse((o) => { const m = (o as THREE.Mesh).material as any; if (m?.transparent && !m.mrtNode) m.mrtNode = mrt({ normal: vec4(0) }); }); this.clear(scene);
       const colour = shot.getTextureNode('output'), depth = shot.getTextureNode('depth'), normal = shot.getTextureNode('normal');
       const shade = ao(depth, normal as any, camera);
       shade.radius = this.scale.mul(1.1) as any; shade.resolutionScale = 0.5;
@@ -45,5 +53,7 @@ export class View {
     p.outputNode = vec4(final.rgb.add(rand(screenUV.add(time.fract())).sub(0.5).mul(0.022)), 1);
     this.pipeline = p;
   }
-  render(): void { this.pipeline.render(); }
+  /** Builds every shader before the first picture, also of what is hidden for now and of its shadows, so that nothing stutters when it first shows. */
+  warm(/** Resolves once every texture has its paint. The shaders need not wait for that. */ painted: Promise<void>): Promise<void> { return this.compile(painted); }
+  render(): void { this.look(); this.pipeline.render(); }
 }

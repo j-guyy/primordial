@@ -1,0 +1,61 @@
+/* The title's choices and the pause menu. Loaded after style.css, so that it can refine what is set there. */
+
+/* How the animal lives at its size, in the pause menu. Filled by the hint code; nothing shows while it is empty. */
+#howto { padding: 12px 14px; border-left: 3px solid var(--amber); border-radius: 3px; background: rgb(255 255 255 / .05); font-size: 15px; line-height: 1.45; color: #d5dfdb; }
+#howto:empty { display: none; }
+#howto h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; color: var(--ink); }
+#howto p { margin: 0; } #howto p + p { margin-top: 7px; }
+#howto ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+#howto dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; } #howto dt { color: var(--amber); } #howto dd { margin: 0; }
+
+/* Every button answers the hand. */
+@media (hover: hover) { :is(#title, #menu) button:hover, #beginning:hover { border-color: rgb(233 239 233 / .62); background-color: rgb(24 58 56 / .8); } :is(#start, #resume):hover, #mode [aria-pressed=true]:hover { background: #f0c581 !important; } #choose [aria-pressed=true]:hover, #spots button[data-id]:hover { background: rgb(96 70 30 / .85); border-color: #f0c581; } }
+:is(#title, #menu) button { transition: background-color .15s, border-color .15s, transform .1s; } :is(#title, #menu) button:active, #beginning:active, #collection:active { transform: scale(.985); }
+
+/* Loading: the page keeps its shape, so that nothing jumps when the animals appear. */
+#title { pointer-events: none; } #title :is(button, #enter, #mode) { pointer-events: auto; }
+#load { width: min(22rem, 34vw); min-width: 15rem; height: 4px; border-radius: 2px; overflow: hidden; margin: 20px 0 12px; } #bar { border-radius: 2px; box-shadow: 0 0 10px var(--amber); } #status { font-size: 16px; color: #dfe5de; }
+body:not(.ready):not(.failed) #enter { min-height: 23rem; }
+
+/* The calm sea is a switch, and looks like one. */
+.ready #calm { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; min-height: 48px; }
+#calm::after { content: ''; width: 42px; height: 24px; border-radius: 12px; border: 1px solid rgb(233 239 233 / .45); background: radial-gradient(circle at 12px 50%, #c5d3d0 7px, transparent 8px); } #calm[aria-pressed=true]::after { border-color: #86c5b0; background: radial-gradient(circle at 28px 50%, #04100f 7px, transparent 8px), #86c5b0; }
+#go { flex-wrap: wrap; } #start { min-width: 9rem; min-height: 48px; font-size: 18px; } #journey, #fresh { min-height: 48px; } #fresh { border-color: transparent; background: none; color: #c5d3d0; } #fresh.sure { border-color: #e58a6a; color: #ffc9b4; }
+
+/* The words about difficulty stand on a dark plate, so that they can be read over the globe. */
+#mode { padding: 10px 12px 11px; margin: -10px -12px 0 0; width: 20.5rem; border-radius: 6px; background: rgb(2 12 14 / .72); }
+#beginning { background: rgb(2 12 14 / .8); }
+
+/* The pause menu: on the left what to know, on the right what to do. */
+#menu { overscroll-behavior: contain; backdrop-filter: blur(5px); } #menu > div { margin: auto; border: 1px solid rgb(233 239 233 / .14); box-shadow: 0 24px 70px #000a; } #menu h2 { margin: 0; }
+#menuways { display: grid; gap: 10px; align-content: start; } #harderis { margin: -4px 0 2px; font-size: 14px; line-height: 1.4; color: #c5d3d0; text-align: center; }
+#menu .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.4rem, 1fr)); gap: 7px 14px; font-size: 14px; align-content: start; } #menu .keys b { display: inline-block; margin-right: 4px; padding: 1px 7px; border: 1px solid rgb(233 239 233 / .3); border-radius: 4px; background: rgb(255 255 255 / .06); font-size: 13px; }
+@media (min-width: 700px) { #menu > div { width: min(48rem, 100%); padding: 28px 30px; grid-template: 'head ways' auto 'how ways' auto 'keys ways' 1fr / 1fr 19rem; gap: 14px 30px; } #menutitle { grid-area: head; } #howto { grid-area: how; } #menuways { grid-area: ways; } #menukeys { grid-area: keys; } }
+@media (max-width: 699px) { #howto { font-size: 15px; } #menu > div { padding: 20px 20px 22px; } }
+
+@media (max-aspect-ratio: 1/1) {
+  /* The words stand below the globe, or on a shade where they still touch it. */
+  .globe.exploring #title::before { background: linear-gradient(0deg, rgb(1 8 12 / .96), rgb(1 8 12 / .88) 53%, rgb(1 8 12 / .4) 60%, transparent 68%); }
+  .pin b { font-size: 14px; } #names .land { font-size: 15px; }
+  #mode, .globe:not(.exploring) #mode, body:not(.globe) #mode { left: 12px; right: 12px; width: auto; margin: -8px 0 0; padding: 8px 8px 7px; } #mode p { margin-top: 6px; font-size: 14px; }
+  body:not(.ready):not(.failed) #enter { min-height: 25rem; } #start { flex: 1; } #journey { padding: 0 14px; } #fresh { min-height: 44px; flex-basis: 100%; }
+}
+
+/* A phone on its side: the way in stays under the right thumb, whatever the list on the left holds. */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .globe:not(.exploring) #title, .ready:not(.exploring) #title { left: 24px; width: 46vw; max-width: 46vw; bottom: 10px; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); } #where { margin-bottom: 0; font-size: 14px; line-height: 1.35; }
+  .ready #choose { gap: 6px; } .ready #calm { margin-top: 6px; min-height: 44px; padding: 4px 12px; } #calm span { font-size: 14px; line-height: 1.25; }
+  .ready #go { position: fixed; right: 16px; bottom: 16px; margin: 0; justify-content: flex-end; max-width: 48vw; flex-direction: row-reverse; } #start { box-shadow: 0 6px 24px #000a; } #journey, #fresh.sure { background: rgb(2 12 14 / .82); }
+  #mode { width: 16rem; margin: -6px -6px 0 0; padding: 6px; } .exploring #mode { margin-top: 0; } body:not(.ready):not(.failed) #enter { min-height: 0; }
+  #menu { padding: 10px; } #menu > div { padding: 14px 18px; gap: 8px 20px; } #menutitle { font-size: 24px; } #menuways { gap: 7px; } #howto { font-size: 14px; padding: 9px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { :is(#title, #menu) button, #menu, #title, #bar { transition: none; } :is(#title, #menu) button:active, #beginning:active, #collection:active { transform: none; } }
+
+/* A long list of animals scrolls under the difficulty, and the way in stays in reach. */
+@media (max-aspect-ratio: 1/1) { .ready:not(.exploring) #title { max-height: calc(100vh - 176px); max-height: calc(100dvh - 176px); overflow-y: auto; overscroll-behavior: contain; } .ready:not(.exploring) #go { position: sticky; bottom: 0; padding-top: 10px; margin-top: 0; background: linear-gradient(transparent, rgb(2 12 14 / .92) 12px); } }
+@media (max-aspect-ratio: 1/1) and (max-height: 740px) { .ready #choose span { display: none; } .ready #choose #free span { display: inline; } .ready #choose button { min-height: 44px; } #fresh { min-height: 44px; } }
+@media (max-aspect-ratio: 1/1) and (max-width: 380px) { .exploring h1 { font-size: 25px; top: 18px; } #collection { font-size: 15px; } #collection small { font-size: 12px; } }
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) { .ready #go { flex-wrap: wrap-reverse; } }
+@media (max-aspect-ratio: 1/1) { .globe:not(.exploring) #names .land { display: none; } } @media (max-aspect-ratio: 1/1) and (max-height: 740px) { .globe:not(.exploring) #names { display: none; } }
+/* On a phone held upright the way back to the sea comes first, above what may be a long text. */
+@media (max-width: 699px) { #menuways { display: contents; } #menu > div > *, #menu #menuways > * { order: 3; } #menu > div > #menutitle { order: 0; } #menu #menuways > #resume { order: 1; } #menu > div > #howto { order: 2; } }

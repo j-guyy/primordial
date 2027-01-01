@@ -183,8 +183,6 @@ figure { margin: 14px 0 0; } figure svg { width: 100%; max-height: 260px; color:
 .globe:not(.exploring) #mode { top: 24px; }
 @media (max-aspect-ratio: 1/1) { #mode, .globe:not(.exploring) #mode, body:not(.globe) #mode { left: 20px; right: 20px; top: 66px; width: auto; } #mode > span { display: none; } #mode p { font-size: 13px; } }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) { #mode { width: 15rem; top: 66px; } #mode > span, #mode p { display: none; } }
-/* On a phone held sideways the ground below a stem must stay in sight, so hints go to the top, between the two corners. */
-@media (pointer: coarse) and (max-height: 480px) { [data-place='rhynie'] #tip { bottom: auto; top: 12px; left: 252px; right: 232px; width: auto; max-width: none; transform: none; font-size: 14px; } [data-place='rhynie']:has(#end.show) #tip { top: 66px; } }
 
 /* The film between two periods, what keeps a period shut, and the switch that opens them all. */
 #passage { position: fixed; inset: 0; pointer-events: none; visibility: hidden; } .passage #passage { visibility: visible; } #passveil { position: absolute; inset: 0; background: #010404; } .passage :is(#title, #hud, #line, #credit, #names, #collection, #beginning, #mode, #allopen) { display: none !important; } .passage canvas { opacity: 1; cursor: default; } .passage #tour { background: linear-gradient(0deg, rgb(1 6 8 / .62), transparent 30%); }

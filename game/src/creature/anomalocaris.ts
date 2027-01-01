@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { float, mix, normalView, positionViewDirection, sin, smoothstep, texture, uniform, uv, vec3, vec4, vertexColor } from 'three/tsl';
 import { Follow } from '../core/motion.ts';
+import { jointed } from '../core/thrift.ts';
 import { clamp, damp, fbm, lerp, smooth } from '../core/noise.ts';
 import { cuticleTexture } from '../world/textures.ts';
 import { EYE, hollow, SOFT } from '../world/wet.ts';
@@ -106,7 +107,7 @@ export class Radiodont {
   readonly group = new THREE.Group();
   /** 0: limbs held ready, 1: curled shut around prey. `reach` stretches them forwards for speed. */
   grab = 0; reach = 0; readonly soft = uniform(0);
-  private parts: { node: THREE.Group; z: number }[] = []; private limbs: THREE.InstancedMesh[] = []; private flaps: THREE.Mesh; /** The front half bends into a turn, and the rest follows a little later. */ private bend = new Follow(); private rear = new Follow(); private arch = new Follow(); private roll = new Follow(); private power = new Follow(); /** The curl of the front limbs at the root and at the tip, which trails behind. */ private curl = 0.13; private tip = 0.13; private lift = 0.3; private wide = 0.13; private fresh = true;
+  private parts: { node: THREE.Group; z: number }[] = []; private limbs: THREE.InstancedMesh[] = []; private flaps: THREE.Mesh; /** The front half bends into a turn, and the rest follows a little later. */ private bend = new Follow(); private rear = new Follow(); private arch = new Follow(); private roll = new Follow(); private power = new Follow(); /** The curl of the front limbs at the root and at the tip, which trails behind. */ private curl = 0.13; private tip = 0.13; private lift = 0.3; private wide = 0.13; private fresh = true; private view = { seen: true }; private behind = false; private now = { phase: 0, bend: 0, rear: 0, roll: 0, power: 0, climb: 0, steers: 0 };
   private readonly nu = 9; private readonly nv = 6;
 
   constructor(texSize: number) {
@@ -129,6 +130,7 @@ export class Radiodont {
     const tone = mix(vertexColor().rgb.mul(mix(float(1), float(0.55), ray)), vec3(0.62, 0.52, 0.42), this.soft.mul(0.7));
     web.colorNode = vec4(tone, 1); web.emissiveNode = tone.mul(uv().x.mul(0.22).add(0.04)).add(tone.mul(rim).mul(0.25)); // thin flaps glow a little against the light
     this.flaps = new THREE.Mesh(g, web); this.flaps.castShadow = this.flaps.receiveShadow = true; this.flaps.frustumCulled = false; this.group.add(this.flaps);
+    this.view = jointed(this.group, this.group, HALF * 2.2, HALF * 1.3, () => { if (this.behind) this.shape(); });
   }
 
   private material(size: number, rough: number, side: THREE.Side = THREE.FrontSide): THREE.Material {
@@ -145,13 +147,19 @@ export class Radiodont {
     const lean = clamp(s.turn * 0.035, -0.05, 0.05), bend = this.bend.to(lean, 8, dt), rear = this.rear.to(bend * 1.1, 6, dt), roll = this.roll.to(clamp(-s.turn * 0.42, -0.6, 0.6), 7, dt), power = this.power.to(s.effort, 7, dt), climb = this.arch.to(0.008 * Math.sin(s.phase * 0.5) + clamp(s.pitch, -0.6, 0.6) * 0.006, 6, dt), steers = bend / 0.035;
     watch.see?.(this, 0, { x: s.position.x, y: s.position.y, z: s.position.z, length: s.size * HALF * 2, yaw: s.yaw, pitch: s.pitch, phase: s.phase, effort: power, act: this.grab, bend: bend * 10, roll });
     const g = this.group; g.position.copy(s.position); g.scale.setScalar(s.size); g.rotation.set(-s.pitch, s.yaw, roll, 'YXZ'); g.updateMatrixWorld(true);
+    this.now = { phase: s.phase, bend, rear, roll, power, climb, steers };
+    // Front limbs: a chain that bends the same way at every joint. The tips follow the roots, so that they whip shut and unroll.
+    this.curl = damp(this.curl, lerp(lerp(0.13, 0.035, this.reach), 0.36, this.grab), 22, dt); this.tip = damp(this.tip, this.curl, 14, dt); this.lift = damp(this.lift, lerp(0.32, 0.05, this.reach), 9, dt); this.wide = damp(this.wide, lerp(0.13, -0.035, this.grab), 22, dt);
+    if (this.view.seen) this.shape(); else this.behind = true;
+  }
+  /** Puts every part where it belongs. Out of view it is left for later. */
+  private shape(): void {
+    this.behind = false; const s = this.now, { bend, rear, roll, power, climb, steers } = s;
     const cx = (z: number) => ((z > 0 ? bend : rear) * z * z) / 2, cy = (z: number) => (climb * z * z) / 2, turn = (z: number) => (z > 0 ? bend : rear) * z;
     for (const p of this.parts) { p.node.position.set(cx(p.z), cy(p.z), p.z); p.node.rotation.set(-climb * p.z, turn(p.z), 0); }
     // The fan at the end is its rudder: it swings further into the turn than the body, and stays more level.
     const fan = this.parts[this.parts.length - 1].node.rotation; fan.z = roll * -0.5; fan.y -= rear * 5;
 
-    // Front limbs: a chain that bends the same way at every joint. The tips follow the roots, so that they whip shut and unroll.
-    this.curl = damp(this.curl, lerp(lerp(0.13, 0.035, this.reach), 0.36, this.grab), 22, dt); this.tip = damp(this.tip, this.curl, 14, dt); this.lift = damp(this.lift, lerp(0.32, 0.05, this.reach), 9, dt); this.wide = damp(this.wide, lerp(0.13, -0.035, this.grab), 22, dt);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = new THREE.Vector3(), size = new THREE.Vector3();
     for (const side of [1, -1]) {
       let a = this.lift + 0.05 * Math.sin(s.phase * 0.4 + side), x = 1.15 * side, y = -0.75, z = 16.0 - NECK; const spread = side * this.wide;
