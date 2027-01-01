@@ -296,6 +296,10 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Lay rows on the big open mats', eat: 'Follow the arrow to a large dark mat and hold {swim} on clean ground. Plan ahead: every print needs room beside it.', again: 'Others feed on the same mats. Cut them off, or start a row on the other side.', danger: 'Surges. You no longer fit between the tubes. Turn your head to where the water comes from, and hold {dig} while it pulls.' },
     ],
   },
+  groenlandaspis: {
+    hide: 'Get to a tree and keep its trunk between you and the shark. It hunts by sight, and gives up when it cannot see you. In the open, press {dash} and turn aside when it draws itself together.', grown: 'You do not need to grow any more. Roam the wood as long as you like.',
+    sizes: [{ goal: 'Dig shrimps out of the leaf heaps', eat: 'Swim to a heap of leaves at the foot of a tree and hold {dig}. Clam shrimps dart out and soon tire. Swim over them to eat them.', again: 'Follow the arrow until a golden ring lies round a heap, hold {dig} until it bursts open, then swim slowly over what comes out.', danger: 'A shark, which hears you dig. It is fast but turns wide. If it runs into a trunk, more food falls from the tree.' }],
+  },
   haptodus: {
     hide: 'While you are small, run with {dash} to the gap under a fallen trunk. Later you no longer fit in there: get a trunk between you and the hunter, and stay behind it.', bars: { Breath: 'It falls while you run. Walk or stand, and it comes back. It is not your food.' }, grown: 'You do not need to grow any more. Roam the wood and the flat, and keep a trunk between you and the largest hunter.',
     sizes: [
