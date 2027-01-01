@@ -86,7 +86,7 @@ const FALLS: Record<string, string> = {
 };
 /** Where the same bar means different things. */
 const OWN: Record<string, string> = {
-  'hovasaurus Breath': 'One breath for each dive. Hold on for the surface to fill it.', 'hovasaurus Foul water': 'Poison from the deep. Rest where the water is clear.',
+  'thadeosaurus Warmth': 'Cold makes you slow. Lie in the sun for a moment.', 'hovasaurus Breath': 'One breath for each dive. Hold on for the surface to fill it.', 'hovasaurus Foul water': 'Poison from the deep. Rest where the water is clear.',
   'coelurosauravus Height': 'You are getting low. Land on a stem and climb.', 'diplocaulus Air': 'No air while you dig. Let go and rest.', 'diplocaulus Depth': 'Not deep enough yet. Dig on when nobody is near.', 'diplocaulus Hold': 'You are pressing it into the mud. Do not let go.', 'diplocaulus Mud soaks': 'The rain is soaking down to you. Wait.', 'orthacanthus Breath': 'A dash or a bite costs breath. Glide to the deep middle.', 'orthacanthus River': 'The water between the pools. At the end nobody can cross.',
   'dimetrodon Coming out': 'It pulls itself back in. Let go, then pull again.', 'dimetrodon Scent': 'You are losing the scent. Go back to the tracks.', 'dimetrodon Its strength': 'Your bites are working. Follow it.', 'dimetrodon Sail': 'Turn your side to it and keep still.', 'dimetrodon Footing': 'Too deep: the flood lifts you. Step back.',
   'ichthyostega Skin': 'Your skin is drying out. Get into water.', 'eusthenodon Strength': 'Out of the water you weaken. Wriggle back in.', 'acanthostega Air': 'Little oxygen down here. Go up for a breath.', 'acanthostega Grip': 'Your hands tire. Let go when it is calm.',

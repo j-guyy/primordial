@@ -328,6 +328,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Drop into shoals without a sound', eat: 'Larger fish stay deeper. Get right above them, let go of everything and fall. Press {act} at a gold ring.', again: 'If they bolt, wait for them to settle, come up above them and fall again. One more pebble makes you sink faster.', danger: 'The large amphibian hears every stroke. Below the dark line it cannot follow.' },
     ],
   },
+  thadeosaurus: {
+    hide: 'Get under the ferns: nobody finds you there. In the open, the hunter on land will not follow you into deep water, and the one in the lake will not follow you up the shore.', bars: { Warmth: 'Your body is as warm as the place you are in. Sun fills it. Shade, water and running empty it, and a cold body is slow.' }, grown: 'You do not need to grow any more. Follow the arrow to a dead fish, take it with {act}, and carry it under the old log. Do that five times. Each fish lies farther off than the last.',
+    sizes: [
+      { goal: 'Warm up in the sun, then snap up insects', eat: 'Warm up in a patch of sun. Then run at an insect with {dash} and press {act} when its ring is gold.', again: 'A cold body is too slow for them. Fill the warmth bar in the sun first, and go for an insect close to the light.', danger: 'A hunter with long fangs that walks through the woods.' },
+      { goal: 'Grab what the waves leave, carry it to cover', eat: 'After each wave, small fish lie at the edge of the water. Take one with {act}, then follow the arrow under the ferns to eat it.', again: 'The next wave takes them back. Wait beside the ferns closest to the water, and run with {dash} as soon as a wave has gone out.', danger: 'The hunter with long fangs on the shore, and a large amphibian in the lake.' },
+      { goal: 'Tear bites out of the big dead fish', eat: 'Follow the arrow to a large dead fish by the water. Press {act} for each bite.', again: 'Stand right beside the fish and press {act} when the ring is gold. Leave when someone comes, and return later.', danger: 'Both hunters smell your meal. Flee from each of them into the other’s side.' },
+    ],
+  },
   falcatus: {
     hide: 'Slip under drifting weed or in between the sponges, and hold still. If a hunter rushes at you, dash aside with {dash}.', bars: { Breath: 'The breath you hold in the milky water. Swim up, out of the top of it, and it comes back. It is not your food.', 'Her hold': 'How firmly she holds on to your spine. Dashing and sharp turns shake her loose. Swim gently, and she takes hold again.' }, grown: LAST,
     sizes: [
