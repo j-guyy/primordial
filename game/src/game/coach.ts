@@ -86,6 +86,7 @@ const FALLS: Record<string, string> = {
 };
 /** Where the same bar means different things. */
 const OWN: Record<string, string> = {
+  'dickinsonia Energy': 'Hunger: it falls all the time. Clean prints fill it.', 'dickinsonia Grip': 'Holding on and hurrying tire you. Let go between two pulls.',
   'sinohelicoprion Run': 'The time left for the next clean cut in a row.',
   'thadeosaurus Warmth': 'Cold makes you slow. Lie in the sun for a moment.', 'hovasaurus Breath': 'One breath for each dive. Hold on for the surface to fill it.', 'hovasaurus Foul water': 'Poison from the deep. Rest where the water is clear.',
   'coelurosauravus Height': 'You are getting low. Land on a stem and climb.', 'diplocaulus Air': 'No air while you dig. Let go and rest.', 'diplocaulus Depth': 'Not deep enough yet. Dig on when nobody is near.', 'diplocaulus Hold': 'You are pressing it into the mud. Do not let go.', 'diplocaulus Mud soaks': 'The rain is soaking down to you. Wait.', 'orthacanthus Breath': 'A dash or a bite costs breath. Glide to the deep middle.', 'orthacanthus River': 'The water between the pools. At the end nobody can cross.',
@@ -94,6 +95,7 @@ const OWN: Record<string, string> = {
   'lystrosaurus Heat': 'You are getting hot. Find shade, or go down into a gully.', 'lystrosaurus Flood': 'The river is up. Stay on the bank.', 'lystrosaurus The night': 'The door holds. Stay between it and the hunter.',
   'dimetrodon Coming out': 'It pulls itself back in. Let go, then pull again.', 'dimetrodon Scent': 'You are losing the scent. Go back to the tracks.', 'dimetrodon Its strength': 'Your bites are working. Follow it.', 'dimetrodon Sail': 'Turn your side to it and keep still.', 'dimetrodon Footing': 'Too deep: the flood lifts you. Step back.',
   'ichthyostega Skin': 'Your skin is drying out. Get into water.', 'eusthenodon Strength': 'Out of the water you weaken. Wriggle back in.', 'acanthostega Air': 'Little oxygen down here. Go up for a breath.', 'acanthostega Grip': 'Your hands tire. Let go when it is calm.',
+  'sprout Water': 'The sun dries you out. Shade fills you up.',
   'lepidaster Pull': 'Hold while the swell runs, let go while the water rests.', 'lepidaster Grip': 'The swell shakes you. Hang on until it rests.', 'lepidaster Time to let go': 'Drop the arm now, or you lose more.',
   'rhyniella Leap': 'Wait: you can leap again when this is full.', 'crussolum Water': 'The open ground dries you out. Find dark, wet ground.',
   'ampyx Oxygen': 'Black mud has no oxygen. Get out of it.', Oxygen: 'No oxygen here. Rise into clear water.', 'eurypterus Strength': 'The salt wears you out. Go down into the deep.', 'entelognathus Strength': 'Each hit takes some. Eat to get over it.',
@@ -103,7 +105,7 @@ export const why = (id: string, label: string): string => OWN[`${id} ${label}`] 
 /** Those that fall all the time, or many times a minute: explained at first, and then only when they are low. */
 const STEADY = new Set(['Energy', 'Shell', 'Stored food', 'Mouth', 'Moist', 'Noise', 'Grip', 'Water', 'Strength megamastax', 'Leap', 'Height']);
 /** Explained only when it is low, as it falls all through the life and the words would never go. */
-const LATE = new Set(['crussolum Water']), /** At Rhynie lines take room that the small ground needs: the note about a new size goes sooner. */ BRIEF = new Set(['rhyniella', 'palaeocharinus', 'crussolum']);
+const LATE = new Set(['crussolum Water', 'sprout Water']), /** At Rhynie lines take room that the small ground needs: the note about a new size goes sooner. */ BRIEF = new Set(['rhyniella', 'palaeocharinus', 'crussolum']);
 /** Seconds without a meal before it is said again how to get one, and how long until the next time. */
 export const STUCK = 35, AGAIN = 40;
 

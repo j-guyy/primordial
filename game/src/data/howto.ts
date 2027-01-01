@@ -231,6 +231,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Leap at harvestmen from the next stem', eat: 'Harvestmen hang on the stems, on long thin legs. Climb the stem beside one, up to its height, look at it, and press {swim} when the ring turns gold.', again: 'It feels you on its own stem, so take the one that the arrow shows. Climb slowly, and do not leap before the ring is gold.', danger: 'A huge hunter that listens at the foot of your plant. Hold still until it goes.' },
     ],
   },
+  sprout: {
+    hide: 'Get into the shade of a wall, where the mud is damp. Hold {dig} to curl up: you hardly dry out, and the hours run past. If one part of you browns, growth goes on from another that is still green.', bars: { Water: 'The water in you. It falls in the sun, and fills in damp shade and in the rain. If it runs out, the tip that you steer dries up. It is not your food.' }, grown: 'You do not need to grow any more. This is the first piece of this place, so the rest of this life is still to come.',
+    sizes: [
+      { goal: 'Ride the wind to damp mud, and sprout', eat: 'Steer down into a dark, damp crack. Once you lie on damp mud, press {act} to open a spore.', again: 'On dry mud or white salt a spore is lost. Press {swim} there to let the wind lift you again, and follow the arrow to a crack.', danger: 'Dry crust and white salt. You have four spores, and each one that opens in the wrong place is lost.' },
+      { goal: 'Grow over bare mud where sun meets shade', eat: 'Steer over mud that is not green yet, along the edge of the sunlight. There you grow fast and dry slowly.', again: 'Mud that is green already gives nothing, and deep shade gives little. Follow the arrow to bare mud that the sun just reaches, and go back into the shade when your water runs low.', danger: 'The sun around noon, and white salt.' },
+      { goal: 'Let raindrops throw you to new mud', eat: 'Grow along the light until your piece is ripe. In the rain, stand in a ring where a drop will land, look where you want to go, and press {act} just before it hits.', again: 'Turn until the far ring is gold: there a piece can take root. Then get into a blue ring, and press {act} when it turns gold.', danger: 'The spring tide. It brings salt water up the cracks at the end of every second night. Climb when you are warned. Patches low down in the cracks can drown.' },
+    ],
+  },
   rhyniella: {
     hide: 'You cannot hide. Your fork is your way out: press {swim} to leap. In a crowd of your own kind, hold {dig} and nobody touches you.', bars: { Leap: 'When it is full, you can leap. After each leap the fork under your tail has to fold up again. Leap only when you have to. It is not your food.' }, grown: LAST,
     sizes: [
@@ -294,6 +302,13 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Creep up on insects in the dead leaves', eat: 'Hold {dig} to creep up on an insect. When a golden ring lies round it, press {swim} to pounce.', again: 'They feel anyone who walks or runs, and leap away. Creep the last stretch with {dig}, and pounce only when the ring is gold.', danger: 'Scorpions, which feel your steps. Walk away from them, or hold {dig} and do not move.' },
       { goal: 'Bite millipedes by the head', eat: 'Get in front of a millipede and press {swim} when a golden ring lies round its head. It takes two bites.', again: 'The pale ring shows where its head is. Bite it in the side and it sprays you. Leave one that has rolled up, and look for another.', danger: '<i>Dendrerpeton</i>. Run for a narrow doorway or a gap under a fallen trunk with {dash}.' },
       { goal: 'Wait for winged insects at their stems', eat: 'Winged insects fly off as you come near, and sit down again on a broken stem. Keep still close to one, and press {swim} when a golden ring lies round it.', again: 'Follow the arrow to where one is about to land. Stop there, let go of {go}, and wait. Or creep up to it with {dig}.', danger: '<i>Dendrerpeton</i>, also inside hollows with a wide doorway. Broad footprints lead into those.' },
+    ],
+  },
+  dickinsonia: {
+    hide: 'While you are small, get in among the dense tubes before a surge comes: the water hardly moves in there. Later turn your head into the water and hold {dig}. Hold on only while it pulls, and rest in between.', bars: { Energy: 'It falls all the time. Every clean print fills it. When it is low you grow pale, and when it is empty you starve.', Grip: 'It falls while you hold on or stretch out to hurry, and comes back when you let go.' }, grown: 'You do not need to grow any more. When the storm carries you, lean to steer between the fronds, stay out of the falling sand, and go down to the floor at the last dark mat. Hold {dig} there to grip it.',
+    sizes: [
+      { goal: 'Lay clean prints on dark mat', eat: 'Move onto dark, clean mat. When your outline is white, hold {swim} to lie down until the print is done.', again: 'Let go, and move right beside your last print. A golden outline means that the next one goes on with the row, and a row feeds you more.', danger: 'Surges. The fronds lean before one comes. Get in among the dense tubes, or hold {dig}.' },
+      { goal: 'Lay rows on the big open mats', eat: 'Follow the arrow to a large dark mat and hold {swim} on clean ground. Plan ahead: every print needs room beside it.', again: 'Others feed on the same mats. Cut them off, or start a row on the other side.', danger: 'Surges. You no longer fit between the tubes. Turn your head to where the water comes from, and hold {dig} while it pulls.' },
     ],
   },
   groenlandaspis: {
