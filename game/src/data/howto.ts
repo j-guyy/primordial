@@ -289,6 +289,13 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Wait for winged insects at their stems', eat: 'Winged insects fly off as you come near, and sit down again on a broken stem. Keep still close to one, and press {swim} when a golden ring lies round it.', again: 'Follow the arrow to where one is about to land. Stop there, let go of {go}, and wait. Or creep up to it with {dig}.', danger: '<i>Dendrerpeton</i>, also inside hollows with a wide doorway. Broad footprints lead into those.' },
     ],
   },
+  dickinsonia: {
+    hide: 'While you are small, get in among the dense tubes before a surge comes: the water hardly moves in there. Later turn your head into the water and hold {dig}. Hold on only while it pulls, and rest in between.', bars: { Energy: 'It falls all the time. Every clean print fills it. When it is low you grow pale, and when it is empty you starve.', Grip: 'It falls while you hold on or stretch out to hurry, and comes back when you let go.' }, grown: 'You do not need to grow any more. When the storm carries you, lean to steer between the fronds, stay out of the falling sand, and go down to the floor at the last dark mat. Hold {dig} there to grip it.',
+    sizes: [
+      { goal: 'Lay clean prints on dark mat', eat: 'Move onto dark, clean mat. When your outline is white, hold {swim} to lie down until the print is done.', again: 'Let go, and move right beside your last print. A golden outline means that the next one goes on with the row, and a row feeds you more.', danger: 'Surges. The fronds lean before one comes. Get in among the dense tubes, or hold {dig}.' },
+      { goal: 'Lay rows on the big open mats', eat: 'Follow the arrow to a large dark mat and hold {swim} on clean ground. Plan ahead: every print needs room beside it.', again: 'Others feed on the same mats. Cut them off, or start a row on the other side.', danger: 'Surges. You no longer fit between the tubes. Turn your head to where the water comes from, and hold {dig} while it pulls.' },
+    ],
+  },
   petrolacosaurus: {
     hide: 'Run with {dash} to the gap under a fallen trunk. Nothing that hunts you fits in there. Soft mud stops heavy hunters too, as long as you keep running on it.', bars: { Breath: 'It falls while you run. Walk or stand on firm ground, and it comes back. It is not your food.' }, grown: 'You do not need to grow any more. Roam the wood and the flat, but be back before the water is.',
     sizes: [
