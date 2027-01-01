@@ -66,7 +66,8 @@ const AGNOSTID: Placed['source'] = ['Moysiuk and Caron, 2019', 'https://doi.org/
 const BRADORIIDS: Placed['source'] = ['Hou and others, 2010', 'https://doi.org/10.1098/rspb.2009.2194'], STEMS: Placed['source'] = ['Haug and others, 2010', 'https://doi.org/10.1016/j.asd.2010.01.005'];
 const BRADORIID = 'A 2010 study put the bradoriids beside the crustaceans. Few of them keep their soft parts, so this may change.', EARLY = 'It left the line to the crustaceans before their last shared ancestor. In which order these small animals branched off is not certain.';
 
-const JAW: Placed['source'] = ['Ahlberg and Clack, 2020', 'https://doi.org/10.1098/rsos.192117'], LEGS = 'It left the line to frogs, birds and us before their last shared ancestor. In which order the first animals with legs branched off is still argued about.';
+const JAW: Placed['source'] = ['Ahlberg and Clack, 2020', 'https://doi.org/10.1098/rsos.192117'], PLACODERM = 'It is a placoderm, an armoured fish of a kind that split off before the bony fish and the sharks. In which order the placoderms did is still argued about.',
+  LEGS = 'It left the line to frogs, birds and us before their last shared ancestor. In which order the first animals with legs branched off is still argued about.';
 
 /** The branch each animal grows from, including the ones that lived far away. */
 export const KIN: Record<string, Placed> = {
@@ -140,9 +141,13 @@ export const KIN: Record<string, Placed> = {
   leperditia: { from: 'crustaceans', unsure: 'Long counted among the seed shrimps. Its soft parts are hardly known, and those who studied its group call them only arthropods.' },
   ceratiocaris: { from: 'crustaceans', unsure: 'Most place it near the first relatives of the mantis shrimps and crabs, but its soft parts are poorly known.' }, naraoia: { from: 'trilobitelike' },
   mound: { from: 'bacteria', unsure: 'Mounds like these are built by mats of many microbes, mostly bacteria. Which ones lived here is not known.' }, cooksonia: { from: 'plants', unsure: 'It is one of the first plants with stalks that fork. Plants under this name may not all be closely related.' },
+  // The reef front at Gogo
+  austroptyctodus: { from: 'jawedfish', unsure: PLACODERM }, mcnamaraspis: { from: 'jawedfish', unsure: PLACODERM }, kimberleyichthys: { from: 'jawedfish', unsure: PLACODERM }, eastmanosteus: { from: 'jawedfish', unsure: PLACODERM }, compagopiscis: { from: 'jawedfish', unsure: PLACODERM }, incisoscutum: { from: 'jawedfish', unsure: PLACODERM }, bothriolepis: { from: 'jawedfish', unsure: PLACODERM },
+  onychodus: { from: 'lobefins', unsure: 'Most place it among the first lobe-finned fish. Exactly where it branches off is not settled.' }, gogonasus: { from: 'lobefins' }, ngamugawi: { from: 'lobefins' }, moythomasia: { from: 'bonyfish' },
+  montecaris: { from: 'crustaceans', unsure: 'Most place its group near the first relatives of the mantis shrimps and crabs, but its soft parts are poorly known.' }, ostracod: { from: 'crustaceans' }, goniatite: { from: 'headfeet' }, gogonautiloid: { from: 'headfeet' }, snail: { from: 'molluscs' }, lampshell: { from: 'lampshells' },
   // The river plain in East Greenland
   ichthyostega: { from: 'limbed', unsure: LEGS, source: JAW }, acanthostega: { from: 'limbed', unsure: LEGS, source: JAW }, brittagnathus: { from: 'limbed', unsure: 'Only its lower jaw is known. It has features of the older limbed animals and of the later ones.', source: JAW },
-  eusthenodon: { from: 'lobefins' }, holoptychius: { from: 'lobefins' }, oervigia: { from: 'lobefins' }, remigolepis: { from: 'jawedfish', unsure: 'It is a placoderm, an armoured fish of a kind that split off before the bony fish and the sharks. In which order the placoderms did is still argued about.' },
+  eusthenodon: { from: 'lobefins' }, holoptychius: { from: 'lobefins' }, oervigia: { from: 'lobefins' }, remigolepis: { from: 'jawedfish', unsure: PLACODERM },
 };
 /** Animals in the database that no scientist can place, because they are made up. */
 export const UNPLACED = ['shadow'];

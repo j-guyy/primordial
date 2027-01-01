@@ -16,25 +16,26 @@ import { seen } from './coral.ts';
 import { Dust } from './dust.ts';
 import { Dwellers, type Dweller, type Folk, type Species } from './dwellers.ts';
 import type { Obstacle } from './flora.ts';
-import { REEF, reefSkin } from './gogo-reef.ts';
+import { opening, REEF, reefSkin } from './gogo-reef.ts';
 import { Lying, plain, type Spot } from './orsten.ts';
 import type { Danger } from './shoal.ts';
 import { Solids, type Bulk } from './solid.ts';
 import type { Floor, Terrain } from './terrain.ts';
 import { maskTexture, mudTexture } from './textures.ts';
+import { Offing } from './offing.ts';
 import { layer, type Climate } from './water.ts';
 
 /** Clear, blue-green water late in the day, and under it a violet layer with a sour green edge. Purple bacteria that live on light and sulphur left their mark in the mud of this basin; the colour and the sharp edge are drawn from lakes of today. */
 export const DUSK: Climate = {
   below: [0.012, 0.05, 0.075], level: [0.045, 0.19, 0.235], above: [0.34, 0.6, 0.56], haze: 0.0044, absorb: [1.65, 0.85, 0.8], glow: 0.62, sun: 0xffdfae, sunlight: 3.7, sky: 0x8cc4cf, bounce: 0x4d4552, skylight: 0.85, fill: 0.62,
-  mirror: [[0.03, 0.035, 0.05], [0.07, 0.2, 0.25], [0.95, 1.15, 0.95]], exposure: 1.18, ripple: 0.42, shafts: 0.2, snow: [0.6, 0.68, 0.6], lamp: 0.5, layer: { deep: [0.045, 0.01, 0.068], edge: [0.32, 0.44, 0.1], thick: 0.028 },
+  mirror: [[0.03, 0.035, 0.05], [0.07, 0.2, 0.25], [0.95, 1.15, 0.95]], exposure: 1.18, ripple: 0.42, shafts: 0.12, snow: [0.6, 0.68, 0.6], lamp: 0.5, layer: { deep: [0.045, 0.01, 0.068], edge: [0.32, 0.44, 0.1], thick: 0.028 },
 };
 /** Pale lime with crusts of rose, ochre and olive where it is steep, and lime mud with dark specks on the ledges. */
 function rock(size: number): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial(), grain = mudTexture(size), mask = maskTexture(size), w = positionWorld as any, up = (normalWorldGeometry as any).y, q = w.xz.sub(w.y.mul((vec3 as any)(0.3, 0.85, 0).xy)) as any, a = texture(grain, q.div(9.1)) as any, b = texture(grain, q.yx.div(39).add(0.37)) as any, big = texture(mask, q.div(410)) as any, mid = texture(mask, q.yx.div(61).add(0.31)) as any, small = texture(mask, q.div(17).add(0.6)) as any;
   const dug = smoothstep(0.06, 0.6, attribute('dug', 'float')), steep = smoothstep(0.93, 0.72, up.add(a.a.sub(0.5).mul(0.12))) as any, tone = a.a.mul(0.45).add(b.a.mul(0.35)).add(big.g.mul(0.28)) as any, silt = mix(vec3(0.2, 0.185, 0.14), vec3(0.6, 0.56, 0.44), smoothstep(0.28, 0.92, tone)) as any;
-  const layers = w.y.mul(1.15).add(b.a.mul(5)).sin().mul(0.5).add(0.5) as any, lime = mix(vec3(0.17, 0.15, 0.125), vec3(0.62, 0.56, 0.45), a.a.mul(0.55).add(b.a.mul(0.3)).add(layers.mul(0.16))) as any, pick = mid.g.add(big.r.mul(0.35)) as any, crust = mix(mix(vec3(0.52, 0.17, 0.17), vec3(0.58, 0.36, 0.1), smoothstep(0.52, 0.66, pick)), vec3(0.17, 0.27, 0.16), smoothstep(0.72, 0.86, pick)) as any, grown = smoothstep(0.42, 0.6, small.g.mul(0.6).add(mid.r.mul(0.55))) as any;
-  const wall = mix(lime, crust.mul(a.a.mul(0.9).add(0.45)), grown.mul(0.72)) as any, flat = mix(silt, crust.mul(a.a.mul(0.8).add(0.4)), grown.mul(smoothstep(0.985, 0.9, up)).mul(0.6)) as any;
+  const layers = w.y.mul(1.15).add(b.a.mul(5)).sin().mul(0.5).add(0.5) as any, lime = mix(vec3(0.17, 0.15, 0.125), vec3(0.62, 0.56, 0.45), a.a.mul(0.55).add(b.a.mul(0.3)).add(layers.mul(0.16))) as any, /* grainy edges, so the crusts read as growth on rock, not as paint */ grit = a.a.sub(0.5).mul(0.5).add(b.a.sub(0.5).mul(0.45)) as any, pick = mid.g.add(big.r.mul(0.35)).add(grit.mul(0.8)) as any, crust = mix(mix(vec3(0.44, 0.17, 0.17), vec3(0.47, 0.34, 0.15), smoothstep(0.52, 0.66, pick)), vec3(0.17, 0.27, 0.16), smoothstep(0.72, 0.86, pick)) as any, grown = smoothstep(0.42, 0.6, small.g.mul(0.6).add(mid.r.mul(0.55)).add(grit)) as any;
+  const wall = mix(lime, crust.mul(a.a.mul(0.9).add(0.45)), grown.mul(0.66)) as any, flat = mix(silt, crust.mul(a.a.mul(0.8).add(0.4)), grown.mul(smoothstep(0.985, 0.9, up)).mul(0.6)) as any;
   m.colorNode = vec4(mix(mix(flat, wall, steep), vec3(0.12, 0.11, 0.09), dug.mul(0.8)), 1); m.roughnessNode = mix(float(0.94), float(0.78), steep.mul(grown)); m.metalness = 0;
   const bump = a.xy.sub(0.5).mul(1.15).add(b.xy.sub(0.5).yx.mul(0.95)) as any; m.normalNode = (cameraViewMatrix as any).mul(vec4((normalWorldGeometry as any).add(vec3(bump.x, 0, bump.y)).normalize(), 0)).xyz.normalize(); return m;
 }
@@ -48,15 +49,15 @@ const FOLK: Species[] = [
   { id: 'gogonasus', style: 'zip', length: [22, 32], count: 2, high: [8, 20], pace: 12, kick: 16, beat: 2.6, side: 0 },
   { id: 'ngamugawi', style: 'zip', length: [9, 12], count: 3, high: [6, 16], pace: 9, kick: 12, beat: 2, side: 0 },
   { id: 'montecaris', style: 'zip', length: [12, 19], count: 4, high: [5, 14], pace: 9, kick: 20, beat: 1.8, side: 0 },
-  { id: 'nautiloid', style: 'zip', length: [12, 18], count: 3, high: [22, 48], pace: 6, kick: 9, beat: 3, side: 0 },
+  { id: 'gogonautiloid', style: 'zip', length: [12, 18], count: 3, high: [22, 48], pace: 6, kick: 9, beat: 3, side: 0 },
   { id: 'bothriolepis', style: 'walk', length: [18, 25], count: 3, high: [0, 0], pace: 5, kick: 0, beat: 4, side: 0, lift: 0.085 },
 ];
 const DIETS: Record<string, Diet> = {
   moythomasia: { lasts: 70, fills: 15, range: 90, wakes: 220, rests: 10 }, compagopiscis: { lasts: 90, fills: 1, range: 0, hunts: ['montecaris'], sight: 95, chase: 6, wakes: 220, rests: 12 }, incisoscutum: { lasts: 80, fills: 20, range: 90, wakes: 230, rests: 12 }, gogonasus: { lasts: 100, fills: 1, range: 0, hunts: ['ngamugawi', 'moythomasia'], sight: 80, chase: 5, wakes: 220, rests: 14 },
-  ngamugawi: { lasts: 70, fills: 14, range: 60, wakes: 200, rests: 10 }, montecaris: { lasts: 75, fills: 18, range: 70, wakes: 220, rests: 12 }, nautiloid: { lasts: 90, fills: 20, range: 80, wakes: 240, rests: 16 }, bothriolepis: { lasts: 75, fills: 22, range: 60, wakes: 230, rests: 14 },
+  ngamugawi: { lasts: 70, fills: 14, range: 60, wakes: 200, rests: 10 }, montecaris: { lasts: 75, fills: 18, range: 70, wakes: 220, rests: 12 }, gogonautiloid: { lasts: 90, fills: 20, range: 80, wakes: 240, rests: 16 }, bothriolepis: { lasts: 75, fills: 22, range: 60, wakes: 230, rests: 14 },
 };
 const WALLFOLK: Folk = { species: FOLK, diets: DIETS, flock: gogoFlock, dim: () => 0.5 }, plated: Bulk = { front: 0.45, back: 0.4, wide: 0.08, tall: 0.09 }, scaled: Bulk = { front: 0.46, back: 0.42, wide: 0.06, tall: 0.09 };
-const BULKS: Record<string, Bulk> = { moythomasia: scaled, compagopiscis: plated, incisoscutum: plated, gogonasus: scaled, ngamugawi: scaled, montecaris: { front: 0.45, back: 0.45, wide: 0.08, tall: 0.11 }, nautiloid: { front: 0.45, back: 0.45, wide: 0.09, tall: 0.09 }, bothriolepis: { front: 0.45, back: 0.4, wide: 0.12, tall: 0.08 } };
+const BULKS: Record<string, Bulk> = { moythomasia: scaled, compagopiscis: plated, incisoscutum: plated, gogonasus: scaled, ngamugawi: scaled, montecaris: { front: 0.45, back: 0.45, wide: 0.08, tall: 0.11 }, gogonautiloid: { front: 0.45, back: 0.45, wide: 0.09, tall: 0.09 }, bothriolepis: { front: 0.45, back: 0.4, wide: 0.12, tall: 0.08 } };
 /** Whom Mcnamaraspis takes besides the player. No meal of it is known. */
 const MENU = ['moythomasia', 'montecaris', 'ngamugawi', 'incisoscutum'];
 
@@ -73,7 +74,7 @@ const OFF = 24, PATIENCE = 30, /** How long the young ones among the stems are, 
 /** Everybody on the wall, whoever is being played, and the poison that drives them. */
 export class WallCompany implements Company {
   readonly root = new THREE.Group(); readonly tide = new Tide(); readonly small: Dwellers; readonly hunters: Hunter[] = []; readonly lurkers: Lurker[]; readonly clouds: Clouds; readonly shells = new Shells(); readonly crack = new Crack(); readonly news: News[] = []; readonly told: Told[] = []; readonly thieves: Thief[] = [];
-  quarry: Quarry | null = null; scale = 1; /** Whether the poison moves. */ running = true; readonly wall: Wall; private ground: Terrain; private roof: (x: number, z: number) => number; private holes: Flock; private nooks: Flock; /** Where a hunter is kept while it watches a birth: it moves there by itself. */ watcher: (P & { yaw: number; jaw: number }) | null = null; private shellArt: Record<string, Flock> = {}; private mites: THREE.InstancedMesh; private dust: Dust; private near = uniform(2); private clock = 0; private me = new THREE.Vector3(); private low: boolean; private crumbs: (P & { vx: number; vy: number; vz: number; left: number; r: number })[] = [];
+  quarry: Quarry | null = null; scale = 1; /** Whether the poison moves. */ running = true; readonly wall: Wall; private ground: Terrain; private roof: (x: number, z: number) => number; private holes: Flock; private nooks: Flock; /** Where a hunter is kept while it watches a birth: it moves there by itself. */ watcher: (P & { yaw: number; jaw: number }) | null = null; private shellArt: Record<string, Flock> = {}; private mites: THREE.InstancedMesh; private dust: Dust; private offing: Offing; private near = uniform(2); private clock = 0; private me = new THREE.Vector3(); private low: boolean; private crumbs: (P & { vx: number; vy: number; vz: number; left: number; r: number })[] = [];
   constructor(terrain: Terrain, solids: Solids, wall: Wall, roof: (x: number, z: number) => number, low: boolean) {
     this.ground = terrain; this.wall = wall; this.open = { thickets: wall.thickets.filter((t) => t.ways === 'wide'), colonies: [] }; this.roof = roof; this.low = low; this.small = new Dwellers(terrain, solids, low ? 0.42 : 0.85, low ? 0.72 : 1, rng(380), WALLFOLK); this.root.add(this.small.root); this.clouds = new Clouds(4, low ? 26 : 40);
     const arts: Record<string, Flock> = {}; for (const id of new Set(BIG.map((b) => b.id))) { const f = arts[id] = gogoFlock(id, BIG.filter((b) => b.id === id).length, low ? 0.6 : 1.3); f.room = 0.22; this.root.add(f.mesh); }
@@ -82,7 +83,7 @@ export class WallCompany implements Company {
     for (const k of Object.keys(SHELLS)) { const f = this.shellArt[k] = gogoFlock(k === 'great' ? 'goniatite' : k, this.shells.list.length, low ? 0.3 : 0.7); f.room = 0.4; this.root.add(f.mesh); }
     // A seed shrimp is a bean with two dark eyes: at this size nothing more can be seen.
     const bean = new Kit(0.5); bean.surface(6, 9, (u, v) => { const a = v * 6.2832, e = u * Math.PI, w = Math.sin(e); return [Math.cos(a) * w * 0.26, Math.sin(a) * w * 0.34 + 0.05 * w, -Math.cos(e) * 0.5]; }, { color: (u) => (u > 0.72 && u < 0.86 ? [0.25, 0.1, 0.06] : [1, 0.74, 0.42]) }); const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.35, side: THREE.DoubleSide }), hue = (attribute('tint', 'vec4') as any).xyz; skin.colorNode = vec4(hue, 1); skin.emissiveNode = hue.mul(0.32); this.mites = new THREE.InstancedMesh(plain(bean), skin, this.clouds.list.length * this.clouds.list[0].list.length); this.mites.frustumCulled = false; this.root.add(this.mites);
-    this.dust = new Dust(low ? 260 : 620, { near: this.near, soft: 0 }); this.root.add(this.dust.mesh);
+    { const many = low ? 54 : 130, far = gogoFlock('moythomasia', many, low ? 0.3 : 0.6); this.offing = new Offing(far, low ? 3 : 5); this.root.add(far.mesh); } this.dust = new Dust(low ? 260 : 620, { near: this.near, soft: 0 }); this.root.add(this.dust.mesh);
   }
   private floor = (x: number, z: number) => this.ground.height(x, z);
   /** How far inside a thicket a point is, or 0. */
@@ -164,7 +165,7 @@ export class WallCompany implements Company {
       else if (bed(t.x, t.z) > 4 && t.z < -230) t.goal = 0.6 * Math.sin(this.clock * 0.3 + t.length * 5); // back from the flat to the wall
       if (t.fear > 0.3 && u < -14 && t.length < 13) { const c = nearest(this.wall.bay, t), d = c ? Math.hypot(c.x - t.x, c.z - t.z) : 0; if (c && d > c.r * 0.6 && d < c.r + 110) t.goal = Math.atan2(c.x - t.x, c.z - t.z); }
     }
-    const L = this.quarry?.length ?? 8, body = { x: me.x, y: me.y, z: me.z, r: 7 + L * 0.5 }; this.clouds.update(dt, this.clock, T, body); this.shells.update(dt, this.clock, T, this.floor, body); this.crack.update(dt); for (const h of this.hunters) this.hunt(dt, h); this.lurk(dt); const s = this.crack.shell; this.steal(dt, s && this.crack.bites > 0 ? s : null, dangers.some((e) => e.speed > 60)); this.draw(dt);
+    const L = this.quarry?.length ?? 8, body = { x: me.x, y: me.y, z: me.z, r: 7 + L * 0.5 }; this.clouds.update(dt, this.clock, T, body); this.shells.update(dt, this.clock, T, this.floor, body); this.crack.update(dt); this.offing.update(dt, me, T.level); for (const h of this.hunters) this.hunt(dt, h); this.lurk(dt); const s = this.crack.shell; this.steal(dt, s && this.crack.bites > 0 ? s : null, dangers.some((e) => e.speed > 60)); this.draw(dt);
   }
   private draw(dt: number): void {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(), at = new THREE.Vector3(), me = this.me; let n = 0;
@@ -185,10 +186,11 @@ class Builders {
   readonly group = new THREE.Group(); private batches: Batch[] = []; private last = new THREE.Vector3(1e9, 0, 0); private low: boolean;
   constructor(colonies: Builder[], size: number, low: boolean) {
     this.low = low; const skin = reefSkin(size, true), plainer = low ? reefSkin(size, true, 5, true) : skin, up = new THREE.Vector3(0, 1, 0);
+    for (const m of [skin, plainer]) if (low) m.side = THREE.FrontSide; // No inner faces to paint: they are closed shapes, and it saves a sixth of the picture.
     for (const form of new Set(colonies.map((c) => c.form))) for (const seed of low ? [3] : [3, 8]) {
       const list = colonies.filter((c) => c.form === form).filter((_, n) => low || n % 2 === (seed === 3 ? 0 : 1)).map((c) => { const e = c.r * 0.8, dx = (bed(c.x + e, c.z) - bed(c.x - e, c.z)) / (2 * e), dz = (bed(c.x, c.z + e) - bed(c.x, c.z - e)) / (2 * e), lean = c.thicket >= 0 ? 0.3 : 0.62, n = new THREE.Vector3(-dx * lean, 1, -dz * lean).normalize(); return { ...c, y: bed(c.x, c.z) - Math.hypot(dx, dz) * (1 - lean) * c.r * 0.55 - 0.3, tip: new THREE.Quaternion().setFromUnitVectors(up, n).multiply(new THREE.Quaternion().setFromAxisAngle(up, c.yaw)) }; });
       const make = (fine: number, most: number) => { const g = REEF[form](seed, fine); g.setAttribute('hue', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)); const m = new THREE.InstancedMesh(g, fine ? skin : plainer, most); m.frustumCulled = false; m.receiveShadow = !!fine || !low; m.castShadow = !!fine || !low; m.count = 0; this.group.add(m); sparing(m, ['hue']); return m; }, many = form === 'thicket';
-      this.batches.push({ near: make(1, low ? (many ? 13 : 4) : many ? 22 : 9), far: make(0, low ? (many ? 200 : 110) : many ? 260 : 150), list });
+      this.batches.push({ near: make(1, low ? (many ? 5 : 3) : many ? 22 : 9), far: make(0, low ? (many ? 200 : 110) : many ? 260 : 150), list });
     }
   }
   /** How far from the middle of a colony its surface is, seen from this side at this height; 0 if there is nothing. */
@@ -201,7 +203,7 @@ class Builders {
     if (this.last.distanceTo(eye) < 8) return; this.last.copy(eye); const reach = this.low ? 400 : 560, M = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3();
     for (const b of this.batches) {
       const close = b.list.map((c) => ({ c, d: Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z) - c.r })).filter((e) => e.d < reach).sort((x, y) => x.d - y.d); let n = 0, f = 0;
-      for (const { c, d } of close) { const m = d < 170 && n < b.near.instanceMatrix.count ? b.near : b.far, i = m === b.near ? n++ : f++; if (i >= m.instanceMatrix.count) break; M.compose(at.set(c.x, c.y, c.z), c.tip, size.set(c.r, c.h, c.r)); m.setMatrixAt(i, M); (m.geometry.attributes.hue as THREE.BufferAttribute).setX(i, c.tone); }
+      for (const { c, d } of close) { const m = d < (this.low ? 105 : 170) && n < b.near.instanceMatrix.count ? b.near : b.far, i = m === b.near ? n++ : f++; if (i >= m.instanceMatrix.count) break; M.compose(at.set(c.x, c.y, c.z), c.tip, size.set(c.r, c.h, c.r)); m.setMatrixAt(i, M); (m.geometry.attributes.hue as THREE.BufferAttribute).setX(i, c.tone); }
       for (const [m, count] of [[b.near, n], [b.far, Math.min(f, b.far.instanceMatrix.count)]] as const) { m.count = count; m.visible = count > 0; m.instanceMatrix.needsUpdate = m.geometry.attributes.hue.needsUpdate = true; }
     }
   }
@@ -220,15 +222,16 @@ export function buildWall(terrain: Terrain, density: number, size: number): { gr
   for (const c of wall.colonies) { const y = bed(c.x, c.z), lumps: number[] = [], flat = c.h < c.r * 1.05; if (flat) { lumps.push(c.x, y + c.h * 0.35, c.z, Math.min(c.h * 0.62, c.r * 0.9)); for (let k = 0; k < 6; k++) lumps.push(c.x + Math.cos(k * 1.047) * c.r * 0.55, y + c.h * 0.36, c.z + Math.sin(k * 1.047) * c.r * 0.55, Math.min(c.h * 0.5, c.r * 0.42)); } else for (let h = c.r * 0.5; ; h += c.r * 0.72) { const top = Math.min(h, c.h - c.r * 0.7); lumps.push(c.x, y + top, c.z, c.r * (top < h ? 0.86 : 0.93)); if (top < h) break; } solids.add(c.x, c.z, lumps); if (c.thicket < 0) obstacles.push({ x: c.x, z: c.z, r: c.r, wide: c.r, h: c.h, top: y + c.h, slim: false }); }
   // The lip of each hole stops the player; its throat is the hunter's own.
   for (const d of wall.dens) { const lumps: number[] = []; for (let k = 0; k < 8; k++) { const a = k * 0.785, c = Math.cos(d.yaw), s = Math.sin(d.yaw), R = 15; lumps.push(d.x + Math.sin(a) * R * c, d.y + 6 + Math.cos(a) * R * 0.8, d.z - Math.sin(a) * R * s, 6.5); } solids.add(d.x, d.z, lumps); }
-  const lipSkin = reefSkin(size), lips = [0, 1, 2].map((i) => { const own = wall.dens.filter((_, n) => n % 3 === i), m = new THREE.InstancedMesh(hole(i + 2), lipSkin, own.length); own.forEach((d, n) => m.setMatrixAt(n, new THREE.Matrix4().compose(new THREE.Vector3(d.x, d.y + 7, d.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.4, d.yaw, 0, 'YXZ')), new THREE.Vector3(1, 1, 1)))); m.receiveShadow = m.castShadow = true; m.frustumCulled = false; return m; }); group.add(...lips);
+  const rim = reefSkin(size, false, 5, false, true), bits = low ? reefSkin(size, false, 5, true, true) : rim, lips = [0, 1, 2].map((i) => { const own = wall.dens.filter((_, n) => n % 3 === i), m = new THREE.InstancedMesh(hole(i + 2), rim, own.length); own.forEach((d, n) => m.setMatrixAt(n, new THREE.Matrix4().compose(new THREE.Vector3(d.x, d.y + 7, d.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.4, d.yaw, 0, 'YXZ')), new THREE.Vector3(1, 1, 1)))); m.receiveShadow = m.castShadow = true; m.frustumCulled = false; return m; }); group.add(...lips);
+  if (low) bits.side = THREE.FrontSide;
   // The same, small, where a young one fits.
-  const nests = [...wall.nooks, ...wall.cracks], small = new THREE.InstancedMesh(hole(7), lipSkin, nests.length); nests.forEach((d, n) => small.setMatrixAt(n, new THREE.Matrix4().compose(new THREE.Vector3(d.x, d.y + 2.6, d.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.3, d.yaw, 0, 'YXZ')), new THREE.Vector3(0.32, 0.32, 0.32)))); small.receiveShadow = true; small.frustumCulled = false; group.add(small);
+  const nests = [...wall.nooks, ...wall.cracks], small = new THREE.InstancedMesh(hole(7), rim, nests.length); nests.forEach((d, n) => small.setMatrixAt(n, new THREE.Matrix4().compose(new THREE.Vector3(d.x, d.y + 2.6, d.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.3, d.yaw, 0, 'YXZ')), new THREE.Vector3(0.32, 0.32, 0.32)))); small.receiveShadow = true; small.frustumCulled = false; group.add(small);
   // Rubble: broken stems and shells, thickest on the ledges below the rim.
-  const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, side: THREE.DoubleSide }); skin.colorNode = vec4((attribute('tint', 'vec4') as any).xyz, 1);
+  const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, side: THREE.DoubleSide }); skin.colorNode = vec4((attribute('tint', 'vec4') as any).xyz, 1); opening(skin);
   const up = new THREE.Vector3(0, 1, 0), strew = (count: number, size: () => number, tilt: number, sink: number): Spot[] => Array.from({ length: count }, () => { const x = (rand() - 0.5) * WALL * 1.8, y = lerp(-385, 5, rand() ** 0.8), s = size(), z = ledge(x, y) + (rand() - 0.5) * 30, e = s * 0.6, dx = (bed(x + e, z) - bed(x - e, z)) / (2 * e), dz = (bed(x, z + e) - bed(x, z - e)) / (2 * e); return { x, z, size: s, yaw: rand() * 6.283, tilt: (rand() - 0.5) * tilt, sink: s * (sink + 0.08 * Math.hypot(dx, dz)), lean: new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(-dx * 0.9, 1, -dz * 0.9).normalize()) }; });
   const twig = new Kit(0.7), end = (t: number) => Math.sqrt(clamp(1 - Math.abs(t * 2 - 1) ** 6)) + 0.02; twig.tube([[0, 0.03, -0.5], [0.05, 0.06, -0.1], [0, 0.04, 0.2], [-0.08, 0.08, 0.5]], (t) => (0.075 - 0.02 * t) * end(t), { color: (t) => [0.4 + 0.08 * Math.sin(t * 40), 0.33, 0.24] }, 12, 8); twig.tube([[0.03, 0.05, 0], [0.18, 0.1, 0.18], [0.27, 0.16, 0.36]], (t) => (0.06 - 0.02 * t) * end(t * 0.5 + 0.5), { color: [0.42, 0.34, 0.25] }, 8, 7);
   const stone = new Kit(0.8); stone.surface(12, 18, (u, v) => { const a = v * 6.2832, e = u * Math.PI, w = 1 + 0.1 * Math.sin(a * 2 + e * 3) + 0.05 * Math.sin(e * 5 + a * 3); return [Math.sin(e) * Math.cos(a) * 0.5 * w, 0.06 + Math.cos(e) * 0.24 * w, Math.sin(e) * Math.sin(a) * 0.4 * w]; }, { color: (u, v) => { const n = 0.75 + 0.25 * Math.sin(u * 17) * Math.sin(v * 31); return [0.46 * n, 0.38 * n, 0.28 * n]; } });
-  const little = (form: string, seed: number, from: number, more: number) => new Lying(terrain, REEF[form](seed, 0), lipSkin, low ? 60 : 130, strew(1700, () => from + rand() ** 2 * more, 0.5, 0.06), !low), things = [little('crust', 11, 2.4, 4), little('honeycomb', 5, 2, 3), little('columns', 6, 2, 3), little('leaves', 4, 2.2, 3.5), little('glove', 7, 1.8, 3), new Lying(terrain, plain(twig), skin, low ? 130 : 280, strew(2300, () => 2 + rand() ** 2 * 4.5, 0.5, 0), !low), new Lying(terrain, plain(stone), skin, low ? 130 : 280, strew(2300, () => 1 + rand() ** 3 * 3.2, 0.5, 0.05), !low)]; for (const t of things) { t.every = 24; group.add(t.mesh); }
+  const little = (form: string, seed: number, from: number, more: number) => new Lying(terrain, REEF[form](seed, 0), bits, low ? 40 : 130, strew(1700, () => from + rand() ** 2 * more, 0.5, 0.06), !low), things = [little('crust', 11, 2.4, 4), little('honeycomb', 5, 2, 3), little('columns', 6, 2, 3), little('leaves', 4, 2.2, 3.5), little('glove', 7, 1.8, 3), new Lying(terrain, plain(twig), skin, low ? 90 : 280, strew(2300, () => 2 + rand() ** 2 * 4.5, 0.5, 0), !low), new Lying(terrain, plain(stone), skin, low ? 90 : 280, strew(2300, () => 1 + rand() ** 3 * 3.2, 0.5, 0.05), !low)]; for (const t of things) { t.every = 24; group.add(t.mesh); }
   // How high the reef stands at every place, for big fish that swim over it.
   const STEP = 9, W = Math.ceil((WALL * 2) / STEP), tops = new Float32Array(W * W); for (const c of wall.colonies) { const q = c.r + 9, y = Math.min(16, c.h * (c.thicket >= 0 ? 0.45 : 0.9)); for (let i = Math.floor((c.x - q + WALL) / STEP); i <= (c.x + q + WALL) / STEP; i++) for (let j = Math.floor((c.z - q + WALL) / STEP); j <= (c.z + q + WALL) / STEP; j++) if (i >= 0 && j >= 0 && i < W && j < W) { const e = Math.hypot(i * STEP - WALL - c.x, j * STEP - WALL - c.z); tops[j * W + i] = Math.max(tops[j * W + i], y * smooth(q + 6, c.r * 0.7, e)); } }
   const roof = (x: number, z: number) => { const a = clamp((x + WALL) / STEP, 0, W - 1.01), b = clamp((z + WALL) / STEP, 0, W - 1.01), i = Math.floor(a), j = Math.floor(b), t = (p: number, q: number) => tops[(j + q) * W + i + p]; return terrain.height(x, z) + lerp(lerp(t(0, 0), t(1, 0), a - i), lerp(t(0, 1), t(1, 1), a - i), b - j); };
