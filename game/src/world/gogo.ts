@@ -3,11 +3,11 @@ import { attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionW
 import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import { gogoFlock } from '../creature/gogo.ts';
 import { Kit, type Flock, type P3 } from '../creature/kit.ts';
-import { cover, nearest, Prowler, type Event, type Target } from '../game/bay.ts';
+import { cover, nearest, Prowler, type Bay, type Event, type Target } from '../game/bay.ts';
 import type { Company } from '../game/chapter.ts';
 import { mode } from '../game/mode.ts';
 import type { Diet } from '../game/needs.ts';
-import { bed, Clouds, Crack, layOut, ledge, Lurker, MCNAMARA, Shells, SHELLS, START, Tide, WALL, type Builder, type Told, type Wall } from '../game/tide.ts';
+import { bed, Clouds, Crack, KIMBER, layOut, ledge, Lurker, MCNAMARA, jets, Shells, SHELLS, START, Tide, WALL, type Builder, type Told, type Wall } from '../game/tide.ts';
 import type { Body, Place } from './apart.ts';
 import { away, wanderer } from './bodies.ts';
 import type { Local } from './community.ts';
@@ -59,30 +59,35 @@ const BULKS: Record<string, Bulk> = { moythomasia: scaled, compagopiscis: plated
 /** Whom Mcnamaraspis takes besides the player. No meal of it is known. */
 const MENU = ['moythomasia', 'montecaris', 'ngamugawi', 'incisoscutum'];
 
+/** The big ones that swim along the wall. Kimberleyichthys breaks into armour, so it takes other armoured fish. */
+const BIG = [{ id: 'mcnamaraspis', how: MCNAMARA, size: 1, menu: MENU }, { id: 'mcnamaraspis', how: MCNAMARA, size: 0.88, menu: MENU }, { id: 'kimberleyichthys', how: KIMBER, size: 1, menu: ['incisoscutum', 'compagopiscis', 'bothriolepis'] }];
+
 /** The player, as the hunters of the wall know it. */
-export interface Quarry extends Target { open: boolean; /** How well it is heard: 1 as usual, more while it cracks a shell. */ loud: number }
-interface Hunter { mind: Prowler; slot: number; local: Local; keen: boolean; off: number; full: number; waits: number; onMe: boolean; prey: Dweller | null; meal: { fish: Dweller; left: number } | null; look: number }
+export interface Quarry extends Target { /** Which of the big ones hunt it at its size. */ foes: string[]; open: boolean; /** How well it is heard: 1 as usual, more while it cracks a shell. */ loud: number }
+interface Hunter { mind: Prowler; art: Flock; menu: string[]; slot: number; local: Local; keen: boolean; off: number; full: number; waits: number; onMe: boolean; prey: Dweller | null; meal: { fish: Dweller; left: number } | null; look: number }
 interface Thief { t: Dweller; left: number; swing: number }
 export type News = { what: Event | 'seen' | 'left' | 'balk' | 'gape' | 'lunge' | 'dodge' | 'stolen' | 'caught' | 'thieves'; at?: P }; type P = { x: number; y: number; z: number };
-const OFF = 24, PATIENCE = 30;
+const OFF = 24, PATIENCE = 30, /** How long the young ones among the stems are, as a share of a grown one. */ YOUNG = 0.34;
 
 /** Everybody on the wall, whoever is being played, and the poison that drives them. */
 export class WallCompany implements Company {
   readonly root = new THREE.Group(); readonly tide = new Tide(); readonly small: Dwellers; readonly hunters: Hunter[] = []; readonly lurkers: Lurker[]; readonly clouds: Clouds; readonly shells = new Shells(); readonly crack = new Crack(); readonly news: News[] = []; readonly told: Told[] = []; readonly thieves: Thief[] = [];
-  quarry: Quarry | null = null; scale = 1; /** Whether the poison moves. */ running = true; readonly wall: Wall; private ground: Terrain; private roof: (x: number, z: number) => number; private big: Flock; private holes: Flock; private shellArt: Record<string, Flock> = {}; private mites: THREE.InstancedMesh; private dust: Dust; private near = uniform(2); private clock = 0; private me = new THREE.Vector3(); private low: boolean; private crumbs: (P & { vx: number; vy: number; vz: number; left: number; r: number })[] = [];
+  quarry: Quarry | null = null; scale = 1; /** Whether the poison moves. */ running = true; readonly wall: Wall; private ground: Terrain; private roof: (x: number, z: number) => number; private holes: Flock; private nooks: Flock; /** Where a hunter is kept while it watches a birth: it moves there by itself. */ watcher: (P & { yaw: number; jaw: number }) | null = null; private shellArt: Record<string, Flock> = {}; private mites: THREE.InstancedMesh; private dust: Dust; private near = uniform(2); private clock = 0; private me = new THREE.Vector3(); private low: boolean; private crumbs: (P & { vx: number; vy: number; vz: number; left: number; r: number })[] = [];
   constructor(terrain: Terrain, solids: Solids, wall: Wall, roof: (x: number, z: number) => number, low: boolean) {
-    this.ground = terrain; this.wall = wall; this.roof = roof; this.low = low; this.small = new Dwellers(terrain, solids, low ? 0.42 : 0.85, low ? 0.72 : 1, rng(380), WALLFOLK); this.root.add(this.small.root); this.clouds = new Clouds(4, low ? 26 : 40);
-    this.big = gogoFlock('mcnamaraspis', 2, low ? 0.6 : 1.3); this.big.room = 0.22; for (let i = 0; i < 2; i++) this.hunters.push({ mind: new Prowler(MCNAMARA), slot: i, local: { id: 'mcnamaraspis', x: 0, y: -9999, z: 0, length: MCNAMARA.length * (i ? 0.88 : 1) }, keen: true, off: 0, full: 0, waits: 0, onMe: false, prey: null, meal: null, look: 0 });
-    this.lurkers = wall.dens.map((d) => new Lurker(d)); this.holes = gogoFlock('onychodus', this.lurkers.length, low ? 0.6 : 1.3); this.holes.room = 0.2; this.root.add(this.big.mesh, this.holes.mesh);
-    for (const k of Object.keys(SHELLS)) { const f = this.shellArt[k] = gogoFlock(k, this.shells.list.length, low ? 0.3 : 0.7); f.room = 0.4; this.root.add(f.mesh); }
+    this.ground = terrain; this.wall = wall; this.open = { thickets: wall.thickets.filter((t) => t.ways === 'wide'), colonies: [] }; this.roof = roof; this.low = low; this.small = new Dwellers(terrain, solids, low ? 0.42 : 0.85, low ? 0.72 : 1, rng(380), WALLFOLK); this.root.add(this.small.root); this.clouds = new Clouds(4, low ? 26 : 40);
+    const arts: Record<string, Flock> = {}; for (const id of new Set(BIG.map((b) => b.id))) { const f = arts[id] = gogoFlock(id, BIG.filter((b) => b.id === id).length, low ? 0.6 : 1.3); f.room = 0.22; this.root.add(f.mesh); }
+    BIG.forEach((b, i) => this.hunters.push({ mind: new Prowler(b.how), art: arts[b.id], menu: b.menu, slot: BIG.slice(0, i).filter((o) => o.id === b.id).length, local: { id: b.id, x: 0, y: -9999, z: 0, length: b.how.length * b.size }, keen: true, off: 0, full: 0, waits: 0, onMe: false, prey: null, meal: null, look: 0 }));
+    this.lurkers = [...wall.dens.map((d) => new Lurker(d)), ...wall.nooks.map((d) => new Lurker(d, Math.random, YOUNG))]; this.holes = gogoFlock('onychodus', wall.dens.length, low ? 0.6 : 1.3); this.holes.room = 0.2; this.nooks = gogoFlock('onychodus', wall.nooks.length, low ? 0.4 : 0.8); this.nooks.room = 0.2; this.root.add(this.holes.mesh, this.nooks.mesh);
+    for (const k of Object.keys(SHELLS)) { const f = this.shellArt[k] = gogoFlock(k === 'great' ? 'goniatite' : k, this.shells.list.length, low ? 0.3 : 0.7); f.room = 0.4; this.root.add(f.mesh); }
     // A seed shrimp is a bean with two dark eyes: at this size nothing more can be seen.
     const bean = new Kit(0.5); bean.surface(6, 9, (u, v) => { const a = v * 6.2832, e = u * Math.PI, w = Math.sin(e); return [Math.cos(a) * w * 0.26, Math.sin(a) * w * 0.34 + 0.05 * w, -Math.cos(e) * 0.5]; }, { color: (u) => (u > 0.72 && u < 0.86 ? [0.25, 0.1, 0.06] : [1, 0.74, 0.42]) }); const skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.35, side: THREE.DoubleSide }), hue = (attribute('tint', 'vec4') as any).xyz; skin.colorNode = vec4(hue, 1); skin.emissiveNode = hue.mul(0.32); this.mites = new THREE.InstancedMesh(plain(bean), skin, this.clouds.list.length * this.clouds.list[0].list.length); this.mites.frustumCulled = false; this.root.add(this.mites);
     this.dust = new Dust(low ? 260 : 620, { near: this.near, soft: 0 }); this.root.add(this.dust.mesh);
   }
   private floor = (x: number, z: number) => this.ground.height(x, z);
   /** How far inside a thicket a point is, or 0. */
-  covered(p: P): number { return cover(this.wall.bay, p, this.floor(p.x, p.z)); }
-  *all(): Generator<Local> { yield* this.small.locals(); for (const h of this.hunters) yield h.local; for (const l of this.lurkers) { const m = l.mouth; yield { id: 'onychodus', ...m, length: l.length }; } for (const s of this.shells.list) if (s.state !== 'gone') yield { id: s.kind, x: s.x, y: s.y, z: s.z, length: SHELLS[s.kind].size }; for (const c of this.clouds.list) yield { id: 'ostracod', x: c.x, y: c.y, z: c.z, length: 6 }; }
+  covered(p: P, length = 0): number { return length > 24 ? cover(this.open, p, this.floor(p.x, p.z)) : cover(this.wall.bay, p, this.floor(p.x, p.z)); }
+  skin: Builders['skin'] = (c) => c.r; /** The thickets that a grown fish fits into. */ readonly open: Bay;
+  *all(): Generator<Local> { yield* this.small.locals(); for (const h of this.hunters) yield h.local; for (const l of this.lurkers) { const m = l.mouth; yield { id: 'onychodus', ...m, length: l.length }; } for (const s of this.shells.list) if (s.state !== 'gone') yield { id: s.kind === 'great' ? 'goniatite' : s.kind, x: s.x, y: s.y, z: s.z, length: SHELLS[s.kind].size }; for (const c of this.clouds.list) yield { id: 'ostracod', x: c.x, y: c.y, z: c.z, length: 6 }; }
   stinging() { return null; }
   *outlines(): Generator<Body> {
     for (const t of this.small.list) if (!away(t)) yield wanderer(t, BULKS[t.id], { floor: FOLK[t.kind].style === 'walk' });
@@ -91,9 +96,9 @@ export class WallCompany implements Company {
 
   gather(x: number, z: number, near: number, far: number, edge: number): void {
     this.me.set(x, bed(x, z), z); this.small.gather(x, z, near, far, edge); this.news.length = this.told.length = this.crumbs.length = 0; this.crack.drop(8); this.release(); this.clouds.gather({ x, z }, this.tide); this.shells.gather({ x, z }, this.tide);
-    this.hunters.forEach((h, i) => { this.drop(h); h.keen = true; h.off = 0; h.full = 14 + i * 18; h.waits = 0; this.bring(h, x + (i ? -1 : 1) * 260); }); for (const l of this.lurkers) { l.mood = 'wait'; l.timer = 3; }
+    this.hunters.forEach((h, i) => { this.drop(h); h.keen = true; h.off = 0; h.full = 14 + i * 18; h.waits = 0; this.bring(h, x + (i % 2 ? -1 : 1) * (i > 1 ? 400 : 260)); }); this.watcher = null; for (const l of this.lurkers) { l.mood = 'wait'; l.timer = 3; }
   }
-  private bring(h: Hunter, x: number): void { x = clamp(x, -WALL * 0.85, WALL * 0.85); const z = ledge(x, Math.max(-60, this.tide.level + 90) - 20); this.big.moved(h.slot); h.mind.place(x, z, this.roof(x, z)); this.round(h); }
+  private bring(h: Hunter, x: number): void { x = clamp(x, -WALL * 0.85, WALL * 0.85); const z = ledge(x, Math.max(-60, this.tide.level + 90) - 20); h.art.moved(h.slot); h.mind.place(x, z, this.roof(x, z)); this.round(h); }
   /** Its rounds lead it along the wall, above the poison and below the rim. */
   private round(h: Hunter): void { const m = h.mind, near = h.keen && this.quarry?.open ? 90 : 240, x = clamp(this.me.x + (Math.random() - 0.5) * 2 * near, -WALL * 0.8, WALL * 0.8), y = lerp(Math.min(-12, this.tide.level + 60), -8, Math.random() ** 1.6); m.goal = { x, z: ledge(x, y) }; }
   private drop(h: Hunter): void { if (h.meal) { h.meal.fish.held = false; h.meal.fish.fear = 2; h.meal = null; } h.prey = null; h.onMe = false; }
@@ -102,12 +107,13 @@ export class WallCompany implements Company {
   dismiss(): void { for (const h of this.hunters) if (h.keen) this.leave(h, 20); }
 
   private hunt(dt: number, h: Hunter): void {
-    const m = h.mind, L = h.local.length, me = this.quarry, d = me ? Math.hypot(me.x - m.x, me.z - m.z) : 1e9, under = me ? this.tide.under(me) > 1 : false, fair = !!me && me.open && !under, mine = fair && h.keen && !this.hunters.some((o) => o !== h && o.onMe) && h.full <= 0 && !h.meal, felt = (me?.loud ?? 1) * mode.sight;
+    const m = h.mind, L = h.local.length, w = h.local.id === 'kimberleyichthys' ? this.watcher : null; if (w) { this.drop(h); const was = { x: m.x, z: m.z }, far = Math.hypot(w.x - m.x, w.z - m.z); if (far > 320) { this.bring(h, w.x + 230); return; } const k = 1 - Math.exp(-1.6 * dt), step = Math.min(k, (90 * dt) / Math.max(far, 1)); m.x += (w.x - m.x) * step; m.z += (w.z - m.z) * step; m.y += (w.y - m.y) * k; m.yaw += clamp(wrapAngle((far > 70 ? Math.atan2(w.x - m.x, w.z - m.z) : w.yaw) - m.yaw) * 5, -2.6, 2.6) * dt; m.jaw = damp(m.jaw, w.jaw, 7, dt); const v = Math.hypot(m.x - was.x, m.z - was.z) / Math.max(dt, 1e-3); m.phase += dt * (1.4 + v * 0.07); Object.assign(h.local, { x: m.x, y: m.y, z: m.z }); h.art.set(h.slot, m, L, m.yaw, 0, m.phase, 0.35 + clamp(v / 60) * 0.6, m.jaw, 0, 0); return; }
+    const me = this.quarry, d = me ? Math.hypot(me.x - m.x, me.z - m.z) : 1e9, under = me ? this.tide.under(me) > 1 : false, fair = !!me && me.open && !under, mine = fair && me!.foes.includes(h.local.id) && h.keen && !this.hunters.some((o) => o !== h && o.onMe) && h.full <= 0 && !h.meal, felt = (me?.loud ?? 1) * mode.sight;
     if (Math.abs(m.x - this.me.x) > 430 && !h.meal) { this.drop(h); this.bring(h, this.me.x + (Math.random() < 0.5 ? -1 : 1) * 340); }
     h.full -= dt; if (!h.keen && (h.off -= dt) <= 0) h.keen = true;
     if (h.meal) { const M = h.meal, q = m.mouth; M.left -= dt; this.small.hold(M.fish, q, clamp(M.left / 3, 0.1, 1), m.yaw + 1.4 + 0.25 * Math.sin(this.clock * 9) * Math.max(0, Math.sin(this.clock * 1.3))); if (Math.random() < dt * 5) this.spill(q, 1, 0.3); if (M.left <= 0) { this.small.take(M.fish); h.meal = null; h.full = 18 + Math.random() * 14; h.keen = true; h.waits = 0; } }
     else if (!h.onMe && !h.prey && h.full <= 0 && m.mood === 'cruise') {
-      h.waits += dt; if (mine && d < m.how.sight * felt && me!.cover < m.how.reach) { h.onMe = true; h.waits = 0; this.news.push({ what: 'seen', at: m }); } else if (!mine || h.waits > PATIENCE) { if ((h.look -= dt) < 0) { h.look = 0.3; h.prey = this.pick(m); } }
+      h.waits += dt; if (mine && d < m.how.sight * felt && me!.cover < m.how.reach) { h.onMe = true; h.waits = 0; this.news.push({ what: 'seen', at: m }); } else if (!mine || h.waits > PATIENCE) { if ((h.look -= dt) < 0) { h.look = 0.3; h.prey = this.pick(m, h.menu); } }
     }
     // Neither the player in the poison nor any other prey is worth following there.
     if (h.onMe && !fair) { if (under && m.mood !== 'charge') { this.news.push({ what: 'balk' }); this.leave(h, 13); m.flee({ x: me!.x, z: me!.z + 40 }, 0.9); } else if (!me?.open) { h.onMe = false; m.calm(); } }
@@ -115,19 +121,19 @@ export class WallCompany implements Company {
     if (h.prey && (h.prey.gone > 0 || h.prey.held)) h.prey = null; const t = h.prey; if (m.mood === 'cruise' && Math.hypot(m.goal.x - m.x, m.goal.z - m.z) < L * 1.4) this.round(h);
     const target: Target | null = h.onMe ? me : t ? { x: t.x, y: t.y, z: t.z, length: t.length, cover: cover(this.wall.bay, t, this.floor(t.x, t.z)) } : null, was = m.mood, event = m.update(dt, m.mood === 'feed' || m.mood === 'flee' ? null : target, this.wall.bay, this.roof, h.onMe ? Math.max(felt, 0.4) : 1); if (h.onMe && event) this.news.push({ what: event, at: m }); if (h.onMe && m.mood === 'windup' && was !== 'windup') this.news.push({ what: 'lunge', at: m });
     if (h.onMe) { if (event === 'quit') { this.leave(h); this.news.push({ what: 'left' }); } }
-    else if (target) { const q = m.mouth, near = m.mood === 'charge' ? this.small.quarry(MENU, q, L * 0.06 + 3) : null; if (event === 'bite' || near) { const f = near ?? t!; h.meal = { fish: f, left: 4 }; f.held = true; m.feed(4.5); h.prey = null; this.spill(q, 5, 0.5); this.news.push({ what: 'caught', at: m }); } else if (event === 'quit' || event === 'miss') { h.prey = null; h.full = 3 + Math.random() * 4; m.calm(); } }
-    Object.assign(h.local, { x: m.x, y: m.y, z: m.z }); this.big.set(h.slot, m, L, m.yaw, m.pitch, m.phase, 0.5 + 0.6 * clamp((m.speed / m.how.charge) * 1.4), m.jaw, clamp(m.turn * 0.24, -0.4, 0.4), -clamp(m.turn * 0.22, -0.4, 0.4));
+    else if (target) { const q = m.mouth, near = m.mood === 'charge' ? this.small.quarry(h.menu, q, L * 0.06 + 3) : null; if (event === 'bite' || near) { const f = near ?? t!; h.meal = { fish: f, left: 4 }; f.held = true; m.feed(4.5); h.prey = null; this.spill(q, 5, 0.5); this.news.push({ what: 'caught', at: m }); } else if (event === 'quit' || event === 'miss') { h.prey = null; h.full = 3 + Math.random() * 4; m.calm(); } }
+    Object.assign(h.local, { x: m.x, y: m.y, z: m.z }); h.art.set(h.slot, m, L, m.yaw, m.pitch, m.phase, 0.5 + 0.6 * clamp((m.speed / m.how.charge) * 1.4), m.jaw, clamp(m.turn * 0.24, -0.4, 0.4), -clamp(m.turn * 0.22, -0.4, 0.4));
   }
-  private pick(m: Prowler): Dweller | null { let best: Dweller | null = null, d = m.how.sight * 0.9; for (const t of this.small.list) { if (t.gone > 0 || t.held || !MENU.includes(t.id) || this.tide.under(t) > -8) continue; const k = Math.hypot(t.x - m.x, t.z - m.z); if (k < d && cover(this.wall.bay, t, this.floor(t.x, t.z)) < 2) { d = k; best = t; } } return best; }
+  private pick(m: Prowler, menu: string[]): Dweller | null { let best: Dweller | null = null, d = m.how.sight * 0.9; for (const t of this.small.list) { if (t.gone > 0 || t.held || !menu.includes(t.id) || this.tide.under(t) > -8) continue; const k = Math.hypot(t.x - m.x, t.z - m.z); if (k < d && cover(this.wall.bay, t, this.floor(t.x, t.z)) < 2) { d = k; best = t; } } return best; }
   /** How close something is to biting the player, 0 to 1, and where it is. */
   get threat(): { level: number; at: P } { let level = 0, at: P = this.me; for (const h of this.hunters) if (h.onMe && h.mind.level > level) { level = h.mind.level; at = h.mind; } for (const l of this.lurkers) if (l.mine && (l.mood === 'gape' || l.mood === 'strike')) { const v = l.mood === 'strike' ? 1 : 0.9; if (v > level) { level = v; at = l.den; } } return { level, at }; }
 
   private lurk(dt: number): void {
-    const me = this.quarry; this.lurkers.forEach((l, i) => {
-      if (Math.abs(l.den.x - this.me.x) > 420) { this.holes.set(i, l.den, 0, 0, 0, 0, 0); return; }
-      const other = this.small.list.find((t) => t.gone <= 0 && !t.held && t.length < 32 && l.within(t, 0.95)) ?? null, told = l.update(dt, me?.open && me.cover < 3 ? me : null, other), m = l.mouth; if (told === 'gape') this.news.push({ what: 'gape', at: l.den }); if (told === 'bite') this.news.push({ what: 'bite', at: l.den }); if (told === 'miss') this.news.push({ what: 'dodge', at: l.den }); if (told === 'caught' && other) { this.small.take(other); this.spill(m, 7, 0.6); this.news.push({ what: 'caught', at: l.den }); }
+    const me = this.quarry; this.lurkers.forEach((l, n) => {
+      const small = l.size < 1, art = small ? this.nooks : this.holes, i = small ? n - this.wall.dens.length : n; if (Math.abs(l.den.x - this.me.x) > 420) { art.set(i, l.den, 0, 0, 0, 0, 0); return; }
+      const other = this.small.list.find((t) => t.gone <= 0 && !t.held && t.length < 32 * l.size && l.within(t, 0.95)) ?? null, told = l.update(dt, me?.open && (small ? me.length < 12 : me.cover < 3) ? me : null, other), m = l.mouth; if (told === 'gape') this.news.push({ what: 'gape', at: l.den }); if (told === 'bite') this.news.push({ what: 'bite', at: l.den }); if (told === 'miss') this.news.push({ what: 'dodge', at: l.den }); if (told === 'caught' && other) { this.small.take(other); this.spill(m, 7, 0.6); this.news.push({ what: 'caught', at: l.den }); }
       // Its mouth is at the front of a body that reaches back into the rock.
-      const L = l.length, c = Math.cos(l.pitch); this.holes.set(i, { x: m.x - Math.sin(l.aim) * L * 0.46 * c, y: m.y - Math.sin(l.pitch) * L * 0.46, z: m.z - Math.cos(l.aim) * L * 0.46 * c }, L, l.aim, l.pitch, this.clock * (l.mood === 'strike' ? 16 : 1.6) + i, l.mood === 'strike' ? 1.1 : 0.12, l.jaw);
+      const L = l.length, c = Math.cos(l.pitch); art.set(i, { x: m.x - Math.sin(l.aim) * L * 0.46 * c, y: m.y - Math.sin(l.pitch) * L * 0.46, z: m.z - Math.cos(l.aim) * L * 0.46 * c }, L, l.aim, l.pitch, this.clock * (l.mood === 'strike' ? 16 : 1.6) + i, l.mood === 'strike' ? 1.1 : 0.12, l.jaw);
     });
   }
 
@@ -162,7 +168,7 @@ export class WallCompany implements Company {
   private draw(dt: number): void {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(), at = new THREE.Vector3(), me = this.me; let n = 0;
     for (const c of this.clouds.list) { if (Math.abs(c.x - me.x) > 330) continue; for (const m of c.list) { if (m.gone > 0) continue; const w = this.clock * 1.3 + m.seed * 5; this.mites.setMatrixAt(n++, M.compose(at.set(m.x, m.y, m.z), q.setFromEuler(e.set(0.4 * Math.sin(w * 1.7), w * 0.6 + m.seed, 0)), one.setScalar(1 + 0.35 * Math.sin(m.seed * 7)))); } } this.mites.count = n; this.mites.visible = n > 0; this.mites.instanceMatrix.needsUpdate = true;
-    const used: Record<string, number> = {}; for (const s of this.shells.list) { const f = this.shellArt[s.kind], i = used[s.kind] = (used[s.kind] ?? -1) + 1; if (s.state === 'gone') { f.set(i, s, 0, 0, 0, 0, 0); continue; } const k = s.state === 'held' ? 0 : s.roll; f.set(i, s, SHELLS[s.kind].size, s.yaw, s.kind === 'goniatite' && s.jet > 0 ? -0.25 : 0, this.clock * (s.jet > 0 ? 8 : 1.5) + s.seed, k > 0.5 ? 0.02 : 0.4, k > 0.5 ? 0.7 : 0, 0, k * 1.35); }
+    const used: Record<string, number> = {}; for (const s of this.shells.list) { const f = this.shellArt[s.kind], i = used[s.kind] = (used[s.kind] ?? -1) + 1; if (s.state === 'gone') { f.set(i, s, 0, 0, 0, 0, 0); continue; } const k = s.state === 'held' ? 0 : s.roll; f.set(i, s, SHELLS[s.kind].size, s.yaw, jets(s.kind) && s.jet > 0 ? -0.25 : 0, this.clock * (s.jet > 0 ? 8 : 1.5) + s.seed, k > 0.5 ? 0.02 : 0.4, k > 0.5 ? 0.7 : 0, 0, k * 1.35); }
     for (const [k, f] of Object.entries(this.shellArt)) for (let i = (used[k] ?? -1) + 1; i < f.count; i++) f.set(i, me, 0, 0, 0, 0, 0);
     for (let i = this.crumbs.length - 1; i >= 0; i--) { const c = this.crumbs[i]; if ((c.left -= dt) <= 0) { this.crumbs.splice(i, 1); continue; } const k = Math.exp(-2 * dt); c.vx *= k; c.vz *= k; c.vy = c.vy * k - 3 * dt; c.x += c.vx * dt; c.y = Math.max(this.floor(c.x, c.z) + 0.2, c.y + c.vy * dt); c.z += c.vz * dt; this.dust.add(c.x, c.y, c.z, c.r, [0.85, 0.72, 0.52], clamp(c.left)); }
     // Threads of violet curl up from the edge where it meets the wall, more while it climbs.
@@ -184,6 +190,12 @@ class Builders {
       this.batches.push({ near: make(1, low ? (many ? 13 : 4) : many ? 22 : 9), far: make(0, low ? (many ? 200 : 110) : many ? 260 : 150), list });
     }
   }
+  /** How far from the middle of a colony its surface is, seen from this side at this height; 0 if there is nothing. */
+  skin = (c: Builder, side: number, y: number): number => {
+    for (const b of this.batches) { const o = b.list.find((e) => e.x === c.x && e.z === c.z); if (!o) continue; const g = b.near.geometry, p = g.attributes.position, idx = g.index, back = new THREE.Matrix4().compose(new THREE.Vector3(o.x, o.y, o.z), o.tip, new THREE.Vector3(o.r, o.h, o.r)).invert(), out = new THREE.Vector3(Math.sin(side), 0, Math.cos(side)), from = new THREE.Vector3(c.x, y, c.z).addScaledVector(out, c.r * 2.2), ray = new THREE.Ray(from.clone().applyMatrix4(back), from.clone().sub(out).applyMatrix4(back)); ray.direction.sub(ray.origin);
+      const v = [0, 1, 2].map(() => new THREE.Vector3()), hit = new THREE.Vector3(); let near = 1e9; for (let i = 0, n = idx ? idx.count : p.count; i < n; i += 3) { v.forEach((q, k) => q.fromBufferAttribute(p, idx ? idx.getX(i + k) : i + k)); if (ray.intersectTriangle(v[0], v[1], v[2], false, hit)) near = Math.min(near, hit.sub(ray.origin).length() / ray.direction.length()); } return near < c.r * 1.5 ? c.r * 2.2 - near : 0; }
+    return 0;
+  };
   update(eye: THREE.Vector3): void {
     if (this.last.distanceTo(eye) < 8) return; this.last.copy(eye); const reach = this.low ? 400 : 560, M = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3();
     for (const b of this.batches) {
@@ -217,7 +229,7 @@ export function buildWall(terrain: Terrain, density: number, size: number): { gr
   // How high the reef stands at every place, for big fish that swim over it.
   const STEP = 9, W = Math.ceil((WALL * 2) / STEP), tops = new Float32Array(W * W); for (const c of wall.colonies) { const q = c.r + 9, y = Math.min(16, c.h * (c.thicket >= 0 ? 0.45 : 0.9)); for (let i = Math.floor((c.x - q + WALL) / STEP); i <= (c.x + q + WALL) / STEP; i++) for (let j = Math.floor((c.z - q + WALL) / STEP); j <= (c.z + q + WALL) / STEP; j++) if (i >= 0 && j >= 0 && i < W && j < W) { const e = Math.hypot(i * STEP - WALL - c.x, j * STEP - WALL - c.z); tops[j * W + i] = Math.max(tops[j * W + i], y * smooth(q + 6, c.r * 0.7, e)); } }
   const roof = (x: number, z: number) => { const a = clamp((x + WALL) / STEP, 0, W - 1.01), b = clamp((z + WALL) / STEP, 0, W - 1.01), i = Math.floor(a), j = Math.floor(b), t = (p: number, q: number) => tops[(j + q) * W + i + p]; return terrain.height(x, z) + lerp(lerp(t(0, 0), t(1, 0), a - i), lerp(t(0, 1), t(1, 1), a - i), b - j); };
-  const company = new WallCompany(terrain, solids, wall, roof, low), T = company.tide; let inside = 0, roar = 0;
+  const company = new WallCompany(terrain, solids, wall, roof, low); company.skin = builders.skin; const T = company.tide; let inside = 0, roar = 0;
   return { group, obstacles, solids, company,
     update(eye, me) { company.scale = me.scale; seen.at.value.copy(me.position); seen.wide.value = 1.3 * Math.pow(Math.max(0.4, me.scale), 1.05) + 0.35; builders.update(eye); for (const t of things) t.update(eye, low ? 190 : 280); inside = T.under(me.position) > 0 ? 1 : 0; const d = Math.abs(T.level - me.position.y); roar = (T.phase === 'warn' ? 0.75 : T.phase === 'rise' ? 0.55 : T.phase === 'high' ? 0.3 : 0.12) * clamp(1.25 - d / 260) + inside * 0.25; },
     weather: () => ({ murk: 0, dark: inside * 0.22, roar, x: 0, z: 0 }) };
