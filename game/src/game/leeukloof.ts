@@ -10,6 +10,7 @@ export const REACH = 2300;
 export const LOW = -14, FLOOD = 52;
 /** The edge of the river at this place along it. */ export const shore = (z: number): number => -1380 + 170 * Math.sin(z / 900 + 0.5) + 60 * Math.sin(z / 330);
 /** What is left of the lake. */ export const LAKE = { x: 1500, z: 380, r: 560 };
+/** A shallow hollow under a tree, as deep as a soup plate. */ export const HOLLOW = { x: -440, z: 270, r: 25, deep: 6.5 };
 export type Bed = (x: number, z: number) => number;
 /** Low rises on the bank. The good places to dig are on them. */
 const RISES = [[-560, -240, 30, 300], [-250, 420, 27, 260], [-820, 700, 30, 320], [-120, -820, 30, 300], [-760, -1050, 28, 330], [140, 1150, 30, 300], [330, 60, 22, 250]] as const;
@@ -17,7 +18,7 @@ export const ground: Bed = (x, z) => {
   const X = x + 7000, Z = z + 7000, off = x - shore(z), bank = 74 * smooth(-60, 330, off) * lerp(1, 0.2, smooth(500, 2300, off)), cut = -130 * smooth(30, -260, off);
   let h = bank + cut - 24 * smooth(1900, 3300, off) + (fbm(X / 420, Z / 420, 3, 3) - 0.5) * 30 * smooth(-40, 200, off) + (fbm(X / 74, Z / 74, 2, 9) - 0.5) * 6 + (fbm(X / 21, Z / 21, 2, 17) - 0.5) * 2.1;
   for (const [a, b, high, wide] of RISES) { const d = (x - a) ** 2 + (z - b) ** 2; if (d < wide * wide * 5) h += high * Math.exp(-d / (wide * wide * 0.8)); }
-  const l = Math.hypot(x - LAKE.x, (z - LAKE.z) * 0.8) / LAKE.r; h -= 46 * smooth(1.25, 0.35, l);
+  const l = Math.hypot(x - LAKE.x, (z - LAKE.z) * 0.8) / LAKE.r; h -= 46 * smooth(1.25, 0.35, l); const o = Math.hypot(x - HOLLOW.x, z - HOLLOW.z) / HOLLOW.r; if (o < 1.5) h += -HOLLOW.deep * smooth(1, 0.35, o) + 1.3 * smooth(0.8, 1.05, o) * smooth(1.5, 1.1, o);
   return h + 420 * smooth(4200, 9000, Math.hypot(x * 0.9 - 300, z)) * (0.35 + 0.65 * fbm(X / 1900, Z / 1900, 3, 41));
 };
 /** Trees on the bank, most of them Glossopteris. Their shade keeps the ground soft. */
