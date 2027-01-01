@@ -1,17 +1,21 @@
 import { clamp, damp, rng, wrapAngle } from '../core/noise.ts';
+import { Pool } from './cairo-pool.ts';
+import { River } from './cairo-river.ts';
+import { WayOut } from './cairo-way.ts';
 import { bed, between, core, EDGE, floor, gap, HEAPS, keepOut, nearest, POSTS, TREES, WAYS, WOOD, type Post } from './drowned-wood.ts';
 import { Life, type Stage } from './life.ts';
 import { lenient, locked, mode } from './mode.ts';
 import { Shoals, Swimmer } from './shallows.ts';
 
 /**
- * The rules of a life as Groenlandaspis, a plated fish of the flooded wood. So far only one size can be played. It is slow, but turns on the spot; the young
- * shark that hunts it is fast, but turns wide. So it lives by keeping a trunk between the two. Lengths are cm, times are seconds. No graphics here.
+ * The rules of a life as Groenlandaspis, a plated fish. It grows up under branches in a rain-filled pool (`cairo-pool.ts`), then in the river (`cairo-river.ts`),
+ * and comes into the wood with the flood. There it is slow, but turns on the spot; the shark that hunts it is fast, but turns wide. So it lives by keeping a trunk
+ * between the two. At the end it has to get out again (`cairo-way.ts`). Lengths are cm, times are seconds. No graphics here.
  */
-export const GROENLANDASPIS_STAGES: Stage[] = [{ name: 'Nearly grown', length: 24, food: 26 }, { name: 'Grown', length: 30, food: 0 }];
+export const GROENLANDASPIS_STAGES: Stage[] = [{ name: 'Young', length: 5, food: 22 }, { name: 'Half grown', length: 15, food: 26 }, { name: 'Nearly grown', length: 24, food: 26 }, { name: 'Grown', length: 30, food: 0 }];
 export interface Wish { x: number; z: number; dig: boolean; rise: boolean; dash: boolean }
 export const IDLE: Wish = { x: 0, z: 0, dig: false, rise: false, dash: false };
-export type Told = 'stirred' | 'ate' | 'heard' | 'seen' | 'aims' | 'rush' | 'hurt' | 'dead' | 'missed' | 'crash' | 'left' | 'near' | 'grown';
+export type Told = 'stirred' | 'ate' | 'heard' | 'seen' | 'aims' | 'rush' | 'hurt' | 'dead' | 'missed' | 'crash' | 'left' | 'near' | 'grown' | 'lifted' | 'down' | 'carried' | 'over' | 'shut' | 'out';
 
 /** A clam shrimp out of its heap, or a small land animal shaken out of a tree. */
 export interface Morsel { kind: 'shrimp' | 'crawler'; x: number; y: number; z: number; vx: number; vy: number; vz: number; yaw: number; length: number; age: number; gone: boolean; seed: number; heap: number }
@@ -72,17 +76,26 @@ export class Hunter {
 
 export class Groenlandaspis {
   readonly life: Life; readonly me = new Swimmer(floor); readonly shark: Hunter; readonly fish: Shoals; readonly news: Told[] = []; calm = false; clock = 0; stores: Store[] = HEAPS.map(() => ({ left: FILL, rest: 0, dug: 0 })); morsels: Morsel[] = []; /** The heap it is digging in or stands at, or -1. */ at = -1; digging = 0; /** Whether a trunk hides it from the shark. */ hidden = false; private r: () => number; private warned = 0; /** How hard it has just knocked against bark. */ bump = 0;
-  constructor(life: Life, seed = 385) { this.life = life; this.r = rng(seed); this.shark = new Hunter(this.r); this.me.pace = 1.4; this.me.burst = 2.2; this.fish = new Shoals(bed, 4, 6, [9, 14], { spot: (r) => { const w = WAYS[Math.floor(r() * WAYS.length)]; return { x: w.x + (r() - 0.5) * 50, z: w.z + (r() - 0.5) * 50 }; }, high: 0.55 }, seed + 3); this.fish.wary = [1.8, 0.3]; }
-  begin(): void { const { life, me } = this; life.restart(); this.news.length = 0; this.morsels = []; this.stores = HEAPS.map(() => ({ left: FILL, rest: 0, dug: 0 })); const h = HEAPS[0]; me.put(h.x + 95, h.z + 120, 0, life.now.length); me.yaw = Math.atan2(h.x - me.x, h.z - me.z); this.shark.place(8); this.at = -1; this.digging = 0; this.warned = 0; const f = this.food(); if (f) me.yaw = Math.atan2(f.x - me.x, f.z - me.z); }
+  /** The pool and the river, for the two smaller sizes, and the way out at the end, once it has begun. */ readonly pool: Pool; readonly river: River; way: WayOut | null = null; private seed: number;
+  constructor(life: Life, seed = 385) { this.life = life; this.seed = seed; this.pool = new Pool(seed + 1); this.river = new River(seed + 2); this.r = rng(seed); this.shark = new Hunter(this.r); this.me.pace = 1.4; this.me.burst = 2.2; this.fish = new Shoals(bed, 4, 6, [9, 14], { spot: (r) => { const w = WAYS[Math.floor(r() * WAYS.length)]; return { x: w.x + (r() - 0.5) * 50, z: w.z + (r() - 0.5) * 50 }; }, high: 0.55 }, seed + 3); this.fish.wary = [1.8, 0.3]; }
+  /** Where it is just now. */ get place(): 'pool' | 'river' | 'wood' { return this.life.stage === 0 ? 'pool' : this.life.stage === 1 ? 'river' : 'wood'; }
+  /** How high the water stands. */ get level(): number { return this.ebb ?? this.way?.level ?? 0; } /** The water of the very last look, when nobody swims any more. */ ebb: number | null = null;
+  /** Begins the last chapter. */ launch(): void { this.life.stage = this.life.stages.length - 1; this.way = new WayOut(this.seed + 9); this.begin(); }
+  begin(): void { this.life.restart(); this.news.length = 0; this.settle(); }
+  /** Puts it where its size lives. */
+  settle(): void { const { life, me } = this, L = life.length = life.now.length; me.pace = life.stage === 0 ? 3.6 : life.stage === 1 ? 2 : 1.4; me.burst = life.stage === 0 ? 1.9 : this.way ? 1.8 : 2.2; if (this.way) me.pace = 1.15; if (life.stage === 0) { this.pool.begin(me, L); return; } if (life.stage === 1) { this.river.begin(me, L); return; } if (this.way) { this.way.begin(me, L); return; } this.flood(); }
+  private flood(): void { const { life, me } = this; this.morsels = []; this.stores = HEAPS.map(() => ({ left: FILL, rest: 0, dug: 0 })); const h = HEAPS[0]; me.put(h.x + 95, h.z + 120, 0, life.now.length); me.yaw = Math.atan2(h.x - me.x, h.z - me.z); this.shark.place(8); this.at = -1; this.digging = 0; this.warned = 0; const f = this.food(); if (f) me.yaw = Math.atan2(f.x - me.x, f.z - me.z); }
   /** The nearest thing to eat: what is loose first, then a full heap. */
-  food(): { x: number; y: number; z: number; label: 'Food' | 'Leaf heap' } | null {
-    const { me } = this; let b: { x: number; y: number; z: number; label: 'Food' | 'Leaf heap' } | null = null, d = 1e9; for (const m of this.morsels) { const k = Math.hypot(m.x - me.x, m.z - me.z); if (!m.gone && k < d && k < 170) { d = k; b = { x: m.x, y: m.y, z: m.z, label: 'Food' }; } } if (b) return b;
+  food(): { x: number; y: number; z: number; label: string } | null {
+    const { me } = this; if (this.place === 'pool') return this.pool.food(me); if (this.place === 'river') return this.river.food(me); let b: { x: number; y: number; z: number; label: 'Food' | 'Leaf heap' } | null = null, d = 1e9; for (const m of this.morsels) { const k = Math.hypot(m.x - me.x, m.z - me.z); if (!m.gone && k < d && k < 170) { d = k; b = { x: m.x, y: m.y, z: m.z, label: 'Food' }; } } if (b) return b;
     HEAPS.forEach((h, i) => { const k = Math.hypot(h.x - me.x, h.z - me.z) + (between(me, h, 0.8) ? 40 : 0); if (this.stores[i].left > 0 && k < d) { d = k; b = { x: h.x, y: bed(h.x, h.z) + 4, z: h.z, label: 'Leaf heap' }; } }); return b;
   }
   /** The side of the nearest trunk that the shark cannot see. */
   get shelter(): { x: number; z: number } { const { me, shark: s } = this, t = nearest(me.x, me.z, TREES), a = Math.atan2(t.x - s.x, t.z - s.z); return { x: t.x + Math.sin(a) * (t.r + 15), z: t.z + Math.cos(a) * (t.r + 15) }; }
   update(dt: number, w: Wish, playing: boolean): void {
     const { me, life, shark } = this, on = playing && life.alive, L = (me.L = life.length); this.clock += dt; if (playing) life.update(dt); this.warned -= dt; this.bump = Math.max(0, this.bump - dt * 3);
+    const open = on && !this.calm && life.grace <= 0; if (this.place !== 'wood') { if (this.place === 'pool') this.pool.update(dt, w, on, open, me, life, this.news); else this.river.update(dt, w, on, open, me, life, this.news); this.hidden = this.place === 'pool' ? this.pool.hidden : this.river.held > 0.5; if (on && life.grow()) { this.news.push('grown'); this.settle(); life.grace = Math.max(life.grace, 4); } return; }
+    if (this.way) { const W = this.way; W.update(dt, w, on, open, me, life, this.news); this.hidden = W.hidden; return; }
     const m = me.mouth; this.at = -1; HEAPS.forEach((h, i) => { if (Math.hypot(h.x - m.x, h.z - m.z) < h.r + 6) this.at = i; }); const dig = on && w.dig, s = this.stores[this.at];
     me.update(dt, { x: on ? w.x : 0, z: on ? w.z : 0, push: false, snap: false, dash: w.dash && on && !dig, rise: w.rise && on, sink: false }, 0, dig ? 0.12 : 1); if (!w.rise || dig) me.y = damp(me.y, floor(me.x, me.z) + L * 0.15, 1.9, dt);
     const was = { x: me.x, z: me.z }; for (const f of [0.34, 0, -0.3]) { const q = { x: me.x + Math.sin(me.yaw) * L * f, z: me.z + Math.cos(me.yaw) * L * f }, b = { ...q }; if (keepOut(q, L * (f < 0 ? 0.06 : 0.13))) { me.x += q.x - b.x; me.z += q.z - b.z; } } if (Math.hypot(me.x - was.x, me.z - was.z) > L * 0.6 * dt && me.speed > L * 2) this.bump = 1;
@@ -95,7 +108,7 @@ export class Groenlandaspis {
     if (told === 'crash' && shark.struck) { const t = shark.struck, n = shark.nose, a = Math.atan2(n.x - t.x, n.z - t.z); if (t.kind !== 'log') for (let i = 0; i < 4; i++) { const b = a + 1.1 + i * 1.1; this.spill('crawler', t.x + Math.sin(b) * (t.r + 24), -1, t.z + Math.cos(b) * (t.r + 24), -1); } }
     if (shark.mood === 'cruise' && this.warned <= 0 && fair && shark.off < 2 && Math.hypot(shark.x - me.x, shark.z - me.z) < 400) { this.warned = 25; this.news.push('near'); }
     if (shark.mood !== 'rush') this.part(); this.fish.update(dt, 0, [{ x: me.x, y: me.y, z: me.z, L, speed: me.speed, seen: false, soft: true }, { x: shark.x, y: shark.y, z: shark.z, L: 50, speed: shark.speed * 0.7, seen: true }]); for (const f of this.fish.fish) if (f.gone <= 0) keepOut(f, f.length * 0.4);
-    if (on && life.grow()) { this.news.push('grown'); this.shark.forget(); } // now too big for it
+    if (on && !life.adult && life.grow()) { this.news.push('grown'); this.shark.forget(); } // now too big for it
   }
   /** Shark and fish never share a place. */
   private part(): void { const { me, shark: s } = this; if (Math.abs(s.y - me.y) > 22) return; const S = Math.sin(s.yaw), C = Math.cos(s.yaw), a = clamp((me.x - s.x) * S + (me.z - s.z) * C, -40, 40), dx = me.x - s.x - S * a, dz = me.z - s.z - C * a, d = Math.hypot(dx, dz) || 1, room = 9 + me.L * 0.2; if (d < room) { me.x += (dx / d) * (room - d); me.z += (dz / d) * (room - d); keepOut(me, me.L * 0.13); } }
