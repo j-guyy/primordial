@@ -1,5 +1,5 @@
 // Draws the small pictures of the animals in the Fossil Record, into public/animals. Run it when an animal is added or changes its look.
-// Usage: node tools/cards.cjs [cambrian|chengjiang|orsten|fezouata|ordovician|herefordshire|qujing|bertie|rhynie|gogo|greenland|beargulch|joggins|garnett|texas|madagascar ...] [ids=waptia,opabinia]
+// Usage: node tools/cards.cjs [cambrian|chengjiang|orsten|fezouata|ordovician|herefordshire|qujing|bertie|rhynie|gogo|greenland|beargulch|joggins|garnett|texas|madagascar|zapla ...] [ids=waptia,opabinia]
 const { chromium } = require('playwright'), { spawn } = require('child_process'), fs = require('fs'), path = require('path');
 (async () => {
   const args = process.argv.slice(2), ids = args.find((a) => a.startsWith('ids=')), named = args.filter((a) => a !== ids), periods = named.length ? named : ['cambrian', 'chengjiang', 'orsten', 'fezouata', 'iowa', 'ordovician', 'herefordshire', 'qujing', 'bertie', 'rhynie', 'gogo', 'greenland'];
