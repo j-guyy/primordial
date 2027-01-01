@@ -86,6 +86,7 @@ const FALLS: Record<string, string> = {
 };
 /** Where the same bar means different things. */
 const OWN: Record<string, string> = {
+  'kimberella Energy': 'Hunger: it falls all the time. Every fan fills it.', 'kimberella Strength': 'Your cape and hurrying tire you. Let go to rest.', 'ikaria Energy': 'Hunger: it falls all the time. Every mouthful fills it.', 'ikaria Oxygen': 'It falls in dark sand, and comes back under pale sand.',
   'dickinsonia Energy': 'Hunger: it falls all the time. Clean prints fill it.', 'dickinsonia Grip': 'Holding on and hurrying tire you. Let go between two pulls.',
   'sinohelicoprion Run': 'The time left for the next clean cut in a row.',
   'thadeosaurus Warmth': 'Cold makes you slow. Lie in the sun for a moment.', 'hovasaurus Breath': 'One breath for each dive. Hold on for the surface to fill it.', 'hovasaurus Foul water': 'Poison from the deep. Rest where the water is clear.',

@@ -12,7 +12,7 @@ const here = (p: string) => new URL(p, import.meta.url);
 test('every animal stands on one shelf of the Fossil Record, and every place has one, oldest first', () => {
   const all = SHELVES.flatMap((s) => s.creatures.map((c) => c.id)); assert.deepEqual([...all].sort(), CREATURES.map((c) => c.id).sort()); assert.equal(new Set(all).size, all.length);
   assert.deepEqual(SHELVES.map((s) => s.place).sort(), Object.keys(PLACES).sort()); const ages = SHELVES.map((s) => PLACES[s.place].million); assert.deepEqual(ages, [...ages].sort((a, b) => b - a));
-  for (const s of SHELVES) { assert.deepEqual(inOrder(s).map((c) => c.id).sort(), s.creatures.map((c) => c.id).sort()); assert.match(whenOf(s.place), /(ian|ous), \d+ million years ago$/); }
+  for (const s of SHELVES) { assert.deepEqual(inOrder(s).map((c) => c.id).sort(), s.creatures.map((c) => c.id).sort()); assert.match(whenOf(s.place), /(ian|ous|an), \d+ million years ago$/); }
   for (const c of [...CREATURES, ...FAR]) assert.ok(existsSync(here(`../public/animals/${c.id}.webp`)), `${c.id} has no picture: run node tools/cards.cjs`);
 });
 test('the animals it calls playable are the ones each level lets you play', () => {
@@ -24,7 +24,7 @@ test('the animals it calls playable are the ones each level lets you play', () =
 });
 test('it suggests a life from the place nearest to being finished, then from the oldest place left, and nothing at the end', () => {
   const after = (...ids: string[]) => next((id) => ids.includes(id)), everyone = SHELVES.flatMap((s) => s.players);
-  assert.equal(after()?.place, 'chengjiang'); assert.deepEqual(after('isotelus'), { place: 'ohio', id: 'treptoceras' }); assert.equal(after('haikouichthys', 'olenoides', 'pikaia')?.id, 'anomalocaris'); assert.equal(after(...SHELVES[1].players)?.place, 'chengjiang'); assert.equal(after(...everyone), null);
+  assert.equal(after()?.place, 'nilpena'); assert.deepEqual(after('isotelus'), { place: 'ohio', id: 'treptoceras' }); assert.equal(after('haikouichthys', 'olenoides', 'pikaia')?.id, 'anomalocaris'); assert.equal(after(...SHELVES[1].players)?.place, 'nilpena'); assert.equal(after(...everyone), null);
 });
 test('every real animal has its place on one tree of life, and what is not certain says why', () => {
   for (const c of [...CREATURES, ...FAR]) { if (UNPLACED.includes(c.id)) { assert.ok(!KIN[c.id]); continue; } assert.ok(KIN[c.id], c.id); assert.equal(lineage(c.id).at(-1), ROOT, c.id); }
