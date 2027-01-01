@@ -6,6 +6,8 @@ import { bed, type Raft, type Rafts, type Sponge } from '../game/rafts.ts';
 import type { Model } from '../ui/studio.ts';
 import { lookThrough } from './coral.ts';
 import { reefSkin } from './gogo-reef.ts';
+import { clams, conulariids, spinyshells, starfish, twigbush } from './bear-gulch-floor.ts';
+import { stalklily } from './garden.ts';
 import { plain } from './orsten.ts';
 import { mudTexture } from './textures.ts';
 
@@ -14,7 +16,7 @@ const TAU = Math.PI * 2, mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0
 
 /** Arborispongia, one unit tall: a stout foot that forks again and again into blunt fingers. Every branch keeps clear of the others. */
 export function arborispongia(k: Kit, seed: number, fine: number): Kit {
-  const r = rng(seed), foot: P3 = [0.42, 0.33, 0.22], live: P3 = [0.94, 0.66, 0.34], tip: P3 = [1, 0.85, 0.6], branch = (at: P3, way: number, out: number, long: number, wide: number, step: number): void => {
+  const r = rng(seed), foot: P3 = [0.42, 0.33, 0.22], live: P3 = [0.78, 0.56, 0.31], tip: P3 = [0.92, 0.76, 0.52], branch = (at: P3, way: number, out: number, long: number, wide: number, step: number): void => {
     const bend = (r() - 0.5) * 0.9, end: P3 = [at[0] + Math.sin(way) * long * out, at[1] + long * Math.sqrt(Math.max(0.2, 1 - out * out)), at[2] + Math.cos(way) * long * out], mid: P3 = [(at[0] + end[0]) / 2 + Math.sin(way + 1.57) * bend * wide, (at[1] + end[1]) / 2 - long * out * 0.12, (at[2] + end[2]) / 2 + Math.cos(way + 1.57) * bend * wide], last = step >= (fine ? 4 : 2);
     const round = (t: number) => (last ? Math.sqrt(clamp((1.02 - t) / 0.14)) : 1); k.tube([at, mid, end], (t) => wide * lerp(1, last ? 0.9 : 0.8, t) * (1 + 0.13 * Math.sin(t * 9 + seed + step)) * round(t), { color: (t) => mix3(mix3(foot, live, smooth(0.05, 0.45, at[1] + t * (end[1] - at[1]))), tip, last ? smooth(0.4, 1, t) : 0), thin: (t) => lerp(0.6, 1, smooth(0.05, 0.4, at[1] + t * 0.2)) }, fine ? 9 : 4, fine ? 10 : 5);
     if (last) return; const n = step === 0 ? 3 : 2, turn = r() * TAU; for (let i = 0; i < n; i++) branch([end[0], end[1] - wide * 0.3, end[2]], step === 0 ? turn + (i * TAU) / n : way + (i - 0.5) * 1.9 + (r() - 0.5) * 0.5, clamp(out * 0.75 + 0.26 + r() * 0.16, 0, 0.72), long * lerp(0.78, 1.02, r()), wide * (fine ? 0.82 : 0.86), step + 1);
@@ -23,6 +25,10 @@ export function arborispongia(k: Kit, seed: number, fine: number): Kit {
 }
 /** The sponge on the turntable. */
 export const spongeModel = (): Model => { const g = new THREE.Group(), m = new THREE.Mesh(plain(arborispongia(new Kit(1.4), 3, 1)), reefSkin(512, false, 1.1)); m.scale.setScalar(4.4); g.add(m); return { group: g, size: 4.4, mid: 2.1 }; };
+
+const shown = (list: [(k: Kit, seed: number) => Kit, number, number, number][], size: number, mid: number): Model => { const g = new THREE.Group(), skin = new THREE.MeshStandardNodeMaterial({ roughness: 0.7, side: THREE.DoubleSide }); skin.colorNode = vec4((attribute('tint', 'vec4') as any).xyz, 1); for (const [make, s, x, z] of list) { const m = new THREE.Mesh(plain(make(new Kit(1.6), 3)), skin); m.scale.setScalar(s); m.position.set(x, 0, z); g.add(m); } return { group: g, size, mid }; };
+/** What lives at the feet of the sponges, and the starfish, on the turntable. */
+export const settlersModel = (): Model => shown([[spinyshells, 2.4, -0.9, 0.9], [clams, 2.2, 1.1, 0.9], [conulariids, 2.4, 0.9, -0.8], [twigbush, 2.2, -1, -0.8], [stalklily, 3.6, 0, -0.2]], 4.6, 1.5), starfishModel = (): Model => shown([[starfish, 4.2, 0, 0]], 4, 0.3);
 
 /** Every sponge in the bay, of which those around the eye are drawn: in full close by, and more simply from afar. */
 export class Sponges {
@@ -35,7 +41,7 @@ export class Sponges {
     if (this.last.distanceTo(eye) < 9) return; this.last.copy(eye); const reach = this.low ? 380 : 520, M = new THREE.Matrix4(), at = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), size = new THREE.Vector3();
     for (const b of this.batches) {
       const close = b.list.map((s) => ({ s, d: Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z) })).filter((e) => e.d < reach).sort((x, y) => x.d - y.d); let n = 0, f = 0;
-      for (const { s, d } of close) { const m = d < 130 && n < b.near.instanceMatrix.count ? b.near : b.far, i = m === b.near ? n++ : f++; if (i >= m.instanceMatrix.count) break; m.setMatrixAt(i, M.compose(at.set(s.x, s.y, s.z), q.setFromAxisAngle(up, s.yaw), size.set(s.h * 0.92, s.h, s.h * 0.92))); (m.geometry.attributes.hue as THREE.BufferAttribute).setX(i, s.tone); }
+      for (const { s, d } of close) { const m = d < 130 && n < b.near.instanceMatrix.count ? b.near : b.far, i = m === b.near ? n++ : f++; if (i >= m.instanceMatrix.count) break; m.setMatrixAt(i, M.compose(at.set(s.x, s.y, s.z), q.setFromAxisAngle(up, s.yaw), size.set(s.h * 0.92, s.h, s.h * 0.92))); (m.geometry.attributes.hue as THREE.BufferAttribute).setX(i, s.tone < 0.42 ? s.tone * 0.3 : s.tone < 0.56 ? 0.27 : 0.5 + s.tone * 0.22); }
       for (const [m, count] of [[b.near, n], [b.far, Math.min(f, b.far.instanceMatrix.count)]] as const) { m.count = count; m.visible = count > 0; m.instanceMatrix.needsUpdate = m.geometry.attributes.hue.needsUpdate = true; }
     }
   }

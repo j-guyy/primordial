@@ -9,14 +9,14 @@ import { both, Flock, Kit, type Habit, type P3 } from './kit.ts';
  */
 const TAU = Math.PI * 2, mix3 = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], times = (c: P3, k: number): P3 => [c[0] * k, c[1] * k, c[2] * k], many = (k: Kit, n: number, low: number) => Math.max(low, Math.round(n * Math.max(0.5, k.detail)));
 const line = (...at: [number, number][]) => (t: number): number => { for (let i = 1; i < at.length; i++) if (t <= at[i][0]) return lerp(at[i - 1][1], at[i][1], smooth(at[i - 1][0], at[i][0], t)); return at.at(-1)![1]; };
-const SKIN: P3 = [0.72, 0.6, 0.62], ROSE: P3 = [0.8, 0.44, 0.42], PALE: P3 = [0.95, 0.88, 0.78], GUT: P3 = [0.36, 0.15, 0.1], RUST: P3 = [0.5, 0.19, 0.06], TOOTH: P3 = [0.96, 0.8, 0.5];
+const SKIN: P3 = [0.72, 0.6, 0.62], ROSE: P3 = [0.8, 0.44, 0.42], PALE: P3 = [0.95, 0.88, 0.78], GUT: P3 = [0.36, 0.15, 0.1], RUST: P3 = [0.34, 0.13, 0.07], TOOTH: P3 = [0.96, 0.8, 0.5];
 const sway = (t: number): number => 0.002 + 0.085 * smooth(0.35, 1.1, t) ** 1.5;
 
 export function typhloesus(k: Kit): Kit {
   const tall = line([0, 0.024], [0.08, 0.06], [0.28, 0.102], [0.5, 0.108], [0.78, 0.066], [1, 0.014]), wide = line([0, 0.022], [0.08, 0.05], [0.28, 0.078], [0.5, 0.08], [0.78, 0.042], [1, 0.006]), A = 0.5, B = -0.24, zOf = (t: number) => lerp(A, B, t), side = (t: number) => sway(0.5 - zOf(t));
   // Inside, and drawn first, as the skin is seen through: a gut that is dark with the teeth of its meals, and behind it the two rust-red patches.
   k.tube([[0, 0.002, 0.47], [0, 0.006, 0.34], [0, 0.012, 0.2], [0, 0.004, 0.05], [0, 0.012, -0.08]], line([0, 0.008], [0.18, 0.012], [0.34, 0.046], [0.62, 0.05], [0.88, 0.024], [1, 0.006]), { color: (t, v) => { const n = fbm(t * 34, v * 22, 2, 9); return times(mix3(mix3(ROSE, GUT, smooth(0.15, 0.34, t)), TOOTH, 0.5 * smooth(0.62, 0.72, n) * smooth(0.3, 0.4, t) * smooth(0.9, 0.75, t)), 0.7 + 0.6 * n); }, side }, many(k, 34, 14), many(k, 16, 8), 1.25);
-  both((s) => k.ball([s * 0.03, 0.004, -0.09], [0.011, 0.033, 0.03], { color: (u) => times(RUST, 0.8 + 0.4 * u), side: sway(0.6) }, 8, 12));
+  both((s) => k.ball([s * 0.03, 0.004, -0.09], [0.009, 0.038, 0.019], { color: (u) => times(RUST, 0.8 + 0.4 * u), side: sway(0.6) }, 8, 12));
   k.body(A, B, wide, tall, () => 0, { color: (t, v) => {
     const up = Math.cos(v * TAU), n = fbm(t * 9 + 2, v * 7, 3, 61), ring = 0.5 + 0.5 * Math.sin(t * 92); let c = mix3(mix3(SKIN, ROSE, smooth(0.1, 0.95, up) * 0.75), PALE, smooth(-0.25, -0.95, up)); c = times(c, 0.84 + 0.14 * ring * smooth(0.06, 0.2, t) + 0.16 * n);
     return c; }, thin: (t, v) => 0.52 + 0.14 * Math.sin(t * 92) * smooth(0.06, 0.2, t) - 0.1 * Math.cos(v * TAU), side }, many(k, 46, 16), many(k, 24, 10), [0.55, 0.5]);

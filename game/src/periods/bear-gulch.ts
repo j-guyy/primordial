@@ -6,7 +6,7 @@ import { FALCATUS_STAGES, GULCH } from '../game/rafts.ts';
 import { ThrinacodusLife } from '../game/thrinacodus-life.ts';
 import { TYPHLOESUS_STAGES } from '../game/reel.ts';
 import { TyphloesusLife } from '../game/typhloesus-life.ts';
-import { spongeModel, weedModel } from '../world/bear-gulch-growth.ts';
+import { settlersModel, spongeModel, starfishModel, weedModel } from '../world/bear-gulch-growth.ts';
 import { BAY_FLOOR, buildBay, SUNLIT } from '../world/bear-gulch.ts';
 import { gulchModels } from './bear-gulch-models.ts';
 import type { Period } from './period.ts';
@@ -23,5 +23,5 @@ export const bearGulch: Period = {
     typhloesus: { make: TyphloesusLife, stages: TYPHLOESUS_STAGES, name: 'Typhloesus', blurb: 'A soft swimmer that nobody can place. Drift from current to current, then shoot out a toothed mouthpart, reel conodonts in, and fill yourself from one great swarm.', verb: 'swim' } },
   grow: (terrain, _silt, preset) => buildBay(terrain, preset.density, preset.texture),
   ending: (sea, scene, water, renderer, quality, texture, canvas) => new MilkEnding(sea, water, renderer, quality, texture, canvas, scene),
-  models: () => ({ ...gulchModels(), falcatus: gulchModels().falcatusmale, arborispongia: spongeModel, weed: weedModel }),
+  models: () => ({ ...gulchModels(), falcatus: gulchModels().falcatusmale, arborispongia: spongeModel, weed: weedModel, spinyshells: settlersModel, starfish: starfishModel }),
 };

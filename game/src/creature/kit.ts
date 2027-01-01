@@ -219,7 +219,7 @@ export class Flock {
       const edge = float(1).sub(facing.dot(positionViewDirection).abs()), side = facing.dot(vec3(-0.55, 0.6, 0.58)).abs(), grain = sin(at.x.mul(211)).mul(sin(at.z.mul(187))).mul(sin(at.y.mul(233))).mul(0.05), fine = col.xyz.dot(vec3(0.33)).mul(0.22);
       m.colorNode = vec4(0, 0, 0, 1); m.emissiveNode = vec3(edge.pow(1.7).mul(0.62).add(side.mul(0.26)).add(fine).add(0.05).mul(grain.add(1))); m.envMapIntensity = 0; m.iorNode = null; m.roughness = 1;
     }
-    if (habit.clear) { m.transparent = true; m.opacityNode = mix(float(0.95), rim.mul(0.62).add(0.13), col.w); }
+    if (habit.clear) { m.transparent = true; m.userData.skin = true; m.opacityNode = mix(float(0.95), rim.mul(0.62).add(0.13), col.w); }
     this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = !habit.clear; if (habit.clear) this.mesh.renderOrder = 1; this.mesh.frustumCulled = false;
     const shares = () => (this.shares ??= new Shares(this.mesh, this.pose, 12, dress));
     sight.add({ mesh: this.mesh, prepare: (k) => shares().prepare(k), thin: () => { const s = shares(), t = this.told, far = s.far * 1.3; s.begin(); for (let i = 0; i < count; i++) { const o = i * 12, k = sight.judge(t[o], t[o + 1], t[o + 2], t[o + 3], far, false, s.far); if (k >= 0) s.put(this.exact.has(i) ? 0 : k, t, o); } s.end(); } });
