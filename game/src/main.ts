@@ -24,7 +24,7 @@ import { watch } from './core/watch.ts';
 import { Descent } from './ui/descent.ts';
 import { Shrink } from './ui/shrink.ts';
 import { Timeline } from './ui/timeline.ts';
-import { PLACES } from './data/places.ts';
+import { PLACES, SOON } from './data/places.ts';
 import { SHELVES } from './data/record.ts';
 import { FOSSIL, FossilRecord } from './ui/record.ts';
 import { BLOOM, RING, rising } from './data/tours.ts';
@@ -263,7 +263,7 @@ async function main(): Promise<void> {
   $('quality').onclick = () => { const next = quality === 'high' ? 'low' : 'high'; if (!asked) { asked = true; $('quality').textContent = `Reload with ${next === 'high' ? 'high' : 'light'} graphics? Your life is saved.`; return; } store(); try { localStorage.setItem('primordial.quality', next); location.reload(); } catch { location.search = `?quality=${next}`; } };
 
   // The zoom from the ancient Earth down to this sea. It opens a level the first time, then the first new life of each visit, and can be asked for again.
-  const descent = new Descent(renderer, quality); let flown = params.has('straight') || !!period.rough; if (period.rough) $('journey').hidden = $('back').hidden = true; if (period.unlit) { water.lampOn = false; $('lamp').setAttribute('aria-pressed', 'false'); }
+  const descent = new Descent(renderer, quality); let flown = params.has('straight') || (!!period.rough && !SOON[period.place]); if (period.rough) { $('journey').hidden = !SOON[period.place]; $('back').hidden = true; } if (period.unlit) { water.lampOn = false; $('lamp').setAttribute('aria-pressed', 'false'); }
   descent.onHeight = (km) => sound.wind(km > 60 ? 0.02 : 0.9 / (1 + km / 9));
   const shrink = new Shrink(renderer, quality, () => scene.environment); let adrift = false;
   let blooming: Flourish | null = null, bloomed = 0, bloomOver = () => { /* set while it plays */ };
@@ -330,7 +330,7 @@ async function main(): Promise<void> {
   // Back out to the whole Earth.
   keep = store; let roamed = !!title;
   $('back').onclick = async () => { if (diving || descent.busy) return; if (title && roamed) { space(true); title.open(''); } else { title = earth(); roamed = true; space(true); await title.begin(period.place, 'look'); } $('when').focus({ preventScroll: true }); };
-  if (!period.rough) void descent.prepare(period.place).catch(() => { /* Start tries again */ });
+  if (!period.rough || SOON[period.place]) void descent.prepare(period.place).catch(() => { /* Start tries again */ });
   $('change').onclick = () => { pause(false); store(); play.leave(); controls.enabled = false; document.body.classList.remove('playing', 'card'); if (!play.life.alive) play.begin(); $('fresh').hidden = false; describe(); $('start').focus(); };
 
   const draw = (dt: number) => { if (record.open) { if (record.staged && !title?.hold) studio.render(dt); } else if (descent.running) descent.render(); else if (shrink.running) shrink.render(); else if (blooming) blooming.render(); else if (title?.showing) title.render(); else if (ending?.inRock && !ending.aside) ending.render(dt); else if (ending?.inDark) return; else if (guide.open) studio.render(dt); else view.render(); };

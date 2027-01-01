@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { camera, EARTH, FLIGHT, frame, height, LOOK, onGlobe, outside, SURFACE, type Vec } from '../src/core/flight.ts';
-import { PLACES } from '../src/data/places.ts';
+import { PLACES, SOON } from '../src/data/places.ts';
 
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const far = outside(0.31);
@@ -21,5 +21,5 @@ test('east, up and south at a spot are at right angles, and south points to the 
 });
 test('every place has its map, and says its words in order before the splash', () => {
   const maps = readdirSync(new URL('../public/earth', import.meta.url));
-  for (const p of Object.values(PLACES)) { assert.ok(maps.includes(p.map)); p.words.forEach(([at, text], i) => { assert.ok(at < FLIGHT - 3 && text.length < 160 && (i === 0 || at > p.words[i - 1][0] + 3)); }); }
+  for (const p of [...Object.values(PLACES), ...Object.values(SOON)]) { assert.ok(maps.includes(p.map)); p.words.forEach(([at, text], i) => { assert.ok(at < FLIGHT - 3 && text.length < 160 && (i === 0 || at > p.words[i - 1][0] + 3)); }); }
 });

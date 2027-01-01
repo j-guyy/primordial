@@ -4,7 +4,7 @@ import { $ } from './hud.ts';
 import { ASIDE, camera, FALL, FLIGHT, frame, LOOK, onGlobe, outside, type Vec } from '../core/flight.ts';
 import { smooth } from '../core/noise.ts';
 import { iceAt } from '../data/ages.ts';
-import { PLACES, type Place } from '../data/places.ts';
+import { PLACES, SOON, type Place } from '../data/places.ts';
 
 /** How long the light takes to change from the splash to the sea. */
 const SPLASH = 1.1, STEADY = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -24,7 +24,7 @@ export class Descent {
 
   /** Fetches the map and builds the globe ahead of time, so that Start does not wait. */
   async prepare(id: string): Promise<void> {
-    const place = PLACES[id]; if (this.loaded === id) return;
+    const place = PLACES[id] ?? SOON[id]; if (this.loaded === id) return;
     const map = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}earth/${place.map}`);
     map.colorSpace = THREE.NoColorSpace; map.generateMipmaps = false; map.minFilter = map.magFilter = THREE.LinearFilter; map.wrapS = THREE.RepeatWrapping;
     this.globe ??= new Globe(this.renderer, this.detail); this.globe.map.value = map; this.globe.depth.value = place.depth; this.globe.ice.value.set(...iceAt(place.million)); this.axes = frame(place.lat, place.lon); this.place = place; this.loaded = id; this.set(0); await this.globe.warm();
@@ -41,7 +41,7 @@ export class Descent {
   }
   /** Goes from the globe to the sea without the fall, through a moment of water. */
   async wash(id: string): Promise<void> {
-    if (this.busy) return; const s = $('splash'); document.body.classList.add('descent'); s.style.background = `linear-gradient(${PLACES[id].water.join(', ')})`; s.style.transition = 'none'; s.style.opacity = '0'; void s.offsetWidth; s.style.transition = 'opacity .45s'; s.style.opacity = '1';
+    if (this.busy) return; const s = $('splash'); document.body.classList.add('descent'); s.style.background = `linear-gradient(${(PLACES[id] ?? SOON[id]).water.join(', ')})`; s.style.transition = 'none'; s.style.opacity = '0'; void s.offsetWidth; s.style.transition = 'opacity .45s'; s.style.opacity = '1';
     await new Promise((r) => setTimeout(r, 470)); this.surface();
   }
   skip(): void { if (this.running) this.finish(); }
