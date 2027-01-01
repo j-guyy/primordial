@@ -22,11 +22,11 @@ const carveOn = (A: Armour) => (t: number, a: number): number => { const x = Mat
 const between = (x: number, a: number, b: number, soft = 0.02) => smooth(a - soft, a + soft, x) * smooth(b + soft, b - soft, x);
 
 /** A broad fin on a short stalk, low on each side. */
-function fins(k: Kit, f: Fish, t: number, a: number, o: { long: number; wide: number; rays: number; tint: Web['tint']; out?: P3; droop?: number; rear?: number; swing?: number; lag?: number }): void {
+export function fins(k: Kit, f: Fish, t: number, a: number, o: { long: number; wide: number; rays: number; tint: Web['tint']; out?: P3; droop?: number; rear?: number; swing?: number; lag?: number }): void {
   both((s) => { const p = flank(f, t, s * a), at: P3 = [p[0] * 0.86, p[1], p[2]], d = o.droop ?? 0.4; web(k, f, { rays: o.rays, rows: 5, tint: o.tint, across: [s * 0.35, 0.93, 0], cup: 0.09, root: (q) => add(at, [-s * 0.005 * q, 0.004 * q, -o.wide * (q - 0.3)]), way: (q) => unit([s * lerp(0.86, 0.3, q), -d, -lerp(0.38, 1, q)]), reach: (q) => o.long * lerp(1, o.rear ?? 0.5, q ** 1.3) * Math.pow(clamp(0.1 + q * 7), 0.3), o: { pivot: at, axis: [0.35, s, 0], swing: o.swing ?? 0.18, lag: (o.lag ?? 0) + (s > 0 ? 0 : 0.5) } }); });
 }
 /** The body runs on into the longer upper lobe of the tail, and most of the fin hangs below it. */
-function fork(k: Kit, f: Fish, from: number, low: number, rays: number, tint: Web['tint'], top = 0.02): void {
+export function fork(k: Kit, f: Fish, from: number, low: number, rays: number, tint: Web['tint'], top = 0.02): void {
   web(k, f, { rays, rows: 6, tint, root: (s) => { const t = lerp(from, 1, s ** 0.85); return [0, f.mid(t) - f.bot(t) * 0.85, zAt(f, t)]; }, way: (s) => { const g = lerp(-1.02, 0.55, s ** 0.75); return [0, Math.sin(g), -Math.cos(g)]; }, reach: (s) => 0.034 + low * bump(s - 0.13, 0.17) * smooth(-0.05, 0.12, s) + 0.03 * smooth(0.55, 1, s) });
   web(k, f, { rays: Math.round(rays * 0.6), tint, root: (s) => { const t = lerp(from + 0.02, 1, s); return [0, f.mid(t) + f.top(t) * 0.85, zAt(f, t)]; }, way: (s) => { const g = lerp(0.95, 0.5, s); return [0, Math.sin(g), -Math.cos(g)]; }, reach: (s) => top * smooth(0, 0.3, s) + 0.012 });
 }

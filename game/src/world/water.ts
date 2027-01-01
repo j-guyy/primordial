@@ -31,18 +31,19 @@ export interface Climate {
   /** In a sea so dark that stirred water shines (see `glow.ts`): how strongly that light falls on things. */ stirred?: number;
   /** A pale world without sight can be drawn over this sea (see `veil`): its colour. */ veil?: RGB;
   /** Dead, dark water lies below the clear water (see `pit`): its colour, how many times faster things fade in it, and over how many cm the daylight above it falls to a third. */ deep?: { dark: RGB; thick: number; fall: number; /** The thin mist where the two meet. */ mist: RGB };
-  /** Water that lies in two layers, with a sharp edge between them (see `layer`): the colour of the lower one deep inside and near its edge. */ layer?: { deep: RGB; edge: RGB; /** How quickly it swallows the light, per cm. */ thick: number };
+  /** Water that lies in two layers, with a sharp edge between them (see `layer`): the colour of the lower one deep inside and near its edge. */ layer?: { deep: RGB; edge: RGB; /** How quickly it swallows the light, per cm. */ thick: number; /** It has an underside as well (see `layer.from`), with clear water below, and keeps its colour all the way through. */ slab?: boolean };
 }
 /** The dead water of a sea that has some: the height of its top, and how far the player's eyes have got used to the dark, 0 to 1. */
 export const pit = { lid: uniform(-1e5), used: uniform(0) };
 /** The height of the edge between two layers of water. The game moves it. */
-export const layer = { at: uniform(-1e5) };
+export const layer = { at: uniform(-1e5), /** The underside of a layer that has one. */ from: uniform(-2e5) };
 /** What the lower layer adds to a look along `way` for `dist`: how much of what lies behind it still shows, and its own light. Only the part of the look that runs below the edge counts. */
 function lower(L: NonNullable<Climate['layer']>, way: any, dist: any, haze: any, texSize: number): (behind: any, water: any) => any {
-  const eye = cameraPosition as any, end = way.y.mul(dist), low = eye.y.add(end.min(0)), share = layer.at.sub(low).div((end as any).abs().max(0.5)).clamp(0, 1) as any, above = eye.y.greaterThan(layer.at).select(float(1), float(0)) as any, front = dist.mul(share.oneMinus()).mul(above) as any, path = dist.mul(share) as any;
+  const eye = cameraPosition as any, end = way.y.mul(dist), low = eye.y.add(end.min(0)), deep = (at: any) => at.sub(low).div((end as any).abs().max(0.5)).clamp(0, 1) as any, under = deep(layer.at), over = eye.y.greaterThan(layer.at).select(float(1), float(0)) as any, beneath = (L.slab ? deep(layer.from) : float(0)) as any, low_ = (L.slab ? eye.y.lessThan(layer.from).select(float(1), float(0)) : float(0)) as any;
+  const share = (L.slab ? under.sub(beneath).max(0) : under) as any, above = (L.slab ? over.max(low_) : over) as any, front = (L.slab ? dist.mul(under.oneMinus().mul(over).add(beneath.mul(low_))) : dist.mul(share.oneMinus()).mul(over)) as any, path = dist.mul(share) as any;
   // Slow swirls, seen where the look meets the edge.
   const q = eye.add(way.mul(front)).xz as any, map = maskTexture(Math.min(texSize, 256)), one = (texture(map, q.div(210).add(vec2(time.mul(0.004), time.mul(0.0025))) as any) as any).g, two = (texture(map, q.yx.div(83).add(vec2(time.mul(-0.007), time.mul(0.005))) as any) as any).g, swirl = smoothstep(0.75, 1.25, one.add(two)) as any;
-  const much = exp(path.mul(-L.thick)).oneMinus() as any, stain = mix(vec3(...L.edge).mul(swirl.mul(0.9).add(0.45)), vec3(...L.deep).mul(vec3(2, 1.1, 1.75)), smoothstep(12, 120, path).mul(0.9)) as any, within = mix(vec3(...L.deep).mul(way.y.mul(0.8).add(1.25)), vec3(...L.edge).mul(swirl.mul(0.5).add(0.5)), smoothstep(0.12, 0.8, way.y)) as any, tone = mix(within, stain, above) as any, seenAt = exp(front.mul(haze).negate()) as any;
+  const much = exp(path.mul(-L.thick)).oneMinus() as any, stain = mix(vec3(...L.edge).mul(swirl.mul(0.9).add(0.45)), vec3(...L.deep).mul(L.slab ? vec3(1, 1, 1) : vec3(2, 1.1, 1.75)), smoothstep(12, 120, path).mul(0.9)) as any, within = mix(vec3(...L.deep).mul(way.y.mul(0.8).add(1.25)), vec3(...L.edge).mul(swirl.mul(0.5).add(0.5)), smoothstep(0.12, 0.8, way.y)) as any, tone = mix(within, stain, above) as any, seenAt = exp(front.mul(haze).negate()) as any;
   return (behind, water) => mix(behind, mix(water, tone, seenAt), much);
 }
 /** A glowing line on everything that the edge touches, so that its height can be read off the wall. */
@@ -168,7 +169,7 @@ export class Water {
     const left = exp(mix(vec3(...(climate.absorb ?? [1.3, 0.92, 1])), vec3(1), mud.max(air)).mul(dist.mul(this.haze.negate())) as any) as any;
     const seen = (output as any).rgb.mul(left).add(inWater(away.div(dist)).mul(left.oneMinus()));
     if (climate.veil) { const pale = vec3(...climate.veil), v = veiled(pale); scene.backgroundNode = vec4(mix(inWater(normalWorldGeometry, shimmer).max(0), pale, veil.on), 1); scene.fogNode = vec4(mix(seen, v.colour, veil.on), (output as any).a); } else if (climate.stirred) { scene.backgroundNode = vec4(inWater(normalWorldGeometry).max(0).add(aglow((normalWorldGeometry as any).normalize())), 1); scene.fogNode = vec4(shining(left, inWater(away.div(dist)).mul(left.oneMinus()), climate.stirred), (output as any).a); } else if (climate.layer) {
-      const L = climate.layer, way = away.div(dist) as any, up = (normalWorldGeometry as any).normalize(), glow = brim(L) as any, near = (output as any).rgb.add(glow).mul(left).add(inWater(way).mul(left.oneMinus())) as any;
+      const L = climate.layer, way = away.div(dist) as any, up = (normalWorldGeometry as any).normalize(), glow = (L.slab ? vec3(0) : brim(L)) as any, near = (output as any).rgb.add(glow).mul(left).add(inWater(way).mul(left.oneMinus())) as any;
       scene.fogNode = vec4(lower(L, way, dist, this.haze, texSize)(near, inWater(way)), (output as any).a); const sky = inWater(up, shimmer).max(0); scene.backgroundNode = vec4(lower(L, up, float(2600), this.haze, texSize)(sky, sky), 1);
     } else scene.fogNode = vec4(seen, (output as any).a);
     if (climate.deep) { scene.backgroundNode = vec4(layered(climate, this.haze, normalWorldGeometry, float(1e5), vec3(0), shimmer, texSize).max(0), 1); scene.fogNode = vec4(layered(climate, this.haze, away.div(dist), dist, (output as any).rgb.mul(sunk(climate.deep, (positionWorld as any).y)), float(0), texSize), (output as any).a); }
