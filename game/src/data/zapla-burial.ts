@@ -8,7 +8,8 @@ const ZAPLA: Source = ['Rubinstein and others, 2010', 'https://doi.org/10.1111/j
 export const REST = 12, YEARS = 26, TOLD = 6.8, ZAPLA_AGE = 472;
 /** When each part of the years begins. The pictures in `spore-years.ts` follow the same marks. */
 export const MARKS = { layers: 0.17, deep: 0.37, land: 0.56, found: 0.75 };
-export const dateText = (part: number): string => (part >= MARKS.found ? 'Today' : part < MARKS.layers ? 'The same night' : part < MARKS.deep ? 'Year after year' : `${Math.max(1, Math.round(ZAPLA_AGE * (1 - smooth(MARKS.deep, MARKS.found + 0.01, clamp(part)))))} million years ago`);
+/** The mountains rise only in the last 20 million years or so, as the Andes did here. */
+export const dateText = (part: number): string => (part >= MARKS.found ? 'Today' : part < MARKS.layers ? 'The same night' : part < MARKS.deep ? 'Year after year' : `${Math.max(1, Math.round(part < MARKS.land ? ZAPLA_AGE + (20 - ZAPLA_AGE) * smooth(MARKS.deep, MARKS.land, clamp(part)) : 20 * (1 - smooth(MARKS.land, MARKS.found + 0.01, clamp(part)))))} million years ago`);
 export const PLACE = 'The rocks are mudstones of the Sierra de Zapla in Jujuy, in the far north of Argentina.', PLACE_SOURCE: Source = ZAPLA;
 export const FINE = 'Nearly every plant of this time left nothing at all. This slide is made from the game’s own models, after the descriptions of the real spores. It is not a picture of one.';
 export const BURIALS: Record<'sprout', Burial> = {
