@@ -18,7 +18,18 @@ export const BANK = 110, CHANNEL = 1180;
 
 /** Strips of firm sand that run from the bank out over the flat, and two that join them. */
 const ROADS = [-1180, -760, -330, 90, 540, 960, 1350].map((z, i) => ({ z, sway: 62 + 10 * (i % 3), turn: i * 1.9, end: [820, 1120, 900, 1150, 760, 1120, 900][i] })), JOINS = [{ u: 430, turn: 0.4 }, { u: 800, turn: 2.2 }];
+/**
+ * Humps of firm sand on the strips, which turn into islands while the water comes up, and one large one that only the highest tide of the year nearly covers. All of them are ours: no rock there shows one.
+ * `u` is how far out from the wood a place lies.
+ */
+export interface Hump extends Flat { /** How far it reaches, and how high its top lies. */ r: number; top: number; u: number }
 const roadZ = (r: (typeof ROADS)[number], u: number): number => r.z + r.sway * Math.sin(u / 190 + r.turn) * smooth(0, 180, u), joinU = (j: (typeof JOINS)[number], z: number): number => j.u + 55 * Math.sin(z / 170 + j.turn);
+export const HUMPS: Hump[] = ([[0, 360, 20], [0, 690, 17.5], [1, 960, 16], [2, 872, 16.5], [3, 330, 20.5], [3, 640, 18], [3, 960, 15.5], [4, 330, 20], [4, 650, 18], [5, 330, 20.5], [5, 650, 18], [5, 970, 15.5]] as const).map(([i, u, top]) => { const z = roadZ(ROADS[i], u); return { x: brow(z) + u, z, u, top, r: 84 }; });
+export const ISLE = { x: brow(-545) + 600, z: -545, wide: 270, deep: 250, top: 34 };
+/** 0 in the middle of the island, 1 at its foot. Its edge is not round. */
+export const isleAt = (x: number, z: number): number => { const a = (x - ISLE.x) / ISLE.deep, b = (z - ISLE.z) / ISLE.wide, q = Math.hypot(a, b); return q > 1.3 ? q : q * (1 + 0.07 * Math.sin(Math.atan2(b, a) * 3 + 1) + 0.04 * Math.sin(Math.atan2(b, a) * 5)); };
+/** How much of a place is raised sand, and how high that is. */
+const raised = (x: number, z: number): { k: number; top: number } => { const q = isleAt(x, z); if (q < 1) return { k: smooth(1, 0.27, q), top: ISLE.top }; for (const h of HUMPS) { const d = seg(x, z, h.x, h.z); if (d < h.r) return { k: smooth(h.r, h.r * 0.42, d), top: h.top }; } return { k: 0, top: 0 }; };
 /** How far it is to the middle of the nearest strip. */
 export function road(x: number, z: number): number {
   const u = out(x, z); let d = Math.max(0, u - 30); for (const r of ROADS) d = Math.min(d, u > r.end ? Math.hypot(u - r.end, z - roadZ(r, r.end)) : Math.abs(z - roadZ(r, u)) * 0.92); for (const j of JOINS) d = Math.min(d, Math.hypot(u - joinU(j, z), Math.max(0, Math.abs(z) - 1230)) * 0.94); return Math.max(0, d + (fbm((x + 9000) / 70, (z + 9000) / 70, 2, 71) - 0.5) * 34);
@@ -44,7 +55,7 @@ function bedAt(u: number, z: number): number { let h = (u < 1350 ? lerp(-3, -10,
 function bedSoft(u: number, z: number): number { let s = 0.1 + 0.08 * Math.sin(u / 61 + z / 83); for (const t of TROUGHS) if (u > t.from && u < t.to) s = lerp(s, 0.62 * (1 - fordAt(t, u, z).k), inTrough(t, u, z, 45)); if (u > 1500) for (const f of FEASTS) s = Math.max(s, 0.33 * smooth(84, 46, seg(f.x, f.z, u + brow(z), z))); return s; }
 /** How soft the ground is: 0 for firm, 1 for mud that holds nobody. */
 export function soft(x: number, z: number): number {
-  const u = out(x, z); if (u < BANK - 30) return 0; if (u > CHANNEL - 10) return bedSoft(u, z); const n = fbm((x + 9000) / 120, (z + 9000) / 120, 2, 51), d = road(x, z), creek = smooth(26, -4, creekAt(x, z).d); const s = clamp(Math.max(smooth(17, 120, d) * (0.5 + 0.9 * (n - 0.2)), creek * 0.9 * smooth(14, 40, d)) * smooth(BANK - 20, BANK + 60, u), 0, 1); return u > CHANNEL - 70 ? lerp(s, bedSoft(u, z), smooth(CHANNEL - 70, CHANNEL - 10, u)) : s;
+  const u = out(x, z); if (u < BANK - 30) return 0; if (u > CHANNEL - 10) return bedSoft(u, z); const hump = raised(x, z).k; if (hump > 0.12) return 0; const n = fbm((x + 9000) / 120, (z + 9000) / 120, 2, 51), d = road(x, z), creek = smooth(26, -4, creekAt(x, z).d); const s = clamp(Math.max(smooth(17, 120, d) * (0.5 + 0.9 * (n - 0.2)), creek * 0.9 * smooth(14, 40, d)) * smooth(BANK - 20, BANK + 60, u) * (1 - hump / 0.12), 0, 1); return u > CHANNEL - 70 ? lerp(s, bedSoft(u, z), smooth(CHANNEL - 70, CHANNEL - 10, u)) : s;
 }
 /** The ground. The tide stands between `EBB` and `FULL`. */
 export function height(x: number, z: number): number {
@@ -53,6 +64,7 @@ export function height(x: number, z: number): number {
   if (u > BANK - 60) {
     const k = smooth(BANK - 60, BANK + 60, u), d = road(x, z), flat = lerp(10.5, 1.5, smooth(BANK, CHANNEL, u)) + (fbm(X / 90, Z / 90, 2, 33) - 0.5) * 3.4 + (fbm(X / 9, Z / 9, 2, 23) - 0.5) * 0.9 + 3.2 * smooth(70, 12, d), c = creekAt(x, z), bed = lerp(flat - 3, -24, c.k ** 0.7); h = lerp(h, c.d < 24 ? lerp(flat, Math.min(flat, bed), smooth(24, -lerp(4, 30, c.k), c.d) * smooth(8, 34, d)) : flat, k);
   }
+  if (u > BANK) { const q = raised(x, z); if (q.k > 0) h = lerp(h, q.top + fine * 0.45 + (q.top > 30 ? (fbm(X / 60, Z / 60, 2, 41) - 0.5) * 5 : 0), q.k); }
   if (u > CHANNEL - 90) h = lerp(h, bedAt(u, z) + fine * 0.5 + (fbm(X / 90, Z / 90, 2, 33) - 0.5) * 3, smooth(CHANNEL - 90, CHANNEL + 40, u)); if (u > 2990) h = lerp(h, 60, smooth(2990, 3500, u));
   for (const t of TREES) { const d = Math.hypot(x - t.x, z - t.z); if (d < t.r * 4) h += t.r * 0.28 * smooth(t.r * 4, t.r, d); }
   for (const l of LOGS) { const dx = x - l.x, dz = z - l.z; if (Math.abs(dx) + Math.abs(dz) > l.long + 120) continue; const b = beside(l, x, z), k = smooth(l.r + 50, l.r + 8, Math.abs(b.side)) * smooth(l.long / 2 + 45, l.long / 2, Math.abs(b.along)); if (k <= 0) continue; h = lerp(h, l.y, k * 0.94); h -= SCOOP * smooth(GAP + 10, GAP - 5, Math.abs(b.along - l.hole)) * smooth(l.r + 30, l.r * 0.7, Math.abs(b.side)); }
@@ -70,6 +82,9 @@ const offLogs = (x: number, z: number, gap: number): boolean => LOGS.every((l) =
 export const TREES: Conifer[] = (() => {
   const r = rng(304), list: Conifer[] = []; for (let i = 0; i < 9000 && list.length < 84; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * (LAND + 120), x = Math.sin(a) * d, z = Math.cos(a) * d, u = out(x, z), w = 5.5 + r() * 6.5; if (u > -95 || (u > -190 && r() < 0.5) || !offLogs(x, z, w + 34) || list.some((t) => seg(t.x, t.z, x, z) < 92 + 70 * r())) continue; list.push({ x, z, r: w, tall: 210 + w * 42 + r() * 90, form: Math.floor(r() * 3) }); } return list;
 })();
+/** Trunks that a tide has left on the island. Nobody fits under them, but they stand between somebody and a pair of eyes. The first lie lowest. */
+export const STRANDED: (Fallen & { y: number })[] = ([[0.8, 2.5, 0.2, 130], [0.75, 0.35, 1.9, 120], [0.62, 4.15, 0.9, 130], [0.5, 1.45, 1.2, 130], [0.4, 3.2, 0.1, 120], [0.3, 5.5, 2.3, 130]] as const).map(([q, a, yaw, long]) => { const x = ISLE.x + Math.cos(a) * ISLE.deep * q, z = ISLE.z + Math.sin(a) * ISLE.wide * q; return { x, z, yaw, long, r: 12, hole: 1e5, y: height(x, z) - 2 }; });
+/** Every trunk that lies on the ground. */ export const LYING = [...LOGS, ...STRANDED];
 /** Soft places right beside a firm strip, where the large winged insects come down to drink. */
 export const DRINKS: (Flat & { /** The nearest firm ground. */ from: Flat })[] = (() => {
   const r = rng(62), list: (Flat & { from: Flat })[] = []; for (let i = 0; i < 20000 && list.length < 34; i++) { const x = (r() - 0.5) * 2 * LAND, z = (r() - 0.5) * 2 * LAND, u = out(x, z), s = soft(x, z); if (Math.hypot(x, z) > LAND - 120 || u < BANK + 70 || u > CHANNEL - 120 || s < 0.42 || s > 0.62 || height(x, z) < -6 || list.some((q) => seg(q.x, q.z, x, z) < 110)) continue; let from: Flat | null = null; for (let k = 0; k < 16 && !from; k++) for (const R of [22, 30]) { const q = { x: x + Math.sin(k / 2.546) * R, z: z + Math.cos(k / 2.546) * R }; if (soft(q.x, q.z) < 0.24) { from = q; break; } } if (from) list.push({ x, z, from }); } return list;
@@ -82,26 +97,30 @@ export const logOver = (x: number, z: number): (Fallen & { y: number }) | null =
 /** Keeps a round body of half width `w` out of trunks. `small` is whether it is flat enough to go under a fallen one. True if it touched something. */
 export function keepOut(p: Flat, w: number, small: boolean): boolean {
   let hit = false; for (const t of TREES) { const dx = p.x - t.x, dz = p.z - t.z, R = t.r * 1.1 + w; if (Math.abs(dx) > R || Math.abs(dz) > R) continue; const d = Math.hypot(dx, dz) || 1; if (d < R) { p.x = t.x + (dx / d) * R; p.z = t.z + (dz / d) * R; hit = true; } }
-  for (const l of LOGS) { const b = beside(l, p.x, p.z), R = l.r * 0.96 + w; if (Math.abs(b.side) >= R || Math.abs(b.along) >= l.long / 2 + w) continue; const s = Math.sin(l.yaw), c = Math.cos(l.yaw); if (small && Math.abs(b.along - l.hole) < GAP + w) { const k = clamp(b.along - l.hole, w - GAP, GAP - w) + l.hole; p.x += s * (k - b.along); p.z += c * (k - b.along); if (Math.abs(k - b.along) > 1e-6) hit = true; continue; }
+  for (const l of LYING) { const b = beside(l, p.x, p.z), R = l.r * 0.96 + w; if (Math.abs(b.side) >= R || Math.abs(b.along) >= l.long / 2 + w) continue; const s = Math.sin(l.yaw), c = Math.cos(l.yaw); if (small && Math.abs(b.along - l.hole) < GAP + w) { const k = clamp(b.along - l.hole, w - GAP, GAP - w) + l.hole; p.x += s * (k - b.along); p.z += c * (k - b.along); if (Math.abs(k - b.along) > 1e-6) hit = true; continue; }
     hit = true; if (l.long / 2 + w - Math.abs(b.along) < R - Math.abs(b.side)) { const k = (l.long / 2 + w) * Math.sign(b.along) - b.along; p.x += s * k; p.z += c * k; } else { const k = R * (Math.sign(b.side) || 1) - b.side; p.x += c * k; p.z -= s * k; } }
   return hit;
 }
 /** Whether a fallen trunk lies across the straight way from `p` to `q`, other than at its gap. */
-export function barred(p: Flat, q: Flat, w: number): boolean { const d = Math.hypot(q.x - p.x, q.z - p.z); return LOGS.some((l) => { if (Math.hypot(l.x - p.x, l.z - p.z) > d + l.long) return false; const a = beside(l, p.x, p.z), b = beside(l, q.x, q.z); if (a.side * b.side >= 0) return false; const k = a.side / (a.side - b.side), at = a.along + (b.along - a.along) * k; return Math.abs(at) < l.long / 2 + w && Math.abs(at - l.hole) > GAP - w; }); }
+export function barred(p: Flat, q: Flat, w: number): boolean { const d = Math.hypot(q.x - p.x, q.z - p.z); return LYING.some((l) => { if (Math.hypot(l.x - p.x, l.z - p.z) > d + l.long) return false; const a = beside(l, p.x, p.z), b = beside(l, q.x, q.z); if (a.side * b.side >= 0) return false; const k = a.side / (a.side - b.side), at = a.along + (b.along - a.along) * k; return Math.abs(at) < l.long / 2 + w && Math.abs(at - l.hole) > GAP - w; }); }
 /** Where to walk for `q` from `p`: straight there, or first round the nearer end of a fallen trunk that lies across the way. */
 export function rounding(p: Flat, q: Flat, w: number): Flat {
-  let to = q, d = Infinity; for (const l of LOGS) { const a = beside(l, p.x, p.z), b = beside(l, q.x, q.z); if (a.side * b.side >= 0 || Math.abs(a.side) > 160 || Math.abs(a.along) > l.long / 2 + w + 2) continue; const k = a.side / (a.side - b.side), at = a.along + (b.along - a.along) * k; if (Math.abs(at) > l.long / 2 + w || Math.abs(a.side) > d) continue; d = Math.abs(a.side); const e = (l.long / 2 + w + 16) * (Math.sign(at + a.along * 0.5) || 1), s = Math.sign(a.side) * (l.r + w + 4) * 0.8; to = { x: l.x + Math.sin(l.yaw) * e + Math.cos(l.yaw) * s, z: l.z + Math.cos(l.yaw) * e - Math.sin(l.yaw) * s }; } return to;
+  let to = q, d = Infinity; for (const l of LYING) { const a = beside(l, p.x, p.z), b = beside(l, q.x, q.z); if (a.side * b.side >= 0 || Math.abs(a.side) > 160 || Math.abs(a.along) > l.long / 2 + w + 2) continue; const k = a.side / (a.side - b.side), at = a.along + (b.along - a.along) * k; if (Math.abs(at) > l.long / 2 + w || Math.abs(a.side) > d) continue; d = Math.abs(a.side); const e = (l.long / 2 + w + 16) * (Math.sign(at + a.along * 0.5) || 1), s = Math.sign(a.side) * (l.r + w + 4) * 0.8; to = { x: l.x + Math.sin(l.yaw) * e + Math.cos(l.yaw) * s, z: l.z + Math.cos(l.yaw) * e - Math.sin(l.yaw) * s }; } return to;
 }
 /** Whether something solid stands here, for the lens. */
-export function solidAt(x: number, y: number, z: number, room: number): boolean { for (const t of TREES) if (Math.abs(x - t.x) < t.r + room && Math.hypot(x - t.x, z - t.z) < t.r + room) return true; for (const l of LOGS) { const b = beside(l, x, z); if (Math.abs(b.along) < l.long / 2 && Math.hypot(b.side, y - l.y - l.r * 0.8) < l.r + room) return true; } return false; }
+export function solidAt(x: number, y: number, z: number, room: number): boolean { for (const t of TREES) if (Math.abs(x - t.x) < t.r + room && Math.hypot(x - t.x, z - t.z) < t.r + room) return true; for (const l of LYING) { const b = beside(l, x, z); if (Math.abs(b.along) < l.long / 2 && Math.hypot(b.side, y - l.y - l.r * 0.8) < l.r + room) return true; } return false; }
 
 /** One tide, in seconds. A real one takes about twelve hours. */
 export const TIDE_TIME = 112;
-const LOW = 0.47, RISEN = 0.63, TOP = 0.84; /** A moment in the middle of high water. */ export const HIGH = 0.68;
-export type TideWord = 'low' | 'rising' | 'high' | 'falling';
+/** How long a tide lasts, and the shares of it at which low water ends, high water begins and the water leaves again. */
+export interface Rhythm { time: number; low: number; risen: number; top: number; /** How much of the rise is done after a share of its time. */ curve?: (k: number) => number }
+export const USUAL: Rhythm = { time: TIDE_TIME, low: 0.47, risen: 0.63, top: 0.84 }; /** A moment in the middle of high water. */ export const HIGH = 0.68;
+export type TideWord = 'low' | 'rising' | 'high' | 'falling'; const ease = (k: number): number => smooth(0, 1, k), share = (t: number): number => ((t % 1) + 1) % 1;
 /** How high the water stands at a share of the tide, and what it is doing. Share 0 is the start of low water. */
-export const tideAt = (t: number): { level: number; word: TideWord } => { const q = ((t % 1) + 1) % 1; return q < LOW ? { level: EBB, word: 'low' } : q < RISEN ? { level: lerp(EBB, FULL, smooth(LOW, RISEN, q)), word: 'rising' } : q < TOP ? { level: FULL, word: 'high' } : { level: lerp(FULL, EBB, smooth(TOP, 1, q)), word: 'falling' }; };
+export const tideAt = (t: number, R = USUAL): { level: number; word: TideWord } => { const q = share(t); return q < R.low ? { level: EBB, word: 'low' } : q < R.risen ? { level: lerp(EBB, FULL, (R.curve ?? ease)((q - R.low) / (R.risen - R.low))), word: 'rising' } : q < R.top ? { level: FULL, word: 'high' } : { level: lerp(FULL, EBB, smooth(R.top, 1, q)), word: 'falling' }; };
 /** Seconds until the water starts to rise, or 0 while it is no longer low. */
-export const untilRise = (t: number): number => { const q = ((t % 1) + 1) % 1; return q >= TOP ? (1 - q + LOW) * TIDE_TIME : q < LOW ? (LOW - q) * TIDE_TIME : 0; };
+export const untilRise = (t: number, R = USUAL): number => { const q = share(t); return q >= R.top ? (1 - q + R.low) * R.time : q < R.low ? (R.low - q) * R.time : 0; };
 /** Seconds until the flat falls dry again. */
-export const untilEbb = (t: number): number => { const q = ((t % 1) + 1) % 1; return q < LOW ? 0 : Math.max(0, 0.93 - q) * TIDE_TIME; };
+export const untilEbb = (t: number, R = USUAL): number => { const q = share(t); return q < R.low ? 0 : Math.max(0, 0.93 - q) * R.time; };
+/** Open places in the wood, where a hunter drags its food. Nothing tall grows there. */
+export const GLADES: Flat[] = (() => { const r = rng(77), all: Flat[] = []; for (let i = 0; i < 6000 && all.length < 16; i++) { const z = (r() - 0.5) * 2 * (LAND - 160), x = brow(z) - 90 - r() * 520; if (Math.hypot(x, z) > LAND - 120 || all.some((g) => seg(g.x, g.z, x, z) < 210) || TREES.some((t) => seg(t.x, t.z, x, z) < t.r + 62) || LOGS.some((l) => { const b = beside(l, x, z); return Math.abs(b.side) < 80 && Math.abs(b.along) < l.long / 2 + 60; })) continue; if (LOGS.some((l) => seg(l.x, l.z, x, z) < 330)) all.push({ x, z }); } return all; })();
