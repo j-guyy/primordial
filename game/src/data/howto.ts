@@ -231,6 +231,14 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Leap at harvestmen from the next stem', eat: 'Harvestmen hang on the stems, on long thin legs. Climb the stem beside one, up to its height, look at it, and press {swim} when the ring turns gold.', again: 'It feels you on its own stem, so take the one that the arrow shows. Climb slowly, and do not leap before the ring is gold.', danger: 'A huge hunter that listens at the foot of your plant. Hold still until it goes.' },
     ],
   },
+  sprout: {
+    hide: 'Get into the shade of a wall, where the mud is damp. Hold {dig} to curl up: you hardly dry out, and the hours run past. If one part of you browns, growth goes on from another that is still green.', bars: { Water: 'The water in you. It falls in the sun, and fills in damp shade and in the rain. If it runs out, the tip that you steer dries up. It is not your food.' }, grown: 'You do not need to grow any more. This is the first piece of this place, so the rest of this life is still to come.',
+    sizes: [
+      { goal: 'Ride the wind to damp mud, and sprout', eat: 'Steer down into a dark, damp crack. Once you lie on damp mud, press {act} to open a spore.', again: 'On dry mud or white salt a spore is lost. Press {swim} there to let the wind lift you again, and follow the arrow to a crack.', danger: 'Dry crust and white salt. You have four spores, and each one that opens in the wrong place is lost.' },
+      { goal: 'Grow over bare mud where sun meets shade', eat: 'Steer over mud that is not green yet, along the edge of the sunlight. There you grow fast and dry slowly.', again: 'Mud that is green already gives nothing, and deep shade gives little. Follow the arrow to bare mud that the sun just reaches, and go back into the shade when your water runs low.', danger: 'The sun around noon, and white salt.' },
+      { goal: 'Let raindrops throw you to new mud', eat: 'Grow along the light until your piece is ripe. In the rain, stand in a ring where a drop will land, look where you want to go, and press {act} just before it hits.', again: 'Turn until the far ring is gold: there a piece can take root. Then get into a blue ring, and press {act} when it turns gold.', danger: 'The spring tide. It brings salt water up the cracks at the end of every second night. Climb when you are warned. Patches low down in the cracks can drown.' },
+    ],
+  },
   rhyniella: {
     hide: 'You cannot hide. Your fork is your way out: press {swim} to leap. In a crowd of your own kind, hold {dig} and nobody touches you.', bars: { Leap: 'When it is full, you can leap. After each leap the fork under your tail has to fold up again. Leap only when you have to. It is not your food.' }, grown: LAST,
     sizes: [

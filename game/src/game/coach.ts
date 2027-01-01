@@ -94,6 +94,7 @@ const OWN: Record<string, string> = {
   'lystrosaurus Heat': 'You are getting hot. Find shade, or go down into a gully.', 'lystrosaurus Flood': 'The river is up. Stay on the bank.', 'lystrosaurus The night': 'The door holds. Stay between it and the hunter.',
   'dimetrodon Coming out': 'It pulls itself back in. Let go, then pull again.', 'dimetrodon Scent': 'You are losing the scent. Go back to the tracks.', 'dimetrodon Its strength': 'Your bites are working. Follow it.', 'dimetrodon Sail': 'Turn your side to it and keep still.', 'dimetrodon Footing': 'Too deep: the flood lifts you. Step back.',
   'ichthyostega Skin': 'Your skin is drying out. Get into water.', 'eusthenodon Strength': 'Out of the water you weaken. Wriggle back in.', 'acanthostega Air': 'Little oxygen down here. Go up for a breath.', 'acanthostega Grip': 'Your hands tire. Let go when it is calm.',
+  'sprout Water': 'The sun dries you out. Shade fills you up.',
   'lepidaster Pull': 'Hold while the swell runs, let go while the water rests.', 'lepidaster Grip': 'The swell shakes you. Hang on until it rests.', 'lepidaster Time to let go': 'Drop the arm now, or you lose more.',
   'rhyniella Leap': 'Wait: you can leap again when this is full.', 'crussolum Water': 'The open ground dries you out. Find dark, wet ground.',
   'ampyx Oxygen': 'Black mud has no oxygen. Get out of it.', Oxygen: 'No oxygen here. Rise into clear water.', 'eurypterus Strength': 'The salt wears you out. Go down into the deep.', 'entelognathus Strength': 'Each hit takes some. Eat to get over it.',
@@ -103,7 +104,7 @@ export const why = (id: string, label: string): string => OWN[`${id} ${label}`] 
 /** Those that fall all the time, or many times a minute: explained at first, and then only when they are low. */
 const STEADY = new Set(['Energy', 'Shell', 'Stored food', 'Mouth', 'Moist', 'Noise', 'Grip', 'Water', 'Strength megamastax', 'Leap', 'Height']);
 /** Explained only when it is low, as it falls all through the life and the words would never go. */
-const LATE = new Set(['crussolum Water']), /** At Rhynie lines take room that the small ground needs: the note about a new size goes sooner. */ BRIEF = new Set(['rhyniella', 'palaeocharinus', 'crussolum']);
+const LATE = new Set(['crussolum Water', 'sprout Water']), /** At Rhynie lines take room that the small ground needs: the note about a new size goes sooner. */ BRIEF = new Set(['rhyniella', 'palaeocharinus', 'crussolum']);
 /** Seconds without a meal before it is said again how to get one, and how long until the next time. */
 export const STUCK = 35, AGAIN = 40;
 
