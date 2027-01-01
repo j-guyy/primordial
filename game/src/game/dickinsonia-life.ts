@@ -35,7 +35,7 @@ export class DickinsoniaLife extends Chapter<MatCompany> {
     if (this.flying) { sea.controls.reset(Math.PI / 2 + 0.5); this.heading = sea.controls.yaw; sea.controls.pitch = 0.34; } else { const f = this.forage(); if (f) { this.face(f); m.yaw = p.yaw; } else sea.controls.reset(m.yaw); sea.controls.pitch = 0.62; } this.closeCard(); this.after(() => this.brief(), first ? 0.6 : 1.2);
   }
   private brief(): void {
-    const { life, sea: { hud } } = this; if (!life.alive || this.rules.glide) return; if (life.stage === 0) hud.tip('No animal that hunts large prey is known from this sea. Nobody is after you. But the water can tear you off the ground, others want the same food, and nothing here has a mouth: you lie down on your food.', 9);
+    const { life, sea: { hud } } = this; if (!life.alive || this.rules.glide) return; if (life.stage === 0) hud.tip('No animal that hunts large prey is known from this sea. Nobody is after you. But the water can tear you off the ground, others want the same food, and you have no mouth: you lie down on your food.', 9);
     if (life.stage === 1) hud.tip('You no longer fit between the tubes. From now on, turn your head into a surge and hold on. The thickest mats lie out in the open.', 8);
   }
   override forage(): Spot | null { const f = this.rules.food(); if (!f) return null; this.goal = f.label; return { x: f.at.x, y: this.sea.terrain.height(f.at.x, f.at.z), z: f.at.z }; }
