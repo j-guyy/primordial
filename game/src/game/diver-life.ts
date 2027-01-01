@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { clamp, damp, lerp } from '../core/noise.ts';
+import { clamp, damp, lerp, smooth } from '../core/noise.ts';
 import { Herd } from '../creature/flesh.ts';
 import { Beast } from '../creature/redbed-beasts.ts';
 import { RIFT_COAT, RiftHide, type RiftKind } from '../creature/rift-beasts.ts';
@@ -27,7 +27,7 @@ export class DiverLife extends Chapter<RiftCompany> {
   override leave(): void { super.leave(); this.sea.sound.plain(); this.sea.sound.rumble(0); this.sea.controls.under = -0.04; }
   override get hushed(): boolean { return true; }
   begin(): void {
-    const { game: D, sea, player: p, life } = this, c = sea.controls; sea.community.game = D; D.calm = sea.calm; D.begin(); const m = D.me; sea.terrain.follow(m.x, m.z); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; this.jaw = 0; this.finish = -1; for (const b of this.bodies) b.art.put(m.x, m.y, m.z, m.yaw); sea.community.gather(); c.under = -0.55; const t = this.forage(), to = life.adult ? Math.PI : t ? Math.atan2(t.x - m.x, t.z - m.z) : 0; m.yaw = p.yaw = to; c.reset(to); c.pitch = life.adult ? 0.2 : 0.34; this.closeCard(); this.after(() => this.brief(), 0.8);
+    this.end = -1; const { game: D, sea, player: p, life } = this, c = sea.controls; sea.community.game = D; D.calm = sea.calm; D.begin(); const m = D.me; sea.terrain.follow(m.x, m.z); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; this.jaw = 0; this.finish = -1; for (const b of this.bodies) b.art.put(m.x, m.y, m.z, m.yaw); sea.community.gather(); c.under = -0.55; const t = this.forage(), to = life.adult ? Math.PI : t ? Math.atan2(t.x - m.x, t.z - m.z) : 0; m.yaw = p.yaw = to; c.reset(to); c.pitch = life.adult ? 0.2 : 0.34; this.closeCard(); this.after(() => this.brief(), 0.8);
   }
   private brief(): void {
     const { life, sea: { hud } } = this; if (!life.alive) return; const E = key('E', this.buttons.dig), UP = key('Space', this.buttons.swim);
@@ -40,7 +40,15 @@ export class DiverLife extends Chapter<RiftCompany> {
   private get next() { const m = this.game.me, i = CLEAR.findIndex((q) => q.z < m.z - 60); return CLEAR[i < 0 ? CLEAR.length - 1 : i]; }
   override get errand(): Mark | null { if (!this.game.storm || this.life.legacy || !this.life.alive) return null; const c = this.next, last = c === CLEAR[CLEAR.length - 1]; return { x: c.x, y: rift(c.x, c.z) + 20, z: last ? Math.min(c.z, shore(c.x) + 300) : c.z, label: last ? 'Shallows' : 'Clear water' }; }
 
+  /** How far its end has come, or -1. */ private end = -1;
+  /** The lake turns over while it is far out and deep: its strokes fail, and the stones in its belly take it down. */
+  override lie(part: number): void {
+    const { game: D, sea, player: p } = this, m = D.me, c = sea.controls; if (part < 0) { if (this.end >= 0) D.storm = null; this.end = -1; return; } if (this.end < 0) { D.storm = null; m.x = COVE.x - 300; m.z = shore(COVE.x) + 1900; m.yaw = 2.6; c.reset(m.yaw); c.under = -0.55; }
+    this.end = part; const swims = 1 - smooth(0.45, 0.66, part), f = part * 900 * swims, bed = rift(m.x, m.z), from = -150, y = lerp(from, from - 130, smooth(0, 0.6, part)) - 330 * smooth(0.6, 1, part); m.x = COVE.x - 300 + Math.sin(2.6) * Math.min(f, 420); m.z = shore(COVE.x - 300) + 1900 + Math.cos(2.6) * Math.min(f, 420); m.y = Math.max(bed + m.L * 0.06, y); m.speed = m.L * (0.9 + 0.8 * smooth(0.25, 0.4, part)) * swims; m.turn = 0.7 * Math.sin(part * 46) * smooth(0.25, 0.45, part) * swims; m.pitch = lerp(0.25 * Math.sin(part * 30) * smooth(0.25, 0.4, part), -0.28, 1 - swims); m.floor = false; D.life.grace = 5;
+    if (part > 0.3 && part < 0.72 && Math.random() < 0.05) sea.community.deep.breathe(m.x, m.y + 4, m.z, 2, m.L * 0.015); p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; p.altitude = m.y - bed; c.yaw = m.yaw + Math.PI - 0.8 + 1.1 * part; c.pitch = lerp(0.12, 0.34, part);
+  }
   update(dt: number): void {
+    if (this.end >= 0) { this.sea.sound.plain(0.4, 0.7); this.sea.hud.update(dt); return this.draw(dt); }
     const { life, sea, game: D, player: p } = this, { controls: c, sound } = sea, playing = c.enabled, i = c.read(), m = D.me, bite = c.holding('KeyF', 'moult'), hit = bite && !this.bit; this.bit = bite; D.calm = sea.calm; if (document.body.classList.contains('card') && life.alive) return this.draw(dt);
     D.update(dt, { x: i.x, z: i.z, up: i.swim, down: i.dig, run: c.dash, bite: hit }, playing); if (hit) { this.jaw = 1; sound.step(0.5, 1.5); } p.position.set(m.x, m.y, m.z); p.yaw = m.yaw; p.altitude = m.y - rift(m.x, m.z); if (m.floor && m.speed > m.L * 0.2 && (this.stride += m.speed * dt) > m.L * 0.4) { this.stride = 0; this.steps++; }
     this.haven = life.alive && !D.storm && m.breath < 0.34 && m.y < -m.L * 0.2 ? { way: c.yaw + Math.PI, label: 'Air: straight up', plain: true } : null;
@@ -68,7 +76,7 @@ export class DiverLife extends Chapter<RiftCompany> {
     if (n === 'done') { sound.cue('find'); sound.rumble(0); hud.toast('<b>The cove is calm</b> You are through.', 6); journal.learn(this.id, 3); this.onSave(); this.finish = 5; }
   }
   private fallen(title: string, html: string, guess = true): void { this.onSave(); this.after(() => { if (!this.life.alive) this.card(title, html + (guess ? GUESS : ''), this.life.stage ? 'Start again from this size' : 'Start again'); }, 1.8); }
-  private over(): void { if (!this.life.alive || !this.sea.controls.enabled) return; this.card('The stones got you through', `<p>Most of your kind were out in the deep that night. Hundreds of them lie in these rocks, with the pebbles still in their bellies. You were heavy enough to walk out.</p>${GUESS}<p>This is a first piece of a level. The end of <i>Hovasaurus</i>’s life and its fossil are still to come.</p>`, 'Stay in the cove'); $('again').onclick = () => this.closeCard(); }
+  private over(): void { if (!this.life.alive || !this.sea.controls.enabled) return; this.card('The stones got you through', `<p>Most of your kind were out in the deep that night. Hundreds of them lie in these rocks, with the pebbles still in their bellies. You were heavy enough to walk out.</p>${GUESS}<p>When you are ready, let time pass and see what becomes of you.</p>`, 'Let time pass'); $('stayon').textContent = 'Stay in the cove'; $('stayon').hidden = false; $('stayon').onclick = () => this.closeCard(); $('again').onclick = () => { this.closeCard(); this.onEnd(); }; }
 
   private draw(dt: number): void {
     const { game: D, life, sea } = this, m = D.me, L = life.length, own = this.bodies[L < 40 ? 0 : 1], a = own.art, walk = m.floor && (D.stones >= 5 || D.stage === 3) && life.alive, holds = walk && sea.controls.holding('KeyE', 'dig'); this.jaw = Math.max(0, this.jaw - dt * 3); for (const b of this.bodies) b.herd.mesh.visible = b === own; a.stance.length = L;
