@@ -206,6 +206,15 @@ export const HOWTO: Record<string, HowTo> = {
       { goal: 'Swallow a fish half as long as you', eat: 'One great fish swims along the wall. Strike at it from a hole, then gulp and breathe in turn until it is down. {dash} spits it out.', again: 'Follow the arrow to a fresh hole and wait for the great fish. Open your jaws only when it is close.', danger: 'Choking. Its struggle can be smelled as well, and brings <i>Kimberleyichthys</i>.' },
     ],
   },
+  eastmanosteus: {
+    hide: 'Small, stay in the middle of the shoal. Later, turn away and press {dash}, or go down to the edge of the poison: hunters do not follow you there.', bars: { Breath: 'The breath you hold in the poison. It comes back in clean water above.' }, grown: LAST,
+    sizes: [
+      { goal: 'Snap shrimps in the middle of the shoal', eat: 'Swim among the armoured fish and turn when they turn. They drive small shrimps out of the reef. Swim at one and press {act}.', again: 'Follow the arrow into the shoal and stay with it. When a shrimp darts past right ahead of you, press {act}.', danger: 'A grown <i>Eastmanosteus</i>. It sees you as soon as you leave the shoal.' },
+      { goal: 'Attack the shoal from straight below', eat: 'Sink with {dig} until you are right under the shoal, where they do not see you. Rise with {swim} and press {act} at the lowest fish. One of the others often gets lost: chase it.', again: 'If they flee, you were too high or came too fast from the side. Go deep, follow them, and wait until they are calm.', danger: '<i>Kimberleyichthys</i>.' },
+      { goal: 'Cut big prey in passing, then tear it', eat: 'Come at a <i>Mcnamaraspis</i> from behind. Hold {dash} and press {act} as you pass. Swim on, turn, and cut it again. After three cuts it sinks: hold {act} at it to eat.', again: 'If it faces you, it slips aside, so swim round it first. Each cut needs full speed and a fresh run.', danger: 'A rival that wants your kill. Dash straight at it to drive it off.' },
+      { goal: 'Eat in the crush, then cross the crest', eat: 'The poison drives everybody up the wall. Dash through the shoals and press {act}: you can take several fish in one bite. Once you have had enough and the poison nears the top, swim over the crest of the reef.', again: 'Follow the arrow to a shoal, dash into it and press {act}. Keep above the poison.', danger: 'Another grown <i>Eastmanosteus</i>, and the poison itself.' },
+    ],
+  },
   carimersa: {
     hide: 'Your own strokes make the light that gives you away. Let go of {go} and glide in the dark, or slip into a narrow gap between two corals.', bars: { Shell: 'How much of the shell you hold is still whole. Every press of {act} cracks it more, and when it is empty you eat.' }, grown: LAST,
     sizes: [
