@@ -147,7 +147,7 @@ export function ostracod(k: Kit): Kit {
 // ---- Molluscs --------------------------------------------------------------------------------------------------------------------------------------
 
 /** The head and arms of a squid-like animal that looks out of a shell: `at` is the middle of the opening, `T` the way it faces, `N` the way down (the side of its funnel). */
-function squid(k: Kit, at: P3, T: P3, N: P3, r: { x: number; n: number }, arms: number, long: number, skin: P3, light: P3, dark: P3, droop: number, inwards = 1.1): void {
+export function squid(k: Kit, at: P3, T: P3, N: P3, r: { x: number; n: number }, arms: number, long: number, skin: P3, light: P3, dark: P3, droop: number, inwards = 1.1): void {
   const S = over(N, T), p = (x: number, n: number, t: number): P3 => [at[0] + S[0] * x + N[0] * n + T[0] * t, at[1] + S[1] * x + N[1] * n + T[1] * t, at[2] + S[2] * x + N[2] * n + T[2] * t], fine = crisp(k), blot = (a: number, b: number) => smooth(0.25, 0.8, Math.sin(a * 21 + Math.sin(b * 9) * 1.6) * Math.sin(b * 23 + Math.sin(a * 13)));
   const H = r.n * 1.15;
   k.surface(cut(k, 22), cut(k, 28), (u, v) => { const q = v * TAU, t = lerp(-inwards, 0.8, u), g = lerp(0.82, 1, smooth(-1, 0.2, t)) * (u > 0.7 ? Math.sqrt(1 - ((u - 0.7) / 0.302) ** 2) : 1); return p(Math.sin(q) * r.x * g, Math.cos(q) * r.n * g, t * H); }, { color: (u, v) => mix3(mix3(mix3(skin, light, smooth(-0.2, 0.9, Math.cos(v * TAU))), dark, 0.7 * blot(u * 2, v * 3) * smooth(0.6, -0.4, Math.cos(v * TAU))), dark, 0.75 * smooth(0.35, 0.1, u)), thin: 0.2 });
