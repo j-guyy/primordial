@@ -17,7 +17,7 @@ import { maskTexture, mudTexture } from './textures.ts';
 import { TIDE } from './tide.ts';
 import { Cases } from './zapla-cases.ts';
 import { amber, Flaps, GREEN, packet, threads } from './zapla-flora.ts';
-import { Pond } from './zapla-pond.ts';
+import { pavement, Pond } from './zapla-pond.ts';
 
 /** Open mud under a hard, clear sky, in millimetres. Nothing on land is tall enough to throw a shadow but the mud itself. The weather is ours. */
 export const ZAPLA_AIR: OpenAir = {
@@ -26,6 +26,9 @@ export const ZAPLA_AIR: OpenAir = {
   air: { zenith: [0.085, 0.2, 0.42], horizon: [0.47, 0.5, 0.5], low: [0.26, 0.19, 0.16], sun: [0.7, 0.6, -0.3], glow: 0.7, cloud: 0.3, haze: 0.0011, mist: { thick: 0.0006, high: 14, color: [0.5, 0.45, 0.4] }, water: { fade: [0.02, 0.022, 0.034], color: [0.09, 0.075, 0.05] }, shade: 46, tall: 60 },
 };
 type N = any; /** How wet rain has left the mud. */ const WET = uniform(0);
+/** The green that spreads by itself after the last day: how far along it is, and for each spot of the flat how far the nearest sown place is. */
+const SPREAD = uniform(0), WIDE = 96, far = new Uint8Array(WIDE * WIDE * 4).fill(255), FAR = new THREE.DataTexture(far, WIDE, WIDE); FAR.magFilter = FAR.minFilter = THREE.LinearFilter; FAR.needsUpdate = true;
+function sown(sites: { x: number; z: number; lost: boolean }[]): void { for (let j = 0; j < WIDE; j++) for (let i = 0; i < WIDE; i++) { const x = ((i + 0.5) / WIDE - 0.5) * 2 * FLAT, z = ((j + 0.5) / WIDE - 0.5) * 2 * FLAT; let d = 255; for (const s of sites) if (!s.lost) d = Math.min(d, Math.hypot(s.x - x, s.z - z)); far[(j * WIDE + i) * 4] = d; } FAR.needsUpdate = true; }
 
 /** Red mud with pale bands, as in the rock: cracked and dusty on top, dark and wet in the cracks, with films of microbes where it stays damp and white crusts where sea water has dried. */
 function mud(size: number): THREE.MeshStandardNodeMaterial {
@@ -44,7 +47,10 @@ function mud(size: number): THREE.MeshStandardNodeMaterial {
   c = c.mul(mix(float(1), float(0.5), wet)); const crust = smoothstep(0.25, 0.7, salt.add(a.a.sub(0.5).mul(0.5))) as N, pool = smoothstep(0.75, 0.98, salt.add(k.r.sub(0.5).mul(0.2))) as N; c = mix(c, vec3(0.62, 0.59, 0.55).mul(silt.a.mul(0.5).add(0.6)), crust.mul(pool.oneMinus()).mul(0.95)); c = mix(c, vec3(0.16, 0.13, 0.11), pool.mul(0.8));
   const patchy = smoothstep(0.42, 0.62, big.b.mul(0.7).add(k.g.mul(0.3))) as N, rip = p.x.mul(0.52).add(p.y.mul(0.24)).add(k.r.mul(5)).add(big.r.mul(7)) as N, ripple = patchy.mul(steep.oneMinus()).mul(smoothstep(-3, 0, y)) as N; c = c.mul(mix(float(1), sin(rip).mul(0.13).add(0.95), ripple)).mul(mix(float(1), float(0.72), smoothstep(0.55, 0.7, big.g.mul(0.6).add(a.a.mul(0.25)).add(k.r.mul(0.2))).mul(steep.oneMinus())));
   const slick = wet.mul(0.55).add(film.mul(0.3)).max(pool).clamp(0, 1) as N, bump = a.xy.sub(0.5).mul(0.95).add(g.xy.sub(0.5).mul(0.65).mul(mid)).add(silt.xy.sub(0.5).mul(0.8).mul(close)).mul(mix(float(1), float(0.55), slick)).mul(pool.mul(0.9).oneMinus()).add((vec2 as N)(0.9, 0.42).mul(rip.cos()).mul(ripple).mul(0.22)) as N, side = (vec3 as N)(turn.oneMinus(), 0, turn) as N, n = up.add(mix((vec3 as N)(bump.x, 0, bump.y), side.mul(bump.x).add((vec3 as N)(0, bump.y, 0)), steep)).normalize() as N;
-  const way = w.sub(cameraPosition).normalize() as N, face = way.dot(n).abs().clamp(0, 1) as N, back = way.sub(n.mul(way.dot(n).mul(2))) as N, sky = heaven((vec3 as N)(back.x, back.y.abs().max(0.03), back.z)).min(vec3(0.7)) as N, shut = smoothstep(-16, 1, y).mul(0.75).add(0.25) as N, shine = face.oneMinus().pow(4).mul(0.42).add(0.022).mul(slick).mul(smoothstep(0.35, 0.65, a.a.oneMinus().add(pool))).mul(shut).mul(steep.mul(0.85).oneMinus()) as N;
+  // Flaps side by side, as they look from high up: along the damp cracks first, and over the plates after.
+  const paved = (q: N): N => texture(pavement(), q.add(k.xy.sub(0.5).mul(9)).div(38)), tiles = mix(paved(p), paved((vec2 as N)(mix(p.x, p.y, turn), y)), steep) as N, gone = SPREAD.mul(330).sub((texture(FAR, p.div(2 * FLAT).add(0.5)) as N).r.mul(255)).sub(smoothstep(-7, 0, y).mul(55)).add(k.r.sub(0.5).mul(60)).add(tiles.g.sub(0.5).mul(16)) as N, leafy = smoothstep(0, 9, gone).mul(smoothstep(0.5, 0.2, salt)).mul(smoothstep(0.02, 0.05, SPREAD)) as N;
+  const leaf = mix(vec3(0.022, 0.07, 0.01), vec3(0.15, 0.31, 0.04), tiles.g.mul(0.55).add(tiles.r.mul(0.3)).add(a.a.sub(0.5).mul(0.5)).add(k.b.sub(0.5).mul(0.5)).clamp(0, 1)).mul(smoothstep(0, 0.5, tiles.r).mul(0.45).add(0.55)) as N; c = mix(c, leaf, leafy);
+  const way = w.sub(cameraPosition).normalize() as N, face = way.dot(n).abs().clamp(0, 1) as N, back = way.sub(n.mul(way.dot(n).mul(2))) as N, sky = heaven((vec3 as N)(back.x, back.y.abs().max(0.03), back.z)).min(vec3(0.7)) as N, shut = smoothstep(-16, 1, y).mul(0.75).add(0.25) as N, shine = face.oneMinus().pow(4).mul(0.42).add(0.022).mul(slick).mul(smoothstep(0.35, 0.65, a.a.oneMinus().add(pool))).mul(shut).mul(steep.mul(0.85).oneMinus()).mul(leafy.mul(0.7).oneMinus()) as N;
   m.colorNode = vec4(c.mul(mix(float(0.62), float(1), smoothstep(-20, -4, y))), 1); m.emissiveNode = c.mul(0.05).add(sky.mul(shine)); m.roughnessNode = mix(float(0.95), float(0.34), slick); m.normalNode = cameraViewMatrix.mul(vec4(n, 0)).xyz.normalize(); return m;
 }
 export const ZAPLA_FLOOR: Floor = { size: 192, cells: 480, deep: 1, heap: 0.5, height: ground, material: mud, cover: salty, span: 900, coarse: 3 };
@@ -65,7 +71,7 @@ export class Mudfolk implements Company {
 
   update(dt: number): void {
     const R = this.rules; if (!R) return; const me = R.me, air = R.life.stage === 0; for (let i = 0; i < 2 && ahead(me.x, me.z, 125); i++); GREEN.clock.value = R.clock; GREEN.curl.value = me.curl; GREEN.wet.value = ease(GREEN.wet.value, Math.max(R.wet, R.night ? 0.5 : 0), 2, dt); WET.value = R.wet; this.tide.set(R.level);
-    const F = R.film, S = R.sow, late = !!F || !!S; if (F && !this.pond) this.root.add((this.pond = new Pond(F, this.low, this.size)).root); if (S && !this.cases) this.root.add((this.cases = new Cases(S, this.low, this.size)).root); if (this.pond) this.pond.root.visible = !!F; if (this.cases) this.cases.root.visible = !!S; if (F) this.pond!.update(dt, F); if (S) this.cases!.update(dt, S);
+    const F = R.film, S = R.sow, late = !!F || !!S; if (F && !this.pond) this.root.add((this.pond = new Pond(F, this.low, this.size)).root); if (S && !this.cases) this.root.add((this.cases = new Cases(S, this.low, this.size)).root); if (this.pond) this.pond.root.visible = !!F; if (this.cases) this.cases.root.visible = !!S; if (S && S.spreading > 0 && SPREAD.value === 0) sown(S.sites); SPREAD.value = S?.spreading ?? 0; if (F) this.pond!.update(dt, F); if (S) this.cases!.update(dt, S);
     // Flaps that are new since the last picture are put down once. Only a fresh start puts them all down again.
     const L = R.lobes; if (this.lobes !== L || L.length < this.seen) { this.lobes = L; this.seen = 0; this.sick.clear(); } for (; this.seen < L.length; this.seen++) { const l = L[this.seen], i = this.seen % ROOM, s = this.slope(l.x, l.z, l.r); this.flaps.put(i, l.x, l.y + l.r * (0.06 + 0.05 * (this.seen % 3)), l.z, l.r, s, l.yaw, l.born, l.sick ? 0 : 1e9, l.patch >= 0 ? 1 : 0, (this.seen * 0.37) % 1, l.patch < 0 ? 1 : 0); if (l.sick) this.sick.add(this.seen); }
     for (let i = Math.max(0, L.length - ROOM); i < L.length; i++) if (L[i].sick && !this.sick.has(i)) { this.sick.add(i); this.flaps.brown(i % ROOM, R.clock); } this.flaps.send(L.length);

@@ -6,7 +6,7 @@ import { damp, FLAT, ground, height, salty, sunny } from './mudflat.ts';
  * The last day of the life at Zapla, without any graphics: three spore cases stand up into the wind. Let go in a gust, and a cloud of spores sails over the flat; what is let fall over a damp crack turns it green.
  * At dusk the wind drops. That the cases stood on stalks and burst in the wind is our guess. Lengths are mm.
  */
-export const GOAL = 12, HANDFULS = 6, CASES = 3; /** How high a case stands. */ export const STALK = 2.6; /** How far apart new places have to be. */ export const SPACE = 19; /** Seconds from the hand to the ground. */ export const FALLS = 1.1;
+export const GOAL = 12, HANDFULS = 6, CASES = 3; /** How high a case stands. */ export const STALK = 2.6; /** How far apart new places have to be. */ export const SPACE = 19; /** Seconds in which the green spreads on over the whole flat. */ export const SPREADS = 12; /** Seconds from the hand to the ground. */ export const FALLS = 1.1;
 /** Seconds of play for a whole day here, and when its first light is. */ const LONG = 150, MORNING = 0.1, DUSK = 0.8;
 export interface Site { x: number; z: number; t: number; grown: number; way: number; /** Brown again. */ lost: boolean }
 export interface Handful { x: number; y: number; z: number; to: [number, number, number]; t: number; good: boolean }
@@ -24,12 +24,13 @@ export class Sowing {
   /** Where a handful would come down if it were let go now. */ aim(): { x: number; z: number } { const m = this.me; return { x: m.x + m.vx * FALLS * 0.55, z: m.z + m.vz * FALLS * 0.55 }; }
   /** The same, or the nearest place within a few millimetres that suits: a handful is wide. */
   private near(): { x: number; z: number; good: boolean } { const a = this.aim(); if (this.suits(a.x, a.z)) return { ...a, good: true }; for (const d of [2, 4]) for (let i = 0; i < 8; i++) { const x = a.x + Math.sin(i * 0.785) * d, z = a.z + Math.cos(i * 0.785) * d; if (this.suits(x, z)) return { x, z, good: true }; } return { ...a, good: false }; }
+  /** How far the green has spread by itself, 0 to 1, once enough places are sown. */ get spreading(): number { return this.phase === 'over' ? 1 : this.phase === 'green' ? clamp(1 - this.rest / SPREADS) : 0; }
   get golden(): boolean { return this.phase === 'cloud' && this.me.left > 0 && this.near().good; }
 
   update(dt: number, o: { x: number; z: number; burst: boolean }, calm = false): void {
     this.clock += dt; if (this.phase === 'over') return; const m = this.me; if (this.phase !== 'green') this.days += (dt / LONG) * (calm ? 0.6 : 1); const late = smooth(1, 0.86, this.dusk); this.cool = Math.max(0, this.cool - dt); for (let i = 0; i < CASES; i++) if (this.open[i] > 0) this.open[i] = Math.min(1, this.open[i] + dt * 2.2);
     for (const s of this.sites) s.t += dt; for (const f of this.falls) { f.t += dt / FALLS; if (f.t < 1) continue; if (f.good && this.suits(f.to[0], f.to[2])) { this.sites.push({ x: f.to[0], z: f.to[2], t: 0, grown: 0, way: this.random() * 6.283, lost: false }); this.news.push('took'); } else this.news.push(salty(f.to[0], f.to[2]) > 0.1 ? 'waste:salt' : damp(ground(f.to[0], f.to[2])) > 0.35 ? 'waste:near' : 'waste:dry'); } this.falls = this.falls.filter((f) => f.t < 1);
-    if (this.count >= GOAL && this.phase !== 'green') { this.phase = 'green'; this.rest = 7; this.news.push('green'); } if (this.phase === 'green') { this.wind = ease(this.wind, 0.3, 1, dt); if (m.left > 0) this.drift(dt, { x: 0, z: 0 }, 1); if ((this.rest -= dt) <= 0) { this.phase = 'over'; this.news.push('done'); } return; }
+    if (this.count >= GOAL && this.phase !== 'green') { this.phase = 'green'; this.rest = SPREADS; m.left = 0; this.news.push('green'); } if (this.phase === 'green') { this.wind = ease(this.wind, 0.3, 1, dt); { const on = this.sites.filter((s) => !s.lost), e = 1 - Math.exp(-0.7 * dt), to = (k: 'x' | 'z') => on.reduce((a, s) => a + s[k], 0) / on.length; m.x += (to('x') - m.x) * e; m.z += (to('z') - m.z) * e; m.y += (8 - m.y) * e; } if ((this.rest -= dt) <= 0) { this.phase = 'over'; this.news.push('done'); } return; }
     this.beat += dt; const beat = Math.sin((this.beat / 5.2) * 6.283), gust = (0.5 + 0.5 * beat) ** 1.5 * (0.85 + 0.3 * noise2(this.clock * 0.7, 3, 4)); this.wind = ease(this.wind, clamp(0.08 + 0.95 * gust) * late, 5, dt);
     if (this.dusk >= 1 && (this.phase === 'case' || m.left <= 0)) { this.evening(); return; }
     if (this.phase === 'case') {
