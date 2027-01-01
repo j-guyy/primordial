@@ -76,6 +76,7 @@ export class Ending {
     // The lens swings round to look up the slope, so that the wall is seen coming. Whoever drags it takes over.
     if (this.base === BURGESS_STORY) { this.sea.controls.turnTo(this.heading + Math.PI); this.tip = this.sea.controls.pitch; }
   }
+  /** What the button says that leads back to the living animal. */ staying: (id: string) => string = () => 'Back to the sea';
   /** Looks at a fossil again from the database. */
   show(remains: Remains): void { if (this.running) return; this.tell(remains.id); this.album = true; this.chapter = null; this.clock = 0; this.cracked = true; document.body.classList.add('ending'); this.burial.skip(); this.burial.act = 'years'; this.burial.time = YEARS; this.build(remains, true); }
 
@@ -87,7 +88,7 @@ export class Ending {
   private write(r: Remains): void {
     this.last = r; const S = this.story, it = S.remains[r.id], life = this.chapter?.life, story = life ? `<p>${S.told(r, life)}${legacyLine(r.id, life)}</p>` : '';
     $('foundtext').innerHTML = `<h2 tabindex="-1">Your fossil</h2><p class="when"><i>${it.name}</i>. ${S.measure?.(r.length) ?? `${r.length} cm long`}. ${this.fossil!.ruled}.</p>${story}<ul>${[it.note, ...S.notes].map(note).join('')}</ul><p>${S.place} <a href="${S.source[1]}" target="_blank" rel="noopener">${S.source[0]}</a></p><p class="fine">${S.fine}</p>`;
-    $('real').hidden = !this.truth; $('real').textContent = 'What was real?'; $('again2').hidden = this.album; $('stay').textContent = this.album ? 'Close' : 'Back to the sea';
+    $('real').hidden = !this.truth; $('real').textContent = 'What was real?'; $('again2').hidden = this.album; $('stay').textContent = this.album ? 'Close' : this.staying(r.id); document.body.classList.toggle('bones', !this.album && $('stay').textContent !== 'Back to the sea');
   }
 
   /** Between the fossil in the rock and the animal that turns above it. */

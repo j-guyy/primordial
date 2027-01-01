@@ -1,4 +1,5 @@
 import type { Lesson } from './sizes.ts';
+import { Seeker, type Hunts } from './seeker.ts';
 import * as THREE from 'three/webgpu';
 import type { Limit, Walker } from '../creature/walker.ts';
 import type { Terrain } from '../world/terrain.ts';
@@ -33,6 +34,7 @@ export interface Company {
 export interface Sea<C extends Company = Community> { terrain: Terrain; silt: Silt; rocks: Obstacle[]; near: Limit; far: Limit; solids: Solids; controls: Controls; hud: Hud; sound: Sound; journal: Journal; texture: number; community: C;
   /** A calm sea: the hunters are there to watch, but none of them hunts the player, and nobody goes hungry. */
   calm: boolean;
+  /** Where a finished life leads to the bones of the next animal. */ hunts?: Hunts;
   /** Moves an animal that was just put down out of any sponge it landed in. False if there is no room there at all. */
   clear(body: Walker): boolean }
 /** What the camera, the lights and the sound need to know about the player each frame. `scale` is 1 for a full-size trilobite. */
@@ -120,6 +122,18 @@ export abstract class Chapter<C extends Company = Community> {
     }
   }
   private farewell(title: string, html: string, count: number): void { const T = LEGACIES[this.id]; this.card(title, `${html.replace('{n}', String(count))}<ul>${T.proof.map(note).join('')}</ul><p>When you are ready, let time pass and see what becomes of you.</p>`, 'Let time pass'); this.second('Keep exploring', () => this.closeCard()); $('again').onclick = () => { this.closeCard(); this.onEnd(); }; }
+
+  /** The search for the bones of the next animal, once this life is finished. */ seek: Seeker | null = null; private resigned = false;
+  /** Called when a life begins: takes the search up, goes on with it, or drops it. */
+  protected search(): Seeker | null {
+    const H = this.sea.hunts, next = this.life.adult && this.life.legacy && !this.resigned ? H?.after(this.id) ?? null : null; if (this.seek && this.seek.hunt !== next) { this.seek.dispose(); this.seek = null; }
+    if (next && H && !this.seek) { this.seek = new Seeker(H, next, this.sea.texture <= 512); this.root.add(this.seek.view.root); } return this.seek;
+  }
+  /** Ends the search for now, before time passes. */
+  endSearch(): void { if (!this.seek) return; this.resigned = true; this.begin(); this.resigned = false; }
+  protected seeking(dt: number, me: { x: number; y: number; z: number; yaw: number; L: number }, water: number, puff: (x: number, y: number, z: number, r: number) => void): void {
+    const { sea } = this, { controls } = sea; if (this.seek) { if (this.seek.game.done) this.life.grace = Math.max(this.life.grace, 1); /* nobody bites while the finished animal is on show */ const v = this.seek.view; if (v.shown) controls.tilt(me.y < water - me.L * 0.25 ? 0.16 : 0.13, dt * 1.6); else if (v.fading) controls.tilt(0.3, dt); } const height = (x: number, z: number) => sea.terrain.height(x, z); this.seek?.update(dt, me, controls.holding('KeyF', 'moult'), controls.enabled && this.life.alive, { hud: sea.hud, sound: sea.sound, height, water, puff, eye: this.eye, key: key('F', this.buttons.action), card: (title, html, go, stay, act) => { this.card(title, html, go); this.second(stay, () => this.closeCard()); $('again').onclick = () => { this.closeCard(); act(); }; } });
+  }
 
   private waiting: { left: number; act: () => void }[] = [];
   /** Does something later in game time, so that reading the database pauses it too. */
