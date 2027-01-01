@@ -32,10 +32,10 @@ export class KarooRest {
 /** The last of the line lies down on its belly in a dry year, with its legs to the sides, and dries out in the sun. Bodies like that were found elsewhere in the Karoo. */
 export class LystroRest {
   on = false; private me: Beast | null = null; private mine!: Herd; private at: Dead = { x: 0, z: 0, yaw: 0, length: 1 }; private part = 0;
-  constructor(private root: THREE.Object3D, private low: boolean) {}
+  constructor(private root: THREE.Object3D, private low: boolean, private kind: 'laterlystrosaurus' | 'daptocephalus' = 'laterlystrosaurus') {}
   lie(part: number, me: Dead, w: Pool): void {
     if (part < 0) { this.on = w.still = false; w.storm.end(); if (this.me) this.mine.mesh.visible = false; return; }
-    if (!this.me) { const h = new KarooHide('laterlystrosaurus', this.low ? 0.7 : 1.2); this.me = new Beast(h); this.mine = new Herd(h, 1, KAROO_COAT.laterlystrosaurus); this.mine.room = 0; this.root.add(this.mine.mesh); }
+    if (!this.me) { const h = new KarooHide(this.kind, this.low ? 0.7 : 1.2); this.me = new Beast(h); this.mine = new Herd(h, 1, KAROO_COAT[this.kind]); this.mine.room = 0; this.root.add(this.mine.mesh); }
     if (!this.on) { this.on = w.still = true; this.mine.mesh.visible = true; this.at = { ...me, x: me.x - Math.sin(me.yaw) * 260, z: me.z - Math.cos(me.yaw) * 260 }; this.goal = { ...me }; this.part = 0; this.me.stance.length = me.length; this.me.put(this.at.x, w.height(this.at.x, this.at.z), this.at.z, me.yaw); }
     // It walks the last steps, ever slower, and then goes down.
     const step = clamp(part - this.part, 0, 0.02); this.part = part; if (!step) return; const p = part, t = 1 - (1 - clamp(p / 0.42)) ** 1.6, x = lerp(this.at.x, this.goal.x, t), z = lerp(this.at.z, this.goal.z, t), went = Math.hypot(x - this.was.x, z - this.was.z); this.was = { x, z };
