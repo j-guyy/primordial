@@ -41,8 +41,9 @@ function stands(seed: number, n: number, each: number, size: [number, number], w
 export function backdrop(low: boolean, bush: THREE.BufferGeometry, sapling: THREE.BufferGeometry, reed: THREE.BufferGeometry[]): THREE.Group {
   const all = new THREE.Group(), leaf = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, side: THREE.DoubleSide }), p = positionWorld as any, grain = (texture(mudTexture(256), p.xz.add(p.y).div(70)) as any).a; const tint = (attribute('tint', 'vec4') as any).xyz; leaf.colorNode = vec4(tint.mul(grain.mul(1.05).add(0.55)), 1); leaf.emissiveNode = tint.mul(0.07);
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), C = new THREE.Color(), r = rng(905), set = (g: THREE.BufferGeometry, spots: Spot[], wide = 1): void => { const o = new THREE.InstancedMesh(g, leaf, spots.length); spots.forEach((s, i) => { o.setMatrixAt(i, M.compose(new THREE.Vector3(s.x, plain(s.x, s.z) - s.sink, s.z), q.setFromEuler(e.set(s.tilt, s.yaw, s.tilt * 0.5)), new THREE.Vector3(s.size * wide, s.size, s.size * wide))); const t = 0.72 + r() * 0.55; o.setColorAt(i, C.setRGB(t * (0.95 + r() * 0.3), t, t * 0.9)); }); all.add(pieces(o)); };
-  const clear = (x: number, z: number) => armAt(x, z) > 1.15, inland = (r: () => number): [number, number] => { for (;;) { const x = -850 - r() * 680, z = (r() - 0.5) * 3600; if (clear(x, z)) return [x, z]; } }, over = (r: () => number): [number, number] => { const z = (r() - 0.5) * 3600; return [brink(z) + 1300 + r() * 190, z]; };
-  set(bush, stands(901, low ? 90 : 520, 9, [45, 125], inland, 120), 1.35); set(sapling, stands(902, low ? 20 : 90, 3, [170, 430], (r) => (r() < 0.7 ? [inland(r)[0] - 120, (r() - 0.5) * 3800] : over(r)), 130));
+  const clear = (x: number, z: number) => armAt(x, z) > 1.15, inland = (r: () => number): [number, number] => { for (;;) { const x = -850 - r() * 680, z = (r() - 0.5) * 3600; if (clear(x, z)) return [x, z]; } }, over = (r: () => number): [number, number] => { const z = (r() - 0.5) * 6200; return [brink(z) + 1300 + r() * 320, z]; };
+  set(bush, stands(901, low ? 64 : 520, 9, [45, 125], inland, 120), 1.35); set(sapling, stands(902, low ? 20 : 90, 3, [170, 430], (r) => (r() < 0.7 ? [inland(r)[0] - 120, (r() - 0.5) * 3800] : over(r)), 130));
+  set(bush, stands(907, low ? 24 : 260, 8, [70, 190], over, 120), 1.5);
   reed.forEach((g, i) => set(g, stands(903 + i, low ? 20 : 105, 8, [110, 300], (r) => (r() < 0.62 ? inland(r) : over(r)), 75), 1.15)); return all;
 }
 
@@ -67,7 +68,7 @@ export class Flotsam {
 /** Shoals of young fish in the open river. They stay around the player, wherever that is, so that the water is never empty, and nobody can catch them: they are too small for a big hunter and too quick for a small one. */
 export class RiverShoals {
   readonly rules: Shoals; private me = { x: 800, z: 0 };
-  constructor(ground: (x: number, z: number) => number, low: boolean) { this.rules = new Shoals(ground, low ? 5 : 9, low ? 8 : 13, [9, 17], { high: 0.3, spot: (r) => { const z = this.me ? this.me.z + (r() - 0.5) * 1000 : (r() - 0.5) * 1000; return { x: brink(z) + 200 + r() * 640, z }; } }, 31); this.rules.wary = [1.5, 0.35]; }
+  constructor(ground: (x: number, z: number) => number, low: boolean) { this.rules = new Shoals(ground, low ? 4 : 9, low ? 7 : 13, [9, 17], { high: 0.3, spot: (r) => { const z = this.me ? this.me.z + (r() - 0.5) * 1000 : (r() - 0.5) * 1000; return { x: brink(z) + 200 + r() * 640, z }; } }, 31); this.rules.wary = [1.5, 0.35]; }
   update(dt: number, me: { x: number; z: number }, level: number, them: Neighbour[]): void {
     this.me = me; const S = this.rules; S.shoals.forEach((s, i) => { if (Math.hypot(s.x - me.x, s.z - me.z) < 1000) return; const side = i % 2 ? 1 : -1, z = me.z + side * (620 + i * 30), x = brink(z) + 220 + ((i * 167) % 700); if (Math.hypot(x - me.x, z - me.z) > 980) return; s.x = x; s.z = z; s.goal = { x: brink(me.z) + 250 + ((i * 211) % 600), z: me.z }; s.wait = 0; for (const f of S.fish) if (f.shoal === i) { f.x = x + 20 * Math.sin(f.seed); f.z = z + 20 * Math.cos(f.seed); } });
     S.update(dt, level, them);
