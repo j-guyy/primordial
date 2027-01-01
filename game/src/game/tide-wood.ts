@@ -26,9 +26,25 @@ export function road(x: number, z: number): number {
 /** Creeks that the tide runs in and out by. They fill first. */
 const CREEKS = [-970, -120, 330, 1160].map((z, i) => ({ z, turn: i * 2.3, from: [250, 190, 470, 240][i] }));
 const creekAt = (x: number, z: number): { d: number; k: number } => { const u = out(x, z); let best = { d: 1e6, k: 0 }; for (const c of CREEKS) { if (u < c.from - 60) continue; const k = clamp((u - c.from) / (CHANNEL - c.from)), d = Math.abs(z - c.z - 52 * Math.sin(u / 130 + c.turn) * (1 - 0.5 * k) - 20 * Math.sin(u / 47)) - lerp(2, 44, k ** 1.3) + Math.max(0, c.from - u); if (d < best.d) best = { d, k }; } return best; };
+/**
+ * The bed of the channel, which only the lowest tide of the year lays bare: three troughs that keep some water, bars of sand between them, and a wide bar on the far side. Ripples of firm sand
+ * cross the troughs here and there. Their tops lie at different heights, so the rising water shuts them one after another. All of this is ours: no channel was mapped here.
+ */
+export interface Ford { z: number; /** How high its top lies. */ sill: number }
+export interface Trough { /** Its two edges, measured out from the wood. */ from: number; to: number; bottom: number; fords: Ford[] }
+export const LOWEST = -63, BAR = -17.5, BED = { side: 1350, end: 2920 };
+export const TROUGHS: Trough[] = [{ from: 1230, to: 1490, bottom: -76, fords: [1, 3, 5].map((i, k) => ({ z: roadZ(ROADS[i], 1150), sill: [-27, -34, -30][k] })) }, { from: 1700, to: 2030, bottom: -84, fords: [{ z: -180, sill: -38 }, { z: 420, sill: -40 }] }, { from: 2230, to: 2560, bottom: -88, fords: [{ z: -1000, sill: -43 }, { z: 1060, sill: -45 }] }];
+export const fordZ = (f: Ford, u: number): number => f.z + 15 * Math.sin(u / 90 + f.z);
+/** Where the swarms of the last chapter rise, on each of the three bars in turn. */
+export const FEASTS: (Flat & { bar: number })[] = [[1595, -330, 1], [1595, 330, 1], [2130, -560, 2], [2130, 760, 2], [2730, -420, 3], [2780, -60, 3], [2700, 420, 3]].map(([u, z, bar]) => ({ x: u + brow(z), z, bar }));
+const fordAt = (t: Trough, u: number, z: number): { k: number; sill: number } => { let best = { k: 0, sill: t.bottom }; for (const f of t.fords) { const k = smooth(118, 52, Math.abs(z - fordZ(f, u))); if (k > best.k) best = { k, sill: f.sill }; } return best; };
+/** The edges of a trough wander, but never beyond its two lines. 0 on its rim, 1 in its middle. */
+const inTrough = (t: Trough, u: number, z: number, edge: number): number => { const a = t.from + 26 + 24 * Math.sin(z / 118 + t.from) + 12 * Math.sin(z / 43), b = t.to - 30 - 26 * Math.sin(z / 151 + t.to) - 12 * Math.sin(z / 51 + 2); return smooth(a, a + edge, u) * smooth(b, b - edge, u); };
+function bedAt(u: number, z: number): number { let h = (u < 1350 ? lerp(-3, -10, smooth(CHANNEL, 1230, u)) : BAR) + 1.1 * Math.sin(u / 37 + Math.sin(z / 90) * 2) * smooth(1180, 1300, u); for (const t of TROUGHS) { if (u < t.from || u > t.to) continue; const k = inTrough(t, u, z, (t.to - t.from) * 0.34), f = fordAt(t, u, z); h = lerp(h, lerp(t.bottom, f.sill, f.k), k); } return h; }
+function bedSoft(u: number, z: number): number { let s = 0.1 + 0.08 * Math.sin(u / 61 + z / 83); for (const t of TROUGHS) if (u > t.from && u < t.to) s = lerp(s, 0.62 * (1 - fordAt(t, u, z).k), inTrough(t, u, z, 45)); if (u > 1500) for (const f of FEASTS) s = Math.max(s, 0.33 * smooth(84, 46, seg(f.x, f.z, u + brow(z), z))); return s; }
 /** How soft the ground is: 0 for firm, 1 for mud that holds nobody. */
 export function soft(x: number, z: number): number {
-  const u = out(x, z); if (u < BANK - 30) return 0; const n = fbm((x + 9000) / 120, (z + 9000) / 120, 2, 51), d = road(x, z), creek = smooth(26, -4, creekAt(x, z).d); return clamp(Math.max(smooth(17, 120, d) * (0.5 + 0.9 * (n - 0.2)), creek * 0.9 * smooth(14, 40, d)) * smooth(BANK - 20, BANK + 60, u), 0, 1);
+  const u = out(x, z); if (u < BANK - 30) return 0; if (u > CHANNEL - 10) return bedSoft(u, z); const n = fbm((x + 9000) / 120, (z + 9000) / 120, 2, 51), d = road(x, z), creek = smooth(26, -4, creekAt(x, z).d); const s = clamp(Math.max(smooth(17, 120, d) * (0.5 + 0.9 * (n - 0.2)), creek * 0.9 * smooth(14, 40, d)) * smooth(BANK - 20, BANK + 60, u), 0, 1); return u > CHANNEL - 70 ? lerp(s, bedSoft(u, z), smooth(CHANNEL - 70, CHANNEL - 10, u)) : s;
 }
 /** The ground. The tide stands between `EBB` and `FULL`. */
 export function height(x: number, z: number): number {
@@ -37,7 +53,7 @@ export function height(x: number, z: number): number {
   if (u > BANK - 60) {
     const k = smooth(BANK - 60, BANK + 60, u), d = road(x, z), flat = lerp(10.5, 1.5, smooth(BANK, CHANNEL, u)) + (fbm(X / 90, Z / 90, 2, 33) - 0.5) * 3.4 + (fbm(X / 9, Z / 9, 2, 23) - 0.5) * 0.9 + 3.2 * smooth(70, 12, d), c = creekAt(x, z), bed = lerp(flat - 3, -24, c.k ** 0.7); h = lerp(h, c.d < 24 ? lerp(flat, Math.min(flat, bed), smooth(24, -lerp(4, 30, c.k), c.d) * smooth(8, 34, d)) : flat, k);
   }
-  if (u > CHANNEL - 90) h = lerp(h, -130, smooth(CHANNEL - 90, CHANNEL + 420, u)); if (u > 3100) h = lerp(h, 60, smooth(3100, 3500, u));
+  if (u > CHANNEL - 90) h = lerp(h, bedAt(u, z) + fine * 0.5 + (fbm(X / 90, Z / 90, 2, 33) - 0.5) * 3, smooth(CHANNEL - 90, CHANNEL + 40, u)); if (u > 2990) h = lerp(h, 60, smooth(2990, 3500, u));
   for (const t of TREES) { const d = Math.hypot(x - t.x, z - t.z); if (d < t.r * 4) h += t.r * 0.28 * smooth(t.r * 4, t.r, d); }
   for (const l of LOGS) { const dx = x - l.x, dz = z - l.z; if (Math.abs(dx) + Math.abs(dz) > l.long + 120) continue; const b = beside(l, x, z), k = smooth(l.r + 50, l.r + 8, Math.abs(b.side)) * smooth(l.long / 2 + 45, l.long / 2, Math.abs(b.along)); if (k <= 0) continue; h = lerp(h, l.y, k * 0.94); h -= SCOOP * smooth(GAP + 10, GAP - 5, Math.abs(b.along - l.hole)) * smooth(l.r + 30, l.r * 0.7, Math.abs(b.side)); }
   return h;
@@ -81,7 +97,7 @@ export function solidAt(x: number, y: number, z: number, room: number): boolean 
 
 /** One tide, in seconds. A real one takes about twelve hours. */
 export const TIDE_TIME = 112;
-const LOW = 0.47, RISEN = 0.63, TOP = 0.84;
+const LOW = 0.47, RISEN = 0.63, TOP = 0.84; /** A moment in the middle of high water. */ export const HIGH = 0.68;
 export type TideWord = 'low' | 'rising' | 'high' | 'falling';
 /** How high the water stands at a share of the tide, and what it is doing. Share 0 is the start of low water. */
 export const tideAt = (t: number): { level: number; word: TideWord } => { const q = ((t % 1) + 1) % 1; return q < LOW ? { level: EBB, word: 'low' } : q < RISEN ? { level: lerp(EBB, FULL, smooth(LOW, RISEN, q)), word: 'rising' } : q < TOP ? { level: FULL, word: 'high' } : { level: lerp(FULL, EBB, smooth(TOP, 1, q)), word: 'falling' }; };

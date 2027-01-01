@@ -44,6 +44,12 @@ export const LEGACIES: Record<string, Tale> = {
     title: 'The fire', done: '<p>The fire has gone over you. Outside, the ground is black, and smoke drifts between the trunks. Down here it stayed cool.</p>',
     proof: [{ text: 'Fires were common in forests like this. Charcoal lies in the rock again and again, and the skeletons in the hollow trees were always found together with it.', evidence: 'fossil', source: ['Calder and others, 2026', 'https://doi.org/10.1016/j.pgeola.2026.101177'] }, { text: 'Fire may have made the hollows in the first place. Scars at the foot of a trunk would have been doors, and the trunk a den. Those who studied them last think so, but it is not proven.', evidence: 'inferred', source: ['Calder and others, 2026', 'https://doi.org/10.1016/j.pgeola.2026.101177'] }, guess('That <i>Hylonomus</i> ran from a fire, lay flat on damp ground and sat it out in a hollow trunk, we made up. So is how fast this fire moves.')], fossil: 'Before the end, you outran a forest fire and let it pass over your hollow tree.',
   },
+  petrolacosaurus: {
+    button: 'Wait for the lowest tide', about: 'A few times a year the sea draws back farther than ever. Then even the bed of the channel lies bare, and swarms rise on bars of sand that nobody has walked on for months. But the water always comes back.',
+    news: {},
+    title: 'Ahead of the water', done: '<p>Behind you there is only water, where you ran a moment ago. It comes up to the first trees, and no farther.</p>',
+    proof: [{ text: 'The rock at Garnett was laid down in a channel near the sea, in thin layers that many take for the work of tides. Others think of an estuary, a lagoon or a stream.', evidence: 'inferred', source: ['Wehrbein, 2017', 'https://esirc.emporia.edu/handle/123456789/3564'] }, guess('That the channel ever ran nearly dry, that there were bars and fords in it, and how high and fast the tide rose.'), guess('That <i>Petrolacosaurus</i> crossed it for insects, and raced the water home, we made up. Its long, slender legs suggest a quick animal, but no fossil shows how fast it was.')], fossil: 'Before the end, you crossed the bed of the channel at the lowest tide, and outran the sea.',
+  },
   dendrerpeton: {
     button: 'Wait for the night', about: 'When it is dark, others of your kind lie in the black pools between the trees. Call, and somebody may answer. But others listen too.',
     news: {},

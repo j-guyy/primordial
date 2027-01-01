@@ -4,8 +4,9 @@ import { Kit } from '../src/creature/kit.ts';
 import { TIDE_ANIMALS } from '../src/data/garnett.ts';
 import { Life } from '../src/game/life.ts';
 import { HOLD, PETROLACOSAURUS_STAGES, TideRunner, type Order } from '../src/game/tide-runner.ts';
-import { DANCES, DRINKS, EBB, FULL, height, holeOf, keepOut, LOGS, logOver, out, soft, tideAt, TREES, untilRise } from '../src/game/tide-wood.ts';
+import { brow, DANCES, DRINKS, EBB, fordZ, FULL, height, holeOf, keepOut, LOGS, logOver, LOWEST, out, soft, tideAt, TREES, TROUGHS, untilRise } from '../src/game/tide-wood.ts';
 import { shed, tongues, track, walchia } from '../src/world/garnett-flora.ts';
+import { spring } from './spring-player.ts';
 import { live } from './tide-player.ts';
 
 const DT = 1 / 30, still: Order = { x: 0, z: 0, run: false, creep: false, snap: false };
@@ -42,3 +43,12 @@ test('plants and prints are whole, with sound normals, on both settings', () => 
   for (const [id, build] of Object.entries({ walchia: (k: Kit) => walchia(k, 1, 0.3), young: (k: Kit) => walchia(k, 2, 0.06), shed: (k: Kit) => shed(k, 1), tongues: (k: Kit) => tongues(k, 1), track })) for (const detail of [0.34, 1]) { const g = build(new Kit(detail)).geometry(), n = g.attributes.normal; let bad = 0; for (const k in g.attributes) assert.ok([...g.attributes[k].array].every(Number.isFinite), `${id} ${k}`); for (let i = 0; i < n.count; i++) if (!(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) > 0.5)) bad++; assert.ok(bad / n.count < 0.02, `${id}: ${bad} of ${n.count}`); }
 });
 test('no hunter stands in a trunk while it roams', () => { const { R } = runner(1); R.calm = false; let n = 0, bad = 0; for (let t = 0; t < 60; t += DT) { R.update(DT, still, true); for (const b of R.beasts) for (const f of [0.42, 0, -0.15]) { n++; if (keepOut({ x: b.x + Math.sin(b.yaw) * b.length * f, z: b.z + Math.cos(b.yaw) * b.length * f }, 0.5, false)) bad++; } } assert.ok(bad / n < 0.01, `${bad} of ${n}`); });
+test('the channel can be crossed at the lowest tide of the year, and at no other', () => {
+  for (const t of TROUGHS) for (const f of t.fords) { const u = (t.from + t.to) / 2, z = fordZ(f, u), x = brow(z) + u; assert.ok(height(x, z) > LOWEST + 3, `a ford at ${u} lies dry`); assert.ok(height(x, z) < EBB - 3, 'and under water on any other day'); }
+  for (const t of TROUGHS) { const u = (t.from + t.to) / 2, mid = [-700, 0, 700].map((z) => height(brow(z) + u, z)); assert.ok(mid.some((h) => h < LOWEST - 5), 'away from the fords the trough keeps its water'); }
+});
+test('the last chapter is won by looking and running, and not by holding, mashing or waiting', () => {
+  for (const how of ['careful', 'clumsy', 'careless'] as const) { const q = spring(how, 1, 300); assert.ok(q.done, `${how}: ${q.phase} ${q.marks.join(' ')}`); }
+  for (const how of ['hold', 'mash', 'idle'] as const) assert.ok(!spring(how as 'hold', 2, 90).done, how);
+});
+test('whoever the water catches starts again from the last bank, and keeps what it ate', () => { const q = [1, 2, 3, 4].map((s) => spring('clumsy', s, 300)); assert.ok(q.every((x) => x.done && x.deaths === 0)); });
