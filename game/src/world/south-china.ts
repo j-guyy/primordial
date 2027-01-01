@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraPosition, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { clamp, damp, lerp, rng, smooth } from '../core/noise.ts';
 import { Kit, type Flock, type P3 } from '../creature/kit.ts';
 import { emptyShells, reefFlock } from '../creature/south-china.ts';
@@ -27,7 +27,7 @@ import { Solids, type Bulk } from './solid.ts';
 import { PERMIAN, swaying } from './south-china-reef.ts';
 import type { Floor, Terrain } from './terrain.ts';
 import { maskTexture, mudTexture } from './textures.ts';
-import type { Climate } from './water.ts';
+import { clearWater, type Climate } from './water.ts';
 
 /** Clear, warm water over white sand at midday: turquoise above, and a deep blue where the slope goes down. */
 export const BLOOM: Climate = {
@@ -54,6 +54,8 @@ function ground(size: number): THREE.MeshStandardNodeMaterial {
   const patch = smoothstep(0.52, 0.6, rough.r.mul(0.7).add(rough.g.mul(0.35)).add(high.sub(0.5).mul(0.3))).mul(smoothstep(0.995, 0.95, up)).mul(deep.oneMinus()) as any, rocky = steep.max(patch) as any;
   m.colorNode = vec4(mix(mix(mix(sand, mud, deep), wall, rocky), vec3(0.3, 0.27, 0.21), dug.mul(0.7)), 1); m.roughnessNode = mix(float(0.95), float(0.74), rocky); m.metalness = 0;
   const loose = a.xy.sub(0.5).mul(1.15).add(b.xy.sub(0.5).yx.mul(0.8)) as any, hard = pit.xy.sub(0.5).mul(1.1).add(rock.xy.sub(0.5).mul(2.6)) as any, sands = vec3(loose.x, 0, loose.y.add(wave.cos().mul(0.22).mul(calm))), walls = mix(mix((vec3 as any)(hard.x, hard.y, 0), (vec3 as any)(0, hard.y, hard.x), east), (vec3 as any)(hard.x, 0, hard.y), flatly) as any;
+  // Far out the mud melts into the color of the water, so that the floor has no sharp end.
+  const far = smoothstep(260, 900, w.xz.sub((cameraPosition as any).xz).length()).mul(deep) as any, seen = (m.colorNode as any).xyz; m.colorNode = vec4(seen.mul(far.oneMinus()), 1); m.emissiveNode = (clearWater((w as any).sub(cameraPosition).normalize().y) as any).mul(far);
   m.normalNode = (cameraViewMatrix as any).mul(vec4(n.add(mix(sands, walls, rocky)).normalize(), 0)).xyz.normalize(); return m;
 }
 export const REEF_FLOOR: Floor = { size: 420, cells: 460, deep: 1, heap: 0.5, height: bed, material: ground, span: 3000, coarse: 15 };
@@ -82,7 +84,7 @@ const OFF = 34, /** How long the other big ones leave the player alone as well, 
 
 /** Everybody on the reef edge, whoever is being played. */
 export class ReefCompany implements Company {
-  readonly root = new THREE.Group(); readonly small: Dwellers; readonly coils = new Coils(); readonly ribbons: Ribbons; readonly lurkers: Lurkers; readonly sky = new SkyFall(); /** Ash is falling. */ ash = false; /** Somebody small enough for a coelacanth. */ pup = false; private flicks: Flock; private lurk: Flock; private rain: Flock; private flakes: Flakes; private seeds: number[][]; readonly hunters: Hunter[] = []; readonly news: News[] = []; readonly edge: Edge;
+  readonly root = new THREE.Group(); readonly small: Dwellers; readonly coils = new Coils(); readonly ribbons: Ribbons; readonly lurkers: Lurkers; readonly sky = new SkyFall(); /** Ash is falling. */ ash = false; /** How far the player's last glide has gone: it lets some light through, so that the animal can be seen. */ rest = 0; /** Somebody small enough for a coelacanth. */ pup = false; private flicks: Flock; private lurk: Flock; private rain: Flock; private flakes: Flakes; private seeds: number[][]; readonly hunters: Hunter[] = []; readonly news: News[] = []; readonly edge: Edge;
   quarry: Quarry | null = null; scale = 1; /** Whether ammonoids come in strings. */ strings = false; /** Whether somebody would see a place now. */ inView: (p: P) => boolean = () => false;
   private ground: Terrain; private roof: (x: number, z: number) => number; private me = new THREE.Vector3(); private clock = 0; private shells: Flock; private husks: Flock; private left: (P & { yaw: number; roll: number; size: number; vx: number; vz: number; age: number })[] = []; private offing: Offing; private dust: Dust; private near = uniform(2); /** How much ash lies on the shells. They catch what light is left. */ private pale = uniform(0); private crumbs: (P & { vx: number; vy: number; vz: number; left: number; r: number; cloud: boolean })[] = [];
   constructor(terrain: Terrain, solids: Solids, edge: Edge, roof: (x: number, z: number) => number, low: boolean) {
@@ -152,7 +154,7 @@ export class ReefCompany implements Company {
 
   update(dt: number, me: THREE.Vector3, dangers: Danger[], near: number, far: number, edge: number): void {
     this.clock += dt; this.me.copy(me); this.near.value = 1.4 * this.scale; const big = this.hunters.map((h): Danger => ({ x: h.mind.x, y: h.mind.y, z: h.mind.z, speed: h.mind.speed, reach: h.local.length * (h.mind.mood === 'charge' ? 0.7 : 0.5) }));
-    this.small.update(dt, me, [...dangers, ...big], near, far, edge); this.coils.update(dt, this.clock, this.quarry, this.edge.groves, this.inView); this.offing.update(dt, me, -430); this.ribbons.update(dt, this.clock, this.quarry, this.inView); this.lurkers.update(dt, this.pup && this.quarry?.open ? this.quarry : null, (what, q) => this.news.push({ what: `hole ${what}`, at: q, who: 'changxingia' })); for (const h of this.hunters) this.hunt(dt, h);
+    this.small.update(dt, me, [...dangers, ...big], near, far, edge); this.coils.update(dt, this.clock, this.quarry, this.edge.groves, this.inView); this.offing.room = this.rest; this.offing.update(dt, me, -430); this.ribbons.update(dt, this.clock, this.quarry, this.inView); this.lurkers.update(dt, this.pup && this.quarry?.open ? this.quarry : null, (what, q) => this.news.push({ what: `hole ${what}`, at: q, who: 'changxingia' })); for (const h of this.hunters) this.hunt(dt, h);
     // Those that stray over the flat behind the reef, or down into the mud, turn back to the wall.
     for (const t of this.small.list) { if (t.gone > 0 || t.held) continue; const q = down(t.x, t.z); if (q < -0.25 || q > 1.05) { t.goal = (q < 0 ? 0 : Math.PI) + 0.7 * Math.sin(this.clock * 0.3 + t.length * 5); t.timer = 0.4; } } this.draw(dt);
   }
@@ -192,6 +194,6 @@ export function buildReef(terrain: Terrain, density: number, size: number): { gr
   return { group, obstacles, solids, company,
     garden: { *near(p, r) { for (const c of edge.colonies) { const id = PAGE[c.form]; if (id && Math.hypot(c.x - p.x, c.z - p.z) < r + c.r) yield { id, x: c.x, y: bed(c.x, c.z) + Math.min(c.h * 0.6, 60), z: c.z, length: Math.max(c.r * 2, c.h * 0.4) }; } for (const l of lamps) if (Math.hypot(l.x - p.x, l.z - p.z) < r) yield { id: 'permianlamp', x: l.x, y: bed(l.x, l.z), z: l.z, length: 4 }; } },
     update(eye, me) { company.scale = me.scale; seen.at.value.copy(me.position); seen.wide.value = 1.3 * Math.pow(Math.max(0.4, me.scale), 1.05) + 0.35; builders.update(eye); { const now = performance.now(); builders.reveal(eye, me.position, seen.wide.value, clamp((now - before) / 1000, 0, 0.05)); before = now; } for (const t of things) t.update(eye, low ? 150 : 300); /* the surf on the crest */ roar = 0.1 + 0.4 * smooth(0.5, -0.1, down(me.position.x, me.position.z)); },
-    weather: () => { const d = company.ash ? company.sky.dark : 0, t = company.sky.t; return { murk: 0.66 * d, dark: 0.34 * d + (company.ash ? 0.04 * d * Math.sin(t * 0.9) : 0), warm: 0.3 * d, fall: 14 * d, roar: roar + (company.ash ? 0.5 * smooth(0.8, 2, t) * smooth(16, 6, t) + 0.12 * d : 0), x: 0, z: 0 }; } };
+    weather: () => { const d = company.ash ? company.sky.dark * (1 - 0.55 * company.rest) : 0, t = company.sky.t; return { murk: 0.66 * d, dark: 0.34 * d + (company.ash ? 0.04 * d * Math.sin(t * 0.9) : 0), warm: 0.3 * d, fall: 14 * d, roar: roar + (company.ash ? 0.5 * smooth(0.8, 2, t) * smooth(16, 6, t) + 0.12 * d : 0), x: 0, z: 0 }; } };
 }
 export { START };
