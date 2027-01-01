@@ -20,7 +20,7 @@ export class Giant implements Swim {
   /** The nearest part of it: how far from its skin, and where on it, 0 to 1. */
   touch(p: P): { d: number; t: number } { let d = 1e9, at = 0; for (let i = 0; i <= 14; i++) { const t = i / 14, k = gap(this.along(t), p) - this.thick(t); if (k < d) { d = k; at = t; } } return { d, t: at }; }
   /** Jaws shut on it at speed. Its armour turns them away. */
-  bitten(p: P, hard: boolean): 'armour' | 'weak' | 'flesh' | 'down' | null { const k = this.touch(p); if (k.d > 4.5 || this.dead) return null; if (k.t < ARMOUR) { this.scare(p, 2.2); return 'armour'; } if (!hard) { this.scare(p, 2.6); return 'weak'; } this.hits++; if (this.hits >= BITES) { this.mood = 'sink'; this.left = 0; this.speed *= 0.4; return 'down'; } this.scare(p, 4.2); return 'flesh'; }
+  bitten(p: P, hard: boolean, reach = 4.5): 'armour' | 'weak' | 'flesh' | 'down' | null { const k = this.touch(p); if (k.d > reach || this.dead) return null; if (k.t < ARMOUR) { this.scare(p, 2.2); return 'armour'; } if (!hard) { this.scare(p, 2.6); return 'weak'; } this.hits++; if (this.hits >= BITES) { this.mood = 'sink'; this.left = 0; this.speed *= 0.4; return 'down'; } this.scare(p, 4.2); return 'flesh'; }
   scare(from: P, s: number): void { this.mood = 'flee'; this.left = s; this.near = 0; this.side = wrapAngle(Math.atan2(from.x - this.x, from.z - this.z) - this.yaw) > 0 ? -1 : 1; }
   /** Takes a piece out of it. */
   piece(): boolean { if (!this.dead || this.meat <= 0) return false; this.meat--; return true; }

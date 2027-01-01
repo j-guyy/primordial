@@ -20,11 +20,11 @@ const SPINE: P3 = [0.56, 0.47, 0.34], WORN: P3 = [0.88, 0.82, 0.68];
  * found: the crescent of a tail is worked out from fast hunters of today (doi.org/10.7717/peerj.4081), and the back fin and hind fins are borrowed from relatives.
  */
 const DUNK: Hunter = { neck: 0.185, shield: 0.37, jaw: 0.142, deep: 0.142, wide: 0.13, slim: 1.02, eye: 0.0135, eyeAt: [0.058, 0.158], open: 0.98, lift: 0.34, back: [0.085, 0.12, 0.155], flank: [0.27, 0.33, 0.37], belly: [0.82, 0.81, 0.75], bone: [0.21, 0.225, 0.22], iris: [0.66, 0.52, 0.2], knobs: 0.3,
-  upper: slicer(0.041, 0.0135, 0.045), lower: slicer(0.034, 0.0125, 0.17), blade: 0.0105, fork: 0.15, dorsal: 0.105, back1: [0.44, 0.14], arm: [0.185, 0.085], sway: 0.075, rise: 0.25,
+  upper: slicer(0.041, 0.0135, 0.045), lower: slicer(0.034, 0.0125, 0.17), blade: 0.0105, fork: 0.15, dorsal: 0.105, back1: [0.44, 0.14], arm: [0.185, 0.085], sway: 0.095, rise: 0.25,
   tail: (k, f) => crescent(k, f, 0.92, 0.215, 0.17, 0.04, 46, two([0.2, 0.25, 0.29], [0.1, 0.135, 0.17], [0.4, 0.44, 0.45])),
   pattern: (t, x, a) => [mix3([0.06, 0.085, 0.11], [0.62, 0.64, 0.6], smooth(0.35, 0.5, x)), 0.5 * smooth(0.5, 0.64, fbm(t * 15 + 3, a * 9, 3, 91)) * smooth(0.66, 0.4, x) * smooth(0.3, 0.42, t) + 0.35 * bump(x - 0.5 - 0.05 * Math.sin(t * 17), 0.05) * smooth(0.34, 0.44, t)], fin: two([0.2, 0.25, 0.29], [0.1, 0.135, 0.17], [0.42, 0.46, 0.46]) };
 /** A young one: a larger eye for its head, slim scissor jaws with low fangs, a slighter body, and bars that help it vanish among the branches, which are our guess. */
-const YOUNG: Hunter = { ...DUNK, neck: 0.2, shield: 0.375, jaw: 0.15, deep: 0.112, wide: 0.1, slim: 1, eye: 0.0225, eyeAt: [0.066, 0.162], open: 0.9, back: [0.13, 0.19, 0.2], flank: [0.42, 0.5, 0.48], belly: [0.88, 0.87, 0.78], bone: [0.44, 0.46, 0.38], iris: [0.82, 0.66, 0.26], knobs: 0.25, upper: slicer(0.02, 0.0105), lower: slicer(0.0155, 0.01, 0.2), blade: 0.0056, dorsal: 0.115, arm: [0.17, 0.075], sway: 0.09,
+const YOUNG: Hunter = { ...DUNK, neck: 0.2, shield: 0.375, jaw: 0.15, deep: 0.112, wide: 0.1, slim: 1, eye: 0.0225, eyeAt: [0.066, 0.162], open: 0.9, back: [0.13, 0.19, 0.2], flank: [0.42, 0.5, 0.48], belly: [0.88, 0.87, 0.78], bone: [0.44, 0.46, 0.38], iris: [0.82, 0.66, 0.26], knobs: 0.25, upper: slicer(0.02, 0.0105), lower: slicer(0.0155, 0.01, 0.2), blade: 0.0056, dorsal: 0.115, arm: [0.17, 0.075], sway: 0.105,
   pattern: (t, x) => [[0.075, 0.115, 0.13], 0.7 * smooth(0.35, 0.8, Math.sin(t * 40 + 2.4 * x) * 0.5 + 0.5) * smooth(0.66, 0.42, x) * smooth(0.28, 0.4, t)] };
 /**
  * Gorgonichthys clarki: "very large", close in build to Dunkleosteus, with taller, sharper fangs in heavy jaws (en.wikipedia.org/wiki/Gorgonichthys). Its length was not found; body, tail and fins are borrowed.
@@ -45,7 +45,7 @@ function titanichthys(k: Kit): Kit {
   const N = 0.17, S = 0.31, back: P3 = [0.1, 0.15, 0.19], side: P3 = [0.3, 0.38, 0.41], pale: P3 = [0.86, 0.85, 0.78], f: Fish = {
     top: flow([0, 0.022], [0.03, 0.045], [0.09, 0.075], [N, 0.1], [0.26, 0.116], [0.4, 0.108], [0.6, 0.066], [0.8, 0.032], [1, 0.006]), bot: flow([0, 0.022], [0.03, 0.042], [0.09, 0.068], [N, 0.094], [0.28, 0.112], [0.42, 0.098], [0.62, 0.055], [0.8, 0.027], [1, 0.006]),
     wide: flow([0, 0.07], [0.03, 0.105], [0.09, 0.132], [N, 0.142], [0.28, 0.135], [0.42, 0.102], [0.62, 0.05], [0.82, 0.02], [1, 0.004]), mid: flow([0, -0.012], [0.12, -0.02], [0.3, 0], [0.8, 0.004], [1, 0.03]),
-    long: 0.95, blunt: 0.05, jaw: 0.15, gill: N + 0.01, open: 0.62, raise: 0.2, roof: 0.72, rows: 56, round: 28, edge: 0, bare: true, sway: (t) => 0.003 + 0.07 * smooth(0.25, 1.08, t) ** 1.45,
+    long: 0.95, silky: 0.9, blunt: 0.05, jaw: 0.15, gill: N + 0.01, open: 0.62, raise: 0.2, roof: 0.72, rows: 56, round: 28, edge: 0, bare: true, sway: (t) => 0.003 + 0.07 * smooth(0.25, 1.08, t) ** 1.45,
     skin: (t, a) => { const x = Math.abs(a) * 2, b = a * taper(t), n = fbm(t * 11, b * 9, 3, 12), fine = fbm(t * 64, b * 40, 2, 14), spot = smooth(0.5, 0.72, fbm(t * 17 + 5, b * 12, 2, 15)) * smooth(0.62, 0.42, x); const low = 0.2 * smooth(N + 0.08, N - 0.06, t); let c = mix3(mix3(back, side, smooth(0.1, 0.5 + low, x + (0.35 - low) * (n - 0.5))), pale, smooth(0.52 + low, 0.74 + low, x + (0.12 - low * 0.4) * (n - 0.5))); c = mix3(c, [0.68, 0.74, 0.72], 0.34 * spot); return times(c, 0.84 + 0.3 * fine); },
     skull: (t, a, c) => { const x = Math.abs(a) * 2, on = smooth(0.006, -0.004, t - S - 0.03 * bump(x, 0.2) + 0.04 * bump(x - 0.5, 0.2)), seam = Math.max(bump(t - N, 0.0035), bump(x - 0.2 - 0.1 * Math.sin(t * 22), 0.011) * smooth(0.05, 0.08, t), bump(x - 0.45, 0.011) * smooth(0.07, 0.1, t), bump(t - 0.1 - 0.05 * x, 0.003) * smooth(0.5, 0.4, x), bump(t - 0.25 + 0.03 * Math.sin(x * 9), 0.003)); return mix3(c, times(mix3(c, [0.4, 0.42, 0.38], 0.3), (0.78 + 0.45 * fbm(t * 60, a * 44, 2, 16)) * (1 - 0.5 * seam)), on); },
     carve: (t, a) => { const x = Math.abs(a) * 2, on = smooth(0.005, -0.003, t - S - 0.03 * bump(x, 0.2) + 0.04 * bump(x - 0.5, 0.2)); return on * (0.03 * smooth(0, 0.05, t) - 0.022 * Math.max(bump(x - 0.2 - 0.1 * Math.sin(t * 22), 0.012), bump(t - 0.25 + 0.03 * Math.sin(x * 9), 0.004)) + 0.01 * (fbm(t * 60, a * 44, 2, 16) - 0.5)) - 0.05 * bump(t - N - 0.005, 0.006); },
@@ -71,7 +71,7 @@ function cladoselache(k: Kit): Kit {
   const g = slits(0.168, 0.232), dark: P3 = [0.075, 0.16, 0.27], f: Fish = {
     top: flow([0, 0.026], [0.02, 0.04], [0.07, 0.054], [0.16, 0.066], [0.3, 0.072], [0.5, 0.058], [0.7, 0.034], [0.87, 0.016], [1, 0.01]), bot: flow([0, 0.024], [0.02, 0.036], [0.08, 0.048], [0.2, 0.062], [0.34, 0.066], [0.52, 0.052], [0.72, 0.029], [0.88, 0.014], [1, 0.009]),
     wide: flow([0, 0.036], [0.02, 0.049], [0.07, 0.06], [0.17, 0.066], [0.32, 0.062], [0.52, 0.044], [0.72, 0.025], [0.88, 0.014], [1, 0.006]), mid: flow([0, -0.002], [0.1, -0.006], [0.3, 0], [0.7, 0.002], [1, 0.008]),
-    long: 0.88, blunt: 0.04, jaw: 0.14, gill: 0.24, open: 0.62, raise: 0.12, roof: 0.45, rows: 52, round: 20, edge: 0, bare: true, sleek: true, sway: (t) => 0.004 + 0.085 * smooth(0.3, 1.1, t) ** 1.7,
+    long: 0.88, silky: 0.9, blunt: 0.04, jaw: 0.14, gill: 0.24, open: 0.62, raise: 0.12, roof: 0.45, rows: 52, round: 20, edge: 0, bare: true, sleek: true, sway: (t) => 0.004 + 0.085 * smooth(0.3, 1.1, t) ** 1.7,
     skin: coat({ back: dark, side: [0.26, 0.42, 0.54], belly: [0.92, 0.93, 0.9], mark: [0.62, 0.74, 0.78], pattern: (t, x) => 0.6 * bump(x - 0.43 - 0.02 * Math.sin(t * 24), 0.035) * smooth(0.2, 0.3, t) + 0.5 * bump(x - 0.3 - 0.2 * (t - 0.05), 0.03) * smooth(0.16, 0.08, t) }, g), carve: (t, a) => -0.05 * g(t, Math.abs(a) * 2),
   };
   trunk(k, f, 38); eye(k, f, 0.048, 0.178, 0.0195, [0.42, 0.56, 0.56], 0.12, 0.48); teeth(k, f, 12, 0.0085, 0.008);
@@ -88,7 +88,7 @@ function ctenacanthus(k: Kit): Kit {
   const g = slits(0.178, 0.242), f: Fish = {
     top: flow([0, 0.014], [0.03, 0.034], [0.09, 0.056], [0.18, 0.074], [0.3, 0.088], [0.46, 0.074], [0.66, 0.044], [0.85, 0.021], [1, 0.006]), bot: flow([0, 0.012], [0.04, 0.03], [0.1, 0.05], [0.2, 0.07], [0.34, 0.077], [0.5, 0.062], [0.68, 0.035], [0.86, 0.017], [1, 0.005]),
     wide: flow([0, 0.022], [0.03, 0.045], [0.09, 0.066], [0.19, 0.078], [0.33, 0.072], [0.5, 0.052], [0.7, 0.028], [0.87, 0.0135], [1, 0.004]), mid: flow([0, 0], [0.1, -0.014], [0.3, 0], [0.76, 0.004], [0.88, 0.026], [1, 0.11]),
-    long: 0.945, blunt: 0.045, jaw: 0.14, gill: 0.252, open: 0.72, raise: 0.16, roof: 0.45, over: 0.028, rows: 56, round: 22, edge: 0, bare: true, sleek: true, sway: (t) => 0.005 + 0.09 * smooth(0.25, 1.1, t) ** 1.6,
+    long: 0.945, silky: 0.9, blunt: 0.045, jaw: 0.14, gill: 0.252, open: 0.72, raise: 0.16, roof: 0.45, over: 0.028, rows: 56, round: 22, edge: 0, bare: true, sleek: true, sway: (t) => 0.005 + 0.09 * smooth(0.25, 1.1, t) ** 1.6,
     skin: coat({ back: [0.17, 0.165, 0.14], side: [0.42, 0.4, 0.33], belly: [0.88, 0.86, 0.77], mark: [0.09, 0.085, 0.075], pattern: (t, x, a) => smooth(0.3, 0.8, Math.sin(t * 34 + 1.6 * fbm(t * 6, a * 6, 2, 5) + 1)) * smooth(0.64, 0.34, x) * smooth(0.14, 0.22, t) + 0.4 * smooth(0.56, 0.66, fbm(t * 30, a * 22, 2, 7)) * smooth(0.6, 0.4, x) }, g), carve: (t, a) => -0.05 * g(t, Math.abs(a) * 2),
   };
   trunk(k, f, 42); eye(k, f, 0.072, 0.172, 0.0125, [0.78, 0.7, 0.34], 0.12, 0.45); teeth(k, f, 14, 0.0125, 0.01);
@@ -138,7 +138,7 @@ function concavicaris(k: Kit): Kit {
   k.body(-0.3, -0.5, (t) => lerp(0.04, 0.008, t), (t) => lerp(0.05, 0.01, t), () => 0, { color: (t) => mix3(clear, red, Math.sin(t * 26) * 0.5 + 0.5), thin: 0.3 }, many(k, 10, 5), many(k, 10, 6)); return k;
 }
 
-const hide = { roughness: 0.4, coat: 0.55, grain: 0.4 }, sleek = { roughness: 0.32, coat: 0.65, grain: 0.3 }, armour = (o: Hunter) => (k: Kit) => arthrodire(k, o);
+const hide = { roughness: 0.4, coat: 0.55, grain: 0.4 }, sleek = { roughness: 0.32, coat: 0.65, grain: 0.3 }, armour = (o: Hunter) => (k: Kit) => arthrodire(k, { ...o, silky: 0.9 });
 export const SHALE: Record<string, Make> = {
   dunkleosteus: { build: armour(DUNK), habit: { wave: 4, ...hide, roughness: 0.42 }, beat: 2.4 }, dunkyoung: { build: armour(YOUNG), habit: { wave: 4.3, ...hide, roughness: 0.36 }, beat: 3.6 }, gorgonichthys: { build: armour(GORGON), habit: { wave: 4, ...hide, roughness: 0.44 }, beat: 2.4 },
   gymnotrachelus: { build: armour(GYMNO), habit: { wave: 4.6, ...sleek }, beat: 4 }, titanichthys: { build: titanichthys, habit: { wave: 4, ...hide, roughness: 0.42 }, beat: 1.8 },
