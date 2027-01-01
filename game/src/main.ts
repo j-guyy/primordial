@@ -67,7 +67,7 @@ const breathe = () => new Promise((r) => setTimeout(r, 0));
 const progress = async (text: string, part: number) => { $('status').textContent = text; $('bar').style.width = `${part * 100}%`; await breathe(); await breathe(); };
 
 /** The level to open: the one asked for in the address, else the one played last. */
-const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? (saved === 'herefordshire' ? undefined : saved); return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
+const chosenPeriod = (saved?: string): PeriodId => { const want = params.get('period') ?? (saved === 'gogo' ? undefined : saved); return want && Object.hasOwn(PERIODS, want) ? (want as PeriodId) : 'cambrian'; };
 
 async function main(): Promise<void> {
   chooseMode();
@@ -115,7 +115,7 @@ async function main(): Promise<void> {
   $('beginning').onclick = () => { keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from', 'as', 'place', 'film']) to.searchParams.delete(k); to.searchParams.set('beginning', ''); location.href = to.href; };
 
   // The title is the Earth through time, and the sea is only built once a place is chosen. An address that names a period goes straight to its sea.
-  let title: Timeline | null = null, era = chosenPeriod(saved.period); const lately = () => Object.entries(PLACES).find(([, p]) => p.level === era)![0], home = () => (chart.visitable(lately()) ? lately() : SHELVES.filter((s) => chart.visitable(s.place)).at(-1)!.place);
+  let title: Timeline | null = null, era = chosenPeriod(saved.period); const lately = () => Object.entries(PLACES).find(([, p]) => p.level === era)?.[0] ?? 'burgess', home = () => (chart.visitable(lately()) ? lately() : SHELVES.filter((s) => chart.visitable(s.place)).at(-1)!.place);
   /** Another place is another sea, so the page starts afresh and only ever holds one of them. */
   let keep = () => { /* nothing to save yet */ }; const travel = (id: string, from = '') => { if (PLACES[id].level === era) return; keep(); const to = new URL(location.href); for (const k of ['period', 'straight', 'from', 'as', 'film']) to.searchParams.delete(k); to.searchParams.set('place', id); if (wish) to.searchParams.set('as', wish); if (from) to.searchParams.set('from', from); location.href = to.href; };
   /** The film before a period, on a page of its own, because it needs the graphics card to itself. It ends on the title, at that period. */
@@ -231,7 +231,7 @@ async function main(): Promise<void> {
   $('quality').onclick = () => { const next = quality === 'high' ? 'low' : 'high'; if (!asked) { asked = true; $('quality').textContent = `Reload with ${next === 'high' ? 'high' : 'light'} graphics? Your life is saved.`; return; } store(); try { localStorage.setItem('primordial.quality', next); location.reload(); } catch { location.search = `?quality=${next}`; } };
 
   // The zoom from the ancient Earth down to this sea. It opens a level the first time, then the first new life of each visit, and can be asked for again.
-  const descent = new Descent(renderer, quality); let flown = params.has('straight') || !!period.rough; if (period.rough) $('journey').hidden = $('back').hidden = true; if (period.unlit || period.rough) { water.lampOn = false; $('lamp').setAttribute('aria-pressed', 'false'); }
+  const descent = new Descent(renderer, quality); let flown = params.has('straight') || !!period.rough; if (period.rough) $('journey').hidden = $('back').hidden = true; if (period.unlit) { water.lampOn = false; $('lamp').setAttribute('aria-pressed', 'false'); }
   descent.onHeight = (km) => sound.wind(km > 60 ? 0.02 : 0.9 / (1 + km / 9));
   const shrink = new Shrink(renderer, quality, () => scene.environment); let adrift = false;
   let blooming: Flourish | null = null, bloomed = 0, bloomOver = () => { /* set while it plays */ };

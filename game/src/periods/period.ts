@@ -32,8 +32,8 @@ export interface Growth { group: THREE.Object3D; obstacles: Obstacle[]; solids: 
 export interface Period {
   id: PeriodId;
   /** Where on the ancient Earth it lies, for the way down from space. */
-  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'rhynie';
-  /** A first piece of a level, to try out: it has no place on the globe yet, starts with no lamp, and opens only by its address. */ rough?: boolean;
+  place: 'burgess' | 'ohio' | 'orsten' | 'chengjiang' | 'fezouata' | 'iowa' | 'qujing' | 'bertie' | 'herefordshire' | 'rhynie' | 'gogo';
+  /** A first piece of a level, to try out: it has no place on the globe yet and opens only by its address. */ rough?: boolean;
   /** It starts with the lamp off, as its dark is part of the game. */ unlit?: boolean;
   where: string; sea: string; growing: string;
   floor: Floor; climate: Climate; silt: { count: number; color: number; /** Its colour in the dim half, if there is one. */ dim?: number };
@@ -57,7 +57,7 @@ export interface Period {
   ending?(sea: Sea<any>, scene: THREE.Scene, water: Water, renderer: THREE.WebGPURenderer, quality: Quality, texture: number, canvas: HTMLElement): Finale;
 }
 
-export type PeriodId = 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'rhynie';
+export type PeriodId = 'cambrian' | 'chengjiang' | 'orsten' | 'fezouata' | 'iowa' | 'ordovician' | 'qujing' | 'bertie' | 'herefordshire' | 'rhynie' | 'gogo';
 /** Every level, oldest first, with what the title needs before any of it is loaded. */
 export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Promise<Period> }> = {
   // Three places share the Cambrian, and each carries its period's name.
@@ -71,4 +71,5 @@ export const PERIODS: Record<PeriodId, { name: string; ago: string; load(): Prom
   qujing: { name: 'Silurian', ago: '423 million years ago', load: async () => (await import('./qujing.ts')).qujing },
   bertie: { name: 'Silurian', ago: '420 million years ago', load: async () => (await import('./bertie.ts')).bertie },
   rhynie: { name: 'Devonian', ago: '407 million years ago', load: async () => (await import('./rhynie.ts')).rhynieLevel },
+  gogo: { name: 'Devonian', ago: '380 million years ago', load: async () => (await import('./gogo.ts')).gogo },
 };

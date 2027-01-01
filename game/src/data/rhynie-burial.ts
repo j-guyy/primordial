@@ -48,7 +48,7 @@ export const TARBID_TRUTH: Truth[] = [
   { text: 'Your shield and its beak, your eyes with up to 15 lenses in each side group, your folding fangs, the paired claws on your feet, and hairs that get denser towards them.', evidence: 'fossil', source: REVIEW, about: 'palaeocharinus' },
   { text: 'Your two pairs of book lungs. Their leaves are held apart by pillars, as in spiders today, so you breathed air.', evidence: 'fossil', source: LUNGS },
   { text: 'Your thick skin of many-sided scales, with pores for wax.', evidence: 'fossil', source: SKIN },
-  { text: 'How you walked. It was worked out from how far the joints of the legs could bend.', evidence: 'inferred', source: GAIT },
+  { text: 'How you walked. It was worked out from the joints of the legs, and from how spiders walk today.', evidence: 'inferred', source: GAIT },
   { text: 'That you hunted. Your fangs and mouth speak for it, but nobody has found a last meal.', evidence: 'inferred', source: REVIEW },
   { text: 'That you felt steps through a stem and dropped on your prey. You had sense organs for strain near the ends of your legs, but no fossil shows how you hunted.', evidence: 'guess' },
   { text: '<i>Crussolum</i> is real, but known only from pieces, found 700 metres away. That it hunted you, we made up.', evidence: 'guess', about: 'crussolum' },
