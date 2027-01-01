@@ -14,7 +14,7 @@ const on = (x: number, z: number): Spot => ({ x, z });
 
 export class Neighbours {
   readonly tusked: Treader[]; readonly giant: Treader; readonly prowler: Treader; readonly knobbed: Treader; readonly lurker: Treader; readonly lodgers: Lodger[]; private clock = 0; private stalked: Lodger | null = null; private full = 20; private dens: Burrow[]; private bed: Bed; private rand: () => number;
-  /** Some of them are led by the rules of the player's life, and not by their own. */ led = new Set<Roamer>();
+  /** Some of them are led by the rules of the player's life, and not by their own. */ led = new Set<Roamer>(); /** The player, once it is a hunter. */ dread: Roamer | null = null;
   constructor(bed: Bed, rand: () => number, dens: Burrow[]) { this.dens = dens;
     this.bed = bed; this.rand = rand; const T = TREES.filter((t) => t.kind !== 'young' && Math.hypot(t.x, t.z) < 1500), by = (i: number): Spot => { const t = T[i % T.length]; return on(t.x + 120, t.z + 40); };
     this.tusked = [new Treader('tropidostoma', 128, by(5), 0.35), new Treader('tropidostoma', 112, on(by(5).x + 160, by(5).z + 70), 0.8)]; this.giant = new Treader('pareiasaurus', 250, on(560, -520), 0.15); this.prowler = new Treader('microwhaitsia', 100, by(11), 0.55); this.knobbed = new Treader('lophorhinus', 84, by(17), 0.9);
@@ -25,9 +25,10 @@ export class Neighbours {
   reset(): void { for (const b of this.all) { Object.assign(b, { gone: 0, harm: 0, down: 0, x: b.home.x, z: b.home.z, speed: 0, mood: 'rest' }); b.y = this.bed(b.x, b.z); } for (const l of this.lodgers) { l.mood = 'bask'; l.timer = 2 + 5 * this.rand(); } this.led.clear(); this.stalked = null; this.full = 20; }
 
   /** `fear` is the big hunter, and `food` whoever it has killed. */
-  update(dt: number, fear: Roamer, folk: readonly Digger[]): void {
+  update(dt: number, big: Roamer, folk: readonly Digger[]): void {
+    const from = (b: Treader): Roamer => { const o = this.dread; return o && near(b, o) < near(b, big) && o.L > b.L * 0.72 ? o : big; };
     this.clock += dt; const free = (b: Treader) => b.gone <= 0 && b.harm < 1 && !this.led.has(b); for (const b of this.all) if (b.gone > 0 && (b.gone -= dt) <= 0) { Object.assign(b, { gone: 0, harm: 0, down: 0, x: b.home.x, z: b.home.z }); b.mood = 'rest'; }
-    this.tusked.forEach((b, i) => { if (free(b)) this.root(b, dt, fear, i ? this.tusked[0] : null); }); if (free(this.giant)) this.browse(dt, fear); if (free(this.prowler)) this.prowl(dt, fear, folk); if (free(this.knobbed)) this.nose(dt, fear); if (free(this.lurker)) this.lurk(dt); for (const l of this.lodgers) if (free(l.body)) this.lodge(l, dt, fear);
+    this.tusked.forEach((b, i) => { if (free(b)) this.root(b, dt, from(b), i ? this.tusked[0] : null); }); if (free(this.giant)) this.browse(dt, from(this.giant)); if (free(this.prowler)) this.prowl(dt, from(this.prowler), folk); if (free(this.knobbed)) this.nose(dt, from(this.knobbed)); if (free(this.lurker)) this.lurk(dt); for (const l of this.lodgers) if (free(l.body)) this.lodge(l, dt, from(l.body));
   }
   private to(b: Treader, q: Spot, dt: number, fast: number, rate = 1.8): number { b.go(dt, this.bed, LOW, Math.atan2(q.x - b.x, q.z - b.z), fast, rate); return near(b, q); }
   private flee(b: Treader, from: Spot, dt: number, fast: number): void { b.go(dt, this.bed, LOW, Math.atan2(b.x - from.x, b.z - from.z), fast, 2.4); b.nod = 0.3; }

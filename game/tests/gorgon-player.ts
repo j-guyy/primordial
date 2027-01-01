@@ -1,0 +1,23 @@
+import { wrapAngle } from '../src/core/noise.ts';
+import type { Gorgonops } from '../src/game/gorgonops.ts';
+import type { Wish } from '../src/game/dimetrodon.ts';
+import { DT, type How } from './burrow-player.ts';
+
+export const gorgonMind = () => ({ t: 0, DT, bit: -9, wait: 0, side: 1, wrap: wrapAngle });
+/** What a player of this kind would press now, as Gorgonops. It uses nothing from outside, so that a browser tool can run it inside the real game. */
+export function thinkGorgon(G: Gorgonops, how: How, c: ReturnType<typeof gorgonMind>): Wish {
+  const m = G.me, k: Wish = { x: 0, z: 0, run: false, hold: false, bite: false }, clumsy = how === 'clumsy', careless = how === 'careless', far = (q: { x: number; z: number }) => Math.hypot(q.x - m.x, q.z - m.z), way = (a: number) => { k.x = Math.sin(a); k.z = Math.cos(a); }, go = (q: { x: number; z: number }) => { way(Math.atan2(q.x - m.x, q.z - m.z) + (clumsy ? 0.25 * Math.sin(c.t * 1.9) : 0)); return far(q); }, bite = () => { if (c.t - c.bit > (clumsy ? 1.1 : 0.7)) { k.bite = true; c.bit = c.t; } };
+  if (how === 'hold') return { x: 0, z: 1, run: true, hold: false, bite: false }; if (how === 'mash') return { x: Math.sin(c.t / 5), z: Math.cos(c.t / 5), run: false, hold: false, bite: Math.floor(c.t * 3) !== Math.floor((c.t - c.DT) * 3) };
+  const H = G.hunter; if (H && H.after && !careless) { const s = G.target()!; if (go(s) < 25) { k.x = k.z = 0; k.hold = true; } else k.run = true; return k; }
+  const t = G.target(), ang = (q: { x: number; z: number }) => Math.abs(c.wrap(Math.atan2(q.x - m.x, q.z - m.z) - m.yaw));
+  if (G.stage === 0) { if (!t) return k; const b = G.bite; if (b && Math.hypot(b.at.x - m.x, b.at.z - m.z) < m.L * 1.35) { go(t); bite(); return k; } const D = G.town.dens[1].door, E = G.town.dens[3].door, o = far(D) < far(E) ? D : E, a = careless ? t : { x: t.x + (o.x - t.x) * 0.3, z: t.z + (o.z - t.z) * 0.3 }; go(far(t) < 130 ? t : a); k.run = far(t) < 200; return k; }
+  if (G.stage === 1) { const b = G.bite; if (b) { go(b.at); bite(); return k; } if (!t) return k; if (G.hid.some((h) => h.mood === 'bare')) { go(t); return k; } const d = far(t); if (d > 190 && !(G.hear > 0.3)) { go(t); k.run = d > 420; return k; } if (G.hear < 1 && c.wait <= 0) return k; if (G.hear >= 1) c.wait = 6; c.wait -= c.DT; const f = G.feet, e = Math.hypot(t.x - f.x, t.z - f.z); k.hold = !careless; if (e < (clumsy ? 17 : 10)) { k.hold = false; bite(); c.wait = 0; return k; } if (d < m.L * 0.3 + 4 && ang(t) > 0.5) { way(m.yaw); return k; } go(t); return k; }
+  if (G.stage === 2) {
+    const r = G.pair.find((p) => p.mood === 'aim' || p.mood === 'rush'), s = G.pair.find((p) => p.mood === 'swing'); if (r && !careless) { const b = r.body, d = far(b), w = Math.atan2(m.x - b.x, m.z - b.z), off = c.wrap(w - b.yaw); if (r.mood === 'aim' && r.timer > (clumsy ? 0.15 : 0.4)) { return k; } if (Math.abs(Math.sin(off) * d) > 125) return k; way(b.yaw + (off >= 0 ? 1.57 : -1.57)); k.run = true; return k; }
+    if (s && far(s.body) < 190 && !careless) { way(Math.atan2(m.x - s.body.x, m.z - s.body.z)); k.run = true; return k; }
+    const open = G.pair.find((p) => p.mood === 'brake') ?? (careless ? G.pair.find((p) => p.mood !== 'down') : null), b = G.bite; if (b && b.kind === 'flank') { go(b.at); bite(); return k; } if (open) { const q = open.body, v = Math.sign(c.wrap(Math.atan2(m.x - q.x, m.z - q.z) - q.yaw)) || 1, a = q.yaw + v * 2.1; go(far(q) < 130 ? q : { x: q.x + Math.sin(a) * 90, z: q.z + Math.cos(a) * 90 }); k.run = far(q) > 120; return k; }
+    if (t) { const d = far(t); if (d > 390) { go(t); k.run = d > 800; } else if (d < 260) way(Math.atan2(m.x - t.x, m.z - t.z)); } return k;
+  }
+  if (G.life.legacy || !t) return k; const g = G.giant, d = far(g); if (G.plod === 'swing') { way(Math.atan2(m.x - g.x, m.z - g.z)); k.run = true; return careless ? { ...k, x: 0, z: 0 } : k; } if (G.plod === 'sunk') { const b = G.bite; if (b && b.kind === 'sunk') { go(g); bite(); return k; } const a = Math.atan2(m.x - g.x, m.z - g.z), o = c.wrap(a - g.yaw); if (Math.abs(o) < 0.9) { const w = g.yaw + (Math.sign(o) || 1) * 1.5; go({ x: g.x + Math.sin(w) * 170, z: g.z + Math.cos(w) * 170 }); } else go(g); k.run = d > 190; return k; }
+  const p = G.post(); if (!p) return k; const a = Math.atan2(m.x - g.x, m.z - g.z), w = Math.atan2(p.x - g.x, p.z - g.z), o = c.wrap(w - a); if (careless && Math.abs(o) < 1.2) { go(g); k.run = d > 420; return k; } if (Math.abs(o) > 0.35) { const n = a + Math.sign(o) * 0.5; go({ x: g.x + Math.sin(n) * 400, z: g.z + Math.cos(n) * 400 }); k.run = Math.abs(o) > 0.8; } else { go(p); k.run = d > 420; } return k;
+}
