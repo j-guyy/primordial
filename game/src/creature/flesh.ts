@@ -126,7 +126,7 @@ export interface Coat { /** How much its outline catches the light, to part it f
 export class Herd {
   /** On the light setting the grain of the skin is laid on once, at a slant, instead of from three sides. */ static light = false;
   readonly mesh: THREE.Mesh; readonly count: number; private data: Float32Array; private wide: number; private map: THREE.DataTexture; private shape: THREE.InstancedBufferGeometry; private slot: Int32Array; private who: Int32Array; private used = 0; /** Nobody can see one that is farther off than this. */ far = 2600;
-  /** One closer to the lens than this share of its length is not drawn. */ room = 0.16;
+  /** One closer to the lens than this share of its length is not drawn. */ room = 0.16; /** The player's own animal is drawn wherever it is. */ own = false;
   constructor(hide: Hide, count: number, coat: Coat = {}) {
     this.count = count; const n = hide.bones.length, W = (this.wide = n * 3 + 1), g = hide.geometry(); this.shape = g; g.instanceCount = 1; this.slot = new Int32Array(count).fill(-1); this.who = new Int32Array(count); this.data = new Float32Array(W * count * 4);
     const map = (this.map = new THREE.DataTexture(this.data, W, count, THREE.RGBAFormat, THREE.FloatType)); map.minFilter = map.magFilter = THREE.NearestFilter; map.generateMipmaps = false; map.needsUpdate = true;
@@ -156,7 +156,7 @@ export class Herd {
   /** Shows one animal as it is held now. `wet`: 0 under water, 1 just out of it, 2 dried out. */
   show(i: number, s: Stance, wet = 0): void {
     s.finish(); const p = s.place, e = Flock.eye; watch.see?.(this as never, i, { x: p.x, y: p.y, z: p.z, length: s.length, yaw: Math.atan2(2 * (s.aim.w * s.aim.y + s.aim.x * s.aim.z), 1 - 2 * (s.aim.x ** 2 + s.aim.y ** 2)), pitch: 0, phase: NaN, effort: 0, act: 0, bend: 0, roll: 0 });
-    const away = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); if (away < s.length * this.room || (away > Math.min(this.far, s.length * 260) && e.x < 1e5) || (e.x < 1e5 && sight.judge(p.x, p.y, p.z, s.length, 1.3) < 0)) { this.hide(i); return; } // neither it nor its shadow is in view, with room for a turn of the head
+    const away = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); if (away < s.length * this.room || (!this.own && ((away > Math.min(this.far, s.length * 260) && e.x < 1e5) || (e.x < 1e5 && sight.judge(p.x, p.y, p.z, s.length, 1.3) < 0)))) { this.hide(i); return; } // neither it nor its shadow is in view, with room for a turn of the head
     let at = this.slot[i]; if (at < 0) { at = this.slot[i] = this.used++; this.who[at] = i; this.shape.instanceCount = this.used; } const o = at * this.wide * 4, end = o + (this.wide - 1) * 4;
     this.data.set(s.rows, o); this.data[end] = wet; this.data[end + 1] = s.length; this.data[end + 2] = (i * 0.37 + 0.13) % 1; this.map.needsUpdate = true;
   }

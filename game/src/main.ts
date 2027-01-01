@@ -188,10 +188,10 @@ async function main(): Promise<void> {
   new ResizeObserver(() => $('hud').style.setProperty('--tools', `${$('tools').offsetHeight}px`)).observe($('tools'));
   /** The lines beside the bars, the goal of this size, and help for whoever finds no food. */
   let taught = 0; const teach = (dt: number, able: boolean) => {
-    const l = play.life, size = play.free ? null : sizeOf(play.id, l.stage), moulting = l.moulting > 0, grown = l.adult || play.free, last = grown && !l.legacy && l.goal < 1 && !play.free;
+    const l = play.life, size = play.free ? null : sizeOf(play.id, l.stage), moulting = l.moulting > 0, grown = l.adult || play.free, last = grown && !l.legacy && (l.goal < 1 || play.concluding) && !play.free;
     coach.update(dt, play.id, { stage: l.stage, food: l.food, growth: hud.level('growth'), moulting, stamina: hud.level('stamina'), fuel: hud.on('energy', 'show') ? { label: $('energy').firstChild!.nodeValue!, level: hud.level('fuel'), low: hud.on('energy', 'low') } : null });
     if (l.stage !== taught) { taught = l.stage; hud.forget(); }
-    const goal = !size || !l.alive || l.ready || play.resting ? '' : `${l.food} of ${l.now.food}: ${fill(size.goal, play.buttons, phone)}`; hud.html('aimline', goal);
+    const goal = !size || !l.alive || l.ready || play.resting ? '' : `${Math.floor(l.food + 1e-6)} of ${l.now.food}: ${fill(size.goal, play.buttons, phone)}`; hud.html('aimline', goal);
     hud.text('growname', moulting ? 'Shedding' : last ? 'Last chapter' : grown ? 'Full grown' : 'Growth'); hud.text('growwhy', moulting ? '' : l.ready ? 'Full: ready to grow.' : coach.growth); hud.text('fuelwhy', coach.fuel); hud.text('tired', play.strain || coach.stamina);
     hud.flag('state', 'counted', !!goal && !hud.on('state', 'bad') && !hud.on('state', 'good') && /\d+ of \d+$/.test($('state').textContent!));
     const hide = coach.hide(l.wound > 0 && !sea.calm, able && !play.hushed && !hud.busy && !hud.on('state', 'good')); if (hide) hud.tip(fill(hide, play.buttons, phone), 8);

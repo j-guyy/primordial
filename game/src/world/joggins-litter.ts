@@ -1,5 +1,10 @@
 import * as THREE from 'three/webgpu';
+import { smoothstep, uniform } from 'three/tsl';
 import { clamp, lerp, rng } from '../core/noise.ts';
+
+/** Where a small animal is, and its length: the leaves round it lie flat and a little darker, so that it is never lost among them. `near` is 1 beside it and 0 two lengths off. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const settle = { at: uniform(new THREE.Vector2()), wide: uniform(10), on: uniform(0), near: (p: any): any => smoothstep((settle.wide as any).mul(2.1), (settle.wide as any).mul(0.9), p.sub(settle.at).length()).mul(settle.on) };
 
 /** How wide the painted piece of forest floor is, in cm. */
 export const LITTER = 52;
