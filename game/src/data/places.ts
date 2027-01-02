@@ -302,7 +302,7 @@ export const PLACES: Record<string, Place> = {
 /** Places with a way down from space that wait for Justin's word before they go on the title page. They open by their address only. Moving one up into PLACES, with its shelf in record.ts, opens it. */
 export const SOON: Record<string, Place> = {
   southchina: {
-    map: 'southchina.png', age: 'About 252 million years ago', name: 'One Of The Last Reefs', today: 'Today: green hills in western Hubei, China', level: 'southchina', million: 252, scene: 'The steep edge of a reef built by sponges, in the last clear sea before the worst of all dyings, in what is now South China.', lat: 9.95, lon: 97.16, depth: 60, side: 1.1, water: ['#3fa3b4', '#06202e'],
+    map: 'southchina.png', age: 'About 252 million years ago', name: 'The Last Reefs', today: 'Today: green hills in western Hubei, China', level: 'southchina', million: 252, scene: 'The steep edge of a reef built by sponges, in the last clear sea before the worst of all dyings, in what is now South China.', lat: 9.95, lon: 97.16, depth: 60, side: 1.1, water: ['#3fa3b4', '#06202e'],
     lands: [{ name: 'Pangaea', lat: -12, lon: 2 }, { name: 'South China', lat: 1, lon: 101 }, { name: 'Tethys Ocean', lat: -8, lon: 62 }],
     words: [
       [0.5, 'This is the Earth at the very end of the Permian. Nearly all land is one. A few pieces lie apart from it, in a warm ocean.'],
