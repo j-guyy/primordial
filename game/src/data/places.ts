@@ -119,7 +119,7 @@ export const PLACES: Record<string, Place> = {
     ],
   },
   fezouata: {
-    map: 'fezouata.png', age: 'About 478 million years ago', name: 'The Fezouata sea', today: 'Today: stony desert near Zagora in southern Morocco', level: 'fezouata', million: 478, scene: 'A cold sea near the South Pole, home to giants and to blind walkers in line, in what is now Morocco.', lat: -74.94, lon: 107.26, depth: 70, side: 1.2, water: ['#5fa3a8', '#0c2f36'],
+    map: 'fezouata.png', age: 'About 478 million years ago', name: 'The Fezouata Sea', today: 'Today: stony desert near Zagora in southern Morocco', level: 'fezouata', million: 478, scene: 'A cold sea near the South Pole, home to giants and to blind walkers in line, in what is now Morocco.', lat: -74.94, lon: 107.26, depth: 70, side: 1.2, water: ['#5fa3a8', '#0c2f36'],
     lands: [{ name: 'Gondwana', lat: -50, lon: 80 }, { name: 'Laurentia', lat: -12, lon: -55 }, { name: 'Baltica', lat: -45, lon: 0 }, { name: 'Siberia', lat: 2, lon: 5 }],
     words: [
       [0.5, 'This is the Earth early in the Ordovician. Shells are about to fill the seas, but soft animals have not gone.'],
@@ -129,7 +129,7 @@ export const PLACES: Record<string, Place> = {
     ],
   },
   zapla: {
-    map: 'zapla.png', age: 'About 472 million years ago', name: 'The bare shore', today: 'Today: forested mountains, the Sierra de Zapla, in the far north of Argentina', level: 'zapla', million: 472, scene: 'Red, cracked mud by the sea, where perhaps one of the first land plants drifts in as a speck of spores, in what is now Argentina.', lat: -42.14, lon: -131.34, depth: -30, ground: 'mud', side: -1.1, water: ['#dcb79c', '#8a5440'],
+    map: 'zapla.png', age: 'About 472 million years ago', name: 'The Bare Shore', today: 'Today: forested mountains, the Sierra de Zapla, in the far north of Argentina', level: 'zapla', million: 472, scene: 'Red, cracked mud by the sea, where perhaps one of the first land plants drifts in as a speck of spores, in what is now Argentina.', lat: -42.14, lon: -131.34, depth: -30, ground: 'mud', side: -1.1, water: ['#dcb79c', '#8a5440'],
     lands: [{ name: 'Gondwana', lat: -20, lon: 170 }, { name: 'South Pole', lat: -88, lon: 20 }],
     words: [
       [0.5, 'This is the Earth in the Ordovician. The seas are full of life, but the land looks empty from up here. No animal is known to live on it.'],
@@ -139,7 +139,7 @@ export const PLACES: Record<string, Place> = {
     ],
   },
   iowa: {
-    map: 'iowa.png', age: 'About 464 million years ago', name: 'The Decorah crater', today: 'Today: under the town of Decorah in Iowa, USA', level: 'iowa', million: 464, scene: 'A drowned crater, bright at the top and black at the bottom, home of giant conodonts and great sea scorpions, in what is now Iowa.', lat: -20.3, lon: -67.4, depth: 30, side: 1.2, water: ['#5fb3a8', '#0b1a1c'],
+    map: 'iowa.png', age: 'About 464 million years ago', name: 'The Decorah Crater', today: 'Today: under the town of Decorah in Iowa, USA', level: 'iowa', million: 464, scene: 'A drowned crater, bright at the top and black at the bottom, home of giant conodonts and great sea scorpions, in what is now Iowa.', lat: -20.3, lon: -67.4, depth: 30, side: 1.2, water: ['#5fb3a8', '#0b1a1c'],
     lands: [{ name: 'Laurentia', lat: -8, lon: -50 }, { name: 'Gondwana', lat: -62, lon: -105 }],
     words: [
       [0.5, 'This is the Earth in the middle of the Ordovician. Life in the sea is quickly growing richer in kinds.'],
@@ -219,7 +219,7 @@ export const PLACES: Record<string, Place> = {
     ],
   },
   cleveland: {
-    map: 'cleveland.png', age: 'About 361 million years ago', name: 'The Cleveland sea', today: 'Today: under the city of Cleveland in Ohio, USA', level: 'cleveland', million: 361, scene: 'Bright open water above a black, poisoned deep, where armored giants and early relatives of sharks hunt, over what is now Ohio.', lat: -28.18, lon: -30.06, depth: 140, side: 1.15, water: ['#3f93a0', '#06161c'],
+    map: 'cleveland.png', age: 'About 361 million years ago', name: 'The Cleveland Sea', today: 'Today: under the city of Cleveland in Ohio, USA', level: 'cleveland', million: 361, scene: 'Bright open water above a black, poisoned deep, where armored giants and early relatives of sharks hunt, over what is now Ohio.', lat: -28.18, lon: -30.06, depth: 140, side: 1.15, water: ['#3f93a0', '#06161c'],
     lands: [{ name: 'Euramerica', lat: -8, lon: -28 }, { name: 'Gondwana', lat: -58, lon: 20 }, { name: 'Siberia', lat: 38, lon: 20 }],
     words: [
       [0.5, 'This is the Earth just before the end of the Devonian. Forests stand on land, and fish of every kind fill the seas.'],
@@ -269,7 +269,7 @@ export const PLACES: Record<string, Place> = {
     ],
   },
   texas: {
-    map: 'texas.png', age: 'About 280 million years ago', name: 'The last pool', today: 'Today: ranch country in north Texas', level: 'texas', million: 280, scene: 'A river that is drying up under a hard sun, where hunters with sails dig for what hides in the mud, in what is now Texas.', lat: 1.94, lon: -28.84, depth: -30, ground: 'red', side: -1.2, water: ['#d9ac84', '#8a4a30'],
+    map: 'texas.png', age: 'About 280 million years ago', name: 'The Last Pool', today: 'Today: ranch country in north Texas', level: 'texas', million: 280, scene: 'A river that is drying up under a hard sun, where hunters with sails dig for what hides in the mud, in what is now Texas.', lat: 1.94, lon: -28.84, depth: -30, ground: 'red', side: -1.2, water: ['#d9ac84', '#8a4a30'],
     lands: [{ name: 'Pangaea', lat: -18, lon: -8 }, { name: 'Siberia', lat: 52, lon: 38 }],
     words: [
       [0.5, 'This is the Earth of the early Permian. Nearly all the land is one continent now, Pangaea, and ice still lies in the south.'],
@@ -279,7 +279,7 @@ export const PLACES: Record<string, Place> = {
     ],
   },
   madagascar: {
-    map: 'madagascar.png', age: 'About 256 million years ago', name: 'The deep lake', today: 'Today: dry hills in the south-west of Madagascar', level: 'madagascar', million: 256, scene: 'A deep lake in a valley that is being pulled apart, with reptiles that glide, dive and run along its shore, in what is now Madagascar.', lat: -52.38, lon: 26.42, depth: -30, ground: 'lake', side: -1.1, water: ['#b9cdd0', '#3d5c5e'],
+    map: 'madagascar.png', age: 'About 256 million years ago', name: 'The Deep Lake', today: 'Today: dry hills in the south-west of Madagascar', level: 'madagascar', million: 256, scene: 'A deep lake in a valley that is being pulled apart, with reptiles that glide, dive and run along its shore, in what is now Madagascar.', lat: -52.38, lon: 26.42, depth: -30, ground: 'lake', side: -1.1, water: ['#b9cdd0', '#3d5c5e'],
     lands: [{ name: 'Pangaea', lat: -14, lon: 4 }, { name: 'South Pole', lat: -88, lon: 20 }],
     words: [
       [0.5, 'This is the Earth of the late Permian. The great ice of the south has melted, and woods grow close to the pole.'],
@@ -289,7 +289,7 @@ export const PLACES: Record<string, Place> = {
     ],
   },
   karoo: {
-    map: 'karoo.png', age: 'About 252 million years ago', name: 'The dying valley', today: 'Today: sheep farms near Bethulie in South Africa', level: 'karoo', million: 252, scene: 'A river valley that is drying out while the worst of all dyings begins, with the last great hunter of its time, in what is now South Africa.', lat: -63.5, lon: -20.86, depth: -30, ground: 'dust', side: -1.1, water: ['#dcc09a', '#8a6844'],
+    map: 'karoo.png', age: 'About 252 million years ago', name: 'The Dying Valley', today: 'Today: sheep farms near Bethulie in South Africa', level: 'karoo', million: 252, scene: 'A river valley that is drying out while the worst of all dyings begins, with the last great hunter of its time, in what is now South Africa.', lat: -63.5, lon: -20.86, depth: -30, ground: 'dust', side: -1.1, water: ['#dcc09a', '#8a6844'],
     lands: [{ name: 'Pangaea', lat: -18, lon: 2 }, { name: 'South Pole', lat: -88, lon: 20 }],
     words: [
       [0.5, 'This is the Earth at the very end of the Permian. In Siberia, far to the north, enormous eruptions are filling the air with gas.'],
@@ -302,7 +302,7 @@ export const PLACES: Record<string, Place> = {
 /** Places with a way down from space that wait for Justin's word before they go on the title page. They open by their address only. Moving one up into PLACES, with its shelf in record.ts, opens it. */
 export const SOON: Record<string, Place> = {
   southchina: {
-    map: 'southchina.png', age: 'About 252 million years ago', name: 'One of the last reefs', today: 'Today: green hills in western Hubei, China', level: 'southchina', million: 252, scene: 'The steep edge of a reef built by sponges, in the last clear sea before the worst of all dyings, in what is now South China.', lat: 9.95, lon: 97.16, depth: 60, side: 1.1, water: ['#3fa3b4', '#06202e'],
+    map: 'southchina.png', age: 'About 252 million years ago', name: 'The Last Reefs', today: 'Today: green hills in western Hubei, China', level: 'southchina', million: 252, scene: 'The steep edge of a reef built by sponges, in the last clear sea before the worst of all dyings, in what is now South China.', lat: 9.95, lon: 97.16, depth: 60, side: 1.1, water: ['#3fa3b4', '#06202e'],
     lands: [{ name: 'Pangaea', lat: -12, lon: 2 }, { name: 'South China', lat: 1, lon: 101 }, { name: 'Tethys Ocean', lat: -8, lon: 62 }],
     words: [
       [0.5, 'This is the Earth at the very end of the Permian. Nearly all land is one. A few pieces lie apart from it, in a warm ocean.'],
