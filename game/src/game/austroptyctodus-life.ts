@@ -1,3 +1,4 @@
+import { ReefAlarm } from './reef-alarm.ts';
 import * as THREE from 'three/webgpu';
 import { clamp, damp, lerp, smooth, wrapAngle } from '../core/noise.ts';
 import { gogoFlock } from '../creature/gogo.ts';
@@ -26,7 +27,7 @@ export class AustroptyctodusLife extends Chapter<WallCompany> {
   readonly id = 'austroptyctodus'; readonly buttons = { swim: 'Rise', dig: 'Sink', action: 'Bite', dash: 'Dash' }; readonly keys = 'Space rise, E sink, Shift dash, F take and crack a shell';
   readonly life: Life; readonly player: Swimmer; override readonly roam = { near: 60, far: 300, edge: WALL }; readonly breath = new Breath(); readonly grazers: Grazers; readonly suitor = new Suitor(); birth = new Birth(); readonly litter = new Litter(); /** Where she gives birth, and the thicket that another mother has taken. */ nest: Thicket | null = null; taken: Thicket | null = null; labour = false;
   private crumbs: Flock; private mate: Flock; private kin: Flock; private parting = 0; private front = 0; private lunge = 0; private laid = -1; private rest = { x: 0, y: 0, z: 0, yaw: 0, tx: 0, tz: 0 }; private push = false;
-  private art: Flock; private clock = 0; private pressed = false; private jaw = 0; private gulp = 0; private noise = 0; private safe = 0; private done = false; private finish = -1; private snack = 0; private slips = 0; private heard = 0;
+  private art: Flock; private clock = 0; private pressed = false; private jaw = 0; private gulp = 0; private noise = 0; private safe = 0; private done = false; private finish = -1; private snack = 0; private slips = 0; private alarm = new ReefAlarm();
   constructor(sea: Sea<WallCompany>, saved: Partial<Saved> | null) {
     super(sea); this.life = new Life(saved, AUSTRO_STAGES); this.done = this.life.adult; this.player = new Swimmer(FINS, sea.terrain, sea.solids); this.art = gogoFlock('austroptyctodus', 1, 2); this.art.room = 0.3; this.art.exact.add(0); this.root.add(this.art.mesh);
     this.grazers = new Grazers(sea.community.wall, 34); this.grazers.skin = sea.community.skin; this.crumbs = gogoFlock('snail', 34, 0.35); this.crumbs.room = 0.5; this.mate = gogoFlock('austroptyctodusmale', 1, 1.3); this.mate.room = 0.3; this.kin = gogoFlock('austroptyctodus', 5, 1); this.kin.room = 0.3; this.root.add(this.crumbs.mesh, this.mate.mesh, this.kin.mesh); this.begin(true);
@@ -37,7 +38,7 @@ export class AustroptyctodusLife extends Chapter<WallCompany> {
   *outlines(): Generator<Body> { if (this.life.alive) yield swimmer(this.player, { player: true }); }
 
   begin(first = false): void {
-    const { life, player, sea } = this, C = sea.community, T = C.tide, small = life.stage === 0; life.restart(); this.breath.left = 1; this.finish = -1; this.noise = this.snack = this.jaw = 0; player.size = life.now.length / FULL; for (const l of C.lurkers) l.idle = false; this.labour = this.push = false; this.laid = -1; C.watcher = null; this.nest = this.taken = null;
+    const { life, player, sea } = this, C = sea.community, T = C.tide, small = life.stage === 0; life.restart(); this.alarm.reset(); this.breath.left = 1; this.finish = -1; this.noise = this.snack = this.jaw = 0; player.size = life.now.length / FULL; for (const l of C.lurkers) l.idle = false; this.labour = this.push = false; this.laid = -1; C.watcher = null; this.nest = this.taken = null;
     // A new start always has clean water around it, and the poison just about to climb. A newborn starts among the stems where it was born.
     const t = C.wall.thickets[0], at = small ? this.among(t) : first ? START : this.quiet(player.position.x), { x, z } = at; T.level = first || small ? -262 : -300; T.begin('low', first || small ? 7 : 5); sea.terrain.follow(x, z); player.place(x, z, 0, 8 + life.now.length * 0.6); C.quarry = null; C.gather(x, z, this.roam.near, this.roam.far, this.roam.edge); this.grazers.gather(at); this.parting = small && !life.eaten ? 9 : 0;
     if (life.stage === WED) { life.food = 0; this.suitor.place(x + 130, T.level); } if (life.stage === LABOR) life.food = this.birth.born; this.face(this.forage() ?? { x, z: z + 100 }); this.closeCard();
@@ -67,7 +68,7 @@ export class AustroptyctodusLife extends Chapter<WallCompany> {
     if (life.alive) { const i = controls.read(); player.pace = (C.crack.shell ? 0.82 : 1) * (life.stage === HEAVY ? LOADED : life.stage === LABOR ? 0.7 : /* a newborn glides by itself beside a snail */ !life.stage && !controls.dash && this.grazers.closest(this.mouth, 15) ? 0.62 : 1); player.update(dt, playing && !this.labour ? { x: i.x, z: i.z, up: (i.swim ? 1 : 0) - (i.dig ? 1 : 0), dash: controls.dash } : { x: 0, z: 0, up: 0, dash: false }, sea.near); }
     else if (this.laid < 0) p.y = Math.max(p.y - dt * 14, sea.terrain.height(p.x, p.z) + L * 0.12);
     this.safe = C.covered(p, L); C.quarry = { x: p.x, y: p.y, z: p.z, length: L, cover: this.safe, foes: life.stage < WED ? ['mcnamaraspis'] : life.stage === HEAVY ? ['kimberleyichthys'] : [], open: able && !sea.calm && life.grace <= 0 && !life.adult && !this.labour && life.stage !== WED, loud: 1 + this.noise * 0.7 };
-    if (life.alive && this.laid < 0) this.company(dt, able); if (able) { this.breathe(dt); if (!this.labour) this.bite(); this.feed(); if (life.grow()) this.bigger(); } this.haven = able ? this.refuge() : null; this.listen(able); this.carry(); this.draw(dt); this.show(dt, playing);
+    if (life.alive && this.laid < 0) this.company(dt, able); if (able) { this.breathe(dt); if (!this.labour) this.bite(); this.feed(); if (life.grow()) this.bigger(); } this.haven = able ? this.refuge() : null; this.listen(able, dt); this.carry(); this.draw(dt); this.show(dt, playing);
     if (this.finish > 0 && (this.finish -= dt) <= 0 && life.alive) this.grown(`<p>Your three young are off among the stems, where your own life began. They look after themselves from the first minute.</p><p>A mother of your kind was found with three unborn young inside her. That makes yours one of the oldest births known to us. How she mated, hid and gave birth is our guess.</p>${GUESS}`, 'Keep swimming');
   }
 
@@ -106,6 +107,7 @@ export class AustroptyctodusLife extends Chapter<WallCompany> {
 
   /** Dead, and sinking down the wall into the mud of the basin. */
   override lie(share: number): void {
+    this.alarm.reset();
     const { player: q, life, sea } = this, L = life.length, p = q.position, o = this.rest; if (share < 0) { if (this.laid >= 0) { this.laid = -1; this.begin(); } return; }
     if (this.laid < 0) { this.finish = -1; this.labour = false; sea.community.watcher = null; Object.assign(o, { x: p.x, y: p.y, z: p.z, yaw: q.yaw, tx: p.x + 40, tz: ledge(p.x + 40, -330) + 30 }); } const step = clamp(share - Math.max(0, this.laid), 0, 0.05) * 10; this.laid = share;
     const k = smooth(0.3, 0.95, share), limp = smooth(0.18, 0.45, share), x = lerp(o.x, o.tx, k), z = lerp(o.z, o.tz, k), ground = sea.terrain.height(x, z) + L * 0.1, rise = o.y + 30 * smooth(0, 0.22, share); p.set(x, Math.max(ground, lerp(rise, ground, smooth(0.4, 0.95, share))), z); q.yaw = o.yaw + 1.2 * k; q.pitch = 0.5 * smooth(0, 0.1, share) * (1 - limp) - 0.25 * Math.sin(k * Math.PI); q.phase += step * 9 * (1 - limp); this.art.set(0, p, L, q.yaw, q.pitch, q.phase, 0.9 * (1 - limp) + 0.02, 0.5 * limp, 0.15 * limp * Math.sin(share * 11), 1.3 * limp);
@@ -142,7 +144,7 @@ export class AustroptyctodusLife extends Chapter<WallCompany> {
   /** The shell goes wherever the mouth goes. */
   private carry(): void { const c = this.sea.community.crack, s = c.shell; if (!s) return; const m = this.mouth, q = this.player, d = SHELLS[s.kind].size * 0.32; s.x = m.x + Math.sin(q.yaw) * d; s.y = m.y - 0.4; s.z = m.z + Math.cos(q.yaw) * d; s.yaw = q.yaw + 1.2; }
 
-  private listen(able: boolean): void {
+  private listen(able: boolean, dt: number): void {
     const { sea, player, life } = this, C = sea.community, { hud, sound, journal } = sea, p = player.position, foe = this.life.stage >= HEAVY ? 'kimberleyichthys' as const : 'mcnamaraspis' as const, MAC = `<i>${foe[0].toUpperCase()}${foe.slice(1)}</i>`, ONY = '<i>Onychodus</i>', T = C.tide;
     for (const n of C.told.splice(0)) { if (!able) continue; if (n === 'warn') { sound.cue('danger'); if (this.once('warn')) hud.toast('<b>The poison stirs</b> It is about to climb the reef.', 4); } if (n === 'rise' && this.once('rise')) hud.tip('Stay above the violet water. Everything small is pushed up in front of it, so eat along its edge.', 6); if (n === 'high' && this.once('high')) hud.tip(`It stands still. Mind the dark holes up here: ${ONY} waits in them.`, 6); if (n === 'fall' && this.once('fall')) hud.toast('<b>The poison drains</b> Shells lie dazed where it has been. Follow it down.', 6); }
     for (const n of C.news.splice(0)) {
@@ -160,7 +162,7 @@ export class AustroptyctodusLife extends Chapter<WallCompany> {
         case 'bite': this.struck(hole ? 'onychodus' : foe, n.at!); break;
       }
     }
-    const t = C.threat; this.compass(Math.atan2(t.at.x - p.x, t.at.z - p.z), able && life.alive ? t.level * (this.safe > 4 ? 0.5 : 1) : 0); if (able && T.under(p) > 0) { this.heard += 1; if (this.heard % 40 === 0 && this.breath.left < 0.5) sound.step(0.9, 0.7); }
+    const t = C.threat; this.compass(Math.atan2(t.at.x - p.x, t.at.z - p.z), able && life.alive ? t.level * (this.safe > 4 ? 0.5 : 1) : 0); if (able && life.alive && this.alarm.tick(dt, T.under(p) > 0, this.breath.left)) sound.step(0.9, 0.7);
   }
   private struck(who: 'onychodus' | 'mcnamaraspis' | 'kimberleyichthys', from: Spot): void {
     const { life, sea, player } = this, C = sea.community, p = player.position, name = who[0].toUpperCase() + who.slice(1), a = Math.atan2(p.x - from.x, p.z - from.z), bite = life.bite(); if (bite === 'safe') return; this.hit(); sea.sound.cue('crack'); C.dismiss(); C.crack.drop(); C.spill(p, 6, 0.5); player.yaw = a; player.speed = 70 * Math.sqrt(player.size); sea.journal.learn(who, 2);
@@ -183,7 +185,9 @@ export class AustroptyctodusLife extends Chapter<WallCompany> {
     this.art.set(0, { x: p.x, y: p.y + bob, z: p.z }, L, q.yaw + this.gulp * 0.03 * Math.sin(this.clock * 34) + heave, q.pitch + heave * 0.6, q.phase * 1.4 + this.clock * 1.3, work, Math.max(hold, clamp(this.jaw) * 0.8, live ? 0.04 : 0.5), clamp(q.turn * 0.1, -0.35, 0.35), -clamp(q.turn * 0.14, -0.45, 0.45) + (live ? 0 : 1.2));
   }
   private advice(): string {
-    const { life: l, sea } = this, C = sea.community, T = C.tide, p = this.player.position; if (!l.alive || sea.hud.danger > 0.3) return ''; const F = key('F', this.buttons.action), B = this.birth; if (this.labour) return B.done ? '' : B.gaze === 'away' ? (B.spent ? 'Catch your breath.' : `It is not looking. Hold ${F} to push.`) : 'It is looking. Keep still!'; if (l.stage === WED) { const m = this.suitor; return !m.met ? 'Follow the arrow along the wall. A male is waiting there.' : m.close ? '' : 'Swim at his side, the same way as he does.'; } if (l.stage === LABOR) return 'Find an open thicket high on the wall, where the stems stand wide apart.'; if (C.crack.shell) return C.crack.bites === 0 && l.eaten < 14 ? `${F} to crack it. Bite, let your jaws close, and bite again.` : ''; if (C.shells.near(this.mouth, l.length * 0.3 + 6, (s) => s.state === 'dazed') && l.eaten < 40) return `${F} to take the shell.`;
+    const { life: l, sea } = this, C = sea.community, T = C.tide, p = this.player.position; if (!l.alive) return '';
+    if (!this.labour && T.under(p) > 0 && this.breath.left <= 0.25) return `Low breath! Hold ${key('Space', this.buttons.swim)} to swim up.`;
+    if (sea.hud.danger > 0.3) return ''; const F = key('F', this.buttons.action), B = this.birth; if (this.labour) return B.done ? '' : B.gaze === 'away' ? (B.spent ? 'Catch your breath.' : `It is not looking. Hold ${F} to push.`) : 'It is looking. Keep still!'; if (l.stage === WED) { const m = this.suitor; return !m.met ? 'Follow the arrow along the wall. A male is waiting there.' : m.close ? '' : 'Swim at his side, the same way as he does.'; } if (l.stage === LABOR) return 'Find an open thicket high on the wall, where the stems stand wide apart.'; if (C.crack.shell) return C.crack.bites === 0 && l.eaten < 14 ? `${F} to crack it. Bite, let your jaws close, and bite again.` : ''; if (C.shells.near(this.mouth, l.length * 0.3 + 6, (s) => s.state === 'dazed') && l.eaten < 40) return `${F} to take the shell.`;
     if (l.stage === 0 && l.eaten < 3) { if (this.clock > 9) return 'Tiny snails sit on the stems. Swim close, let go of the keys, and glide up to one.'; } if (l.stage <= 1 && l.eaten < 2) { if (T.phase === 'low' && this.clock < 9) return `${touch ? 'Push the stick' : 'Hold <b>W</b>'} to swim. ${key('Space', this.buttons.swim)} takes you up, ${key('E', this.buttons.dig)} down.`; if (l.stage) return 'Swim through the golden clouds to eat seed shrimps. The arrow shows the way.'; } if (T.under(p) > -6 && T.under(p) <= 0 && T.phase === 'rise' && l.eaten < 20) return 'The poison is right below you. Drift up with it.'; return '';
   }
   private show(dt: number, playing: boolean): void {
