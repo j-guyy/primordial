@@ -1,3 +1,5 @@
+import { giveRoom } from './rift-contact.ts';
+import { makeRoom } from './ground-contact.ts';
 import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import { locked, mode } from './mode.ts';
 import { bounded, CLUMPS, cover, FLOODED, half, JOINED, LAST, middle, PARTED, POOLS, redbed, THICKET, within, type Bed } from './redbed.ts';
@@ -89,7 +91,23 @@ export class Basin {
     { const t = this.lizard.update(dt, bed, L, hunts.lizard && !this.calm ? me : blind, 88); if (t) this.told.push({ who: 'varanosaurus', what: t }); }
     for (const e of this.eryops) this.bask(e, dt, me); this.graze(dt, me); for (const s of this.swimmers) this.swim(s, dt, me); for (const s of this.sharks) this.cruise(s, dt, hunts.sharks && !this.calm ? me : blind);
     // Two bodies never share one place.
-    const big = [...this.adults.map((a) => a.body), ...this.eryops.filter((e) => e.harm < 1), this.grazer]; for (let i = 0; i < big.length; i++) for (let j = i + 1; j < big.length; j++) { const a = big[i], b = big[j], d = near(a, b), room = (a.L + b.L) * 0.19; if (d < room && d > 0.1) { const k = (room - d) / 2 / d; a.x += (a.x - b.x) * k; a.z += (a.z - b.z) * k; b.x -= (a.x - b.x) * k; b.z -= (a.z - b.z) * k; } }
+    const all = [...this.adults.map((a) => a.body), ...this.eryops.filter((e) => e.harm < 1), this.grazer, this.lizard.body].filter(o => o.gone <= 0);
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j];
+      if (makeRoom(a, b)) { a.y = bed(a.x, a.z); b.y = bed(b.x, b.z); }
+    }
+    // Keep the pool animals in water. Scripted flood runners follow their own paths.
+    const pool = [...this.sharks.filter(s => s.mood !== 'away'), ...this.swimmers].filter(s => s.gone <= 0);
+    const inWater = !me.hidden && this.depth(me.x, me.z) > 0;
+    for (const a of pool) {
+      const { x, z } = a;
+      for (const b of pool) giveRoom(a, b, a.L * dt * 2);
+      for (const e of all) if (e.afloat) giveRoom(a, e, a.L * dt * 2);
+      if (inWater) giveRoom(a, me, a.L * dt * 3);
+      if ((x !== a.x || z !== a.z) && this.depth(a.x, a.z) < a.L * 0.07) {
+        a.x = x; a.z = z;
+      }
+    }
   }
   /** Eryops: lies at the water's edge, slips in to fish, and gets out of the way of an adult Dimetrodon. */
   private bask(e: Roamer, dt: number, me: Me): void {

@@ -29,7 +29,12 @@ export class SinohelicoprionLife extends Chapter<ReefCompany> {
     super(sea); this.life = new Life(saved, CUTTER_STAGES); this.done = this.life.adult; this.player = new Swimmer(CUTTER_FINS, sea.terrain, sea.solids); this.cutter = new Cutter(this.life, this.player, sea.community.coils, sea.community.ribbons, sea.terrain); this.art = reefFlock('sinohelicoprion', 1, sea.texture > 512 ? 1.7 : 1); this.art.room = 0.3; this.art.exact.add(0); this.root.add(this.art.mesh, ...this.gates.map((g) => g.root)); this.begin(true);
   }
   get view() { const p = this.player; return { position: p.position, yaw: p.yaw, scale: Math.pow(this.life.length / 9, 0.8) * 1.5, steps: 0, weight: 0, digging: 0, swimming: clamp(p.speed / 90) }; }
-  *outlines(): Generator<Body> { if (this.life.alive) yield swimmer(this.player, { player: true }); }
+  *outlines(): Generator<Body> {
+    if (this.life.alive) {
+      const saw = this.cutter.saw;
+      yield swimmer(this.player, { player: true, touches: saw.open > 0 && saw.at ? [saw.at] : [] });
+    }
+  }
   get dangers() { const p = this.player; return [this.threat(p.position, p.speed * 0.5 + 2, this.life.length * 0.5)]; }
   get foes(): string[] { return this.life.adult ? [] : this.life.stage === GREAT ? (this.sought ? ['ctenacanth'] : []) : this.life.stage <= HALF ? ['ctenacanth'] : ['ctenacanth', 'sinohelicoprion']; }
   private get cover(): number { return this.sea.community.covered(this.player.position); }

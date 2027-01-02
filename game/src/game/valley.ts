@@ -1,3 +1,4 @@
+import { makeRoom } from './ground-contact.ts';
 import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import { near, Roamer, Stalker, type Me, type Spot } from './basin.ts';
 import { bounded, half, hides, karoo, LOW, middle, smells, solid, STANDS, windward, sunken, type Bed } from './karoo.ts';
@@ -45,7 +46,11 @@ export class Valley {
     for (const [who, s, on, fast] of [['mosch', this.mosch, hunts.mosch, hunts.swift ?? 205], ['giant', this.giant, !!hunts.giant, hunts.giant ?? 200]] as const) { if ((who === 'giant' && this.led) || (who === 'mosch' && this.rival) || s.body.gone > 0) continue; if (this.raid(s, dt)) continue; const t = s.update(dt, bed, level, on && !this.calm ? me : blind, fast); if (t) this.told.push(`${who}:${t}` as News); }
     this.groups.forEach((g) => { g.timer -= dt; g.alarm = Math.max(0, g.alarm - dt); if (g.timer <= 0 && !g.alarm) { g.goal = this.next(g); g.timer = 26 + 20 * this.rand(); } const d = near(g.at, g.goal); if (d > 20 && !g.alarm) { g.at = { x: g.at.x + ((g.goal.x - g.at.x) / d) * 42 * dt, z: g.at.z + ((g.goal.z - g.at.z) / d) * 42 * dt }; } });
     for (const w of this.herd) this.graze(w, dt, me, !!hunts.prey); this.browse(dt, me);
-    const all: Roamer[] = [...this.herd.filter((w) => w.harm < 1 && w.gone <= 0 && w.mood !== 'held'), this.dapto, this.mosch.body, this.giant.body].filter((o) => o.gone <= 0); for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j], d = near(a, b), room = (a.L + b.L) * 0.2; if (d < room && d > 0.1) { const k = (room - d) / d / (a.L + b.L), x = a.x - b.x, z = a.z - b.z; a.x += x * k * b.L; a.z += z * k * b.L; b.x -= x * k * a.L; b.z -= z * k * a.L; } }
+    const all: Roamer[] = [...this.herd.filter((w) => w.harm < 1 && w.gone <= 0 && w.mood !== 'held'), this.dapto, this.mosch.body, this.giant.body].filter((o) => o.gone <= 0);
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j];
+      if (makeRoom(a, b)) { a.y = bed(a.x, a.z); b.y = bed(b.x, b.z); }
+    }
   }
   /** Spreads an alarm through a group: all run the same way, away from where it came from. */
   scare(group: number, from: Spot, long = 5.5): void { const g = this.groups[group]; if (g.alarm > 0.5) return; g.alarm = long + 1.5 * this.rand(); g.from = { x: from.x, z: from.z }; for (const w of this.herd) if (w.group === group && w.harm < 1 && w.mood !== 'held') { w.mood = 'flee'; w.timer = 0.12 + 0.5 * this.rand(); } }

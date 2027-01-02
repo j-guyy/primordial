@@ -113,9 +113,11 @@ export class RiftCompany implements Company {
   /** Puts away what belongs to the other lives. */ private alone(): void { this.rivals.art.forEach((a) => a.hide()); for (const h of [this.hunter.herd, this.back.herd]) { h.hide(0); h.hide(1); } for (const m of [this.sitters, this.bodies, this.wings, this.shed]) this.done(m, 0); seen.at.value.set(0, -1e5, 0); }
   /** The neighbours go about their day, except on the nights that end a life. */
   private neighbours(dt: number, me: THREE.Vector3): void {
-    const G = this.game!, m = G.me, wet = (o: { x: number; y: number; z: number; L: number }): Threat => ({ x: o.x, y: o.y, z: o.z, L: o.L, hunts: true }); if (this.gloom > 0 || (G instanceof Diver || G instanceof Runner ? G.stage === 3 : !!G.storm)) return this.folk.hide();
+    const G = this.game!, m = G.me, wet = (o: { x: number; y: number; z: number; L: number; yaw: number }): Threat => ({ x: o.x, y: o.y, z: o.z, L: o.L, yaw: o.yaw, hunts: true }); if (this.gloom > 0 || (G instanceof Diver || G instanceof Runner ? G.stage === 3 : !!G.storm)) return this.folk.hide();
     const foes = G instanceof Diver ? [wet(G.hunter)] : G instanceof Runner ? G.foes.map(wet) : [wet({ ...G.prowler, y: this.height(G.prowler.x, G.prowler.z) }), ...(G.lurker.on ? [wet({ ...G.lurker, y: 0 })] : [])];
-    this.folk.update(dt, { x: m.x, y: m.y, z: m.z, L: m.L, hunts: false }, foes, this.tide.level, me, (x, z, w, l) => this.ripple(x, z, w, l));
+    const others: Threat[] = foes;
+    if (G instanceof Diver || G instanceof Runner) for (const o of G instanceof Diver ? G.others : G.kin) others.push({ ...wet(o), hunts: false });
+    this.folk.update(dt, { x: m.x, y: m.y, z: m.z, L: m.L, yaw: m.yaw, pitch: 'pitch' in m ? m.pitch : 0, hunts: false }, others, this.tide.level, me, (x, z, w, l) => this.ripple(x, z, w, l));
   }
   private was: Glider | Diver | Runner | null = null;
   private rippling(dt: number): void { const M = new THREE.Matrix4(), q = new THREE.Quaternion(); let n = 0; for (const o of this.rings) o.age += dt; this.rings = this.rings.filter((o) => o.age < o.life); for (const o of this.rings) this.hoops.setMatrixAt(n++, M.compose(new THREE.Vector3(o.x, this.tide.level + 0.4, o.z), q, new THREE.Vector3().setScalar(o.wide * (0.25 + 0.75 * Math.sqrt(o.age / o.life))))); this.done(this.hoops, n); }

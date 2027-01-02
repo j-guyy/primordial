@@ -1,3 +1,4 @@
+import { makeRoom } from './ground-contact.ts';
 import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import { near, type Spot } from './basin.ts';
 import { running, STILL, walking, type Wish } from './dimetrodon.ts';
@@ -52,7 +53,9 @@ export class Inostrancevia {
     if (this.grip) { const e = this.grip.prey, a = e.yaw + 0.5, r = e.L * 0.2 + L * 0.3, x = e.x - Math.sin(a) * r, z = e.z - Math.cos(a) * r, was = { x: me.x, z: me.z }; me.yaw += wrapAngle(Math.atan2(e.x + Math.sin(e.yaw) * e.L * 0.2 - me.x, e.z + Math.cos(e.yaw) * e.L * 0.2 - me.z) - me.yaw) * Math.min(1, dt * 7); me.x = damp(me.x, x, 9, dt); me.z = damp(me.z, z, 9, dt); me.speed = Math.hypot(me.x - was.x, me.z - was.z) / Math.max(dt, 1e-4); me.turn = 0; me.y = this.bed(me.x, me.z); me.low = damp(me.low, 0.3, 6, dt); return; }
     const low = (me.low = damp(me.low, h.hold ? 1 : 0, 8, dt)), run = (me.running = h.run && hard > 0.1 && low < 0.5 && me.stamina > (me.running ? 0 : 0.25)); me.stamina = clamp(me.stamina + dt * (run ? -1 / (this.stage ? 4.2 : 5) : 1 / (this.stage ? 6.5 : 4)));
     const wade = lerp(1, 0.45, smooth(L * 0.05, L * 0.2, D)), full = L * (run ? running(L) * (this.stage ? 1.12 : 1) : walking(L)) * lerp(1, 0.52, low) * wade, rate = lerp(4.4, 2.3, smooth(60, 280, L)); me.turn = damp(me.turn, hard > 0.1 ? clamp(need * 5, -rate, rate) : 0, 10, dt); me.yaw = wrapAngle(me.yaw + me.turn * dt); me.speed = damp(me.speed, full * hard * (Math.abs(need) > 1.5 ? 0.4 : 1), run ? 4.5 : 7, dt); const v = me.speed + (me.snap > 0.34 ? L * 0.9 : 0); me.x += Math.sin(me.yaw) * v * dt; me.z += Math.cos(me.yaw) * v * dt;
-    solid(me, L * 0.11); for (const o of [this.valley.giant.body, this.valley.mosch.body, this.valley.dapto, ...this.valley.herd]) { if (o.gone > 0) continue; const d = near(me, o), room = o.L * (o.harm >= 1 ? 0.08 : 0.15) + L * 0.12; if (d < room && d > 1) { me.x += ((me.x - o.x) / d) * (room - d); me.z += ((me.z - o.z) / d) * (room - d); } } bounded(me); me.y = this.bed(me.x, me.z);
+    solid(me, L * 0.11); for (const o of [this.valley.giant.body, this.valley.mosch.body, this.valley.dapto, ...this.valley.herd]) { if (o.gone > 0) continue; if (o.harm < 1) makeRoom(me, o, true);
+      else { const d = near(me, o), room = o.L * 0.08 + L * 0.12; if (d < room && d > 1) { me.x += ((me.x - o.x) / d) * (room - d); me.z += ((me.z - o.z) / d) * (room - d); } }
+    } bounded(me); me.y = this.bed(me.x, me.z);
   }
   private threats(): void {
     for (const t of this.valley.told) {
