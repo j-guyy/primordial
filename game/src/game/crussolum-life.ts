@@ -1,3 +1,4 @@
+import { waterCue, seekWater } from './rhynie-water.ts';
 import * as THREE from 'three/webgpu';
 import { clamp, damp, lerp, smooth, wrapAngle } from '../core/noise.ts';
 import { dice } from '../creature/rhynie-walk.ts';
@@ -58,7 +59,7 @@ export class CrussolumLife extends Chapter<ThicketCompany> {
   /** Out of the way of a strike, or to water. */
   private way(): { way: number; label: string; plain?: boolean } | null {
     const R = this.rules, p = R.body.p, S = R.strike; if (S && S.left > 0) { const own = R.raiding === 'rear', f = own ? R.hunter : S, to = Math.atan2(p[0] - f.x, p[2] - f.z); if (own) { const off = wrapAngle(Math.atan2(p[0] - f.x, p[2] - f.z) - Math.atan2(S.x - f.x, S.z - f.z)); return { way: to + (off < 0 ? -1.35 : 1.35), label: `${this.where(f)}. Step aside!`, plain: true }; } return R.near(S.x, S.z) < S.wide + 3 ? { way: to, label: `${this.where(f)}. Get away!`, plain: true } : null; }
-    const w = this.near.wet; return w && R.water < 0.3 && !R.drinks && !R.hidden ? { way: Math.atan2(w.x - p[0], w.z - p[2]), label: 'Wet ground' } : null;
+    const w = this.near.wet; return w && seekWater(R, this.life.ready || !!R.strike) ? { way: Math.atan2(w.x - p[0], w.z - p[2]), label: 'Wet ground' } : null;
   }
   /** The last chapter begins by itself, once the player has seen how large it is now. */
   private last(dt: number, playing: boolean): void {
@@ -93,7 +94,7 @@ export class CrussolumLife extends Chapter<ThicketCompany> {
     if (n === 'eaten') { sound.cue('eat'); this.onSave(); } if (n === 'hidden') { sound.step(0.5, 1.2); if (!life.ready) say('hidden', 'Under the litter nobody feels you. Lie still, and strike when something comes close.', 5); } if (n === 'bare') hud.tip('There is nothing to hide under here. Find dark, loose litter.', 3);
     if (n === 'ready') { sound.cue('find'); hud.tip(`Your skin is too tight. Creep under damp litter and hold ${key('E', this.buttons.dig)} until you are out of it.`, 9); }
     if (n === 'grown') { sound.cue('split'); hud.toast(`<b>${life.now.name}</b> You are ${life.now.length} mm long.`, 5); this.meals = 0; this.pause = 9; if (life.adult) journal.learn(this.id, 3); this.onSave(); this.after(() => this.brief(), 3); }
-    if (n === 'dry') { sound.cue('danger'); hud.tip('You are drying out. Your skin does not hold water well. Get to dark, wet ground!', 5); }
+    if (n === 'dry' && !R.hidden && !R.drinks && !R.strike && !life.ready) { sound.cue('danger'); hud.tip('You are drying out. Your skin does not hold water well. Get to dark, wet ground!', 5); }
     if (n === 'dried') this.end('You dried out', `<p>You ran in the open for too long, and did not get to water.</p><p>Living house centipedes need damp places. It is likely that ${ME} did as well, but no fossil shows it.</p>`);
     if (n === 'bolts') { journal.learn('palaeocharinus', 1); say('bolts', 'It has felt you, and runs for a stem. <b>Get there first!</b> The white ring is that stem.', 5); } if (n === 'climbed') say('climbed', 'It is up its stem, and you cannot climb. Go away, and it comes down again. Or look for another one.', 5);
     if (n === 'shook') { sound.thud(0.2, 0, 150); const r = R.reach; if (r) C.ring([r.x, r.y + 0.2, r.z], 9, 0.6); say('shook', 'It is coming down. Strike just as it lands!', 4); } if (n === 'leg') { sound.cue('crack'); say('leg', 'It left a leg in your grip and ran on, as harvestmen do today. It is slower now.', 5); }
@@ -120,7 +121,7 @@ export class CrussolumLife extends Chapter<ThicketCompany> {
     if (S) { red.lay(T, S.x, S.z, S.wide + (R.raiding === 'rear' || R.raiding === 'charge' ? 0 : S.left * 4), 0.6, RED, 0.7 + 0.3 * (1 - S.left), 0.8); return; }
     if (r) { const w = r.shake ? 4 : r.on && r.on === R.giant.it ? 8 : life.stage === 0 ? 1.9 : life.stage === 1 ? 3.1 : 4.4; hit.lay(T, r.x, r.z, w + 0.15 * pulse, 0.25, GOLD, 0.95, 0.86); } else if (!R.hidden && !life.ready && !life.adult) { const f = R.at(0.44 + R.span / L); aim.lay(T, f.x, f.z, L * 0.07 + 0.4, 0.2, PALE, R.rest > 0 ? 0.1 : 0.28, 0.86); }
     // The stem that somebody runs for, the hole that the giant makes for, litter to hide in, or water to drink.
-    const hole = R.chase?.hole, run = life.stage === 1 && !life.ready ? this.runs() : null, lie = life.ready && !R.hidden ? this.near.litter : null, wet = R.water < 0.3 && !R.drinks ? this.near.wet : null; if (run) goal.lay(T, run.x, run.z, 4.5 + 0.3 * pulse, 0.25, PALE, 0.7, 0.88); else if (hole) goal.lay(T, hole.x, hole.z, 8 + 0.5 * pulse, 0.3, PALE, 0.8, 0.86); else if (lie) goal.lay(T, lie.x, lie.z, L * 0.5 + 0.5 * pulse, 0.25, GOLD, 0.7); if (wet) far.lay(T, wet.x, wet.z, 7 + 0.5 * pulse, 0.25, BLUE, 0.8);
+    const hole = R.chase?.hole, run = life.stage === 1 && !life.ready ? this.runs() : null, lie = life.ready && !R.hidden ? this.near.litter : null, wet = seekWater(R, life.ready || !!R.strike) ? this.near.wet : null; if (run) goal.lay(T, run.x, run.z, 4.5 + 0.3 * pulse, 0.25, PALE, 0.7, 0.88); else if (hole) goal.lay(T, hole.x, hole.z, 8 + 0.5 * pulse, 0.3, PALE, 0.8, 0.86); else if (lie) goal.lay(T, lie.x, lie.z, L * 0.5 + 0.5 * pulse, 0.25, GOLD, 0.7); if (wet) far.lay(T, wet.x, wet.z, 7 + 0.5 * pulse, 0.25, BLUE, 0.8);
   }
   /** Covers its back with litter, 0 to 1. */
   private litter(k: number): void {
@@ -133,11 +134,11 @@ export class CrussolumLife extends Chapter<ThicketCompany> {
 
   private advice(): string {
     const { life: l, rules: R, sea } = this; if (!l.alive || sea.hud.danger > 0.8 || R.strike) return ''; const now = `${touch ? 'Tap' : 'Press'} ${key('Space', this.buttons.swim)}`, run = `Hold ${key('Shift', this.buttons.dash)} to run`; if (R.hidden && l.ready) return 'Stay under here. Your old skin is splitting.'; if (l.ready) { const p = R.body.p; return R.litter(p[0], p[2]) ? `Hold ${key('E', this.buttons.dig)} to creep under the litter.` : 'Find damp litter to hide under.'; }
-    if (R.water < 0.3) return R.drinks ? 'Drinking. Stay until you are full.' : 'Get to the blue ring and drink.'; if (R.chase && !l.legacy) return R.chase.part === 'go' ? `Creep up on the giant before you run.` : R.chase.bay > 0 ? 'It stands at bay. Stay out of the red ring!' : R.reach ? `Now! ${now} to grip it.` : R.chase.grips < 2 && R.chase.hole ? `${run}. Cut it off from the white ring: that is its hole.` : ''; if (l.adult || this.meals >= 3) return '';
+    const cue = waterCue(R, !!this.near.wet, l.ready || !!R.strike); if (cue && (R.water < 0.3 || !R.chase)) return cue; if (R.chase && !l.legacy) return R.chase.part === 'go' ? `Creep up on the giant before you run.` : R.chase.bay > 0 ? 'It stands at bay. Stay out of the red ring!' : R.reach ? `Now! ${now} to grip it.` : R.chase.grips < 2 && R.chase.hole ? `${run}. Cut it off from the white ring: that is its hole.` : ''; if (l.adult || this.meals >= 3) return '';
     if (R.reach?.shake) return `${now} to shake the stem.`; if (R.reach) return `Now! ${now} to strike.`; if (R.held.length) return 'Slow down to eat.'; if (l.stage === 0) return `${run} at a springtail. Strike it where it lands.`; if (l.stage === 1) return this.runs() ? 'Run to the white ring, and cut it off.' : 'Creep close to one before it feels you. Walking is quieter than running.'; return R.reapers.list.some((h) => h.mood === 'run') ? 'It is down. After it!' : 'Follow the arrow to the foot of its stem.';
   }
   private show(dt: number, playing: boolean): void {
     const { life, rules: R, sea: { hud } } = this; hud.text('stage', `${life.now.name}, ${life.length.toFixed(0)} mm`); hud.bar('growth', life.adult ? life.goal : clamp(life.food / life.now.food)); hud.flag('growbar', 'ready', life.ready); const label = $('energy').firstChild!; if (label.nodeValue !== 'Water') label.nodeValue = 'Water'; hud.flag('energy', 'show', playing); hud.bar('fuel', R.water); hud.flag('energy', 'low', R.water < 0.3); hud.flag('moult', 'show', false); hud.flag('effort', 'show', false); hud.flag('state', 'bad', life.wound > 0 || R.water < 0.15); hud.flag('state', 'good', R.hidden || R.drinks);
-    hud.text('state', R.water < 0.02 ? 'Drying out!' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * life.woundTime)} s` : life.moulting > 0 ? 'Shedding your skin' : R.hidden ? 'Hidden' : R.drinks ? 'Drinking' : life.adult ? life.task : R.held.length ? `Holding ${R.held.length} of 3` : `${['Springtails', 'Spiders’ cousins', 'Harvestmen'][life.stage]}: ${Math.floor(life.food)} of ${life.now.food}`); if (!playing) return; hud.tip(this.advice()); hud.update(dt);
+    hud.text('state', R.water < 0.02 && !R.drinks && !R.hidden ? 'Drying out!' : life.wound > 0 ? `Wounded: ${Math.ceil(life.wound * life.woundTime)} s` : life.moulting > 0 ? 'Shedding your skin' : R.hidden ? 'Hidden' : R.drinks ? 'Drinking' : life.adult ? life.task : R.held.length ? `Holding ${R.held.length} of 3` : `${['Springtails', 'Spiders’ cousins', 'Harvestmen'][life.stage]}: ${Math.floor(life.food)} of ${life.now.food}`); if (!playing) return; hud.tip(this.advice()); hud.update(dt);
   }
 }
