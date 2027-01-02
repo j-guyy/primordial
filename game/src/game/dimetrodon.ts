@@ -1,3 +1,4 @@
+import { makeRoom } from './ground-contact.ts';
 import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/noise.ts';
 import { Basin, near, Roamer, type Me, type Shark, type Spot } from './basin.ts';
 import type { Life, Stage } from './life.ts';
@@ -69,7 +70,9 @@ export class Dimetrodon {
     let v = away ? -me.speed : me.speed; if (me.leap > 0) v = L * 5.2; if (me.snap > 0.34 && this.stage) v += L * 0.45; const nx = me.x + Math.sin(me.yaw) * v * dt, nz = me.z + Math.cos(me.yaw) * v * dt, most = L * (this.stage === 3 ? 0.3 : 0.2), deep = this.basin.level - this.bed(nx, nz); if (deep < most || deep < D) { me.x = nx; me.z = nz; } else me.speed *= 0.5;
     // A flood that reaches its belly carries it off, unless it has planted its feet.
     if (this.flow > 0.05) { const push = this.flow * smooth(L * 0.045, L * 0.19, D) * (stand ? 0.05 : 1); me.z += push * 120 * dt; if (D > L * (stand ? 0.215 : 0.17) && this.adrift <= 0) { this.adrift = 1.7; this.news.push('swept'); } if (this.adrift > 0) { me.z += 190 * dt; const m = middle(me.z); me.x += Math.sign(me.x - m || 1) * 150 * dt; } }
-    for (const c of CLUMPS) if (c.tall < L * 0.34 || L > 150) { const d = near(me, c), room = c.r * (L > 150 ? 0.55 : 0); if (d < room && d > 1) { me.x += ((me.x - c.x) / d) * (room - d); me.z += ((me.z - c.z) / d) * (room - d); } } for (const o of [...this.basin.adults.map((a) => a.body), ...this.basin.eryops, this.basin.grazer]) { if (o.gone > 0) continue; const d = near(me, o), room = o.L * (o.harm >= 1 ? 0.12 : 0.15) + L * 0.14; if (d < room && d > 1) { me.x += ((me.x - o.x) / d) * (room - d); me.z += ((me.z - o.z) / d) * (room - d); } }
+    for (const c of CLUMPS) if (c.tall < L * 0.34 || L > 150) { const d = near(me, c), room = c.r * (L > 150 ? 0.55 : 0); if (d < room && d > 1) { me.x += ((me.x - c.x) / d) * (room - d); me.z += ((me.z - c.z) / d) * (room - d); } } for (const o of [...this.basin.adults.map((a) => a.body), ...this.basin.eryops, this.basin.grazer, this.basin.lizard.body]) { if (o.gone > 0) continue; if (o.harm < 1) makeRoom(me, o, true);
+      else { const d = near(me, o), room = o.L * 0.12 + L * 0.14; if (d < room && d > 1) { me.x += ((me.x - o.x) / d) * (room - d); me.z += ((me.z - o.z) / d) * (room - d); } }
+    }
     bounded(me); me.y = this.bed(me.x, me.z);
   }
   private threats(): void {

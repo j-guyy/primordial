@@ -1,3 +1,4 @@
+import { reefBodies } from './reef-bodies.ts';
 import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { clamp, damp, lerp, rng, smooth } from '../core/noise.ts';
@@ -104,6 +105,7 @@ export class ReefCompany implements Company {
   *all(): Generator<Local> { yield* this.small.locals(); for (const h of this.hunters) yield h.local; for (const q of this.lurkers.list) yield { id: 'changxingia', x: q.x, y: q.y, z: q.z, length: q.length }; for (const f of this.ribbons.list) if (f.state !== 'gone' && f.slot % 3 === 0) yield { id: 'clarkina', x: f.x, y: f.y, z: f.z, length: f.size }; for (const c of this.coils.list) if (c.state !== 'gone') yield { id: 'pseudotirolites', x: c.x, y: c.y, z: c.z, length: c.size }; }
   stinging() { return null; }
   *outlines(): Generator<Body> {
+    yield* reefBodies(this.coils.list, this.lurkers.list);
     for (const t of this.small.list) if (!away(t)) yield wanderer(t, BULKS[t.id]);
     for (const h of this.hunters) { const m = h.mind, L = h.local.length, hot = m.mood === 'charge' || m.mood === 'lurk' || m.mood === 'windup', touches: Place[] = h.prey ? [h.prey] : hot && h.onMe ? [this.me] : []; yield { at: m, x: m.x, y: m.y, z: m.z, yaw: m.yaw, pitch: m.pitch, front: L * 0.46, back: L * 0.4, wide: L * 0.07, tall: L * 0.09, touches, rooted: hot || m.mood === 'feed' }; }
   }

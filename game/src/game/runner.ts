@@ -1,3 +1,4 @@
+import { giveRoom } from './rift-contact.ts';
 import { clamp, damp, lerp, rng, wrapAngle } from '../core/noise.ts';
 import type { Life, Stage } from './life.ts';
 import { mode } from './mode.ts';
@@ -91,7 +92,9 @@ export class Runner {
       if (k.mood === 'bask') { if (k.timer < 0) { const f = this.food.find((q) => q.kind === 'scrap' && q.gone <= 0 && q.by < 0 && Math.hypot(q.x - k.x, q.z - k.z) < 420 && !this.kin.some((o) => o.food === q)); k.mood = 'fetch'; k.food = f ?? null; const x = clamp(k.x + (r() - 0.5) * 500, m.x - 1100, m.x + 1100); k.goal = f ?? { x, z: shore(x) - 20 - 60 * r() }; k.timer = 7; } }
       else if (k.mood === 'fetch') { const f = k.food; if (f) k.goal = f; v = f ? 95 : 60; if (to(k.goal) < k.L * 0.45 || k.timer < 0) { if (f && k.timer > 0) { f.by = i + 1; k.jaw = 1; } else k.food = null; k.mood = 'home'; k.timer = 9; const c = COVERS.reduce((a, b) => (Math.hypot(b.x - k.x, b.z - k.z) < Math.hypot(a.x - k.x, a.z - k.z) ? b : a)); k.goal = k.food ? c : { x: k.x + (r() - 0.5) * 200, z: shore(k.x) - 50 - 30 * r() }; } }
       else { v = k.mood === 'flee' ? 215 : 100; if (to(k.goal) < 24 || k.timer < 0) { if (k.food) { k.food.gone = 1e9; k.food.by = -1; k.food = null; } k.mood = 'bask'; k.timer = 3 + 5 * r(); } }
-      k.speed = damp(k.speed, v, 6, dt); k.x += Math.sin(k.yaw) * k.speed * dt; k.z += Math.cos(k.yaw) * k.speed * dt; this.solid(k, 7); const d = Math.hypot(k.x - m.x, k.z - m.z), room = (k.L + m.L) * 0.26; if (d < room && d > 0.1) { k.x += ((k.x - m.x) / d) * (room - d); k.z += ((k.z - m.z) / d) * (room - d); } k.y = Math.max(footing(k.x, k.z), this.level - k.L * 0.07); if (k.food && k.food.by === i + 1) { const f = k.food; f.x = k.x + Math.sin(k.yaw) * k.L * 0.44; f.z = k.z + Math.cos(k.yaw) * k.L * 0.44; f.y = k.y + k.L * 0.09; f.yaw = k.yaw + Math.PI / 2; } void S;
+      k.speed = damp(k.speed, v, 6, dt); k.x += Math.sin(k.yaw) * k.speed * dt; k.z += Math.cos(k.yaw) * k.speed * dt; for (const neighbour of this.kin) giveRoom(k, neighbour, k.L * dt * 2);
+      for (const foe of this.foes) giveRoom(k, foe, k.L * dt * 4);
+      giveRoom(k, m); this.solid(k, 7); k.y = Math.max(footing(k.x, k.z), this.level - k.L * 0.07); if (k.food && k.food.by === i + 1) { const f = k.food; f.x = k.x + Math.sin(k.yaw) * k.L * 0.44; f.z = k.z + Math.cos(k.yaw) * k.L * 0.44; f.y = k.y + k.L * 0.09; f.yaw = k.yaw + Math.PI / 2; } void S;
     });
   }
   /** Each hunter keeps to its own world: one never wades deeper than its elbows, the other never leaves the lake. */
@@ -104,7 +107,11 @@ export class Runner {
     } else if (q.mood === 'chase') { aim(m.x, m.z, 2.7); go_(q.wet ? 175 : lerp(95, 205, clamp((m.L - 13) / 40)) * (q.mood === 'chase' ? 1.2 : 1), 3); if (safe || !go || q.timer < 0) { this.news.push(this.covered ? 'lost' : 'crossed'); q.mood = 'sniff'; q.timer = 1.6; } else if (d < q.L * 0.62 + m.L * 0.3) { q.mood = 'aim'; q.timer = 0.6 * mode.warn; this.news.push('aims'); } }
     else if (q.mood === 'aim') { aim(m.x, m.z, 3); go_(q.wet ? 70 : 100); q.jaw = 0.75; if (q.timer < 0) { q.mood = 'rush'; q.timer = 0.4; } } else if (q.mood === 'rush') { q.jaw = 1; go_(390, 10); const hx = q.x + Math.sin(q.yaw) * q.L * 0.46, hz = q.z + Math.cos(q.yaw) * q.L * 0.46; if (go && !safe && Math.hypot(hx - m.x, hz - m.z) < q.L * 0.13 + m.L * 0.18) { if (this.held) { const f = this.held; f.by = -1; this.held = null; if (S === 3) { const x = LOG.x + RUNS[this.runs]; f.x = x; f.z = shore(x) - 20; f.y = rift(f.x, f.z); } else f.gone = 1e9; this.news.push('robbed'); } const hit = S ? this.life.bite() : (this.life.die(), 'dead'); if (hit !== 'safe') this.news.push(hit === 'dead' ? (q.wet ? 'deadwater' : 'dead') : 'bitten'); leave(); } else if (q.timer < 0) { q.mood = 'chase'; q.timer = Math.min(6, 4); } }
     else { go_(0, 6); q.nod = 0.6; if (q.timer < 0) leave(); }
-    q.turn = wrapAngle(q.yaw - old) / Math.max(dt, 1e-4); q.x += Math.sin(q.yaw) * q.speed * dt; q.z += Math.cos(q.yaw) * q.speed * dt; const s = shore(q.x); if (q.wet) { q.z = Math.max(q.z, s + 78); q.y = Math.max(rift(q.x, q.z) + 9, -q.L * 0.08); } else { q.z = Math.min(q.z, s + 42); this.solid(q, 16); q.y = footing(q.x, q.z); } for (const o of this.foes) if (o !== q && o.wet === q.wet) { const k = Math.hypot(o.x - q.x, o.z - q.z); if (k < 120 && k > 0.1) { q.x += ((q.x - o.x) / k) * (120 - k) * 0.1; q.z += ((q.z - o.z) / k) * (120 - k) * 0.1; } }
+    q.turn = wrapAngle(q.yaw - old) / Math.max(dt, 1e-4); q.x += Math.sin(q.yaw) * q.speed * dt; q.z += Math.cos(q.yaw) * q.speed * dt;
+    for (const o of this.foes) if (o.wet === q.wet) giveRoom(q, o);
+    giveRoom(q, m);
+    if (!q.wet) this.solid(q, 16);
     const edge = shore(q.x); q.z = q.wet ? Math.max(q.z, edge + 78) : Math.min(q.z, edge + 42); // also after the others have pushed it
+    q.y = q.wet ? Math.max(rift(q.x, q.z) + 9, -q.L * 0.08) : footing(q.x, q.z);
   }
 }

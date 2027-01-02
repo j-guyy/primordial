@@ -1,3 +1,4 @@
+import { giveRoom } from './rift-contact.ts';
 import { clamp, damp, lerp, rng, wrapAngle } from '../core/noise.ts';
 import type { Life, Stage } from './life.ts';
 import { mode } from './mode.ts';
@@ -54,13 +55,16 @@ export class Diver {
     const r = this.rand, m = this.me; for (const o of this.others) {
       o.timer -= dt; o.jaw = Math.max(0, o.jaw - dt * 3); const aim = (x: number, z: number, t: number) => { o.yaw = wrapAngle(o.yaw + clamp(wrapAngle(Math.atan2(x - o.x, z - o.z) - o.yaw) * 2, -t, t) * dt); }, go = (v: number, pitch: number) => { o.speed = damp(o.speed, v * o.L, 2.2, dt); o.pitch = damp(o.pitch, pitch, 2, dt); };
       if (o.mood === 'walk') { // In the storm they crawl for the shallows too, and hold on in every surge.
-        const S = this.storm, held = !S || S.part !== 'still', end = o.z < shore(COVE.x) + 260; aim(COVE.x + 260 * (o.seed - 0.5), shore(COVE.x), 1); go(held || end ? 0 : 0.5 + 0.2 * o.seed, 0); o.x += Math.sin(o.yaw) * o.speed * dt; o.z += Math.cos(o.yaw) * o.speed * dt; o.y = rift(o.x, o.z) + o.L * 0.07; continue; }
+        const S = this.storm, held = !S || S.part !== 'still', end = o.z < shore(COVE.x) + 260; aim(COVE.x + 260 * (o.seed - 0.5), shore(COVE.x), 1); go(held || end ? 0 : 0.5 + 0.2 * o.seed, 0); o.x += Math.sin(o.yaw) * o.speed * dt; o.z += Math.cos(o.yaw) * o.speed * dt; for (const neighbour of this.others) giveRoom(o, neighbour, o.L * dt * 2);
+        giveRoom(o, m); o.y = rift(o.x, o.z) + o.L * 0.07; continue; }
       if (Math.hypot(o.x - m.x, o.z - m.z) > 2300) { this.place(o, 1500); o.mood = 'air'; o.timer = 2; }
       const deep = rift(o.x, o.z) + o.L * 0.1; if (o.mood === 'air') { go(0.12, 0); if (o.timer < 0) { const s = this.shoals[Math.floor(r() * 4)]; o.mood = 'sink'; o.gx = s ? s.x : o.x + (r() - 0.5) * 700; o.gz = s ? s.z : Math.max(shore(o.x) + 350, o.z + (r() - 0.5) * 500); o.gy = s ? s.y + 20 : -240 - 200 * r(); o.timer = 26; } }
       else if (o.mood === 'sink' || o.mood === 'flee') { aim(o.gx, o.gz, 1.4); go(o.mood === 'flee' ? 2.1 : 1.15, o.y > Math.max(o.gy, deep) ? -0.6 : 0); if (o.timer < 0 || Math.hypot(o.gx - o.x, o.gz - o.z) < 90 + o.L) { o.mood = 'hunt'; o.timer = 7 + 5 * r(); } }
       else if (o.mood === 'hunt') { o.gx += Math.sin(this.clock * 0.9 + o.seed * 9) * 70 * dt; aim(o.gx, o.gz, 1.9); go(0.9 + 0.5 * Math.sin(this.clock * 1.7 + o.seed * 7), 0.25 * Math.sin(this.clock * 0.8 + o.seed * 5)); const f = o.jaw <= 0 && this.prey.find((p) => p.kind === 'fish' && p.gone <= 0 && Math.hypot(p.x - o.x, p.y - o.y, p.z - o.z) < o.L * 0.5); if (f && r() < dt * 0.8) { o.jaw = 1; f.gone = 14; } if (o.timer < 0) o.mood = 'rise'; }
       else { go(1.2, 0.85); if (o.y > -o.L * 0.14) { o.mood = 'air'; o.timer = 3 + 3 * r(); } }
-      const flat = Math.cos(o.pitch) * o.speed * dt; o.x += Math.sin(o.yaw) * flat; o.z += Math.cos(o.yaw) * flat; o.y += Math.sin(o.pitch) * o.speed * dt; if (inland(o.x, o.z) > -140) { o.z = damp(o.z, shore(o.x) + 150, 3, dt); o.gz = Math.max(o.gz, shore(o.x) + 500); } o.y = clamp(o.y, rift(o.x, o.z) + o.L * 0.1, -o.L * 0.1);
+      const flat = Math.cos(o.pitch) * o.speed * dt; o.x += Math.sin(o.yaw) * flat; o.z += Math.cos(o.yaw) * flat; o.y += Math.sin(o.pitch) * o.speed * dt; for (const neighbour of this.others) giveRoom(o, neighbour, o.L * dt * 2);
+      giveRoom(o, this.hunter); giveRoom(o, m);
+      if (inland(o.x, o.z) > -140) { o.z = damp(o.z, shore(o.x) + 150, 3, dt); o.gz = Math.max(o.gz, shore(o.x) + 500); } o.y = clamp(o.y, rift(o.x, o.z) + o.L * 0.1, -o.L * 0.1);
       // Nobody swims through the player.
       const dx = o.x - m.x, dz = o.z - m.z, dy = o.y - m.y, d = Math.hypot(dx, dy, dz), room = (o.L + m.L) * 0.34; if (d < room && d > 0.1) { const k = (1 - Math.exp(-4 * dt)) * (room - d) / d; o.x += dx * k; o.y += dy * k * 0.5; o.z += dz * k; }
     }
@@ -106,7 +110,7 @@ export class Diver {
     else if (q.mood === 'chase') { aim(m.x, m.z, Math.min(165, 95 + m.L * 0.9), 2); q.y += clamp(m.y - q.y, -70, 70) * dt; if (this.hidden || !go || q.timer < 0 || q.y < LINE) { this.news.push('lost'); leave(); } else if (d < m.L * 0.5 + q.L * 0.62) { q.mood = 'aim'; q.timer = 0.75 * mode.warn; this.news.push('aims'); } }
     else if (q.mood === 'aim') { aim(m.x, m.z, 60, 3); q.jaw = 0.8; q.y += clamp(m.y - q.y, -70, 70) * dt; if (q.timer < 0) { q.mood = 'rush'; q.timer = 0.45; } }
     else { q.jaw = 1; q.speed = damp(q.speed, 330, 9, dt); const h = { x: q.x + Math.sin(q.yaw) * q.L * 0.45, z: q.z + Math.cos(q.yaw) * q.L * 0.45 }; if (go && Math.hypot(h.x - m.x, h.z - m.z, q.y - m.y) < q.L * 0.15 + m.L * 0.22) { q.timer = -1; const hit = this.stage ? this.life.bite() : (this.life.die(), 'dead'); if (hit !== 'safe') this.news.push(hit === 'dead' ? 'dead' : 'bitten'); leave(); } else if (q.timer < 0) leave(); }
-    q.x += Math.sin(q.yaw) * q.speed * dt; q.z += Math.cos(q.yaw) * q.speed * dt; q.y = clamp(q.y, rift(q.x, q.z) + 24, -14); if (rift(q.x, q.z) > -60) { q.z = shore(q.x) + Math.max(-inland(q.x, q.z), 0) + 60 * dt; }
+    q.x += Math.sin(q.yaw) * q.speed * dt; q.z += Math.cos(q.yaw) * q.speed * dt; giveRoom(q, m); q.y = clamp(q.y, rift(q.x, q.z) + 24, -14); if (rift(q.x, q.z) > -60) { q.z = shore(q.x) + Math.max(-inland(q.x, q.z), 0) + 60 * dt; }
   }
   /** The last dive. Cold, muddy water has come down in the storm and turns the lake over: foul water rises, and the surf runs through the cove again and again. */
   private blow(dt: number, grip: boolean, go: boolean): void {
