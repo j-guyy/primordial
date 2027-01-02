@@ -27,7 +27,20 @@ export class Roamer {
     const L = this.L, s = Math.sin(this.yaw), c = Math.cos(this.yaw), ahead = this.swimmer ? L * 0.55 : L * 0.5, D = (a: number, d: number) => level - bed(this.x + Math.sin(a) * d, this.z + Math.cos(a) * d), most = this.id === 'eryops' ? 1e9 : L * 0.1, bad = (d: number) => (this.swimmer ? d < L * 0.07 : d > most);
     if (!this.back && fast > 1 && bad(D(want, ahead)) && !bad(D(want, 0))) { let best = want; for (let i = 1; i < 7; i++) { const q = i * 0.45; if (!bad(D(want + q, ahead))) { best = want + q; break; } if (!bad(D(want - q, ahead))) { best = want - q; break; } } want = best; if (bad(D(this.yaw, ahead * 0.7))) fast *= 0.35; }
     const need = wrapAngle(want - this.yaw); this.turn = damp(this.turn, clamp(need * 2.6, -rate, rate), 6, dt); this.yaw = wrapAngle(this.yaw + this.turn * dt); this.speed = damp(this.speed, fast * (Math.abs(need) > 1.3 && !this.back ? 0.3 : 1), 3.5, dt); const v = this.speed * dt * (this.back ? -1 : 1); this.x += s * v; this.z += c * v; bounded(this);
-    const g = bed(this.x, this.z), d = level - g; this.afloat = this.swimmer ? d > L * 0.03 : d > L * 0.13; const rest = this.swimmer ? g + Math.max(L * 0.05, Math.min(d * 0.4, L * 0.3)) : level - L * 0.05; this.y = this.afloat ? damp(this.y || rest, clamp(rest, g + L * 0.045, level - L * 0.03), 3, dt) : g;
+    this.support(bed, level, dt);
+  }
+  /** Follow the new bed after a step or a sideways contact. Contacts take no
+   * extra time, so they must not apply another frame of vertical motion. */
+  support(bed: Bed, level: number, dt: number): void {
+    const L = this.L, g = bed(this.x, this.z), depth = level - g;
+    const wasAfloat = this.afloat;
+    const threshold = this.swimmer ? 0.03 : this.id === 'eryops' && wasAfloat ? 0.11 : 0.13;
+    this.afloat = depth > L * threshold;
+    if (!this.afloat) { this.y = g; return; }
+    const rest = this.swimmer ? g + clamp(depth * 0.4, L * 0.05, L * 0.3) : level - L * 0.05;
+    // Where the water is shallower than the body, keep the belly clear of the mud.
+    const low = g + L * 0.045, high = Math.max(low, level - L * 0.03);
+    this.y = clamp(wasAfloat ? damp(this.y, rest, 3, dt) : rest, low, high);
   }
   ease(dt: number): void { this.jaw = Math.max(0, this.jaw - dt * 2.6); this.shake = Math.max(0, this.shake - dt * 1.4); this.look = damp(this.look, 0, 2, dt); this.nod = damp(this.nod, 0, 2, dt); this.dig = damp(this.dig, 0, 3, dt); this.crouch = damp(this.crouch, 0, 2, dt); }
 }
@@ -82,7 +95,9 @@ export class Basin {
   private place(b: Roamer): void {
     if (b.swimmer) { const at = POOLS.indexOf(POOLS.find((p) => within(p, b.home.x, b.home.z) < 1) ?? POOLS[0]); if (this.goal - POOLS[at].low < b.L * 0.4) { const a = this.rand() * 6.28, d = POOLS[0].r * 0.4 * this.rand(); b.home = { x: POOLS[0].x + Math.sin(a) * d, z: POOLS[0].z + Math.cos(a) * d }; } }
     b.x = b.home.x; b.z = b.home.z; if (b.id === 'eryops' && this.goal < -40) { // they are stranded at pools that have dried out, a long walk from the last one
-      const i = this.eryops.indexOf(b), q = POOLS[1 + (i % 3)], a = i * 2.4 + 0.6; b.x = q.x + Math.sin(a) * q.r * 0.55; b.z = q.z + Math.cos(a) * q.r * 0.55 + (i === 3 ? -260 : 0); b.home = { x: b.x, z: b.z }; } else if (b.id === 'eryops') { const m = Math.sign(b.x - middle(b.z)) || 1; for (let i = 0; i < 60; i++) { const D = this.level - this.bed(b.x, b.z); if (D > -14) break; b.x -= m * 30; b.z = damp(b.z, POOLS[0].z, 0.05, 1); } b.x += m * 40; b.home = { x: b.x, z: b.z }; } b.goal = { x: b.x, z: b.z }; b.y = this.bed(b.x, b.z);
+      const i = this.eryops.indexOf(b), q = POOLS[1 + (i % 3)], a = i * 2.4 + 0.6; b.x = q.x + Math.sin(a) * q.r * 0.55; b.z = q.z + Math.cos(a) * q.r * 0.55 + (i === 3 ? -260 : 0); b.home = { x: b.x, z: b.z }; } else if (b.id === 'eryops') { const m = Math.sign(b.x - middle(b.z)) || 1; for (let i = 0; i < 60; i++) { const D = this.level - this.bed(b.x, b.z); if (D > -14) break; b.x -= m * 30; b.z = damp(b.z, POOLS[0].z, 0.05, 1); } b.x += m * 40; b.home = { x: b.x, z: b.z }; } b.goal = { x: b.x, z: b.z };
+    b.afloat = false;
+    b.support(this.bed, this.level, 0);
   }
   /** One moment for everybody. `hunts` says who may go after the player now, and how fast an adult runs. */
   update(dt: number, me: Me, hunts: { adults?: number; sharks?: boolean; lizard?: boolean } = {}): void {
@@ -94,7 +109,7 @@ export class Basin {
     const all = [...this.adults.map((a) => a.body), ...this.eryops.filter((e) => e.harm < 1), this.grazer, this.lizard.body].filter(o => o.gone <= 0);
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j];
-      if (makeRoom(a, b)) { a.y = bed(a.x, a.z); b.y = bed(b.x, b.z); }
+      if (makeRoom(a, b)) { a.support(bed, L, 0); b.support(bed, L, 0); }
     }
     // Keep the pool animals in water. Scripted flood runners follow their own paths.
     const pool = [...this.sharks.filter(s => s.mood !== 'away'), ...this.swimmers].filter(s => s.gone <= 0);
@@ -102,10 +117,17 @@ export class Basin {
     for (const a of pool) {
       const { x, z } = a;
       for (const b of pool) giveRoom(a, b, a.L * dt * 2);
-      for (const e of all) if (e.afloat) giveRoom(a, e, a.L * dt * 2);
+      for (const e of all) {
+        if (e.afloat || (e.id === 'eryops' && e.y < L)) giveRoom(a, e, a.L * dt * 2);
+      }
       if (inWater) giveRoom(a, me, a.L * dt * 3);
-      if ((x !== a.x || z !== a.z) && this.depth(a.x, a.z) < a.L * 0.07) {
+      if (x === a.x && z === a.z) continue;
+      if (this.depth(a.x, a.z) < a.L * 0.07) {
         a.x = x; a.z = z;
+      } else if (a instanceof Roamer) {
+        a.support(bed, L, 0);
+      } else {
+        a.y = Math.max(a.y, bed(a.x, a.z) + a.L * 0.075);
       }
     }
   }
