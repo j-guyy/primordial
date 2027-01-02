@@ -206,13 +206,14 @@ function segment(x: number, z: number, ax: number, az: number, bx: number, bz: n
 
 const V = THREE.Vector3, X = new V(1, 0, 0), Y = new V(0, 1, 0), Q = () => new THREE.Quaternion();
 /** What an animal is asked to do in one moment. All acts run from 0 to 1. */
-export interface Pacing { /** Lengths a second. */ speed: number; /** 1 on its feet, 0 afloat. */ land: number; /** To the left above 0. */ turn?: number; climb?: number; jaw?: number; /** Head up above 0, down below. */ nod?: number; /** Head to the left above 0. */ look?: number; /** Belly to the ground. */ crouch?: number; /** Digs with its hands. */ dig?: number; /** Shakes what it holds. */ shake?: number; /** Falls on its side. */ down?: number; /** A long-legged one that is down lies flat, with its lower legs folded under it. */ flat?: boolean; /** Backwards. */ back?: boolean; /** Leans with a slope to its side, and sets its feet flat on it. */ hug?: boolean; /** Goes limp where it lies: it sags to one side, and its head rolls over. */ sag?: number; /** Afloat in the air: its limbs are spread to the sides. */ soar?: number; at?: { x: number; y: number; z: number; yaw: number } }
+export interface Pacing { /** Lengths a second. */ speed: number; /** 1 on its feet, 0 afloat. */ land: number; /** Brace against the bed without raising the body to walking height. */ brace?: number; /** To the left above 0. */ turn?: number; climb?: number; jaw?: number; /** Head up above 0, down below. */ nod?: number; /** Head to the left above 0. */ look?: number; /** Belly to the ground. */ crouch?: number; /** Digs with its hands. */ dig?: number; /** Shakes what it holds. */ shake?: number; /** Falls on its side. */ down?: number; /** A long-legged one that is down lies flat, with its lower legs folded under it. */ flat?: boolean; /** Backwards. */ back?: boolean; /** Leans with a slope to its side, and sets its feet flat on it. */ hug?: boolean; /** Goes limp where it lies: it sags to one side, and its head rolls over. */ sag?: number; /** Afloat in the air: its limbs are spread to the sides. */ soar?: number; at?: { x: number; y: number; z: number; yaw: number } }
 export interface Print { x: number; z: number; yaw: number; hind: boolean; left: boolean }
 /**
  * A beast that walks: each foot is set down and stays where it is until its next step, while the body goes over it. Hind foot, then the fore foot of the same side,
  * with the back bending from side to side, as in living salamanders and lizards. In the water the limbs trail and a wave runs down to the tail.
  */
 export class Beast {
+  private brace = 0;
   private readonly tailBend = new Float32Array(6);
   readonly hide: BeastHide; readonly stance: Stance; x = 0; y = 0; z = 0; yaw = 0; pitch = 0; private land = -1; private pace = 0; private bend = 0; private jaw = 0; private nod = 0; private look = 0; private crouch = 0; private dig = 0; private shake = 0; private down = 0; private flat = false; private soar = 0; private roll = 0; private lean = 0; private sag = 0; private t: number; private fresh = true;
   constructor(hide: BeastHide, seed = 0) { this.hide = hide; this.stance = new Stance(hide); this.t = seed * 7.3;
@@ -230,16 +231,19 @@ export class Beast {
     const L = this.stance.length, P = this.hide.plan, turn = go.turn ?? 0, led = go.at; this.t += dt; if (this.land < 0) this.land = go.land; const land = (this.land = damp(this.land, go.land, 6, dt)), was = { x: this.x, z: this.z, yaw: this.yaw };
     this.pace = damp(this.pace, go.speed, 8, dt); this.bend = damp(this.bend, clamp(turn * 0.5, -0.8, 0.8), 5, dt); this.jaw = damp(this.jaw, go.jaw ?? 0, 18, dt); this.nod = damp(this.nod, go.nod ?? 0, 7, dt); this.look = damp(this.look, go.look ?? 0, 6, dt); this.crouch = damp(this.crouch, go.crouch ?? 0, 5, dt); this.dig = damp(this.dig, go.dig ?? 0, 5, dt); this.shake = damp(this.shake, go.shake ?? 0, 9, dt); this.down = damp(this.down, go.down ?? 0, 2.4, dt);
     // Blend all three supports at the same rate so taking off never adds a swim stroke.
+    const support = clamp(go.brace ?? 0) * (1 - land);
+    this.brace = this.fresh ? support : damp(this.brace, support, 20, dt);
+    if (this.brace < 1e-6) this.brace = 0;
     const air = (1 - go.land) * (go.soar ?? 0);
-    this.soar = this.fresh ? air : damp(this.soar, air, 6, dt); this.roll = damp(this.roll, (1 - land) * turn * -0.2, 4, dt);
+    this.soar = this.fresh ? air : damp(this.soar, air, 6, dt); this.roll = damp(this.roll, (1 - land - this.brace) * turn * -0.2, 4, dt);
     if (led) { this.x = led.x; this.z = led.z; this.yaw = led.yaw; } else { this.yaw += turn * dt; const s = this.pace * L * dt * (go.back ? -1 : 1); this.x += Math.sin(this.yaw) * s; this.z += Math.cos(this.yaw) * s; }
     if (Math.hypot(this.x - was.x, this.z - was.z) > L * 1.5) this.fresh = true; const f = Math.sin(this.yaw), c = Math.cos(this.yaw), gz = (s: number) => ground(this.x + f * s * L, this.z + c * s * L), front = gz(P.chest), rear = gz(P.hip), slope = Math.atan2(front - rear, (P.chest - P.hip) * L), limb = -P.low - Math.max(P.down(P.chest), P.down(0.1)), tall = lerp(-P.low - limb * 0.82 * Math.max(this.crouch, this.down), Math.max(P.wide(P.chest), P.wide(0)) * 0.76, go.flat ? this.down : 0), fast = clamp(this.pace / 1.2);
     this.sag = go.sag ?? 0; if (go.hug) { const w = P.leg.end[0] * L, mid = (P.chest + P.hip) * 0.5, hx = this.x + f * mid * L, hz = this.z + c * mid * L; this.lean = damp(this.lean, land * (1 - this.down) * clamp(Math.atan2(ground(hx + c * w, hz - f * w) - ground(hx - c * w, hz + f * w), 2 * w) * 0.75, -0.5, 0.5), this.fresh ? 1e3 : 7, dt); }
     const bob = land * (P.gait ? 0.0052 : 0.0035) * fast * Math.sin(this.phase * TAU * 2), digging = this.dig * 0.05; this.pitch = damp(this.pitch, land * (slope - digging * 1.4) + (1 - land) * clamp((go.climb ?? 0) * 1.1, -0.9, 0.9), this.fresh ? 1e3 : 9, dt);
-    const at = (front * (-P.hip) + rear * P.chest) / (P.chest - P.hip), stand = (P.hip < 0 && P.chest > 0 ? at : rear) + (tall + bob) * L; if (led && land < 0.02) this.y = damp(this.y, led.y, this.fresh ? 1e3 : 16, dt); else if (land > 0.02) this.y = damp(this.y, lerp(led ? led.y : this.y, stand, land), this.fresh ? 1e3 : 15, dt); else this.y += (go.climb ?? 0) * L * dt;
+    const at = (front * (-P.hip) + rear * P.chest) / (P.chest - P.hip), stand = (P.hip < 0 && P.chest > 0 ? at : rear) + (tall + bob) * L; if (led && land < 0.02) this.y = this.fresh ? led.y : damp(this.y, led.y, 16, dt); else if (land > 0.02) this.y = damp(this.y, lerp(led ? led.y : this.y, stand, land), this.fresh ? 1e3 : 15, dt); else this.y += (go.climb ?? 0) * L * dt;
     const s = this.stance, e = new THREE.Euler(); s.place.set(this.x, this.y, this.z); s.aim.setFromEuler(e.set(-this.pitch, this.yaw, this.roll + this.lean + this.sag * 0.17 + this.down * 1.35, 'YXZ'));
     this.walking.update(dt, this, was, go, ground, this.fresh, land, this.crouch, fast);
-    this.swimming.update(dt, this.pace, Math.max(0, 1 - land - this.soar) * (1 - this.down), P.supple * (P.gait?.sway ?? 1));
+    this.swimming.update(dt, this.pace, Math.max(0, 1 - land - this.soar - this.brace) * (1 - this.down), P.supple * (P.gait?.sway ?? 1));
     // The base follows the hips first. Water resists a sudden change of direction.
     for (let i = 0; i < this.tailBend.length; i++) {
       const rate = lerp(13, 21, land) / (1 + i * 0.65);
@@ -259,7 +263,7 @@ export class Beast {
     s.turn[chest].setFromEuler(e.set(0, 0.055 * walk(0) + this.bend * 0.12, G ? front : 0.02 * Math.sin(W) * go * land, 'YXZ'));
     const shake = this.shake * Math.sin(this.t * 21), nod = this.nod; set('neck', -nod * 0.42 + this.dig * 0.2 + limp * 0.1, -0.05 * walk(0.2) + this.bend * 0.14 + this.look * 0.4 + shake * 0.2, -front * 0.5); set('head', -nod * 0.5 + breathe * 0.008 + this.dig * 0.2 - 0.02 * fast * land * Math.sin(W * 2), -0.05 * walk(0.4) + this.bend * 0.12 + this.look * 0.45 + shake * 0.26 - wave(-0.6, 0.05), shake * 0.16 - front * 0.45 + this.sag * 0.42); set('jaw', this.jaw * 0.52 + 0.01 * (1 + breathe), 0);
     set('ribs', this.sag * 0.05, -0.07 * walk(0.3) - this.bend * 0.16 + wave(0.3, 0.05), twist); set('loin', this.sag * -0.09, -0.09 * walk(0.5) - this.bend * 0.18 + wave(0.9, 0.08), twist); set('hip', this.dig * 0.03 - this.sag * 0.07, -0.07 * walk(0.9) - this.bend * 0.16 + wave(1.5, 0.11), twist);
-    ['tail1', 'tail2', 'tail3', 'tail4', 'tail5', 'tail6'].forEach((n, i) => { const slow = 0.035 * Math.sin(this.t * 0.8 - i * 0.55) * (i + 1) * 0.5; set(n, land * (0.012 - 0.006 * i) * (1 - limp) - limp * 0.02, 0.11 * walk(1.4 + i * 0.5) + wave(2 + i * 0.55, 0.13 + 0.028 * i) - this.tailBend[i] * 0.16 + slow * (1 - limp)); });
+    ['tail1', 'tail2', 'tail3', 'tail4', 'tail5', 'tail6'].forEach((n, i) => { const slow = 0.035 * Math.sin(this.t * 0.8 - i * 0.55) * (i + 1) * 0.5; set(n, land * (0.012 - 0.006 * i) * (1 - limp) - limp * 0.02, 0.11 * walk(1.4 + i * 0.5) + wave(2 + i * 0.55, 0.13 + 0.028 * i) - this.tailBend[i] * 0.16 + slow * (1 - limp) * (1 - this.brace)); });
     const inv = s.aim.clone().invert();
     for (const g of this.walking.feet) {
       const l = g.leg, q = g.q, arm = g.n === 'arm', side = q > 0 ? 'L' : 'R', b = [0, 1, 2].map((i) => id(`${g.n}${side}${i}`)), m = (p: P3) => new V(q * p[0], p[1], p[2]), root = s.on(arm ? chest : id('hip'), [q * l.root[0], l.root[1], l.root[2]]); s.at[b[0]].copy(root);
@@ -278,6 +282,18 @@ export class Beast {
         }
         goal.lerp(target, swim);
       }
+      // The bed can be above the animal in a burrow. Work relative to its
+      // shoulder and hip joints so digging never pulls it back to the surface.
+      if (this.brace > 0) {
+        const phase = this.t * 7 + (q > 0 ? 0 : Math.PI);
+        const dig = arm ? this.dig : 0;
+        const stretch = Math.abs(l.end[0] - l.root[0]);
+        const planted = root.clone();
+        planted.x += q * stretch * (0.92 - 0.24 * dig);
+        planted.y += l.end[1] - l.root[1] - 0.004 + dig * stretch * 0.35 * Math.cos(phase);
+        planted.z += l.end[2] - l.root[2] + dig * stretch * (0.12 + 0.5 * Math.sin(phase));
+        goal.lerp(planted, this.brace);
+      }
       if (limp > 0.01) goal.lerp(new V(q * (l.root[0] + reach * (!this.flat ? 0.5 : q > 0 ? -0.12 : -0.05)), l.root[1] - reach * 0.75, l.end[2] + (arm ? 0.02 : -0.02)), limp);
       const A = Math.hypot(l.joint[0] - l.root[0], l.joint[1] - l.root[1], l.joint[2] - l.root[2]), B = Math.hypot(l.end[0] - l.joint[0], l.end[1] - l.joint[1], l.end[2] - l.joint[2]), to = goal.sub(root), D = clamp(to.length(), Math.abs(A - B) * 1.06 + 0.006, (A + B) * 0.992); to.normalize(); s.at[b[2]].copy(root).addScaledVector(to, D);
       // The elbow points out and back, the knee out and forwards.
@@ -288,7 +304,7 @@ export class Beast {
       const oar = s.turn[b[1]].clone().multiply(Q().setFromEuler(e.set(blade, 0, q * -0.4, 'YXZ')));
       if (!G) {
         const flat = ground.multiply(Q().setFromAxisAngle(X, lift * 0.75 * smooth(1, 0.35, Math.max(0, g.up)) - 0.1 * lift));
-        s.turn[b[2]].copy(oar).slerp(flat, land * (1 - limp * 0.7));
+        s.turn[b[2]].copy(oar).slerp(flat, (land + this.brace) * (1 - limp * 0.7));
         continue;
       }
       const axis = new V(Math.cos(l.foot.way), 0, -q * Math.sin(l.foot.way)), share = land * (1 - limp * 0.7), t3 = id(`${g.n}${side}3`), loose = g.up >= 0 ? 0.35 * heel + 0.3 * lift : Math.min(heel, 0);
