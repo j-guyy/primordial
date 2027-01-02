@@ -1,3 +1,4 @@
+import { FishMotion } from '../creature/fish-motion.ts';
 import { AmbushMotion, AmmonoidMotion, strikePitch } from '../creature/reef-motion.ts';
 import { reefBodies } from './reef-bodies.ts';
 import * as THREE from 'three/webgpu';
@@ -65,8 +66,8 @@ export const REEF_FLOOR: Floor = { size: 420, cells: 460, deep: 1, heap: 0.5, he
 
 /** Lengths in cm. None of them was found in what we could open, so each is our guess from relatives. */
 const FOLK: Species[] = [
-  { id: 'sinoplatysomus', style: 'shoal', length: [8, 15], count: 30, high: [26, 70], pace: 17, kick: 50, beat: 1.1, side: 0, groups: 4 },
-  { id: 'changxingia', style: 'zip', length: [34, 42], count: 3, high: [18, 40], pace: 9, kick: 12, beat: 2.8, side: 0 },
+  { id: 'sinoplatysomus', style: 'shoal', bank: true, length: [8, 15], count: 30, high: [26, 70], pace: 17, kick: 50, beat: 1.1, side: 0, groups: 4 },
+  { id: 'changxingia', style: 'zip', bank: true, length: [34, 42], count: 3, high: [18, 40], pace: 9, kick: 12, beat: 2.8, side: 0 },
   { id: 'nautilid', style: 'zip', length: [8, 12], count: 6, high: [8, 22], pace: 5, kick: 8, beat: 3, side: 0 },
   { id: 'pseudophillipsia', style: 'walk', length: [2.6, 4], count: 14, high: [0, 0], pace: 1.7, kick: 0, beat: 4, side: 0, lift: 0.006, rolls: true },
 ];
@@ -80,7 +81,7 @@ const BIG = [{ id: 'ctenacanth', how: CTENACANTH, size: 1, menu: ['changxingia',
 
 /** The player, as the others of the reef know it. */
 export interface Quarry extends Target { foes: string[]; open: boolean; speed: number }
-interface Hunter { mind: Prowler; art: Flock; menu: string[]; slot: number; local: Local; keen: boolean; off: number; full: number; waits: number; onMe: boolean; prey: Dweller | null; meal: { fish: Dweller; left: number } | null; look: number }
+interface Hunter { motion: FishMotion; mind: Prowler; art: Flock; menu: string[]; slot: number; local: Local; keen: boolean; off: number; full: number; waits: number; onMe: boolean; prey: Dweller | null; meal: { fish: Dweller; left: number } | null; look: number }
 type P = { x: number; y: number; z: number };
 export type News = { what: Event | 'seen' | 'left' | 'lunge' | 'caught' | `hole ${Leap}`; at?: P; who: string };
 const OFF = 34, /** How long the other big ones leave the player alone as well, seconds. */ LULL = 24, PATIENCE = 30, EMPTY = 6;
@@ -95,7 +96,7 @@ export class ReefCompany implements Company {
   constructor(terrain: Terrain, solids: Solids, edge: Edge, roof: (x: number, z: number) => number, low: boolean) {
     this.ground = terrain; this.edge = edge; this.roof = roof; this.small = new Dwellers(terrain, solids, low ? 0.38 : 0.85, low ? 0.72 : 1, rng(252), REEFFOLK); this.root.add(this.small.root);
     const arts: Record<string, Flock> = {}; for (const id of new Set(BIG.map((b) => b.id))) { const f = arts[id] = reefFlock(id, BIG.filter((b) => b.id === id).length, low ? 0.42 : 1.2); f.room = 0.22; this.root.add(f.mesh); }
-    BIG.forEach((b, i) => { const how = { ...b.how, length: b.how.length * b.size }; this.hunters.push({ mind: new Prowler(how), art: arts[b.id], menu: b.menu, slot: BIG.slice(0, i).filter((o) => o.id === b.id).length, local: { id: b.id, x: 0, y: -9999, z: 0, length: how.length }, keen: true, off: 0, full: 0, waits: 0, onMe: false, prey: null, meal: null, look: 0 }); });
+    BIG.forEach((b, i) => { const how = { ...b.how, length: b.how.length * b.size }; this.hunters.push({ motion: new FishMotion('shark'), mind: new Prowler(how), art: arts[b.id], menu: b.menu, slot: BIG.slice(0, i).filter((o) => o.id === b.id).length, local: { id: b.id, x: 0, y: -9999, z: 0, length: how.length }, keen: true, off: 0, full: 0, waits: 0, onMe: false, prey: null, meal: null, look: 0 }); });
     this.shells = reefFlock('pseudotirolites', this.coils.list.length, low ? 0.45 : 0.9); this.husks = emptyShells(EMPTY, low ? 0.45 : 0.9); for (const f of [this.shells, this.husks]) { f.room = 0.4; for (let i = 0; i < f.count; i++) f.exact.add(i); this.root.add(f.mesh); }
     this.ribbons = new Ribbons(edge.groves, edge.colonies); this.lurkers = new Lurkers(edge.groves, edge.colonies); this.flicks = reefFlock('clarkina', this.ribbons.list.length, low ? 0.4 : 0.9); this.lurk = reefFlock('changxingia', this.lurkers.list.length, low ? 0.5 : 1.1); for (const f of [this.flicks, this.lurk]) { f.room = 0.3; for (let i = 0; i < f.count; i++) f.exact.add(i); this.root.add(f.mesh); }
     // Shells that sink farther off on the last day, out of reach and only there to be seen.
@@ -118,7 +119,7 @@ export class ReefCompany implements Company {
     this.me.set(x, bed(x, z), z); this.small.gather(x, z, near, far, edge); this.news.length = this.crumbs.length = this.left.length = 0; this.coils.gather({ x, z }, this.strings, this.edge.groves, this.clock); this.ribbons.gather({ x, z }); this.lurkers.reset(); this.sky.reset(); if (this.ash) this.coils.rain();
     this.hunters.forEach((h, i) => { this.drop(h); h.keen = true; h.off = 0; h.full = [12, 40, 8][i]; h.waits = 0; this.bring(h, x + (i % 2 ? -1 : 1) * 430); });
   }
-  private bring(h: Hunter, x: number): void { x = clamp(x, -EDGE * 0.8, EDGE * 0.8); const z = ledge(x, clamp(this.me.y, -330, -40)) + 30; h.art.moved(h.slot); h.mind.place(x, z, this.roof(x, z)); this.round(h); }
+  private bring(h: Hunter, x: number): void { x = clamp(x, -EDGE * 0.8, EDGE * 0.8); const z = ledge(x, clamp(this.me.y, -330, -40)) + 30; h.motion.reset(); h.art.moved(h.slot); h.mind.place(x, z, this.roof(x, z)); this.round(h); }
   /** Its rounds lead it along the wall, nearer to the player while it is looking for something that size. */
   private round(h: Hunter): void { const m = h.mind, near = h.keen && this.quarry?.open ? 120 : 330, x = clamp(this.me.x + (Math.random() - 0.5) * 2 * near, -EDGE * 0.75, EDGE * 0.75), y = lerp(-340, -20, Math.random()); m.goal = { x, z: ledge(x, h.keen && this.quarry?.open ? clamp(this.me.y - 40 + (Math.random() - 0.5) * 90, -340, -20) : y) + 20 }; }
   private drop(h: Hunter): void { if (h.meal) { h.meal.fish.held = false; h.meal.fish.fear = 2; h.meal = null; } h.prey = null; h.onMe = false; }
@@ -128,7 +129,7 @@ export class ReefCompany implements Company {
   /** The large shark in this cloud has found the player. It comes from where nobody sees it. */
   hail(at: P): void {
     const l = this.hunters.filter((h) => h.local.id === 'ctenacanth'), h = l.sort((a, b) => Math.hypot(a.mind.x - at.x, a.mind.z - at.z) - Math.hypot(b.mind.x - at.x, b.mind.z - at.z))[0]; this.drop(h); h.keen = true; h.full = h.off = 0;
-    if (Math.hypot(h.mind.x - at.x, h.mind.z - at.z) > 300) { const a = Math.random() * 6.283; let x = at.x, z = at.z; for (let i = 0; i < 12; i++) { x = at.x + Math.cos(a + i) * 235; z = at.z + Math.sin(a + i) * 235; if (!this.inView({ x, y: at.y, z })) break; } h.art.moved(h.slot); h.mind.place(x, z, this.roof(x, z)); h.mind.y = Math.max(h.mind.y, at.y - 50); }
+    if (Math.hypot(h.mind.x - at.x, h.mind.z - at.z) > 300) { const a = Math.random() * 6.283; let x = at.x, z = at.z; for (let i = 0; i < 12; i++) { x = at.x + Math.cos(a + i) * 235; z = at.z + Math.sin(a + i) * 235; if (!this.inView({ x, y: at.y, z })) break; } h.motion.reset(); h.art.moved(h.slot); h.mind.place(x, z, this.roof(x, z)); h.mind.y = Math.max(h.mind.y, at.y - 50); }
     h.onMe = true; this.news.push({ what: 'seen', at: h.mind, who: 'ctenacanth' });
   }
   /** Out of the cloud, and out of its reach. */
@@ -148,7 +149,9 @@ export class ReefCompany implements Company {
     const target: Target | null = h.onMe ? me : t ? { x: t.x, y: t.y, z: t.z, length: t.length, cover: this.covered(t) } : null, was = m.mood, event = m.update(dt, m.mood === 'feed' || m.mood === 'flee' ? null : target, this.edge.bay, this.roof, h.onMe ? Math.max(mode.sight, 0.4) : 1); if (h.onMe && event) tell(event); if (h.onMe && m.mood === 'windup' && was !== 'windup') tell('lunge');
     if (h.onMe) { if (event === 'quit') { this.leave(h); tell('left'); } }
     else if (target) { const q = m.mouth, near = m.mood === 'charge' ? this.small.quarry(h.menu, q, L * 0.06 + 4) : null; if (event === 'bite' || near) { const f = near ?? t!; h.meal = { fish: f, left: 4 }; f.held = true; m.feed(4.5); h.prey = null; this.spill(q, 5, 0.6); tell('caught'); } else if (event === 'quit' || event === 'miss') { h.prey = null; h.full = 3 + Math.random() * 4; m.calm(); } }
-    Object.assign(h.local, { x: m.x, y: m.y, z: m.z }); h.art.set(h.slot, m, L, m.yaw, m.pitch, m.phase, 0.5 + 0.6 * clamp((m.speed / m.how.charge) * 1.4), m.jaw, clamp(m.turn * 0.24, -0.4, 0.4), -clamp(m.turn * 0.22, -0.4, 0.4));
+    Object.assign(h.local, { x: m.x, y: m.y, z: m.z });
+    h.motion.update(dt, m.speed / m.how.charge, m.turn);
+    h.art.set(h.slot, m, L, m.yaw, m.pitch, m.phase, h.motion.effort, m.jaw, h.motion.bend, h.motion.roll);
   }
   private pick(m: Prowler, menu: string[]): Dweller | null { let best: Dweller | null = null, d = m.how.sight * 0.8; for (const t of this.small.list) { if (t.gone > 0 || t.held || !menu.includes(t.id)) continue; const k = Math.hypot(t.x - m.x, t.z - m.z); if (k < d && this.covered(t) < 2) { d = k; best = t; } } return best; }
   /** How close something is to biting the player, 0 to 1, and where it is. */
