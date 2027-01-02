@@ -110,7 +110,20 @@ export class RedbedCompany implements Company {
   gather(): void { this.rings.length = 0; this.marks.length = 0; this.breath.length = 0; } stinging() { return null; } *outlines(): Generator<Body> { /* the rules keep everybody apart */ }
   private act(r: Roamer): Pacing { return { speed: r.speed / r.L, land: r.afloat ? 0 : 1, turn: r.turn, jaw: r.jaw, nod: r.nod, look: r.look, crouch: r.crouch, dig: r.dig, shake: r.shake, down: r.down, back: r.back, at: { x: r.x, y: r.y, z: r.z, yaw: r.yaw } }; }
   private walk(c: Cast, i: number, r: Roamer, dt: number, me: THREE.Vector3): void { const a = c.art[i]; if (r.gone > 0 || Math.hypot(r.x - me.x, r.z - me.z) > c.herd.far) { a.prints.length = 0; return c.herd.hide(i); } a.stance.length = r.L; a.update(dt, this.act(r), this.height); for (const p of a.prints) this.tread(p.x, p.z, p.yaw, r.L * (p.hind ? 0.062 : 0.054), p.left); a.prints.length = 0; c.herd.show(i, a.stance, r.afloat ? 0 : r.swimmer || r.id === 'eryops' ? 1 : 1.35); }
-  private swim(i: number, s: Shark, dt: number, me: THREE.Vector3): void { const { herd, fish } = this.sharks, f = fish[i]; if (s.gone > 0 || Math.hypot(s.x - me.x, s.z - me.z) > herd.far) return herd.hide(i); f.stance.length = s.L; Object.assign(f, { x: s.x, y: s.y, z: s.z, yaw: s.yaw - s.turn * dt }); f.update(dt, { speed: Math.min(2.6, s.speed / s.L), turn: s.turn * 0.8, jaw: s.jaw }); f.stance.place.set(s.x, s.y, s.z); herd.show(i, f.stance, 0); if (s.speed > s.L * 0.9 && Math.random() < dt * 5) this.ripple(s.x, s.z, s.L * 0.3, 1.2); }
+  private readonly swimming: (Shark | undefined)[] = [];
+  private swim(i: number, s: Shark, dt: number, me: THREE.Vector3): void {
+    const { herd, fish } = this.sharks, f = fish[i];
+    if (s.gone > 0 || Math.hypot(s.x - me.x, s.z - me.z) > herd.far) {
+      this.swimming[i] = undefined;
+      return herd.hide(i);
+    }
+    if (this.swimming[i] !== s) {
+      this.swimming[i] = s;
+      f.resetMotion((i * 0.618) % 1);
+    }
+    f.stance.length = s.L;
+    Object.assign(f, { x: s.x, y: s.y, z: s.z, yaw: s.yaw - s.turn * 0.8 * dt });
+    f.update(dt, { speed: Math.min(2.6, s.speed / s.L), turn: s.turn * 0.8, jaw: s.jaw }); f.stance.place.set(s.x, s.y, s.z); herd.show(i, f.stance, 0); if (s.speed > s.L * 0.9 && Math.random() < dt * 5) this.ripple(s.x, s.z, s.L * 0.3, 1.2); }
   update(dt: number, me: THREE.Vector3): void {
     const D = this.game; if (!D) return; seen.at.value.set(D.me.x, D.me.y + D.me.L * 0.12, D.me.z); seen.wide.value = D.me.L * 0.34; const B = D.basin, C = this.cast, M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), at = new THREE.Vector3(), one = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), g = this.height; this.near.copy(me); this.storm.flow(dt); this.tide.set(B.level + this.storm.rise);
     B.adults.forEach((a, i) => this.walk(C.dimetrodon, i, a.body, dt, me)); B.eryops.forEach((a, i) => this.walk(C.eryops, i, a, dt, me)); this.walk(C.edaphosaurus, 0, B.grazer, dt, me); this.walk(C.varanosaurus, 0, B.lizard.body, dt, me); let nd = 0, nt = 0; for (const s of B.swimmers) { if (s.id === 'diplocaulus') this.walk(C.diplocaulus, nd++, s, dt, me); else this.walk(C.trimerorhachis, nt++, s, dt, me); } let nb = B.adults.length; for (const r of D.others ?? []) this.walk(C[r.id as 'dimetrodon'], r.id === 'dimetrodon' ? nb++ : r.id === 'diplocaulus' ? nd++ : nt++, r, dt, me); for (; nb < C.dimetrodon.art.length; nb++) C.dimetrodon.herd.hide(nb);

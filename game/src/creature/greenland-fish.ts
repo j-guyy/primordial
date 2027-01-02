@@ -117,19 +117,52 @@ export class FishHide extends Hide {
 }
 
 /** What a fish is asked to do: `strike` is a lunge, and `walk` lets Remigolepis row along the mud with its arms. */
-export interface Gliding { /** Lengths a second. */ speed: number; turn?: number; climb?: number; jaw?: number; walk?: number }
+export interface Gliding { /** Lengths a second. */ speed: number; turn?: number; climb?: number; jaw?: number; walk?: number; limp?: boolean }
 /** A fish that swims: a wave runs down its back and grows towards the tail, harder the faster it goes. */
 export class Fish {
   readonly hide: FishHide; readonly kind: FishKind; readonly stance: Stance; x = 0; y = 0; z = 0; yaw = 0; pitch = 0; phase = 0; private pace = 0; private bend = 0; private jaw = 0; private roll = 0; private t = 0;
-  constructor(hide: FishHide, kind: FishKind) { this.hide = hide; this.kind = kind; this.stance = new Stance(hide); }
+  private readonly spine: number;
+  private readonly steering?: Float32Array;
+  private alive = 1;
+  private push = 0;
+  constructor(hide: FishHide, kind: FishKind) {
+    this.spine = hide.bones.filter(b => b.name.startsWith('back')).length;
+    if (kind === 'orthacanthus') this.steering = new Float32Array(this.spine);
+    this.hide = hide; this.kind = kind; this.stance = new Stance(hide); }
+  /** Forget the previous animal when a flood or a respawn reuses its rig. */
+  resetMotion(phase = 0): void {
+    this.steering?.fill(0);
+    this.phase = phase;
+    this.t = phase * TAU;
+    this.alive = 1;
+    this.push = this.pace = this.bend = this.pitch = this.roll = this.jaw = 0;
+  }
   update(dt: number, go: Gliding): void {
-    const L = this.stance.length, s = this.stance, h = this.hide, turn = go.turn ?? 0, k = this.hide.plan.bend; this.t += dt; this.pace = damp(this.pace, go.speed, 5, dt); this.bend = damp(this.bend, clamp(turn * 0.55, -0.9, 0.9), 5, dt); this.jaw = damp(this.jaw, go.jaw ?? 0, 18, dt); this.phase += dt * lerp(0.5, 2.6, clamp(this.pace / 1.4)); this.yaw += turn * dt; this.pitch = damp(this.pitch, clamp((go.climb ?? 0) * 1.1, -0.8, 0.8), 4, dt); this.roll = damp(this.roll, turn * -0.16, 4, dt);
+    const L = this.stance.length, s = this.stance, h = this.hide, turn = go.turn ?? 0, k = this.hide.plan.bend; this.t += dt; this.pace = damp(this.pace, go.speed, 5, dt); this.bend = damp(this.bend, clamp(turn * 0.55, -0.9, 0.9), 5, dt); this.jaw = damp(this.jaw, go.jaw ?? 0, 18, dt); this.phase += dt * lerp(0.5, 2.6, clamp(this.pace / 1.4)); this.yaw += turn * dt; this.pitch = damp(this.pitch, clamp((go.climb ?? 0) * 1.1, -0.8, 0.8), 4, dt);
+    const river = this.steering;
+    const bank = river ? clamp(this.pace * 1.6) : 1;
+    this.roll = damp(this.roll, turn * -0.16 * bank, 4, dt);
+    if (river) this.alive = damp(this.alive, go.limp ? 0 : 1, 5, dt);
     const c = Math.cos(this.pitch); this.x += Math.sin(this.yaw) * c * this.pace * L * dt; this.z += Math.cos(this.yaw) * c * this.pace * L * dt; this.y += Math.sin(this.pitch) * this.pace * L * dt; s.place.set(this.x, this.y, this.z);
-    const W = this.phase * TAU, power = lerp(0.25, 1, clamp(this.pace / 0.9)) * k, e = new THREE.Euler(), own = new THREE.Quaternion(), set = (n: string, nod: number, side: number, roll = 0) => { const b = h.id(n); if (b >= 0) s.follow(b, own.setFromEuler(e.set(nod, side, roll, 'YXZ'))); };
-    s.aim.setFromEuler(e.set(-this.pitch, this.yaw + 0.035 * power * Math.sin(W + 0.6), this.roll, 'YXZ')); s.at[0].set(...h.bones[0].at); s.turn[0].setFromEuler(e.set(0, this.bend * 0.1, 0));
-    const n = h.bones.filter((b) => b.name.startsWith('back')).length; for (let i = 0; i < n; i++) { const t = (i + 1 + (8 - n)) / 8; set(`back${i}`, 0, -this.bend * 0.15 + power * lerp(0.03, 0.2, t) * Math.sin(W - t * 3.4)); }
-    set('jaw', this.jaw * (h.plan.jaw?.gape ?? 0) + 0.01 * (1 + Math.sin(this.t * 2)), 0);
-    for (const [j, o] of h.plan.oars.entries()) both((q) => { const slow = 0.24 * Math.sin(this.t * 1.9 + j * 1.4 + (q > 0 ? 0 : 2.2)), fold = clamp(this.pace * 0.7) * 0.35; void o; set(`oar${j}${q > 0 ? 'L' : 'R'}`, slow * 0.7, q * (-fold * 0.8 + slow * 0.4), q * (slow - 0.1) - q * this.bend * 0.45); });
+    // A burst starts with a strong stroke. On release, coast while the body catches up.
+    if (river) this.push = damp(this.push, clamp(go.speed - this.pace, -0.65, 0.65), 18, dt);
+    const drive = river ? lerp(0.09, 1, clamp((this.pace + this.push * 0.65) / 0.9)) * this.alive : lerp(0.25, 1, clamp(this.pace / 0.9));
+    const W = this.phase * TAU, power = drive * k, e = new THREE.Euler(), own = new THREE.Quaternion(), set = (n: string, nod: number, side: number, roll = 0) => { const b = h.id(n); if (b >= 0) s.follow(b, own.setFromEuler(e.set(nod, side, roll, 'YXZ'))); };
+    s.aim.setFromEuler(e.set(-this.pitch, this.yaw + 0.035 * power * Math.sin(W + 0.6), this.roll, 'YXZ')); s.at[0].set(...h.bones[0].at); s.turn[0].setFromEuler(e.set(0, this.bend * 0.1 * this.alive, 0));
+    // The flexible river shark takes a turn progressively from head to tail.
+    for (let i = 0; i < this.spine; i++) {
+      const t = (i + 1 + (8 - this.spine)) / 8;
+      const bend = river ? (river[i] = damp(river[i], this.bend * this.alive, 30 / (1 + 6 * t * t), dt)) : this.bend;
+      set(`back${i}`, 0, -bend * 0.15 + power * lerp(0.03, 0.2, t) * Math.sin(W - t * 3.4));
+    }
+    set('jaw', (this.jaw * (h.plan.jaw?.gape ?? 0) + 0.01 * (1 + Math.sin(this.t * 2))) * this.alive, 0);
+    for (let j = 0; j < h.plan.oars.length; j++) both((q) => {
+      const slow = 0.24 * Math.sin(this.t * 1.9 + j * 1.4 + (q > 0 ? 0 : 2.2)) * this.alive;
+      // Spread the front pair to brake. The rear pair follows with less movement.
+      const brake = river ? Math.max(0, -this.push) * (j === 0 ? 0.38 : 0.15) * this.alive : 0;
+      const fold = clamp(this.pace * 0.7) * 0.35;
+      set(`oar${j}${q > 0 ? 'L' : 'R'}`, slow * 0.7, q * ((river ? fold : -fold) * 0.8 + slow * 0.4 - brake), q * (slow - 0.1) - q * this.bend * 0.45 * this.alive);
+    });
     const row = Math.sin(this.t * 3.1), walk = go.walk ?? 0; both((q) => set(q > 0 ? 'armL' : 'armR', 0.1 * walk * Math.cos(this.t * 3.1), q * (0.13 * Math.sin(this.t * 1.7 + q * 1.2) + this.bend * q * 0.25 + walk * 0.36 * row + 0.1 * clamp(this.pace)), q * -0.05));
   }
 }
