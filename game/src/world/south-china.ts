@@ -1,3 +1,4 @@
+import { AmbushMotion, AmmonoidMotion, strikePitch } from '../creature/reef-motion.ts';
 import { reefBodies } from './reef-bodies.ts';
 import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, cameraViewMatrix, float, mix, normalWorldGeometry, positionWorld, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
@@ -86,6 +87,8 @@ const OFF = 34, /** How long the other big ones leave the player alone as well, 
 
 /** Everybody on the reef edge, whoever is being played. */
 export class ReefCompany implements Company {
+  private shellMotion: AmmonoidMotion[] = [];
+  private fishMotion: AmbushMotion[] = [];
   readonly root = new THREE.Group(); readonly small: Dwellers; readonly coils = new Coils(); readonly ribbons: Ribbons; readonly lurkers: Lurkers; readonly sky = new SkyFall(); /** Ash is falling. */ ash = false; /** How far the player's last glide has gone: it lets some light through, so that the animal can be seen. */ rest = 0; /** Somebody small enough for a coelacanth. */ pup = false; private flicks: Flock; private lurk: Flock; private rain: Flock; private flakes: Flakes; private seeds: number[][]; readonly hunters: Hunter[] = []; readonly news: News[] = []; readonly edge: Edge;
   quarry: Quarry | null = null; scale = 1; /** Whether ammonoids come in strings. */ strings = false; /** Whether somebody would see a place now. */ inView: (p: P) => boolean = () => false;
   private ground: Terrain; private roof: (x: number, z: number) => number; private me = new THREE.Vector3(); private clock = 0; private shells: Flock; private husks: Flock; private left: (P & { yaw: number; roll: number; size: number; vx: number; vz: number; age: number })[] = []; private offing: Offing; private dust: Dust; private near = uniform(2); /** How much ash lies on the shells. They catch what light is left. */ private pale = uniform(0); private crumbs: (P & { vx: number; vy: number; vz: number; left: number; r: number; cloud: boolean })[] = [];
@@ -111,6 +114,7 @@ export class ReefCompany implements Company {
   }
 
   gather(x: number, z: number, near: number, far: number, edge: number): void {
+    this.shellMotion.length = this.fishMotion.length = 0;
     this.me.set(x, bed(x, z), z); this.small.gather(x, z, near, far, edge); this.news.length = this.crumbs.length = this.left.length = 0; this.coils.gather({ x, z }, this.strings, this.edge.groves, this.clock); this.ribbons.gather({ x, z }); this.lurkers.reset(); this.sky.reset(); if (this.ash) this.coils.rain();
     this.hunters.forEach((h, i) => { this.drop(h); h.keen = true; h.off = 0; h.full = [12, 40, 8][i]; h.waits = 0; this.bring(h, x + (i % 2 ? -1 : 1) * 430); });
   }
@@ -162,9 +166,20 @@ export class ReefCompany implements Company {
     for (const t of this.small.list) { if (t.gone > 0 || t.held) continue; const q = down(t.x, t.z); if (q < -0.25 || q > 1.05) { t.goal = (q < 0 ? 0 : Math.PI) + 0.7 * Math.sin(this.clock * 0.3 + t.length * 5); t.timer = 0.4; } } this.draw(dt);
   }
   private draw(dt: number): void {
-    const t = this.clock; this.coils.list.forEach((c, i) => { if (c.state === 'gone') { this.shells.set(i, this.me, 0, 0, 0, 0, 0); return; } const jet = c.state === 'jet', scared = c.state === 'start' || c.state === 'spun'; const rock = c.state === 'fall' && c.fall && !this.rest ? shellRock(c.fall.scent, c.y, t) : 0;
-      this.shells.set(i, c, c.size, c.yaw, jet ? -0.25 : 0.05 * Math.sin(t * 0.9 + c.seed), t * (jet ? 9 : 1.6) + c.seed, jet ? 0.05 : scared ? 0.15 : 0.45, scared ? 0.6 : 0, 0, c.tilt + rock); });
-    this.ribbons.list.forEach((f, i) => this.flicks.set(i, f, f.state === 'gone' ? 0 : f.size, f.yaw, f.pitch, t * 11 + f.seed, 1)); this.lurkers.list.forEach((q, i) => this.lurk.set(i, q, q.length, q.yaw, q.mood === 'leap' ? 0.12 : 0, q.phase, q.mood === 'leap' ? 1.1 : 0.3, q.jaw));
+    const t = this.clock;
+    this.coils.list.forEach((c, i) => {
+      const motion = this.shellMotion[i] ??= new AmmonoidMotion();
+      motion.update(dt, t, c);
+      if (c.state === 'gone') { this.shells.set(i, this.me, 0, 0, 0, 0, 0); return; }
+      const rock = c.state === 'fall' && c.fall && !this.rest ? shellRock(c.fall.scent, c.y, t) : 0;
+      this.shells.set(i, c, c.size, c.yaw, motion.pitch, motion.phase, motion.effort, motion.tuck, 0, c.tilt + rock);
+    });
+    this.ribbons.list.forEach((f, i) => this.flicks.set(i, f, f.state === 'gone' ? 0 : f.size, f.yaw, f.pitch, t * 11 + f.seed, 1));
+    this.lurkers.list.forEach((q, i) => {
+      const motion = this.fishMotion[i] ??= new AmbushMotion();
+      motion.update(dt, q);
+      this.lurk.set(i, q, q.length, q.yaw, strikePitch(q), q.phase, motion.effort, q.jaw, motion.bend, motion.roll);
+    });
     const gloom = this.ash ? this.sky.dark : 0; this.pale.value = gloom; this.flakes.update(dt, gloom, 1 - 0.55 * gloom); this.rain.mesh.visible = this.ash && this.sky.t > 5 && this.rest < 1; if (this.rain.mesh.visible) this.seeds.forEach(([a, b, c, d], i) => { const S = 1150, wrap = (v: number, o: number) => ((((v * S - o) % S) + S * 1.5) % S) - S / 2 + o, x = wrap(a, this.me.x), z = wrap(b, this.me.z), low = this.floor(x, z), y = 40 - ((t * (13 + 8 * d) + c * 420) % 420), D = Math.hypot(x - this.me.x, z - this.me.z); this.rain.set(i, { x, y, z }, y < low + 4 ? 0 : (12 + 6 * d) * (1 - this.rest) * smooth(150, 200, D) * smooth(5, 9, this.sky.t), t * (0.4 + d) + i, 0.2, 0, 0.05, 0, 0, 0.3 + 0.4 * Math.sin(t + i)); });
     for (let i = 0; i < EMPTY; i++) { const s = this.left[i]; if (!s) { this.husks.set(i, this.me, 0, 0, 0, 0, 0); continue; } s.age += dt; const low = this.floor(s.x, s.z) + s.size * 0.2, k = Math.exp(-1.4 * dt); s.vx *= k; s.vz *= k; s.x += s.vx * dt; s.z += s.vz * dt; if (s.y > low) { s.y = Math.max(low, s.y - 17 * smooth(0, 1.2, s.age) * dt); s.yaw += 1.4 * dt; s.roll = damp(s.roll, 0.9 + 0.5 * Math.sin(s.age * 2.3), 2, dt); } else s.roll = damp(s.roll, 1.45, 4, dt); this.husks.set(i, s, s.size * smooth(40, 36, s.age), s.yaw, 0, 0, 0, 0, 0, s.roll); }
     for (let i = this.crumbs.length - 1; i >= 0; i--) { const c = this.crumbs[i]; if ((c.left -= dt) <= 0) { this.crumbs.splice(i, 1); continue; } const k = Math.exp(-2 * dt); c.vx *= k; c.vz *= k; c.vy = c.vy * k - (c.cloud ? 0 : 3) * dt; c.x += c.vx * dt; c.y = Math.max(this.floor(c.x, c.z) + 0.3, c.y + c.vy * dt); c.z += c.vz * dt; if (c.cloud) { c.r += 1.6 * dt; this.dust.add(c.x, c.y, c.z, c.r * 2.4, [0.5, 0.2, 0.16], 0.22 * clamp(c.left)); } else this.dust.add(c.x, c.y, c.z, c.r, [0.95, 0.62, 0.45], clamp(c.left)); } this.dust.send();

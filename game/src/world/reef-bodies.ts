@@ -1,3 +1,4 @@
+import { strikePitch } from '../creature/reef-motion.ts';
 import type { Body } from './apart.ts';
 import type { Coil } from '../game/reef-edge.ts';
 import type { Lurker } from '../game/reef-pup.ts';
@@ -14,7 +15,7 @@ export function* reefBodies(shells: readonly Coil[], fish: readonly Lurker[]): G
   }
   for (const q of fish) {
     const L = q.length;
-    yield { at: q, x: q.x, y: q.y, z: q.z, yaw: q.yaw, pitch: q.mood === 'leap' ? 0.12 : 0,
+    yield { at: q, x: q.x, y: q.y, z: q.z, yaw: q.yaw, pitch: strikePitch(q),
       front: L * 0.46, back: L * 0.42, wide: L * 0.08, tall: L * 0.11,
       rooted: q.mood === 'wait' || q.mood === 'warn' };
   }
