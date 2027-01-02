@@ -22,7 +22,9 @@ export class Trail {
   get prey(): Walker { return this.valley.dapto; }
   get atBay(): boolean { return this.leg >= WAY.length; }
   /** Starts again from the place that it had reached. */
+  get vulnerable(): boolean { return this.atBay && this.mood === 'blown' && this.open; }
   begin(): void {
+    this.open = false;
     const w = this.prey, a = this.leg > 0 ? WAY[Math.min(this.leg, WAY.length) - 1] : WAY[0], b = this.atBay ? POOL : WAY[Math.max(1, this.leg)]; if (!this.leg) this.leg = 1; const at = this.atBay ? POOL : a; Object.assign(w, { x: at.x, z: at.z, yaw: Math.atan2(b.x - at.x, b.z - at.z) || 0, speed: 0, harm: 0, down: 0, gone: 0, lame: 1, mood: 'led' }); w.y = this.bed(w.x, w.z); this.mood = this.atBay ? 'bay' : 'walk'; this.timer = this.atBay ? 2.5 : WALK; this.sure = 0; this.struck = false; this.prints.length = 0;
   }
   /** Where the hunter begins: a little way down the wind, behind it. */
@@ -56,13 +58,13 @@ export class Trail {
     if (this.mood === 'charge') {
       w.go(dt, this.bed, V.level + 400, this.aim, 350, 0.8); w.yaw = this.aim; w.nod = -0.5; const m = w.mouth, hit = !this.struck && !me.safe && (Math.hypot(m.x - me.x, m.z - me.z) < w.L * 0.1 + me.L * 0.2 || d < w.L * 0.16 + me.L * 0.16); if (hit) { this.struck = true; this.tell('rammed'); this.timer = Math.min(this.timer, 0.3); } if (this.timer <= 0) { if (!this.struck) this.tell('passed'); this.mood = 'blown'; this.open = this.atBay && !this.struck; this.timer = !this.atBay ? 3 : this.struck ? 1.6 : 3.4; } return hit;
     }
-    w.go(dt, this.bed, V.level, w.yaw, 0); w.nod = -0.5 + 0.12 * Math.sin(this.clock * 7); w.jaw = 0.5 + 0.3 * Math.sin(this.clock * 7); w.crouch = 0.35; if (this.timer <= 0) { this.sure = 0.25; if (this.atBay) { this.mood = 'bay'; this.timer = 9; } else { this.mood = 'walk'; this.timer = WALK; } } return false;
+    w.go(dt, this.bed, V.level, w.yaw, 0); w.nod = -0.5 + 0.12 * Math.sin(this.clock * 7); w.jaw = 0.5 + 0.3 * Math.sin(this.clock * 7); w.crouch = 0.35; if (this.timer <= 0) { this.open = false; this.sure = 0.25; if (this.atBay) { this.mood = 'bay'; this.timer = 9; } else { this.mood = 'walk'; this.timer = WALK; } } return false;
   }
   private face(dt: number, to: number, rate = 1.9): void { const w = this.prey, k = clamp(wrapAngle(to - w.yaw) * 3, -rate, rate); w.turn = k; w.yaw = wrapAngle(w.yaw + k * dt); w.speed = damp(w.speed, 0, 6, dt); w.y = this.bed(w.x, w.z); }
   private turnOn(): void { this.mood = 'paws'; this.timer = (!this.charges ? 1.45 : this.atBay ? 0.85 : 1) * mode.warn; this.tell('paws'); }
   /** The hunter bites here. What comes of it. */
   bite(m: Spot, L: number): 'none' | 'early' | 'hit' | 'down' {
-    const w = this.prey, d = Math.hypot(m.x - w.x, m.z - w.z) - w.L * 0.26; if (d > L * 0.26) return 'none'; if (this.mood === 'blown' && this.atBay && !this.open) return 'none'; if (!this.open || this.mood !== 'blown') { this.sure = 1; return 'early'; }
+    const w = this.prey, d = Math.hypot(m.x - w.x, m.z - w.z) - w.L * 0.26; if (d > L * 0.26) return 'none'; if (this.mood === 'blown' && this.atBay && !this.open) return 'none'; if (!this.vulnerable) { this.sure = 1; return 'early'; }
     this.open = false; this.bites++; w.jaw = 1; if (this.bites >= BITES) { this.mood = 'down'; w.harm = 1; w.down = 1; this.tell('down'); return 'down'; } this.tell('bitten'); this.timer = 1.5; return 'hit';
   }
   /** Where to go: the freshest prints that are still ahead, or the prey once it is close. */
