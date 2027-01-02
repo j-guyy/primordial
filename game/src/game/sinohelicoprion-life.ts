@@ -1,3 +1,4 @@
+import { FishMotion } from '../creature/fish-motion.ts';
 import * as THREE from 'three/webgpu';
 import { clamp, damp, lerp, smooth, wrapAngle } from '../core/noise.ts';
 import type { Flock } from '../creature/kit.ts';
@@ -23,6 +24,7 @@ const CAUGHT: Record<string, { name: string; text: string }> = {
 };
 /** A life as Sinohelicoprion, which never stops swimming. As a pup it follows ribbons of conodonts between the sponges; later it cuts ammonoids out of their shells in passing; and on its last day it hunts through the shells that sink under falling ash. */
 export class SinohelicoprionLife extends Chapter<ReefCompany> {
+  private readonly finMotion = new FishMotion('shark');
   readonly id = 'sinohelicoprion'; readonly buttons = { swim: 'Rise', dig: 'Sink', action: 'Cut', dash: 'Dash' }; readonly keys = 'Space rise, E sink, Shift dash, F cut'; override readonly roam = { near: 90, far: 440, edge: EDGE };
   readonly life: Life; readonly player: Swimmer; readonly cutter: Cutter; private art: Flock; private gates = [new Gate(), new Gate(), new Gate()]; private clock = 0; private jaw = 0; private wasF = false; private done: boolean; private finish = -1; private sulk = 0; private open = false; private v = new THREE.Vector3(); private bumps = 0; private misses = 0; /** In the last chapter: the large shark of this cloud is after the player, and how long the player has been out of it. */ private sought = false; private away = 0; private bit = false; /** How far through its last glide it is, and where that began. */ private laid = -1; private from = { x: 0, y: 0, z: 0, yaw: 0, way: 0, go: 0, side: 2.2 };
   constructor(sea: Sea<ReefCompany>, saved: Partial<Saved> | null) {
@@ -40,6 +42,7 @@ export class SinohelicoprionLife extends Chapter<ReefCompany> {
   private get cover(): number { return this.sea.community.covered(this.player.position); }
 
   begin(first = false): void {
+    this.finMotion.reset();
     const { life, player, sea } = this, C = sea.community; life.restart(); this.finish = -1; this.cutter.saw.reset(); player.size = life.now.length / CUTTER_FULL; C.quarry = null; this.sought = false; this.settle(); C.inView = (p) => this.onScreen(this.v.set(p.x, p.y, p.z)); sea.terrain.follow(START.x, START.z); player.place(START.x, START.z, Math.PI / 2, 46); C.gather(START.x, START.z, this.roam.near, this.roam.far, this.roam.edge); this.face(); void first; this.closeCard();
   }
   /** What the reef is like at this size. */
@@ -147,8 +150,11 @@ export class SinohelicoprionLife extends Chapter<ReefCompany> {
     const p = this.player.position, L = this.life.length, near = smooth(0.1, 0.9, part), a = this.from.way + this.from.side + 0.3 * (1 - near), d = L * lerp(1.75, 1.15, near) * (innerHeight > innerWidth ? 1.5 : 1), to = this.v.set(p.x + Math.sin(a) * d, p.y + d * lerp(0.22, 0.62, near), p.z + Math.cos(a) * d); to.y = Math.max(to.y, this.sea.terrain.height(to.x, to.z) + 16); camera.position.lerp(to, smooth(0, 0.16, part)); camera.lookAt(p.x, p.y - d * lerp(0.1, 0.26, near), p.z);
   }
   private draw(dt: number): void {
-    const { player: q, life, cutter } = this, live = life.alive, near = cutter.aim, want = !live ? 0.35 : cutter.saw.open > 0 ? 1 : near && this.open ? 0.4 : 0.14; this.jaw = damp(this.jaw, want, cutter.saw.open > 0 ? 30 : 12, dt); const work = clamp(q.speed / (CUTTER_FINS.cruise * Math.sqrt(q.size)), 0, 1.6);
-    this.art.set(0, q.position, life.length, q.yaw, q.pitch, q.phase, live ? 0.35 + 0.6 * work : 0.03, this.jaw, clamp(q.turn * 0.24, -0.4, 0.4), -clamp(q.turn * 0.26, -0.5, 0.5) + (live ? 0 : 1.3));
+    const { player: q, life, cutter } = this, live = life.alive, near = cutter.aim, want = !live ? 0.35 : cutter.saw.open > 0 ? 1 : near && this.open ? 0.4 : 0.14; this.jaw = damp(this.jaw, want, cutter.saw.open > 0 ? 30 : 12, dt);
+    const fins = this.finMotion;
+    if (live) fins.update(dt, q.speed / (CUTTER_FINS.dash * Math.sqrt(q.size)), q.turn);
+    this.art.set(0, q.position, life.length, q.yaw, q.pitch, q.phase, live ? fins.effort : 0.03, this.jaw,
+      live ? fins.bend : 0, live ? fins.roll : 1.3);
   }
   private advice(): string {
     const { life: l, sea, cutter, player } = this; if (!l.alive || sea.hud.danger > 0.3 || l.adult) return ''; const F = key('F', this.buttons.action), p = player.position, c = mark(cutter.coils.list, cutter.mouth, player.yaw, 300), clean = c && aside(c, p) < gape(c);

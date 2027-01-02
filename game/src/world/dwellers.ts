@@ -1,3 +1,4 @@
+import { FishMotion } from '../creature/fish-motion.ts';
 import * as THREE from 'three/webgpu';
 import { swing } from '../core/motion.ts';
 import { clamp, damp, lerp, noise2, rng, wrapAngle } from '../core/noise.ts';
@@ -13,7 +14,7 @@ import { agile, climb, fresh, look, press, settleDown, steer, told, type Steered
 
 /** How each kind gets about. All of it is our guess, from the shape of its body. */
 type Style = 'shoal' | 'zip' | 'walk' | 'hop' | 'lie' | 'stand' | /** One behind the other, each following the one ahead. */ 'file';
-export interface Species { id: string; style: Style; length: [number, number]; count: number; /** Heights above the mud. */ high: [number, number]; /** How fast it goes without a push, how hard it pushes, and how many seconds lie between two pushes. */ pace: number; kick: number; beat: number; /** Which half it lives in: -1 near the river, 1 far from it, 0 both. */ side: -1 | 0 | 1; groups?: number; /** How high its middle is above the mud, in lengths, for one that walks or stands. */ lift?: number; /** It rolls up when something comes close, instead of running. */ rolls?: boolean; /** How many of a kind that stays in one place stand together. */ clump?: number; /** How fast one of about 4 units can turn after its prey, in radians per second. */ hunts?: number; /** How far off its course it may turn when it changes its mind, in radians both ways together. */ strays?: number }
+export interface Species { /** Bank into turns and coast between kicks. */ bank?: boolean; id: string; style: Style; length: [number, number]; count: number; /** Heights above the mud. */ high: [number, number]; /** How fast it goes without a push, how hard it pushes, and how many seconds lie between two pushes. */ pace: number; kick: number; beat: number; /** Which half it lives in: -1 near the river, 1 far from it, 0 both. */ side: -1 | 0 | 1; groups?: number; /** How high its middle is above the mud, in lengths, for one that walks or stands. */ lift?: number; /** It rolls up when something comes close, instead of running. */ rolls?: boolean; /** How many of a kind that stays in one place stand together. */ clump?: number; /** How fast one of about 4 units can turn after its prey, in radians per second. */ hunts?: number; /** How far off its course it may turn when it changes its mind, in radians both ways together. */ strays?: number }
 /** Everybody small in one place: who they are, how they live, what they look like, and how a place suits those that live in one half of it. */
 export interface Folk { species: Species[]; diets: Record<string, Diet>; flock(id: string, count: number, detail: number): Flock; dim(x: number): number }
 export const DWELLERS: Species[] = [
@@ -47,7 +48,7 @@ const DIETS: Record<string, Diet> = {
   kunmingella: { lasts: 40, fills: 9, range: 16, wakes: 200, rests: 8 },
 };
 const DELTA_FOLK: Folk = { species: DWELLERS, diets: DIETS, flock: deltaFlock, dim: dimness };
-export interface Dweller extends Steered { need: Need<Dweller>; id: string; kind: number; group: number; x: number; y: number; z: number; length: number; yaw: number; goal: number; speed: number; high: number; phase: number; timer: number; act: number; /** Seconds of fright left. */ fear: number; /** Seconds until one that was eaten turns up again as another. */ gone: number; pitch: number; ox: number; oz: number; /** How far it dips its head to feed. */ nod: number; /** Held in a claw: somebody else says where it is. */ held: boolean }
+export interface Dweller extends Steered { fins?: FishMotion; need: Need<Dweller>; id: string; kind: number; group: number; x: number; y: number; z: number; length: number; yaw: number; goal: number; speed: number; high: number; phase: number; timer: number; act: number; /** Seconds of fright left. */ fear: number; /** Seconds until one that was eaten turns up again as another. */ gone: number; pitch: number; ox: number; oz: number; /** How far it dips its head to feed. */ nod: number; /** Held in a claw: somebody else says where it is. */ held: boolean }
 interface School { need: Need; x: number; z: number; yaw: number; /** Where it wants to go, and how fast it turns and swims. */ goal: number; spin: number; speed: number; /** How far its members mill about each on their own, 0 to 1, as they do over food. */ mill: number; high: number; timer: number; fear: number }
 /** How much of its push shows as faster and slower while it is calm. */
 const PULSE: Record<Style, number> = { shoal: 0.06, zip: 0.2, hop: 0.5, walk: 0, file: 0, lie: 0, stand: 0 };
@@ -76,6 +77,7 @@ export class Dwellers {
     for (let k = 0; k < 14; k++) { const a = this.rand() * 6.283, r = lerp(near, far, Math.sqrt(this.rand())); to.x = x + Math.cos(a) * r; to.z = z + Math.sin(a) * r; if (Math.hypot(to.x, to.z) > this.edge) continue; const d = this.folk.dim(to.x); if (side === 0 || this.rand() < (side < 0 ? 1 - d : d)) return true; } return false;
   }
   private put(t: Dweller, x: number, z: number, near: number, far: number): void {
+    t.fins?.reset();
     const s = this.folk.species[t.kind], g = this.schools[t.kind][t.group]; t.speed = t.fear = t.act = 0; const had = t.need.reset(); if (had) had.held = false; t.held = false; t.gone = 0; settleDown(t); t.high = lerp(...s.high, this.rand());
     if (g && s.style === 'file') { const a = this.ahead.get(t), gap = t.length * 1.4, x0 = a ? a.x : g.x, z0 = a ? a.z : g.z; t.x = x0 - Math.sin(g.yaw) * gap; t.z = z0 - Math.cos(g.yaw) * gap; t.high = 0; t.yaw = t.goal = g.yaw; }
     else if (g) { const wide = 3 + t.length * 2.6; t.ox = (this.rand() - 0.5) * 2 * wide; t.oz = (this.rand() - 0.5) * 2 * wide; t.x = g.x + t.ox; t.z = g.z + t.oz; t.high = g.high + (this.rand() - 0.5) * wide * 0.8; t.yaw = t.goal = g.yaw; }
@@ -170,6 +172,12 @@ export class Dwellers {
       else { const jump = s.style === 'hop' ? Math.min(2.4, t.speed * 0.35) : 0; t.pitch = damp(t.pitch, climb(t, Math.min(floor + t.high + jump, Math.max(floor + 1, this.top - 2 - L)), floor + L * 0.45, jump ? 5 : 2.6, dt), 6, dt); }
       if (solid) this.solids.push(t, t.yaw, 0, L, BULK);
       t.phase += dt * (walks ? t.speed / L * 11 : 5 + 5 * Math.min(2, t.speed / (own + 1)) / Math.sqrt(Math.max(0.5, L / 3))); t.due = t.timer;
+      if (s.bank) {
+        const fins = t.fins ??= new FishMotion('shoal');
+        fins.update(dt, t.speed / Math.max(1, s.kick, 2 * s.pace), t.spin + t.veer);
+        flock.set(i, t, L * share, t.yaw, t.pitch + t.nod, t.phase, fins.effort, t.act, fins.bend, fins.roll);
+        return;
+      }
       flock.set(i, t, L * share, t.yaw, t.pitch + t.nod, t.phase, walks ? clamp(t.speed / 2) : 0.55 + Math.min(0.8, t.speed / 40) + pulse * 0.4, t.act, clamp((t.spin + t.veer) * 0.05, -0.12, 0.12));
     });
   }
